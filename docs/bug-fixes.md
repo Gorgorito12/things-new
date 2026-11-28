@@ -150,8 +150,65 @@ dmgPartBoneFix [log]
 |---|---|---|---|---|
 | [`stealthTargeting`](#stealthtargeting) | A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | **new** | Nothing. | confirmed (single player) |
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
+| [`handChargeRetarget`](#handchargeretarget) | A hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it. | **new** | Nothing. | confirmed (single player); no measurable gain in the test charge |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
+
+#### handChargeRetarget
+
+*A cavalryman stuck behind his own riders looks for an enemy he can still reach, instead of waiting in line.*
+
+**Added:** Saturday 2026-11-28 10:12 · **Filmed in WoL:** Saturday 2026-11-28 10:23
+
+![handChargeRetarget in WoL](media/handChargeRetarget-wol.gif)
+
+*In WoL, with `handChargeRetarget log` (20 `Hussar`s, selected, attack-move into 20 `Grenzer` in five groups; filmed on
+2026-11-28; the GIF shows 5 s of the charge):* the riders that cannot get to their target switch to another Grenzer
+(the log lines at the bottom: `blocked 3.65 m from target 38 (full): new target 35 ... with 4 allies on it`).
+[Full video (MP4)](media/handChargeRetarget-wol.mp4).
+
+![handChargeRetarget in WoL, key off](media/handChargeRetarget-wol-control.gif)
+
+*The same scene, key off:* the riders behind the first rank keep their target and wait or walk around the fight.
+[Full video (MP4)](media/handChargeRetarget-wol-control.mp4).
+
+```
+handChargeRetarget [log]
+```
+
+- **In WoL today (WoL #117, point 3):** in a mass charge of hand cavalry, the riders behind the first rank act as if
+  they waited in line. Measured (20 Hussars into 20 Grenzer, three runs): the first hits spread over 11 to 21 s after the
+  first contact, one rider in two of the three runs never struck, and 19 to 28 unit-seconds of riders standing still
+  in the first 20 s; some walked 34 to 46 m around the fight. The cause (`how-it-works.md`): a hand attacker walks to
+  its own target until it is within its reach; nothing in the target choice counts the allies already around that
+  target, and the game's own re-order of a blocked rider is limited to once every 2.5 s, within 10 m, and was off for
+  every rider in the fight. Lag did not change this in single player: the simulation step stayed at 2 to 24 ms with
+  360 more units fighting beside the charge.
+- **The key:** a hand attacker (`<handlogic>1`) that is out of range and got less than 0.5 m closer to its target in
+  the last second of game time looks at the units within 20 m and takes the nearest enemy within 12 m that it could
+  attack, that its player sees, and that has fewer of the player's attackers around it than fit in half a ring at the
+  attacker's reach (an attacker counts when its attack is on that unit and it stands within its own reach of it). It
+  keeps its target when that one is nearer and still has room.
+- **Measured, key on** (the same scene, two runs; then with [`handReachCharge`](modding-guide.md#handreachcharge) too):
+
+  | | key off (3 runs) | key on (2 runs) | both keys |
+  |---|---|---|---|
+  | First hits spread over | 11.3 / 20.7 / 16.6 s | 9.6 / 17.0 s | 15.2 s |
+  | Riders that never struck | 1 / 0 / 1 | 0 / 1 | 1 |
+  | Striking 5, 10, 15 s after the first contact | 12-14-9, 12-11-13, 7-10-9 | 9-13-14, 10-10-13 | 10-10-10 |
+  | Standing still, not striking (first 20 s) | 19.3 / 28.1 / 25.4 unit-s | 21.6 / 21.6 unit-s | 21.7 unit-s |
+  | Longest detour to a first hit | 33.9 / 41.9 / 46.1 m | 20.2 / 64.6 m | 47.8 m |
+  | Strikes in the first 20 s | 73 / 63 / 62 | 68 / 59 | 66 |
+  | All 20 Grenzer dead after | 22.0 / 23.7 / 25.2 s | 22.8 / 23.8 s | 23.7 s |
+
+  Between about 15 and 30 switches in a Hussar charge (28 in the filmed one). Within the spread of these runs the key makes **no measurable difference**: the riders
+  that wait are mostly not still (the game already gives them a new target every second or so, and they keep walking
+  between crowded targets), and the Grenzer stand in tight groups whose inner men cannot be reached from any side. It
+  costs no strikes either (Nowkar charges: 93 / 83 strikes key on, 91 / 73 off). It stays off by default; it is kept for
+  tests in bigger and slower fights, where the riders do stand still.
+- **Log:** `log` writes each switch, with the old target, whether it was full, and the allies on the new one.
+- **Not covered:** the pathfinder itself (how a rider walks around the allies in its way) is not changed. Multiplayer is
+  not tested; every player needs the same line.
 
 #### snareOnlyHitUnit
 

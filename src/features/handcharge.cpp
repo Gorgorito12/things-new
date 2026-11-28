@@ -11,7 +11,7 @@
 // setState(0) (case 0x4B2B07) creates a child Move to the target (0x4B7474 / 0x4B3770) whose tolerance is the max
 // range, loaded at 0x4B2B89; the move stops the unit as soon as it is inside it (0x48B6AA -> 0x48C2F1). The update's
 // state 0 (case 0x48D878) strikes when the target is in range (vtable +CCh with [ua+24h], BL, decided at 0x48D8A6).
-// So every rider stops at exactly its max range (in game: 3.99 m for a 4 m Nowkar), the first rank fills that ring,
+// So every rider stops at exactly its max range (in game: 3.99 m for a 4 m lancer), the first rank fills that ring,
 // and the riders behind it have no spot inside their range. The target choice 0x489ECC is per attacker and target:
 // it never counts the allies already on a target (REA), so a blocked rider keeps a target it cannot reach.
 //

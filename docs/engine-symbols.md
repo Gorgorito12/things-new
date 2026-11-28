@@ -1982,7 +1982,7 @@ Evidence: `rea/evidence/gcamel-turret-20261124.json`; capstone sweeps of `.text`
 
 ## Hand attack approach and the charge queue (2026-11-28, WoL #116 and #117 point 3, R0)
 
-Evidence: `rea/evidence/age3y-b1a1dab7-r1202-R0.json` (REA `ev_838cbf8c…` 0x4B7474, `ev_8dc92599…` 0x48CBE3,
+Evidence: `rea/evidence/age3y-b1a1dab7-r1202-R0.json` and `-R1.json` (REA `ev_838cbf8c…` 0x4B7474, `ev_8dc92599…` 0x48CBE3,
 `ev_b3ce0d4c…` 0x4E2A03, `ev_52f36c61…` 0x484C72, `ev_a36b5a44…` 0x48BA26, `ev_25810be1…` / `ev_c38dac3d…` the
 vtable references); capstone; memory read in game (WoLReal4, 2026-11-28: 20 `Nowkar`, 20 `Jamal` with
 `HCAzzagayah`, 20 `Hussar` charging 20 `Grenzer`, sampled every ~130 ms of game time). [O] observed, [I] inferred.
@@ -1997,6 +1997,9 @@ vtable references); capstone; memory read in game (WoLReal4, 2026-11-28: 20 `Now
 | Action manager timers | `[mgr+98h]` float seconds (3.01, 0.32, 2.77 read in game), `[mgr+0B0h]` (−1 while marching in a MoveByGroup, 0 in the fight) | memory, in game | |
 | MoveByGroup action | vtable 0xB97DD0, type 9 | confirmed (memory) | [O] The attack-move of a trigger (`Move From Area`, AttackMove) is a type 9 current action, state FFh; it turns into an attack (vtable 0xB96278, type 0Fh) on contact. |
 | Simulation step | `[world+100h]` int ms, `[world+104h]` float s, `[world+108h]` game time, `[world+10Ch]` the previous game time | memory, in game | [O] 2 ms per update in a light scene (game speed about 1.45× real time), 5.4–5.6 ms mean (max 24) with 360 more units fighting, max 9 ms with the process suspended 150 of every 190 ms (the game then ran at 0.75× real time in many small updates). |
+| `<handlogic>` flag | bit 9 of a tactics action's flag bytes `[action+64h]` (count `[action+68h]`): set by the parser at 0x5FACB3 for `<handlogic>1` (with bit 10 cleared; `0` sets bit 10 and clears bit 9, 0x5FACA3), the tag compared at 0x5F9C0A (string 0xBCAA74) | confirmed (`cs`; in game: the keys `handReachCharge` / `handChargeRetarget` act on the Nowkar, Jamal and Hussar) | [O] The same bit the attack update tests before its hand-only re-order 0x48CBE3 (`push 9` at 0x48D8C2, `[[ua+4]+64h]`). |
+| Attack choice for a target | FUN_00489ECC (the head stealthTargeting hooks) | confirmed (REA `ev_9fc9c2ff…`, `ev_08a5086d…`, R1 2026-11-28) | [O] Per attacker and target only: attacker and target valid, the attacker able to attack (0x484B8F), not allied (0x484E01), with the relation argument an enemy (`[player+1D4h+4*ID]` = 2), the target valid for attacks (0x488945, not abstract type 0Eh), both built and alive, then the tactic's actions by rate (0x48A04D / 0x48A05B → 0x48A0C4). Nothing counts the allies already attacking the target. |
+| Army re-order in a fight | `[[unit+58h]+0B0h]` | memory, in game | [O] 0 for every rider of the test charges once they fought, so 0x48CBE3's re-order (which needs it below 0) never ran in them. |
 
 Not mapped: the pathfinder and what a unit does when allies block its path (the stalls below), and whether the attack
 choice 0x489ECC counts the allies already on a target. Measured stalls (attack action in state 0, below 0.3 m/s for

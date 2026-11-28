@@ -414,3 +414,7 @@ zamburakFuse-wol 0 12 1 800:560:80:40
 gatlingCamelAlive-wol 1.5 12 1 800:560:80:40
 perCivEffects-wol 16 12 1
 perCivEffects-wol-control 9 12 1
+handChargeRetarget-wol 11 10 1 800:480:80:120
+handChargeRetarget-wol-control 11 10 1 800:480:80:120
+handReachCharge-wol 11 10 1 800:480:80:120
+handReachCharge-wol-control 11 10 1 800:480:80:120
