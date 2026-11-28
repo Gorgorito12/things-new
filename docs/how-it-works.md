@@ -5972,6 +5972,50 @@ poison read it on the unit that attached it. It was retired: an attack that shou
 that still lists `<UnitType>CannotSnare</UnitType>` loads as with any unknown type: the line is dropped (or, with
 `customAbstractTypes` naming it, it is a plain type that nothing reads).
 
+### attackOrderApproach
+
+**Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
+an AI attack on a unit) is run by an order plan, vtable 0xB86688. Its update FUN_00943ACD (slot 50h) walks the plan's
+members: entries of 1Ch bytes at `[plan+0Ch]`, count `[plan+10h]`; `+0` the unit ID, `+4` the work's action, `+18h` the
+member's state. The target is the plan's first target entry (FUN_004F8607(0): `[plan+1Ch]`, 18h bytes each, `+0` its unit
+ID, `+0Ch..+14h` its position); the group's waypoint `[plan+34h]` is that position.
+- A new member (state 0FFh) whose distance to the target (the unit's vtable `+BCh`) is under its work range + 2.0 is set to
+  work at once (state 0Bh, through the plan's member setter, vtable `+3Ch` 0x94471C, which calls the action manager's work
+  order 0x4EFCB2 at 0x944D3F). Every other member joins the order's group move (state 0): unit action type 9, vtable
+  0xB97DD0, driven by the group's member loop 0x4F9E05.
+- Each update, a member in state 0 goes to 0Bh only once it is under range + 2.0.
+- The group move holds its formation and aims at the target's position. Measured in game: a line of 10 Falconets in
+  Bombard, ordered on a wagon 3 to 6 m beyond their range, closed up sideways, turned back, and 4 to 6 of them drove 21 to
+  30 m for 6 to 19 m of real progress, first firing after about 14.6 s. A unit that attacks by itself (no order) instead
+  rolls exactly to its range with the attack's own child move (0x4E33BE) and fires in about 3 s.
+- When the target dies the plan goes on: its members walk to where the target stood (11 to 14 m inside their range) and only
+  then look for targets. A limbered cannon that arrives there cannot fire, and its leash walks it home.
+
+**The hook.** The plan's update slot 0xB866D8, the only pointer to FUN_00943ACD, points to `PlanUpdateWrapper`, which runs
+before the stock update:
+- **Target alive:** each member in state 0 or 0FFh that is alive, has a work action (`+4` ≥ 0), is at war with the
+  target's player (the diplomacy `[player+1D4h+4·ID]` = 2; Gaia targets are left alone) and is at most its line of sight
+  (FUN_004A1B04, the reach the automatic target search 0x4A1A0E uses) from the target is set to state 0Bh through the
+  plan's own setter, as the stock update does at range + 2.0. The setter starts at most four members an update (the plan's
+  counter `[plan+6Ch]`); the rest follow on the next updates. The attack then approaches with its child move to exactly
+  its range.
+- **Target dead** (its unit still answers to the ID and is not alive, and some member is its enemy): the members are read,
+  the plan is ended through the stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does), and the
+  stock update is skipped for that call. Each member that is not already attacking another live unit then attacks the
+  nearest enemy its player sees within the member's line of sight (the world's unit query 0x4A1C55, alive, at war, seen by
+  the player 0x48A9EF, one its current tactic has an attack for 0x489ECC), through the same work order 0x4EFCB2 with no
+  order (-1). A member with no such enemy stays where it is.
+
+**Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
+member setter, the completion path and the work order are the stock functions, with the arguments the stock code passes
+them. Everything read is simulation state: the plan, the units, their protos' line of sight, the diplomacy, the player's
+visibility mask. So every machine makes the same choice, and nothing is kept between updates. A move order, an attack-move
+(a point, no target unit), and orders on Gaia, allies, or one's own units go through the stock update unchanged.
+
+**Not covered.** A member that is more than its line of sight from the target keeps the group move until it gets that close.
+When the target dies, a member with no enemy in its line of sight stays idle where it is: in a 20-cannon test, the back row
+(4 to 6 m beyond its range when the target died) stayed idle while the front row fought. Attack-move orders are not changed.
+
 ### stealthTargeting
 
 **Stealth in the stock exe.** The tactics action type `Stealth` (47h; factory case 0x4EF7DF, vtable 0xB982A8) runs while

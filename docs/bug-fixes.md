@@ -149,6 +149,7 @@ dmgPartBoneFix [log]
 | Key | What it does | WoL's DLL | WoL also needs | In-game status |
 |---|---|---|---|---|
 | [`stealthTargeting`](#stealthtargeting) | A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | **new** | Nothing. | confirmed (single player) |
+| [`attackOrderApproach`](#attackorderapproach) | Units ordered to attack a unit move up to their own range once they can see it, instead of shuffling in formation; when the target dies they stop and take the nearest enemy in sight. | **new** | Nothing. | confirmed (single player) |
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
@@ -288,6 +289,90 @@ stealthTargeting [log]
   against `wolOtto` (Germans) as above, with no XS error (the log shows one refused try of the AI's Frigate at the submarine); a stealthed `xpSpy` among 3 `Crossbowman`s and 2 `Hussar`s stayed
   hidden with the key off too. Beside WoL's own DLL (`dinput8.dll`), `applied` and the submarine stayed hidden. 792 fps
   against 776 with 80 units fighting (update 0.151 ms against 0.155). Not tested: multiplayer, a saved game.
+
+#### attackOrderApproach
+
+*Units ordered to attack a unit move up to their own range once they can see it, instead of shuffling in formation; when the target dies they stop and take the nearest enemy in sight.*
+
+![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
+
+*In WoL, with `attackOrderApproach log` (10 Falconets in Bombard, selected, ordered on the middle wagon, 3 to 6 m beyond
+their range):* each cannon rolls up to its range and fires; when the wagon dies, each takes the nearest wagon in sight.
+[Full video (MP4)](media/attackOrderApproach-wol.mp4).
+
+![attackOrderApproach in WoL, key off](media/attackOrderApproach-wol-control.gif)
+
+*In WoL, key off (the same scene):* the cannons that are out of range slide sideways into a clump, turn back, and drive
+to where the wagon stood, well past their range, before they fire. [Full video (MP4)](media/attackOrderApproach-wol-control.mp4).
+
+```
+attackOrderApproach [log]
+```
+
+- **The bug (WoL #117, "cannons in bombard mode dance a bit on the spot"):**
+  - An attack order on a unit (a right-click on an enemy, or the AI's attack on a unit) runs as an order plan.
+  - A unit already within its range + 2 m attacks at once. Every other unit moves in the order's group formation, and
+    it switches to the attack only once it is under range + 2 m. The formation steers toward the target's position.
+  - So a line of cannons ordered on a target a few metres too far closes up sideways, turns back, and drives at the
+    slowest cannon's pace toward the target.
+  - When the target dies, the order goes on: the units drive to where it stood, well inside their range, before they look
+    for targets.
+  - A cannon that picks a target by itself does none of this: it rolls straight to its range.
+  - Lag is not needed for it; it shows more with more cannons.
+- **What the key does:**
+  - A unit with an attack order whose target is within its line of sight leaves the formation and attacks on its own,
+    approaching to exactly its range, as a unit that picks its own target does.
+  - Units farther away keep the formation until they get that close.
+  - When the ordered target dies, the order ends where the units stand. Each unit not already fighting something else
+    attacks the nearest enemy its player sees within the unit's line of sight. A unit with none in sight stays where it is.
+- **Unchanged:**
+  - move orders and attack-move;
+  - orders on Gaia units (treasure guardians, hunts), allies, or one's own units;
+  - auto-attack (a unit that picks its own target).
+- **With other keys:** none shares its site (the order plan's update slot).
+- **Tested in WoL (2026-11-28, single player, our `UHC.dll`, scenarios built by `testbed.py`):**
+  - with `log`, every switch and every ended order was logged;
+  - the figure below shows each cannon's path in the filmed scene;
+  - a skirmish against the German AI (`wolOtto`), 7 game minutes at 4× speed: no XS error, and the AI built its economy
+    (19 Settlers, 3 Manors). It made no attack order in that time, so the key was not exercised by the AI;
+    `config("AIvsAI")` did not make player 1 an AI;
+  - beside WoL's own DLL (our `dinput8.dll`, the key in `engine-ext\engine-ext.cfg`): `applied`, `hook reached`, and the
+    10-cannon scene gave a median first shot of 3.6 s, with no cannon that never fired;
+  - performance, 24 Falconets with one order, 80 Musketeers and 24 wagons, 40 s: game update 0.239 ms a frame with the
+    key against 0.219 ms without; 363 against 335 fps. The run with the key had one frame of 148 ms (cause not found, one
+    run each);
+  - Not tested: multiplayer, a saved game.
+
+![attackOrderApproach: cannon paths](media/attackOrderApproach-tracks.png)
+
+*The filmed scene's paths over 30 s (probe every 50 ms):* without the key, the cannons that are out of range wander in
+formation and three drive to the wagon line; with it, each rolls a few metres and fires (x).
+
+| Scene (WoLReal2, 30 s from the order) | Key | Drove over 12 m | Longest path | Reversals (units with 3 or more) | First shot, median | Never fired |
+|---|---|---|---|---|---|---|
+| 10 Falconets in a line, one order, wagons 3-6 m beyond range (two runs) | off | 5, 5 | 30.6, 28.4 m | 8 (0), 10 (0) | 8.9, 9.1 s | 0, 0 |
+| the same | on | 1, 1 | 15.3, 13.5 m | 11 (2), 7 (1) | 4.1, 3.3 s | 1, 1 |
+| 20 Falconets in two rows, one order | off | 15 | 101.0 m | 68 (13) | 11.4 s | 10 |
+| the same | on | 3 | 15.9 m | 29 (4) | 3.3 s | 11 |
+| 20 Falconets, one order per cannon (leash case) | off | 9 | 90.5 m | 35 (3) | 6.6 s | 6 |
+| the same | on | 2 | 13.6 m | 12 (1) | 3.5 s | 13 |
+| 10 Falconets, no order (they pick their targets) | off / on | 0 / 0 | 1.7 / 1.7 m | 0 / 0 | 6.6 / 6.5 s | 0 / 0 |
+| 13 Musketeers, one order, wagons 4 m beyond range | off / on | 3 / 3 | 19.2 / 13.8 m | 6 / 8 | 2.4 / 2.0 s | 1 / 0 |
+| 9 Hussars, one order, wagons out of sight (22 m) | off / on | 9 / 9 | 85.2 / 103.8 m | 38 / 50 | 10.2 / 12.0 s | 0 / 0 |
+| 10 Falconets, a move order of 30 m | off / on | mean path 29.9 / 30.2 m, net 28.7 / 28.7 m | | 2 / 3 | | |
+
+- **What the numbers show:**
+  - With the key, the cannons stop sliding into a formation: the longest drive falls from 28-101 m to 14-16 m, and the
+    median first shot from 6.6-11.4 s to 3.3-4.1 s.
+  - Auto-attack, moves and the musketeers are as before.
+  - The hussars start out of sight, so they keep the formation until they see the wagons. Their longer drive is probably
+    the melee chase after each kill (inferred, not traced).
+- **What the key does not do:**
+  - When the ordered wagon died, the back-row cannons were out of sight of every other wagon (4-6 m beyond their range).
+    They stopped, as asked, and stayed idle: 10-13 of 20 never fired, against 6-10 without the key, where the back row
+    drove on to the dead wagon's spot and fired from there.
+  - In each 10-cannon run, the middle cannon, boxed in by its neighbours, gave up its approach to its new target and did
+    not fire within the 30 s.
 
 #### impactBoneFix
 

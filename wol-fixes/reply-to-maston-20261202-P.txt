@@ -1,15 +1,24 @@
-Pathfinding concerns (#117): first findings, before any change
+Pathfinding concerns (#117)
 
-1. Cannons dancing near their range.
-We could reproduce it without any lag: it comes from the attack order itself.
-- With no order, a cannon in bombard mode that sees an enemy 1.5 to 2 m beyond its range rolls exactly that far and fires 3 to 4 seconds later. In our tests it never danced this way.
-- With an attack order (right-click on an enemy), every cannon that is out of range is moved as part of a group: it first slides sideways into a formation, turns back (we saw it when the target died), and then keeps going to the spot where the target stood instead of stopping at its range.
-- With 10 falconets ordered on one wagon 3 to 6 m beyond their range, 4 to 6 of them did this: 21 to 30 m of driving for 6 to 19 m of real progress, up to 5 turn-backs, and their first shot came after about 14 to 15 seconds, against 2 to 5 seconds for the rest. With 20 falconets, 15 of them did it; one drove 34 m and ended 4 m from where it started, without firing for 30 seconds.
-The fix we propose: a unit given an attack order, once its target is within its line of sight, approaches on its own to its exact range, the same way it already does when it picks a target by itself. A unit farther away keeps moving with its group until it gets that close. And if the target dies, the cannons stop where they are and pick new targets, instead of driving to where the target was.
-Pictures: P0-cannon-tracks.png (the paths of the cannons, with and without an order) and P0-cannons-attack-order-frames.png.
+1. Cannons dancing near their range: fixed by a new key, attackOrderApproach (off by default).
 
-2. Long-range skirmishers that do not move.
-We could not reproduce it yet. We tried groups of 13 Jaegers or Native sharpshooters with attack-move toward targets just at the edge of their range, by trigger and by the in-game attack-move (both send the same order), with slow updates as well. In every test all of them moved and fired within 6 seconds of the order.
+What was wrong. When you order a group to attack a unit, every unit that is out of range is moved in the order's formation. It only starts its attack once it is within its range + 2 m. The formation slides the cannons sideways into a clump, turns them back, and steers them toward the target's position, at the pace of the slowest one. When the target dies, the order keeps going: the units drive to where it stood, well inside their range, before they look for targets. A cannon that picks a target by itself never does this; it rolls straight to its range. Lag is not needed for it, and it gets worse with more cannons.
+
+What the key does.
+- A unit with an attack order attacks on its own as soon as the target is within its line of sight, rolling to exactly its range, like a unit that picks its own target. Units farther away keep the formation until they get that close.
+- When the ordered target dies, the order ends where the units stand, and each unit takes the nearest enemy in its line of sight.
+- Moves, attack-move and orders on Gaia units (treasure guardians, hunts) are unchanged.
+
+Measured in WoL (one attack order on a wagon 3 to 6 m beyond the cannons' range):
+- 10 Falconets: the longest drive fell from 28-31 m to 13-15 m, and the median first shot from about 9 s to 3.3-4.1 s.
+- 20 Falconets in two rows: the longest drive fell from 101 m to 16 m, and the median first shot from 11.4 s to 3.3 s.
+- Units that pick their own targets, moves and musketeers behave as before.
+- One limit: when the wagon died, the back-row cannons that could not see any other enemy stopped and stayed idle, as asked. Without the key they drove on to the dead wagon's spot and fired from there.
+
+To use it: add the line "attackOrderApproach" to engine-ext\engine-ext.cfg (our dinput8.dll beside your uhc.dll), or to Startup\wol.cfg with our UHC.dll. Every player needs the same setting.
+Pictures: attackOrderApproach-wol.gif (with the key), attackOrderApproach-wol-control.gif (without it), attackOrderApproach-tracks.png (each cannon's path).
+
+2. Long-range skirmishers that do not move: we could not reproduce it yet. We tried groups of 13 Jaegers or Native sharpshooters with attack-move toward targets just at the edge of their range, by trigger and by the in-game attack-move (both send the same order), with slow updates too. In every test, all of them moved and fired within 6 seconds of the order.
 Could you send us a recorded game (.age3Yrec) where it happens, with the time and the units? We can replay it here and read what each unit is doing.
 
 3. Hand cavalry waiting in line: this is handled with the ranged hand cavalry request.

@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 73 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `attackOrderApproach`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -793,6 +793,22 @@ Code: [combat](porting-code/combat.md#retargetinaction). It needs `AddActionTagH
   a candidate needs a rate above 0 in the action, `0x487C45([esi+4], target)` (`float thiscall`, `ret 4`), not an ally,
   `0x484E01(the unit's player, target's player ID)` (`bool thiscall`, `ret 4`), and unless flag 0Dh an enemy
   (`[player+1D4h+4*ID]` = 2). The update itself skips the tactic test for such an attack (0x48A4C2 -> 0x4F6F61).
+
+### attackOrderApproach
+
+Code: [combat](porting-code/combat.md#attackorderapproach).
+
+- **Sites:** one dword, the order plan's update slot `0xB866D8` (stock `CD 3A 94 00`, i.e. FUN_00943ACD): point it to a
+  function that runs the pass before the stock update and then calls `0x943ACD` with the plan in ECX. If WoL's DLL already
+  wraps that slot, call its function instead. Called functions, verify only: `0x943ACD`, `0x4F8607` (the plan's target),
+  `0x9421EB` (the plan's completion), `0x4EFCB2` (the action manager's work order), `0x4A8E30` (the work range),
+  `0x4A1B04` (a unit's line of sight), `0x4A1C55` (units near a point), `0x48A9EF` (seen by a player), `0x489ECC` (the
+  attack a tactic has for a target).
+- **What it writes:** the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
+  (setState 0Dh); new attacks only through `0x4EFCB2`.
+- **Test:** ten Falconets in Bombard in a line, one attack order on a wagon 3 m beyond their range: every cannon rolls to
+  its range and fires within a few seconds, none slides into a formation; when the wagon dies, the order ends (`log`) and
+  the cannons take the nearest wagons in sight.
 
 ### powerShots
 
