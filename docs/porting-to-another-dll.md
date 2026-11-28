@@ -804,13 +804,17 @@ Code: [combat](porting-code/combat.md#attackorderapproach). It needs `AddWorldTi
   wraps that slot, call its function instead. Called functions, verify only: `0x943ACD`, `0x4F8607` (the plan's target),
   `0x9421EB` (the plan's completion), `0x4EFCB2` (the action manager's work order), `0x4A8E30` (the work range),
   `0x4A1B04` (a unit's line of sight), `0x4A1C55` (units near a point), `0x48A9EF` (seen by a player), `0x489ECC` (the
-  attack a tactic has for a target), `0x50E36A` (the action manager's move).
-- **What it writes:** the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
+  attack a tactic has for a target), `0x50E36A` (the action manager's move), `0x44D7FA` (is-a: only units of the
+  configured abstract types, `AbstractArtillery` by default, are handled; it needs `RequestAbstractUnitType`).
+- **What it writes:** the plan's per-update start counter `[plan+6Ch]` (zeroed before its pass, as the stock update
+  does at its start), the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
   (setState 0Dh); new attacks only through `0x4EFCB2` and moves only through `0x50E36A`; the leash anchor
   `[[unit+58h]+7Ch..84h]` of a unit it sends to a new target (its position).
 - **Test:** ten Falconets in Bombard in a line, one attack order on a wagon 3 m beyond their range: every cannon rolls to
   its range and fires within a few seconds, none slides into a formation; when the wagon dies, the order ends (`log`) and
-  the cannons take the nearest wagons in sight.
+  the cannons take the nearest wagons in sight. Ten Musketeers with the same order: no switch logged, as without the
+  key. Ten Falconets and ten Musketeers with one order: the Falconets switch (all ten, also when the infantry was set
+  first: the start counter), and the order goes on as stock when the wagon dies.
 
 ### powerShots
 

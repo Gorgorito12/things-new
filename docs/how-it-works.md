@@ -5992,14 +5992,23 @@ ID, `+0Ch..+14h` its position); the group's waypoint `[plan+34h]` is that positi
   then look for targets. A limbered cannon that arrives there cannot fire, and its leash walks it home.
 
 **The hook.** The plan's update slot 0xB866D8, the only pointer to FUN_00943ACD, points to `PlanUpdateWrapper`, which runs
-before the stock update; the watch below runs on the shared world tick (`AddWorldTick`, 0x481A57):
-- **Target alive:** each member in state 0 or 0FFh that is alive, has a work action (`+4` ≥ 0), is at war with the
-  target's player (the diplomacy `[player+1D4h+4·ID]` = 2; Gaia targets are left alone) and is at most its line of sight
-  (FUN_004A1B04, the reach the automatic target search 0x4A1A0E uses) from the target is set to state 0Bh through the
-  plan's own setter, as the stock update does at range + 2.0. The setter starts at most four members an update (the plan's
-  counter `[plan+6Ch]`); the rest follow on the next updates. The attack then approaches with its child move to exactly
-  its range.
-- **Target dead** (its unit still answers to the ID and is not alive, and some member is its enemy): the members are read,
+before the stock update; the watch below runs on the shared world tick (`AddWorldTick`, 0x481A57). Only members of the
+configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtillery` by default, its ID from
+`RequestAbstractUnitType` on each data load); every other member keeps the stock order:
+- **Target alive:** each artillery member in state 0 or 0FFh that is alive, has a work action (`+4` ≥ 0), is at war
+  with the target's player (the diplomacy `[player+1D4h+4·ID]` = 2; Gaia targets are left alone) and is at most its line
+  of sight (FUN_004A1B04, the reach the automatic target search 0x4A1A0E uses) from the target is set to state 0Bh
+  through the plan's own setter, as the stock update does at range + 2.0. The attack then approaches with its child move
+  to exactly its range.
+  - The setter starts at most four members an update with flag 1 (the plan's counter `[plan+6Ch]`, which the stock update
+    zeroes at its start, 0x943B90). The pass runs before that, so it zeroes the counter itself. Without that, in a mixed
+    order the infantry the stock update had placed in its previous call used the four, and three cannons were refused on
+    every update (measured: 132 refusals each).
+- **Target dead, in an order of other units too:** nothing is done; the stock order goes on for every member. Taking an
+  artillery member out (the plan's setter with state 0Bh, then the member marked 0Dh, which the stock update skips) was
+  tried: the order's group gave it its group move back within 0.1 s of its new attack.
+- **Target dead** (its unit still answers to the ID and is not alive, some member is its enemy, and every live member is
+  artillery): the members are read,
   the plan is ended through the stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does), and the
   stock update is skipped for that call. Then, for each member that is not already attacking another live unit:
   - **an enemy in sight:** it attacks the nearest enemy its player sees within the member's line of sight (the world's unit
@@ -6033,8 +6042,11 @@ simulation's order (the plan updates and the shared world tick), so it is the sa
 Attack-move orders are not changed. The watch list is not in saved games: after a load, the units it followed finish
 what they were doing, as stock units would. A unit moving on goes in its current tactic: a cannon in Bombard moves at 0.4
 of its speed, while the stock order move would have limbered it, so with one order per cannon the back row arrived after
-the front had destroyed every target (7 and 8 of 20 never fired, against 6 and 3 without the key). Switching it to Limber
-for the trip was tried: limbered, it found no target on the way, and 13 never fired.
+the front had destroyed every target (6 and 7 of 20 never fired, against 6 and 3 without the key). Switching it to Limber
+for the trip was tried: limbered, it found no target on the way, and 13 never fired. Units of other types are not
+handled at all, and an order of artillery with other units goes on as stock once its target dies (in the mixed scene, one
+Falconet of ten never fired in one run of two, against none without the key). ThunderCannon, CherryGun and the ships do
+not carry `AbstractArtillery`: they are handled only if a type they carry is named on the line.
 
 ### stealthTargeting
 

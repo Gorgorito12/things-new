@@ -435,8 +435,9 @@ teamKillBounty [log]          the XP of a marked victim goes to the killer's tea
 cantBeSlowed [log]            a marked unit ignores TargetSpeedBoost
 snareValues [strongest] [log]  SnareFactor and SnareDuration by action and by tech; the strongest snare counts
 stealthTargeting [log]        large units in stealth hidden from enemies; no attack on an unseen stealthed unit
-attackOrderApproach [log]     an attack order approaches to range once the target is in sight, not in formation;
-                              when the target dies the units take the nearest enemy in sight or attack-move on
+attackOrderApproach [Type ...] [log]  artillery (AbstractArtillery, or the types given) with an attack order
+                              approaches to range once the target is in sight, not in formation; when the target
+                              dies it takes the nearest enemy in sight or attack-moves on; other units unchanged
 autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explore the map on their own,
                               away from enemy towers, backing off when hit; an order switches it off
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's

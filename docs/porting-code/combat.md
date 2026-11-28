@@ -8010,17 +8010,19 @@ END
 
 Contract: [attackOrderApproach](../porting-to-another-dll.md#attackorderapproach).
 
-Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `AttackForTarget` `0x489ECC` (8 B), `AttackUnitSeeable` `0x48A9EF` (8 B), `UnitLineOfSight` `0x4A1B04` (16 B), `AttackUnitsNear` `0x4A1C55` (8 B), `AttackPlanWorkRange` `0x4A8E30` (16 B), `AttackPlanDoWork` `0x4EFCB2` (16 B), `AttackPlanTargetAt` `0x4F8607` (16 B), `AutoScoutDoMove` `0x50E36A` (10 B), `AttackPlanDone` `0x9421EB` (16 B), `AttackPlanUpdate` `0x943ACD` (12 B), `AttackPlanUpdateSlot` `0xB866D8` (4 B), `UnitAliveSlot` `0xB9355C` (4 B).
+Sites: `IsA` `0x44D7FA` (105 B), `AttackForTarget` `0x489ECC` (8 B), `AttackUnitSeeable` `0x48A9EF` (8 B), `UnitLineOfSight` `0x4A1B04` (16 B), `AttackUnitsNear` `0x4A1C55` (8 B), `AttackPlanWorkRange` `0x4A8E30` (16 B), `AttackPlanDoWork` `0x4EFCB2` (16 B), `AttackPlanTargetAt` `0x4F8607` (16 B), `AutoScoutDoMove` `0x50E36A` (10 B), `AttackPlanDone` `0x9421EB` (16 B), `AttackPlanUpdate` `0x943ACD` (12 B), `AttackPlanUpdateSlot` `0xB866D8` (4 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
 ### src/features/attackapproach.cpp
 
 ```cpp
-// attackOrderApproach [log]: a unit given an attack order (a work order on an enemy unit) approaches to its own range as
-// soon as the target is within its line of sight, as it does when it picks a target by itself, instead of marching in
-// the order's group formation; and when the ordered target dies, the order ends where the units stand, so they pick new
-// targets instead of driving on to the spot where it died.
+// attackOrderApproach [Type ...] [log]: artillery (units of AbstractArtillery, or of the abstract types given) with an
+// attack order (a work order on an enemy unit) approaches to its own range as soon as the target is within its line of
+// sight, as it does when it picks a target by itself, instead of marching in the order's group formation; and when the
+// ordered target dies, an order of artillery alone ends where the units stand, so they pick new targets instead of
+// driving on to the spot where it died. Every other unit, and every unit of a mixed order once the target died, keeps
+// the stock order.
 //
 // Stock (docs/engine-symbols.md, "Moving to attack"): a work order on a unit is run by an order plan (vtable 0xB86688)
 // whose update FUN_00943ACD (slot 50h, the only pointer to it is 0xB866D8) walks its members (entries of 1Ch bytes at
@@ -8056,12 +8058,15 @@ Sites: `AttackForTarget` `0x489ECC` (8 B), `AttackUnitSeeable` `0x48A9EF` (8 B),
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <deque>
+#include <string>
 #include <vector>
 
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../unittypes.h"
 #include "../worldtick.h"
 
 namespace uhc {
@@ -8163,6 +8168,14 @@ std::vector<std::int32_t>& ChosenNow(std::int32_t now) {
 }  // the world the watched units belong to (a new game or a load clears the list)
 
 IdList g_found = {nullptr, 0, 0};  // FUN_004A1C55's output, reused
+
+// The abstract types of the units the key acts on (default AbstractArtillery: the land cannons, mortars and rocket
+// guns, 99 protos in one large mod); their IDs are set on each database load (RequestAbstractUnitType keeps a
+// pointer: a deque never moves them).
+std::deque<std::string> g_typeNames;
+std::deque<std::int32_t> g_typeIds;
+using IsAFn = bool(__thiscall*)(const char* proto, std::int32_t typeId);
+const auto kIsA = reinterpret_cast<IsAFn>(0x0044D7FA);
 bool g_log = false;
 bool g_reached = false;
 unsigned g_logLines = 0;
@@ -8376,6 +8389,20 @@ bool MoveOn(const char* unit, const Vec3& spot, std::int32_t now, const wchar_t*
   return MoveTo(unit, spot, kArrived * 0.5f, now, why);
 }
 
+// A unit the key acts on: its proto is of one of the configured abstract types. Every other unit keeps the stock order.
+bool Handled(const char* unit) {
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  if (proto == nullptr) {
+    return false;
+  }
+  for (const std::int32_t id : g_typeIds) {
+    if (id >= 0 && kIsA(proto, id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool Usable(const char* unit) {
   return unit != nullptr && Field<const char*>(unit, 0x58) != nullptr && Field<const char*>(unit, 0x5C) != nullptr &&
          Field<const char*>(Field<const char*>(unit, 0x5C), 0x44) != nullptr && Alive(unit);
@@ -8568,6 +8595,16 @@ bool BeforeUpdate(char* plan) {
     if (!attack) {
       return false;
     }
+    // Only an order of artillery alone (every live member one the key acts on) is ended here. In a mixed order the
+    // stock order goes on for everyone, the artillery too: taking a cannon out of the order's group was tried (the
+    // plan's setter, then the member marked done), and the group took it back from its new attack within 0.1 s.
+    for (std::int32_t i = 0; i < count; ++i) {
+      const char* unit = UnitById(world, Field<std::int32_t>(entries + i * kEntrySize, 0));
+      if (unit != nullptr && Alive(unit) && !Handled(unit)) {
+        return false;
+      }
+    }
+    std::vector<std::int32_t>& chosen = ChosenNow(now);
     // The members, read before the plan ends (its entries may go with it).
     std::int32_t ids[kMaxMembers];
     std::int32_t actions[kMaxMembers];
@@ -8584,12 +8621,16 @@ bool BeforeUpdate(char* plan) {
     }
     kPlanDone(plan);
     Virtual<PlanStateFn>(plan, 0x38)(plan, kPlanDoneState);
-    std::vector<std::int32_t>& chosen = ChosenNow(now);
     for (std::int32_t i = 0; i < members; ++i) {
       AfterDeath(world, ids[i], actions[i], target, now, chosen);
     }
     return true;
   }
+  // The setter starts at most four members an update with flag 1 (its counter [plan+6Ch], which the stock update zeroes
+  // at its start, 0x943B90). This pass runs before that, so it zeroes the counter itself: without it, the members the
+  // stock update had set in its previous call (a mixed order's infantry) used the four, and the cannons were refused on
+  // every update.
+  *reinterpret_cast<std::int32_t*>(plan + 0x6C) = 0;
   for (std::int32_t i = 0; i < Field<std::int32_t>(plan, 0x10); ++i) {
     // Read again each time: the setter below is the plan's own and may change its members.
     char* entry = Field<char*>(plan, 0x0C) + i * kEntrySize;
@@ -8600,7 +8641,7 @@ bool BeforeUpdate(char* plan) {
     const std::int32_t id = Field<std::int32_t>(entry, 0);
     const char* unit = UnitById(world, id);
     if (unit == nullptr || Field<const char*>(unit, 0x58) == nullptr || Field<const char*>(unit, 0x5C) == nullptr ||
-        Field<std::int32_t>(entry, 0x04) < 0 || !Alive(unit) || !Enemies(unit, target)) {
+        Field<std::int32_t>(entry, 0x04) < 0 || !Alive(unit) || !Handled(unit) || !Enemies(unit, target)) {
       continue;
     }
     const float distance = Virtual<DistanceFn>(unit, 0xBC)(unit, target);
@@ -8608,8 +8649,11 @@ bool BeforeUpdate(char* plan) {
     if (!(distance <= sight)) {
       continue;
     }
-    LogSwitch(now, unit, id, distance, sight, state);
     Virtual<MemberStateFn>(plan, 0x3C)(plan, entry, kStateWorking, 1);
+    entry = Field<char*>(plan, 0x0C) + i * kEntrySize;
+    if (Field<std::uint8_t>(entry, 0x18) == kStateWorking) {
+      LogSwitch(now, unit, id, distance, sight, state);
+    }
   }
   return false;
 }
@@ -8637,24 +8681,36 @@ Outcome ApplyAttackOrderApproach(const Config& config) {
     if (_stricmp(arg.c_str(), "log") == 0) {
       g_log = true;
     } else {
-      Log(L"attackOrderApproach: unknown argument '%hs' (expected [log]); feature not applied", arg.c_str());
+      g_typeNames.push_back(arg);
+    }
+  }
+  if (g_typeNames.empty()) {
+    g_typeNames.push_back("AbstractArtillery");
+  }
+  std::wstring list;
+  for (const std::string& name : g_typeNames) {
+    g_typeIds.push_back(-1);
+    if (!RequestAbstractUnitType(name.c_str(), &g_typeIds.back())) {
       return Outcome::kFailed;
     }
+    wchar_t wide[128] = {};
+    MultiByteToWideChar(CP_ACP, 0, name.c_str(), -1, wide, 127);
+    list += (list.empty() ? L"" : L", ") + std::wstring(wide);
   }
   if (!VerifyAll("attackOrderApproach",
                  {&sites::kAttackPlanUpdateSlot, &sites::kAttackPlanUpdate, &sites::kAttackPlanTargetAt,
                   &sites::kAttackPlanDone, &sites::kUnitLineOfSight, &sites::kUnitAliveSlot,
                   &sites::kAttackPlanDoWork, &sites::kAttackPlanWorkRange, &sites::kAttackUnitsNear,
-                  &sites::kAttackUnitSeeable, &sites::kAttackForTarget, &sites::kAutoScoutDoMove}) ||
+                  &sites::kAttackUnitSeeable, &sites::kAttackForTarget, &sites::kAutoScoutDoMove, &sites::kIsA}) ||
       !AddWorldTick(&WatchTick) ||
       !WriteDword(sites::kAttackPlanUpdateSlot.va,
                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&PlanUpdateWrapper)))) {
     return Outcome::kFailed;
   }
-  Log(L"attackOrderApproach: a unit with an attack order attacks on its own once the target is within its line of "
-      L"sight; when the target dies the order ends and its units take the nearest enemy in their line of sight%ls "
-      L"(multiplayer unverified)",
-      g_log ? L"; switches and ended orders logged" : L"");
+  Log(L"attackOrderApproach: units of %ls with an attack order attack on their own once the target is within their "
+      L"line of sight; when the target of an order of theirs alone dies, they take the nearest enemy in their line of "
+      L"sight, or move on toward its spot; other units keep the stock order%ls (multiplayer unverified)",
+      list.c_str(), g_log ? L"; switches, ended orders and moves logged" : L"");
   return Outcome::kApplied;
 }
 
