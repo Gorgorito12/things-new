@@ -94,7 +94,9 @@ PAGES = {
     }),
     "combat": ("Combat", {
         "dodgeAnyUnit, dodgeSoundSet and criticalSoundSet": ["src/features/dodge.cpp", "src/hooks/dodge_hooks.asm"],
-        "damageOverTime": ["src/features/damageovertime.cpp", "src/hooks/dot_hooks.asm"],
+        "damageOverTime": ["src/takedamage.h", "src/takedamage.cpp", "src/hooks/takedamage_hooks.asm",
+                           "src/features/damageovertime.cpp"],
+        "damagePropagation": ["src/features/damagepropagation.cpp", "src/hooks/dmgprop_hooks.asm"],
         "spreadAnyAccuracy": ["src/features/spread.cpp", "src/hooks/spread_hooks.asm"],
         "containedUnitsROF": ["src/features/containedrof.cpp", "src/hooks/containedrof_hooks.asm"],
         "numberOfShots": ["src/features/shots.cpp", "src/hooks/shots_hooks.asm"],

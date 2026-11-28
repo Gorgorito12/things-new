@@ -335,8 +335,14 @@ inline constexpr Site kDanceRegenAddHp{"DanceRegenAddHp", 0x0067A036, kDanceRege
 inline constexpr std::uint8_t kAbstractTypesEndBytes[] = {0x7C, 0xBF, 0x5F, 0x5E, 0xB0, 0x01, 0x5B, 0x59, 0xC3};
 inline constexpr Site kAbstractTypesEnd{"AbstractTypesEnd", 0x0051BA2F, kAbstractTypesEndBytes, sizeof(kAbstractTypesEndBytes)};
 
-inline constexpr std::uint8_t kDotTakeDamageEntryBytes[] = {0x81, 0xEC, 0x8C, 0x00, 0x00, 0x00, 0x80, 0xBC, 0x24, 0xC0, 0x00, 0x00, 0x00, 0x01};
-inline constexpr Site kDotTakeDamageEntry{"DotTakeDamageEntry", 0x0049B3D9, kDotTakeDamageEntryBytes, sizeof(kDotTakeDamageEntryBytes)};
+inline constexpr std::uint8_t kTakeDamageEntryBytes[] = {0x81, 0xEC, 0x8C, 0x00, 0x00, 0x00, 0x80, 0xBC, 0x24, 0xC0, 0x00, 0x00, 0x00, 0x01};
+inline constexpr Site kTakeDamageEntry{"TakeDamageEntry", 0x0049B3D9, kTakeDamageEntryBytes, sizeof(kTakeDamageEntryBytes)};
+
+inline constexpr std::uint8_t kDamagePropagationLevelTestBytes[] = {0x6A, 0x3A, 0x8B, 0xCE, 0x83, 0xEC, 0x04, 0x8B, 0x51, 0x5C};
+inline constexpr Site kDamagePropagationLevelTest{"DamagePropagationLevelTest", 0x0049BC00, kDamagePropagationLevelTestBytes, sizeof(kDamagePropagationLevelTestBytes)};
+
+inline constexpr std::uint8_t kDamagePropagationLevelSkipBytes[] = {0x8B, 0x84, 0x24, 0xCC, 0x00, 0x00, 0x00};
+inline constexpr Site kDamagePropagationLevelSkip{"DamagePropagationLevelSkip", 0x0049BC4B, kDamagePropagationLevelSkipBytes, sizeof(kDamagePropagationLevelSkipBytes)};
 
 inline constexpr std::uint8_t kDotWorldUpdateEntryBytes[] = {0x83, 0xEC, 0x0C, 0x53, 0x55, 0x56, 0x8B, 0xF1};
 inline constexpr Site kDotWorldUpdateEntry{"DotWorldUpdateEntry", 0x00481A57, kDotWorldUpdateEntryBytes, sizeof(kDotWorldUpdateEntryBytes)};

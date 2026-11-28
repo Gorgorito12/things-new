@@ -414,3 +414,5 @@ zamburakFuse-wol 0 12 1 800:560:80:40
 gatlingCamelAlive-wol 1.5 12 1 800:560:80:40
 perCivEffects-wol 16 12 1
 perCivEffects-wol-control 9 12 1
+damagePropagation-wol 2 24 2
+damagePropagation-wol-control 0 24 2

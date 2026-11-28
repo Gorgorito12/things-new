@@ -1350,6 +1350,95 @@ has, and the ID is kept. The action is the one in the player's copy of the proto
 - **Observed in game:** see the tests in the modding guide. The kill flags were 1 0 0 for a trigger's kill, 0 0 0 for combat, a
   lifespan and a chain.
 
+### The shared TakeDamage wrapper (takedamage.*)
+
+One `jmp` at TakeDamage's entry `0x49B3D9` (`sub esp,8Ch`, 6 B, verified with the `cmp byte [esp+0C0h],1` after it)
+leads to `UhcTakeDamage`, a `__fastcall` with the stock frame (ECX = the unit hit, the 13 stack arguments in place,
+`ret 34h`). It asks the handlers in the keys' order (`AddTakeDamageHandler`): the first that returns true has dealt the
+hit itself; otherwise it calls the stock function through the trampoline `UhcTakeDamageStock` (`sub esp,8Ch` /
+`jmp 49B3DFh`). Then every observer (`AddTakeDamageObserver`) gets the original arguments and the damage dealt.
+`TakeDamageStock` is the trampoline for keys that deal damage of their own and must not be seen by the handlers
+(damageOverTime's ticks, damagePropagation's shares). The jmp is written once, by the first key that adds a handler or
+an observer. Until 2026-11-28 the same jmp and trampoline belonged to damageOverTime alone (`dot_hooks.asm`); its
+wrapper became an observer with the same test after the stock call.
+
+### damagePropagation
+
+**What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×
+multiplier × (1 − the victim's armor)) or as given, the attacker's kill, bounty and XP, the HP through the add-HP
+`0x4823A3`, then, with p8 = 0, the notification block (alerts, sounds, the AI's army list) and, for a victim with proto
+flag 3Ah (`<Flag>wallBuild</Flag>`), a wall rule at `0x6A3290`: the obstruction manager's query `0x4B0DFA` lists the
+footprints that touch the victim's, and each touching `wallBuild` unit, alive, of an owner who is not the attacker's
+ally, is brought to the lower HP of the two by a nested TakeDamage with p8 = 1, so it stops there: one step. Seen in
+game: the two posts of a hit palisade segment follow it, the pieces beyond do not.
+The details are in [engine-symbols.md](engine-symbols.md), "Damage propagation survey". <!-- private -->
+
+**Data.** `<DamagePropagation>` in a proto's `<Unit>` goes through the shared proto tag hook (`prototags.h`), which hands
+the XML node: `civ`, `range` and `mode` are read as attributes (`0x598F37`), the value as the node's text. Lines are
+kept per proto ID; the civ names are resolved with `0x58E71F` once per data load. A unit's line: the one of its owner's
+civ (`[[player+20h]]`), else the line without `civ`; a value of 0 is off.
+
+**The hit** (a handler of the shared wrapper). Only a hit with p8 = 0 (the engine's nested hits use 1), outside a share,
+whose attacking player (`[world+58h]`) is an enemy of the owner (`0x484D2D`), on a finished (`0x44DDB4`), living unit
+with a line. Its chain (below) of N ≥ 2 pieces gets the hit: the multiplier (or the damage, when the caller gave one)
+and the cap are scaled by the piece's weight, and each piece goes through the stock TakeDamage (`TakeDamageStock`) with
+the same attacker, so its own armor, bonuses, kill, bounty, XP, death and the kill observers apply. Split: the piece
+hit (1 − S) + S/N, the others S/N; copy: 1 and S. The piece hit keeps the hit's flags; the others get p8 = 1 and
+p12 = −2, the flags the engine's wall rule uses (no notification block, no impact drawn; p11 as given, so their HP bars
+flash). The sum dealt is returned, so the area damage's total, an instant hit's recoil and damageOverTime see the whole
+hit. The pieces go in unit ID order. A global flag keeps hits inside a share (a kill observer's blast) from being
+shared again.
+
+**The wall rule is skipped** for the piece hit of a share, which would otherwise level its touching pieces on top of
+their shares: `push 3Ah / mov ecx,esi / sub esp,4 / mov edx,[ecx+5Ch]` at `0x49BC00` (10 B; no branch lands inside,
+checked over the whole `.text`) jumps to `UhcDmgPropLevelHook`, which goes on at `0x49BC4B` (where TakeDamage goes when
+the flag test fails; the stack is the same on both paths) when ESI is that piece, else re-executes the four
+instructions and goes on at `0x49BC0A`.
+
+**The chain.** A footprint is the unit's centre `[unit+14h]` ± its right axis `[unit+38h]` × `[proto+88h]` ± its
+forward `[unit+20h]` × `[proto+8Ch]` (the world axes for a proto without flag 27, `DontRotateObstruction`), as the
+placement test builds it. From the piece hit, the units near each piece (`0x4A1C55`, precise, its half-diagonal + the
+largest `range` + 0.5 m) of the same owner, finished, alive and with a line join when the separating-axis gap between
+the two footprints is at most the larger `range` of the two; up to 256 pieces.
+Measured in game, a wall's posts overlap their pieces by 0.20 to 0.60 m and pieces across a post are 0.58 to 1.60 m apart.
+The chain is kept by unit ID (IDs carry a serial: a reused slot is a new ID). At each hit every member is checked (in
+the unit table `0x44CC6D`, alive, finished, the same owner, a line) and the chain is followed again when one fails or
+when it is older than 2 s of game time (to take in new pieces); a new world clears them all. Nothing is saved.
+
+**Why it is safe.** The entry hook is the one damageOverTime used since 2026-10-29, unchanged; the wrapper keeps the
+stock frame. A share calls the same stock function the game calls, with the arguments its own wall rule uses. Every
+input is game state or game time and the order is by unit ID, so every machine shares a hit the same way (multiplayer
+not played).
+
+**How it was tested** (2026-11-28, a test copy, single player, player 1 Ethiopians, player 2 Egyptians, walls laid with
+posted clicks, attacks ordered by triggers): <!-- private -->
+<!-- public: **How it was tested** (single player, walls laid with posted clicks, attacks ordered by triggers): -->
+- Split, a 9-piece palisade, Pikemen at 30.4 a hit on one piece: every piece −3.38 a hit, all equal; the total per hit
+  30.4. Key off: the piece hit −30.4 a hit and its two posts levelled to it by the stock rule, the rest at 1500.
+- A post killed by a trigger: the chain broke in two; the side under attack went on in 6 pieces (−5.07 each), the other
+  side stayed at 1391.9.
+- The gate button on a damaged `WallStraight5`: the new `CWallGate` (a new unit ID) came with the same HP and took its
+  shares.
+- Save and load: the chain was found again and the six pieces kept dropping together.
+- Copy mode: every piece −30.4 a hit (273.6 in all on 9 pieces).
+- Area: a Falconet shot that hit 3 pieces gave 3 shared hits (28.7, 40.0 and 17.4, each with its piece's armor), each
+  over the 9 pieces.
+- `civ`: lines for another civ shared nothing; a Barracks (`range="1"`) and a Livestock Pen 1 m apart dropped together
+  (−851.2 each); a Church and a Mill 1 m apart with the default range did not; two touching Houses tagged for another
+  civ did not.
+- Cost: a 41-piece wall under 4 Falconets and 2 Mortars (90 s with `perfprobe`, the camera on the guns): with the
+  key, 53 to 64 µs a shared hit (1.3 to 1.6 µs a piece; 169 µs over the first 200 hits, when the chains are first
+  followed), the game's update 0.17 ms a frame, the longest frame 26 ms, no frame over 50 ms; key off, the same scene
+  (the cannons broke pieces instead) 0.23 ms a frame. The frame rates (381 and 878) are not comparable: the two views
+  differed (render 2.5 and 0.9 ms). Another copy of the game ran beside both runs.
+- With every other key of the template cfg on and damageOverTime's test poison on the Pikemen: the poison attached to
+  the piece hit and ticked on it alone (a tick is not shared; the game's wall rule levels the touching wall pieces to
+  it, as without the key), while the hits went on being shared.
+- A skirmish against a European AI with the same keys: the AI grew from 14 to 27 units in 6 minutes, no XS error
+  (147 keys applied; the two failures, techGadgets and cultureUI, lacked their data files in that copy).
+- `dinput8.dll` beside another `UHC.dll` (`engine-ext.cfg` with damagePropagation and damageOverTime): 4 applied,
+  0 failed, and the same shares over a 9-piece wall.
+
 ### damageOverTime
 
 **What stock has.** An Age of Mythology poison survives only as dead code:
@@ -1380,10 +1469,12 @@ The DLL ignores that path and adds its own, driven by data.
   "Attaching" name index and the running poisons. So a tag removed from the data stops working
   at the next load, and IDs that shifted cannot match stale records.
 
-**Hit.** The entry of TakeDamage (`0x49B3D9`) jumps to a C++ wrapper.
+**Hit.** The entry of TakeDamage (`0x49B3D9`) jumps to a C++ wrapper, shared since 2026-11-28 with
+`damagePropagation` ("The shared TakeDamage wrapper", above).
 - The stock frame is unchanged: the wrapper is `__fastcall` with ECX = the unit, and the 13
   stack arguments are in place.
-- It calls the stock function through a trampoline (`sub esp,8Ch; jmp 49B3DFh`).
+- It calls the stock function through a trampoline (`sub esp,8Ch; jmp 49B3DFh`), or lets a handler deal the hit
+  (`damagePropagation`), then calls its observers with the damage dealt; damageOverTime is one of them.
 - If damage was dealt by an action with a record, it looks up X once:
   - X's proto ID comes from 0x5A2346;
   - X must have an action named `Attaching`, found through the action-name table at

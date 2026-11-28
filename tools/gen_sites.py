@@ -229,9 +229,14 @@ SITES = [
     # loop's jl and the epilogue pop edi / pop esi / mov al,1 / pop ebx / pop ecx / ret. It starts at
     # the jl because the loop's bounds are not ours: a DLL that lengthens the list writes them
     ("AbstractTypesEnd", 0x51BA2F, 9),
-    # damageOverTime: TakeDamage FUN_0049B3D9's entry, sub esp,8Ch, and the cmp byte
-    # [esp+0C0h],1 the trampoline continues at
-    ("DotTakeDamageEntry", 0x49B3D9, 14),
+    # the shared TakeDamage wrapper (takedamage.cpp: damageOverTime, damagePropagation): FUN_0049B3D9's
+    # entry, sub esp,8Ch, and the cmp byte [esp+0C0h],1 the trampoline continues at
+    ("TakeDamageEntry", 0x49B3D9, 14),
+    # damagePropagation: the stock wall levelling's test in TakeDamage, push 3Ah / mov ecx,esi /
+    # sub esp,4 / mov edx,[ecx+5Ch] (replaced, 10 B; no branch lands inside), and the code it skips to
+    # when the flag is off, mov eax,[esp+0CCh] at 0x49BC4B (verify only)
+    ("DamagePropagationLevelTest", 0x49BC00, 10),
+    ("DamagePropagationLevelSkip", 0x49BC4B, 7),
     # damageOverTime: world update FUN_00481A57's entry, sub esp,0Ch / push ebx / push ebp, and
     # the push esi / mov esi,ecx the trampoline continues at
     ("DotWorldUpdateEntry", 0x481A57, 8),

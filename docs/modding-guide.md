@@ -3140,6 +3140,7 @@ Attacks, armor, and what a hit does.
 | [`veterancyBonus`](#veterancybonus) | `<VeterancyBonus>` rows make a proto stronger with its kills, a row with `tech=` only while the player has that tech; defaults by unit type, by civilization, added rows and rank names in `veterancy.xml`. | **new** | The rows on the protos that want them. | confirmed |
 | [`killSpawn`](#killspawn) | A civ turns the enemies it kills into livestock: `<killSpawn>` in civs.xml lists the animals and their weights, with a chance and the victims' types; a `Data` tech can change the chance. | **new** | The tags on the civ in `civs.xml`. | confirmed (single player) |
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and `<PartisanCooldown>` makes each of them wait that many seconds before it gives again. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby>` and `<PartisanCooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
+| [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -5444,6 +5445,65 @@ partisans [log]
   guerrilla (the same in stock); with `perCivEffects`, `onlyciv` effects reached only their civ; bad data (`civ=
   "NoSuchCiv"`, unit `NoSuchUnit`, `count="abc"`, `count="500"`, a line without `civ`, `PartisanType` with `NoSuchUnit`,
   `AbstractInfantry` or no `unittype`) was logged and ignored; perfprobe, 211 deaths, no measurable cost.
+
+#### damagePropagation
+
+*When a wall or a row of buildings standing against each other is hit, every building of the row takes its part of the hit, so the whole row wears down together instead of one piece falling first.*
+
+![damagePropagation in WoL](media/damagePropagation-wol.gif)
+
+*In WoL, with the key (a scenario on a test map, player 1 Ethiopians, player 2 Egyptians; in the test copy the four wall
+protos have `<DamagePropagation>1</DamagePropagation>`):* six Egyptian Pikemen hit the fourth piece of a five-piece
+palisade, 30.4 a hit. Every hit is split over the five pieces, each with its own armor: the five HP lines at the top stay
+equal (1226.4 each at 188 s) and the five bars go down together; the total each hit deals is the stock 30.4. The pieces
+stay selected, so their bars show. [Full video (MP4)](media/damagePropagation-wol.mp4).
+
+![damagePropagation in WoL, key off](media/damagePropagation-wol-control.gif)
+
+*In WoL, key off (the same data, a nine-piece wall, the same six Pikemen on its fourth piece):* the piece hit loses each
+hit whole, and the game's own wall rule brings the two posts touching it down to its HP (192.8 each at 163 s), while the
+far post stays at 1500. The three break together and leave a gap. [Full video (MP4)](media/damagePropagation-wol-control.mp4).
+
+```
+damagePropagation [log]
+```
+
+```xml
+<!-- protoy.xml, inside a building's <Unit>: one line per civ, or one without civ for every civ -->
+<DamagePropagation civ="Ethiopians">1</DamagePropagation>             <!-- split each hit equally -->
+<DamagePropagation civ="Swedish" range="1">0.5</DamagePropagation>    <!-- half of each hit spread, 1 m gaps count -->
+<DamagePropagation mode="copy">1</DamagePropagation>                  <!-- every piece takes the whole hit -->
+```
+
+- **What the game does without the key** (REA and in game, [engine-symbols.md](engine-symbols.md), "Damage propagation
+  survey"): a unit with `<Flag>wallBuild</Flag>` (WoL's palisade and stone walls, posts and gates) that is hit by an
+  enemy brings each touching `wallBuild` piece down to its own HP, one step only: the two posts beside a hit segment
+  follow it, the pieces beyond do not. Nothing else is shared.
+- **The chain:** the finished, living buildings of one player whose protos have a line for that player's civ (the line
+  with `civ`, else the line without), whose footprints touch: two footprints connect when the gap between them is at
+  most the larger `range` of the two (metres, default 0.25). The game's own wall pieces overlap their posts by 0.2 to
+  0.6 m, so a wall is one chain; a foundation or a building without the tag breaks it. The chain is followed from piece to
+  piece, up to 256 pieces. WoL's annexes may stand up to 1 m (Torp, Hof, Steel Mill), 2 m (Paddock), 4 m (Maypole) or
+  7 m (Observatory) from their parent: give them a `range` to join it.
+- **The value** (0 to 1) is the share of each hit spread over the chain's N pieces. Split (the default): the piece hit
+  takes (1 − value) + value / N of the hit and every other piece value / N, so the total is the stock hit. `mode="copy"`:
+  the piece hit takes the whole hit and every other piece value times it (1: every piece loses the full hit). 0 turns the
+  tag off for that civ.
+- **Each piece takes its part as a hit of its own** from the same attacker: its own armor and damage bonuses, and its
+  kill, bounty, XP and death are as for a direct hit. The piece hit keeps the alerts, sounds and impact; the others take
+  theirs quietly, as the game's own wall rule does. Only hits from an enemy of the owner are shared. An area attack that
+  hits several pieces shares each of its hits. A piece that dies or is replaced (a wall piece made a gate) leaves the
+  chain at the next hit; a piece that dies breaks the chain in two.
+- **Not shared:** repair and heals; hits from the owner or an ally; a hit with no attacking player.
+- **Saved games:** nothing is saved; the chains are found again from the buildings at the first hit after a load.
+- **With `log`:** each chain when its size changes, each shared hit (400 lines), and every 200 shared hits the time they
+  took.
+- **With damageOverTime:** a poisoned piece is poisoned alone: the attaching hit is shared, the ticks are not (and the
+  game's own wall rule levels the touching wall pieces to the ticked one, as without the key).
+- **Cost** (a 41-piece wall under 4 Falconets and 2 Mortars, 90 s): 53 to 64 µs a shared hit, 1.3 to 1.6 µs a piece;
+  the game's update 0.17 ms a frame with the key, 0.23 ms without; no frame over 50 ms with the key.
+- **Tested in WoL** (2026-11-28, single player, Ethiopians against Egyptians, and a skirmish against a European AI):
+  see "How it was tested" in [how-it-works.md](how-it-works.md#damagepropagation). WoL #115.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
