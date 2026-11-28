@@ -1545,6 +1545,17 @@ SITES = [
     # 0x48BFC7, the same frame: vtable+34h(0), pop edi / pop esi / pop ebx / add esp,8 / ret; verified, not written).
     ("TurretAttackState", 0x48A65A, 0x0D),
     ("TurretAttackWait", 0x48BFC7, 0x15),
+    # handReachCharge: the attack unit action's setState(0) (case 0x4B2B07) loads the tolerance of the approach Move it
+    # creates (0x4B7474 / 0x4B3770) from the attack's max range: mov edx,[esi+24h] / mov [esp+0Ch],edx (replaced, 7 B;
+    # nothing branches inside) / jle 4B7602h (the continuation, on the flags of cmp [esi+50h],0 at 0x4B2B85).
+    ("HandApproachRange", 0x4B2B89, 0x0D),
+    # handReachCharge and handChargeRetarget (one hook): the attack update's state 0 (case 0x48D878), cmp bl,1 / je
+    # 4A859Bh (replaced, 9 B; BL = in range from vtable +CCh at 0x48A5C8) / mov ecx,[esi+4] / test ecx,ecx (the
+    # not-in-range continuation 0x48D8AF). The strike start 0x4A859B and the update's epilogue 0x48A728 (pop edi / pop
+    # esi / pop ebx / add esp,8 / ret, the frame of the state switch) are verified, not written.
+    ("HandStateZero", 0x48D8A6, 0x0E),
+    ("HandStrikeStart", 0x4A859B, 0x0B),
+    ("AttackUpdateEpilogue", 0x48A728, 0x07),
     # broadsideSoundSet: in FUN_004CEB37 (the broadside fire step's effect of one shot), push 0BA1D5Ch (replaced, 5 B)
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),

@@ -1940,6 +1940,18 @@ inline constexpr Site kTurretAttackState{"TurretAttackState", 0x0048A65A, kTurre
 inline constexpr std::uint8_t kTurretAttackWaitBytes[] = {0x8B, 0x16, 0x6A, 0x00, 0x8B, 0xCE, 0x8B, 0x42, 0x34, 0xE8, 0x82, 0xCF, 0x02, 0x00, 0x5F, 0x5E, 0x5B, 0x83, 0xC4, 0x08, 0xC3};
 inline constexpr Site kTurretAttackWait{"TurretAttackWait", 0x0048BFC7, kTurretAttackWaitBytes, sizeof(kTurretAttackWaitBytes)};
 
+inline constexpr std::uint8_t kHandApproachRangeBytes[] = {0x8B, 0x56, 0x24, 0x89, 0x54, 0x24, 0x0C, 0x0F, 0x8E, 0x6C, 0x4A, 0x00, 0x00};
+inline constexpr Site kHandApproachRange{"HandApproachRange", 0x004B2B89, kHandApproachRangeBytes, sizeof(kHandApproachRangeBytes)};
+
+inline constexpr std::uint8_t kHandStateZeroBytes[] = {0x80, 0xFB, 0x01, 0x0F, 0x84, 0xEC, 0xAC, 0x01, 0x00, 0x8B, 0x4E, 0x04, 0x85, 0xC9};
+inline constexpr Site kHandStateZero{"HandStateZero", 0x0048D8A6, kHandStateZeroBytes, sizeof(kHandStateZeroBytes)};
+
+inline constexpr std::uint8_t kHandStrikeStartBytes[] = {0x8B, 0x4E, 0x10, 0x8B, 0x11, 0x8B, 0x82, 0x8C, 0x00, 0x00, 0x00};
+inline constexpr Site kHandStrikeStart{"HandStrikeStart", 0x004A859B, kHandStrikeStartBytes, sizeof(kHandStrikeStartBytes)};
+
+inline constexpr std::uint8_t kAttackUpdateEpilogueBytes[] = {0x5F, 0x5E, 0x5B, 0x83, 0xC4, 0x08, 0xC3};
+inline constexpr Site kAttackUpdateEpilogue{"AttackUpdateEpilogue", 0x0048A728, kAttackUpdateEpilogueBytes, sizeof(kAttackUpdateEpilogueBytes)};
+
 inline constexpr std::uint8_t kBroadsideSoundBytes[] = {0x68, 0x5C, 0x1D, 0xBA, 0x00, 0x83, 0xC2, 0x14};
 inline constexpr Site kBroadsideSound{"BroadsideSound", 0x004CECBD, kBroadsideSoundBytes, sizeof(kBroadsideSoundBytes)};
 
