@@ -1,5 +1,318 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animfile>
+	<definebone>bone_launchpoint</definebone>
+	<attachment>
+		flash_gun_0_flame
+		<component>
+			flash_gun_0_flame
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_0_flame.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_0_flame</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_0_glow
+		<component>
+			flash_gun_0_glow
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_0_glow.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_0_glow</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_0_smoke
+		<component>
+			flash_gun_0_smoke
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_0_smoke.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_0_smoke</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_0_sparks
+		<component>
+			flash_gun_0_sparks
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_0_sparks.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_0_sparks</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_1_flame
+		<component>
+			flash_gun_1_flame
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_1_flame.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_1_flame</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_1_glow
+		<component>
+			flash_gun_1_glow
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_1_glow.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_1_glow</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_1_smoke
+		<component>
+			flash_gun_1_smoke
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_1_smoke.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_1_smoke</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_1_sparks
+		<component>
+			flash_gun_1_sparks
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_1_sparks.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_1_sparks</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_2_flame
+		<component>
+			flash_gun_2_flame
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_2_flame.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_2_flame</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_2_glow
+		<component>
+			flash_gun_2_glow
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_2_glow.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_2_glow</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_2_smoke
+		<component>
+			flash_gun_2_smoke
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_2_smoke.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_2_smoke</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_2_sparks
+		<component>
+			flash_gun_2_sparks
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_2_sparks.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_2_sparks</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_3_flame
+		<component>
+			flash_gun_3_flame
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_3_flame.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_3_flame</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_3_glow
+		<component>
+			flash_gun_3_glow
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_3_glow.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_3_glow</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_3_smoke
+		<component>
+			flash_gun_3_smoke
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_3_smoke.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_3_smoke</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_3_sparks
+		<component>
+			flash_gun_3_sparks
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_3_sparks.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_3_sparks</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_4_flame
+		<component>
+			flash_gun_4_flame
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_4_flame.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_4_flame</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_4_glow
+		<component>
+			flash_gun_4_glow
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_4_glow.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_4_glow</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_4_smoke
+		<component>
+			flash_gun_4_smoke
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_4_smoke.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_4_smoke</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_4_sparks
+		<component>
+			flash_gun_4_sparks
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_4_sparks.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_4_sparks</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_5_flame
+		<component>
+			flash_gun_5_flame
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_5_flame.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_5_flame</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_5_glow
+		<component>
+			flash_gun_5_glow
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_5_glow.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_5_glow</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_5_smoke
+		<component>
+			flash_gun_5_smoke
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_5_smoke.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_5_smoke</component>
+		</anim>
+	</attachment>
+	<attachment>
+		flash_gun_5_sparks
+		<component>
+			flash_gun_5_sparks
+			<assetreference type="ParticleSystem">
+				<file>WoL\units\cavalry_ranged\gatling_camel\flash_gun_5_sparks.particle</file>
+			</assetreference>
+		</component>
+		<anim>
+			None
+			<component>flash_gun_5_sparks</component>
+		</anim>
+	</attachment>
 	<component>
 		gatling
 		<assetreference type="GrannyModel">
@@ -54,6 +367,30 @@
 			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_gun_A55_fire</file>
 		</assetreference>
 		<component>gatling</component>
+		<attach a="flash_gun_0_flame" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_0_glow" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_0_smoke" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_0_sparks" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_1_flame" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_1_glow" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_1_smoke" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_1_sparks" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_2_flame" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_2_glow" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_2_smoke" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_2_sparks" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_3_flame" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_3_glow" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_3_smoke" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_3_sparks" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_4_flame" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_4_glow" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_4_smoke" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_4_sparks" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_5_flame" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_5_glow" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_5_smoke" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
+		<attach a="flash_gun_5_sparks" frombone="bone_launchpoint" tobone="bone_launchpoint" syncanims="0"/>
 	</anim>
 	<anim>
 		Attack_ranged_reload

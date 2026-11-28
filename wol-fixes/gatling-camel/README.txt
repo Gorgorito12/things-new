@@ -155,6 +155,13 @@ Tested (2026-11-23, test copy of Wars of Liberty 1.0.15c, single player)
   WALK section appended; every byte before it as in round 8) change. In game (test copy, single player): the rise,
   the walk, the turn to a new course and the settling; the tracers in each burst. The WALK section needs the DLL of
   2026-11-27 or later; an older DLL ignores it (the camel then slides along kneeling).
+- Round 10 (2026-11-28, JTMaston: "I think that it still misses the tracer"; approved by the user in game): the stock
+  Gatling's muzzle flash (its OrganGunMuzzle01 set: flame, glow, smoke, sparks) is attached on the gun's muzzle once a
+  shot (flash_gun_*.particle), instead of Particles tags on the camel that the game blew the way the camel faced. Both
+  tactics fire Machinegun with instantballistics 0, as WoL's other gatling guns: each round flies to its target, its
+  yellow streak seen (a moving target can dodge a round, as with the others). The gun models and clips are rebuilt
+  with no change but their launch bone's place in the file. Needs the DLL of 2026-11-28 or later for the flame along a
+  turned gun.
 - Not seen in game: multiplayer.
 - Fixed on 2026-11-23 after the first films: the camel's left legs were drawn lifted (the stock clips' leg
   mirrors were copied in the clips' own axes); on death the gun stayed in the air, then turned on itself
@@ -288,6 +295,12 @@ Probado (2026-11-23, copia de prueba de Wars of Liberty 1.0.15c, un jugador)
   en la ronda 8). En el juego (copia de prueba, un jugador): la subida, la marcha, el giro a un rumbo nuevo y la
   bajada; las trazadoras en cada ráfaga. La sección WALK necesita el DLL del 2026-11-27 o posterior; uno anterior la
   ignora (el camello se desliza arrodillado).
+- Ronda 10 (2026-11-28, JTMaston: le sigue faltando la trazadora; aprobada por el usuario en el juego): el fogonazo de
+  la Gatling del juego (su conjunto OrganGunMuzzle01: llama, brillo, humo, chispas) va sujeto a la boca del arma una vez
+  por disparo (flash_gun_*.particle), en vez de etiquetas Particles en el camello que el juego soplaba hacia donde mira
+  el camello. Las dos tacticas disparan Machinegun con instantballistics 0, como las otras gatling de WoL: cada bala
+  vuela hasta el blanco y se ve su estela amarilla (un blanco que se mueve puede esquivar alguna, como con las otras).
+  Hace falta el DLL del 2026-11-28 o posterior para la llama a lo largo del arma girada.
 - No visto en el juego: multijugador.
 - Corregido el 2026-11-23 tras las primeras grabaciones: las patas izquierdas del camello se veían levantadas
   (las simetrías de las patas de los clips del juego se copiaban en los ejes del propio clip); al morir el arma

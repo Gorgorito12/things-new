@@ -19,7 +19,7 @@
 		<spreadfactor>0.25</spreadfactor>
 		<trackrating>12</trackrating>
 		<unintentionaldamagemultiplier>1.0</unintentionaldamagemultiplier>
-		<projectile>OneThirdCannonball</projectile>
+		<projectile>Cannonball</projectile>
 		<impacteffect>effects\impacts\gun</impacteffect>
 		<minrange>2</minrange>
 		<rate type="All">1.0 </rate>

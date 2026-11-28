@@ -51,6 +51,11 @@ What it is
   small cannon smoke (its smallCannonMuzzle set) is attached on the gun's muzzle in the shot, delayed to it, and leaves
   along the barrel whichever way the gun is turned. As the Particles tag it was, the game blew it the way the camel
   faced.
+- Round 5 (2026-11-28, JTMaston: "Smoke puffs and sparks are still being pumped out 90 degrees away" and "it should
+  use the falconet's"; approved by the user in game): the shot is the falconet's Cannonball. The smoke leaves down the
+  barrel turned to its target too: the DLL of 2026-11-28 or later shows the gun's launch bone aimed from the start of
+  the shot (an attached effect takes its bone's direction when the clip starts, when the gun is still at its rest after
+  the reload). With an older DLL the smoke of a turned shot leaves at the rest's angle.
 - Made with aoe3-blender-tools tools/make_zamburak.py (models, clips, every file checked by the game's
   granny2.dll). Every clip passed its check_anim.py:
   - the new clips: 0 failures of 1222 checks;

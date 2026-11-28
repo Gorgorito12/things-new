@@ -776,6 +776,7 @@ int BoneIndex(const void* skeleton, const std::string& name) {
 // Bone indices per skeleton, cached: [aim][skeleton] -> gun bone, turret bone, the gunner's bones.
 struct BoneMap {
   int gun = -1;
+  int launch = -1, launchParent = -1;  // the gun's bone_launchpoint (no mesh: the shot's attached effects) and its parent
   int turret = -1;
   int root = -1;  // the skeleton's first bone with no parent (a Granny bone: +4 its parent index)
   std::vector<int> gunner;
@@ -785,6 +786,13 @@ struct BoneMap {
   bool anyWalkGunner = false;
 };
 std::map<std::pair<int, const void*>, BoneMap> g_boneMaps;
+
+int ParentOf(const void* skeleton, int bone) {
+  if (skeleton == nullptr || bone < 0 || bone >= Field<std::int32_t>(skeleton, 4)) {
+    return -1;
+  }
+  return Field<std::int32_t>(Field<const char*>(skeleton, 8), static_cast<std::uint32_t>(bone) * kGrannyBoneSize + 4);
+}
 
 const BoneMap& BonesFor(int aim, const void* skeleton) {
   auto key = std::make_pair(aim, skeleton);
@@ -796,6 +804,11 @@ const BoneMap& BonesFor(int aim, const void* skeleton) {
   const AimFile& a = g_aims[aim];
   m.gun = BoneIndex(skeleton, a.gunBone);
   m.turret = BoneIndex(skeleton, a.turretBone);
+  m.launch = BoneIndex(skeleton, "bone_launchpoint");
+  if (m.launch >= 0) {
+    m.launchParent =
+        Field<std::int32_t>(Field<const char*>(skeleton, 8), static_cast<std::uint32_t>(m.launch) * kGrannyBoneSize + 4);
+  }
   if (skeleton != nullptr) {
     const std::int32_t count = Field<std::int32_t>(skeleton, 4);
     const char* bones = Field<const char*>(skeleton, 8);
@@ -928,6 +941,75 @@ void TurnBone(void* pose, int bone, float degrees) {
   QuatMul(t->orientation, q, o);
   std::memcpy(t->orientation, o, sizeof o);
   t->flags |= 2;
+}
+
+// A rigid transform (orientation x, y, z, w; position) and its algebra, for a bone placed through its parent.
+struct Rigid {
+  float q[4];
+  float p[3];
+};
+
+void Rotate(const float* q, const float* v, float* out) {
+  const float t[3] = {2.0f * (q[1] * v[2] - q[2] * v[1]), 2.0f * (q[2] * v[0] - q[0] * v[2]),
+                      2.0f * (q[0] * v[1] - q[1] * v[0])};
+  out[0] = v[0] + q[3] * t[0] + (q[1] * t[2] - q[2] * t[1]);
+  out[1] = v[1] + q[3] * t[1] + (q[2] * t[0] - q[0] * t[2]);
+  out[2] = v[2] + q[3] * t[2] + (q[0] * t[1] - q[1] * t[0]);
+}
+
+Rigid Compose(const Rigid& a, const Rigid& b) {  // b in a's frame
+  Rigid r;
+  QuatMul(a.q, b.q, r.q);
+  Rotate(a.q, b.p, r.p);
+  for (int i = 0; i < 3; ++i) {
+    r.p[i] += a.p[i];
+  }
+  return r;
+}
+
+Rigid Inverse(const Rigid& a) {
+  Rigid r;
+  r.q[0] = -a.q[0];
+  r.q[1] = -a.q[1];
+  r.q[2] = -a.q[2];
+  r.q[3] = a.q[3];
+  Rotate(r.q, a.p, r.p);
+  for (float& v : r.p) {
+    v = -v;
+  }
+  return r;
+}
+
+Rigid RigidOf(const GrannyTransform* t) {
+  Rigid r = {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
+  if ((t->flags & 1) != 0) {
+    std::memcpy(r.p, t->position, sizeof r.p);
+  }
+  if ((t->flags & 2) != 0) {
+    std::memcpy(r.q, t->orientation, sizeof r.q);
+  }
+  return r;
+}
+
+// The gun's launch bone shown as if the gun were already turned `degrees` further about its yaw bone's y: the bone
+// carries no mesh, only the shot's attached effects (smoke, flash, sparks). A particle system attached on a bone takes
+// the bone's direction when its anim starts, not when it emits (seen in game 2026-11-28: the zamburak's shot smoke, due
+// 1.4 s into its fire clip, left the way the gun pointed when the clip began, at its rest after the reload, while a gun
+// held turned the whole time sent it down the barrel), so the bone points at the aim from the clip's first frame.
+// Its parent must hang on the yaw bone (the cannon on the swivel: the launch bone, the cannon and the yaw bone).
+void AimLaunchBone(void* pose, int parent, int launch, float degrees) {
+  GrannyTransform* c = g_localTransform(pose, parent);
+  GrannyTransform* l = g_localTransform(pose, launch);
+  if (c == nullptr || l == nullptr) {
+    return;
+  }
+  const float h = degrees * kPi / 360.0f;
+  const Rigid turn = {{0.0f, std::sin(h), 0.0f, std::cos(h)}, {0.0f, 0.0f, 0.0f}};
+  const Rigid cr = RigidOf(c);
+  const Rigid out = Compose(Compose(Compose(Inverse(cr), turn), cr), RigidOf(l));
+  std::memcpy(l->position, out.p, sizeof out.p);
+  std::memcpy(l->orientation, out.q, sizeof out.q);
+  l->flags |= 3;
 }
 
 // A root bone turned about the model's up (y) by `degrees` (+ toward the unit's right), about the model's origin: the
@@ -1347,6 +1429,12 @@ void AfterSample(void* instance, int first, int count, void* pose) {
     case Role::kGun: {
       if (m.gun >= first && m.gun < end && turn != 0.0f) {
         TurnBone(pose, m.gun, turn);
+      }
+      // the launch bone already at the aim while the gun turns to it (AimLaunchBone): its effects leave down the barrel
+      const float ahead = g_testYawOn ? 0.0f : kModelSense * target - modelYaw;
+      if (!sh.home && ahead != 0.0f && m.launch >= first && m.launch < end && m.launchParent >= first &&
+          m.launchParent < end && m.gun >= 0 && ParentOf(skeleton, m.launchParent) == m.gun) {
+        AimLaunchBone(pose, m.launchParent, m.launch, ahead);
       }
       const Walk* wk = WalkOf(sh.unitId);
       float clock = 0.0f;

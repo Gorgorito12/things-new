@@ -147,18 +147,12 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_fire</file>
 			<tag type="Attack">0.08</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.08</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="GatlingGunShoot">0.08</tag>
 			<tag type="Attack">0.25</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.25</tag>
 			<tag type="Attack">0.42</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.42</tag>
 			<tag type="Attack">0.58</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.58</tag>
 			<tag type="Attack">0.75</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.75</tag>
 			<tag type="Attack">0.92</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.92</tag>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>
@@ -167,18 +161,12 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_fire</file>
 			<tag type="Attack">0.08</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.08</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="GatlingGunShoot">0.08</tag>
 			<tag type="Attack">0.25</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.25</tag>
 			<tag type="Attack">0.42</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.42</tag>
 			<tag type="Attack">0.58</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.58</tag>
 			<tag type="Attack">0.75</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.75</tag>
 			<tag type="Attack">0.92</tag>
-			<tag type="Particles" particlename="organgunmuzzle01">0.92</tag>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>

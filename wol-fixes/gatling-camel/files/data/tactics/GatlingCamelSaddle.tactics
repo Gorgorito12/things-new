@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The gatling camel that fires from the saddle: the zamburak's tactics (it fires and moves without deploying) with the gatling camel's attack, whose <turret> (arc 90 each side) is read by the turretArc key, which turns the gun on its post instead of the camel. The shots are WoL's other gatling guns' (Machinegun: their tracer). -->
+<!-- The gatling camel that fires from the saddle: the zamburak's tactics (it fires and moves without deploying) with the gatling camel's attack, whose <turret> (arc 90 each side) is read by the turretArc key, which turns the gun on its post instead of the camel. The shots are WoL's other gatling guns' (Machinegun, not instant, as in organGun.tactics: each round flies to its target, its tracer seen). -->
 
 <tactics>
 	<action>
@@ -22,7 +22,7 @@
 		<numberprojectiles>1</numberprojectiles>
 		<impacteffect>effects\impacts\gun</impacteffect>
 		<rate type="All">1.0</rate>
-		<instantballistics>1</instantballistics>
+		<instantballistics>0</instantballistics>
 		<basedamagecap>1</basedamagecap>
 		<turret tracking="always" maxTurnAnglePerSecond="240">90</turret>
 	</action>

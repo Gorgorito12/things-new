@@ -4633,6 +4633,14 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   rate. A unit of a walking type keeps its display state while it lives, so its parts are mapped and sampled. All of
   it is display: the simulation moves the unit at its tactic's speed. A reader without the section stops before it.
 <!-- private:begin -->
+- **The launch bone aimed (2026-11-28).** A particle system attached on a bone (`<attach>` in an anim) takes the
+  bone's direction when its anim starts, not when it emits; the game reads the bone through its frame getter
+  0x407272 (via 0x407380 and the dummy lookup 0x407402), after the pose the key has written. The zamburak's fire clip
+  starts with the gun at its rest (the reload sends it home), so its smoke left at the rest's angle. In `AfterSample`,
+  for the gun's part, the key turns `bone_launchpoint` (no mesh; its parent the cannon bone, whose parent is the yaw
+  bone) by the difference between the target yaw and the shown yaw: L' = C^-1 R C L, with C the cannon's local
+  transform, R the turn about the yaw bone's y and L the launch bone's. Not while the gun is sent home. The shots
+  are placed by the launch hook as before.
 - **A gun its own clips swing (the zamburak cannon, 2026-11-26).** Its reload turns the gun from
   +90 round through its back to 270 and back, inside the clip (the gun's `bone_yaw` and the camel's `bone_turret`
   keyed in the clip). The key adds only `aim − rest`, and `IsHomeClip` returns the shown yaw to the rest at the turn

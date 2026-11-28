@@ -4581,6 +4581,14 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
     second. Only while one of the section's clips plays (the deployed idle, the shot, the reload), so a limbered unit
     walks as before. Display only: the unit moves and fires as the game moves it.
   - Each shot leaves from the turned muzzle, so the tracers and the projectiles start where the gun points.
+  - **The shot's effects along the barrel:** the gun model's `bone_launchpoint` (a bone with no mesh, under the
+    cannon bone on the yaw bone) is shown already turned to the aim while the gun itself still turns to it. A particle
+    system attached on a bone in an anim file (`<attach frombone="bone_launchpoint">`) takes the bone's direction when
+    its anim starts, not when it emits: the zamburak's smoke, due 1.4 s into its fire clip, left the way the gun
+    pointed when the clip began (at its rest, after the reload) while the turned barrel pointed at the target (seen in
+    game 2026-11-28: with the gun held turned the whole time the smoke went down the barrel; with the gun turning from
+    its rest it went off at the rest's angle). Only while the gun is not sent home (a `reload`, `death` or `deploy`
+    clip). The shots themselves are placed as before.
   - The gun goes back to its rest half a second after the unit last aimed, and at once while the unit plays a
     clip whose name holds `reload`, `death` or `deploy` (the gunner's new magazine is drawn to where the hopper is at
     rest, the corpse shows the gun at rest, and a deploy clip swings the gun itself between ahead and its rest).
@@ -4620,13 +4628,23 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
   right hand, the gatling's spare magazine at his hip), and kneels again when it stops; then it fires as before. The
   control has the key off: the kneeling camel slides along and snaps to each new course. The AI played a 2-minute
   skirmish with both packs (no XS message). Not tested: a game saved during a walk (display only: none to resume).
+- **Tested in WoL (2026-11-28, single player, `C:\AoE3-UHC-WoLReal8`, the launch bone):** a deployed `MEZamburak`
+  fired at a House at its rest, then at a second House 40 to 56 degrees off it: before, its smoke left at the rest's
+  angle; with the launch bone aimed it leaves down the turned barrel (six shots measured on the video). The
+  `GatlingCamelDeployed`, turned 35 to 45 degrees, keeps its flame and tracers along the barrels. No `FAILED` line.
+
+![turretArc: the zamburak's smoke down the turned barrel](media/turretArc-smoke-zamburak-wol.gif)
+
+*In WoL (filmed on 2026-11-28, `MEZamburak` deployed, the pack and the key): it fires at a House at its rest, the smoke
+going toward it; then a House appears 40 to 56 degrees off, the gun turns and fires, the smoke leaving down the turned
+barrel.* [Full video (MP4)](media/turretArc-smoke-zamburak-wol.mp4).
 
 ![turretArc: the deployed gatling camel walks](media/turretArc-walk-gatling-wol.gif)
 
-*In WoL (filmed on 2026-11-27, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it fires at a
-House, is ordered 5 m and 4 m, rises and walks with the gunner pushing at its flank, kneels and fires at a second
-House.* [Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The control, the key off: the kneeling camel slides
-([zamburak cannon, round 4](#the-zamburak-cannon)).
+*In WoL (filmed on 2026-11-28, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it fires at a
+House, the tracers streaking from the muzzle, is ordered 5 m and 4 m, rises and walks with the gunner pushing at its
+flank, kneels and fires at a second House.* [Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The control, the
+key off: the kneeling camel slides ([zamburak cannon, round 4](#the-zamburak-cannon)).
 
 ![turretArc: the deployed gatling camel turns beyond its arc](media/turretArc-turn-gatling-wol.gif)
 
@@ -11730,15 +11748,28 @@ and flicks its tail, and in the reload it chews and turns its head toward the gu
     it was, it floated beside the risen camel in the first preview). `check_anim.py` 0 failures of 176;
   - **the tracers:** both tactics fire `Machinegun`, the projectile of WoL's other gatling guns (`organGun.tactics`),
     instead of `OneThirdCannonball` (a ball and a musket trail): a thin bright streak at 150 a second. Their anim tags
-    were already complete (`organgunmuzzle01`, six Attack tags); `instantballistics` stays 1, so the damage lands as
-    before. Seen in game: the streaks between the gun and the House in each burst.
+    were already complete (`organgunmuzzle01`, six Attack tags); `instantballistics` stayed 1. Not enough (round 10):
+    JTMaston, 2026-11-28, "I think that it still misses the tracer", and the frames of round 9 show no streak.
+- **Round 10** (2026-11-28, the tracer; approved by the user in game):
+  - **the flash:** the stock Gatling's muzzle flash (the game's `OrganGunMuzzle01` set: flame, glow, smoke and sparks)
+    was six `Particles` tags on the camel's fire clip, which the game blows the way the camel faces: with the gun
+    turned, its long flame (the streak of the other gatling guns) went off to the side. The gun anim files now attach
+    the four particles on the gun's `bone_launchpoint` once a shot, each delayed to its shot (`flash_gun_<shot>_<part>.particle`,
+    the game's files with only their `initialdormancy` moved; aoe3-blender-tools' `make_gun_camel.FLASH_FX`), and the
+    tags are gone. With the `turretArc` launch bone they leave down the barrels at any yaw;
+  - **the shots:** both tactics now fire `Machinegun` with `<instantballistics>0</instantballistics>`, as
+    `organGun.tactics`: each round flies to its target at 150 a second, its yellow streak seen (with 1 the game hits at
+    once and draws none). A moving target can now dodge a round, as with the other gatling guns (the user's choice).
+  - Seen in game beside an `xpGatlingGun`: the flame and the yellow streak in each burst, mounted and deployed, the
+    gun at rest and turned 35 to 60 degrees.
 
-![The gatling camel, round 9: deployed, it walks](media/turretArc-walk-gatling-wol.gif)
+![The gatling camel, round 10: deployed, it walks and fires](media/turretArc-walk-gatling-wol.gif)
 
-*Round 9 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-27), the `GatlingCamelDeployed` selected:
-bursts at a House, then ordered 5 m and 4 m: the camel rises and walks with the gunner pushing at its flank, kneels,
-and fires at a second House, its tracers streaking to it.* [Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The
-zamburak cannon's round-4 control shows the same walk with the key off.
+*Round 10 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-28), the `GatlingCamelDeployed` selected:
+bursts at a House with the flame and the tracers along the barrels, then ordered 5 m and 4 m: the camel rises and walks
+with the gunner pushing at its flank, kneels, and fires at a second House.* [Full video
+(MP4)](media/turretArc-walk-gatling-wol.mp4). The zamburak cannon's round-4 control shows the same walk with the key
+off.
 
 ![The new gatling camel, from the saddle](media/gatlingCamel-wol.gif)
 
@@ -11887,8 +11918,17 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
       barrel at rest: a `Particles` tag's set is placed on its bone but blown along the unit (seen in game with a probe
       on 2026-11-27). The pack's gun anim file now attaches the six particles of the game's `smallCannonMuzzle` set on
       the gun's `bone_launchpoint` in its shot, each delayed to the shot as the fuse's (`muzzle_*.particle`, the game's
-      files with only their `initialdormancy` moved by 1.40 s), and the camel's `Particles` tag is gone. Seen in game:
-      the flash and the smoke leave along the barrel, at rest and turned 40 degrees.
+      files with only their `initialdormancy` moved by 1.40 s), and the camel's `Particles` tag is gone. At its rest
+      the smoke left along the barrel; turned, it still went off (JTMaston, 2026-11-28: "still being pumped out 90
+      degrees away in that gif"): fixed in round 5.
+  - **Round 5** (2026-11-28, approved by the user in game):
+    - **the smoke, turned:** the attached smoke takes the bone's direction when the fire clip starts, and the gun,
+      back at its rest after the reload, only turns to its target in that clip. The `turretArc` key now shows the
+      gun's `bone_launchpoint` turned to the aim from the clip's first frame (the DLL of 2026-11-28 or later): the
+      smoke leaves down the turned barrel. Rotating the bone itself (JTMaston's idea) was tried with four probe bones
+      on the muzzle: its axes were already the right ones;
+    - **the shot:** `Cannonball`, the falconet's (JTMaston: "it should use the falconet's"), instead of
+      `OneThirdCannonball`; the damage and the impact as before.
   - **Limber again (5.5 s):** the limber button (a move order now moves it deployed).
   - **Deaths:** unlimbered, the camel slumps and he falls back. Limbered, three of today's camel deaths play; the
     other five drove the cannon into the ground.
@@ -11945,8 +11985,10 @@ camel's head.
 *Round 4 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-27), the zamburak selected. Deployed, it is
 ordered 3 m one way and 3 m the other: the camel rises rump-high, turns to its course and walks in big steps with the
 artillerist pushing at its left flank, then kneels again. A House appears 40 degrees off the gun's rest: the gun turns
-and fires, its flash and smoke leaving along the barrel.* [Full video (MP4)](media/turretArc-walk-zamburak-wol.mp4): the first
-shots at a House ahead, the walk, the shots at the second House.
+and fires (filmed again on 2026-11-28 with round 5: the falconet's ball, the smoke down the turned barrel; here the
+barrel points toward the camera).* [Full video (MP4)](media/turretArc-walk-zamburak-wol.mp4): the first shots at a House
+ahead, the walk, the shots at the second House. The smoke seen from the side: [turretArc's
+video](#turretarc).
 
 ![The zamburak cannon, round 4: the walk, key off](media/turretArc-walk-wol-control.gif)
 
