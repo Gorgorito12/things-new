@@ -1350,6 +1350,95 @@ has, and the ID is kept. The action is the one in the player's copy of the proto
 - **Observed in game:** see the tests in the modding guide. The kill flags were 1 0 0 for a trigger's kill, 0 0 0 for combat, a
   lifespan and a chain.
 
+### The shared TakeDamage wrapper (takedamage.*)
+
+One `jmp` at TakeDamage's entry `0x49B3D9` (`sub esp,8Ch`, 6 B, verified with the `cmp byte [esp+0C0h],1` after it)
+leads to `UhcTakeDamage`, a `__fastcall` with the stock frame (ECX = the unit hit, the 13 stack arguments in place,
+`ret 34h`). It asks the handlers in the keys' order (`AddTakeDamageHandler`): the first that returns true has dealt the
+hit itself; otherwise it calls the stock function through the trampoline `UhcTakeDamageStock` (`sub esp,8Ch` /
+`jmp 49B3DFh`). Then every observer (`AddTakeDamageObserver`) gets the original arguments and the damage dealt.
+`TakeDamageStock` is the trampoline for keys that deal damage of their own and must not be seen by the handlers
+(damageOverTime's ticks, damagePropagation's shares). The jmp is written once, by the first key that adds a handler or
+an observer. Until 2026-11-28 the same jmp and trampoline belonged to damageOverTime alone (`dot_hooks.asm`); its
+wrapper became an observer with the same test after the stock call.
+
+### damagePropagation
+
+**What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×
+multiplier × (1 − the victim's armor)) or as given, the attacker's kill, bounty and XP, the HP through the add-HP
+`0x4823A3`, then, with p8 = 0, the notification block (alerts, sounds, the AI's army list) and, for a victim with proto
+flag 3Ah (`<Flag>wallBuild</Flag>`), a wall rule at `0x6A3290`: the obstruction manager's query `0x4B0DFA` lists the
+footprints that touch the victim's, and each touching `wallBuild` unit, alive, of an owner who is not the attacker's
+ally, is brought to the lower HP of the two by a nested TakeDamage with p8 = 1, so it stops there: one step. Seen in
+game: the two posts of a hit palisade segment follow it, the pieces beyond do not.
+The details are in [engine-symbols.md](engine-symbols.md), "Damage propagation survey". <!-- private -->
+
+**Data.** `<DamagePropagation>` in a proto's `<Unit>` goes through the shared proto tag hook (`prototags.h`), which hands
+the XML node: `civ`, `range` and `mode` are read as attributes (`0x598F37`), the value as the node's text. Lines are
+kept per proto ID; the civ names are resolved with `0x58E71F` once per data load. A unit's line: the one of its owner's
+civ (`[[player+20h]]`), else the line without `civ`; a value of 0 is off.
+
+**The hit** (a handler of the shared wrapper). Only a hit with p8 = 0 (the engine's nested hits use 1), outside a share,
+whose attacking player (`[world+58h]`) is an enemy of the owner (`0x484D2D`), on a finished (`0x44DDB4`), living unit
+with a line. Its chain (below) of N ≥ 2 pieces gets the hit: the multiplier (or the damage, when the caller gave one)
+and the cap are scaled by the piece's weight, and each piece goes through the stock TakeDamage (`TakeDamageStock`) with
+the same attacker, so its own armor, bonuses, kill, bounty, XP, death and the kill observers apply. Split: the piece
+hit (1 − S) + S/N, the others S/N; copy: 1 and S. The piece hit keeps the hit's flags; the others get p8 = 1 and
+p12 = −2, the flags the engine's wall rule uses (no notification block, no impact drawn; p11 as given, so their HP bars
+flash). The sum dealt is returned, so the area damage's total, an instant hit's recoil and damageOverTime see the whole
+hit. The pieces go in unit ID order. A global flag keeps hits inside a share (a kill observer's blast) from being
+shared again.
+
+**The wall rule is skipped** for the piece hit of a share, which would otherwise level its touching pieces on top of
+their shares: `push 3Ah / mov ecx,esi / sub esp,4 / mov edx,[ecx+5Ch]` at `0x49BC00` (10 B; no branch lands inside,
+checked over the whole `.text`) jumps to `UhcDmgPropLevelHook`, which goes on at `0x49BC4B` (where TakeDamage goes when
+the flag test fails; the stack is the same on both paths) when ESI is that piece, else re-executes the four
+instructions and goes on at `0x49BC0A`.
+
+**The chain.** A footprint is the unit's centre `[unit+14h]` ± its right axis `[unit+38h]` × `[proto+88h]` ± its
+forward `[unit+20h]` × `[proto+8Ch]` (the world axes for a proto without flag 27, `DontRotateObstruction`), as the
+placement test builds it. From the piece hit, the units near each piece (`0x4A1C55`, precise, its half-diagonal + the
+largest `range` + 0.5 m) of the same owner, finished, alive and with a line join when the separating-axis gap between
+the two footprints is at most the larger `range` of the two; up to 256 pieces.
+Measured in game, a wall's posts overlap their pieces by 0.20 to 0.60 m and pieces across a post are 0.58 to 1.60 m apart.
+The chain is kept by unit ID (IDs carry a serial: a reused slot is a new ID). At each hit every member is checked (in
+the unit table `0x44CC6D`, alive, finished, the same owner, a line) and the chain is followed again when one fails or
+when it is older than 2 s of game time (to take in new pieces); a new world clears them all. Nothing is saved.
+
+**Why it is safe.** The entry hook is the one damageOverTime used since 2026-10-29, unchanged; the wrapper keeps the
+stock frame. A share calls the same stock function the game calls, with the arguments its own wall rule uses. Every
+input is game state or game time and the order is by unit ID, so every machine shares a hit the same way (multiplayer
+not played).
+
+**How it was tested** (2026-11-28, a test copy, single player, player 1 Ethiopians, player 2 Egyptians, walls laid with
+posted clicks, attacks ordered by triggers): <!-- private -->
+<!-- public: **How it was tested** (single player, walls laid with posted clicks, attacks ordered by triggers): -->
+- Split, a 9-piece palisade, Pikemen at 30.4 a hit on one piece: every piece −3.38 a hit, all equal; the total per hit
+  30.4. Key off: the piece hit −30.4 a hit and its two posts levelled to it by the stock rule, the rest at 1500.
+- A post killed by a trigger: the chain broke in two; the side under attack went on in 6 pieces (−5.07 each), the other
+  side stayed at 1391.9.
+- The gate button on a damaged `WallStraight5`: the new `CWallGate` (a new unit ID) came with the same HP and took its
+  shares.
+- Save and load: the chain was found again and the six pieces kept dropping together.
+- Copy mode: every piece −30.4 a hit (273.6 in all on 9 pieces).
+- Area: a Falconet shot that hit 3 pieces gave 3 shared hits (28.7, 40.0 and 17.4, each with its piece's armor), each
+  over the 9 pieces.
+- `civ`: lines for another civ shared nothing; a Barracks (`range="1"`) and a Livestock Pen 1 m apart dropped together
+  (−851.2 each); a Church and a Mill 1 m apart with the default range did not; two touching Houses tagged for another
+  civ did not.
+- Cost: a 41-piece wall under 4 Falconets and 2 Mortars (90 s with `perfprobe`, the camera on the guns): with the
+  key, 53 to 64 µs a shared hit (1.3 to 1.6 µs a piece; 169 µs over the first 200 hits, when the chains are first
+  followed), the game's update 0.17 ms a frame, the longest frame 26 ms, no frame over 50 ms; key off, the same scene
+  (the cannons broke pieces instead) 0.23 ms a frame. The frame rates (381 and 878) are not comparable: the two views
+  differed (render 2.5 and 0.9 ms). Another copy of the game ran beside both runs.
+- With every other key of the template cfg on and damageOverTime's test poison on the Pikemen: the poison attached to
+  the piece hit and ticked on it alone (a tick is not shared; the game's wall rule levels the touching wall pieces to
+  it, as without the key), while the hits went on being shared.
+- A skirmish against a European AI with the same keys: the AI grew from 14 to 27 units in 6 minutes, no XS error
+  (147 keys applied; the two failures, techGadgets and cultureUI, lacked their data files in that copy).
+- `dinput8.dll` beside another `UHC.dll` (`engine-ext.cfg` with damagePropagation and damageOverTime): 4 applied,
+  0 failed, and the same shares over a 9-piece wall.
+
 ### damageOverTime
 
 **What stock has.** An Age of Mythology poison survives only as dead code:
@@ -1380,10 +1469,12 @@ The DLL ignores that path and adds its own, driven by data.
   "Attaching" name index and the running poisons. So a tag removed from the data stops working
   at the next load, and IDs that shifted cannot match stale records.
 
-**Hit.** The entry of TakeDamage (`0x49B3D9`) jumps to a C++ wrapper.
+**Hit.** The entry of TakeDamage (`0x49B3D9`) jumps to a C++ wrapper, shared since 2026-11-28 with
+`damagePropagation` ("The shared TakeDamage wrapper", above).
 - The stock frame is unchanged: the wrapper is `__fastcall` with ECX = the unit, and the 13
   stack arguments are in place.
-- It calls the stock function through a trampoline (`sub esp,8Ch; jmp 49B3DFh`).
+- It calls the stock function through a trampoline (`sub esp,8Ch; jmp 49B3DFh`), or lets a handler deal the hit
+  (`damagePropagation`), then calls its observers with the damage dealt; damageOverTime is one of them.
 - If damage was dealt by an action with a record, it looks up X once:
   - X's proto ID comes from 0x5A2346;
   - X must have an action named `Attaching`, found through the action-name table at
@@ -4476,6 +4567,46 @@ wait's end as above and the count started again, so the key leaves state 19h alo
   and one spatial query over its range when that happens in its animation: once per kill, not per frame (the state is 19h
   right after a search that found nothing).
 
+### handReachCharge and handChargeRetarget
+
+**How a hand attacker closes in (2026-11-28, REA `ev_838cbf8c…`, `ev_8dc92599…`, `ev_9fc9c2ff…`, capstone, and a memory
+probe in game; details in `engine-symbols.md`, "Hand attack approach and the charge queue").**
+- **The ranges.** When an attack starts, the attack unit action (vtable 0xB96278) copies the tactics action's range
+  entry: the max range to `[ua+24h]` (0x4B3188), the min range to `[ua+28h]` (0x4B3195).
+- **The approach.** setState(0) (case 0x4B2B07) creates a child Move action (type 8) bound to the target (0x4B7474, or
+  0x4B3770 when `[ua+50h]` > 0) whose tolerance is the **max** range, loaded at 0x4B2B89. The move's update
+  (0x48B6AA) stops the unit as soon as it is inside it; within 2 m beyond it the unit drops to a slower speed tier
+  (0x48BA26). The min range is never used for the approach. [O] Every rider stopped at its max range less 0.03 m:
+  3.99 m for a 4 m lancer, 5.73 m for a camel rider whose card gave it 5.75 m, 1.74 m for a Hussar.
+- **The strike.** The update's state 0 (case 0x48D878) strikes when the target is in range (BL from the unit's vtable
+  `+CCh`, decided at 0x48D8A6). Out of range, a hand attack (`<handlogic>1`, bit 9 of `[[ua+4]+64h]`, set by the tactics
+  parser at 0x5FACB3) only asks its army for a new order on the **same** target (0x48CBE3), at most every 2.5 s, within
+  10 m, and only while `[mgr+0B0h]` < 0 (it was 0 for every rider in the fight).
+- **No crowding.** 0x489ECC, the choice of the attack for a target, works on one attacker and one target (diplomacy,
+  alive, visible, then the tactic's actions by rate): nothing counts the allies already on a target, and the approach
+  passes only the target and the range. So the first rank of a charge fills the ring at max range and the riders behind
+  it stand in line, or walk around.
+
+**handReachCharge.** `hooks/handcharge_hooks.asm` replaces `mov edx,[esi+24h] / mov [esp+0Ch],edx` (7 B at 0x4B2B89,
+the flags of `cmp [esi+50h],0` kept for the `jle` after it) with a jmp: for a hand attack whose max range is above the
+threshold, `UhcHandApproachRange` returns the min range (or the approach distance, 1.75 m by default) as the Move's
+tolerance, so the rider walks in. A second jmp replaces `cmp bl,1 / je 4A859Bh` (9 B at 0x48D8A6): in range by its max
+range but farther than the approach, the update ends (the move goes on) unless the rider moved less than 0.5 m in the
+last 0.5 s of game time; then it strikes from there (0x4A859B), as the stock game does at max range.
+
+**handChargeRetarget.** The same hook at 0x48D8A6, out of range: a hand attacker that moved less than 0.5 m in 1 s of
+game time looks at the units within 20 m (0x4A1C55), counts the player's units whose current action is an attack
+(type 4 or 0Fh) on each, and takes the nearest enemy within 12 m that 0x489ECC gives this attack, that the player sees
+(0x48A9EF), and that has fewer attackers than fit in half a ring at the attacker's reach (π × ring radius / slot width,
+the radii from `[proto+88h]`/`+8Ch` × √2, as the engine distance counts them). It keeps its target when that one is
+nearer and has room. The new ID goes to `[ua+14h]` and setState(0) starts a new approach Move to it.
+
+- Deterministic: positions, targets and the game time `[world+108h]` are simulation state; the progress record of each
+  attack is kept by the DLL, keyed by the unit action, and starts again after a load the same way on every machine.
+  Every player needs the same lines.
+- Cost: one call per update of an attack in state 0 while a key is on; a hand attack test (one bit) first. The search
+  of handChargeRetarget runs at most once a second per blocked rider.
+
 ### powerShots
 
 **What a power's attack does (2026-11-26, capstone on the stock exe, hardware breakpoints and the key's log in game).** An ability whose `<unitaction>` is an attack starts the attack
@@ -6012,6 +6143,82 @@ poison read it on the unit that attached it. It was retired: an attack that shou
 `<TargetSpeedBoost>` in the attacker's tactics, which needs no code. The key no longer registers the name, so a proto
 that still lists `<UnitType>CannotSnare</UnitType>` loads as with any unknown type: the line is dropped (or, with
 `customAbstractTypes` naming it, it is a plain type that nothing reads).
+
+### attackOrderApproach
+
+**Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
+an AI attack on a unit) is run by an order plan, vtable 0xB86688. Its update FUN_00943ACD (slot 50h) walks the plan's
+members: entries of 1Ch bytes at `[plan+0Ch]`, count `[plan+10h]`; `+0` the unit ID, `+4` the work's action, `+18h` the
+member's state. The target is the plan's first target entry (FUN_004F8607(0): `[plan+1Ch]`, 18h bytes each, `+0` its unit
+ID, `+0Ch..+14h` its position); the group's waypoint `[plan+34h]` is that position.
+- A new member (state 0FFh) whose distance to the target (the unit's vtable `+BCh`) is under its work range + 2.0 is set to
+  work at once (state 0Bh, through the plan's member setter, vtable `+3Ch` 0x94471C, which calls the action manager's work
+  order 0x4EFCB2 at 0x944D3F). Every other member joins the order's group move (state 0): unit action type 9, vtable
+  0xB97DD0, driven by the group's member loop 0x4F9E05.
+- Each update, a member in state 0 goes to 0Bh only once it is under range + 2.0.
+- The group move holds its formation and aims at the target's position. Measured in game: a line of 10 Falconets in
+  Bombard, ordered on a wagon 3 to 6 m beyond their range, closed up sideways, turned back, and 4 to 6 of them drove 21 to
+  30 m for 6 to 19 m of real progress, first firing after about 14.6 s. A unit that attacks by itself (no order) instead
+  rolls exactly to its range with the attack's own child move (0x4E33BE) and fires in about 3 s.
+- When the target dies the plan goes on: its members walk to where the target stood (11 to 14 m inside their range) and only
+  then look for targets. A limbered cannon that arrives there cannot fire, and its leash walks it home.
+
+**The hook.** The plan's update slot 0xB866D8, the only pointer to FUN_00943ACD, points to `PlanUpdateWrapper`, which runs
+before the stock update; the watch below runs on the shared world tick (`AddWorldTick`, 0x481A57). Only members of the
+configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtillery` by default, its ID from
+`RequestAbstractUnitType` on each data load); every other member keeps the stock order:
+- **Target alive:** each artillery member in state 0 or 0FFh that is alive, has a work action (`+4` ≥ 0), is at war
+  with the target's player (the diplomacy `[player+1D4h+4·ID]` = 2; Gaia targets are left alone) and is at most its line
+  of sight (FUN_004A1B04, the reach the automatic target search 0x4A1A0E uses) from the target is set to state 0Bh
+  through the plan's own setter, as the stock update does at range + 2.0. The attack then approaches with its child move
+  to exactly its range.
+  - The setter starts at most four members an update with flag 1 (the plan's counter `[plan+6Ch]`, which the stock update
+    zeroes at its start, 0x943B90). The pass runs before that, so it zeroes the counter itself. Without that, in a mixed
+    order the infantry the stock update had placed in its previous call used the four, and three cannons were refused on
+    every update (measured: 132 refusals each).
+- **Target dead, in an order of other units too:** nothing is done; the stock order goes on for every member. Taking an
+  artillery member out (the plan's setter with state 0Bh, then the member marked 0Dh, which the stock update skips) was
+  tried: the order's group gave it its group move back within 0.1 s of its new attack.
+- **Target dead** (its unit still answers to the ID and is not alive, some member is its enemy, and every live member is
+  artillery): the members are read,
+  the plan is ended through the stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does), and the
+  stock update is skipped for that call. Then, for each member that is not already attacking another live unit:
+  - **an enemy in sight:** it attacks the nearest enemy its player sees within the member's line of sight (the world's unit
+    query 0x4A1C55; alive, at war, seen by the player 0x48A9EF, one of its tactics has an attack for 0x489ECC). A
+    candidate already given to another unit in the same game millisecond (by any ended order, or by the watch) counts 4 m
+    farther for each, so a line spreads over the targets instead of queueing for one stand point. The attack goes through the same work order 0x4EFCB2, with no order (-1), and the
+    unit's leash anchor `[mgr+7Ch]` moves to where it stands;
+  - **no enemy in sight:** it moves on toward the dead target's spot, the stock destination (doMove 0x50E36A with flag
+    17h, which the leash honours). A watch on the shared world tick looks at it every 500 ms of game time and starts an
+    attack on the first enemy that comes into its line of sight, an attack-move. The move starts on the watch's first
+    look, one update later: a move started in the plan update was cancelled when the ended plan let its group go later in
+    the same update (measured: it lasted 40 ms).
+- **An approach that gives up.** The watch also follows the units that attack. Measured on the middle cannon of a line,
+  hemmed in by its neighbours: the stand point its approach picked lay sideways, it drove 5 m away from the target for
+  3.4 s, then the attack ended with the target alive (and the leash walked it back).
+  - The first time, the unit steps straight toward the target to a metre inside its range (doMove, at most 4 s), then
+    attacks again.
+  - If the step falls short or the attack gives up again, the unit moves on toward the dead target's spot and attacks only
+    an enemy already in range, so it does not take the same sideways stand point again.
+  - The watch drops a unit when its target dies after it fought, when it arrives with nothing in sight, when its player
+    gives it an order, after 8 starts, or 40 s after the death. A new world empties the list.
+
+**Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
+member setter, the completion path, the work order and the move are the stock functions, with the arguments the stock code
+passes them. Everything read is simulation state: the plan, the units, their protos' line of sight, the diplomacy, the
+player's visibility mask, the game time. So every machine makes the same choice. The watch list is filled and read in the
+simulation's order (the plan updates and the shared world tick), so it is the same on every machine too. A move order, an attack-move
+(a point, no target unit), and orders on Gaia, allies, or one's own units go through the stock update unchanged.
+
+**Not covered.** A member that is more than its line of sight from the target keeps the group move until it gets that close.
+Attack-move orders are not changed. The watch list is not in saved games: after a load, the units it followed finish
+what they were doing, as stock units would. A unit moving on goes in its current tactic: a cannon in Bombard moves at 0.4
+of its speed, while the stock order move would have limbered it, so with one order per cannon the back row arrived after
+the front had destroyed every target (6 and 7 of 20 never fired, against 6 and 3 without the key). Switching it to Limber
+for the trip was tried: limbered, it found no target on the way, and 13 never fired. Units of other types are not
+handled at all, and an order of artillery with other units goes on as stock once its target dies (in the mixed scene, one
+Falconet of ten never fired in one run of two, against none without the key). ThunderCannon, CherryGun and the ships do
+not carry `AbstractArtillery`: they are handled only if a type they carry is named on the line.
 
 ### stealthTargeting
 

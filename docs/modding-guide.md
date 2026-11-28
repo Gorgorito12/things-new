@@ -31,7 +31,11 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Saturday 2026-11-28 11:51 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Saturday 2026-11-28 10:23 | [`handReachCharge`](#handreachcharge) | Filmed in WoL, with a control. A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | Nothing: it works on the reach the data already gives. |
+| Saturday 2026-11-28 10:23 | [`handChargeRetarget`](bug-fixes.md#handchargeretarget) | Filmed in WoL, with a control. Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | Nothing. |
+| Saturday 2026-11-28 10:20 | [`damagePropagation`](#damagepropagation) | Added. A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | `<DamagePropagation>` on the buildings in `protoy.xml`. |
 | Friday 2026-11-27 15:03 | [`partisans`](#partisans) | Filmed in WoL, with a control. The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. |
 | Friday 2026-11-27 07:50 | [`perCivEffects`](#perciveffects) | Added. `onlyciv="Spanish"` on any tech `<Effect>` makes that effect work only for a player of that civ: for shared cards, shared techs and each member of a team tech. | The attribute on the effects that want it. |
 | Thursday 2026-11-26 16:24 | [`cultureUI`](#cultureui) | Filmed in WoL, with a control. The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. |
@@ -3130,6 +3134,7 @@ Attacks, armor, and what a hit does.
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
+| [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
@@ -3140,6 +3145,7 @@ Attacks, armor, and what a hit does.
 | [`veterancyBonus`](#veterancybonus) | `<VeterancyBonus>` rows make a proto stronger with its kills, a row with `tech=` only while the player has that tech; defaults by unit type, by civilization, added rows and rank names in `veterancy.xml`. | **new** | The rows on the protos that want them. | confirmed |
 | [`killSpawn`](#killspawn) | A civ turns the enemies it kills into livestock: `<killSpawn>` in civs.xml lists the animals and their weights, with a chance and the victims' types; a `Data` tech can change the chance. | **new** | The tags on the civ in `civs.xml`. | confirmed (single player) |
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
+| [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -4407,6 +4413,67 @@ retargetInAction [log]
     target in its animation.
   - Not tested: multiplayer, beside WoL's DLL.
 
+#### handReachCharge
+
+*Lancers and camel riders with a long reach close in during a charge, so the riders behind them can strike too.*
+
+**Added:** Saturday 2026-11-28 10:12 · **Filmed in WoL:** Saturday 2026-11-28 10:23
+
+![handReachCharge in WoL](media/handReachCharge-wol.gif)
+
+*In WoL, with `handReachCharge log` (20 Afghan `Nowkar`s, 4 m lances, selected, attack-move into 20 `Grenzer` in five
+groups; filmed on 2026-11-28; the GIF shows 5 s of the charge):* the first rank rides in to the infantry (the log lines
+at the bottom: `approaches target 21 to 1.75 m instead of its max range 4.00`) and the riders behind it strike over it
+with their lances. [Full video (MP4)](media/handReachCharge-wol.mp4).
+
+![handReachCharge in WoL, key off](media/handReachCharge-wol-control.gif)
+
+*The same scene, key off:* the first rank stops 4 m from the Grenzer and fills that ring; the riders behind it wait or
+ride around the groups. [Full video (MP4)](media/handReachCharge-wol-control.mp4).
+
+```
+handReachCharge [threshold] [approach] [log]
+```
+
+- **In WoL today (WoL #116):** a hand attack walks only until its target is inside its `MaxRange`, then strikes. For
+  the Afghan `Nowkar` (`MeleeHandAttack`, `DefendHandAttack` and `TrampleHandAttack` at 4 m) and the Saudi `Jamal`
+  after `HCAzzagayah` (+4 m, so 5.75 m), the first rank of a charge stops 4 or 5.75 m from the enemy (measured: every
+  first hit at 3.99 m, or 5.73 m, centre to centre less both radii × 1.41, as the game measures it) and fills that
+  ring. The riders behind it have no spot inside their reach: they stand in line or walk around the fight.
+- **With the key:** a hand attack (`<handlogic>1` in its tactics) whose `MaxRange` is above `threshold` (default 2.5 m)
+  walks in to its `MinRange`, or to `approach` (default 1.75 m, the usual hand reach) when it has none. It still
+  strikes from its full reach when it cannot get closer: a rider inside its `MaxRange` that has stopped advancing (less
+  than 0.5 m in 0.5 s of game time, blocked by the riders in front) strikes from where it stands. So the front rank
+  presses in and the riders behind it strike over it.
+- **No new tag.** The ranges are the ones in the data, read live: the Jamal qualifies only once the card has given it
+  its 5.75 m. Hand attacks of 2.5 m or less (every other hand cavalry and infantry), ranged attacks and buildings are not
+  touched.
+- **Measured** (WoL, 20 riders attack-moving into 20 `Grenzer` in five groups across 24 m, scenario route, two runs
+  each way; distances as the game measures them):
+
+  | | Nowkar, key off | Nowkar, key on | Jamal + `HCAzzagayah`, key off | Jamal, key on |
+  |---|---|---|---|---|
+  | Distance of the first hits (median) | 3.99 / 3.99 m | 1.57 / 1.92 m | 2.46 / 1.43 m (1) | 1.79 / 3.03 m |
+  | First hits spread over | 8.0 / 7.2 s | 0.8 / 5.9 s | 0.7 / 0.0 s (1) | 3.6 / 5.8 s |
+  | Detour to the first hit (median) | 4.3 / 4.1 m | 0.9 / 1.1 m | 0.7 / 1.4 m | 2.0 / 2.4 m |
+  | Riders standing still, not striking (first 20 s) | 19.6 / 22.4 unit-s | 8.6 / 9.4 unit-s | 6.3 / 4.1 unit-s | 8.3 / 12.0 unit-s |
+  | Riders striking 5 s after the first contact | 14/19, 14/19 | 18/19, 16/19 | 18/18, 15/18 | 18/18, 15/17 |
+  | Strikes in the first 20 s | 91 / 73 | 88 / 81 | 99 / 84 | 77 / 74 |
+  | All 20 Grenzer dead after | 27.9 / 28.7 s | 27.1 / 27.6 s | 27.8 / 29.6 s | 29.2 / 33.2 s |
+
+  (1) In both key-off Jamal runs the riders rode into the line before they took targets (the attack-move picks its
+  targets late at 6.75 m/s), so they struck from contact; in the survey of 2026-11-28 the same scene gave 5.73 m and
+  6.2 s. With the key, the Nowkar's first rank closes to about 1.6 to 1.9 m, the riders stop queuing and walking around
+  (detours down from about 4 m to 1 m, standing time halved) and more of them strike early. The killing speed of this
+  scene did not change measurably: the Grenzer die at the same pace. A Hussar charge (1.75 m) with the key on stayed within the spread of the
+  key-off runs (first hits over 15.1 s, against 11.3 and 20.7 s): the key does not act on it.
+- **Also checked:** beside WoL's own `uhc.dll` (our `dinput8.dll`, both keys): applied, both hooks reached, the Nowkar's first hits from 1.80 m (median), 86 approaches and 11 blocked strikes logged. A skirmish against the Italian AI with both keys: 4 minutes, both hooks reached, no XS error, the AI kept building. Performance (`perfprobe.py`, 60 s of the charge beside 360 more units fighting, both keys, two runs each way): 433 / 334 fps on, 384 / 340 off; update 3.5 / 4.4 ms on, 3.6 / 4.7 off; frames over 50 ms 15 / 20 on, 23 / 26 off: no measurable cost.
+- **Mixed with short-reach riders** (15 Nowkar and 15 Hussars into 20 Grenzer, this key and the experimental [`handChargeRetarget`](bug-fixes.md#handchargeretarget) on, against both off, two runs each): the same kill time (21.9 / 23.3 s on, 21.5 / 22.4 off) but fewer strikes in the first 20 s (114 / 106 on, 133 / 136 off).
+- **Log:** `log` writes each approach (`approaches target 23 to 1.75 m instead of its max range 4.00`) and each rider
+  that strikes from where it was blocked (`blocked at 3.94 m ... strikes from there`).
+- **Not covered:** the unit's own choice of target is unchanged (see [`handChargeRetarget`](bug-fixes.md#handchargeretarget)
+  for riders that queue behind a crowded target). Multiplayer is not tested; every player needs the same line.
+
 #### powerShots
 
 *An explorer's "Hammer Fanning" empties the whole revolver: every shot of its animation hits, not only the first.*
@@ -5539,6 +5606,67 @@ partisans [log]
   guerrilla (the same in stock); with `perCivEffects`, `onlyciv` effects reached only their civ; bad data (`civ=
   "NoSuchCiv"`, unit `NoSuchUnit`, `count="abc"`, `count="500"`, a line without `civ`, `PartisanType` with `NoSuchUnit`,
   `AbstractInfantry` or no `unittype`) was logged and ignored; perfprobe, 211 deaths, no measurable cost.
+
+#### damagePropagation
+
+*When a wall or a row of buildings standing against each other is hit, every building of the row takes its part of the hit, so the whole row wears down together instead of one piece falling first.*
+
+**Added:** Saturday 2026-11-28 10:20 · **Filmed in WoL:** Saturday 2026-11-28 10:20
+
+![damagePropagation in WoL](media/damagePropagation-wol.gif)
+
+*In WoL, with the key (a scenario on a test map, player 1 Ethiopians, player 2 Egyptians; in the test copy the four wall
+protos have `<DamagePropagation>1</DamagePropagation>`):* six Egyptian Pikemen hit the fourth piece of a five-piece
+palisade, 30.4 a hit. Every hit is split over the five pieces, each with its own armor: the five HP lines at the top stay
+equal (1226.4 each at 188 s) and the five bars go down together; the total each hit deals is the stock 30.4. The pieces
+stay selected, so their bars show. [Full video (MP4)](media/damagePropagation-wol.mp4).
+
+![damagePropagation in WoL, key off](media/damagePropagation-wol-control.gif)
+
+*In WoL, key off (the same data, a nine-piece wall, the same six Pikemen on its fourth piece):* the piece hit loses each
+hit whole, and the game's own wall rule brings the two posts touching it down to its HP (192.8 each at 163 s), while the
+far post stays at 1500. The three break together and leave a gap. [Full video (MP4)](media/damagePropagation-wol-control.mp4).
+
+```
+damagePropagation [log]
+```
+
+```xml
+<!-- protoy.xml, inside a building's <Unit>: one line per civ, or one without civ for every civ -->
+<DamagePropagation civ="Ethiopians">1</DamagePropagation>             <!-- split each hit equally -->
+<DamagePropagation civ="Swedish" range="1">0.5</DamagePropagation>    <!-- half of each hit spread, 1 m gaps count -->
+<DamagePropagation mode="copy">1</DamagePropagation>                  <!-- every piece takes the whole hit -->
+```
+
+- **What the game does without the key** (REA and in game, [engine-symbols.md](engine-symbols.md), "Damage propagation
+  survey"): a unit with `<Flag>wallBuild</Flag>` (WoL's palisade and stone walls, posts and gates) that is hit by an
+  enemy brings each touching `wallBuild` piece down to its own HP, one step only: the two posts beside a hit segment
+  follow it, the pieces beyond do not. Nothing else is shared.
+- **The chain:** the finished, living buildings of one player whose protos have a line for that player's civ (the line
+  with `civ`, else the line without), whose footprints touch: two footprints connect when the gap between them is at
+  most the larger `range` of the two (metres, default 0.25). The game's own wall pieces overlap their posts by 0.2 to
+  0.6 m, so a wall is one chain; a foundation or a building without the tag breaks it. The chain is followed from piece to
+  piece, up to 256 pieces. WoL's annexes may stand up to 1 m (Torp, Hof, Steel Mill), 2 m (Paddock), 4 m (Maypole) or
+  7 m (Observatory) from their parent: give them a `range` to join it.
+- **The value** (0 to 1) is the share of each hit spread over the chain's N pieces. Split (the default): the piece hit
+  takes (1 − value) + value / N of the hit and every other piece value / N, so the total is the stock hit. `mode="copy"`:
+  the piece hit takes the whole hit and every other piece value times it (1: every piece loses the full hit). 0 turns the
+  tag off for that civ.
+- **Each piece takes its part as a hit of its own** from the same attacker: its own armor and damage bonuses, and its
+  kill, bounty, XP and death are as for a direct hit. The piece hit keeps the alerts, sounds and impact; the others take
+  theirs quietly, as the game's own wall rule does. Only hits from an enemy of the owner are shared. An area attack that
+  hits several pieces shares each of its hits. A piece that dies or is replaced (a wall piece made a gate) leaves the
+  chain at the next hit; a piece that dies breaks the chain in two.
+- **Not shared:** repair and heals; hits from the owner or an ally; a hit with no attacking player.
+- **Saved games:** nothing is saved; the chains are found again from the buildings at the first hit after a load.
+- **With `log`:** each chain when its size changes, each shared hit (400 lines), and every 200 shared hits the time they
+  took.
+- **With damageOverTime:** a poisoned piece is poisoned alone: the attaching hit is shared, the ticks are not (and the
+  game's own wall rule levels the touching wall pieces to the ticked one, as without the key).
+- **Cost** (a 41-piece wall under 4 Falconets and 2 Mortars, 90 s): 53 to 64 µs a shared hit, 1.3 to 1.6 µs a piece;
+  the game's update 0.17 ms a frame with the key, 0.23 ms without; no frame over 50 ms with the key.
+- **Tested in WoL** (2026-11-28, single player, Ethiopians against Egyptians, and a skirmish against a European AI):
+  see "How it was tested" in [how-it-works.md](how-it-works.md#damagepropagation). WoL #115.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 

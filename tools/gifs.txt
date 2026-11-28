@@ -418,3 +418,11 @@ turretArc-walk-zamburak-wol 11 18 1 800:560:160:40
 turretArc-walk-wol-control 2 12 1 800:560:160:40
 turretArc-walk-gatling-wol 6.5 12 1 800:560:160:40
 turretArc-smoke-zamburak-wol 9.5 12 1 800:560:80:0
+damagePropagation-wol 2 24 2
+damagePropagation-wol-control 0 24 2
+handChargeRetarget-wol 11 10 1 800:480:80:120
+handChargeRetarget-wol-control 11 10 1 800:480:80:120
+handReachCharge-wol 11 10 1 800:480:80:120
+handReachCharge-wol-control 11 10 1 800:480:80:120
+attackOrderApproach-wol 0 12 1
+attackOrderApproach-wol-control 1 12 1

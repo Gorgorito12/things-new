@@ -229,9 +229,14 @@ SITES = [
     # loop's jl and the epilogue pop edi / pop esi / mov al,1 / pop ebx / pop ecx / ret. It starts at
     # the jl because the loop's bounds are not ours: a DLL that lengthens the list writes them
     ("AbstractTypesEnd", 0x51BA2F, 9),
-    # damageOverTime: TakeDamage FUN_0049B3D9's entry, sub esp,8Ch, and the cmp byte
-    # [esp+0C0h],1 the trampoline continues at
-    ("DotTakeDamageEntry", 0x49B3D9, 14),
+    # the shared TakeDamage wrapper (takedamage.cpp: damageOverTime, damagePropagation): FUN_0049B3D9's
+    # entry, sub esp,8Ch, and the cmp byte [esp+0C0h],1 the trampoline continues at
+    ("TakeDamageEntry", 0x49B3D9, 14),
+    # damagePropagation: the stock wall levelling's test in TakeDamage, push 3Ah / mov ecx,esi /
+    # sub esp,4 / mov edx,[ecx+5Ch] (replaced, 10 B; no branch lands inside), and the code it skips to
+    # when the flag is off, mov eax,[esp+0CCh] at 0x49BC4B (verify only)
+    ("DamagePropagationLevelTest", 0x49BC00, 10),
+    ("DamagePropagationLevelSkip", 0x49BC4B, 7),
     # damageOverTime: world update FUN_00481A57's entry, sub esp,0Ch / push ebx / push ebp, and
     # the push esi / mov esi,ecx the trampoline continues at
     ("DotWorldUpdateEntry", 0x481A57, 8),
@@ -1545,6 +1550,17 @@ SITES = [
     # 0x48BFC7, the same frame: vtable+34h(0), pop edi / pop esi / pop ebx / add esp,8 / ret; verified, not written).
     ("TurretAttackState", 0x48A65A, 0x0D),
     ("TurretAttackWait", 0x48BFC7, 0x15),
+    # handReachCharge: the attack unit action's setState(0) (case 0x4B2B07) loads the tolerance of the approach Move it
+    # creates (0x4B7474 / 0x4B3770) from the attack's max range: mov edx,[esi+24h] / mov [esp+0Ch],edx (replaced, 7 B;
+    # nothing branches inside) / jle 4B7602h (the continuation, on the flags of cmp [esi+50h],0 at 0x4B2B85).
+    ("HandApproachRange", 0x4B2B89, 0x0D),
+    # handReachCharge and handChargeRetarget (one hook): the attack update's state 0 (case 0x48D878), cmp bl,1 / je
+    # 4A859Bh (replaced, 9 B; BL = in range from vtable +CCh at 0x48A5C8) / mov ecx,[esi+4] / test ecx,ecx (the
+    # not-in-range continuation 0x48D8AF). The strike start 0x4A859B and the update's epilogue 0x48A728 (pop edi / pop
+    # esi / pop ebx / add esp,8 / ret, the frame of the state switch) are verified, not written.
+    ("HandStateZero", 0x48D8A6, 0x0E),
+    ("HandStrikeStart", 0x4A859B, 0x0B),
+    ("AttackUpdateEpilogue", 0x48A728, 0x07),
     # broadsideSoundSet: in FUN_004CEB37 (the broadside fire step's effect of one shot), push 0BA1D5Ch (replaced, 5 B)
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),
@@ -2389,6 +2405,23 @@ SITES = [
     ("IdListAppend", 0x401F74, 0x12),
     ("GatherPointOrder", 0x9C9147, 0x23),
     ("GatherPointUnit", 0x7AE4B2, 0x38),
+    # attackOrderApproach: the order plan's update slot (vtable 0xB86688 + 50h = FUN_00943ACD; the only
+    # pointer to it), the head of that update (called by the wrapper), the plan's target getter FUN_004F8607
+    # thiscall(plan, index), the plan completion FUN_009421EB (as 0x943C25 calls it), and the unit's line of sight
+    # FUN_004A1B04 (the reach of the automatic target search 0x4A1A0E)
+    ("AttackPlanUpdateSlot", 0xB866D8, 4),
+    ("AttackPlanUpdate", 0x943ACD, 0x0C),
+    ("AttackPlanTargetAt", 0x4F8607, 0x10),
+    ("AttackPlanDone", 0x9421EB, 0x10),
+    ("UnitLineOfSight", 0x4A1B04, 0x10),
+    # attackOrderApproach: the plan's member work call FUN_004EFCB2 thiscall(action manager, target ID, range, order,
+    # flag), ret 10h (called at 0x944D3F), the work range FUN_004A8E30 thiscall(action set, action, target), the
+    # world's unit query FUN_004A1C55 and the "seen by a player" test FUN_0048A9EF
+    ("AttackPlanDoWork", 0x4EFCB2, 0x10),
+    ("AttackPlanWorkRange", 0x4A8E30, 0x10),
+    ("AttackUnitsNear", 0x4A1C55, 0x08),
+    ("AttackUnitSeeable", 0x48A9EF, 0x08),
+    ("AttackForTarget", 0x489ECC, 0x08),
 ]
 
 

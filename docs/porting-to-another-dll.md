@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 73 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -385,10 +385,10 @@ life of the game.
   - the hook procedures, such as `UhcHealNonIdleHook`;
   - the globals, such as `g_uhcHealNonIdleType`;
   - the `__stdcall` callbacks, such as `UhcRegisterAbstractUnitTypes`;
-  - for `damageOverTime`, the two `__fastcall` wrappers, which the hooks reach through the
-    pointer variables `g_uhcDotTakeDamage` and `g_uhcWorldUpdate` (the shared world update
-    wrapper of `worldtick.cpp`), so MASM never needs their decorated names. The trampolines
-    `UhcDotTakeDamageStock` and `UhcWorldUpdateStock` go the
+  - for `damageOverTime` and `damagePropagation`, the two `__fastcall` wrappers, which the hooks reach through the
+    pointer variables `g_uhcTakeDamage` (the shared TakeDamage wrapper of `takedamage.cpp`) and `g_uhcWorldUpdate`
+    (the shared world update wrapper of `worldtick.cpp`), so MASM never needs their decorated names. The trampolines
+    `UhcTakeDamageStock` and `UhcWorldUpdateStock` go the
     other way: C++ casts their addresses to function pointers. `customHotkeyContexts` reaches its
     two `__fastcall` wrappers the same way (`g_uhcHotkeyFindContext`,
     `g_uhcHotkeyDeactivateAll`);
@@ -638,11 +638,13 @@ Code: [combat](porting-code/combat.md#damageovertime).
   - then jump to `0x5FA126`, the next child. damageOverTime's handler takes only `<ProtoAction>`
     tags: `AttachProtoUnit`, `AttachMaxStacks`, `AttachSnare` and `AttachTickText`
     (case-insensitive).
-- **TakeDamage hook** at `0x49B3D9`, a `jmp` to the wrapper `UhcDotTakeDamage`:
+- **TakeDamage hook** at `0x49B3D9`, a `jmp` to the shared wrapper `UhcTakeDamage` (`takedamage.cpp`, written once
+  by the first key that adds a handler or an observer):
   - `float __fastcall(unit, unused, 13 stock arguments)`, so it pops 34h bytes and returns in
     st0, exactly like the stock thiscall function;
-  - it calls the stock function through `UhcDotTakeDamageStock` (`sub esp,8Ch; jmp 49B3DFh`);
-  - when damage was dealt, it adds a stack to the poison (dropping expired stacks, then the
+  - it asks the handlers (`damagePropagation`), else calls the stock function through `UhcTakeDamageStock`
+    (`sub esp,8Ch; jmp 49B3DFh`), then calls the observers with the damage dealt;
+  - damageOverTime's observer: when damage was dealt, it adds a stack to the poison (dropping expired stacks, then the
     oldest at the limit) and, for a new poison with `AttachSnare`, snares the unit. Projectile and
     area damage reach it with the launcher's proto ID and action, one call per damaged unit.
 - **World update hook** at `0x481A57`, a `jmp` to the shared wrapper `UhcWorldUpdate`
@@ -793,6 +795,61 @@ Code: [combat](porting-code/combat.md#retargetinaction). It needs `AddActionTagH
   a candidate needs a rate above 0 in the action, `0x487C45([esi+4], target)` (`float thiscall`, `ret 4`), not an ally,
   `0x484E01(the unit's player, target's player ID)` (`bool thiscall`, `ret 4`), and unless flag 0Dh an enemy
   (`[player+1D4h+4*ID]` = 2). The update itself skips the tactic test for such an attack (0x48A4C2 -> 0x4F6F61).
+
+### handReachCharge and handChargeRetarget
+
+Code: [combat](porting-code/combat.md#handreachcharge-and-handchargeretarget). No shared hook of this DLL; both keys use
+the hook at 0x48D8A6, installed once.
+
+- **A hand attack** is a tactics action with `<handlogic>1`: bit 9 of its flag bytes `[action+64h]` (bit count
+  `[action+68h]`), set by the tactics parser at 0x5FACB3. The attack unit action (vtable 0xB96278) holds it at `[ua+4]`,
+  its max range at `[ua+24h]`, its min range at `[ua+28h]` (copied at 0x4B3188..0x4B319A), its target ID at `[ua+14h]`.
+- **Hook** at `0x4B2B89` (handReachCharge), 7 bytes (`8B 56 24 89 54 24 0C`: `mov edx,[esi+24h] / mov [esp+0Ch],edx`), in
+  the attack's setState(0) (case 0x4B2B07), followed by `jle 4B7602h` on the flags of `cmp [esi+50h],0` at 0x4B2B85
+  (keep the flags). `[esp+0Ch]` is the tolerance of the approach Move that 0x4B7474 / 0x4B3770 create next. For a hand
+  attack whose `[esi+24h]` is above the threshold and whose target is ≥ 0, write the approach (`[esi+28h]` when above
+  0, else 1.75, never above `[esi+24h]`) instead; `jmp 4B2B90h`.
+- **Hook** at `0x48D8A6` (both keys), 9 bytes (`80 FB 01 0F 84 EC AC 01 00`: `cmp bl,1 / je 4A859Bh`), in the attack
+  update FUN_0048A330's state 0 (case 0x48D878). Entry: ESI = the unit action, BL = 1 when the target is in range
+  (vtable `+CCh`, 0x48A5C8). Exits: `jmp 4A859Bh` (strike), `jmp 48D8AFh` (stock not-in-range path), `jmp 48A728h` (the
+  update's epilogue `pop edi / pop esi / pop ebx / add esp,8 / ret`: end this update). EAX, ECX and EDX are free: every
+  exit loads them first.
+- **handReachCharge, in range:** a hand attack above the threshold, engine distance (the unit's vtable `+BCh(target)`)
+  above the approach: keep walking (epilogue) unless the unit moved less than 0.5 m in the last 0.5 s of game time
+  (`[world+108h]`; its position `[unit+14h]`, `[unit+1Ch]`), then strike.
+- **handChargeRetarget, not in range:** a hand attack whose unit moved less than 0.5 m in 1 s: query the units within
+  20 m (0x4A1C55), count for each the player's units whose current action `[[u+58h]+24h]` is of type 4 or 0Fh
+  (`[cur+60h]`) and targets it (`[cur+14h]`); take the nearest enemy within 12 m with `0x489ECC(tactic, unit, other, 1,
+  !flag 0Dh, 0, 0, range)` equal to `[[ua+4]+0]`, seen (0x48A9EF), alive (vtable `+A4h`), and fewer attackers than
+  π × ((r_target + r_unit) × √2 + reach) / (2 × r_unit × √2) (radii `[proto+88h]`/`+8Ch`); keep the old target when it
+  is nearer and has room. Then `[ua+14h]` = the new ID, setState(0) (vtable `+34h`, a new approach Move), epilogue.
+- **Must preserve:** the flags at 0x4B2B89; the per-attack progress record is kept by the DLL, keyed by the unit action.
+- **No range of WoL's DLL overlaps** 0x4B2B89..0x4B2B95, 0x48D8A6..0x48D8B3, 0x4A859B or 0x48A728 (`wol-memdiff.txt`).
+- **Test:** 20 Nowkar (4 m) charging 20 infantry: key off, every rider strikes from 3.99 m; with handReachCharge the
+  first rank walks in to 1.75 m and the riders behind strike over it. 20 Hussars: with handChargeRetarget the blocked
+  ones switch target (`handChargeRetarget: ... new target`).
+
+### attackOrderApproach
+
+Code: [combat](porting-code/combat.md#attackorderapproach). It needs `AddWorldTick`
+([world tick](porting-code/helpers.md#world-tick)).
+
+- **Sites:** one dword, the order plan's update slot `0xB866D8` (stock `CD 3A 94 00`, i.e. FUN_00943ACD): point it to a
+  function that runs the pass before the stock update and then calls `0x943ACD` with the plan in ECX. If WoL's DLL already
+  wraps that slot, call its function instead. Called functions, verify only: `0x943ACD`, `0x4F8607` (the plan's target),
+  `0x9421EB` (the plan's completion), `0x4EFCB2` (the action manager's work order), `0x4A8E30` (the work range),
+  `0x4A1B04` (a unit's line of sight), `0x4A1C55` (units near a point), `0x48A9EF` (seen by a player), `0x489ECC` (the
+  attack a tactic has for a target), `0x50E36A` (the action manager's move), `0x44D7FA` (is-a: only units of the
+  configured abstract types, `AbstractArtillery` by default, are handled; it needs `RequestAbstractUnitType`).
+- **What it writes:** the plan's per-update start counter `[plan+6Ch]` (zeroed before its pass, as the stock update
+  does at its start), the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
+  (setState 0Dh); new attacks only through `0x4EFCB2` and moves only through `0x50E36A`; the leash anchor
+  `[[unit+58h]+7Ch..84h]` of a unit it sends to a new target (its position).
+- **Test:** ten Falconets in Bombard in a line, one attack order on a wagon 3 m beyond their range: every cannon rolls to
+  its range and fires within a few seconds, none slides into a formation; when the wagon dies, the order ends (`log`) and
+  the cannons take the nearest wagons in sight. Ten Musketeers with the same order: no switch logged, as without the
+  key. Ten Falconets and ten Musketeers with one order: the Falconets switch (all ten, also when the infantry was set
+  first: the start counter), and the order goes on as stock when the wagon dies.
 
 ### powerShots
 
