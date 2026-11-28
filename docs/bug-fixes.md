@@ -294,7 +294,7 @@ stealthTargeting [log]
 
 *Units ordered to attack a unit move up to their own range once they can see it, instead of shuffling in formation; when the target dies they take the nearest enemy in sight, or attack-move on.*
 
-**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 11:51
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 13:54
 
 ![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
 
