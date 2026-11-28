@@ -294,6 +294,8 @@ stealthTargeting [log]
 
 *Units ordered to attack a unit move up to their own range once they can see it, instead of shuffling in formation; when the target dies they stop and take the nearest enemy in sight.*
 
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 11:51
+
 ![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
 
 *In WoL, with `attackOrderApproach log` (10 Falconets in Bombard, selected, ordered on the middle wagon, 3 to 6 m beyond
