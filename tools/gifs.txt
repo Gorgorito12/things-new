@@ -424,3 +424,5 @@ handChargeRetarget-wol 11 10 1 800:480:80:120
 handChargeRetarget-wol-control 11 10 1 800:480:80:120
 handReachCharge-wol 11 10 1 800:480:80:120
 handReachCharge-wol-control 11 10 1 800:480:80:120
+attackOrderApproach-wol 0 12 1
+attackOrderApproach-wol-control 1 12 1

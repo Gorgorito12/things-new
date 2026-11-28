@@ -2405,6 +2405,23 @@ SITES = [
     ("IdListAppend", 0x401F74, 0x12),
     ("GatherPointOrder", 0x9C9147, 0x23),
     ("GatherPointUnit", 0x7AE4B2, 0x38),
+    # attackOrderApproach: the order plan's update slot (vtable 0xB86688 + 50h = FUN_00943ACD; the only
+    # pointer to it), the head of that update (called by the wrapper), the plan's target getter FUN_004F8607
+    # thiscall(plan, index), the plan completion FUN_009421EB (as 0x943C25 calls it), and the unit's line of sight
+    # FUN_004A1B04 (the reach of the automatic target search 0x4A1A0E)
+    ("AttackPlanUpdateSlot", 0xB866D8, 4),
+    ("AttackPlanUpdate", 0x943ACD, 0x0C),
+    ("AttackPlanTargetAt", 0x4F8607, 0x10),
+    ("AttackPlanDone", 0x9421EB, 0x10),
+    ("UnitLineOfSight", 0x4A1B04, 0x10),
+    # attackOrderApproach: the plan's member work call FUN_004EFCB2 thiscall(action manager, target ID, range, order,
+    # flag), ret 10h (called at 0x944D3F), the work range FUN_004A8E30 thiscall(action set, action, target), the
+    # world's unit query FUN_004A1C55 and the "seen by a player" test FUN_0048A9EF
+    ("AttackPlanDoWork", 0x4EFCB2, 0x10),
+    ("AttackPlanWorkRange", 0x4A8E30, 0x10),
+    ("AttackUnitsNear", 0x4A1C55, 0x08),
+    ("AttackUnitSeeable", 0x48A9EF, 0x08),
+    ("AttackForTarget", 0x489ECC, 0x08),
 ]
 
 

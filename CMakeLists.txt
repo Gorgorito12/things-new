@@ -189,6 +189,7 @@ set(UHC_SOURCES
   src/features/inventorybars.cpp
   src/features/retarget.cpp
   src/features/handcharge.cpp
+  src/features/attackapproach.cpp
   src/features/powershots.cpp
   src/features/turretarc.cpp
   src/features/unitresource.cpp

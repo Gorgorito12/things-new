@@ -6144,6 +6144,82 @@ poison read it on the unit that attached it. It was retired: an attack that shou
 that still lists `<UnitType>CannotSnare</UnitType>` loads as with any unknown type: the line is dropped (or, with
 `customAbstractTypes` naming it, it is a plain type that nothing reads).
 
+### attackOrderApproach
+
+**Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
+an AI attack on a unit) is run by an order plan, vtable 0xB86688. Its update FUN_00943ACD (slot 50h) walks the plan's
+members: entries of 1Ch bytes at `[plan+0Ch]`, count `[plan+10h]`; `+0` the unit ID, `+4` the work's action, `+18h` the
+member's state. The target is the plan's first target entry (FUN_004F8607(0): `[plan+1Ch]`, 18h bytes each, `+0` its unit
+ID, `+0Ch..+14h` its position); the group's waypoint `[plan+34h]` is that position.
+- A new member (state 0FFh) whose distance to the target (the unit's vtable `+BCh`) is under its work range + 2.0 is set to
+  work at once (state 0Bh, through the plan's member setter, vtable `+3Ch` 0x94471C, which calls the action manager's work
+  order 0x4EFCB2 at 0x944D3F). Every other member joins the order's group move (state 0): unit action type 9, vtable
+  0xB97DD0, driven by the group's member loop 0x4F9E05.
+- Each update, a member in state 0 goes to 0Bh only once it is under range + 2.0.
+- The group move holds its formation and aims at the target's position. Measured in game: a line of 10 Falconets in
+  Bombard, ordered on a wagon 3 to 6 m beyond their range, closed up sideways, turned back, and 4 to 6 of them drove 21 to
+  30 m for 6 to 19 m of real progress, first firing after about 14.6 s. A unit that attacks by itself (no order) instead
+  rolls exactly to its range with the attack's own child move (0x4E33BE) and fires in about 3 s.
+- When the target dies the plan goes on: its members walk to where the target stood (11 to 14 m inside their range) and only
+  then look for targets. A limbered cannon that arrives there cannot fire, and its leash walks it home.
+
+**The hook.** The plan's update slot 0xB866D8, the only pointer to FUN_00943ACD, points to `PlanUpdateWrapper`, which runs
+before the stock update; the watch below runs on the shared world tick (`AddWorldTick`, 0x481A57). Only members of the
+configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtillery` by default, its ID from
+`RequestAbstractUnitType` on each data load); every other member keeps the stock order:
+- **Target alive:** each artillery member in state 0 or 0FFh that is alive, has a work action (`+4` ≥ 0), is at war
+  with the target's player (the diplomacy `[player+1D4h+4·ID]` = 2; Gaia targets are left alone) and is at most its line
+  of sight (FUN_004A1B04, the reach the automatic target search 0x4A1A0E uses) from the target is set to state 0Bh
+  through the plan's own setter, as the stock update does at range + 2.0. The attack then approaches with its child move
+  to exactly its range.
+  - The setter starts at most four members an update with flag 1 (the plan's counter `[plan+6Ch]`, which the stock update
+    zeroes at its start, 0x943B90). The pass runs before that, so it zeroes the counter itself. Without that, in a mixed
+    order the infantry the stock update had placed in its previous call used the four, and three cannons were refused on
+    every update (measured: 132 refusals each).
+- **Target dead, in an order of other units too:** nothing is done; the stock order goes on for every member. Taking an
+  artillery member out (the plan's setter with state 0Bh, then the member marked 0Dh, which the stock update skips) was
+  tried: the order's group gave it its group move back within 0.1 s of its new attack.
+- **Target dead** (its unit still answers to the ID and is not alive, some member is its enemy, and every live member is
+  artillery): the members are read,
+  the plan is ended through the stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does), and the
+  stock update is skipped for that call. Then, for each member that is not already attacking another live unit:
+  - **an enemy in sight:** it attacks the nearest enemy its player sees within the member's line of sight (the world's unit
+    query 0x4A1C55; alive, at war, seen by the player 0x48A9EF, one of its tactics has an attack for 0x489ECC). A
+    candidate already given to another unit in the same game millisecond (by any ended order, or by the watch) counts 4 m
+    farther for each, so a line spreads over the targets instead of queueing for one stand point. The attack goes through the same work order 0x4EFCB2, with no order (-1), and the
+    unit's leash anchor `[mgr+7Ch]` moves to where it stands;
+  - **no enemy in sight:** it moves on toward the dead target's spot, the stock destination (doMove 0x50E36A with flag
+    17h, which the leash honours). A watch on the shared world tick looks at it every 500 ms of game time and starts an
+    attack on the first enemy that comes into its line of sight, an attack-move. The move starts on the watch's first
+    look, one update later: a move started in the plan update was cancelled when the ended plan let its group go later in
+    the same update (measured: it lasted 40 ms).
+- **An approach that gives up.** The watch also follows the units that attack. Measured on the middle cannon of a line,
+  hemmed in by its neighbours: the stand point its approach picked lay sideways, it drove 5 m away from the target for
+  3.4 s, then the attack ended with the target alive (and the leash walked it back).
+  - The first time, the unit steps straight toward the target to a metre inside its range (doMove, at most 4 s), then
+    attacks again.
+  - If the step falls short or the attack gives up again, the unit moves on toward the dead target's spot and attacks only
+    an enemy already in range, so it does not take the same sideways stand point again.
+  - The watch drops a unit when its target dies after it fought, when it arrives with nothing in sight, when its player
+    gives it an order, after 8 starts, or 40 s after the death. A new world empties the list.
+
+**Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
+member setter, the completion path, the work order and the move are the stock functions, with the arguments the stock code
+passes them. Everything read is simulation state: the plan, the units, their protos' line of sight, the diplomacy, the
+player's visibility mask, the game time. So every machine makes the same choice. The watch list is filled and read in the
+simulation's order (the plan updates and the shared world tick), so it is the same on every machine too. A move order, an attack-move
+(a point, no target unit), and orders on Gaia, allies, or one's own units go through the stock update unchanged.
+
+**Not covered.** A member that is more than its line of sight from the target keeps the group move until it gets that close.
+Attack-move orders are not changed. The watch list is not in saved games: after a load, the units it followed finish
+what they were doing, as stock units would. A unit moving on goes in its current tactic: a cannon in Bombard moves at 0.4
+of its speed, while the stock order move would have limbered it, so with one order per cannon the back row arrived after
+the front had destroyed every target (6 and 7 of 20 never fired, against 6 and 3 without the key). Switching it to Limber
+for the trip was tried: limbered, it found no target on the way, and 13 never fired. Units of other types are not
+handled at all, and an order of artillery with other units goes on as stock once its target dies (in the mixed scene, one
+Falconet of ten never fired in one run of two, against none without the key). ThunderCannon, CherryGun and the ships do
+not carry `AbstractArtillery`: they are handled only if a type they carry is named on the line.
+
 ### stealthTargeting
 
 **Stealth in the stock exe.** The tactics action type `Stealth` (47h; factory case 0x4EF7DF, vtable 0xB982A8) runs while

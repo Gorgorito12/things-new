@@ -149,6 +149,7 @@ dmgPartBoneFix [log]
 | Key | What it does | WoL's DLL | WoL also needs | In-game status |
 |---|---|---|---|---|
 | [`stealthTargeting`](#stealthtargeting) | A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | **new** | Nothing. | confirmed (single player) |
+| [`attackOrderApproach`](#attackorderapproach) | Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. Other units are unchanged. | **new** | Nothing. | confirmed (single player) |
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
 | [`handChargeRetarget`](#handchargeretarget) | Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | **new** | Nothing. | experimental (single player); no clear measured gain |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
@@ -353,6 +354,127 @@ stealthTargeting [log]
   against `wolOtto` (Germans) as above, with no XS error (the log shows one refused try of the AI's Frigate at the submarine); a stealthed `xpSpy` among 3 `Crossbowman`s and 2 `Hussar`s stayed
   hidden with the key off too. Beside WoL's own DLL (`dinput8.dll`), `applied` and the submarine stayed hidden. 792 fps
   against 776 with 80 units fighting (update 0.151 ms against 0.155). Not tested: multiplayer, a saved game.
+
+#### attackOrderApproach
+
+*Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on.*
+
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 13:54
+
+![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
+
+*In WoL, with `attackOrderApproach log` (10 Falconets in Bombard, selected, ordered on the middle wagon, 3 to 6 m beyond
+their range):* each cannon rolls up to its range and fires; when the wagon dies, each takes the nearest wagon in sight.
+[Full video (MP4)](media/attackOrderApproach-wol.mp4).
+
+![attackOrderApproach in WoL, key off](media/attackOrderApproach-wol-control.gif)
+
+*In WoL, key off (the same scene):* the cannons that are out of range slide sideways into a clump, turn back, and drive
+to where the wagon stood, well past their range, before they fire. [Full video (MP4)](media/attackOrderApproach-wol-control.mp4).
+
+```
+attackOrderApproach [Type ...] [log]
+```
+
+- **Which units:** only artillery, the units of `AbstractArtillery` (in WoL, 99 land cannons, mortars, rocket and
+  organ guns, `ypFlamingArrow` among them; not the ships, nor `ThunderCannon` and `CherryGun`, which do not carry it).
+  Give abstract type names to choose others instead (`attackOrderApproach AbstractArtillery MyMarkerType`); a name the
+  data does not define is registered as a new, empty abstract type (as `customAbstractTypes` registers its own), which
+  protoy.xml can then give to units. Only the default was tested in game.
+- **Everything else is stock:** every other unit keeps the stock order, with no switch, watch or new target. In an order
+  of artillery and other units, the artillery approaches on its own while the target lives; once the target dies,
+  that whole order goes on as stock (taking a cannon out of the order's group was tried: the group took it back within
+  0.1 s).
+
+- **The bug (WoL #117, "cannons in bombard mode dance a bit on the spot"):**
+  - An attack order on a unit (a right-click on an enemy, or the AI's attack on a unit) runs as an order plan.
+  - A unit already within its range + 2 m attacks at once. Every other unit moves in the order's group formation, and
+    it switches to the attack only once it is under range + 2 m. The formation steers toward the target's position.
+  - So a line of cannons ordered on a target a few metres too far closes up sideways, turns back, and drives at the
+    slowest cannon's pace toward the target.
+  - When the target dies, the order goes on: the units drive to where it stood, well inside their range, before they look
+    for targets.
+  - A cannon that picks a target by itself does none of this: it rolls straight to its range.
+  - Lag is not needed for it; it shows more with more cannons.
+- **What the key does (artillery only):**
+  - A unit with an attack order whose target is within its line of sight leaves the formation and attacks on its own,
+    approaching to exactly its range, as a unit that picks its own target does.
+  - Units farther away keep the formation until they get that close.
+  - When the ordered target dies, the order ends where the units stand. Each unit not already fighting something else
+    attacks the nearest enemy its player sees within the unit's line of sight, spread over the targets. A unit with none in
+    sight goes on toward the spot where the target died (where the stock order sent it) as an attack-move: it stops and
+    attacks the first enemy that comes into its line of sight.
+  - A unit whose approach gives up (a cannon hemmed in by its neighbours) steps straight toward its target and attacks again;
+    if that fails too, it goes on toward that spot and attacks the first enemy in range.
+- **Unchanged:**
+  - move orders and attack-move;
+  - orders on Gaia units (treasure guardians, hunts), allies, or one's own units;
+  - auto-attack (a unit that picks its own target).
+- **With other keys:** none shares its site (the order plan's update slot).
+- **Tested in WoL (2026-11-28, single player, our `UHC.dll`, scenarios built by `testbed.py`; the table: two runs each,
+  30 s from the order, with the artillery-only version; key off: the earlier runs, the mixed order new; the rows marked
+  "first version" were measured before the key was limited to artillery):**
+  - with `log`, every switch and every ended order was logged;
+  - the figure below shows each cannon's path in the filmed scene;
+  - the AI: in a skirmish against the German AI (`wolOtto`), 16 game minutes at 4× speed, the AI built its economy and 12
+    `WOLFreischarler` but gave no attack order, and there was no XS error. On a test map played as a skirmish against
+    `wolOtto` (the artillery-only version), the AI gave its own 10 Falconets attack orders on three wagons 29 m away at
+    18 s. The key switched them (14 switches logged as player 2's), the orders ended as the wagons died, and the cannons
+    took the next wagons. No XS error;
+  - beside WoL's own DLL (our `dinput8.dll`, the key in `engine-ext\engine-ext.cfg`, the artillery-only version):
+    `applied`, `hook reached`, and the 10-cannon scene gave a median first shot of 4.4 s, a longest drive of 19.7 m,
+    every wagon destroyed at 23.1 s, and no cannon that never fired;
+  - performance (`perfprobe.py`, 24 Falconets with one order, 80 Musketeers and 24 wagons, 40 s): without `log`, game
+    update 0.212 ms a frame in both runs with the key, against 0.207 and 0.214 ms without, and no frame over 30 ms. With
+    `log`, the frame where the 24 orders ended took 126 ms (the log lines; the same frame of 148 ms was seen in the
+    first version's run with `log`);
+  - Not tested: multiplayer, a saved game.
+
+![attackOrderApproach: cannon paths](media/attackOrderApproach-tracks.png)
+
+*The filmed scene's paths over 30 s (probe every 50 ms):* without the key, the cannons that are out of range wander in
+formation and three drive to the wagon line; with it, each rolls a few metres and fires (x), and after the wagon dies
+each takes another wagon (the middle cannon, hemmed in, steps on and fires late).
+
+| Scene (30 s from the order) | Key | Drove over 12 m | Longest path | Reversals (units with 3 or more) | First shot, median | Never fired | Last wagon dead |
+|---|---|---|---|---|---|---|---|
+| 10 Falconets in a line, one order, wagons 3-6 m beyond range | off | 5, 7 | 30.6, 31.7 m | 8 (0), 32 (7) | 8.9, 16.5 s | 0, 0 | 27.7 s, 33.3 s |
+| the same | on | 2, 1 | 22.7, 21.1 m | 16 (2), 14 (2) | 4.2, 4.2 s | 0, 0 | 21.9 s, 21.8 s |
+| 20 Falconets in two rows, one order | off | 15, 16 | 101.0, 99.0 m | 68 (13), 67 (14) | 11.4, 16.3 s | 10, 11 | 29.3 s, 31.9 s |
+| the same | on | 10, 10 | 46.1, 43.7 m | 60 (10), 58 (10) | 4.2, 4.1 s | 8, 7 | 19.7 s, 19.7 s |
+| 20 Falconets, one order per cannon (leash case) | off | 9, 10 | 90.5, 33.9 m | 35 (3), 55 (10) | 6.6, 13.8 s | 6, 3 | 24.7 s, 29.8 s |
+| the same | on | 8, 8 | 42.1, 42.7 m | 46 (6), 36 (5) | 5.1, 4.1 s | 6, 7 | 17.7 s, 17.4 s |
+| 13 Musketeers, one order, wagons 4 m beyond range | off | 3, 3 | 19.2, 17.5 m | 6 (0), 6 (0) | 2.4, 2.0 s | 1, 0 | 16.1 s, 13.4 s |
+| the same | on | 2, 4 | 16.6, 16.4 m | 3 (0), 8 (0) | 2.3, 3.0 s | 0, 0 | 12.6 s, 14.0 s |
+| 9 Hussars, one order, wagons out of sight (22 m) | off | 9, 9 | 85.2, 110.5 m | 38 (8), 37 (7) | 10.2, 10.7 s | 0, 0 | 24.6 s, 26.3 s |
+| the same | on | 9, 9 | 87.4, 76.7 m | 35 (7), 23 (6) | 10.9, 11.0 s | 0, 0 | 25.0 s, 22.7 s |
+| Mixed order: its 10 Falconets | off | 10, 10 | 67.0, 59.5 m | 20 (4), 24 (6) | 12.4, 13.0 s | 0, 0 | 29.1 s, 30.4 s |
+| the same | on | 2, 4 | 59.0, 50.1 m | 8 (1), 7 (0) | 9.5, 9.4 s | 0, 1 | 24.9 s, 20.9 s |
+| Mixed order: its 10 Musketeers | off | 10, 10 | 71.9, 75.9 m | 34 (8), 30 (8) | 14.4, 13.7 s | 0, 0 | 29.1 s, 30.4 s |
+| the same | on | 10, 10 | 62.0, 60.3 m | 26 (3), 14 (2) | 14.5, 13.2 s | 0, 0 | 24.9 s, 20.9 s |
+| 10 Falconets, no order (they pick their targets; first version) | off | 0, 0 | 1.7, 1.7 m | 0 (0), 0 (0) | 6.6, 6.8 s | 0, 0 | 15.3 s, 15.5 s |
+| the same | on | 0, 0 | 1.7, 1.7 m | 0 (0), 0 (0) | 6.3, 6.5 s | 0, 0 | 14.9 s, 15.3 s |
+| 10 Falconets, a move order of 30 m (first version) | off | mean path 29.9, 29.8 m; net 28.7, 28.6 m | | 2, 3 | | | |
+| the same | on | mean path 29.8, 29.8 m; net 28.6, 28.6 m | | 1, 1 | | | |
+
+- **What the numbers show:**
+  - The cannons no longer slide into a formation. The longest drive falls from 30.6-101 m to 21.1-46.1 m, and the median
+    first shot from 6.6-16.5 s to 4.1-5.1 s.
+  - Every wagon is destroyed sooner: 17.4-21.9 s after the order, against 24.7-33.3 s.
+  - The Musketeers and Hussars alone match key off within the difference between two runs (the key does nothing to
+    them: no switch logged).
+  - In the mixed order, the Falconets fire sooner (median 9.4-9.5 s against 12.4-13.0 s) and only 2 and 4 of them drive
+    over 12 m, against all 10; the Musketeers keep the stock order and fire as before (13.2-14.5 s against 13.7-14.4 s);
+    their shorter paths probably come from the wagons dying sooner.
+  - With the key, the longer drives (over 12 m) are cannons moving on toward the dead wagon's spot after the wagon died,
+    or stepping round their neighbours. They are not formation moves.
+- **The bar** (never fired with the key at most the stock number) **is missed in two scenes:**
+  - With one order per cannon, 20 cannons: 6 and 7 never fired, against 6 and 3 without the key. The front cannons
+    destroy every wagon 7-12 s sooner (17.4-17.7 s against 24.7-29.8 s), and the back row, moving on, arrives when nothing
+    is left. Without the key, the back row drives limbered to the wagon line (the stock order move switches a cannon to
+    Limber) and fires there while wagons remain. Moving the back row on in Limber was tried: limbered, the cannons found
+    no target on the way, and 13 never fired.
+  - In the mixed order: one Falconet never fired in one of the two runs with the key, against none without it.
 
 #### impactBoneFix
 

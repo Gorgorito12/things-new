@@ -39,6 +39,7 @@ Outcome ApplyNumberOfShots(const Config& config);
 Outcome ApplyRetargetInAction(const Config& config);
 Outcome ApplyHandReachCharge(const Config& config);
 Outcome ApplyHandChargeRetarget(const Config& config);
+Outcome ApplyAttackOrderApproach(const Config& config);
 Outcome ApplyPowerShots(const Config& config);
 Outcome ApplyTurretArc(const Config& config);
 Outcome ApplyUnitResourceAuras(const Config& config);
@@ -228,6 +229,8 @@ inline constexpr Feature kFeatures[] = {
     // head, as a function and write nothing there. The two share the hook at 0x48D8A6 (handcharge.cpp installs it once).
     {"handReachCharge", ApplyHandReachCharge},
     {"handChargeRetarget", ApplyHandChargeRetarget},
+    // No order constraint: the only key that writes the order plan's update slot 0xB866D8.
+    {"attackOrderApproach", ApplyAttackOrderApproach},
     // No order constraint: the only key that writes 0x4B7766; it reads its tag through the shared action tag hook.
     {"powerShots", ApplyPowerShots},
     // No order constraint: the only key that writes 0x48AA9F and 0x4995D5; it adds an observer to the shared Granny
@@ -430,7 +433,7 @@ inline constexpr const char* kHandledKeys[] = {
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
-    "retargetinaction", "handreachcharge", "handchargeretarget", "powershots",
+    "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
