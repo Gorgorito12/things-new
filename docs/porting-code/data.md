@@ -1543,8 +1543,8 @@ Sites: `TechAgeTableRead` `0x4C5E6A` (61 B), `TechTreeSetDirty` `0x506A41` (30 B
 //   <Effect type="Data" subtype="AgeRequirement" amount="-1" relativity="Absolute"><Target type="Tech">X</Target>
 //
 // Absolute shifts X's age by `amount` ages; Assign sets it. The ages are those of ages.xml and kbGetAge, as the
-// stock AllowedAge of a unit: 0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial (5 the Great War in
-// WoL's data); -1 (or 0) means no age requirement. subtype="AllowedAge" on a Tech target, which stock ignores, does
+// stock AllowedAge of a unit: 0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial (5 a sixth age, when
+// ages.xml has one); -1 (or 0) means no age requirement. subtype="AllowedAge" on a Tech target, which stock ignores, does
 // the same. A card's own <age> in the deck is not this.
 //
 // A tech's age is a prerequisite <TechStatus status="Active">Colonialize</TechStatus>, the indicator tech of an age
