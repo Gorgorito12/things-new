@@ -796,16 +796,18 @@ Code: [combat](porting-code/combat.md#retargetinaction). It needs `AddActionTagH
 
 ### attackOrderApproach
 
-Code: [combat](porting-code/combat.md#attackorderapproach).
+Code: [combat](porting-code/combat.md#attackorderapproach). It needs `AddWorldTick`
+([world tick](porting-code/helpers.md#world-tick)).
 
 - **Sites:** one dword, the order plan's update slot `0xB866D8` (stock `CD 3A 94 00`, i.e. FUN_00943ACD): point it to a
   function that runs the pass before the stock update and then calls `0x943ACD` with the plan in ECX. If WoL's DLL already
   wraps that slot, call its function instead. Called functions, verify only: `0x943ACD`, `0x4F8607` (the plan's target),
   `0x9421EB` (the plan's completion), `0x4EFCB2` (the action manager's work order), `0x4A8E30` (the work range),
   `0x4A1B04` (a unit's line of sight), `0x4A1C55` (units near a point), `0x48A9EF` (seen by a player), `0x489ECC` (the
-  attack a tactic has for a target).
+  attack a tactic has for a target), `0x50E36A` (the action manager's move).
 - **What it writes:** the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
-  (setState 0Dh); new attacks only through `0x4EFCB2`.
+  (setState 0Dh); new attacks only through `0x4EFCB2` and moves only through `0x50E36A`; the leash anchor
+  `[[unit+58h]+7Ch..84h]` of a unit it sends to a new target (its position).
 - **Test:** ten Falconets in Bombard in a line, one attack order on a wagon 3 m beyond their range: every cannon rolls to
   its range and fires within a few seconds, none slides into a formation; when the wagon dies, the order ends (`log`) and
   the cannons take the nearest wagons in sight.

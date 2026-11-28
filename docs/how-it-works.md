@@ -5992,7 +5992,7 @@ ID, `+0Ch..+14h` its position); the group's waypoint `[plan+34h]` is that positi
   then look for targets. A limbered cannon that arrives there cannot fire, and its leash walks it home.
 
 **The hook.** The plan's update slot 0xB866D8, the only pointer to FUN_00943ACD, points to `PlanUpdateWrapper`, which runs
-before the stock update:
+before the stock update; the watch below runs on the shared world tick (`AddWorldTick`, 0x481A57):
 - **Target alive:** each member in state 0 or 0FFh that is alive, has a work action (`+4` ≥ 0), is at war with the
   target's player (the diplomacy `[player+1D4h+4·ID]` = 2; Gaia targets are left alone) and is at most its line of sight
   (FUN_004A1B04, the reach the automatic target search 0x4A1A0E uses) from the target is set to state 0Bh through the
@@ -6001,20 +6001,40 @@ before the stock update:
   its range.
 - **Target dead** (its unit still answers to the ID and is not alive, and some member is its enemy): the members are read,
   the plan is ended through the stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does), and the
-  stock update is skipped for that call. Each member that is not already attacking another live unit then attacks the
-  nearest enemy its player sees within the member's line of sight (the world's unit query 0x4A1C55, alive, at war, seen by
-  the player 0x48A9EF, one its current tactic has an attack for 0x489ECC), through the same work order 0x4EFCB2 with no
-  order (-1). A member with no such enemy stays where it is.
+  stock update is skipped for that call. Then, for each member that is not already attacking another live unit:
+  - **an enemy in sight:** it attacks the nearest enemy its player sees within the member's line of sight (the world's unit
+    query 0x4A1C55; alive, at war, seen by the player 0x48A9EF, one of its tactics has an attack for 0x489ECC). A
+    candidate already given to another unit in the same game millisecond (by any ended order, or by the watch) counts 4 m
+    farther for each, so a line spreads over the targets instead of queueing for one stand point. The attack goes through the same work order 0x4EFCB2, with no order (-1), and the
+    unit's leash anchor `[mgr+7Ch]` moves to where it stands;
+  - **no enemy in sight:** it moves on toward the dead target's spot, the stock destination (doMove 0x50E36A with flag
+    17h, which the leash honours). A watch on the shared world tick looks at it every 500 ms of game time and starts an
+    attack on the first enemy that comes into its line of sight, an attack-move. The move starts on the watch's first
+    look, one update later: a move started in the plan update was cancelled when the ended plan let its group go later in
+    the same update (measured: it lasted 40 ms).
+- **An approach that gives up.** The watch also follows the units that attack. Measured on the middle cannon of a line,
+  hemmed in by its neighbours: the stand point its approach picked lay sideways, it drove 5 m away from the target for
+  3.4 s, then the attack ended with the target alive (and the leash walked it back).
+  - The first time, the unit steps straight toward the target to a metre inside its range (doMove, at most 4 s), then
+    attacks again.
+  - If the step falls short or the attack gives up again, the unit moves on toward the dead target's spot and attacks only
+    an enemy already in range, so it does not take the same sideways stand point again.
+  - The watch drops a unit when its target dies after it fought, when it arrives with nothing in sight, when its player
+    gives it an order, after 8 starts, or 40 s after the death. A new world empties the list.
 
 **Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
-member setter, the completion path and the work order are the stock functions, with the arguments the stock code passes
-them. Everything read is simulation state: the plan, the units, their protos' line of sight, the diplomacy, the player's
-visibility mask. So every machine makes the same choice, and nothing is kept between updates. A move order, an attack-move
+member setter, the completion path, the work order and the move are the stock functions, with the arguments the stock code
+passes them. Everything read is simulation state: the plan, the units, their protos' line of sight, the diplomacy, the
+player's visibility mask, the game time. So every machine makes the same choice. The watch list is filled and read in the
+simulation's order (the plan updates and the shared world tick), so it is the same on every machine too. A move order, an attack-move
 (a point, no target unit), and orders on Gaia, allies, or one's own units go through the stock update unchanged.
 
 **Not covered.** A member that is more than its line of sight from the target keeps the group move until it gets that close.
-When the target dies, a member with no enemy in its line of sight stays idle where it is: in a 20-cannon test, the back row
-(4 to 6 m beyond its range when the target died) stayed idle while the front row fought. Attack-move orders are not changed.
+Attack-move orders are not changed. The watch list is not in saved games: after a load, the units it followed finish
+what they were doing, as stock units would. A unit moving on goes in its current tactic: a cannon in Bombard moves at 0.4
+of its speed, while the stock order move would have limbered it, so with one order per cannon the back row arrived after
+the front had destroyed every target (7 and 8 of 20 never fired, against 6 and 3 without the key). Switching it to Limber
+for the trip was tried: limbered, it found no target on the way, and 13 never fired.
 
 ### stealthTargeting
 

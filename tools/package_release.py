@@ -436,7 +436,7 @@ cantBeSlowed [log]            a marked unit ignores TargetSpeedBoost
 snareValues [strongest] [log]  SnareFactor and SnareDuration by action and by tech; the strongest snare counts
 stealthTargeting [log]        large units in stealth hidden from enemies; no attack on an unseen stealthed unit
 attackOrderApproach [log]     an attack order approaches to range once the target is in sight, not in formation;
-                              when the target dies the units stop and take the nearest enemy in sight
+                              when the target dies the units take the nearest enemy in sight or attack-move on
 autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explore the map on their own,
                               away from enemy towers, backing off when hit; an order switches it off
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's

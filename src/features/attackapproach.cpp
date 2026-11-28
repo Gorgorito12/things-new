@@ -23,19 +23,27 @@
 // - with the target dead (its unit still answers to the ID, not alive) and an enemy's: the plan is ended through the
 //   stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does when the plan is done), and the
 //   stock update is skipped for that call. Each member not already fighting another live unit then attacks the nearest
-//   enemy its player sees within the member's line of sight, through the work order the plan itself uses (0x4EFCB2), with
-//   no order; a member with none stays where it is.
-// Everything read is simulation state (the plan, the units, the diplomacy, the protos' LOS), so every machine makes the
-// same choices; nothing is kept between updates.
+//   enemy its player sees within the member's line of sight (spread over the targets, kSpreadPenalty), through the work
+//   order the plan itself uses (0x4EFCB2), with no order; a member that sees none moves on toward the dead target's
+//   spot, the stock destination, and attacks the first enemy that comes into its line of sight (an attack-move done by
+//   a watch, WatchTick, every kWatchStepMs). A unit whose approach gives up (a cannon hemmed in by its neighbours: its
+//   approach drove it sideways, away from the target, then the attack ended) steps straight toward its target and
+//   attacks again; if that fails too, it moves on toward the spot and attacks only what is in range.
+// Everything read is simulation state (the plan, the units, the diplomacy, the protos' LOS, game time), so every machine
+// makes the same choices. The watch list lives in the DLL, filled and read in the simulation's order; a saved game does
+// not keep it (a loaded game's units simply finish what they were doing), and a new world clears it.
 #include <windows.h>
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../worldtick.h"
 
 namespace uhc {
 
@@ -84,6 +92,56 @@ const auto kAttackFor = reinterpret_cast<AttackForFn>(0x00489ECC);
 const auto kTargetAt = reinterpret_cast<TargetAtFn>(0x004F8607);
 const auto kPlanDone = reinterpret_cast<PlanDoneFn>(0x009421EB);
 const auto kLineOfSight = reinterpret_cast<LosFn>(0x004A1B04);
+struct Vec3 {
+  float x, y, z;
+};
+using DoMoveFn = bool(__thiscall*)(char* mgr, const Vec3* point, float tolerance, char a3, char a4, std::int32_t a5,
+                                   char a6, char a7, std::int32_t a8, std::int32_t a9, float a10);
+const auto kDoMove = reinterpret_cast<DoMoveFn>(0x0050E36A);
+
+
+constexpr std::int32_t kWatchStepMs = 500;   // how often a watched unit is looked at
+constexpr std::int32_t kWatchLifeMs = 40000;  // how long after the target's death a unit is watched
+constexpr int kMaxTries = 8;                  // new attacks or moves for one watched unit
+constexpr float kSpreadPenalty = 4.0f;        // metres added to a candidate per unit already sent to it
+constexpr float kArrived = 4.0f;              // a unit this near the spot has arrived
+constexpr std::int32_t kStepMs = 4000;        // the longest straight step
+
+// A unit of an ended order, looked at every kWatchStepMs of game time until it fights, arrives, gets an order of its
+// player, or kWatchLifeMs pass: when idle, it attacks the nearest enemy in its line of sight or moves on toward the
+// dead target's spot; while it moves there, it attacks the first enemy that comes into its line of sight.
+enum class Mode : std::int32_t {
+  kFight,   // attacking `target` (its own approach); done when the target dies
+  kStep,    // its approach to `target` gave up: a straight move toward it, then the attack again
+  kMoveOn,  // nothing in sight: on toward the dead target's spot, the first enemy in sight on the way
+};
+
+struct Watch {
+  std::int32_t id;
+  std::int32_t action;
+  Vec3 spot;
+  std::int32_t until;
+  std::int32_t next;
+  std::int32_t tries;
+  Mode mode;
+  std::int32_t target;  // the unit it attacks (kFight, kStep)
+  bool closeOnly;          // after its approach gave up: on toward the spot, attacking only what is in range
+  std::int32_t stepUntil;  // the end of a straight step (kStep)
+};
+std::vector<Watch> g_watch;
+const char* g_watchWorld = nullptr;
+// The targets handed out in the current game millisecond, by every ended order and every watched unit: a new pick
+// counts each as kSpreadPenalty metres farther, so units of several orders (one order per unit) spread too.
+std::vector<std::int32_t> g_chosen;
+std::int32_t g_chosenAt = -1;
+
+std::vector<std::int32_t>& ChosenNow(std::int32_t now) {
+  if (now != g_chosenAt) {
+    g_chosen.clear();
+    g_chosenAt = now;
+  }
+  return g_chosen;
+}  // the world the watched units belong to (a new game or a load clears the list)
 
 IdList g_found = {nullptr, 0, 0};  // FUN_004A1C55's output, reused
 bool g_log = false;
@@ -159,77 +217,307 @@ void LogSwitch(std::int32_t now, const char* unit, std::int32_t id, float distan
     Log(L"attackOrderApproach: %u lines logged; the next ones are not", kMaxLogLines);
     return;
   }
-  Log(L"attackOrderApproach: t=%d ms: %hs %d attacks on its own at %.1f m (line of sight %.1f, member state %d)", now,
-      ProtoName(unit), id, static_cast<double>(distance), static_cast<double>(sight), static_cast<int>(state));
+  Log(L"attackOrderApproach: t=%d ms: player %d's %hs %d attacks on its own at %.1f m (line of sight %.1f, member "
+      L"state %d)", now, PlayerId(unit), ProtoName(unit), id, static_cast<double>(distance), static_cast<double>(sight),
+      static_cast<int>(state));
 }
 
-// After the ordered target died: a member that is not attacking another live unit attacks the nearest enemy its
-// player sees within the member's line of sight, the way the plan makes a member attack (0x4EFCB2, the call of the
-// plan's member setter at 0x944D3F), with no order (-1), as a unit that picks a target by itself. Without one, it stays
-// where it is. (An attack started on a unit beyond the line of sight ends at once: measured in game.)
-void PickNewTarget(const char* world, std::int32_t id, std::int32_t action, std::int32_t deadId, std::int32_t now) {
-  const char* unit = UnitById(world, id);
-  char* manager = unit == nullptr ? nullptr : Field<char*>(unit, 0x58);
-  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
-  if (manager == nullptr || proto == nullptr || Field<const char*>(proto, 0x44) == nullptr || action < 0 ||
-      !Alive(unit)) {
-    return;
+constexpr bool IsAttack(std::uint8_t type) { return type == 0x04 || type == 0x0A || type == 0x0F || type == 0x28; }
+
+// The unit's current action, its type (0FFh for none), the unit it aims at (or nullptr) and its order ID.
+struct Current {
+  std::uint8_t type = 0xFF;
+  const char* aimed = nullptr;
+  std::int32_t order = -1;
+};
+
+Current CurrentOf(const char* world, const char* unit) {
+  Current out;
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* action = manager == nullptr ? nullptr : Field<const char*>(manager, 0x24);
+  if (action != nullptr) {
+    out.type = Field<std::uint8_t>(action, 0x60);
+    out.order = Field<std::int32_t>(action, 0x0C);
+    out.aimed = UnitById(world, Field<std::int32_t>(action, 0x14));
   }
-  const char* current = Field<const char*>(manager, 0x24);
-  if (current != nullptr) {
-    const std::uint8_t type = Field<std::uint8_t>(current, 0x60);
-    const std::int32_t aim = Field<std::int32_t>(current, 0x14);
-    const char* aimed = UnitById(world, aim);
-    if ((type == 0x04 || type == 0x0A || type == 0x0F || type == 0x28) && aim != deadId && aimed != nullptr &&
-        Alive(aimed)) {
-      return;  // already fighting something else
-    }
-  }
-  const char* tactic = CurrentTactic(unit);
-  if (tactic == nullptr) {
-    return;
+  return out;
+}
+
+// The nearest enemy the unit's player sees within the unit's line of sight that its current tactic has an attack for
+// (0x489ECC, as the attack update and retargetInAction ask: not a revealer or another unit nothing can attack). A
+// candidate already chosen by other units of the same order counts kSpreadPenalty metres farther for each (so a line of
+// cannons spreads over the targets instead of queueing for one stand point), and `avoid` (the target of an attack the
+// unit gave up) comes last.
+const char* NearestEnemy(const char* world, const char* unit, std::int32_t avoid,
+                         const std::vector<std::int32_t>* chosen) {
+  // The unit's tactics: an enemy any of them has an attack for counts, so a limbered cannon (its Limber tactic has no
+  // attack) still finds targets; the work order then switches it to the attack's tactic, as the plan's setter does.
+  const char* tactics = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const std::int32_t tacticCount = tactics == nullptr ? 0 : Field<std::int32_t>(tactics, 0x14);
+  if (tacticCount <= 0 || CurrentTactic(unit) == nullptr) {
+    return nullptr;
   }
   const std::int32_t player = PlayerId(unit);
   const float reach = kLineOfSight(unit);
+  const auto attackable = [&](const char* other) {
+    if (kAttackFor(CurrentTactic(unit), unit, other, 1, 1, 0, 0, reach) >= 0) {
+      return true;
+    }
+    for (std::int32_t t = 0; t < tacticCount; ++t) {
+      const char* tactic = Field<const char* const*>(tactics, 0x10)[t];
+      if (tactic != nullptr && kAttackFor(tactic, unit, other, 1, 1, 0, 0, reach) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  };
   g_found.count = 0;
   kUnitsNear(world, reinterpret_cast<const float*>(unit + 0x14), reach, 1, &g_found);
   const char* best = nullptr;
-  float bestDistance = 0.0f;
+  float bestScore = 0.0f;
   for (std::int32_t i = 0; g_found.data != nullptr && i < g_found.count; ++i) {
     const char* other = UnitById(world, g_found.data[i]);
     if (other == nullptr || other == unit || Field<const char*>(other, 0x5C) == nullptr || !Alive(other) ||
-        !Enemies(unit, other) || !kIsSeeable(other, player)) {
-      continue;
-    }
-    // One the unit's tactic has an attack for (0x489ECC, as the attack update and retargetInAction ask): not a
-    // revealer or another unit nothing can attack.
-    if (kAttackFor(tactic, unit, other, 1, 1, 0, 0, reach) < 0) {
+        !Enemies(unit, other) || !kIsSeeable(other, player) || !attackable(other)) {
       continue;
     }
     const float distance = Virtual<DistanceFn>(unit, 0xBC)(unit, other);
     if (distance > reach) {
       continue;
     }
-    if (best == nullptr || distance < bestDistance ||
-        (distance == bestDistance && Field<std::int32_t>(other, 0x10) < Field<std::int32_t>(best, 0x10))) {
+    float score = distance;
+    const std::int32_t otherId = Field<std::int32_t>(other, 0x10);
+    if (chosen != nullptr) {
+      for (const std::int32_t id : *chosen) {
+        score += id == otherId ? kSpreadPenalty : 0.0f;
+      }
+    }
+    if (otherId == avoid) {
+      score += 1000.0f;
+    }
+    if (best == nullptr || score < bestScore || (score == bestScore && otherId < Field<std::int32_t>(best, 0x10))) {
       best = other;
-      bestDistance = distance;
+      bestScore = score;
     }
   }
-  if (best == nullptr) {
-    return;
-  }
-  const float range = kWorkRange(Field<const char*>(proto, 0x44), action, best);
-  // The leash anchor [mgr+7Ch..84h] goes to where the unit stands, as autoScout keeps it: with no order the leash
-  // (0x489B15) would otherwise walk the unit back to where its last order left it once its approach goes round a
-  // neighbour (measured: two cannons walked back without firing).
+  return best;
+}
+
+// Starts the unit's attack on the target the way the plan makes a member attack (0x4EFCB2, the call of the plan's
+// member setter at 0x944D3F), with no order (-1), as a unit that picks a target by itself. The leash anchor
+// [mgr+7Ch..84h] goes to where the unit stands, as autoScout keeps it: with no order the leash (0x489B15) would
+// otherwise walk the unit back to where its last order left it once its approach goes round a neighbour.
+bool AttackNow(const char* world, const char* unit, std::int32_t action, const char* target, std::int32_t now,
+               const wchar_t* why) {
+  char* manager = Field<char*>(unit, 0x58);
+  const float range = kWorkRange(Field<const char*>(Field<const char*>(unit, 0x5C), 0x44), action, target);
   std::memcpy(manager + 0x7C, unit + 0x14, 12);
-  const bool started = kDoWork(manager, Field<std::int32_t>(best, 0x10), range, -1, 0);
+  const bool started = kDoWork(manager, Field<std::int32_t>(target, 0x10), range, -1, 0);
   if (g_log && g_logLines < kMaxLogLines) {
     ++g_logLines;
-    Log(L"attackOrderApproach: t=%d ms: %hs %d takes %hs %d at %.1f m (range %.1f)%ls", now, ProtoName(unit), id,
-        ProtoName(best), Field<std::int32_t>(best, 0x10), static_cast<double>(bestDistance),
-        static_cast<double>(range), started ? L"" : L": refused");
+    Log(L"attackOrderApproach: t=%d ms: %hs %d %ls: takes %hs %d at %.1f m (range %.1f)%ls", now, ProtoName(unit),
+        Field<std::int32_t>(unit, 0x10), why, ProtoName(target), Field<std::int32_t>(target, 0x10),
+        static_cast<double>(Virtual<DistanceFn>(unit, 0xBC)(unit, target)), static_cast<double>(range),
+        started ? L"" : L": refused");
+  }
+  (void)world;
+  return started;
+}
+
+// A move (doMove 0x50E36A with flag 17h, which the leash honours, as autoScout moves its scouts).
+bool MoveTo(const char* unit, const Vec3& point, float tolerance, std::int32_t now, const wchar_t* why) {
+  char* manager = Field<char*>(unit, 0x58);
+  const bool ok = kDoMove(manager, &point, tolerance, 0, 1, -1, 0, 0, -1, -1, -1.0f);
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    Log(L"attackOrderApproach: t=%d ms: %hs %d %ls: moves toward (%.1f, %.1f)%ls", now, ProtoName(unit),
+        Field<std::int32_t>(unit, 0x10), why, static_cast<double>(point.x), static_cast<double>(point.z),
+        ok ? L"" : L": refused");
+  }
+  return ok;
+}
+
+// The point a straight move toward the target must reach to be in range, with a metre to spare: along the line
+// between the centres, by the distance (unit vtable +BCh) less the range.
+Vec3 StepToward(const char* unit, const char* target, std::int32_t action) {
+  const float* from = reinterpret_cast<const float*>(unit + 0x14);
+  const float* to = reinterpret_cast<const float*>(target + 0x14);
+  const float range = kWorkRange(Field<const char*>(Field<const char*>(unit, 0x5C), 0x44), action, target);
+  const float gap = Virtual<DistanceFn>(unit, 0xBC)(unit, target) - range + 1.0f;
+  const float dx = to[0] - from[0];
+  const float dz = to[2] - from[2];
+  const float length = std::sqrt(dx * dx + dz * dz);
+  const float part = length > 0.01f && gap > 0.0f ? (gap < length ? gap / length : 1.0f) : 0.0f;
+  return {from[0] + dx * part, from[1], from[2] + dz * part};
+}
+
+// On toward the dead target's spot, in the unit's current tactic. (Switching a cannon to Limber for the trip, as the
+// stock order move does, was tried: limbered, it found no target on the way, and more cannons never fired.)
+bool MoveOn(const char* unit, const Vec3& spot, std::int32_t now, const wchar_t* why) {
+  return MoveTo(unit, spot, kArrived * 0.5f, now, why);
+}
+
+bool Usable(const char* unit) {
+  return unit != nullptr && Field<const char*>(unit, 0x58) != nullptr && Field<const char*>(unit, 0x5C) != nullptr &&
+         Field<const char*>(Field<const char*>(unit, 0x5C), 0x44) != nullptr && Alive(unit);
+}
+
+// After the ordered target died, for one member: a unit already fighting another live unit is left alone; one that sees
+// an enemy attacks the nearest (spread over the targets); one that sees none moves on toward the dead target's spot, the
+// stock destination, attacking the first enemy that comes into its line of sight. Both are watched (WatchTick).
+void AfterDeath(const char* world, std::int32_t id, std::int32_t action, const char* dead, std::int32_t now,
+                std::vector<std::int32_t>& chosen) {
+  const char* unit = UnitById(world, id);
+  if (!Usable(unit) || action < 0) {
+    return;
+  }
+  const Current current = CurrentOf(world, unit);
+  if (IsAttack(current.type) && current.aimed != nullptr && current.aimed != dead && Alive(current.aimed)) {
+    return;  // already fighting something else
+  }
+  const float* at = reinterpret_cast<const float*>(dead + 0x14);
+  Watch watch = {id, action, {at[0], at[1], at[2]}, now + kWatchLifeMs, now + kWatchStepMs, 1, Mode::kFight, -1,
+                 false, 0};
+  if (const char* target = NearestEnemy(world, unit, -1, &chosen); target != nullptr) {
+    chosen.push_back(Field<std::int32_t>(target, 0x10));
+    AttackNow(world, unit, action, target, now, L"after the order's target died");
+    watch.target = Field<std::int32_t>(target, 0x10);
+  } else {
+    // Moved on by the watch's first look, one update later: a move started here is cancelled when the ended plan's
+    // group lets its members go later in the same update (measured: the move lasted 40 ms).
+    watch.mode = Mode::kMoveOn;
+    watch.next = now + 1;
+  }
+  if (world != g_watchWorld) {
+    g_watch.clear();
+    g_watchWorld = world;
+  }
+  g_watch.push_back(watch);
+}
+
+// One look at a watched unit; false when it needs no more watching.
+bool Look(const char* world, Watch& watch, std::int32_t now) {
+  const char* unit = UnitById(world, watch.id);
+  if (!Usable(unit) || now > watch.until || now < watch.until - kWatchLifeMs || watch.tries > kMaxTries) {
+    return false;
+  }
+  const Current current = CurrentOf(world, unit);
+  if (current.order >= 0 && current.type != 0xFF) {
+    return false;  // its player gave it an order
+  }
+  const bool attacking = IsAttack(current.type);
+  const bool moving = current.type == 0x08;
+  const bool idle = current.type == 0x07 || current.type == 0xFF;
+  if (current.type == 0x2A) {
+    return true;  // a tactic transition (a cannon limbering or unlimbering): looked at again once it is over
+  }
+  if (!attacking && !moving && !idle) {
+    return false;  // doing something else
+  }
+  if (attacking) {
+    return true;  // its own approach and attack: watched in case the approach gives up
+  }
+  const char* target = UnitById(world, watch.target);
+  const bool targetAlive = target != nullptr && Alive(target);
+  const auto rangeTo = [&](const char* other) {
+    return kWorkRange(Field<const char*>(Field<const char*>(unit, 0x5C), 0x44), watch.action, other);
+  };
+  // The fallback after an approach that gave up: on toward the dead target's spot (the stock destination), attacking
+  // only an enemy already in range, so that the unit does not take the same sideways stand point again.
+  const auto fallBack = [&](const wchar_t* why) {
+    ++watch.tries;
+    watch.mode = Mode::kMoveOn;
+    watch.closeOnly = true;
+    MoveOn(unit, watch.spot, now, why);
+    return true;
+  };
+  switch (watch.mode) {
+    case Mode::kFight:
+      if (!targetAlive) {
+        return false;  // it fought, and its target is dead: it stays, as any unit after its kill
+      }
+      // The attack ended with the target alive (or the leash walks the unit back): its approach gave up, as a cannon
+      // hemmed in by its neighbours does when the stand point its approach picks lies sideways (measured: it drove
+      // 5 m sideways, away from the target, for 3.4 s, then the attack ended). First a straight step toward the
+      // target, then the attack again; after a second give-up, the fallback.
+      if (watch.closeOnly) {
+        return fallBack(L"gave up again");
+      }
+      ++watch.tries;
+      watch.mode = Mode::kStep;
+      watch.stepUntil = now + kStepMs;
+      MoveTo(unit, StepToward(unit, target, watch.action), 0.3f, now, L"gave up its approach");
+      return true;
+    case Mode::kStep:
+      if (moving && now <= watch.stepUntil) {
+        return true;
+      }
+      if (!targetAlive) {
+        watch.mode = Mode::kMoveOn;
+        return true;  // looked at again in kWatchStepMs, as a unit moving on
+      }
+      if (moving || Virtual<DistanceFn>(unit, 0xBC)(unit, target) > rangeTo(target) + 0.3f) {
+        return fallBack(L"could not step into range");
+      }
+      ++watch.tries;
+      watch.mode = Mode::kFight;
+      watch.closeOnly = true;  // a second give-up goes to the fallback
+      AttackNow(world, unit, watch.action, target, now, L"tries again");
+      return true;
+    case Mode::kMoveOn: {
+      std::vector<std::int32_t>& chosen = ChosenNow(now);
+      const char* enemy = NearestEnemy(world, unit, -1, &chosen);
+      if (enemy != nullptr && watch.closeOnly &&
+          Virtual<DistanceFn>(unit, 0xBC)(unit, enemy) > rangeTo(enemy) + 0.5f) {
+        enemy = nullptr;  // not in range yet
+      }
+      if (enemy != nullptr) {
+        ++watch.tries;
+        watch.mode = Mode::kFight;
+        watch.target = Field<std::int32_t>(enemy, 0x10);
+        chosen.push_back(watch.target);
+        AttackNow(world, unit, watch.action, enemy, now, moving ? L"meets an enemy on the way" : L"sees an enemy");
+        return true;
+      }
+      if (moving) {
+        return true;
+      }
+      const float* at = reinterpret_cast<const float*>(unit + 0x14);
+      const float dx = at[0] - watch.spot.x;
+      const float dz = at[2] - watch.spot.z;
+      if (dx * dx + dz * dz <= kArrived * kArrived) {
+        return false;  // arrived, nothing in sight: it stays, as a unit at the end of an attack-move
+      }
+      ++watch.tries;
+      MoveOn(unit, watch.spot, now, L"sees no enemy");
+      return true;
+    }
+  }
+  return false;
+}
+
+// Every world update: the watched units whose time has come, every kWatchStepMs of game time each.
+void WatchTick(char* world, std::int32_t) {
+  if (g_watch.empty() || world == nullptr) {
+    return;
+  }
+  if (world != g_watchWorld) {
+    g_watch.clear();
+    return;
+  }
+  const std::int32_t now = Field<std::int32_t>(world, 0x108);
+  for (std::size_t i = 0; i < g_watch.size();) {
+    Watch& watch = g_watch[i];
+    if (now < watch.next) {
+      ++i;
+      continue;
+    }
+    watch.next = now + kWatchStepMs;
+    if (Look(world, watch, now)) {
+      ++i;
+    } else {
+      g_watch.erase(g_watch.begin() + static_cast<std::ptrdiff_t>(i));
+    }
   }
 }
 
@@ -277,8 +565,9 @@ bool BeforeUpdate(char* plan) {
     }
     kPlanDone(plan);
     Virtual<PlanStateFn>(plan, 0x38)(plan, kPlanDoneState);
+    std::vector<std::int32_t>& chosen = ChosenNow(now);
     for (std::int32_t i = 0; i < members; ++i) {
-      PickNewTarget(world, ids[i], actions[i], targetId, now);
+      AfterDeath(world, ids[i], actions[i], target, now, chosen);
     }
     return true;
   }
@@ -337,7 +626,8 @@ Outcome ApplyAttackOrderApproach(const Config& config) {
                  {&sites::kAttackPlanUpdateSlot, &sites::kAttackPlanUpdate, &sites::kAttackPlanTargetAt,
                   &sites::kAttackPlanDone, &sites::kUnitLineOfSight, &sites::kUnitAliveSlot,
                   &sites::kAttackPlanDoWork, &sites::kAttackPlanWorkRange, &sites::kAttackUnitsNear,
-                  &sites::kAttackUnitSeeable, &sites::kAttackForTarget}) ||
+                  &sites::kAttackUnitSeeable, &sites::kAttackForTarget, &sites::kAutoScoutDoMove}) ||
+      !AddWorldTick(&WatchTick) ||
       !WriteDword(sites::kAttackPlanUpdateSlot.va,
                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&PlanUpdateWrapper)))) {
     return Outcome::kFailed;
