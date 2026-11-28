@@ -4344,7 +4344,7 @@ constexpr std::int32_t kRetargetWindowMs = 1000;   // handChargeRetarget: blocke
 constexpr float kRetargetMinProgress = 0.5f;
 constexpr float kRetargetSearch = 12.0f;           // metres (engine distance) to the new target, at most
 constexpr float kCrowdSearch = 20.0f;              // radius of the query that counts the allies on each candidate
-constexpr unsigned kMaxLogLines = 400;
+constexpr unsigned kMaxLogLines = 3000;
 
 struct IdList {
   std::int32_t* data;

@@ -150,13 +150,13 @@ dmgPartBoneFix [log]
 |---|---|---|---|---|
 | [`stealthTargeting`](#stealthtargeting) | A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | **new** | Nothing. | confirmed (single player) |
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
-| [`handChargeRetarget`](#handchargeretarget) | A hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it. | **new** | Nothing. | confirmed (single player); no measurable gain in the test charge |
+| [`handChargeRetarget`](#handchargeretarget) | Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | **new** | Nothing. | experimental (single player); no clear measured gain |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
 
 #### handChargeRetarget
 
-*A cavalryman stuck behind his own riders looks for an enemy he can still reach, instead of waiting in line.*
+*Experimental: a cavalryman stuck behind his own riders looks for an enemy he can still reach, instead of waiting in line; in our tests it made no clear difference.*
 
 **Added:** Saturday 2026-11-28 10:12 · **Filmed in WoL:** Saturday 2026-11-28 10:23
 
@@ -189,23 +189,31 @@ handChargeRetarget [log]
   attack, that its player sees, and that has fewer of the player's attackers around it than fit in half a ring at the
   attacker's reach (an attacker counts when its attack is on that unit and it stands within its own reach of it). It
   keeps its target when that one is nearer and still has room.
-- **Measured, key on** (the same scene, two runs; then with [`handReachCharge`](modding-guide.md#handreachcharge) too):
+- **Measured** (WoL, scenario route, attack-move by trigger unless said; "never" = riders that never struck; "standing
+  still" = riders in their attack, not striking, below 0.3 m/s, in the first 20 s after the first contact; "retargets" =
+  switches the key made; values per run, key off | key on):
 
-  | | key off (3 runs) | key on (2 runs) | both keys |
-  |---|---|---|---|
-  | First hits spread over | 11.3 / 20.7 / 16.6 s | 9.6 / 17.0 s | 15.2 s |
-  | Riders that never struck | 1 / 0 / 1 | 0 / 1 | 1 |
-  | Striking 5, 10, 15 s after the first contact | 12-14-9, 12-11-13, 7-10-9 | 9-13-14, 10-10-13 | 10-10-10 |
-  | Standing still, not striking (first 20 s) | 19.3 / 28.1 / 25.4 unit-s | 21.6 / 21.6 unit-s | 21.7 unit-s |
-  | Longest detour to a first hit | 33.9 / 41.9 / 46.1 m | 20.2 / 64.6 m | 47.8 m |
-  | Strikes in the first 20 s | 73 / 63 / 62 | 68 / 59 | 66 |
-  | All 20 Grenzer dead after | 22.0 / 23.7 / 25.2 s | 22.8 / 23.8 s | 23.7 s |
+  | Scene | Runs | First hits spread over (s) | Never struck | Standing still (unit-s) | Strikes, first 20 s | All enemies dead after (s) | Retargets |
+  |---|---|---|---|---|---|---|---|
+  | 20 Hussars into 20 Grenzer in five groups | 3 \| 2 | 11.3, 20.7, 16.6 \| 9.6, 17.0 | 1, 0, 1 \| 0, 1 | 19, 28, 25 \| 22, 22 | 73, 63, 62 \| 68, 59 | 22.0, 23.7, 25.2 \| 22.8, 23.8 | 0 \| 15 to 30 |
+  | 1. Crowding: 40 Hussars into 10 Grenzer in one block | 2 \| 2 | 10.8, 9.9 \| 10.7, 10.0 | 18, 19 \| 17, 20 | 94, 105 \| 86, 85 | 42, 47 \| 47, 45 | 12.1, 12.1 \| 12.4, 12.2 | 0 \| 29, 32 |
+  | 2. One target: 30 Hussars, one `Unit Work` order each on one `ypMahout` (917 HP) with 8 Grenzer beside it | 4 \| 5 (1) | 15.9, 13.5, 15.3, 16.5 \| 8.8, 15.4, 12.5, 17.4, 13.7 | 6, 6, 0, 2 \| 3, 0, 2, 1, 1 | 44, 44, 31, 27 \| 32, 35, 27, 32, 30 | 58, 46, 61, 56 \| 58, 56, 58, 55, 63 | 18.4, 17.0, 17.1, 16.9 \| 15.8, 17.2, 15.7, 18.2, 16.6 | 0 \| 32 to 71 |
+  | 3. Narrow front: 30 Hussars through a 2 to 5 m gap in a row of ten Barracks, 20 Grenzer past it | 2 \| 3 (1) | 26.0, 20.1 \| 23.7, 27.4, 20.4 | 2, 5 \| 4, 5, 1 | 91, 103 \| 107, 90, 76 | 49, 65 \| 53, 45, 64 | 29.5, 28.1 \| 28.6, 32.3, 26.6 | 0 \| 50 to 67 |
+  | 4a. Scene 1 with `fixedUpdate 200` (200 ms simulation steps, a laggy game) | 2 \| 2 | 11.6, 18.6 \| 14.2, 19.8 | 17, 18 \| 19, 21 | 152, 282 \| 190, 315 | 53, 56 \| 50, 52 | 14.6, 19.4 \| 15.8, 20.0 | 0 \| 45, 38 |
+  | 4b. Scene 2 with `fixedUpdate 200` | 2 \| 2 | 16.0, 14.2 \| 17.2, 16.8 | 3, 3 \| 2, 2 | 57, 50 \| 51, 62 | 62, 65 \| 64, 59 | 20.8, 23.4 \| 22.8, 21.6 | 0 \| 30, 25 |
+  | 5. 15 Nowkar + 15 Hussars into 20 Grenzer, **both** cavalry keys off \| on | 2 \| 2 | 12.8, 21.9 \| 20.9, 14.4 | 0, 1 \| 0, 1 | 60, 60 \| 62, 67 | 133, 136 \| 114, 106 | 21.5, 22.4 \| 21.9, 23.3 | 0 \| 43, 62 |
 
-  Between about 15 and 30 switches in a Hussar charge (28 in the filmed one). Within the spread of these runs the key makes **no measurable difference**: the riders
-  that wait are mostly not still (the game already gives them a new target every second or so, and they keep walking
-  between crowded targets), and the Grenzer stand in tight groups whose inner men cannot be reached from any side. It
-  costs no strikes either (Nowkar charges: 93 / 83 strikes key on, 91 / 73 off). It stays off by default; it is kept for
-  tests in bigger and slower fights, where the riders do stand still.
+  (1) Including runs with a shorter blocked test (0.5 s instead of 1 s), which made more switches (47 to 71) and no
+  other difference; it was set back to 1 s.
+
+  **What this shows.** Only the one-target scene (2) leans toward the key: fewer riders that never struck (1.4 a run
+  against 3.5) and less standing still (31 against 37 unit-s), but inside the spread of the key-off runs, and kill times
+  and strikes are the same. In the crowded block (1), the narrow front (3), with 200 ms steps (4) and with both keys (5)
+  it made no difference, or slightly fewer strikes (scene 5: 114 and 106 against 133 and 136, the same kill time). What
+  makes riders wait in these scenes is not a choice of target: in the block there are no free targets (half the riders
+  never strike either way), and at the narrow front the riders spend their time pathing around the buildings (median
+  detours 37 to 56 m both ways). **It stays off and experimental.** The search runs at most twice a second per blocked
+  rider and costs nothing measurable (see `perfprobe` under [`handReachCharge`](modding-guide.md#handreachcharge)).
 - **Log:** `log` writes each switch, with the old target, whether it was full, and the allies on the new one.
 - **Not covered:** the pathfinder itself (how a rider walks around the allies in its way) is not changed. Multiplayer is
   not tested; every player needs the same line.

@@ -51,6 +51,13 @@ Reply to JTMaston, round of 2026-12-02: ranged hand cavalry (#116) and the caval
 
        handChargeRetarget
 
+   We then tested it in the scenes where riders should wait in line most, key off and on, at least twice each:
+   40 Hussars into a tight block of 10 infantry; 30 Hussars all ordered onto ONE tanky target with infantry beside it;
+   30 Hussars through a narrow gap between buildings; the first two again with 200 ms simulation steps (the closest
+   we can get to a laggy game in single player); and 15 Nowkar + 15 Hussars with both keys. Only the one-target scene
+   leaned toward the key (fewer riders that never struck: 1.4 per run against 3.5), and even that is inside the
+   spread of the runs; kill times and strikes were the same. So it is marked experimental and stays off.
+
    GIF and control: docs/media/handChargeRetarget-wol.gif and handChargeRetarget-wol-control.gif (bug fixes,
    section "handChargeRetarget").
 
