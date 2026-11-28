@@ -333,6 +333,8 @@ customHotkeyContexts [log]    keymap contexts <ProtoName>Accel: hotkeys for new 
 snareOnlyHitUnit [log]        a snared unit no longer slows the group it moves with
 techRenameEffect [log]        tech effect SetTechName: rename a tech per player (alias
                               enableTechRenameEffect)
+techAgeRequirement [log]      Data subtype AgeRequirement on a Tech target: change the age
+                              a tech requires, per player
 noCorpseDopples [UnitType] [expire=S] [log]   dead marked units (hunt carcasses) leave no dopple
 danceBonusCivs Civ ... [log]  fire pit train/XP/gather/regen dances for more civs
 startingTC [UnitType] [log]   marked buildings count as a player's first town center

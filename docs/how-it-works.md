@@ -3066,6 +3066,57 @@ no-op, as for the stock SetName.
 - **Observed in game:** the database's NodeData kept the stock IDs (23401 / 23400) while player 1's
   copy held the new ones (11070 / 10670).
 
+### techAgeRequirement
+
+**How a tech's age is stored.** A tech has no age field: its age is a prerequisite `TechStatus active <indicator
+tech>`, where the indicator techs are those of `ages.xml` (Age1 `Colonialize` … Age4 `Imperialize`, a mod's Age5).
+Every civ's age-up activates them, whatever its own age techs are. The engine reads the age of a button the same
+way: the command panel's age reader 0x4C5DDA (`int thiscall(techEntry, player, unit)`) asks each prerequisite of
+`[entry]+1Ch`, and for an unmet TechStatus one looks its tech up in the ages table (`[db+0]`, count `[db+4]`, the
+indicator at `+20h` of each age) and returns that index; the rollover 0x4C737C prints it in red (string 36758), and
+the button gets its age mark.
+
+**The per-player copy.** The prerequisites live in the tech's definition (`BTechTreeNodeData`, 34h bytes,
+prerequisites `+1Ch` with their count in the byte `+20h`), which every player's node points at. The key gives the
+player's node a private copy (`src/techdefcopy.*`, shared with `techRenameEffect`, one copy per player and tech) and
+a private prerequisite array: the database's pointers, minus the age prerequisites, plus one new TechStatus object
+(10h bytes: the stock vtable 0xB9F3EC, type 1 at `+5`, the indicator tech at `+8`, status 2 at `+0Ch`) when the
+new age is above 0. Every reader goes through the player's node: the research gate (per-tech update 0x5094D8 →
+evaluator 0x5094B4 → TechStatus evaluate 0x4C5F04), the age reader 0x4C5DDA (called by the command panel 0x46188E,
+the rollover 0x4C737C, the native command panel 0x9ACAF4 and the build panel 0x9B687E), "last in line" (0x94BC1D)
+and 0x8F8C9E. The other readers of prerequisites (0x94C4D4, 0x63380A, 0x820718) are the AI's progression, the home
+city skill tree (other prerequisite types) and the unused tech tree screen.
+
+**Where the effect arrives.** A `Data` effect on `<Target type="Tech">` is a "tech level" effect (kind 4). The
+dispatcher 0x7F7E97 gets the player's node of the tech (0x8D0005, which makes it) and calls the effect's slot +34h
+0x7F87AF, which calls the tech node's Data switch 0x94BC69: stock knows only `Cost` and `ResearchPoints` there. The
+shared entry `AddTechTechSubtype` (`src/techsubtypes.*`) hooks the defaults of that switch and of its removal twin
+0x94BD42 (`xor al,al / pop esi / ret 14h`, at 0x94BC7A and 0x94BD53), checks that the caller is the Data effect's
+slot (return address 0x7F87D2 or 0x7F87F8), and reads the player two frames up. A key's own subtype names (IDs from
+0x100, through the shared name lookup) and a stock name it takes as an alias (`AllowedAge`, ID 70, which stock
+ignores on a tech) reach its handler.
+
+**The value.** Per player and tech, the effects applied, in order: the database's age (the highest age prerequisite,
+0 without one), then each `Absolute` adds and each `Assign` sets, clamped to the ages of the table. A removal takes
+its entry off and the value is computed again; with none left the copy points at the database's array again. A
+tech with the OrPrereqs status bit (21) is left alone. After each change the player's tree is set dirty (0x506A41,
+`+10h`, and 0x94AE8C, `+11h`), so the next world update checks every tech of that player again (bit 3) and redoes
+"last in line".
+
+**Saved games.** The engine does not save `[node+0]` and a loaded game rebuilds its nodes from the database. The pass
+after a load (0x94DF10) runs the effects with flag 20h again, which every Data effect has, but the dispatcher skips
+kind 4 there (`cmp byte [esp+2Ch],1 / je 7F8114h` at 0x7F7FE0): the node keeps `Cost` and `ResearchPoints`. The
+shared hook replaces that test and lets through a Data effect (its slot +34h is 0x7F87AF) whose subtype is a key's
+tech subtype; the rest is skipped as in stock. The copy then sees a node that does not point at it, makes itself
+again (a new generation) and the key drops its list of that older game.
+
+**Why it is safe.**
+- Only the player's own node changes; the database's definition and the other players' nodes are left alone (seen in
+  memory: player 2's node kept the database's definition).
+- The engine never frees `[node+0]` or a definition's prerequisites outside a data reload; the copies and their
+  arrays live in the DLL, never moved (`std::map`, and the array swapped only after the copy points at the new one).
+- The apply depends only on the effect, the player and its tech tree, never on the local player.
+
 ### noCorpseDopples
 
 **Stock dopples.** FUN_0048679A (`void thiscall(unit, int forced)`) is the per-unit visibility

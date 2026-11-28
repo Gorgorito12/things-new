@@ -49,6 +49,16 @@ using TechPlayerSubtypeParse = bool (*)(void* db, char* effect, const char* node
 using TechPlayerSubtypeHandler = std::int32_t (*)(char* player, std::int32_t* field, float* amount);
 bool AddTechPlayerSubtype(const char* name, TechPlayerSubtypeParse parse, TechPlayerSubtypeHandler run);
 
+// The same for a subtype on a Tech target (<Target type="Tech">X</Target>, and techAll / techWithFlag, one call per
+// tech): the effect is a "tech level" effect (kind 4), which stock applies through the tech node's Data switches
+// 0x94BC69 / 0x94BD42 (Cost and ResearchPoints only); their defaults reach `handler`. `node` is the player's node of
+// the tech (24h bytes, [node+0] its definition), made by stock before the call. Unlike stock's tech subtypes, which
+// the node saves, these run again after a saved game loads (the pass 0x94DF10; the dispatcher skips kind 4 there at
+// 0x7F7FE0, and the hook lets these through): the handler must rebuild what it keeps. `stockAlias`, when given, is a
+// stock subtype name (case ignored) whose Data effects on a Tech target, which stock ignores, go to `handler` too.
+using TechTechSubtypeHandler = void (*)(char* player, char* node, float amount, std::uint8_t relativity, bool unapply);
+bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const char* stockAlias = nullptr);
+
 // Called for a Data subtype that neither stock nor a key knows, while the data loads, for dataLint. Writes the hooks too.
 using UnknownTechSubtype = void (*)(const char* name);
 bool OnUnknownTechSubtype(UnknownTechSubtype callback);

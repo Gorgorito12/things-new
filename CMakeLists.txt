@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 # The version is shown in UHC.log and in the file's properties; bump it for every release
 # (docs/developer-guide.md, "Making a release").
-project(UHC VERSION 0.9.0 LANGUAGES CXX ASM_MASM)
+project(UHC VERSION 0.10.0 LANGUAGES CXX ASM_MASM)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "age3y.exe is 32-bit: configure with -A Win32")
@@ -46,6 +46,7 @@ set(UHC_SOURCES
   src/cardtags.cpp
   src/civtags.cpp
   src/techsubtypes.cpp
+  src/techdefcopy.cpp
   src/d3d9hooks.cpp
   src/grannyhooks.cpp
   src/menuoptions.cpp
@@ -158,6 +159,7 @@ set(UHC_SOURCES
   src/features/kothtimer.cpp
   src/features/teams.cpp
   src/features/techrename.cpp
+  src/features/techagereq.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
   src/features/aurastacking.cpp

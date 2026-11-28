@@ -31,6 +31,7 @@ PAGES = {
         "Tech tags": ["src/techtags.h", "src/techtags.cpp", "src/hooks/techtags_hooks.asm"],
         "Civ tags": ["src/civtags.h", "src/civtags.cpp", "src/hooks/civfirsttc_hooks.asm"],
         "Tech subtypes": ["src/techsubtypes.h", "src/techsubtypes.cpp", "src/hooks/techsubtype_hooks.asm"],
+        "Per-player tech definitions": ["src/techdefcopy.h", "src/techdefcopy.cpp"],
         "Modify types": ["src/modifytypes.h", "src/modifytypes.cpp", "src/hooks/modifytype_hooks.asm"],
         "Floating text": ["src/floatingtext.h", "src/floatingtext.cpp"],
         "Death observers": ["src/deathobservers.h", "src/deathobservers.cpp"],
@@ -75,6 +76,7 @@ PAGES = {
         "dataLint": ["src/features/datalint.cpp", "src/hooks/datalint_hooks.asm"],
         "customHotkeyContexts": ["src/features/hotkeys.cpp", "src/hooks/hotkey_hooks.asm"],
         "techRenameEffect": ["src/features/techrename.cpp", "src/hooks/techrename_hooks.asm"],
+        "techAgeRequirement": ["src/features/techagereq.cpp"],
     }),
     "civs": ("Civs", {
         "danceBonusCivs": ["src/features/dance.cpp", "src/hooks/dance_hooks.asm"],
@@ -210,7 +212,7 @@ PAGES = {
 HELPER_OF = {
     "generated/sites.h": "site-table", "site.h": "site-table", "patch.h": "patching", "log.h": "log",
     "config.h": "cfg-reader", "features.h": "results", "unittypes.h": "extra-abstract-unit-types",
-    "worldtick.h": "world-tick", "actiontags.h": "action-tags", "modifytypes.h": "modify-types", "techsubtypes.h": "tech-subtypes", "prototags.h": "proto-tags", "techtags.h": "tech-tags", "civtags.h": "civ-tags", "transformcalls.h": "transform-calls", "floatingtext.h": "floating-text",
+    "worldtick.h": "world-tick", "actiontags.h": "action-tags", "modifytypes.h": "modify-types", "techsubtypes.h": "tech-subtypes", "techdefcopy.h": "per-player-tech-definitions", "prototags.h": "proto-tags", "techtags.h": "tech-tags", "civtags.h": "civ-tags", "transformcalls.h": "transform-calls", "floatingtext.h": "floating-text",
     "deathobservers.h": "death-observers", "killobservers.h": "kill-observers", "ghostobservers.h": "placement-ghost-observers",
     "modifiers.h": "modifier-walk", "unitpanel.h": "unit-panel-row-the-minimized-interface", "datarefs.h": "data-refs", "unitinfo.h": "unit-info-for-the-panels",
     "namelists.h": "name-lists", "unitmodels.h": "models-on-a-unit",
