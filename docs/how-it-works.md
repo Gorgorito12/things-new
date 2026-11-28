@@ -4567,6 +4567,46 @@ wait's end as above and the count started again, so the key leaves state 19h alo
   and one spatial query over its range when that happens in its animation: once per kill, not per frame (the state is 19h
   right after a search that found nothing).
 
+### handReachCharge and handChargeRetarget
+
+**How a hand attacker closes in (2026-11-28, REA `ev_838cbf8c…`, `ev_8dc92599…`, `ev_9fc9c2ff…`, capstone, and a memory
+probe in game; details in `engine-symbols.md`, "Hand attack approach and the charge queue").**
+- **The ranges.** When an attack starts, the attack unit action (vtable 0xB96278) copies the tactics action's range
+  entry: the max range to `[ua+24h]` (0x4B3188), the min range to `[ua+28h]` (0x4B3195).
+- **The approach.** setState(0) (case 0x4B2B07) creates a child Move action (type 8) bound to the target (0x4B7474, or
+  0x4B3770 when `[ua+50h]` > 0) whose tolerance is the **max** range, loaded at 0x4B2B89. The move's update
+  (0x48B6AA) stops the unit as soon as it is inside it; within 2 m beyond it the unit drops to a slower speed tier
+  (0x48BA26). The min range is never used for the approach. [O] Every rider stopped at its max range less 0.03 m:
+  3.99 m for a 4 m lancer, 5.73 m for a camel rider whose card gave it 5.75 m, 1.74 m for a Hussar.
+- **The strike.** The update's state 0 (case 0x48D878) strikes when the target is in range (BL from the unit's vtable
+  `+CCh`, decided at 0x48D8A6). Out of range, a hand attack (`<handlogic>1`, bit 9 of `[[ua+4]+64h]`, set by the tactics
+  parser at 0x5FACB3) only asks its army for a new order on the **same** target (0x48CBE3), at most every 2.5 s, within
+  10 m, and only while `[mgr+0B0h]` < 0 (it was 0 for every rider in the fight).
+- **No crowding.** 0x489ECC, the choice of the attack for a target, works on one attacker and one target (diplomacy,
+  alive, visible, then the tactic's actions by rate): nothing counts the allies already on a target, and the approach
+  passes only the target and the range. So the first rank of a charge fills the ring at max range and the riders behind
+  it stand in line, or walk around.
+
+**handReachCharge.** `hooks/handcharge_hooks.asm` replaces `mov edx,[esi+24h] / mov [esp+0Ch],edx` (7 B at 0x4B2B89,
+the flags of `cmp [esi+50h],0` kept for the `jle` after it) with a jmp: for a hand attack whose max range is above the
+threshold, `UhcHandApproachRange` returns the min range (or the approach distance, 1.75 m by default) as the Move's
+tolerance, so the rider walks in. A second jmp replaces `cmp bl,1 / je 4A859Bh` (9 B at 0x48D8A6): in range by its max
+range but farther than the approach, the update ends (the move goes on) unless the rider moved less than 0.5 m in the
+last 0.5 s of game time; then it strikes from there (0x4A859B), as the stock game does at max range.
+
+**handChargeRetarget.** The same hook at 0x48D8A6, out of range: a hand attacker that moved less than 0.5 m in 1 s of
+game time looks at the units within 20 m (0x4A1C55), counts the player's units whose current action is an attack
+(type 4 or 0Fh) on each, and takes the nearest enemy within 12 m that 0x489ECC gives this attack, that the player sees
+(0x48A9EF), and that has fewer attackers than fit in half a ring at the attacker's reach (π × ring radius / slot width,
+the radii from `[proto+88h]`/`+8Ch` × √2, as the engine distance counts them). It keeps its target when that one is
+nearer and has room. The new ID goes to `[ua+14h]` and setState(0) starts a new approach Move to it.
+
+- Deterministic: positions, targets and the game time `[world+108h]` are simulation state; the progress record of each
+  attack is kept by the DLL, keyed by the unit action, and starts again after a load the same way on every machine.
+  Every player needs the same lines.
+- Cost: one call per update of an attack in state 0 while a key is on; a hand attack test (one bit) first. The search
+  of handChargeRetarget runs at most once a second per blocked rider.
+
 ### powerShots
 
 **What a power's attack does (2026-11-26, capstone on the stock exe, hardware breakpoints and the key's log in game).** An ability whose `<unitaction>` is an attack starts the attack

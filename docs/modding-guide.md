@@ -34,6 +34,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Saturday 2026-11-28 11:51 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Friday 2026-11-27 15:03 | [`partisans`](#partisans) | Filmed in WoL, with a control. The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. |
 | Saturday 2026-11-28 10:20 | [`damagePropagation`](#damagepropagation) | Added. A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | `<DamagePropagation>` on the buildings in `protoy.xml`. |
+| Saturday 2026-11-28 10:23 | [`handReachCharge`](#handreachcharge) | Filmed in WoL, with a control. A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | Nothing: it works on the reach the data already gives. |
+| Saturday 2026-11-28 10:23 | [`handChargeRetarget`](bug-fixes.md#handchargeretarget) | Filmed in WoL, with a control. Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | Nothing. |
 | Friday 2026-11-27 07:50 | [`perCivEffects`](#perciveffects) | Added. `onlyciv="Spanish"` on any tech `<Effect>` makes that effect work only for a player of that civ: for shared cards, shared techs and each member of a team tech. | The attribute on the effects that want it. |
 | Thursday 2026-11-26 16:24 | [`cultureUI`](#cultureui) | Filmed in WoL, with a control. The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. |
 | Thursday 2026-11-26 15:43 | [`powerShots`](#powershots) | Filmed in WoL, with a control. An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. |
@@ -3131,6 +3133,7 @@ Attacks, armor, and what a hit does.
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
+| [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
@@ -4408,6 +4411,67 @@ retargetInAction [log]
     with the other games; the simulation's update time is the same. The search runs only when a tagged attack loses its
     target in its animation.
   - Not tested: multiplayer, beside WoL's DLL.
+
+#### handReachCharge
+
+*Lancers and camel riders with a long reach close in during a charge, so the riders behind them can strike too.*
+
+**Added:** Saturday 2026-11-28 10:12 · **Filmed in WoL:** Saturday 2026-11-28 10:23
+
+![handReachCharge in WoL](media/handReachCharge-wol.gif)
+
+*In WoL, with `handReachCharge log` (20 Afghan `Nowkar`s, 4 m lances, selected, attack-move into 20 `Grenzer` in five
+groups; filmed on 2026-11-28; the GIF shows 5 s of the charge):* the first rank rides in to the infantry (the log lines
+at the bottom: `approaches target 21 to 1.75 m instead of its max range 4.00`) and the riders behind it strike over it
+with their lances. [Full video (MP4)](media/handReachCharge-wol.mp4).
+
+![handReachCharge in WoL, key off](media/handReachCharge-wol-control.gif)
+
+*The same scene, key off:* the first rank stops 4 m from the Grenzer and fills that ring; the riders behind it wait or
+ride around the groups. [Full video (MP4)](media/handReachCharge-wol-control.mp4).
+
+```
+handReachCharge [threshold] [approach] [log]
+```
+
+- **In WoL today (WoL #116):** a hand attack walks only until its target is inside its `MaxRange`, then strikes. For
+  the Afghan `Nowkar` (`MeleeHandAttack`, `DefendHandAttack` and `TrampleHandAttack` at 4 m) and the Saudi `Jamal`
+  after `HCAzzagayah` (+4 m, so 5.75 m), the first rank of a charge stops 4 or 5.75 m from the enemy (measured: every
+  first hit at 3.99 m, or 5.73 m, centre to centre less both radii × 1.41, as the game measures it) and fills that
+  ring. The riders behind it have no spot inside their reach: they stand in line or walk around the fight.
+- **With the key:** a hand attack (`<handlogic>1` in its tactics) whose `MaxRange` is above `threshold` (default 2.5 m)
+  walks in to its `MinRange`, or to `approach` (default 1.75 m, the usual hand reach) when it has none. It still
+  strikes from its full reach when it cannot get closer: a rider inside its `MaxRange` that has stopped advancing (less
+  than 0.5 m in 0.5 s of game time, blocked by the riders in front) strikes from where it stands. So the front rank
+  presses in and the riders behind it strike over it.
+- **No new tag.** The ranges are the ones in the data, read live: the Jamal qualifies only once the card has given it
+  its 5.75 m. Hand attacks of 2.5 m or less (every other hand cavalry and infantry), ranged attacks and buildings are not
+  touched.
+- **Measured** (WoL, 20 riders attack-moving into 20 `Grenzer` in five groups across 24 m, scenario route, two runs
+  each way; distances as the game measures them):
+
+  | | Nowkar, key off | Nowkar, key on | Jamal + `HCAzzagayah`, key off | Jamal, key on |
+  |---|---|---|---|---|
+  | Distance of the first hits (median) | 3.99 / 3.99 m | 1.57 / 1.92 m | 2.46 / 1.43 m (1) | 1.79 / 3.03 m |
+  | First hits spread over | 8.0 / 7.2 s | 0.8 / 5.9 s | 0.7 / 0.0 s (1) | 3.6 / 5.8 s |
+  | Detour to the first hit (median) | 4.3 / 4.1 m | 0.9 / 1.1 m | 0.7 / 1.4 m | 2.0 / 2.4 m |
+  | Riders standing still, not striking (first 20 s) | 19.6 / 22.4 unit-s | 8.6 / 9.4 unit-s | 6.3 / 4.1 unit-s | 8.3 / 12.0 unit-s |
+  | Riders striking 5 s after the first contact | 14/19, 14/19 | 18/19, 16/19 | 18/18, 15/18 | 18/18, 15/17 |
+  | Strikes in the first 20 s | 91 / 73 | 88 / 81 | 99 / 84 | 77 / 74 |
+  | All 20 Grenzer dead after | 27.9 / 28.7 s | 27.1 / 27.6 s | 27.8 / 29.6 s | 29.2 / 33.2 s |
+
+  (1) In both key-off Jamal runs the riders rode into the line before they took targets (the attack-move picks its
+  targets late at 6.75 m/s), so they struck from contact; in the survey of 2026-11-28 the same scene gave 5.73 m and
+  6.2 s. With the key, the Nowkar's first rank closes to about 1.6 to 1.9 m, the riders stop queuing and walking around
+  (detours down from about 4 m to 1 m, standing time halved) and more of them strike early. The killing speed of this
+  scene did not change measurably: the Grenzer die at the same pace. A Hussar charge (1.75 m) with the key on stayed within the spread of the
+  key-off runs (first hits over 15.1 s, against 11.3 and 20.7 s): the key does not act on it.
+- **Also checked:** beside WoL's own `uhc.dll` (our `dinput8.dll`, both keys): applied, both hooks reached, the Nowkar's first hits from 1.80 m (median), 86 approaches and 11 blocked strikes logged. A skirmish against the Italian AI with both keys: 4 minutes, both hooks reached, no XS error, the AI kept building. Performance (`perfprobe.py`, 60 s of the charge beside 360 more units fighting, both keys, two runs each way): 433 / 334 fps on, 384 / 340 off; update 3.5 / 4.4 ms on, 3.6 / 4.7 off; frames over 50 ms 15 / 20 on, 23 / 26 off: no measurable cost.
+- **Mixed with short-reach riders** (15 Nowkar and 15 Hussars into 20 Grenzer, this key and the experimental [`handChargeRetarget`](bug-fixes.md#handchargeretarget) on, against both off, two runs each): the same kill time (21.9 / 23.3 s on, 21.5 / 22.4 off) but fewer strikes in the first 20 s (114 / 106 on, 133 / 136 off).
+- **Log:** `log` writes each approach (`approaches target 23 to 1.75 m instead of its max range 4.00`) and each rider
+  that strikes from where it was blocked (`blocked at 3.94 m ... strikes from there`).
+- **Not covered:** the unit's own choice of target is unchanged (see [`handChargeRetarget`](bug-fixes.md#handchargeretarget)
+  for riders that queue behind a crowded target). Multiplayer is not tested; every player needs the same line.
 
 #### powerShots
 
