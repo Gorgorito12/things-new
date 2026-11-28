@@ -3,7 +3,7 @@
 // <Lifespan> seconds the damaged unit then takes, every ROF seconds, the damage of X's
 // ProtoAction "Attaching", computed by the stock TakeDamage (damage type, damage bonuses,
 // armor) and credited to the attacker's player. X is a data definition only: it is never
-// created in the world. The hooks are in hooks/dot_hooks.asm; the tags are read through the shared
+// created in the world. The hit goes through the shared TakeDamage wrapper (takedamage.h); the tags are read through the shared
 // action tag hook (actiontags.h) and the tick through the shared world update wrapper (worldtick.h).
 //
 // Optional tags next to <AttachProtoUnit>, in the same attacker <ProtoAction>:
@@ -44,6 +44,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../savedmarkers.h"
+#include "../takedamage.h"
 #include "../unitmodels.h"
 #include "../unittypes.h"
 #include "../worldtick.h"
@@ -56,10 +57,6 @@ namespace {
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world, +140h database
 constexpr std::int32_t kUnresolved = -2;
 
-using TakeDamageFn = float(__fastcall*)(char* unit, void* unused, std::int32_t player, std::int32_t proto,
-                                        char* action, std::int32_t attacker, float multiplier, float damage,
-                                        float cap, std::int32_t, std::int32_t, std::int32_t, std::int32_t,
-                                        std::int32_t, std::int32_t);
 using PlayerProtoFn = char*(__thiscall*)(char* player, std::int32_t protoId);
 using ProtoIdByNameFn = std::int32_t(__thiscall*)(char* database, const char* name);
 using IsAliveFn = bool(__thiscall*)(char* unit);
@@ -243,9 +240,6 @@ std::map<std::pair<std::int32_t, std::int32_t>, std::int32_t> g_modelUsers;  // 
 std::int32_t g_noBone = -1;
 bool g_models = false;  // the sites of unitmodels.h are as in stock
 bool g_loggedNoModel = false;
-
-extern "C" void UhcDotTakeDamageStock();
-const auto kTakeDamageStock = reinterpret_cast<TakeDamageFn>(&UhcDotTakeDamageStock);
 
 // Resolves X's proto ID and the "Attaching" name index once, logging what a modder needs to
 // fix. False if this attachment cannot work.
@@ -643,8 +637,8 @@ void Attach(char* target, std::int32_t player, std::int32_t attacker, const Acti
 float ApplyTick(char* target, char* attaching, const DotKey& key, const Dot& dot) {
   const std::int32_t notify = dot.attacker >= 0 ? 1 : 0;
   const float multiplier = static_cast<float>(dot.stacks.size());
-  return kTakeDamageStock(target, nullptr, key.player, key.attachment, attaching, dot.attacker, multiplier, 0.0f, 0.0f,
-                          0, 0, 1, notify, -2, 1);
+  return uhc::TakeDamageStock(target, {key.player, key.attachment, attaching, dot.attacker, multiplier, 0.0f, 0.0f,
+                                               0, 0, 1, notify, -2, 1});
 }
 
 void Tick(char* world, std::uint32_t now) {
@@ -789,12 +783,13 @@ void DotActionTag(const uhc::ActionTag& tag) {
 
 extern "C" {
 
-float __fastcall UhcDotTakeDamage(char* unit, void*, std::int32_t player, std::int32_t proto, char* action,
-                                  std::int32_t attacker, float multiplier, float damage, float cap, std::int32_t a8,
-                                  std::int32_t a9, std::int32_t a10, std::int32_t a11, std::int32_t a12,
-                                  std::int32_t a13) {
-  const float dealt = kTakeDamageStock(unit, nullptr, player, proto, action, attacker, multiplier, damage, cap, a8, a9,
-                                       a10, a11, a12, a13);
+// After every hit (the shared TakeDamage wrapper, takedamage.h): the same test the key's own wrapper made after
+// the stock call before 2026-12-02.
+void DotOnHit(char* unit, const uhc::TakeDamageArgs& args, float dealt) {
+  const std::int32_t player = args.player;
+  const std::int32_t proto = args.proto;
+  char* const action = args.action;
+  const std::int32_t attacker = args.attacker;
   if (dealt > 0.0f && action != nullptr && !g_attachments.empty()) {
     const ActionKey key{proto, Field<std::int32_t>(action, 0x04)};
     const auto it = g_attachments.find(key);
@@ -811,7 +806,6 @@ float __fastcall UhcDotTakeDamage(char* unit, void*, std::int32_t player, std::i
                attacker);
     }
   }
-  return dealt;
 }
 
 // After each world update (the shared wrapper of worldtick.cpp).
@@ -826,9 +820,6 @@ void DotWorldTick(char* world, std::int32_t) {
   }
 }
 
-void* g_uhcDotTakeDamage = reinterpret_cast<void*>(&UhcDotTakeDamage);
-
-void UhcDotTakeDamageHook();
 }
 
 namespace {
@@ -853,7 +844,7 @@ Outcome ApplyDamageOverTime(const Config& config) {
     }
   }
   // The snare and the tick text sites are checked here too, though data decides whether they run.
-  if (!VerifyAll("damageOverTime", {&sites::kDotTakeDamageEntry, &sites::kSnareTargetCheck, &sites::kSnareCreate,
+  if (!VerifyAll("damageOverTime", {&sites::kSnareTargetCheck, &sites::kSnareCreate,
                                     &sites::kSnareApply}) ||
       !uhc::VerifyFloatingText("damageOverTime") || !OnDatabaseLoad(&ResetForDataLoad)) {
     return Outcome::kFailed;
@@ -863,7 +854,7 @@ Outcome ApplyDamageOverTime(const Config& config) {
     Log(L"damageOverTime: <AttachModel> shows nothing: its sites are not stock");
   }
   if (!AddActionTagHandler(&DotActionTag) ||
-      !WriteJmp(sites::kDotTakeDamageEntry.va, reinterpret_cast<const void*>(&UhcDotTakeDamageHook), 6) ||
+      !AddTakeDamageObserver(&DotOnHit) ||
       !uhc::AddWorldTick(&DotWorldTick)) {
     return Outcome::kFailed;
   }

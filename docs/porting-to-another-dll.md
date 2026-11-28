@@ -385,10 +385,10 @@ life of the game.
   - the hook procedures, such as `UhcHealNonIdleHook`;
   - the globals, such as `g_uhcHealNonIdleType`;
   - the `__stdcall` callbacks, such as `UhcRegisterAbstractUnitTypes`;
-  - for `damageOverTime`, the two `__fastcall` wrappers, which the hooks reach through the
-    pointer variables `g_uhcDotTakeDamage` and `g_uhcWorldUpdate` (the shared world update
-    wrapper of `worldtick.cpp`), so MASM never needs their decorated names. The trampolines
-    `UhcDotTakeDamageStock` and `UhcWorldUpdateStock` go the
+  - for `damageOverTime` and `damagePropagation`, the two `__fastcall` wrappers, which the hooks reach through the
+    pointer variables `g_uhcTakeDamage` (the shared TakeDamage wrapper of `takedamage.cpp`) and `g_uhcWorldUpdate`
+    (the shared world update wrapper of `worldtick.cpp`), so MASM never needs their decorated names. The trampolines
+    `UhcTakeDamageStock` and `UhcWorldUpdateStock` go the
     other way: C++ casts their addresses to function pointers. `customHotkeyContexts` reaches its
     two `__fastcall` wrappers the same way (`g_uhcHotkeyFindContext`,
     `g_uhcHotkeyDeactivateAll`);
@@ -638,11 +638,13 @@ Code: [combat](porting-code/combat.md#damageovertime).
   - then jump to `0x5FA126`, the next child. damageOverTime's handler takes only `<ProtoAction>`
     tags: `AttachProtoUnit`, `AttachMaxStacks`, `AttachSnare` and `AttachTickText`
     (case-insensitive).
-- **TakeDamage hook** at `0x49B3D9`, a `jmp` to the wrapper `UhcDotTakeDamage`:
+- **TakeDamage hook** at `0x49B3D9`, a `jmp` to the shared wrapper `UhcTakeDamage` (`takedamage.cpp`, written once
+  by the first key that adds a handler or an observer):
   - `float __fastcall(unit, unused, 13 stock arguments)`, so it pops 34h bytes and returns in
     st0, exactly like the stock thiscall function;
-  - it calls the stock function through `UhcDotTakeDamageStock` (`sub esp,8Ch; jmp 49B3DFh`);
-  - when damage was dealt, it adds a stack to the poison (dropping expired stacks, then the
+  - it asks the handlers (`damagePropagation`), else calls the stock function through `UhcTakeDamageStock`
+    (`sub esp,8Ch; jmp 49B3DFh`), then calls the observers with the damage dealt;
+  - damageOverTime's observer: when damage was dealt, it adds a stack to the poison (dropping expired stacks, then the
     oldest at the limit) and, for a new poison with `AttachSnare`, snares the unit. Projectile and
     area damage reach it with the launcher's proto ID and action, one call per damaged unit.
 - **World update hook** at `0x481A57`, a `jmp` to the shared wrapper `UhcWorldUpdate`

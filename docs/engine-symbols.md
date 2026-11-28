@@ -349,6 +349,101 @@ Both lookups go through FUN_00467991, which searches the data folders. Whether t
 
 **Stock data.** No tactics file (209 checked) and no `protoy.xml` entry uses `Poison`, `MuteDamage` or `ReflectDamage`. The only "poison" in the data is `NatPoisonArrowFrogs`, an ordinary tech.
 
+## Damage propagation survey (2026-11-28, WoL #115, stage D0)
+
+Evidence: REA `ev_32be21bf…` (FUN_0049B3D9 pseudocode), `ev_047a5be6…` (its entry chunk),
+`ev_af8202c0…` (0x49B673, the attacker-player part), `ev_d4548f84…` (0x49B7BB to the `ret 34h`,
+with the cold chunks 0x49C623, 0x4A6C23, 0x4AB934, 0x4D4855, 0x4D4AB3, 0x4D4BAE, 0x50B4A8),
+`ev_0865d681…` (FUN_0048649F), `ev_644f55f7…` (FUN_004DCFE2), `ev_84336c27…` (0x49B3A0, 0x49B7A5,
+0x4AB8EE), `ev_771dbc6d…`, `ev_071da5c3…`, `ev_3ce1afc7…`, `ev_ce097c5c…`, `ev_a00e0d23…` (the config
+pointer 0xCEFFD8), `ev_bebc21fb…`, `ev_bbe3e395…`, `ev_6f0b1e3b…` (the repair calls),
+`ev_a68ec18a…` (0x6A322F..0x6A344D, the wall equalizer), `ev_fb8129c9…` (FUN_004B0DFA). Bundles
+`rea/evidence/age3y-b1a1dab7-r1202-D0-damagePropagation.json` and `…-2.json`. In game: WoLReal5,
+walls laid with posted clicks (`tis("WallStraight5")`, two `click`s), read from memory.
+[O] observed, [I] inferred.
+
+**What TakeDamage does after its early returns, in order** (Ghidra's names: param_1 = attacker
+player … param_13 = p13; the frame offsets are at the body's ESP).
+
+| Step | Where | Gate | Notes |
+|---|---|---|---|
+| Early returns | 0x49B3E7..0x49B4AD | p13 = 1: proto flags 9Ch, 67h, 6Ah (with `[unit+44h]` player 0), unit flag 34h; any p13: the current action type 2Bh (knocked out), a contained unit `[unit+6Ch] != −1` | [O] Each returns 0.0 before anything else. `noDamageOnUnbuiltFoundations` hooks 0x49B3F3. |
+| Damage | 0x49B563..0x49B5E5 | `damage` > 0 is used as given; else FUN_0048649F(player, proto, action, attacker unit, **multiplier**) | [O] Below 1e-6: return 0. `cap` > 1e-6 caps it; it never exceeds `[unit+64h]`. |
+| FUN_0048649F | | | [O] `base [action+24h] × bonus vs the victim proto (0x49AD18, 0x49AD60) × crit factor × multiplier × (1 − armor 0x49B323)`, then `min(·, multiplier × [action+74h])` when that is set. **Linear in the multiplier** except for the random rolls: dodge 0x49ACAA (returns 0), critical strike and divine strike (0x407CE7, the synced random; a divine strike returns the victim's HP + 1e-6). |
+| Unit flags | 0x49B5F2, 0x49B608 | | [O] `[unit+4]+2 |= 40h`; `+3 |= 2` when the attacker player's proto has abstract type 10h. |
+| Attacker-player part | 0x49B60C → 0x49B614..0x49B760 | attacker player not null | [O] Lethal test (HP − damage < 1e-6 → 0x4D4837 sets `[esp+1Fh]` = 1); a stats block on `[world+580h]` / `[world+8A8h]` (0x470D8D); the kill bounty branch 0x4D4E0C; **0x49BD52, team XP (0 unless the hit kills)** at 0x49B73C; the killing-blow branch 0x4D4F37 (`AddKillObserver`). |
+| Victim player's notification | 0x49B760, FUN_0049B3A0(attackerUnitId, unitId, damage) on `[unit+44h]` | **every hit, no flag** | [O] Calls 0x49ADD4 on `[player+80h]` (KB) and 0x7180D5 on `[player+B4h]` (AI). [I] The AI's record of being attacked. |
+| Last attack | 0x49B774..0x49B79E | `[unit+58h]` and attacker player | [O] `[mgr+8Ch]` = game time, `[mgr+CBh]` = the attacker's player ID, 0x49B7A5. |
+| HP | 0x49B822, `call 4823A3h` (−damage, flag) | | [O] The flag is 1, or 0 for an action with flag 0Eh whose proto passes 0x4844F4 on a unit without flag 3Ch. The add-HP updates HP and the damage visuals (overheal keys and `detonationDeath` share its hook). |
+| Destroyed-building message | 0x4D4855 | HP < 1e-6, proto flags 50h or 0Dh | [O] String 8E2Dh to the local owner, throttled 10 s (0xCF05C0). |
+| Flinch | 0x49B8AC, FUN_0049C0D4 | **p11 = 1**, `[unit+58h]`, not abstract type 47h, action flag 0Ah | [O] |
+| Death | 0x4D4AB3 → 0x58F070, 0x482152 | HP < 1e-6, proto flag 0Fh, not 0Eh/0Dh | [O] Inventory and the kill. |
+| HP bar flash | 0x49B8C5..0x49B903 | **p11 = 1** and the config `flashHitpointBarsOnDamage` (0xCEFFD8 → 0xCEFFDC, registered at 0x573D4C with the strings 0xBE8350 / 0xBE836C) | [O] `[[unit+B4h]+80h]` = 2.0f. |
+| Notifications | 0x49B90C..0x49BC45 | **p8 = 0**, then most of it **attacker player and p11 = 1** | [O] FUN_00484C72 (p10 ≠ 0; the unit's own reaction), the group 0x50B520, the hit and pain sounds (p9 = 0, `[game+950h]`), the minimap attack alert 0x4AB8EE (local owner, attacker ≠ owner, config 0xCEFFE0 off), the Poison event 0x6A3200, the army list 0x6A324B. Then, for any p11, a victim of proto flag 3Ah: **the stock wall equalizer 0x6A3290** (below). |
+| Impact | 0x49BC71, FUN_0049AA03 | p12 ≠ −2 | [O] |
+| Return | 0x49BC76 | | [O] The damage dealt (after the cap and the HP clamp). |
+
+**Callers and their flags.** [O] The instant hit FUN_004DCFE2 (tactics flag 9) calls TakeDamage with
+`(player, proto, action, unit, mult, 0, 0, 0, actionFlag6, 1, 1, −1, 1)`, or the area damage FUN_004C9D89
+for an action with area; its 0x6A4AF5 `call 4823A3h` is a recoil on the **attacker** (`[ECX+10h]`, at
+most half the damage dealt, leaves 1 HP), not the target. [O] Callers use the return value: the
+area damage sums it (`out`), the instant hit's recoil halves it, `damageOverTime` attaches on > 0.
+
+**Repair and heals.** [O] No HP gain goes through TakeDamage. Repair adds HP through 0x4823A3 at
+0x9E594D and 0x9E5AEB (FUN_009E5583, a villager's repair) and at 0x9D0C16 (FUN_009D0A4D, the
+AutoRepair action, `repairUnit`); the heal tick at 0x9E0CE9 (how-it-works, "How HP is gained", has
+the other callers). A shared repair would hook those three calls, not the add-HP head.
+
+**Wall layout in game** (WoL data: `WallConnector` 1 × 1, `WallStraight2` 2 × 1, `WallStraight5`
+and `CWallGate` 5 × 1, ObstructionRadiusX × Z). [O] A unit's footprint is its centre `[unit+14h]`
+± `[unit+38h]` × `[proto+88h]` ± `[unit+20h]` × `[proto+8Ch]`: the long side of a straight piece lies
+along `[unit+38h]` (the "right" axis; `[unit+20h]` is the forward, normal to the wall), as in
+annexFacing's reading of FUN_00506B60. Gaps between footprints (separating-axis distance, negative =
+overlap), one line of 9 pieces and a second line of 4 started on its last post at about 20°:
+
+| Pair | Centres | Gap |
+|---|---|---|
+| post – Straight2 | 2.80 m | −0.20 m |
+| post – Straight5 / gate | 5.40 m | −0.60 m |
+| post – Straight5 (a stretched line) | 5.64 m | −0.36 m |
+| Straight2 – Straight2 across a post | 5.60 m | +1.60 m |
+| Straight2 – Straight5 / gate across a post | 8.20 m | +1.20 m |
+| Straight5 – gate across a post | 10.80 m | +0.80 m |
+| at the 20° corner: the old post – the new Straight2 | 2.80 m | −0.59 m |
+| at the 20° corner: Straight5 – Straight2 across the post | 7.89 m | +0.58 m |
+
+[O] A line started on an existing post reuses it (no second post). [O] The gate button on a built
+`WallStraight5` replaced it with a **new unit** `CWallGate` (ID 17 for 13) at the same place and axes.
+[O] Unit IDs carry a serial: a reused slot came back as 262157 (40000Dh). [O] Foundations are units
+with HP 0 at their final position and axes.
+
+**Annexes.** [O] WoL's annex rules are `distanceatmostfromtype` from the annex's centre to the
+parent's footprint: Torp, Hof, SteelMill 4 m, Paddock 5 m, Maypole 6 m (Market), Observatory 10 m
+(TownCenter); the annexes are 3 × 4 (Maypole 2 × 2). [I] So an annex may stand up to 1 m (Torp, Hof,
+SteelMill), 2 m (Paddock), 4 m (Maypole) or 7 m (Observatory) from its parent: touching is not
+required. Not measured in game: `tis("WOLTorp")` from a Barracks said "torp is not enabled right
+now" with `ActivateTorp` and the Colonial techs set by trigger (the age stayed 1).
+
+**The stock wall equalizer** (REA `ev_a68ec18a…` for 0x6A3290..0x6A344D, `ev_fb8129c9…` for
+FUN_004B0DFA; in game 2026-11-28). [O] Reached from 0x49BC45 when TakeDamage's p8 = 0 and the
+victim's proto has flag 3Ah, `<Flag>wallBuild</Flag>` (WoL's `WallConnector`, `WallStraight2/5` and
+`CWallGate` have it). It needs the victim built (0x44DDB4) and an attacker player (`[esp+20h]`). It
+asks the obstruction manager `[world+260h]` for the obstructions that touch the victim's
+(`[unit+90h]+10h`): FUN_004B0DFA(shape, expand 0.0, layers 8, type mask 1, 0, append 0, out =
+`[mgr+4ECh]`), a grid walk with a bounding-box test and the precise test 0x4B0BE1 (its `expand` would
+widen the search). For each other unit (0x7C27FC, obstruction → unit) with proto flag 3Ah (0x44D063)
+whose owner is **not an ally of the attacker** (0x4707EC), with HP > 0 and alive (vtable A4h): when
+its HP is above the victim's it calls TakeDamage on **it** with `damage` = the difference; when below,
+on **the victim**; same attacker arguments, `cap` 0, **p8 = 1**, p9 = 0, p10 = 1, p11 = 1, p12 = −2,
+p13 = 1. p8 = 1 skips the block, so the nested calls do not spread again: **one hop, levelling to
+the lowest HP**. [O] In game (WoLReal5, our DLL with no key on this path but
+`noDamageOnUnbuiltFoundations`): two enemy Pikemen ordered onto a built `WallStraight5` (30.4 per
+hit): from the second hit on, its two posts showed the same HP as the piece at every sample (1439.2,
+1408.8, … 10.4), the Straight2 and Straight5 beyond the posts stayed at 1500, and the three died
+together. The first hit (1469.6) was not copied to the posts (cause not established).
+
+**Unknown.** The event type 27h `TargetDiedWall` (who posts it) was not traced.
+
 ## XS compiler (2026-10-28, found while testing `damageOverTime`)
 
 Evidence: REA `ev_59c97c7c…` (FUN_005B52FF, assembly), `ev_bffbf424…` (FUN_005B4E4C),

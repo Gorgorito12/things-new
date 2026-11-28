@@ -23,6 +23,7 @@ set(UHC_SOURCES
   src/unittypes.cpp
   src/xmllist.cpp
   src/worldtick.cpp
+  src/takedamage.cpp
   src/autogatherrate.cpp
   src/panelbuttons.cpp
   src/researchpay.cpp
@@ -98,6 +99,7 @@ set(UHC_SOURCES
   src/features/politicianplaces.cpp
   src/features/politicianenablestech.cpp
   src/features/damageovertime.cpp
+  src/features/damagepropagation.cpp
   src/features/dance.cpp
   src/features/decimalpop.cpp
   src/features/dodge.cpp
@@ -231,7 +233,8 @@ set(UHC_SOURCES
   src/hooks/dopple_hooks.asm
   src/hooks/deadrepl_hooks.asm
   src/hooks/partisans_hooks.asm
-  src/hooks/dot_hooks.asm
+  src/hooks/takedamage_hooks.asm
+  src/hooks/dmgprop_hooks.asm
   src/hooks/fame_hooks.asm
   src/hooks/gatherrate_hooks.asm
   src/hooks/heal_hooks.asm
