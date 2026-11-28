@@ -34,6 +34,7 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../techdefcopy.h"
 
 namespace {
 
@@ -41,7 +42,6 @@ namespace {
 constexpr std::uint32_t kGameGlobal = 0x00C66234;      // game; +13Ch world, +140h database
 constexpr std::uint32_t kStockEffectVtable = 0x00B965C0;  // BEffect, 17 slots
 constexpr std::size_t kVtableSlots = 17;
-constexpr std::size_t kNodeDataSize = 0x34;            // BTechTreeNodeData (ctor 0x6236BE)
 constexpr std::int32_t kLastStockType = 0x10;          // Data2; the factory switches on 0..10h
 const char kEffectName[] = "SetTechName";
 
@@ -111,12 +111,7 @@ std::uintptr_t g_vtable[kVtableSlots];
 // The tech names the data used, by tech ID, for the log lines.
 std::map<std::int32_t, std::string> g_techNames;
 
-// One NodeData copy per (player ID, tech ID). Never freed or moved (std::map keeps its values in
-// place): a node of the running game may point at it. Bounded by 16 players x techs x 34h bytes.
-struct NodeDataCopy {
-  std::uint32_t words[kNodeDataSize / 4];
-};
-std::map<std::pair<std::int32_t, std::int32_t>, NodeDataCopy> g_copies;
+// The NodeData copies are shared with techAgeRequirement (src/techdefcopy.h): one per (player ID, tech ID).
 
 const char* TechName(std::int32_t tech) {
   const auto it = g_techNames.find(tech);
@@ -265,16 +260,14 @@ void __fastcall EffectApply(TechRenameEffect* self, void*, char* player, std::in
     }
     return;
   }
-  char* copy = reinterpret_cast<char*>(g_copies[{playerId, self->tech}].words);
   const std::int32_t oldName = Field<std::int32_t>(current, kDisplayName);
   const std::int32_t oldRollover = Field<std::int32_t>(current, kRollover);
   const std::int32_t oldLongRollover = Field<std::int32_t>(current, kLongRollover);
   // A node that does not point at the copy yet is new (first rename, another game, a loaded
   // game, a data reload): its NodeData is the database's, so the copy is rebuilt from it. This
   // also refreshes the shared array pointers after the tech tree was rebuilt.
-  if (current != copy) {
-    std::memcpy(copy, current, kNodeDataSize);
-  }
+  const uhc::TechDefinitionCopy shared = uhc::PrivateTechDefinition(playerId, self->tech, node);
+  char* copy = shared.copy;
   if (self->name >= 0) {
     Field<std::int32_t>(copy, kDisplayName) = self->name;
   }
@@ -284,7 +277,7 @@ void __fastcall EffectApply(TechRenameEffect* self, void*, char* player, std::in
   if (self->longRollover >= 0) {
     Field<std::int32_t>(copy, kLongRollover) = self->longRollover;
   }
-  Field<char*>(node, 0x00) = copy;  // last, so a reader of the node sees a complete copy
+  uhc::CommitTechDefinition(node, shared);  // last, so a reader of the node sees a complete copy
   if (g_log) {
     uhc::Log(L"techRenameEffect: player %d: tech %d (%hs), from tech %d: name %d -> %d, rollover %d -> %d, long "
              L"rollover %d -> %d (node 0x%08X, NodeData 0x%08X -> copy 0x%08X)",

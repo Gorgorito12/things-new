@@ -14,6 +14,9 @@ void UhcTechSubtypeLookupStock();
 void UhcTechSubtypeApplyHook();
 void UhcTechSubtypeUnapplyHook();
 void UhcTechPlayerSubtypeHook();
+void UhcTechTechApplyHook();
+void UhcTechTechUnapplyHook();
+void UhcTechTechLoadPassHook();
 char* g_uhcSubtypeEffect = nullptr;       // the effect whose subtype is being read, and its XML node
 const char* g_uhcSubtypeNode = nullptr;
 }
@@ -30,6 +33,13 @@ constexpr std::uint32_t kOtherCaller = 0x00621C2E;     // the lookup's other cal
 constexpr std::uint32_t kApplySwitch = 0x008F978D;     // cmp eax,63h / ja (9 B)
 constexpr std::uint32_t kUnapplySwitch = 0x008FB051;   // cmp eax,5Eh / ja (9 B)
 constexpr std::uint32_t kPlayerSwitch = 0x008D843E;    // ja 8D878Fh (6 B), in the player Data apply
+constexpr std::uint32_t kTechApplyDefault = 0x0094BC7A;    // xor al,al / pop esi / ret 14h (6 B), the tech node's
+constexpr std::uint32_t kTechUnapplyDefault = 0x0094BD53;  // Data switches' defaults
+constexpr std::uint32_t kTechLoadSkip = 0x007F7FE0;        // cmp byte [esp+2Ch],1 / je 7F8114h (11 B), the dispatcher
+constexpr std::uint32_t kTechDataApplySlot = 0x007F87AF;   // the Data effect's slot +34h (tech level apply)
+constexpr std::size_t kVtableTechApply = 0x34;
+constexpr std::size_t kEffectSubtype = 0x0C;
+constexpr std::uint32_t kGameGlobal = 0x00C66234;          // game; +140h the database
 constexpr std::size_t kEffectAction = 0x10;            // BDataEffect: the action's ID, -1 for allactions
 constexpr std::size_t kEffectFlags = 9;                // bit 40h: allactions="1", read before the subtype
 constexpr std::uint8_t kEffectAfterLoad = 0x20;         // in those flags
@@ -63,12 +73,16 @@ struct Subtype {
   uhc::TechPlayerSubtypeHandler playerHandler;
   uhc::TechProtoSubtypeParse protoParse;        // or on a proto, with the key's own parse
   uhc::TechProtoSubtypeHandler protoHandler;
+  uhc::TechTechSubtypeHandler techHandler;      // or on a tech
+  const char* stockAlias;                       // with techHandler: a stock subtype it also takes on a Tech target
+  std::int32_t stockAliasId;                    // its ID, -2 until looked up
 };
 
 Subtype g_subtypes[kMaxSubtypes] = {};
 std::size_t g_count = 0;
 bool g_installed = false;
 bool g_playerInstalled = false;
+bool g_techInstalled = false;
 uhc::UnknownTechSubtype g_unknown = nullptr;
 
 // What stock does in setData for TrackRating: only the subtypes it knows read the attribute.
@@ -167,6 +181,51 @@ bool InstallPlayer() {
   return true;
 }
 
+bool InstallTech() {
+  if (!g_techInstalled) {
+    if (!uhc::VerifyAll("tech subtypes",
+                        {&uhc::sites::kTechEffectLoadSkip, &uhc::sites::kTechEffectOneTech,
+                         &uhc::sites::kTechDataApplySlot, &uhc::sites::kTechDataUnapplySlot,
+                         &uhc::sites::kTechDataSlots, &uhc::sites::kTechNodeDataApply,
+                         &uhc::sites::kTechNodeDataUnapply}) ||
+        !uhc::WriteJmp(kTechApplyDefault, reinterpret_cast<const void*>(&UhcTechTechApplyHook), 6) ||
+        !uhc::WriteJmp(kTechUnapplyDefault, reinterpret_cast<const void*>(&UhcTechTechUnapplyHook), 6) ||
+        !uhc::WriteJmp(kTechLoadSkip, reinterpret_cast<const void*>(&UhcTechTechLoadPassHook), 11)) {
+      return false;
+    }
+    g_techInstalled = true;
+  }
+  return true;
+}
+
+// The key's subtype for an ID on a Tech target: one of ours, or a stock name a key took as an alias. Null otherwise.
+const Subtype* TechSubtype(std::int32_t id) {
+  if (id >= kFirstId) {
+    const std::size_t index = static_cast<std::size_t>(id - kFirstId);
+    return index < g_count && g_subtypes[index].techHandler != nullptr ? &g_subtypes[index] : nullptr;
+  }
+  for (std::size_t i = 0; i < g_count; ++i) {
+    Subtype& subtype = g_subtypes[i];
+    if (subtype.techHandler == nullptr || subtype.stockAlias == nullptr) {
+      continue;
+    }
+    if (subtype.stockAliasId == -2) {
+      char* game = *reinterpret_cast<char**>(kGameGlobal);
+      void* db = game == nullptr ? nullptr : *reinterpret_cast<void**>(game + 0x140);
+      if (db == nullptr) {
+        continue;
+      }
+      subtype.stockAliasId = kNameLookup(db, subtype.stockAlias);
+      uhc::Log(L"tech subtypes: the stock subtype %hs (ID %d) on a Tech target goes to %hs", subtype.stockAlias,
+               subtype.stockAliasId, subtype.name);
+    }
+    if (subtype.stockAliasId >= 0 && subtype.stockAliasId == id) {
+      return &subtype;
+    }
+  }
+  return nullptr;
+}
+
 bool Add(const Subtype& subtype) {
   if (g_count == kMaxSubtypes) {
     uhc::Log(L"tech subtypes: no room for %hs", subtype.name);
@@ -243,6 +302,31 @@ extern "C" bool __stdcall UhcTechSubtypeRun(std::int32_t id, char* proto, const 
   return true;
 }
 
+// From the hooks on the defaults of the tech node's Data switches, called by the Data effect's tech apply and unapply
+// (the hooks check the return address). False: stock's result for a subtype it does not know.
+extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, float amount,
+                                                std::uint32_t relativity, std::uint32_t unapply) {
+  const Subtype* subtype = TechSubtype(id);
+  if (subtype == nullptr || player == nullptr || node == nullptr) {
+    return false;
+  }
+  subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  return true;
+}
+
+// From the hook at 0x7F7FE0, in the pass after a load (the dispatcher's `a` = 1), for a kind 4 effect: true lets it
+// run, for a Data effect of a key's tech subtype only. Stock's tech subtypes stay skipped: the node keeps their result.
+extern "C" bool __stdcall UhcTechTechSubtypeReplay(const char* effect) {
+  if (effect == nullptr) {
+    return false;
+  }
+  const auto* vtable = *reinterpret_cast<const std::uint32_t* const*>(effect);
+  if (vtable == nullptr || vtable[kVtableTechApply / 4] != kTechDataApplySlot) {
+    return false;
+  }
+  return TechSubtype(*reinterpret_cast<const std::int32_t*>(effect + kEffectSubtype)) != nullptr;
+}
+
 // From the player switch hook, for a subtype at or above kFirstId. `field` and `amount` point at the arguments the
 // stock cases read ([esp+2Ch] and [esp+34h] there).
 extern "C" std::int32_t __stdcall UhcTechPlayerSubtypeRun(std::int32_t id, char* player, std::int32_t* field,
@@ -277,6 +361,17 @@ bool AddTechPlayerSubtype(const char* name, TechPlayerSubtypeParse parse, TechPl
     return false;
   }
   return Add({name, nullptr, nullptr, nullptr, parse, run, nullptr, nullptr});
+}
+
+bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const char* stockAlias) {
+  if (!InstallTech()) {
+    return false;
+  }
+  Subtype subtype{name, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+  subtype.techHandler = handler;
+  subtype.stockAlias = stockAlias;
+  subtype.stockAliasId = -2;
+  return Add(subtype);
 }
 
 bool OnUnknownTechSubtype(UnknownTechSubtype callback) {

@@ -426,3 +426,5 @@ handReachCharge-wol 11 10 1 800:480:80:120
 handReachCharge-wol-control 11 10 1 800:480:80:120
 attackOrderApproach-wol 0 12 1
 attackOrderApproach-wol-control 1 12 1
+techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
+techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260

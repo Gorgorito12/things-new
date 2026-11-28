@@ -46,6 +46,7 @@ set(UHC_SOURCES
   src/cardtags.cpp
   src/civtags.cpp
   src/techsubtypes.cpp
+  src/techdefcopy.cpp
   src/d3d9hooks.cpp
   src/grannyhooks.cpp
   src/menuoptions.cpp
@@ -158,6 +159,7 @@ set(UHC_SOURCES
   src/features/kothtimer.cpp
   src/features/teams.cpp
   src/features/techrename.cpp
+  src/features/techagereq.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
   src/features/aurastacking.cpp

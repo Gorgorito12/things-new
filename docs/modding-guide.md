@@ -1198,6 +1198,7 @@ New names the game's data and scripts can use.
 | [`customProtoUnitCommands`](#customprotounitcommands) | Adds the command types (buttons) listed in `data\uhc\customprotounitcommands.xml` (55 today). | always on | The file, and the `<Command>` lines that use them. | confirmed |
 | [`customHotkeyContexts`](#customhotkeycontexts) | Makes keymap contexts named `<ProtoName>Accel` work, such as WoL's `WOLBarracksGreekAccel`. Today the exe drops them. | **new** | Those contexts in `data\DefaultKeyMapY.xml`; WoL's file already has three. | confirmed (single player) |
 | [`techRenameEffect`](#techrenameeffect) | The tech effect `SetTechName`: a tech gives another tech a new name, rollover and help text, for the players it reaches only. | **in `wol.cfg`**, but WoL's renames for all players | `<Effect type='SetTechName' …/>` in a tech, and the string IDs in `stringtabley.xml`. | confirmed (single player) |
+| [`techAgeRequirement`](#techagerequirement) | A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | **new** | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. | confirmed (single player) |
 | [`customSyscalls`](#customsyscalls) | Loads `wolPlugin.upl` and `wolai.upl` and adds the XS syscalls they register. WoL's AI needs it. | **in `wol.cfg`** | The plugins. | confirmed |
 | [`customCheats`](#customcheats) | The cheats of WoL's plugins work in the chat. | **in `wol.cfg`** | `customSyscalls`, and plugins that register cheats. | confirmed |
 | [`kbUnitSyscalls`](#kbunitsyscalls) | Five KB syscalls for AI scripts: a unit's inventory, its workers and its targeters. | always on | AI scripts that call them. | confirmed |
@@ -1487,6 +1488,97 @@ enableTechRenameEffect [log]     the same key under WoL's name
   database's tech data, which other players see, unchanged, and only player 1's copy with the new IDs;
   a second effect naming an unknown tech was logged and dropped, and the techtree still loaded. Saved
   games were not tested.
+
+#### techAgeRequirement
+
+*A tech can change which age another tech requires, for the player who gets it: a card can make a tech available one age earlier.*
+
+![techAgeRequirement in WoL](media/techAgeRequirement-wol.gif)
+
+*In WoL, with `techAgeRequirement log` (Ethiopians, Discovery Age; the Market is selected and the posted cursor rests on
+its first button, Steel Traps, so its rollover stays on screen):* a test tech (`UhcAgeEarly`, appended to the bed's
+techtree and removed after) carries `<Effect type='Data' subtype='AgeRequirement' amount='-1' relativity='Absolute'>`
+on `SteelTraps` and turns on at 45 s. The greyed button with its "II" mark and the red line "This improvement is not
+available until Age 2." become a normal button: Steel Traps can be researched in the Discovery Age.
+[Full video (MP4)](media/techAgeRequirement-wol.mp4).
+
+![techAgeRequirement in WoL, key off](media/techAgeRequirement-wol-control.gif)
+
+*In WoL, key off (the same scenario and test tech):* the game drops the unknown subtype, and Steel Traps stays greyed
+with its red line. [Full video (MP4)](media/techAgeRequirement-wol-control.mp4).
+
+```
+techAgeRequirement [log]
+```
+
+- **In WoL today:** a tech's age is a prerequisite `<TechStatus status='Active'>Colonialize</TechStatus>` (or
+  `Fortressize`, `Industrialize`, `Imperialize`, and `GreatWarButton` for the Great War), the same for every
+  player. Nothing can change it during a game. WoL's card `HCFerroCarril` already tries:
+  `<Effect type='Data' amount='-1.00' subtype='AllowedAge' relativity='Assign'>` on the tech
+  `ypTradeRouteUpgrade2`, which the game ignores.
+- **Effect:** a `Data` effect with the subtype `AgeRequirement` on a `Tech` target changes the age that tech requires,
+  for the players the carrier tech reaches (the whole team for a team tech). The button, its age mark, its red
+  rollover line and the research follow the new age at once. Other players keep the database's age.
+- **WoL needs:** the effect in the `<Effects>` of any tech or card:
+
+  ```xml
+  <Effect type='Data' subtype='AgeRequirement' amount='-1' relativity='Absolute'>
+      <Target type='Tech'>SteelTraps</Target></Effect>
+  ```
+
+  | `relativity` | `amount` |
+  |---|---|
+  | `Absolute` | Shifts the age by that many ages: -1 one age earlier, 1 one age later. |
+  | `Assign` | Sets the age: 0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial, 5 the Great War; -1 means no age requirement (the same as 0). |
+
+  The ages are those of `AllowedAge` on units and of `kbGetAge` in scripts (the rollover shows them plus one, "Age
+  2" for Colonial). `subtype='AllowedAge'` on a `Tech` target does the same as `AgeRequirement`, so
+  `HCFerroCarril` works as written: `ypTradeRouteUpgrade2` loses its Industrial requirement. Other relativities
+  (`Percent`, `BasePercent`) are logged and ignored. `<Target type='techAll'>` and `techWithFlag` reach each of
+  their techs.
+- **Which tech is an age:** the indicator techs of `ages.xml` (`Colonialize` … `Imperialize`, `GreatWarButton`), the
+  same table the game uses for the age mark of a button. Every civ (European, Asian, native, African, Maori) reaches
+  them through its own age-ups, so the effect works the same for all civs. A requirement of 0 removes the age
+  prerequisite; any other writes one `TechStatus active` on that age's indicator tech.
+- **Special cases:**
+  - A tech with no age prerequisite is a Discovery tech: `Absolute 1` adds the Colonial requirement, `Absolute -1`
+    changes nothing.
+  - A tech with two age prerequisites (none in WoL) counts as the higher one; the key writes a single one.
+  - A tech with `<Flag>OrPrereqs</Flag>` is left alone, with a log line: an age among its prerequisites means "or that
+    age".
+  - Several effects on the same tech for one player apply in the order they were applied, each step kept between
+    Discovery and the last age; an `Assign` then an `Absolute` adds to the assigned age.
+  - Prerequisites only gate research: a tech already researched stays researched. A research already under way when
+    its requirement rises finishes (seen in game). A `Volatile` tech turns on and off with the new age, as in stock.
+  - A card's own `<age>` in the deck (when it can be sent) is a separate field: this key does not change it. A card
+    tech's own age prerequisite (34 WoL cards, such as `HCShipLegiones1`) follows the effect like any tech.
+- **Where it shows:** the command panel in the normal and the minimised interface (one builder, FUN_0046188E: the
+  button, its grouping, its age mark and its rollover's red line), the native trading post panel and the build
+  panel (the same age reader, 0x4C5DDA), the research itself, and "last in line". The AI's `kbTechGetStatus` never
+  looked at prerequisites, so the AI sees no difference until it tries to research. Not affected: the home city, the
+  deck builder and "View All Cards" (cards keep their `<age>`), the tech tree screen (the game's interface never
+  opens it). The observer was not checked.
+- **When:** at once: the player's techs are checked again on the next world update. A saved game re-applies the
+  effects when it loads (seen in game). The order after a load is the techtree's, not the order of research.
+- **With `techRenameEffect`:** both work on the same tech (seen in game: Steel Traps renamed and one age earlier).
+- **Without the key** the game does not know `AgeRequirement` and drops each such effect; `AllowedAge` on a tech stays
+  ignored.
+- **`log`:** one line per change, `techAgeRequirement: player P: X (tech N) applied -1 Absolute: age 1 -> 0
+  (database 1, 1 effect(s))` (up to 400 lines).
+- **Log:** at startup `techAgeRequirement: the Data subtype AgeRequirement (and AllowedAge) on a Tech target changes
+  that tech's age for the player it reaches (multiplayer unverified)` and `techAgeRequirement: applied`; in a game
+  `hook reached: tech subtype on a tech, apply (0x94BC7A)`, `hook reached: tech subtype on a tech, load pass
+  (0x7F7FE0)` and, at the first `AllowedAge`, `tech subtypes: the stock subtype AllowedAge (ID 70) on a Tech target
+  goes to AgeRequirement`. A tech with OrPrereqs: `techAgeRequirement: X (tech N) has OrPrereqs; its age requirement
+  is left alone`.
+- **Simulation:** the effect runs inside the simulation (tech activation), so give every player the same setting;
+  multiplayer is not tested.
+- **Status:** confirmed in single player (2026-11-28, Ethiopians and a second player, Discovery Age, test techs given by
+  triggers): `Absolute -1` made Steel Traps available in Discovery and `Absolute 1` greyed Placer Mines with "Age 2";
+  `Assign 3` then `Assign -1` on Log Flume; `AllowedAge -1` on Amalgamation and `HCFerroCarril` on
+  `ypTradeRouteUpgrade2` (its age prerequisite removed); player 2 kept the database's prerequisites; a save and load
+  kept every change; a research of Placer Mines under way when its age rose finished; with WoL's own DLL (the
+  `dinput8.dll` build) the same results. Not seen: an effect removed (no test path removed a tech's effects).
 
 #### customSyscalls
 

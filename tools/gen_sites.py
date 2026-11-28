@@ -1217,6 +1217,26 @@ SITES = [
     ("PlayerDataCaller", 0x7F874A, 0x32),
     ("PlayerDataFail", 0x8D878F, 0x0C),
     ("PlayerDataDone", 0x8D8D23, 0x0A),
+    # tech subtypes on a Tech target (AddTechTechSubtype; techAgeRequirement): a Data effect on <Target type="Tech">
+    # is kind 4. The dispatcher 0x7F7E97 skips kind 4 in the pass after a load (cmp byte [esp+2Ch],1 / je 7F8114h,
+    # replaced, 11 bytes), and for one tech gets the player's node (0x7F80CF: push eax / call 8D0005h) and calls the
+    # effect's slot +34h with (player, node). The Data effect's slots +34h / +38h (0x7F87AF / 0x7F87D5, thiscall(effect,
+    # player, node), ret 8) push the effect's fields and call the tech node's Data switches 0x94BC69 / 0x94BD42
+    # (thiscall(node, subtype, a, b, amount, relativity), ret 14h). Their defaults, xor al,al / pop esi / ret 14h at
+    # 0x94BC7A and 0x94BD53, are replaced (6 bytes each). The stock TechStatus prerequisite's vtable (slots 0..2, the
+    # object techAgeRequirement makes), the tree's dirty setters 0x506A41 (+10h) and 0x94AE8C (+11h), and the
+    # command panel's read of the ages table ([db] array, [db+4] count, the indicator tech at +20h)
+    ("TechEffectLoadSkip", 0x7F7FE0, 0x0B),
+    ("TechEffectOneTech", 0x7F80CF, 0x15),
+    ("TechDataApplySlot", 0x7F87AF, 0x26),
+    ("TechDataUnapplySlot", 0x7F87D5, 0x26),
+    ("TechDataSlots", 0xB9E5DC, 8),
+    ("TechNodeDataApply", 0x94BC69, 0x17),
+    ("TechNodeDataUnapply", 0x94BD42, 0x17),
+    ("TechStatusPrereqVtable", 0xB9F3EC, 0x0C),
+    ("TechTreeSetDirty", 0x506A41, 0x1E),
+    ("TechTreeSetLastInLineDirty", 0x94AE8C, 0x1E),
+    ("TechAgeTableRead", 0x4C5E6A, 0x3D),
     # shipmentCounts: the stock FreeHomeCityUnit case (subtype 37h) of the player Data apply: amount [esp+34h],
     # proto [esp+2Ch], up to its call of the shipment spawn 0x857E77
     ("FreeHomeCityUnitCase", 0x8D8C62, 0xC1),
