@@ -1,6 +1,15 @@
-"""Writes modder_tool/catalog.json: every key of the DLL, with its group, its description and its example arguments.
+"""Writes what Engine Ext Manager downloads from the repository at a release's tag:
+- modder_tool/catalog.json: every key of the DLL, with its group, its description and its example arguments;
+- in every wol-fixes/<pack>/pack.json, "hashes": the SHA-256 of each file the pack ships (its "files", a folder
+  entry with every file in it, pack.json itself left out) and "size", their total;
+- packs-index.json: the path and the SHA-256 of catalog.json and of every pack.json. The program reads the index
+  first (from raw.githubusercontent.com at the release's tag, over HTTPS: that pinned tag is the trust root), then
+  checks each pack.json against it and each pack file against its pack.json.
 
     python -I tools/modder-tool/make_catalog.py [--check]
+
+The files are hashed as they are in the working folder: .gitattributes stores them byte for byte (-text), so the
+bytes GitHub serves are these. Run it after any change to a key's documentation or to a pack's files.
 
 Sources (all in this repository):
 - examples/Startup/uhc.cfg: each key's comment (the lines above it in its paragraph) and the example line;
@@ -24,6 +33,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(__file__).resolve().parent / "modder_tool" / "catalog.json"
+INDEX = pathlib.Path(__file__).resolve().parent / "packs-index.json"
 
 # Keys for measuring, documented only in docs/performance.md: never offered.
 EXCLUDED = {"perfstats", "perfautoexec", "perfexecfile", "perffilelog", "progresspiedemo"}
@@ -188,15 +198,80 @@ def build():
             "keys": entries, "stats": stats}
 
 
+def sha256(data):
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+
+def pack_files(folder, entries):
+    """{relative posix path: Path} of a pack.json "files" list (pack.json itself left out, never __pycache__)."""
+    out = {}
+    for entry in entries:
+        if entry == "pack.json":
+            continue
+        p = folder / entry.rstrip("/")
+        if p.is_dir():
+            for q in sorted(p.rglob("*")):
+                if q.is_file() and "__pycache__" not in q.parts:
+                    out[q.relative_to(folder).as_posix()] = q
+        elif p.is_file():
+            out[entry] = p
+    return out
+
+
+def pack_jsons():
+    """{pack name: (path of its pack.json, the pack.json text with its hashes as they should be)}."""
+    out = {}
+    for pj in sorted((ROOT / "wol-fixes").glob("*/pack.json")):
+        meta = json.loads(pj.read_text(encoding="utf-8"))
+        files = pack_files(pj.parent, meta.get("files", []))
+        meta["version"] = version()  # the repository's: the release a pack comes with
+        meta["hashes"] = {rel: sha256(p.read_bytes()) for rel, p in files.items()}
+        meta["size"] = sum(p.stat().st_size for p in files.values())
+        out[meta.get("name", pj.parent.name)] = (pj, json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
+    return out
+
+
+def index_text(catalog_bytes, packs):
+    index = {"contract": 1,
+             "catalog": {"path": "tools/modder-tool/modder_tool/catalog.json", "sha256": sha256(catalog_bytes)},
+             "packs": {name: {"path": pj.relative_to(ROOT).as_posix(), "sha256": sha256(text.encode("utf-8"))}
+                       for name, (pj, text) in packs.items()}}
+    return json.dumps(index, indent=1) + "\n"
+
+
+def stale():
+    """What differs between the files on disk and what this script would write (paths, [] when up to date)."""
+    out = []
+    text = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
+    if not OUT.exists() or OUT.read_bytes() != text.encode("utf-8"):
+        out.append("tools/modder-tool/modder_tool/catalog.json")
+    packs = pack_jsons()
+    for name, (pj, want) in packs.items():
+        if pj.read_bytes() != want.encode("utf-8"):
+            out.append(pj.relative_to(ROOT).as_posix())
+    if not INDEX.exists() or INDEX.read_bytes() != index_text(text.encode("utf-8"), packs).encode("utf-8"):
+        out.append("tools/modder-tool/packs-index.json")
+    return out
+
+
 def main():
     data = build()
     text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            sys.exit("make_catalog: catalog.json is out of date; run tools/modder-tool/make_catalog.py")
-        print("catalog.json is up to date")
+        bad = stale()
+        if bad:
+            sys.exit("make_catalog: out of date: " + ", ".join(bad) + "; run tools/modder-tool/make_catalog.py")
+        print("catalog.json, the pack hashes and packs-index.json are up to date")
         return
-    OUT.write_text(text, encoding="utf-8", newline="\n")
+    OUT.write_bytes(text.encode("utf-8"))
+    packs = pack_jsons()
+    for pj, want in packs.values():
+        if pj.read_bytes() != want.encode("utf-8"):
+            pj.write_bytes(want.encode("utf-8"))
+    INDEX.write_bytes(index_text(text.encode("utf-8"), packs).encode("utf-8"))
+    print(f"{len(packs)} pack.json hashed ({sum(len(json.loads(t)['hashes']) for _, t in packs.values())} files), "
+          "packs-index.json written")
     s = data["stats"]
     print(f"{s['in_catalog']} keys of {s['handled_keys']} ({len(s['excluded'])} excluded, {len(s['aliases'])} alias); "
           f"shared comments {len(s['shared_comments'])}, repeated {s['repeated']}, "

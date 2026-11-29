@@ -12,8 +12,9 @@ half-merged file from the working folder:
      _UHCMain@0, carries the version of CMakeLists.txt) and writes the zip;
   4. the zip copied to DIR (default dist/ of this repository), the SHA-256 printed;
   5. unless --no-tool: Engine Ext Manager (tools/modder-tool/build_exe.py, with the venv of this repository's
-     tools/modder-tool/.venv) and tools/package_packs.py, which write DIR/release-<version>/: the DLL zip, the exe,
-     one pack-<name>-<version>.zip per pack, manifest.json and UHC-<version>-offline.zip (the release's assets);
+     tools/modder-tool/.venv) and tools/package_offline.py, which write DIR/release-<version>/, the release's three
+     assets: the DLL zip, the exe and UHC-<version>-offline.zip (packs and the key list come from the repository at
+     the release's tag, so the offline zip carries them, read from REF's commit as git stores them);
   6. the temporary worktree removed (kept with --keep, for a look at the build).
 
 The version is the one in REF's CMakeLists.txt (project(UHC VERSION x.y.z)): to release a new
@@ -88,7 +89,7 @@ def main():
     parser.add_argument("--dxvk", type=pathlib.Path, default=ROOT / "rea" / "vendor" / "dxvk-3.1.1")
     parser.add_argument("--cmake", help="cmake.exe to use")
     parser.add_argument("--keep", action="store_true", help="keep the temporary worktree")
-    parser.add_argument("--no-tool", action="store_true", help="only the DLL zip: no exe, packs or manifest")
+    parser.add_argument("--no-tool", action="store_true", help="only the DLL zip: no exe, no offline zip")
     parser.add_argument("--check-source", default=r"C:\AoE3-UHC-WoLReal",
                         help="the WoL folder check.py copies its game files from (only read)")
     args = parser.parse_args()
@@ -137,8 +138,8 @@ def main():
             if len(exes) != 1:
                 fail(f"expected one EngineExtManager exe in {tree / 'dist'}, found {[e.name for e in exes]}")
             release = args.out / f"release-{built.stem[4:]}"
-            print(run([sys.executable, "-I", tree / "tools" / "package_packs.py", "--dll-zip", target, "--exe",
-                       exes[0], "--out", release, "--packs", tree / "wol-fixes"]).rstrip())
+            print(run([sys.executable, "-I", tree / "tools" / "package_offline.py", "--dll-zip", target, "--exe",
+                       exes[0], "--out", release, "--repo", ROOT, "--ref", commit]).rstrip())
             print(f"the release's assets: every file of {release}")
     finally:
         if args.keep:

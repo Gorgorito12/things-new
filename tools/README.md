@@ -8,8 +8,8 @@ capstone for `re/pe64.py`'s listings). Run them with `python -I`
 |---|---|
 | [`gen_sites.py`](#gen_sitespy) | Writes `src/generated/sites.h` from the stock exe. |
 | [`package_release.py`](#package_releasepy) | Builds the release zip that modders download. |
-| [`make_release.py`](#make_releasepy) | The release in one command: a clean checkout of `origin/main` (or `--ref`), `modder-tool/check.py`, the Release build, `package_release.py`, the zip in `dist\`, then the exe and `package_packs.py` (the release's assets in `dist\release-x.y.z\`). |
-| [`package_packs.py`](#package_packspy) | The pack zips, `catalog.json`, `manifest.json` and the offline zip of a release, for Engine Ext Manager. |
+| [`make_release.py`](#make_releasepy) | The release in one command: a clean checkout of `origin/main` (or `--ref`), `modder-tool/check.py`, the Release build, `package_release.py`, the zip in `dist\`, then the exe and `package_offline.py` (the release's three assets in `dist\release-x.y.z\`). |
+| [`package_offline.py`](#package_offlinepy) | The release's three assets in one folder: the DLL zip, the exe and the offline zip (the packs and the key list of the release commit, laid out like the repository). |
 | [`modder-tool/`](modder-tool/README.md) | Engine Ext Manager, the modders' program (DLL, options, packs), with `check.py` (keeps it in step with the keys and packs), `make_catalog.py`, `build_exe.py` and its tests. |
 | `export_public.py` | `--check` builds the public export in memory and reports what it would refuse (a banned name, a link to a file or heading that is not exported, unbalanced markers); `--out <public clone>` empties the clone but for its `.git` and `KEEP_IN_CLONE` and writes the export there; commit and push the clone by hand, only when asked. |
 | [`bar.py`](#barpy) | Lists and extracts files from the game's `.bar` archives. |
@@ -87,9 +87,9 @@ Makes the release zip in one command, the same way every time:
 3. `package_release.py` in that worktree, with its checks;
 4. the zip copied to `dist\` (or `--out`), with the commit it was built from and its SHA-256;
 5. unless `--no-tool`: `modder-tool/check.py` (the full run, before the build: nothing is built when it fails),
-   `modder-tool/build_exe.py` (with this repository's `tools/modder-tool/.venv`) and `package_packs.py`, which write
-   `dist\release-x.y.z\`, every asset of the release
-   ([developer guide, section 7](../docs/developer-guide.md#the-release-with-the-packs-and-engine-ext-manager));
+   `modder-tool/build_exe.py` (with this repository's `tools/modder-tool/.venv`) and `package_offline.py`, which
+   write `dist\release-x.y.z\`, the release's three assets
+   ([developer guide, section 7](../docs/developer-guide.md#the-release-with-engine-ext-manager));
 6. the worktree removed (`--keep` keeps it).
 
 The version is the one of `REF`'s `CMakeLists.txt`: commit the bump first, and pass its branch as `--ref` until it is
@@ -98,18 +98,18 @@ merged. DXVK comes from `rea\vendor\dxvk-3.1.1\` (or `--dxvk`); cmake from `--cm
 except the two DLLs: their time stamp and the order of their global data differ (MSVC builds are not bit-for-bit
 reproducible), not their code.
 
-## package_packs.py
+## package_offline.py
 
 ```
-python -I tools/package_packs.py --dll-zip dist\UHC-x.y.z.zip [--exe dist\EngineExtManager-x.y.z.exe]
-                                 [--version X.Y.Z] [--out DIR] [--packs wol-fixes] [--catalog FILE]
+python -I tools/package_offline.py --dll-zip dist\UHC-x.y.z.zip --exe dist\EngineExtManager-x.y.z.exe
+                                   [--ref COMMIT] [--repo DIR] [--tag TAG] [--version X.Y.Z] [--out DIR]
 ```
 
-Writes to `DIR` (default `dist\release-<version>\`) one `pack-<name>-<version>.zip` per `wol-fixes/<name>/pack.json`
-(only the files it lists, never `__pycache__`, under `<name>/`, with the version in the zip's `pack.json`), copies of
-the DLL zip, the exe and `catalog.json`, `manifest.json` (the SHA-256 and size of each, and every pack's `pack.json`)
-and `UHC-<version>-offline.zip` with all of them. Zip entries carry a fixed time, so the same files give the same
-pack zips. A `pack.json` that lists a missing file stops it.
+Writes to `DIR` (default `dist\release-<version>\`) the release's three assets: copies of the DLL zip and the exe,
+and `UHC-<version>-offline.zip` with `release.json` (the tag, the SHA-256 of the DLL zip and the exe), both of them,
+and the repository's files the program downloads (`tools/modder-tool/packs-index.json`, the catalog, every pack's
+`pack.json` and the files its `"hashes"` list), read from `--ref` (default `HEAD`) as git stores them and checked
+against the index and the pack hashes; a mismatch stops it. It prints the SHA-256 of the three files.
 
 ## package_release.py
 

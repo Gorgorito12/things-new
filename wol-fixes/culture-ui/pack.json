@@ -3,7 +3,7 @@
  "name": "culture-ui",
  "title": "Interface per culture",
  "description": "The in-game interface (minimised) per family of civs, with a second look from the Great War on.",
- "version": "0.11.0",
+ "version": "0.11.1",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -29,5 +29,10 @@
   {
    "line": "cultureUI"
   }
- ]
+ ],
+ "hashes": {
+  "apply_fix.py": "1a086748674bfc71fd4ed887d57b1a77256125129b8ab3d9602a4730e4bc06aa",
+  "files/data/uhc/cultureui.xml": "c96e191548da8c99b17f6e464bca259841fe676c0477a28d0bebdf6e5970a581"
+ },
+ "size": 9833
 }

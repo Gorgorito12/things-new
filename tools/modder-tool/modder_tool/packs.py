@@ -84,7 +84,7 @@ class Pack:
         """Bytes of the files the pack ships (pack.json "files"; a folder counts with what is in it); before the
         download, the size of its zip."""
         if not self.downloaded:
-            return self.meta.get("_download_size", 0)
+            return self.meta.get("size", self.meta.get("_download_size", 0))
         total = 0
         for rel in self.meta.get("files", []):
             p = self.folder / rel

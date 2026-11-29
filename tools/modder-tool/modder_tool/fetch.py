@@ -1,15 +1,27 @@
-"""Where the DLL and the packs come from: the latest GitHub release, an offline zip, or a local release zip.
+"""Where the DLL, the packs and the key list come from: the latest GitHub release and the repository at its tag, an
+offline zip, or a local release zip.
 
-A release carries, beside UHC-<version>.zip, one pack-<name>-<version>.zip per pack, EngineExtManager-<version>.exe,
-UHC-<version>-offline.zip and manifest.json (tools/package_packs.py). manifest.json gives the SHA-256 and the size of
-every asset, and each pack's pack.json. Nothing is used before its SHA-256 matches the manifest: a file that does
-not match is deleted and refused (BadAsset).
+Online, the program makes ONE call to the GitHub API (repos/<repo>/releases/latest): it gives the release's tag and
+its three assets (UHC-<version>.zip, EngineExtManager-<version>.exe, UHC-<version>-offline.zip), each with GitHub's
+"digest" (sha256:...). An asset is used only when its SHA-256 matches its digest; an asset without a digest is
+refused. Everything else comes from raw.githubusercontent.com at that tag, which is not the API (no rate limit of
+60 an hour):
+    tools/modder-tool/packs-index.json        the trust root: fetched over HTTPS at the pinned tag, checked against
+                                              nothing more; it gives the SHA-256 of catalog.json and of each pack.json
+    tools/modder-tool/modder_tool/catalog.json   checked against the index
+    wol-fixes/<pack>/pack.json                checked against the index; its "hashes" give each file's SHA-256
+    wol-fixes/<pack>/<file>                   checked against its pack.json
+A file that does not match is deleted and refused (BadAsset). (A tag can in principle be moved on GitHub; the index
+is then whatever the tag points at, over HTTPS. That is the limit of this chain.)
 
-The cache: %LOCALAPPDATA%\\EngineExtManager\\cache\\<version>\\ holds manifest.json, the assets, and packs\\<name>\\
-(each pack unpacked; before its download only its pack.json, from the manifest, so the Packs tab lists it).
-The repository is public, so the API needs no account. ENGINE_EXT_MANAGER_API replaces https://api.github.com
-(the tests point it at a local server).
+Offline, UHC-<version>-offline.zip holds the same paths (the repository's layout), the DLL zip, the exe and
+release.json (the tag, and the SHA-256 of the DLL zip and of the exe): the same code reads it instead of the network.
+
+The cache, keyed by tag and path: %LOCALAPPDATA%\\EngineExtManager\\cache\\<tag>\\<path in the repository> and
+cache\\<tag>\\assets\\<asset>. ENGINE_EXT_MANAGER_API and ENGINE_EXT_MANAGER_RAW replace https://api.github.com and
+https://raw.githubusercontent.com (the tests point them at a local server).
 """
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -22,14 +34,16 @@ import zipfile
 
 REPO = "Gorgorito12/things-new"
 USER_AGENT = "EngineExtManager"
+INDEX = "tools/modder-tool/packs-index.json"
+STATS = {"api": 0, "raw": 0, "asset": 0}  # requests made by this process, for the log and the tests
 
 
 class OfflineError(Exception):
-    """No answer from the release server (no internet, or the server is down)."""
+    """No answer from the server (no internet, or the server is down), or a file that only the network has."""
 
 
 class BadAsset(Exception):
-    """A file whose SHA-256 or size is not the manifest's."""
+    """A file whose SHA-256 is not the one it must have, or an asset with no digest to check it against."""
 
 
 def home():
@@ -41,8 +55,16 @@ def api_base():
     return os.environ.get("ENGINE_EXT_MANAGER_API", "https://api.github.com").rstrip("/")
 
 
+def raw_base():
+    return os.environ.get("ENGINE_EXT_MANAGER_RAW", "https://raw.githubusercontent.com").rstrip("/") + "/" + REPO
+
+
 def version_tuple(v):
     return tuple(int(x) for x in re.findall(r"\d+", v or "0")[:3]) or (0,)
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 def sha256_file(path):
@@ -53,179 +75,229 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def _get(url, timeout=20):
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
+def _open(url, timeout=20, accept=None):
+    headers = {"User-Agent": USER_AGENT}
+    if accept:
+        headers["Accept"] = accept
     try:
-        return urllib.request.urlopen(req, timeout=timeout)
+        return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+    except urllib.error.HTTPError as e:
+        raise OfflineError(f"{url.split('/')[2]} answered {e.code} for {url.split('/', 3)[-1]}") from e
     except (urllib.error.URLError, OSError) as e:
         raise OfflineError(f"no answer from {url.split('/')[2]}: {getattr(e, 'reason', e)}") from e
 
 
 def latest_release(timeout=20):
-    """{"version", "tag", "html_url", "assets": {name: url}} of the latest release."""
-    with _get(f"{api_base()}/repos/{REPO}/releases/latest", timeout) as r:
+    """{"version", "tag", "html_url", "assets": {name: {"url", "size", "sha256" or None}}}: the one API call."""
+    STATS["api"] += 1
+    with _open(f"{api_base()}/repos/{REPO}/releases/latest", timeout, "application/vnd.github+json") as r:
         data = json.loads(r.read().decode("utf-8"))
     tag = data.get("tag_name", "")
+    assets = {}
+    for a in data.get("assets", []):
+        digest = a.get("digest") or ""
+        assets[a["name"]] = {"url": a["browser_download_url"], "size": a.get("size"),
+                             "sha256": digest[7:].lower() if digest.lower().startswith("sha256:") else None}
     return {"version": ".".join(map(str, version_tuple(tag))), "tag": tag, "html_url": data.get("html_url", ""),
-            "assets": {a["name"]: a["browser_download_url"] for a in data.get("assets", [])}}
+            "assets": assets}
 
 
-def check(path, entry):
-    """True when the file has the manifest entry's size and SHA-256."""
-    path = pathlib.Path(path)
-    return path.is_file() and path.stat().st_size == entry["size"] and sha256_file(path) == entry["sha256"]
+def _safe(path):
+    p = pathlib.PurePosixPath(path)
+    if p.is_absolute() or ".." in p.parts or not p.parts:
+        raise BadAsset(f"refused a path outside the repository: {path}")
+    return p.as_posix()
 
 
 class Source:
-    """One release, from the cache: its manifest, the DLL zip and the packs, fetched on demand."""
+    """One release: its tag, its assets, and the repository's files at that tag, fetched on demand and cached."""
 
-    def __init__(self, manifest, assets=None, html_url="", origin="GitHub"):
-        self.manifest = manifest
-        self.version = manifest["version"]
-        self.assets = assets or {}  # name -> download URL (none for an offline zip)
+    def __init__(self, tag, version, assets=None, html_url="", origin="GitHub", offline_zip=None, online=True):
+        self.tag = tag
+        self.version = version
+        self.assets = assets or {}
         self.html_url = html_url
         self.origin = origin
-        self.dir = home() / "cache" / self.version
+        self.offline_zip = offline_zip
+        self.online = online and offline_zip is None
+        self.dir = home() / "cache" / re.sub(r"[^\w.\-]", "_", tag)
         self.dir.mkdir(parents=True, exist_ok=True)
-        (self.dir / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-        self.packs_root = self.dir / "packs"
-        for name, meta in manifest.get("packs", {}).items():
-            folder = self.packs_root / name
-            if not (folder / "apply_fix.py").exists():
-                folder.mkdir(parents=True, exist_ok=True)
-                stub = dict(meta["pack"], _download_size=manifest["assets"][meta["asset"]]["size"])
-                (folder / "pack.json").write_text(json.dumps(stub, indent=1), encoding="utf-8")
+        self.packs_root = self.dir / "wol-fixes"
+        self.index = self._load_index()
+        for name, entry in self.index["packs"].items():
+            self.file(entry["path"], entry["sha256"])  # every pack.json: the Packs tab lists them
 
     # --- making one ----------------------------------------------------------------------------------------------
 
     @classmethod
     def from_github(cls, timeout=20):
         rel = latest_release(timeout)
-        if "manifest.json" not in rel["assets"]:
-            raise BadAsset(f"the release {rel['tag']} has no manifest.json")
-        with _get(rel["assets"]["manifest.json"], timeout) as r:
-            manifest = json.loads(r.read().decode("utf-8"))
-        if version_tuple(manifest.get("version")) != version_tuple(rel["version"]):
-            raise BadAsset(f"manifest.json is for {manifest.get('version')}, the release is {rel['tag']}")
-        return cls(manifest, rel["assets"], rel["html_url"], "GitHub")
+        dll = f"UHC-{rel['version']}.zip"
+        if dll not in rel["assets"]:
+            raise BadAsset(f"the release {rel['tag']} has no {dll}")
+        return cls(rel["tag"], rel["version"], rel["assets"], rel["html_url"], "GitHub")
 
     @classmethod
     def from_offline_zip(cls, path):
-        """UHC-<version>-offline.zip: its manifest, and every asset in it checked and copied to the cache."""
-        with zipfile.ZipFile(path) as z:
-            names = {pathlib.PurePosixPath(n).name: n for n in z.namelist() if not n.endswith("/")}
-            if "manifest.json" not in names:
-                raise BadAsset(f"{pathlib.Path(path).name} has no manifest.json: not an offline zip")
-            manifest = json.loads(z.read(names["manifest.json"]).decode("utf-8"))
-            src = cls(manifest, None, "", f"the offline zip {pathlib.Path(path).name}")
-            bad = []
-            for name, entry in manifest["assets"].items():
-                if name not in names or name.endswith(".exe"):
-                    continue
-                target = src.dir / name
-                if check(target, entry):
-                    continue
-                tmp = target.with_suffix(target.suffix + ".part")
-                with z.open(names[name]) as f, open(tmp, "wb") as out:
-                    shutil.copyfileobj(f, out)
-                if check(tmp, entry):
-                    os.replace(tmp, target)
-                else:
-                    tmp.unlink()
-                    bad.append(name)
-        if bad:
-            raise BadAsset("these files of the offline zip do not match its manifest and were refused: "
-                           + ", ".join(bad))
-        return src
+        """UHC-<version>-offline.zip: release.json, the repository's files at the tag, the DLL zip and the exe."""
+        try:
+            with zipfile.ZipFile(path) as z:
+                info = json.loads(z.read("release.json").decode("utf-8"))
+        except KeyError:
+            raise BadAsset(f"{pathlib.Path(path).name} has no release.json: not an offline zip") from None
+        assets = {name: {"url": None, "size": None, "sha256": sha} for name, sha in info.get("assets", {}).items()}
+        return cls(info["tag"], info["version"], assets, "", f"the offline zip {pathlib.Path(path).name}",
+                   offline_zip=str(path))
 
     @classmethod
     def cached(cls):
-        """The newest release already in the cache (for a start with no internet), or None."""
+        """The newest release already in the cache (a start with no internet), or None."""
         root = home() / "cache"
         best = None
-        for m in root.glob("*/manifest.json") if root.exists() else []:
-            try:
-                data = json.loads(m.read_text(encoding="utf-8"))
-            except ValueError:
+        for idx in root.glob("*/" + INDEX) if root.exists() else []:
+            info = idx.parents[2] / "release.json"
+            if not info.exists():
                 continue
-            if best is None or version_tuple(data.get("version")) > version_tuple(best.get("version")):
+            data = json.loads(info.read_text(encoding="utf-8"))
+            if best is None or version_tuple(data["version"]) > version_tuple(best["version"]):
                 best = data
-        return cls(best, None, "", "the cache") if best else None
+        if best is None:
+            return None
+        assets = {n: {"url": None, "size": None, "sha256": s} for n, s in best.get("assets", {}).items()}
+        return cls(best["tag"], best["version"], assets, "", "the cache", online=False)
 
-    # --- assets --------------------------------------------------------------------------------------------------
+    # --- the repository's files at the tag -----------------------------------------------------------------------
 
-    def asset(self, name, progress=None):
-        """The path of a checked asset in the cache, downloaded when it is not there yet."""
-        entry = self.manifest["assets"].get(name)
-        if entry is None:
-            raise BadAsset(f"{name} is not in the manifest of {self.version}")
-        target = self.dir / name
-        if check(target, entry):
+    def _fetch(self, path):
+        """The bytes of a repository file at the tag, from the offline zip or raw.githubusercontent.com."""
+        if self.offline_zip:
+            with zipfile.ZipFile(self.offline_zip) as z:
+                try:
+                    return z.read(path)
+                except KeyError:
+                    raise BadAsset(f"{path} is not in {pathlib.Path(self.offline_zip).name}") from None
+        if not self.online:
+            raise OfflineError(f"{path} is not in the cache, and there is no connection to download it")
+        STATS["raw"] += 1
+        with _open(f"{raw_base()}/{self.tag}/{path}", 60) as r:
+            return r.read()
+
+    def file(self, path, sha256=None):
+        """A repository file at the tag, from the cache or fetched; checked against sha256 when one is given (only
+        the index has none: it is the trust root)."""
+        path = _safe(path)
+        target = self.dir / path
+        if target.is_file() and (sha256 is None or sha256_file(target) == sha256):
             return target
-        url = self.assets.get(name)
-        if not url:
-            raise OfflineError(f"{name} is not in the cache, and there is no connection to download it")
-        tmp = target.with_suffix(target.suffix + ".part")
-        with _get(url, 120) as r, open(tmp, "wb") as out:
-            done = 0
-            while True:
-                chunk = r.read(1 << 16)
-                if not chunk:
-                    break
-                out.write(chunk)
-                done += len(chunk)
-                if progress:
-                    progress(name, done, entry["size"])
-        if not check(tmp, entry):
-            got = sha256_file(tmp)
-            tmp.unlink()
-            raise BadAsset(f"{name}: SHA-256 {got[:12]}... is not the manifest's {entry['sha256'][:12]}...; refused")
+        data = self._fetch(path)
+        if sha256 is not None and sha256_bytes(data) != sha256:
+            raise BadAsset(f"{path}: SHA-256 {sha256_bytes(data)[:12]}... is not {sha256[:12]}...; refused")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(target.name + ".part")
+        tmp.write_bytes(data)
         os.replace(tmp, target)
         return target
 
+    def _load_index(self):
+        data = json.loads(self.file(INDEX).read_text(encoding="utf-8"))
+        if not isinstance(data.get("packs"), dict) or "catalog" not in data:
+            raise BadAsset(f"{INDEX} at {self.tag} is not an index of packs")
+        (self.dir / "release.json").write_text(json.dumps(
+            {"tag": self.tag, "version": self.version,
+             "assets": {n: a.get("sha256") for n, a in self.assets.items() if a.get("sha256")}}, indent=1),
+            encoding="utf-8")
+        return data
+
+    def catalog_path(self):
+        c = self.index["catalog"]
+        return self.file(c["path"], c["sha256"])
+
     def newer_catalog(self, current_version):
-        """The release's catalog.json (SHA-256 checked) when the release is newer than `current_version`, else None.
-        Any failure leaves the bundled catalog in use."""
+        """The tag's catalog.json (checked) when this release is newer than `current_version`, else None. Any
+        failure leaves the bundled catalog in use."""
         from .catalog import Catalog
-        name = self.manifest.get("catalog")
-        if not name or name not in self.manifest.get("assets", {}) or \
-                version_tuple(self.version) <= version_tuple(current_version):
+        if version_tuple(self.version) <= version_tuple(current_version):
             return None
         try:
-            cat = Catalog.load(self.asset(name), origin=f"the {self.version} release")
+            cat = Catalog.load(self.catalog_path(), origin=f"the {self.version} release")
         except (OfflineError, BadAsset, ValueError, OSError):
             return None
         return cat if cat.keys else None
 
-    def dll_zip(self, progress=None):
-        return self.asset(self.manifest["dll_zip"], progress)
+    # --- packs ---------------------------------------------------------------------------------------------------
+
+    def pack_meta(self, name):
+        entry = self.index["packs"][name]
+        return json.loads(self.file(entry["path"], entry["sha256"]).read_text(encoding="utf-8"))
 
     def pack_downloaded(self, name):
-        return (self.packs_root / name / "apply_fix.py").exists()
+        meta = self.pack_meta(name)
+        folder = self.packs_root / name
+        return all((folder / rel).is_file() for rel in meta.get("hashes", {}))
 
     def ensure_pack(self, name, progress=None):
-        """Downloads and unpacks a pack (and the packs it depends on). Returns the names it unpacked."""
-        meta = self.manifest["packs"][name]
+        """Downloads every file of a pack (and of the packs it depends on), each checked against its pack.json.
+        Returns the names of the packs that were completed."""
+        meta = self.pack_meta(name)
         done = []
-        for dep in meta["pack"].get("depends", []):
+        for dep in meta.get("depends", []):
             done += self.ensure_pack(dep, progress)
-        if self.pack_downloaded(name):
+        hashes = meta.get("hashes")
+        if not hashes:
+            raise BadAsset(f"wol-fixes/{name}/pack.json has no hashes: its files cannot be checked")
+        base = pathlib.PurePosixPath(self.index["packs"][name]["path"]).parent.as_posix()
+        jobs = [(f"{base}/{rel}", sha) for rel, sha in hashes.items()
+                if not ((self.dir / base / rel).is_file() and sha256_file(self.dir / base / rel) == sha)]
+        if not jobs:
             return done
-        z = self.asset(meta["asset"], progress)
-        folder = self.packs_root / name
-        tmp = self.packs_root / (name + ".part")
-        if tmp.exists():
-            shutil.rmtree(tmp)
-        with zipfile.ZipFile(z) as zf:
-            for info in zf.infolist():
-                rel = pathlib.PurePosixPath(info.filename)
-                if info.is_dir() or rel.parts[0] != name or ".." in rel.parts:
-                    continue
-                out = tmp / pathlib.Path(*rel.parts[1:])
-                out.parent.mkdir(parents=True, exist_ok=True)
-                with zf.open(info) as f, open(out, "wb") as o:
-                    shutil.copyfileobj(f, o)
-        if folder.exists():
-            shutil.rmtree(folder)
-        os.replace(tmp, folder)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1 if self.offline_zip else 8) as pool:
+            for _ in pool.map(lambda j: self.file(*j), jobs):
+                pass
         return done + [name]
+
+    # --- release assets ------------------------------------------------------------------------------------------
+
+    def asset(self, name, progress=None):
+        """An asset of the release (the DLL zip), checked against its digest; refused when it has none."""
+        a = self.assets.get(name)
+        if a is None:
+            raise BadAsset(f"the release {self.tag} has no {name}")
+        sha = a.get("sha256")
+        if not sha:
+            raise BadAsset(f"{name} has no SHA-256 digest in the release, so it cannot be checked; refused")
+        target = self.dir / "assets" / name
+        if target.is_file() and sha256_file(target) == sha:
+            return target
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(name + ".part")
+        if self.offline_zip:
+            with zipfile.ZipFile(self.offline_zip) as z, z.open(name) as f, open(tmp, "wb") as out:
+                shutil.copyfileobj(f, out)
+        elif self.online and a.get("url"):
+            STATS["asset"] += 1
+            with _open(a["url"], 120) as r, open(tmp, "wb") as out:
+                done = 0
+                while True:
+                    chunk = r.read(1 << 16)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+                    done += len(chunk)
+                    if progress:
+                        progress(name, done, a.get("size") or 0)
+        else:
+            raise OfflineError(f"{name} is not in the cache, and there is no connection to download it")
+        got = sha256_file(tmp)
+        if got != sha:
+            tmp.unlink()
+            raise BadAsset(f"{name}: SHA-256 {got[:12]}... is not the release's {sha[:12]}...; refused")
+        os.replace(tmp, target)
+        return target
+
+    def dll_zip(self, progress=None):
+        return self.asset(f"UHC-{self.version}.zip", progress)
+
+    def dll_zip_cached(self):
+        a = self.assets.get(f"UHC-{self.version}.zip") or {}
+        t = self.dir / "assets" / f"UHC-{self.version}.zip"
+        return bool(a.get("sha256")) and t.is_file() and sha256_file(t) == a["sha256"]

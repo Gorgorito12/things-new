@@ -6,6 +6,8 @@ It exits with 1 and names each problem when:
 - catalog.json is out of date against examples/Startup/uhc.cfg, kHandledKeys (src/features.h) or the guide's
   tables, or a key of kHandledKeys is neither in the catalog nor on the allow list (ALLOWED: keys for measuring and a
   second name);
+- a pack.json's "hashes" or packs-index.json no longer match the files (make_catalog.py writes them), or a pack
+  folder, catalog.json or the index is not stored byte for byte (-text in .gitattributes);
 - a wol-fixes/<name>/ folder has an apply_fix.py and no pack.json, a pack.json lists a file that is not there, or
   its fields, options or keys are malformed;
 - a pack whose script writes a cfg (it names a .cfg file in its code) does not take --no-cfg, or pack.json's
@@ -79,6 +81,34 @@ def check_catalog(problems):
             detail.append("descriptions, groups or examples changed")
         problems.append("catalog.json is out of date (" + "; ".join(detail) + "); run "
                         "python -I tools/modder-tool/make_catalog.py")
+    for path in make_catalog.stale():
+        if path.endswith("catalog.json"):
+            continue  # said above
+        what = "its hashes no longer match the files" if path.endswith("pack.json") else             "it no longer matches the pack.json files"
+        problems.append(f"{path} is out of date ({what}); run "
+                        "python -I tools/modder-tool/make_catalog.py")
+
+
+def check_attributes(fixes, problems):
+    """Every file the program downloads must be stored byte for byte (-text in .gitattributes): GitHub serves the
+    bytes git stores, and their SHA-256 is taken from the working folder."""
+    import subprocess
+    paths = ["tools/modder-tool/packs-index.json", "tools/modder-tool/modder_tool/catalog.json"]
+    paths += [f"wol-fixes/{p.parent.name}/pack.json" for p in sorted(fixes.glob("*/pack.json"))]
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "check-attr", "text", "--"] + paths, capture_output=True,
+                           text=True)
+    except OSError:
+        return  # no git: nothing to check
+    if r.returncode:
+        return
+    for line in r.stdout.splitlines():
+        path, _, value = line.rpartition(": ")
+        path = path.rsplit(": text", 1)[0]
+        if value.strip() != "unset":
+            folder = path.rsplit("/", 1)[0] if path.startswith("wol-fixes/") else path
+            problems.append(f"{folder}: not stored byte for byte; add the line \"/{folder}{'/**' if path.startswith('wol-fixes/') else ''} -text\" "
+                            "to .gitattributes (GitHub would serve other bytes than the hashes say)")
 
 
 def code_strings(script):
@@ -279,6 +309,7 @@ def main(argv):
     only = [argv[i + 1] for i, a in enumerate(argv) if a == "--pack"]
     problems, notes = [], []
     check_catalog(problems)
+    check_attributes(ROOT / "wol-fixes", problems)
     found = check_packs(ROOT / "wol-fixes", problems, notes)
     if not quick:
         if not (source / "data" / "protoy.xml").exists():

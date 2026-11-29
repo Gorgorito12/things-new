@@ -1,4 +1,6 @@
-"""fetch.py against a local fake release (fakerelease.py), and tools/package_packs.py that builds it."""
+"""fetch.py against a local stand-in for GitHub (fakerelease.py: the latest-release API and raw files at a tag), and
+tools/package_offline.py, which builds the offline zip from a git commit."""
+import hashlib
 import json
 import os
 import pathlib
@@ -14,10 +16,17 @@ sys.path.insert(0, str(HERE))
 import fakerelease  # noqa: E402
 from modder_tool import fetch  # noqa: E402
 
-PACKAGE = HERE.parents[1] / "package_packs.py"
-PACK_JSON = {"contract": 1, "name": "demo", "title": "Demo", "description": "d", "version": "0",
-             "files": ["apply_fix.py", "pack.json", "files/"], "backup": "demo-backup", "no_cfg_flag": False,
-             "options": [], "keys": []}
+PACKAGE = HERE.parents[1] / "package_offline.py"
+CATALOG = HERE.parent / "modder_tool" / "catalog.json"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false"]
+                   + list(args), check=True, capture_output=True)
 
 
 class FetchTest(unittest.TestCase):
@@ -25,113 +34,161 @@ class FetchTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         base = pathlib.Path(cls.tmp.name)
-        packs = base / "packs"
+        repo = cls.repo = base / "repo"
+        packs = {}
         for name, deps in (("demo", []), ("needs-demo", ["demo"])):
-            d = packs / name
-            (d / "files" / "__pycache__").mkdir(parents=True)
-            (d / "apply_fix.py").write_text("print('hi')\n")
-            (d / "files" / "a.txt").write_text(name)
-            (d / "files" / "__pycache__" / "x.pyc").write_bytes(b"x")
-            (d / "notes.png").write_bytes(b"not shipped")
-            (d / "pack.json").write_text(json.dumps(dict(PACK_JSON, name=name, depends=deps)))
-        dllzip = base / "UHC-9.9.9.zip"
-        with zipfile.ZipFile(dllzip, "w") as z:
+            d = repo / "wol-fixes" / name
+            (d / "files").mkdir(parents=True)
+            files = {"apply_fix.py": b"print('hi')\r\n", "files/a.txt": name.encode() + b"\r\n"}
+            for rel, data in files.items():
+                (d / rel).write_bytes(data)
+            meta = {"contract": 1, "name": name, "title": name, "description": "d", "version": "9.9.9",
+                    "files": ["apply_fix.py", "pack.json", "files/"], "backup": f"{name}-backup", "depends": deps,
+                    "options": [], "keys": [], "hashes": {rel: sha(d_) for rel, d_ in files.items()}, "size": 20}
+            pj = (json.dumps(meta, indent=1) + "\n").encode()
+            (d / "pack.json").write_bytes(pj)
+            packs[name] = {"path": f"wol-fixes/{name}/pack.json", "sha256": sha(pj)}
+        cat = CATALOG.read_bytes()
+        (repo / "tools" / "modder-tool" / "modder_tool").mkdir(parents=True)
+        (repo / "tools" / "modder-tool" / "modder_tool" / "catalog.json").write_bytes(cat)
+        index = {"contract": 1, "catalog": {"path": "tools/modder-tool/modder_tool/catalog.json", "sha256": sha(cat)},
+                 "packs": packs}
+        (repo / "tools" / "modder-tool" / "packs-index.json").write_text(json.dumps(index, indent=1) + "\n")
+        (repo / "CMakeLists.txt").write_text("project(UHC VERSION 9.9.9 LANGUAGES CXX)\n")
+        (repo / ".gitattributes").write_text("* -text\n")
+        git(repo, "init", "-q")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "x")
+        cls.assets = base / "assets"
+        cls.assets.mkdir()
+        cls.dll = base / "UHC-9.9.9.zip"
+        with zipfile.ZipFile(cls.dll, "w") as z:
             z.writestr("UHC-9.9.9/beside-another-dll/dinput8.dll", b"MZ fake")
             z.writestr("UHC-9.9.9/beside-another-dll/engine-ext/engine-ext.cfg", b"#template\r\n")
-        exe = base / "EngineExtManager-9.9.9.exe"
-        exe.write_bytes(b"MZ exe")
-        cls.release = base / "release"
-        r = subprocess.run([sys.executable, "-I", str(PACKAGE), "--dll-zip", str(dllzip), "--exe", str(exe),
-                            "--version", "9.9.9", "--out", str(cls.release), "--packs", str(packs)],
-                           capture_output=True, text=True)
+        cls.exe = base / "EngineExtManager-9.9.9.exe"
+        cls.exe.write_bytes(b"MZ exe")
+        r = subprocess.run([sys.executable, "-I", str(PACKAGE), "--dll-zip", str(cls.dll), "--exe", str(cls.exe),
+                            "--repo", str(repo), "--out", str(cls.assets)], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
-        cls.srv, cls.url = fakerelease.serve(cls.release, tag="v9.9.9")
-        cls.bad_srv, cls.bad_url = fakerelease.serve(cls.release, tag="v9.9.9", corrupt=("pack-demo-9.9.9.zip",))
+        cls.package_output = r.stdout
+        cls.servers = []
+        for name, extra in (("ok", {}), ("bad_file", {"corrupt": ("wol-fixes/demo/files/a.txt",)}),
+                            ("no_digest", {"no_digest": ("UHC-9.9.9.zip",)}),
+                            ("bad_index_entry", {"corrupt": ("wol-fixes/needs-demo/pack.json",)})):
+            counts = {}
+            srv, url = fakerelease.serve(cls.assets, "9.9.9", counts=counts, tree=str(repo), **extra)
+            cls.servers.append(srv)
+            setattr(cls, name, (url, counts))
 
     @classmethod
     def tearDownClass(cls):
-        cls.srv.shutdown()
-        cls.bad_srv.shutdown()
+        for s in cls.servers:
+            s.shutdown()
         cls.tmp.cleanup()
+
+    def use(self, server):
+        url, counts = server
+        os.environ["ENGINE_EXT_MANAGER_API"] = url
+        os.environ["ENGINE_EXT_MANAGER_RAW"] = url + "/raw"
+        counts.clear()
+        return counts
 
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         os.environ["ENGINE_EXT_MANAGER_HOME"] = self.home.name
-        os.environ["ENGINE_EXT_MANAGER_API"] = self.url
 
     def tearDown(self):
-        os.environ.pop("ENGINE_EXT_MANAGER_HOME")
-        os.environ.pop("ENGINE_EXT_MANAGER_API")
+        for k in ("ENGINE_EXT_MANAGER_HOME", "ENGINE_EXT_MANAGER_API", "ENGINE_EXT_MANAGER_RAW"):
+            os.environ.pop(k, None)
         self.home.cleanup()
 
-    def test_package(self):
-        m = json.loads((self.release / "manifest.json").read_text())
-        self.assertEqual(m["version"], "9.9.9")
-        self.assertEqual(sorted(m["assets"]), ["EngineExtManager-9.9.9.exe", "UHC-9.9.9.zip", "catalog.json",
-                                               "pack-demo-9.9.9.zip", "pack-needs-demo-9.9.9.zip"])
-        names = zipfile.ZipFile(self.release / "pack-demo-9.9.9.zip").namelist()
-        self.assertEqual(sorted(names), ["demo/apply_fix.py", "demo/files/a.txt", "demo/pack.json"])
-        offline = zipfile.ZipFile(self.release / "UHC-9.9.9-offline.zip").namelist()
-        self.assertEqual(len(offline), 6)
+    def test_three_assets_and_the_offline_zip(self):
+        self.assertEqual(sorted(p.name for p in self.assets.iterdir()),
+                         ["EngineExtManager-9.9.9.exe", "UHC-9.9.9-offline.zip", "UHC-9.9.9.zip"])
+        names = sorted(zipfile.ZipFile(self.assets / "UHC-9.9.9-offline.zip").namelist())
+        self.assertEqual(names, ["EngineExtManager-9.9.9.exe", "UHC-9.9.9.zip", "release.json",
+                                 "tools/modder-tool/modder_tool/catalog.json", "tools/modder-tool/packs-index.json",
+                                 "wol-fixes/demo/apply_fix.py", "wol-fixes/demo/files/a.txt", "wol-fixes/demo/pack.json",
+                                 "wol-fixes/needs-demo/apply_fix.py", "wol-fixes/needs-demo/files/a.txt",
+                                 "wol-fixes/needs-demo/pack.json"])
+        self.assertIn("SHA-256", self.package_output)
 
-    def test_newer_catalog(self):
+    def test_online(self):
+        counts = self.use(self.ok)
         src = fetch.Source.from_github()
-        cat = src.newer_catalog("0.0.1")  # this release (9.9.9) is newer: its catalog, checked
-        self.assertIsNotNone(cat)
-        self.assertGreater(len(cat.keys), 100)
-        self.assertIsNone(src.newer_catalog("99.0.0"))  # an older release: the bundled catalog stays
-
-    def test_latest_download_and_packs(self):
-        src = fetch.Source.from_github()
-        self.assertEqual(src.version, "9.9.9")
+        self.assertEqual((src.tag, src.version), ("9.9.9", "9.9.9"))
+        self.assertEqual(counts, {"api": 1, "raw": 3})  # the index and the two pack.json
         self.assertFalse(src.pack_downloaded("demo"))
-        self.assertTrue((src.packs_root / "demo" / "pack.json").exists())  # listed before the download
-        z = src.dll_zip()
-        self.assertEqual(z.name, "UHC-9.9.9.zip")
+        self.assertEqual(src.dll_zip().name, "UHC-9.9.9.zip")
         self.assertEqual(src.ensure_pack("needs-demo"), ["demo", "needs-demo"])  # its dependency first
-        self.assertEqual((src.packs_root / "demo" / "files" / "a.txt").read_text(), "demo")
+        self.assertEqual((src.packs_root / "demo" / "files" / "a.txt").read_bytes(), b"demo\r\n")
+        self.assertEqual(counts, {"api": 1, "raw": 7, "asset": 1})
         self.assertEqual(src.ensure_pack("demo"), [])
+        again = fetch.Source.from_github()  # a second start: everything from the cache but the one API call
+        self.assertTrue(again.pack_downloaded("demo"))
+        self.assertEqual(counts, {"api": 2, "raw": 7, "asset": 1})
 
-    def test_bad_sha_refused(self):
-        os.environ["ENGINE_EXT_MANAGER_API"] = self.bad_url
+    def test_corrupted_pack_file_refused(self):
+        self.use(self.bad_file)
         src = fetch.Source.from_github()
         with self.assertRaises(fetch.BadAsset) as cm:
             src.ensure_pack("demo")
+        self.assertIn("wol-fixes/demo/files/a.txt", str(cm.exception))
         self.assertIn("refused", str(cm.exception))
-        self.assertFalse(src.pack_downloaded("demo"))
-        self.assertFalse(any(src.dir.glob("*.part")))
-        self.assertFalse((src.dir / "pack-demo-9.9.9.zip").exists())
-        src.dll_zip()  # the other assets still come through
+        self.assertFalse((src.packs_root / "demo" / "files" / "a.txt").exists())
+        self.assertFalse(any(src.dir.rglob("*.part")))
 
-    def test_no_internet(self):
+    def test_pack_json_against_the_index(self):
+        self.use(self.bad_index_entry)
+        with self.assertRaises(fetch.BadAsset) as cm:
+            fetch.Source.from_github()
+        self.assertIn("wol-fixes/needs-demo/pack.json", str(cm.exception))
+
+    def test_asset_without_digest_refused(self):
+        self.use(self.no_digest)
+        src = fetch.Source.from_github()
+        with self.assertRaises(fetch.BadAsset) as cm:
+            src.dll_zip()
+        self.assertIn("no SHA-256 digest", str(cm.exception))
+        self.assertFalse((src.dir / "assets" / "UHC-9.9.9.zip").exists())
+
+    def test_no_internet_then_offline_zip_then_cache(self):
         os.environ["ENGINE_EXT_MANAGER_API"] = "http://127.0.0.1:1"
+        os.environ["ENGINE_EXT_MANAGER_RAW"] = "http://127.0.0.1:1/raw"
         with self.assertRaises(fetch.OfflineError):
             fetch.Source.from_github(timeout=3)
         self.assertIsNone(fetch.Source.cached())
-
-    def test_offline_zip_and_cache(self):
-        os.environ["ENGINE_EXT_MANAGER_API"] = "http://127.0.0.1:1"
-        src = fetch.Source.from_offline_zip(self.release / "UHC-9.9.9-offline.zip")
+        src = fetch.Source.from_offline_zip(self.assets / "UHC-9.9.9-offline.zip")
         self.assertEqual(src.version, "9.9.9")
         self.assertTrue(src.dll_zip().exists())
         self.assertEqual(src.ensure_pack("needs-demo"), ["demo", "needs-demo"])
         again = fetch.Source.cached()
         self.assertEqual(again.version, "9.9.9")
         self.assertTrue(again.dll_zip().exists())
+        self.assertTrue(again.pack_downloaded("needs-demo"))
 
     def test_offline_zip_with_a_changed_file(self):
         bad = pathlib.Path(self.home.name) / "bad-offline.zip"
-        with zipfile.ZipFile(self.release / "UHC-9.9.9-offline.zip") as src, zipfile.ZipFile(bad, "w") as out:
+        with zipfile.ZipFile(self.assets / "UHC-9.9.9-offline.zip") as src, zipfile.ZipFile(bad, "w") as out:
             for n in src.namelist():
                 data = src.read(n)
-                out.writestr(n, data + b"x" if n == "pack-demo-9.9.9.zip" else data)
+                out.writestr(n, data + b"x" if n == "wol-fixes/demo/files/a.txt" else data)
+        s = fetch.Source.from_offline_zip(bad)
         with self.assertRaises(fetch.BadAsset) as cm:
-            fetch.Source.from_offline_zip(bad)
-        self.assertIn("pack-demo-9.9.9.zip", str(cm.exception))
+            s.ensure_pack("demo")
+        self.assertIn("wol-fixes/demo/files/a.txt", str(cm.exception))
+
+    def test_newer_catalog(self):
+        self.use(self.ok)
+        src = fetch.Source.from_github()
+        cat = src.newer_catalog("0.0.1")  # this release (9.9.9) is newer: the tag's catalog, checked
+        self.assertIsNotNone(cat)
+        self.assertGreater(len(cat.keys), 100)
+        self.assertIsNone(src.newer_catalog("99.0.0"))
 
     def test_versions(self):
-        self.assertGreater(fetch.version_tuple("v0.11.0"), fetch.version_tuple("0.10.0"))
-        self.assertEqual(fetch.version_tuple("v1.2.3"), (1, 2, 3))
+        self.assertGreater(fetch.version_tuple("v0.11.1"), fetch.version_tuple("0.11.0"))
+        self.assertEqual(fetch.version_tuple("0.11.1"), (0, 11, 1))
 
 
 if __name__ == "__main__":

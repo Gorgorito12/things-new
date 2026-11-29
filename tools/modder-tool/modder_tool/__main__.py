@@ -13,7 +13,7 @@
     EngineExtManager - latest                         the latest release and whether it is newer than this program
     EngineExtManager --drive <steps.txt> <out folder> the window, driven by a list of steps (screenshots)
 Where the DLL and the packs come from:
-    --online            the latest GitHub release (downloads what is used; SHA-256 checked against manifest.json)
+    --online            the latest GitHub release and the repository at its tag (SHA-256 of every file checked)
     --offline <zip>     UHC-<version>-offline.zip (no internet)
     --packs <folder>    a folder of packs (default, from the source code: its wol-fixes folder)
 --yes-steamapps confirms a folder under steamapps. The window version has no console: what it prints also goes to
