@@ -3,7 +3,7 @@
  "name": "me-herdables",
  "title": "Nomad livestock",
  "description": "The Middle East nomads work as moving livestock pens: herdables fatten beside them and follow them.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
