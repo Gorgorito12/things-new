@@ -72,6 +72,9 @@ class BatchTest(unittest.TestCase):
         make(self.packs, "broken")
         make(self.packs, "needs-broken", depends=["broken"])
         make(self.packs, "fonts", requires_external="aoe3-blender-tools")
+        make(self.packs, "whole", replaces_whole_files=["data/t.xml", "data/u.xml"])
+        make(self.packs, "tweak", edits=["data/t.xml"])
+        make(self.packs, "elsewhere", edits=["data/v.xml"])
         self.m = managermod.Manager(self.game, self.packs, base / "journals", log=lambda s: None)
         self.before = tree(self.game)
 
@@ -130,6 +133,24 @@ class BatchTest(unittest.TestCase):
                              progress=lambda i, n, name: stop.set() if name == "lib" else None)
         self.assertEqual([(n, o) for n, o, _ in r], [("lib", "done"), ("panel", "skipped"), ("base", "skipped")])
         self.assertEqual(r[1][2], "cancelled")
+
+    def test_whole_file_packs_go_first_and_warn(self):
+        order, _ = self.m.plan_apply(["tweak", "lib", "whole"])
+        self.assertEqual(order, ["whole", "tweak", "lib"])  # the pack that edits data/t.xml goes after
+        self.assertIsNone(self.m.whole_file_warning(["tweak", "lib"]))
+        w = self.m.whole_file_warning(["tweak", "whole"])
+        self.assertEqual(w["title"], "Whole replaces whole game files")
+        self.assertEqual(w["files"], [("Whole", [r"data\t.xml", r"data\u.xml"])])
+        self.assertIn("other packs' (Tweak)", w["lines"][0])
+        self.assertNotIn("Elsewhere", " ".join(w["lines"]))
+        self.assertEqual(w["applied"], [])
+        self.m.apply_pack("tweak")
+        w = self.m.whole_file_warning(["whole"])
+        self.assertEqual(w["applied"], [r"Tweak (data\t.xml)"])
+        self.assertIn(r"Applied now in this folder: Tweak (data\t.xml)", w["lines"][1])
+        text = managermod.warning_text(w)
+        self.assertTrue(text.startswith("WARNING: Whole replaces whole game files."))
+        self.assertIn("Remove puts the exact previous files back.", text)
 
     def test_download_without_a_release(self):
         self.assertEqual(self.m.download_packs(["lib"]),

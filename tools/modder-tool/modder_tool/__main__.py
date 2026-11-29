@@ -7,7 +7,7 @@
     EngineExtManager <folder> recommended             the Recommended options
     EngineExtManager <folder> option <key> on|off [args...]
     EngineExtManager <folder> download <pack> ...     only download packs (with --online / --offline)
-    EngineExtManager <folder> apply <pack> [name=value ...]
+    EngineExtManager <folder> apply <pack> [name=value ...] [--yes]   (--yes: a pack that replaces whole files)
     EngineExtManager <folder> remove <pack>
     EngineExtManager <folder> restore-all             Restore everything
     EngineExtManager - latest                         the latest release and whether it is newer than this program
@@ -91,6 +91,7 @@ def main(argv):
     offline = take(argv, "--offline")
     online = take(argv, "--online", False)
     yes = take(argv, "--yes-steamapps", False)
+    sure = take(argv, "--yes", False)
     if len(argv) < 2:
         print(__doc__)
         return 2
@@ -136,6 +137,12 @@ def main(argv):
             for name in rest:
                 m.download_pack(name)
         elif cmd == "apply":
+            warning = m.whole_file_warning([rest[0]]) if rest and rest[0] in m.packs else None
+            if warning:
+                print(managermod.warning_text(warning))
+                if not sure:
+                    print("Nothing was changed. Add --yes to apply it anyway.")
+                    return 1
             values = {}
             for kv in rest[1:]:
                 k, _, v = kv.partition("=")

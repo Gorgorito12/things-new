@@ -3,7 +3,7 @@
  "name": "zamburak",
  "title": "Zamburak cannon",
  "description": "The zamburak gets a bronze cannon on its camel, which it limbers and unlimbers.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -118,5 +118,8 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_walk.gr2": "936999fb05d10707052a96b789b3dd846fda5140df39466a77cb28967ddea972",
   "files/data/tactics/zamburakCannon.tactics": "dce9a424338fb75174fae5022b37624fb884ec74591d59fbfb18336e7196b86f"
  },
- "size": 3514980
+ "size": 3514980,
+ "edits": [
+  "data/protoy.xml"
+ ]
 }

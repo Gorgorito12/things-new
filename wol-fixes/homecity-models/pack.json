@@ -3,7 +3,7 @@
  "name": "homecity-models",
  "title": "Home city models",
  "description": "The home city models moved to art\\WoL\\homecity, and the old copies taken out.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -27,5 +27,27 @@
   "moved-files.txt": "4bd4a295d7320abc0ac9b2ed9c8b38acbcfeb37cc2ff2c75d3c5307ec6f8f2d6",
   "WoL-homecity-models-fix.zip": "da38135d68cf0388b09dea7468cd4dc86afe371100800197d378b4c0c20a0da3"
  },
- "size": 60493101
+ "size": 60493101,
+ "replaces_whole_files": [
+  "data/homecityabyssinian.xml",
+  "data/homecityafghans.xml",
+  "data/homecityargentineans.xml",
+  "data/homecitybolivians.xml",
+  "data/homecitybulgarians.xml",
+  "data/homecitycentralamericans.xml",
+  "data/homecitychileans.xml",
+  "data/homecitygreeks.xml",
+  "data/homecityhaitians.xml",
+  "data/homecityitalians.xml",
+  "data/homecitymamelukes.xml",
+  "data/homecitymaori.xml",
+  "data/homecitymapuche.xml",
+  "data/homecityparaguayan.xml",
+  "data/homecityromanians.xml",
+  "data/homecitysaudis.xml",
+  "data/homecityserbians.xml",
+  "data/homecityswedish.xml",
+  "data/homecitytupi.xml",
+  "data/homecityzulu.xml"
+ ]
 }

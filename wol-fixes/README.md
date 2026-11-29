@@ -86,6 +86,8 @@ its files byte for byte and GitHub serves the bytes that were hashed and tested.
 | `excludes` | Packs that replace the same files with another version (maps-koth and maps, `RM4\NEWLevant.xs`): one or the other; the program refuses the second until the first is removed. |
 | `requires_applied` | Packs it goes on top of (campaign-historical on campaign): the program applies them first, and the reverse-order rule keeps them until it is removed. |
 | `hidden` | Not a pack to apply (`_common`): downloaded as a dependency, never listed. |
+| `replaces_whole_files` | The game files it replaces whole (the campaign packs, homecity-models; each must be one WoL has, in its `originals.json`). The program warns before applying it, names the packs that edit them and applies it before them in a batch. |
+| `edits` | The data files it changes in place (`data/techtreey.xml`), so the warning above can name it. The full `check.py` applies each pack and fails when a data file it changed is in neither list. |
 | `check_exit`, `check_modes`, `status_ignore` | How its `--check` reads: an exit code; the option sets to try (a pack applied in another mode); check lines that are not a failure. |
 | `requires_external` | What a console-only pack needs (fonts). |
 | `notes`, `check_skip` | A note for the Packs tab; a reason to skip the round trip in `check.py`. |

@@ -3,7 +3,7 @@
  "name": "fonts",
  "title": "Extended fonts",
  "description": "Adds the missing letters (Latin Extended-A) to the game's fonts.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -20,5 +20,8 @@
   "README.txt": "4e8cb9b834d578f79f6fe32bd7d3a3af8dbad8e302db207679ab1488d36ed870",
   "edit_fonts3.py": "cbbc566838338c6f75f9b715e8da667ec80e98a461528872a9d35b33b5297e04"
  },
- "size": 19967
+ "size": 19967,
+ "edits": [
+  "data/stringtabley.xml"
+ ]
 }

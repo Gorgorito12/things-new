@@ -3,7 +3,7 @@
  "name": "gatling-camel",
  "title": "Gatling camel",
  "description": "A new gatling camel that fires from the saddle, and a deployed version that fires from the ground.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -136,5 +136,9 @@
   "files/data/tactics/GatlingCamelDeployed.tactics": "4bc3b95c035dc4fdb50589f4ec1175bb2e35af15a1cfa14ec15dd2e32ab7f072",
   "files/data/tactics/GatlingCamelSaddle.tactics": "efe2deaff34208a9bf9443d6a3f8f82bddcba3f5494aa0c051271c2c8ed86cb5"
  },
- "size": 8003531
+ "size": 8003531,
+ "edits": [
+  "data/protoy.xml",
+  "data/stringtabley.xml"
+ ]
 }

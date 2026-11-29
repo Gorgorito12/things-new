@@ -13,6 +13,20 @@ from . import cfgfile, dll, game as gamemod, journal as journalmod, packs as pac
 from .catalog import Catalog
 
 
+def win(path):
+    """A game path as Windows shows it (data\\techtreey.xml)."""
+    return path.replace("/", "\\")
+
+
+def warning_text(w):
+    """The warning of whole_file_warning as plain text (the console)."""
+    out = [f"WARNING: {w['title']}."]
+    for title, fs in w["files"]:
+        out.append(f"  {title}: " + ", ".join(fs))
+    out += [f"  - {line}" for line in w["lines"]]
+    return "\n".join(out)
+
+
 class GameRunning(Exception):
     pass
 
@@ -334,7 +348,12 @@ class Manager:
                     chosen.append(r)  # applied first by the order below
 
         def needs(n):
-            return [d for d in self.packs[n].requires_applied + self.packs[n].depends if d in chosen]
+            p = self.packs[n]
+            out = [d for d in p.requires_applied + p.depends if d in chosen]
+            if not p.replaces_whole:  # a pack that edits files in place goes after one that replaces them whole
+                mine = set(p.edits)
+                out += [w for w in chosen if w != n and set(self.packs[w].replaces_whole) & mine]
+            return out
 
         order = []
 
@@ -348,6 +367,54 @@ class Manager:
         for n in chosen:
             visit(n)
         return order, skipped
+
+    def whole_file_warning(self, names):
+        """None, or what to say before applying packs (of `names`) that replace whole game files:
+        {"title", "files": [(pack title, [paths])], "lines": [short sentences], "applied": [titles]}."""
+        whole = [n for n in names if n in self.packs and self.packs[n].replaces_whole]
+        if not whole:
+            return None
+        files = {}
+        for n in whole:
+            for f in self.packs[n].replaces_whole:
+                files.setdefault(f, []).append(n)
+        family = set(whole) | {r for n in whole for r in self.packs[n].requires_applied}
+        family |= {o for o, p in self.packs.items() if set(p.requires_applied) & set(whole)}
+        others, applied = [], []
+        for o, p in self.packs.items():
+            if o in family:
+                continue
+            touched = sorted((set(p.edits) | set(p.replaces_whole)) & set(files))
+            if touched:
+                if p.backup_present(self.folder):
+                    applied.append(f"{p.title} ({', '.join(win(f) for f in touched[:3])})")
+                else:
+                    others.append(p.title)
+        one = len(whole) == 1
+        it, its, obj = ("it", "its", "it") if one else ("they", "their", "them")
+        lines = []
+        names_txt = ", ".join(others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
+        lines.append(f"While {it} {'is' if one else 'are'} on, {its} copies are used: changes in these files are "
+                     f"lost until you remove {obj}: your own edits, and other packs'"
+                     + (f" ({names_txt})" if names_txt else "") + ".")
+        if applied:
+            lines.append("Applied now in this folder: " + "; ".join(applied) + ". The program refuses to replace "
+                         "files that are not WoL's own: remove " + ("it" if len(applied) == 1 else "them")
+                         + " first, and apply " + ("it" if len(applied) == 1 else "them") + " again after.")
+        else:
+            lines.append("The program refuses if these files are not WoL's own, so nothing is lost by mistake.")
+        lines.append(f"In a batch {it} {'goes' if one else 'go'} first; the packs that edit these files can be "
+                     "applied after, on top.")
+        lines.append(f"A WoL update of these files does not reach players while {it} {'is' if one else 'are'} on: "
+                     f"after an update, remove {obj} and apply {obj} again.")
+        lines.append("Remove puts the exact previous files back.")
+        title = (f"{self.packs[whole[0]].title} replaces whole game files" if one
+                 else f"{len(whole)} packs replace whole game files")
+        listed = []
+        for n in whole:
+            fs = [win(f) for f in self.packs[n].replaces_whole]
+            listed.append((self.packs[n].title, fs[:8] + ([f"and {len(fs) - 8} more"] if len(fs) > 8 else [])))
+        return {"title": title, "files": listed, "lines": lines, "applied": applied, "packs": whole}
 
     def plan_remove(self, names):
         """(order, skipped) for removing `names`: the last applied first (the journal's order), packs applied

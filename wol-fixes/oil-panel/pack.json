@@ -3,7 +3,7 @@
  "name": "oil-panel",
  "title": "Oil panel",
  "description": "The resource panel without the oil row before the Great War.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -124,5 +124,9 @@
   "layout/settlercount-gw-rates.xml": "2b3f8f1dc4c00e7ffb2a5c9c39e95f25f589581f747b8504daed70d3c383b706",
   "layout/settlercount-gw.xml": "45a3995dff2812c07af5c15ca0d126df4dc5449acf5537c7a394da107f95604a"
  },
- "size": 11202409
+ "size": 11202409,
+ "edits": [
+  "data/stringtabley.xml",
+  "data/uimainnew.xml"
+ ]
 }

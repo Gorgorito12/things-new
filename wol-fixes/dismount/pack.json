@@ -3,7 +3,7 @@
  "name": "dismount",
  "title": "Chasseur dismount",
  "description": "The Chasseur a Cheval gets a stance on foot: he gets off his horse, fights on foot and mounts again.",
- "version": "0.11.5",
+ "version": "0.11.6",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -105,5 +105,13 @@
   "files/art/WoL/units/cavalry/chasseur_a_cheval/dismount/chasseur_run.gr2": "d1b632cfd7651cc4ca7c46b56ed9d4a8946f0b4d73a4e1710ff7cd7c392793d3",
   "files/art/WoL/units/cavalry/chasseur_a_cheval/dismount/chasseur_walk.gr2": "67c51bc605218a8264ad20c08681a08fe5514276f35b80041cf8aa2e8ae14994"
  },
- "size": 4420572
+ "size": 4420572,
+ "edits": [
+  "data/battle.xml",
+  "data/protounitcommands.xml",
+  "data/protoy.xml",
+  "data/stringtabley.xml",
+  "data/techtreey.xml",
+  "data/uhc/customprotounitcommands.xml"
+ ]
 }

@@ -221,6 +221,7 @@ def apply(root, style, mode, px):
     style.configure("Key.TCheckbutton", font=("Segoe UI", 9, "bold"))
     style.configure("Warn.TFrame", background=p["warn_bg"])
     style.configure("Warn.TLabel", background=p["warn_bg"], foreground=p["warn_fg"])
+    style.configure("WarnTitle.TLabel", background=p["warn_bg"], foreground=p["warn_fg"], font=("Segoe UI", 11, "bold"))
     style.configure("Warn.TCheckbutton", background=p["warn_bg"], foreground=p["warn_fg"])
     style.map("Warn.TCheckbutton", background=[("active", p["warn_bg"])])
     style.configure("Err.TFrame", background=p["err_bg"])
