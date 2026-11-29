@@ -156,7 +156,7 @@ Evidence:
 | HC card array | `hc+204h` | `{data, count, capacity}`; FUN_0062FBC7 appends to it. |
 | Card record | 10 dwords (0x28) | `+0` tech ID, `+0Ch` **required level**, … (built at FUN_0062E6C9 lines ~766-778). |
 | Card-level check | not found | Not near any `+204h` access. Probably behind an accessor or a virtual call; still open. |
-| Max deck size | FUN_007EEFF7 | `int __thiscall(db, int level)`, `ret 4`. Returns 20 for a negative level, 25 past the end of the level table (`mov eax,19h` at 0x7EF005), otherwise the level's `maxdecksize` clamped to 20..25. The callers checked (0x852E45, 0x865D1A) pass `[hc+54h]`; 8 callers in all. `deckCardCount` patches both 25s. |
+| Max deck size | FUN_007EEFF7 | `int __thiscall(db, int level)`, `ret 4`. Returns 20 for a negative level, 25 past the end of the level table (`mov eax,19h` at 0x7EF005), otherwise the level's `maxdecksize` clamped to 20..25. The callers checked (0x852E45, 0x865D1A) pass `[hc+54h]`; 8 callers in all. `deckCardCount` patches both 25s. The home city stays in a callee-saved register across each call (capstone, 2026-11-29): ESI after 0x669271, 0x852E45 and 0x856817, EDI after 0x852F72, EBP after 0x85E5CC and 0x85E5ED, EBX after 0x865D1A and 0x865E97. Its civ is `[hc+30h]`, the civ ID the home city loader stores from `<Civ>` at 0x62F02C (through 0x58E71F). `civDeckSize` hooks the head. |
 | HC level table | `[db+60D0h]`, count `[db+60D4h]` | Records of 12 B: `{xp, maxdecksize, -1}`, loaded from `homecitylevels.xml`. Read from a running game (2026-10-28): 132 levels, 20 cards at level 0, +1 every 10 levels, 25 from level 50. |
 
 ## Home city gather point (2026-10-28, for `hcShipmentPointFallback`)

@@ -116,6 +116,7 @@ set(UHC_SOURCES
   src/features/playericon.cpp
   src/features/lifespan.cpp
   src/features/limits.cpp
+  src/features/civdecksize.cpp
   src/features/maintain.cpp
   src/features/misc.cpp
   src/features/notrainneartc.cpp
@@ -238,6 +239,7 @@ set(UHC_SOURCES
   src/hooks/hotkey_hooks.asm
   src/hooks/lifespan_hooks.asm
   src/hooks/limit_hooks.asm
+  src/hooks/civdeck_hooks.asm
   src/hooks/maintain_hooks.asm
   src/hooks/misc_hooks.asm
   src/hooks/notrainneartc_hooks.asm
