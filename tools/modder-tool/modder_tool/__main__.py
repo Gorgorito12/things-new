@@ -80,6 +80,7 @@ def main(argv):
         from . import app
         return app.main([])
     setup_output()
+    fetch.LOG = print  # each retry of a download is a line
     if argv[0] == "--drive":
         from . import drive
         return drive.main(argv[1:])
@@ -149,6 +150,10 @@ def main(argv):
             fetch.BadAsset) as e:
         print(f"error: {e}")
         return 1
+    finally:
+        s = fetch.STATS
+        if any(s.values()):
+            print(f"requests: {s['api']} API, {s['raw']} raw files, {s['asset']} assets, {s['retries']} retries")
     return 0
 
 

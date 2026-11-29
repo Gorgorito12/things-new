@@ -18,11 +18,22 @@ Offline, UHC-<version>-offline.zip holds the same paths (the repository's layout
 release.json (the tag, and the SHA-256 of the DLL zip and of the exe): the same code reads it instead of the network.
 
 The cache, keyed by tag and path: %LOCALAPPDATA%\\EngineExtManager\\cache\\<tag>\\<path in the repository> and
-cache\\<tag>\\assets\\<asset>. ENGINE_EXT_MANAGER_API and ENGINE_EXT_MANAGER_RAW replace https://api.github.com and
-https://raw.githubusercontent.com (the tests point them at a local server).
+cache\\<tag>\\assets\\<asset>. A tag's cache is complete only when its release.json is there: it is written last,
+after the index and every pack.json are in and checked; a cache without it is not used.
+
+Every request is tried up to 5 times (waits of 0.5, 1, 2 and 4 s) on a dropped connection, a timeout, a 5xx or a
+429; never again on a 404 or a SHA-256 mismatch. A 403 or 429 from the API is GitHub's limit of 60 calls an hour.
+Each retry is logged (LOG) and counted (STATS["retries"]).
+
+ENGINE_EXT_MANAGER_API and ENGINE_EXT_MANAGER_RAW replace https://api.github.com and https://raw.githubusercontent.com
+(the tests point them at a local server). ENGINE_EXT_MANAGER_TAG asks the API for that tag's release instead of the
+latest (a test of a new program against a published release).
 """
 import concurrent.futures
 import hashlib
+import http.client
+import socket
+import time
 import json
 import os
 import pathlib
@@ -35,7 +46,11 @@ import zipfile
 REPO = "Gorgorito12/things-new"
 USER_AGENT = "EngineExtManager"
 INDEX = "tools/modder-tool/packs-index.json"
-STATS = {"api": 0, "raw": 0, "asset": 0}  # requests made by this process, for the log and the tests
+STATS = {"api": 0, "raw": 0, "asset": 0, "retries": 0}  # requests made by this process, for the log and the tests
+BACKOFF = [0.5, 1, 2, 4]  # the waits between the tries of one request (the tests set them to 0)
+LOG = None  # a function that takes a line: the program's log (retries are written there)
+PACK_JSON_WORKERS = 6
+PACK_FILE_WORKERS = 8
 
 
 class OfflineError(Exception):
@@ -44,6 +59,10 @@ class OfflineError(Exception):
 
 class BadAsset(Exception):
     """A file whose SHA-256 is not the one it must have, or an asset with no digest to check it against."""
+
+
+class RateLimited(OfflineError):
+    """GitHub's API refused the call: its limit for this address is used up."""
 
 
 def home():
@@ -75,23 +94,61 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def _open(url, timeout=20, accept=None):
+def _log(line):
+    if LOG is not None:
+        try:
+            LOG(line)
+        except Exception:  # the log must never stop a download
+            pass
+
+
+def _retryable(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return isinstance(error, (urllib.error.URLError, OSError, http.client.HTTPException, socket.timeout))
+
+
+def _request(url, timeout=20, accept=None, sink=None, api=False):
+    """GETs url, with the retries above. Returns the body, or writes it to the open file `sink` (from the start again
+    on each try) and returns None."""
     headers = {"User-Agent": USER_AGENT}
     if accept:
         headers["Accept"] = accept
-    try:
-        return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
-    except urllib.error.HTTPError as e:
-        raise OfflineError(f"{url.split('/')[2]} answered {e.code} for {url.split('/', 3)[-1]}") from e
-    except (urllib.error.URLError, OSError) as e:
-        raise OfflineError(f"no answer from {url.split('/')[2]}: {getattr(e, 'reason', e)}") from e
+    host, what = url.split("/")[2], url.split("/", 3)[-1]
+    for attempt in range(len(BACKOFF) + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+                if sink is None:
+                    return r.read()
+                sink.seek(0)
+                sink.truncate()
+                shutil.copyfileobj(r, sink, 1 << 16)
+                return None
+        except Exception as e:  # noqa: BLE001 - sorted below
+            code = getattr(e, "code", None)
+            if api and code in (403, 429) and (code == 403 or attempt == len(BACKOFF)):
+                raise RateLimited("GitHub's limit of 60 requests an hour for this address is used up (the API "
+                                  f"answered {code}). Try again later, or use the offline zip (Use a zip...).") from e
+            if not _retryable(e) or attempt == len(BACKOFF):
+                if isinstance(e, urllib.error.HTTPError):
+                    raise OfflineError(f"{host} answered {e.code} for {what}") from e
+                if not _retryable(e):
+                    raise
+                reason = getattr(e, "reason", e)
+                raise OfflineError(f"no answer from {host} for {what} after {attempt + 1} tries: {reason}") from e
+            STATS["retries"] += 1
+            _log(f"retry {attempt + 1} of {what} ({host}) in {BACKOFF[attempt]} s: "
+                 f"{getattr(e, 'reason', None) or e}")
+            time.sleep(BACKOFF[attempt])
 
 
 def latest_release(timeout=20):
     """{"version", "tag", "html_url", "assets": {name: {"url", "size", "sha256" or None}}}: the one API call."""
     STATS["api"] += 1
-    with _open(f"{api_base()}/repos/{REPO}/releases/latest", timeout, "application/vnd.github+json") as r:
-        data = json.loads(r.read().decode("utf-8"))
+    tag = os.environ.get("ENGINE_EXT_MANAGER_TAG")
+    which = f"tags/{tag}" if tag else "latest"
+    body = _request(f"{api_base()}/repos/{REPO}/releases/{which}", timeout, "application/vnd.github+json", api=True)
+    data = json.loads(body.decode("utf-8"))
     tag = data.get("tag_name", "")
     assets = {}
     for a in data.get("assets", []):
@@ -124,8 +181,11 @@ class Source:
         self.dir.mkdir(parents=True, exist_ok=True)
         self.packs_root = self.dir / "wol-fixes"
         self.index = self._load_index()
-        for name, entry in self.index["packs"].items():
-            self.file(entry["path"], entry["sha256"])  # every pack.json: the Packs tab lists them
+        jobs = [(e["path"], e["sha256"]) for e in self.index["packs"].values()]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1 if offline_zip else PACK_JSON_WORKERS) as pool:
+            for _ in pool.map(lambda j: self.file(*j), jobs):  # every pack.json: the Packs tab lists them
+                pass
+        self._write_release_json()  # last: from now on this tag's cache is complete
 
     # --- making one ----------------------------------------------------------------------------------------------
 
@@ -151,20 +211,23 @@ class Source:
 
     @classmethod
     def cached(cls):
-        """The newest release already in the cache (a start with no internet), or None."""
+        """The newest release whose cache is complete (a start with no internet), or None. A tag folder without
+        release.json, or whose index or pack.json files are missing or changed, is not used."""
         root = home() / "cache"
-        best = None
-        for idx in root.glob("*/" + INDEX) if root.exists() else []:
-            info = idx.parents[2] / "release.json"
-            if not info.exists():
+        found = []
+        for info in root.glob("*/release.json") if root.exists() else []:
+            try:
+                data = json.loads(info.read_text(encoding="utf-8"))
+                found.append((version_tuple(data["version"]), data))
+            except (ValueError, KeyError, OSError):
                 continue
-            data = json.loads(info.read_text(encoding="utf-8"))
-            if best is None or version_tuple(data["version"]) > version_tuple(best["version"]):
-                best = data
-        if best is None:
-            return None
-        assets = {n: {"url": None, "size": None, "sha256": s} for n, s in best.get("assets", {}).items()}
-        return cls(best["tag"], best["version"], assets, "", "the cache", online=False)
+        for _, data in sorted(found, key=lambda x: x[0], reverse=True):
+            assets = {n: {"url": None, "size": None, "sha256": s} for n, s in data.get("assets", {}).items()}
+            try:
+                return cls(data["tag"], data["version"], assets, "", "the cache", online=False)
+            except (OfflineError, BadAsset, ValueError, KeyError, OSError) as e:
+                _log(f"the cache of {data.get('tag')} is incomplete ({e}); not used")
+        return None
 
     # --- the repository's files at the tag -----------------------------------------------------------------------
 
@@ -179,8 +242,7 @@ class Source:
         if not self.online:
             raise OfflineError(f"{path} is not in the cache, and there is no connection to download it")
         STATS["raw"] += 1
-        with _open(f"{raw_base()}/{self.tag}/{path}", 60) as r:
-            return r.read()
+        return _request(f"{raw_base()}/{self.tag}/{path}", 60)
 
     def file(self, path, sha256=None):
         """A repository file at the tag, from the cache or fetched; checked against sha256 when one is given (only
@@ -199,14 +261,21 @@ class Source:
         return target
 
     def _load_index(self):
+        info = self.dir / "release.json"
+        if info.exists() and self.online:
+            info.unlink()  # rebuilt at the end of this start: an interrupted start leaves no complete mark
         data = json.loads(self.file(INDEX).read_text(encoding="utf-8"))
         if not isinstance(data.get("packs"), dict) or "catalog" not in data:
             raise BadAsset(f"{INDEX} at {self.tag} is not an index of packs")
-        (self.dir / "release.json").write_text(json.dumps(
+        return data
+
+    def _write_release_json(self):
+        tmp = self.dir / "release.json.part"
+        tmp.write_text(json.dumps(
             {"tag": self.tag, "version": self.version,
              "assets": {n: a.get("sha256") for n, a in self.assets.items() if a.get("sha256")}}, indent=1),
             encoding="utf-8")
-        return data
+        os.replace(tmp, self.dir / "release.json")
 
     def catalog_path(self):
         c = self.index["catalog"]
@@ -250,7 +319,7 @@ class Source:
                 if not ((self.dir / base / rel).is_file() and sha256_file(self.dir / base / rel) == sha)]
         if not jobs:
             return done
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1 if self.offline_zip else 8) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1 if self.offline_zip else PACK_FILE_WORKERS) as pool:
             for _ in pool.map(lambda j: self.file(*j), jobs):
                 pass
         return done + [name]
@@ -275,16 +344,8 @@ class Source:
                 shutil.copyfileobj(f, out)
         elif self.online and a.get("url"):
             STATS["asset"] += 1
-            with _open(a["url"], 120) as r, open(tmp, "wb") as out:
-                done = 0
-                while True:
-                    chunk = r.read(1 << 16)
-                    if not chunk:
-                        break
-                    out.write(chunk)
-                    done += len(chunk)
-                    if progress:
-                        progress(name, done, a.get("size") or 0)
+            with open(tmp, "wb") as out:
+                _request(a["url"], 120, sink=out)
         else:
             raise OfflineError(f"{name} is not in the cache, and there is no connection to download it")
         got = sha256_file(tmp)

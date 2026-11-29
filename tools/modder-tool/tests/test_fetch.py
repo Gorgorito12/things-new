@@ -74,7 +74,10 @@ class FetchTest(unittest.TestCase):
         cls.servers = []
         for name, extra in (("ok", {}), ("bad_file", {"corrupt": ("wol-fixes/demo/files/a.txt",)}),
                             ("no_digest", {"no_digest": ("UHC-9.9.9.zip",)}),
-                            ("bad_index_entry", {"corrupt": ("wol-fixes/needs-demo/pack.json",)})):
+                            ("bad_index_entry", {"corrupt": ("wol-fixes/needs-demo/pack.json",)}),
+                            ("flaky", {"drop_first": 2}), ("dead_raw", {"drop_first": 50, "drop_kinds": ("raw",)}),
+                            ("dead", {"drop_first": 50}),
+                            ("limited", {"api_status": 403}), ("random", {"drop_rate": 0.3, "seed": 7})):
             counts = {}
             srv, url = fakerelease.serve(cls.assets, "9.9.9", counts=counts, tree=str(repo), **extra)
             cls.servers.append(srv)
@@ -96,8 +99,13 @@ class FetchTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         os.environ["ENGINE_EXT_MANAGER_HOME"] = self.home.name
+        self.saved_backoff, fetch.BACKOFF = fetch.BACKOFF, [0, 0, 0, 0]
+        self.lines = []
+        fetch.LOG = self.lines.append
+        fetch.STATS["retries"] = 0
 
     def tearDown(self):
+        fetch.BACKOFF, fetch.LOG = self.saved_backoff, None
         for k in ("ENGINE_EXT_MANAGER_HOME", "ENGINE_EXT_MANAGER_API", "ENGINE_EXT_MANAGER_RAW"):
             os.environ.pop(k, None)
         self.home.cleanup()
@@ -185,6 +193,75 @@ class FetchTest(unittest.TestCase):
         self.assertIsNotNone(cat)
         self.assertGreater(len(cat.keys), 100)
         self.assertIsNone(src.newer_catalog("99.0.0"))
+
+    def test_a_retry_that_succeeds(self):
+        self.use(self.flaky)  # every path drops its first two tries
+        src = fetch.Source.from_github()
+        self.assertTrue((src.dir / "release.json").exists())
+        self.assertTrue(src.dll_zip().exists())
+        self.assertEqual(src.ensure_pack("needs-demo"), ["demo", "needs-demo"])
+        self.assertGreater(fetch.STATS["retries"], 10)
+        self.assertTrue(any(l.startswith("retry 1 of ") for l in self.lines))
+
+    def test_retries_that_run_out(self):
+        self.use(self.dead_raw)  # the API answers, every raw file is dropped
+        with self.assertRaises(fetch.OfflineError) as cm:
+            fetch.Source.from_github()
+        self.assertIn("after 5 tries", str(cm.exception))
+        self.assertIn("packs-index.json", str(cm.exception))
+        self.assertEqual(len(self.lines), 4)  # four retries, then the error
+        self.assertFalse(any(pathlib.Path(self.home.name).rglob("release.json")))  # nothing marked complete
+        self.assertIsNone(fetch.Source.cached())
+
+    def test_a_failed_start_unmarks_the_cache_it_refreshes(self):
+        self.use(self.ok)
+        src = fetch.Source.from_github()
+        (src.dir / "wol-fixes" / "demo" / "pack.json").unlink()
+        self.use(self.dead_raw)  # the index is cached; the missing pack.json cannot come
+        with self.assertRaises(fetch.OfflineError):
+            fetch.Source.from_github()
+        self.assertFalse((src.dir / "release.json").exists())
+        self.assertIsNone(fetch.Source.cached())
+
+    def test_api_retries_run_out(self):
+        self.use(self.dead)
+        with self.assertRaises(fetch.OfflineError) as cm:
+            fetch.Source.from_github()
+        self.assertIn("releases/latest", str(cm.exception))
+
+    def test_cache_fallback_after_a_failed_start(self):
+        self.use(self.ok)
+        src = fetch.Source.from_github()
+        src.ensure_pack("demo")
+        os.environ["ENGINE_EXT_MANAGER_API"] = "http://127.0.0.1:1"
+        with self.assertRaises(fetch.OfflineError):
+            fetch.Source.from_github(timeout=3)
+        cached = fetch.Source.cached()  # the API never answered: the complete cache is used
+        self.assertIsNotNone(cached)
+        self.assertTrue(cached.pack_downloaded("demo"))
+        self.assertEqual(cached.origin, "the cache")
+
+    def test_partial_cache_is_not_used(self):
+        self.use(self.ok)
+        src = fetch.Source.from_github()
+        (src.dir / "wol-fixes" / "needs-demo" / "pack.json").unlink()  # as an interrupted start leaves it
+        os.environ["ENGINE_EXT_MANAGER_API"] = "http://127.0.0.1:1"
+        os.environ["ENGINE_EXT_MANAGER_RAW"] = "http://127.0.0.1:1/raw"
+        self.assertIsNone(fetch.Source.cached())  # no crash: no cache
+        self.assertTrue(any("incomplete" in l for l in self.lines))
+
+    def test_api_limit(self):
+        self.use(self.limited)
+        with self.assertRaises(fetch.RateLimited) as cm:
+            fetch.Source.from_github()
+        self.assertIn("60 requests an hour", str(cm.exception))
+
+    def test_random_drops(self):
+        counts = self.use(self.random)
+        src = fetch.Source.from_github()
+        src.ensure_pack("needs-demo")
+        self.assertTrue(src.dll_zip().exists())
+        self.assertGreater(counts.get("dropped", 0), 0)
 
     def test_versions(self):
         self.assertGreater(fetch.version_tuple("v0.11.1"), fetch.version_tuple("0.11.0"))
