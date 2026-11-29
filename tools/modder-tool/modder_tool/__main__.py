@@ -80,6 +80,8 @@ def main(argv):
         from . import app
         return app.main([])
     setup_output()
+    from .app import close_splash
+    close_splash()  # a console command: the exe's splash has nothing to cover
     fetch.LOG = print  # each retry of a download is a line
     if argv[0] == "--drive":
         from . import drive

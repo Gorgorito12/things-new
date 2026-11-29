@@ -12,6 +12,11 @@ each file's SHA-256 on the release page).
 Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
 program makes is recorded, and **Restore everything** puts the folder back exactly as it was, byte for byte.
 
+**The start.** A small picture shows while the exe unpacks itself (about a second), then the window opens with the
+last game folder. The packs of the last release you used are listed at once from the cache; meanwhile a line at the
+bottom says "Checking GitHub for the latest release..." and, the first time, "Loading the pack list (12 of 33)...".
+Nothing waits for it: the Game tab works at once, and the list changes only when a newer release is out.
+
 ## In four steps
 
 The Game tab says what to do next; a step is ticked when it is done.
@@ -24,7 +29,8 @@ The Game tab says what to do next; a step is ticked when it is done.
    and copies `dinput8.dll` next to the exe and `engine-ext\engine-ext.cfg` (every key off) beside it.
 3. **In Options, press Recommended, then Save.** The four performance keys that change no game rule
    (`bufferedFileReads 64`, `fastVertexFill`, `fastLastInLine`, `modelCacheLimit 0`) are written to the cfg.
-4. **In Packs, apply the packs you want.** A pack downloads when you apply it; its options are a form.
+4. **In Packs, tick the packs you want and press Apply.** Missing files download first; each pack's options are a
+   form.
 
 Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
 
@@ -54,7 +60,22 @@ Each pack shows its status (not applied, applied, partial, not downloaded), its 
 **Apply** downloads it (and the packs it uses), runs it, and writes its keys to the cfg, marked with its name
 (`partisans  // pack: guerrilla`). **Remove** undoes it and takes out the keys no other pack or option needs.
 
-![A pack's options](media/pack-form.png)
+**Several at once.** Tick packs in the first column (a click on the box, or the space bar on the selected rows;
+Ctrl+click and Shift+click select several rows). **Select all**, **Select none** and **Not downloaded** tick
+them in one go; the line beside them counts the ticked packs and their size. The buttons then act on the ticked packs
+(with none ticked, on the selected row, as before):
+- **Download (N)** fetches their files in parallel, the progress bar and the file below the list;
+- **Apply (N)** first downloads what is missing, then applies them in order: a pack goes after the packs it uses or
+  goes on top of (the Campaign fix before its historical version, added when it is not ticked). Two ticked packs that
+  replace the same files (King of the Hill maps and the Levant start fix) are refused before anything is written;
+- **Remove (N)** removes them the last applied first.
+
+Before it starts, one window lists the packs in their order with the options each one gets: the values of its form
+(click a pack to change them), or its defaults when its form was never opened. OK starts; **Cancel** under the
+progress bar stops after the pack in progress. A summary ends it: done, skipped and failed, with the reason. One pack
+that fails does not stop the others, unless a later pack needs it.
+
+![Applying several packs](media/batch-confirm.png)
 
 - A pack that was applied shows the options it was applied with; remove it to apply it with others.
 - Two packs that change the same file are removed in reverse order: the program names the one to remove first.
@@ -138,6 +159,7 @@ repository's `wol-fixes`).
 | `check.py` | Keeps the program in step with the project (below). |
 | `build_exe.py` | The exe, with PyInstaller from `.venv` here (ignored by git). |
 | `screenshots.py` | Drives the window from a list of steps and saves PNGs (the exe: `--drive`). |
+| `make_splash.py` | Draws `media/splash.png`, the picture the exe shows while it unpacks itself. |
 | `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a stand-in for GitHub's API and raw files locally. |
 
 **`check.py`.** `python -I tools/modder-tool/check.py --quick` belongs before every commit of a new key, a changed

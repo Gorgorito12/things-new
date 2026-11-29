@@ -3,7 +3,7 @@
  "name": "trigger-names",
  "title": "Trigger player names",
  "description": "A player name with accents or a quote no longer breaks the random maps' trigger script.",
- "version": "0.11.3",
+ "version": "0.11.4",
  "files": [
   "apply_fix.py",
   "pack.json",

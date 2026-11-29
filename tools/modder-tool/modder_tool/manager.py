@@ -271,6 +271,128 @@ class Manager:
             self.log(f"{name}: {line}")
         return r.ok
 
+    # --- several packs at once -----------------------------------------------------------------------------------
+
+    def title(self, name):
+        return self.packs[name].title if name in self.packs else name
+
+    def download_packs(self, names, progress=None, cancel=None):
+        """Downloads several packs in one go (fetch.Source.ensure_packs). Returns [(name, outcome, reason)], outcome
+        "done", "skipped" or "failed"."""
+        if self.source is None:
+            return [(n, "skipped", "its files are here already (a local packs folder)") for n in names]
+        todo = [n for n in names if not self.packs[n].downloaded]
+        out = [(n, "skipped", "downloaded already") for n in names if n not in todo]
+        if not todo:
+            return out
+        complete, failed = self.source.ensure_packs(todo, progress, cancel)
+        for n in complete:
+            p = packsmod.Pack(self.source.packs_root / n)
+            if not p.meta.get("hidden"):
+                self.packs[n] = p
+            self.log(f"got the pack {n} from release {self.source.version} (SHA-256 checked)")
+        for n in todo:
+            if n in failed:
+                out.append((n, "skipped" if failed[n] == "cancelled" else "failed", failed[n]))
+            elif n in complete:
+                out.append((n, "done", ""))
+        return out
+
+    def plan_apply(self, names):
+        """(order, skipped) for applying `names`: the packs that go first (requires_applied, depends) before the
+        ones that need them, the others in the order given; skipped = {name: reason} (applied already, console
+        only, included in another ticked pack). Raises PackError, before anything is written, when two of them
+        replace the same files ("excludes"), or one would replace the files of an applied pack that does."""
+        skipped, chosen = {}, []
+        for n in names:
+            p = self.packs[n]
+            if p.external:
+                skipped[n] = f"console only: it needs {p.external}"
+            elif p.backup_present(self.folder):
+                skipped[n] = "applied already"
+            else:
+                chosen.append(n)
+        for n in list(chosen):
+            for b in self.packs[n].conflicts:
+                if b in chosen and n in chosen:
+                    chosen.remove(b)
+                    skipped[b] = f"{self.title(n)} includes it"
+        problems = []
+        for i, n in enumerate(chosen):
+            for x in self.packs[n].excludes:
+                if x in chosen[i + 1:]:
+                    problems.append(f"{self.title(n)} and {self.title(x)} replace the same files: tick only one "
+                                    f"of them.")
+                elif x in self.packs and x not in chosen and self.packs[x].backup_present(self.folder):
+                    problems.append(f"{self.title(n)} replaces the same files as {self.title(x)}, which is applied: "
+                                    f"remove {self.title(x)} first.")
+        if problems:
+            raise PackError(" ".join(problems))
+        for n in list(chosen):
+            for r in self.packs[n].requires_applied:
+                if r in self.packs and r not in chosen and not self.packs[r].backup_present(self.folder):
+                    chosen.append(r)  # applied first by the order below
+
+        def needs(n):
+            return [d for d in self.packs[n].requires_applied + self.packs[n].depends if d in chosen]
+
+        order = []
+
+        def visit(n, path=()):
+            if n in order or n in path:
+                return
+            for d in needs(n):
+                visit(d, path + (n,))
+            order.append(n)
+
+        for n in chosen:
+            visit(n)
+        return order, skipped
+
+    def plan_remove(self, names):
+        """(order, skipped) for removing `names`: the last applied first (the journal's order), packs applied
+        before the program (not in the journal) last; skipped = {name: "not applied"}."""
+        skipped = {n: "not applied" for n in names if not self.packs[n].backup_present(self.folder)}
+        chosen = [n for n in names if n not in skipped]
+        pos = {e["pack"]: i for i, e in enumerate(self.journal.entries) if e["type"] == "pack"}
+        return sorted(chosen, key=lambda n: -pos.get(n, -1)), skipped
+
+    def run_batch(self, kind, order, values=None, cancel=None, progress=None):
+        """Applies ("apply") or removes ("remove") the packs of `order`, one after the other. One that fails does
+        not stop the others, but a pack that needs a failed one is skipped (apply: it depends on it or goes on top
+        of it; remove: the failed one goes on top of it). cancel (a threading.Event) stops before the next pack.
+        progress(i, n, name) before each. Returns [(name, outcome, reason)]."""
+        values = values or {}
+        results, failed = [], set()
+        for i, n in enumerate(order):
+            if cancel is not None and cancel.is_set():
+                results.append((n, "skipped", "cancelled"))
+                continue
+            p = self.packs[n]
+            if kind == "apply":
+                blockers = [d for d in p.requires_applied + p.depends if d in failed]
+                why = "it needs {}, which failed"
+            else:
+                blockers = [d for d in failed if n in self.packs[d].requires_applied]
+                why = "{} goes on top of it and could not be removed"
+            if blockers:
+                failed.add(n)
+                results.append((n, "skipped", why.format(self.title(blockers[0]))))
+                continue
+            if progress:
+                progress(i, len(order), n)
+            try:
+                if kind == "apply":
+                    self.apply_pack(n, values.get(n))
+                else:
+                    self.remove_pack(n)
+                results.append((n, "done", ""))
+            except Exception as e:  # noqa: BLE001 - reported in the summary, the others go on
+                failed.add(n)
+                results.append((n, "failed", str(e)))
+                self.log(f"{self.title(n)}: failed: {e}")
+        return results
+
     # --- everything ----------------------------------------------------------------------------------------------
 
     def restore_everything(self):

@@ -1,9 +1,12 @@
 """Builds EngineExtManager-<version>.exe with PyInstaller, from a venv inside this folder (never the system Python).
 
-    python -I tools/modder-tool/build_exe.py [--out DIR] [--venv DIR]   (default: the repository's dist folder)
+    python -I tools/modder-tool/build_exe.py [--out DIR] [--venv DIR] [--onedir] [--no-splash]
+                                                           (default: the repository's dist folder)
 
 The first run makes tools/modder-tool/.venv (ignored by git) and installs PyInstaller there. The exe is one file,
-a window program (no console), with catalog.json inside. The standard modules the packs' apply_fix.py import are
+a window program (no console), with catalog.json inside, and a splash picture (media/splash.png, drawn by
+make_splash.py) that shows while the one file unpacks itself, closed when the window appears. --onedir builds a
+folder instead (a test of the start time; the release ships the one file). The standard modules the packs' apply_fix.py import are
 added by name, since PyInstaller does not see the packs (they are run from disk with runpy).
 """
 import argparse
@@ -24,6 +27,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=pathlib.Path, default=ROOT / "dist")
     ap.add_argument("--venv", type=pathlib.Path, default=VENV, help="the venv with PyInstaller (made if missing)")
+    ap.add_argument("--onedir", action="store_true", help="a folder instead of one file (to compare start times)")
+    ap.add_argument("--no-splash", action="store_true", help="no splash picture (to compare start times)")
     a = ap.parse_args()
     py = a.venv / "Scripts" / "python.exe"
     if not py.exists():
@@ -31,14 +36,17 @@ def main():
         subprocess.run([str(py), "-m", "pip", "install", "--quiet", PYINSTALLER], check=True)
     version = json.loads((HERE / "modder_tool" / "catalog.json").read_text(encoding="utf-8"))["version"]
     name = f"EngineExtManager-{version}"
-    cmd = [str(py), "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed", "--name", name,
+    cmd = [str(py), "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir" if a.onedir else "--onefile",
+           "--windowed", "--name", name,
            "--distpath", str(a.out), "--workpath", str(HERE / "build"), "--specpath", str(HERE / "build"),
            "--paths", str(HERE), "--add-data", f"{HERE / 'modder_tool' / 'catalog.json'}{';'}modder_tool"]
+    if not a.no_splash:
+        cmd += ["--splash", str(HERE / "media" / "splash.png")]
     for m in PACK_IMPORTS:
         cmd += ["--hidden-import", m]
     cmd.append(str(HERE / "engine_ext_manager.py"))
     subprocess.run(cmd, check=True)
-    exe = a.out / f"{name}.exe"
+    exe = a.out / (f"{name}/{name}.exe" if a.onedir else f"{name}.exe")
     print(f"{exe} ({exe.stat().st_size / 1e6:.1f} MB)")
 
 
