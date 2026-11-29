@@ -242,7 +242,7 @@ class Source:
         if not self.online:
             raise OfflineError(f"{path} is not in the cache, and there is no connection to download it")
         STATS["raw"] += 1
-        return _request(f"{raw_base()}/{self.tag}/{path}", 60)
+        return _request(f"{raw_base()}/{self.tag}/{path}", 20)  # a stuck handshake is tried again sooner
 
     def file(self, path, sha256=None):
         """A repository file at the tag, from the cache or fetched; checked against sha256 when one is given (only
