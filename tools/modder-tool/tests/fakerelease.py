@@ -23,6 +23,7 @@ import struct
 import subprocess
 import sys
 import threading
+import urllib.parse
 
 REPO = "Gorgorito12/things-new"
 
@@ -89,7 +90,7 @@ def make_handler(assets, tag, git=None, ref=None, tree=None, corrupt=(), no_dige
                 p = assets / name
                 data = p.read_bytes() if p.is_file() else None
             elif self.path.startswith(f"/raw/{REPO}/{tag}/"):
-                name = self.path[len(f"/raw/{REPO}/{tag}/"):]
+                name = urllib.parse.unquote(self.path[len(f"/raw/{REPO}/{tag}/"):])  # as GitHub, %20 is a space
                 data = repo_file(name)
             if data is None:
                 return self.send(404, b"404: Not Found", "text/plain")

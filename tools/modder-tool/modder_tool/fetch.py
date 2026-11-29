@@ -21,6 +21,10 @@ The cache, keyed by tag and path: %LOCALAPPDATA%\\EngineExtManager\\cache\\<tag>
 cache\\<tag>\\assets\\<asset>. A tag's cache is complete only when its release.json is there: it is written last,
 after the index and every pack.json are in and checked; a cache without it is not used.
 
+The raw files go through one kept-alive connection per worker thread (http.client): a new TLS connection to
+raw.githubusercontent.com often waits 1 to 7 s for its handshake, so 34 pack.json took about 20 s with a connection
+each, and take under 2 s on kept connections.
+
 Every request is tried up to 5 times (waits of 0.5, 1, 2 and 4 s) on a dropped connection, a timeout, a 5xx or a
 429; never again on a 404 or a SHA-256 mismatch. A 403 or 429 from the API is GitHub's limit of 60 calls an hour.
 Each retry is logged (LOG) and counted (STATS["retries"]).
@@ -31,6 +35,7 @@ latest (a test of a new program against a published release).
 """
 import concurrent.futures
 import hashlib
+import io
 import http.client
 import socket
 import time
@@ -39,6 +44,9 @@ import os
 import pathlib
 import re
 import shutil
+import ssl
+import threading
+import urllib.parse
 import urllib.error
 import urllib.request
 import zipfile
@@ -103,21 +111,79 @@ def _log(line):
 
 
 def _retryable(error):
+    if isinstance(error, http.client.InvalidURL):  # a path the request could not carry: the same on every try
+        return False
     if isinstance(error, urllib.error.HTTPError):
         return error.code == 429 or error.code >= 500
     return isinstance(error, (urllib.error.URLError, OSError, http.client.HTTPException, socket.timeout))
 
 
-def _request(url, timeout=20, accept=None, sink=None, api=False):
+_KEPT = threading.local()  # {(scheme, host, port): http.client connection} of this thread
+
+
+class _Response:
+    """What _open gives back: a readable body with the status (urllib's response, or a kept connection's)."""
+
+    def __init__(self, raw, done):
+        self.raw, self.done = raw, done
+
+    def read(self, *a):
+        return self.raw.read(*a)
+
+    def __enter__(self):
+        return self.raw
+
+    def __exit__(self, *exc):
+        self.done(exc[0] is None)
+
+
+def _kept_get(url, headers, timeout):
+    """GET on this thread's kept connection to url's host; raises urllib.error.HTTPError on a status other than 200,
+    and drops the connection on any error (the retry opens a new one)."""
+    u = urllib.parse.urlsplit(url)
+    key = (u.scheme, u.hostname, u.port)
+    pool = getattr(_KEPT, "pool", None)
+    if pool is None:
+        pool = _KEPT.pool = {}
+    conn = pool.get(key)
+    if conn is None:
+        if u.scheme == "https":
+            conn = http.client.HTTPSConnection(u.hostname, u.port or 443, timeout=timeout,
+                                               context=ssl.create_default_context())
+        else:
+            conn = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=timeout)
+        pool[key] = conn
+    path = u.path + ("?" + u.query if u.query else "")
+    try:
+        conn.request("GET", path, headers=dict(headers, Connection="keep-alive"))
+        r = conn.getresponse()
+        if r.status != 200:
+            body = r.read()
+            raise urllib.error.HTTPError(url, r.status, r.reason, r.headers, io.BytesIO(body))
+    except Exception:
+        conn.close()
+        pool.pop(key, None)
+        raise
+
+    def done(ok):
+        if not ok or r.will_close:
+            conn.close()
+            pool.pop(key, None)
+
+    return _Response(r, done)
+
+
+def _request(url, timeout=20, accept=None, sink=None, api=False, keep=False):
     """GETs url, with the retries above. Returns the body, or writes it to the open file `sink` (from the start again
     on each try) and returns None."""
     headers = {"User-Agent": USER_AGENT}
     if accept:
         headers["Accept"] = accept
-    host, what = url.split("/")[2], url.split("/", 3)[-1]
+    host, what = url.split("/")[2], urllib.parse.unquote(url.split("/", 3)[-1])
     for attempt in range(len(BACKOFF) + 1):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+            opened = _kept_get(url, headers, timeout) if keep else                 urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+            with opened as r:
                 if sink is None:
                     return r.read()
                 sink.seek(0)
@@ -169,7 +235,8 @@ def _safe(path):
 class Source:
     """One release: its tag, its assets, and the repository's files at that tag, fetched on demand and cached."""
 
-    def __init__(self, tag, version, assets=None, html_url="", origin="GitHub", offline_zip=None, online=True):
+    def __init__(self, tag, version, assets=None, html_url="", origin="GitHub", offline_zip=None, online=True,
+                 progress=None):
         self.tag = tag
         self.version = version
         self.assets = assets or {}
@@ -183,19 +250,21 @@ class Source:
         self.index = self._load_index()
         jobs = [(e["path"], e["sha256"]) for e in self.index["packs"].values()]
         with concurrent.futures.ThreadPoolExecutor(max_workers=1 if offline_zip else PACK_JSON_WORKERS) as pool:
-            for _ in pool.map(lambda j: self.file(*j), jobs):  # every pack.json: the Packs tab lists them
-                pass
+            for i, _ in enumerate(pool.map(lambda j: self.file(*j), jobs), 1):  # every pack.json: the Packs tab
+                if progress:                                                    # lists them
+                    progress(i, len(jobs))
         self._write_release_json()  # last: from now on this tag's cache is complete
 
     # --- making one ----------------------------------------------------------------------------------------------
 
     @classmethod
-    def from_github(cls, timeout=20):
+    def from_github(cls, timeout=20, progress=None):
+        """The latest release (one API call), its index and every pack.json; progress(i, n) after each pack.json."""
         rel = latest_release(timeout)
         dll = f"UHC-{rel['version']}.zip"
         if dll not in rel["assets"]:
             raise BadAsset(f"the release {rel['tag']} has no {dll}")
-        return cls(rel["tag"], rel["version"], rel["assets"], rel["html_url"], "GitHub")
+        return cls(rel["tag"], rel["version"], rel["assets"], rel["html_url"], "GitHub", progress=progress)
 
     @classmethod
     def from_offline_zip(cls, path):
@@ -242,7 +311,8 @@ class Source:
         if not self.online:
             raise OfflineError(f"{path} is not in the cache, and there is no connection to download it")
         STATS["raw"] += 1
-        return _request(f"{raw_base()}/{self.tag}/{path}", 20)  # a stuck handshake is tried again sooner
+        url = f"{raw_base()}/{urllib.parse.quote(self.tag)}/{urllib.parse.quote(path, safe='/')}"  # spaces: %20
+        return _request(url, 20, keep=True)  # a stuck handshake is tried again sooner
 
     def file(self, path, sha256=None):
         """A repository file at the tag, from the cache or fetched; checked against sha256 when one is given (only
@@ -323,6 +393,67 @@ class Source:
             for _ in pool.map(lambda j: self.file(*j), jobs):
                 pass
         return done + [name]
+
+    def ensure_packs(self, names, progress=None, cancel=None):
+        """ensure_pack for several packs at once: their files and their dependencies' files, each file once, in one
+        pool of PACK_FILE_WORKERS (each file with the retries of _request). progress(done, total, path) after each
+        file; cancel (a threading.Event) skips the files not started yet. Returns (complete, failed): the packs whose
+        files are all there now, dependencies first, and {pack: the reason} for the others."""
+        order, seen = [], set()
+
+        def visit(n):
+            if n not in seen:
+                seen.add(n)
+                for dep in self.pack_meta(n).get("depends", []):
+                    visit(dep)
+                order.append(n)
+
+        for n in names:
+            visit(n)
+        jobs, owners = {}, {}
+        for n in order:
+            meta = self.pack_meta(n)
+            if not meta.get("hashes"):
+                raise BadAsset(f"wol-fixes/{n}/pack.json has no hashes: its files cannot be checked")
+            base = pathlib.PurePosixPath(self.index["packs"][n]["path"]).parent.as_posix()
+            owners[n] = [f"{base}/{rel}" for rel in meta["hashes"]]
+            for rel, sha in meta["hashes"].items():
+                p = f"{base}/{rel}"
+                if not ((self.dir / p).is_file() and sha256_file(self.dir / p) == sha):
+                    jobs[p] = sha
+        total, count, errors = len(jobs), [0], {}
+
+        def one(item):
+            path, sha = item
+            if cancel is not None and cancel.is_set():
+                return
+            try:
+                self.file(path, sha)
+            except Exception as e:  # noqa: BLE001 - the pack that owns the file is reported as failed
+                errors[path] = e
+                return
+            count[0] += 1
+            if progress:
+                progress(count[0], total, path)
+
+        if jobs:
+            with concurrent.futures.ThreadPoolExecutor(
+                    max_workers=1 if self.offline_zip else PACK_FILE_WORKERS) as pool:
+                list(pool.map(one, jobs.items()))
+        complete, failed = [], {}
+        for n in order:
+            bad = [p for p in owners[n] if p in errors]
+            missing = [p for p in owners[n] if not (self.dir / p).is_file()]
+            deps = [d for d in self.pack_meta(n).get("depends", []) if d in failed]
+            if bad:
+                failed[n] = f"{bad[0].rsplit('/', 1)[-1]}: {errors[bad[0]]}"
+            elif deps:
+                failed[n] = f"it needs {deps[0]}, which did not download"
+            elif missing:
+                failed[n] = "cancelled"
+            else:
+                complete.append(n)
+        return complete, failed
 
     # --- release assets ------------------------------------------------------------------------------------------
 
