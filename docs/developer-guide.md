@@ -864,8 +864,19 @@ against its limit of 60 calls an hour:
 - every file of a pack, when it is applied, checked against its `pack.json`'s `"hashes"`.
 
 A file that does not match is deleted and refused. The cache is keyed by tag and path
-(`%LOCALAPPDATA%\EngineExtManager\cache\<tag>\`), so a second start makes only the one API call. With no internet,
-the offline zip (or the cache) gives the same files through the same code.
+(`%LOCALAPPDATA%\EngineExtManager\cache\<tag>\`), so a second start makes only the one API call. A tag's cache is
+complete only when its `release.json` is there, written last, after the index and every `pack.json` are in and
+checked; a start that is interrupted leaves no such mark, and an incomplete cache is not used. With no internet, the
+offline zip (or a complete cache) gives the same files through the same code.
+
+**The network.** raw.githubusercontent.com sometimes drops a connection (WinError 10054), and each file there takes
+about 0.7 s. Every request (the API call, raw files, assets) is tried up to 5 times, with waits of 0.5, 1, 2 and 4 s,
+on a dropped connection, a timeout, a 5xx or a 429; never again on a 404 or a SHA-256 mismatch. Each retry is a line
+in the log. A 403 or 429 from the API is reported as GitHub's limit of 60 calls an hour. The 24 `pack.json` are
+fetched 6 at a time at start, a pack's files 8 at a time. When the release cannot be reached, the window says so,
+with "Try again", and "Use a zip..." stays available. `ENGINE_EXT_MANAGER_TAG=<tag>` makes the program ask the API
+for that tag's release instead of the latest: a new program can be tried against a published release before its own
+is published.
 
 **What keeps it true.** `python -I tools/modder-tool/make_catalog.py` writes the catalog, each `pack.json`'s
 `"hashes"` (the SHA-256 of each file it ships) and `packs-index.json`; `check.py` fails when one of them is stale.
@@ -881,7 +892,9 @@ Before publishing:
   x.y.z --git . --ref <the release commit> --port 8765` serves the latest-release API (with digests) and the raw files
   at the tag (the bytes git stores), and the program goes there with `ENGINE_EXT_MANAGER_API=http://127.0.0.1:8765`
   and `ENGINE_EXT_MANAGER_RAW=http://127.0.0.1:8765/raw`. `--corrupt <asset or path>` serves one file with a byte
-  changed and `--no-digest <asset>` drops a digest: the program must refuse both. `GET /stats` counts the requests;
+  changed and `--no-digest <asset>` drops a digest: the program must refuse both. `--drop-rate 0.2` drops a share of
+  the connections at random (`--drop-first N` the first N tries of every path), as raw.githubusercontent.com does:
+  the program must retry and get through. `GET /stats` counts the requests and the drops;
 - run it from a folder with a clean `PATH` (no Python) against a test copy: install, Recommended, a pack, the game to
   the menu, Restore everything, the copy byte for byte as before.
 

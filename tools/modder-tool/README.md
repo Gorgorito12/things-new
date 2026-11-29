@@ -93,7 +93,9 @@ before you update the program.
 **Where the files come from.** One call to GitHub's API gives the latest release (the anonymous limit is 60 calls an
 hour; the program makes one per start). The DLL zip is that release's asset. The packs and the key list come from the
 repository at the release's tag, through raw.githubusercontent.com, which is not the API. They are cached by tag in
-`%LOCALAPPDATA%\EngineExtManager\cache\`, so a pack downloads once.
+`%LOCALAPPDATA%\EngineExtManager\cache\`, so a pack downloads once. A dropped connection is tried again (the log
+says so); when GitHub cannot be reached at all, the window says why, with **Try again**, and **Use a zip...** works
+with no internet.
 
 ## From the console
 

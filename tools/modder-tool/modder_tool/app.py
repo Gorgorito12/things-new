@@ -85,6 +85,8 @@ class App:
         self.pack_status = {}
         self.option_vars = {}
         self.source = source
+        self.release_error = None
+        fetch.LOG = self.log  # retries of downloads are logged (thread safe: through the queue)
         self.latest = None  # the latest release on GitHub, when it was reached
         self.art_by_user = False
         self.zip_path = tk.StringVar(value=str(zip_path or ("" if source else self.find_zip() or "")))
@@ -161,10 +163,18 @@ class App:
             done(result)
         self.refresh_all()
 
-    def show_error(self, text):
+    def show_error(self, text, retry=False):
         self._log_now("error: " + text)
         self.error_text.set(text)
+        if retry:
+            self.retry_button.grid()
+        else:
+            self.retry_button.grid_remove()
         self.error_bar.grid()
+
+    def on_try_again(self):
+        self.error_bar.grid_remove()
+        self.connect()
 
     def set_busy(self, on, what=""):
         self.busy = on
@@ -203,7 +213,10 @@ class App:
         self.error_bar.columnconfigure(0, weight=1)
         ttk.Label(self.error_bar, textvariable=self.error_text, style="Err.TLabel", wraplength=self.px(900),
                   justify="left").grid(row=0, column=0, sticky="w")
-        ttk.Button(self.error_bar, text="Dismiss", command=self.error_bar.grid_remove).grid(row=0, column=1, padx=(PAD, 0))
+        self.retry_button = ttk.Button(self.error_bar, text="Try again", command=self.on_try_again)
+        self.retry_button.grid(row=0, column=1, padx=(PAD, 0))
+        ttk.Button(self.error_bar, text="Dismiss", command=self.error_bar.grid_remove).grid(row=0, column=2, padx=(PAD, 0))
+        self.retry_button.grid_remove()
         self.error_bar.grid_remove()
 
         # the warning bar (steamapps, the game running)
@@ -711,6 +724,8 @@ class App:
                               + ("" if cached else " The DLL downloads when you press Install."))
             return self.source.version, f"{self.source.version} from {self.source.origin}"
         self.zip_info.set("No connection: use a zip (UHC-<version>.zip, or UHC-<version>-offline.zip for everything).")
+        if getattr(self, "release_error", None):
+            return None, "not reached (see the message above: Try again, or Use a zip...)"
         return None, "none yet"
 
     def refresh_update_link(self):
@@ -845,15 +860,20 @@ class App:
     # --- the release ---------------------------------------------------------------------------------------------
 
     def connect(self):
-        """Asks GitHub for the latest release (in a worker thread). With no answer: the cache, or a zip."""
+        """Asks GitHub for the latest release (in a worker thread). With no answer: the offline zip next to the
+        program, else a complete cache. Whatever fails is shown, with "Try again"; "Use a zip..." stays available."""
         mine = self.program_version
+        self.release_error = None
 
         def work():
             try:
                 src = fetch.Source.from_github(timeout=10)
-                return src, None, src.newer_catalog(mine)
-            except (fetch.OfflineError, fetch.BadAsset, ValueError, KeyError) as e:
+            except Exception as e:  # noqa: BLE001 - any failure is shown, never a silent stop
                 return None, e, None
+            try:
+                return src, None, src.newer_catalog(mine)
+            except Exception:  # noqa: BLE001 - the bundled key list stays
+                return src, None, None
 
         def done(r):
             if isinstance(r, Exception):
@@ -865,18 +885,27 @@ class App:
                 if catalog is not None:
                     self.set_catalog(catalog)
                 return
-            self.log(f"no release online ({error})")
+            self.release_error = f"The release could not be reached ({str(error).rstrip('.')})."
+            self.show_error(self.release_error + " Press Try again, or use a zip (UHC-<version>-offline.zip).",
+                            retry=True)
             if self.source is not None or self.zip_path.get():
                 return
-            here = pathlib.Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent
-            offline = sorted(here.glob("UHC-*-offline.zip"))
-            if offline:
-                self.log(f"using {offline[-1].name}, next to the program")
-                self.use_zip(str(offline[-1]))
-                return
-            cached = fetch.Source.cached()
+            try:
+                here = pathlib.Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent
+                offline = sorted(here.glob("UHC-*-offline.zip"))
+                if offline:
+                    self.log(f"using {offline[-1].name}, next to the program")
+                    self.use_zip(str(offline[-1]))
+                    return
+                cached = fetch.Source.cached()
+            except Exception as e:  # noqa: BLE001
+                self.log(f"no usable cache: {e}")
+                cached = None
             if cached is not None:
+                self.log(f"using the cached release {cached.version} (complete)")
                 self.set_source(cached)
+            else:
+                self.refresh_all()
 
         self.run("looking for the latest release", work, done)
 
