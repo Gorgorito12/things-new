@@ -2,104 +2,104 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "fcee119a98642ab4d615f39903e84400a13b147db3f24d58af2bab7e7f4516fa"
+  "sha256": "82e83ebc511cb9c00a8ef3e0c10f6953b6aa82d72aa0d7b822f5113e97dd4cfc"
  },
  "packs": {
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
-   "sha256": "601cb3eaf6b9cd0d856e42da658632020db87a17af4bef5536fe80ccf99c2318"
+   "sha256": "899865983ec252f74656ff53e12793ff98889fe6fbc8e972d4804627aa696b84"
   },
   "auto-scout": {
    "path": "wol-fixes/auto-scout/pack.json",
-   "sha256": "c06bf71393588920925fa844768321363fc46d7bcf49fd99c15965fa923ba85f"
+   "sha256": "97e65d6dae5e3cc10e279f4568f9ba153a40f96a490fa0f4dd19ff63ea84d446"
   },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",
-   "sha256": "002063871cd587d1e1782ca1ec8c270ea1c2f318a57d7b7764b6d409c2584bfb"
+   "sha256": "c63cd54c630a4caf8b482f4da12d87748c7f8893b9cebfd42de3964037e4ddba"
   },
   "dismount": {
    "path": "wol-fixes/dismount/pack.json",
-   "sha256": "275cec57c374e1ee52cb3cfc90e64e33dee8406747e7b158c30e1916c851a745"
+   "sha256": "a393df32506e9a0db633ca6aaad949969730e78ca41cf45f421325f4b74ddafe"
   },
   "editor": {
    "path": "wol-fixes/editor/pack.json",
-   "sha256": "d239e13a270f5d70856032e6ef61033bd2747e97c9b60de8c644ad0fc2fb5e57"
+   "sha256": "69e33dac9670ed6633d282baabaad1f6ae7ebcea55ba83fcc031fe92fbd89e4b"
   },
   "faith": {
    "path": "wol-fixes/faith/pack.json",
-   "sha256": "ecb82d6fe37e1ff181506d373d21b0bffa3ff5d1a313ba0c35c29f31bc49a62b"
+   "sha256": "1e33c2bb4319bc9b004892e3382d1f88d549d6eba6201f79b451eb5c273828fd"
   },
   "faith-panel": {
    "path": "wol-fixes/faith-panel/pack.json",
-   "sha256": "82b91a45993805de39ce2e67f5e9dcbc13fd8d846f890c0e981086714aca586c"
+   "sha256": "30f9caa376b6df627419ac58465a51590c7093974328a0f24851735046dcd033"
   },
   "fonts": {
    "path": "wol-fixes/fonts/pack.json",
-   "sha256": "d10fd608af4457bec0f008cbbb75f06d7bfd53054b20b0904c3f720d434af22a"
+   "sha256": "c8a5a7f144d8e0e96ef087b06c597560ea06861f22e314c71ed5f688b764f36a"
   },
   "gatling-camel": {
    "path": "wol-fixes/gatling-camel/pack.json",
-   "sha256": "ffd00875278790cc499f186d9e379daca944faa1e9cc21041378dbd9c85b4b37"
+   "sha256": "660f8d6db206ca93630c2e30e8a7f5d9c8a933176a2effbb7f3d4dca09b58bef"
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
-   "sha256": "6d0e07d36ab41dc3fbc041cac34822314ef4c0c5385e85a788c4a8a9a714c26d"
+   "sha256": "7fb5ac9f3ec8ccc884aa8fb9001b23e656cd0abf7a94a88894f253129b0e5ba6"
   },
   "hammer-fanning": {
    "path": "wol-fixes/hammer-fanning/pack.json",
-   "sha256": "22e11ed555a294d54c62d7254df460745d148ba879c172b9add663af080b8ef0"
+   "sha256": "835b84a48be421343bdc7e73b97c2cd6d3be87c5c2543bdb6cc51372b18313e1"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
-   "sha256": "4f4df2b71afef3ccc4621cb46244997f2296576e53b0e3e7810d180ce5cebb3c"
+   "sha256": "29be718c73285e86bff989ac09d9655aa8fccc54dff4085310fc7898e186eeeb"
   },
   "mapuche": {
    "path": "wol-fixes/mapuche/pack.json",
-   "sha256": "5b9b1229e5acf6743a55d2780dd80ae4381d4d00754c4f7408d0c900392046c2"
+   "sha256": "c34b433680eb9ac6748720cb2552f0875fdbe8390a20defb1afa87f616aba503"
   },
   "me-herdables": {
    "path": "wol-fixes/me-herdables/pack.json",
-   "sha256": "2f72c2639dd5da2f085c77cd3d327ad888a399b73b99d57ecb0f7b3d64857b7d"
+   "sha256": "4f4b899e330aef8c7b4c01b761e290a75d01f7c1b6db604fc9e3bff6282746fc"
   },
   "min-ui": {
    "path": "wol-fixes/min-ui/pack.json",
-   "sha256": "c2e5f0f09195ff4a201c080cad3833e6deb032c931536522220c33d0ffa4f15c"
+   "sha256": "070a6dd397ef5a88d883838c380d191446d9e9c99e2db3005005b102ecd71419"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
-   "sha256": "5d948918d5b6b29ab2f279841f35a1dedf4e4f1de20a0def9a1891b4014982de"
+   "sha256": "504ee66ac617617d504bb43c8a6b0504648350e30a351a4ae38666d2eab6a2b9"
   },
   "options-menu": {
    "path": "wol-fixes/options-menu/pack.json",
-   "sha256": "f24046e24c90c9f220c071d771d4360c2720d5f91b7ce4bb1156558a7f4d9e39"
+   "sha256": "234a571daf9a9a9b1a4d0773b8f6f41b5b9e4d149d2b6bf4642cc68a713c9eac"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
-   "sha256": "f2752865b99a5abbe842d727a7ebddbd4c4f4d9f61b6478fca4ab0e8fd29e736"
+   "sha256": "a69c8114ddd5ce3da7465aca9a7f98767931b19f2917f61139ee8c010520fbf1"
   },
   "research-on-the-move": {
    "path": "wol-fixes/research-on-the-move/pack.json",
-   "sha256": "a3ea16efd99907386b0010e18aa2e93ab9857ff13ed0d757bb3c3581f55561d3"
+   "sha256": "a2bc2b15d7263f4206a82453a719b9d712803efefeee8c2a288a14eea6053471"
   },
   "select-fattened": {
    "path": "wol-fixes/select-fattened/pack.json",
-   "sha256": "8cc72eb193f4a672cc296018583f316dc80281e8e8e2cc127aa5946b4ee85108"
+   "sha256": "219d0bc66d24db25f3ae37e4c138ba91b36a8e4039eb587e40aaca12d07bedd4"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",
-   "sha256": "f67ed034b2afbaddeaf2a12ef9aebd521de212bc18083f8a9955d8258c99575b"
+   "sha256": "5581e5e0d1892e371239bcccff9f940816fb63874e67806f6a302a0df138e75d"
   },
   "special-transforms": {
    "path": "wol-fixes/special-transforms/pack.json",
-   "sha256": "a53e062343207f7834c517f82eeec1abce06bcc8f1fe216eb300244ccc58b875"
+   "sha256": "013c9f5c5e255bbc117dad0ccc55c4d35b96812dcdf9dbd7ad306556a760673c"
   },
   "trigger-names": {
    "path": "wol-fixes/trigger-names/pack.json",
-   "sha256": "048851adc69be8496fbb98cc39fedbbe8ea034b48bc15cc4944cbec4befaa798"
+   "sha256": "53814cc84e24b3fac641b5253aab6fd10e791db7757c6e5dc17445fb0eaec16b"
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "90eeac6ce2aaffb4fbfce973e01df102b05109b10e6106bd9b22e9b877fc4d4a"
+   "sha256": "57a88e09f091b42cbb9c8603664062a13f3046c062ce24f2bbc98d533a336c6a"
   }
  }
 }
