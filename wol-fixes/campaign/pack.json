@@ -16,7 +16,6 @@
  "depends": [
   "_common"
  ],
- "notes": "Replaces data\\techtreey.xml whole: replaces whole data files that other packs edit in place; it must be applied on WoL's own files, so apply it before those packs (the program removes packs in reverse order) (Mapuche council, Chasseur dismount, Politician techs, Faith).",
  "no_cfg_flag": false,
  "options": [],
  "keys": [],
@@ -26,5 +25,9 @@
   "LEEME-README.txt": "e02ad3fbc592e1fdd38ecdbaa23a3914dcda23ad9bcce21d5f03a2fa156315bb",
   "WoL-campaign-fix.zip": "aafddeb7867fb65aacc9e610f569eca6474d8e3cf8b66140881d2682736200f8"
  },
- "size": 2241466
+ "size": 2241466,
+ "replaces_whole_files": [
+  "data/techtreey.xml",
+  "data/uipregamenew.xml"
+ ]
 }

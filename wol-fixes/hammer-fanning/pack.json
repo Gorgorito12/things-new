@@ -31,5 +31,8 @@
   "files/explorer-anims.xml": "66ee6297edd4a99dbd652f1dc40c3ea2efd6b8e9b81b3d65c17f14cea5bed4cf",
   "files/particleset.xml": "d27e86bd6cb904ccee17467d2611a059f7a7569a7d2f7e9da10b4928d041d208"
  },
- "size": 97901
+ "size": 97901,
+ "edits": [
+  "data/protoy.xml"
+ ]
 }

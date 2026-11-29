@@ -38,5 +38,8 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "85800f5eb105d72c38f20784df12d3d7c305dfd99437193a4640bdbefd963a38",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "196ee9948eee4415d6ee21d1f1137ed853d4bf300d7061d8f3a2b39b01f89219"
  },
- "size": 110135
+ "size": 110135,
+ "edits": [
+  "data/uiunitselectionmin.xml"
+ ]
 }

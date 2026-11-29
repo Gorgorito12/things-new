@@ -90,10 +90,16 @@ that fails does not stop the others, unless a later pack needs it.
   "in Oil panel".
 - The Extended fonts pack needs aoe3-blender-tools and stays console only.
 - King of the Hill maps and the Levant start fix replace the same map (`RM4\NEWLevant.xs`): one or the other.
-- Campaign, historical version goes on top of the Campaign fix, which the program applies first. Both replace whole
-  data files (`techtreey.xml`; the historical version also `civs.xml`, `protoy.xml`, `stringtabley.xml`): apply
-  them before the packs that edit those files (Mapuche, Guerrilla, Dismount, Politician UI, Faith), or they stop and
-  name the files.
+- Campaign, historical version goes on top of the Campaign fix, which the program applies first.
+- **Packs that replace whole game files** (the two campaign packs, Home city models) show "⚠ replaces whole files" in
+  the list, an amber line in their pane and beside them in a batch. Before they are applied, one warning names the
+  files, the packs that edit them (marking those applied now), and what happens: changes in those files are lost
+  until the pack is removed; the program refuses files that are not WoL's own; in a batch the pack goes first and the
+  others can follow; after a WoL update of those files, remove it and apply it again; Remove puts the exact previous
+  files back. It ends with **Apply anyway** or **Cancel**. From the console, `apply campaign` prints the same warning
+  and goes on only with `--yes`.
+
+![The warning](media/whole-files-warning.png)
 - The art and map packs (King of the Hill maps, Levant start fix, Red Beach terrain, Building model bones, Home city
   models, Paraguayan works, the two campaign packs) only copy files; their downloads go from 0.1 MB to 60 MB (Home
   city models).

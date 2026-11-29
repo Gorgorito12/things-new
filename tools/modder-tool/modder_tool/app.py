@@ -31,6 +31,7 @@ STATUS_KIND = {"applied": "applied", "partial": "partial", "not applied": "muted
                "applied, not downloaded": "applied", "included": "applied"}
 STATUS_COLOURS = STATUS_KIND  # the status names the list colours (the colour comes from the theme's palette)
 OUTCOME = {"done": "Done", "skipped": "Skipped", "failed": "Failed"}
+WHOLE_MARK = "\u26a0 replaces whole files"  # beside a pack that replaces whole game files (pack.json replaces_whole_files)
 # reasons a ticked pack is left as it is that need no row of their own (Select all, then Remove)
 PLAIN_SKIPS = ("not applied", "applied already", "downloaded already", "its files are here already")
 DEFAULT_PACKS = pathlib.Path(__file__).resolve().parents[3] / "wol-fixes"
@@ -805,6 +806,14 @@ class App:
         if p.meta.get("notes"):
             ttk.Label(self.pack_head, text=p.meta["notes"], style="Muted.TLabel", wraplength=self.px(380),
                       justify="left").grid(row=2, column=0, sticky="w", pady=(6, 0))
+        if p.replaces_whole:
+            box = ttk.Frame(self.pack_head, style="Warn.TFrame", padding=(PAD, 4))
+            box.grid(row=3, column=0, sticky="ew", pady=(6, 0))
+            fs = [managermod.win(f) for f in p.replaces_whole]
+            ttk.Label(box, text="\u26a0 Replaces whole game files: " + ", ".join(fs[:6])
+                      + (f" and {len(fs) - 6} more" if len(fs) > 6 else "")
+                      + ". Changes in them (yours or other packs') are lost while it is on; Apply says more.",
+                      style="Warn.TLabel", wraplength=self.px(370), justify="left").grid(row=0, column=0, sticky="w")
         inner = self.pack_form.inner
         self.form_vars = {}
         if p.external:
@@ -1218,8 +1227,9 @@ class App:
             st = self.pack_status.get(name, "checking...")
             counts[st] = counts.get(st, 0) + 1
             keys = sorted({k for k, _, _ in p.keys(every=True)})
+            shown = ([WHOLE_MARK] if p.replaces_whole else []) + keys
             tree.insert("", "end", iid=name, image=self.box_on if name in self.ticked else self.box_off,
-                        values=(p.title, st, human_size(p.size()), "    " + (", ".join(keys) if keys else "-")),
+                        values=(p.title, st, human_size(p.size()), "    " + (", ".join(shown) if shown else "-")),
                         tags=(st if st in STATUS_COLOURS else "included",))
         self.ticked &= set(self.m.packs)
         keep = [n for n in sel if n in self.m.packs]
@@ -1379,8 +1389,18 @@ class App:
                 self.show_error(f"{self.m.packs[name].title}: " + "; ".join(problems))
                 return
             touched = [name] + list(self.m.packs[name].conflicts) + list(self.m.packs[name].requires_applied)
-            self.run(f"applying {self.m.packs[name].title}", lambda: self.m.apply_pack(name, values),
-                     lambda r: (self.load_options_from_cfg(), self.refresh_packs(touched)))
+
+            def go():
+                self.run(f"applying {self.m.packs[name].title}", lambda: self.m.apply_pack(name, values),
+                         lambda r: (self.load_options_from_cfg(), self.refresh_packs(touched)))
+
+            first = [r for r in self.m.packs[name].requires_applied
+                     if r in self.m.packs and not self.m.packs[r].backup_present(self.m.folder)]
+            warning = self.m.whole_file_warning(first + [name])  # with the pack it goes on top of, applied first
+            if warning:
+                self.confirm(None, [], [], go, warning=warning, ok_text="Apply anyway")
+            else:
+                go()
             return
         self.remember_form()
         try:
@@ -1405,13 +1425,16 @@ class App:
             if shown and n not in self.pack_values and n != self.form_pack:
                 opts += "  (its defaults)"
             extra = "  (added: a ticked pack goes on top of it)" if n not in names else ""
-            lines.append(f"{i}. {p.title}{extra}\n      {opts}")
+            mark = f"   {WHOLE_MARK}" if p.replaces_whole else ""
+            lines.append(f"{i}. {p.title}{mark}{extra}\n      {opts}")
         need = [n for n in order if not self.m.packs[n].downloaded]
         head = f"Apply {len(order)} pack{'s' if len(order) > 1 else ''}, in this order"
         if need:
             head += f" (first downloading {len(need)})"
+        warning = self.m.whole_file_warning(order)
         self.confirm(head + ":", lines, self.skip_lines(skipped),
-                     lambda: self.start_batch("apply", order, values, skipped))
+                     lambda: self.start_batch("apply", order, values, skipped), warning=warning,
+                     ok_text="Apply anyway" if warning else "OK")
 
     def skip_lines(self, skipped):
         """The packs left out, one line per reason ("Faith panel: Oil panel includes it"); the plain reasons of many
@@ -1465,24 +1488,41 @@ class App:
 
     # --- a batch -------------------------------------------------------------------------------------------------
 
-    def confirm(self, head, lines, skipped, ok):
+    def confirm(self, head, lines, skipped, ok, warning=None, ok_text="OK"):
         """One window that lists what a batch will do, with OK and Cancel (not modal for the program's thread: the
-        drive steps press its buttons)."""
+        drive steps press its buttons). warning (manager.whole_file_warning): an amber block at the top, and the
+        OK button says "Apply anyway"."""
         self.close_dialog()
         self.error_bar.grid_remove()  # an older message no longer applies
         d = self.toplevel()
         f = ttk.Frame(d, padding=PAD * 2)
         f.grid(row=0, column=0, sticky="nsew")
-        ttk.Label(f, text=head, style="Title.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
-        ttk.Label(f, text="\n".join(lines), justify="left", wraplength=self.px(620)).grid(
-            row=1, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
-        row = 2
+        row = 0
+        if warning:
+            box = ttk.Frame(f, style="Warn.TFrame", padding=(PAD * 1.5, PAD))
+            box.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(0, PAD))
+            ttk.Label(box, text="\u26a0  " + warning["title"], style="WarnTitle.TLabel").grid(row=0, column=0,
+                                                                                         sticky="w")
+            files = "\n".join(f"{title}:  " + ", ".join(fs) for title, fs in warning["files"])
+            ttk.Label(box, text=files, style="Warn.TLabel", justify="left", wraplength=self.px(640),
+                      font=("Segoe UI", 9, "bold")).grid(row=1, column=0, sticky="w", pady=(4, 0))
+            ttk.Label(box, text="\n".join("\u2022  " + line for line in warning["lines"]), style="Warn.TLabel",
+                      justify="left", wraplength=self.px(640)).grid(row=2, column=0, sticky="w", pady=(6, 0))
+            row += 1
+        if head:
+            ttk.Label(f, text=head, style="Title.TLabel").grid(row=row, column=0, columnspan=2, sticky="w")
+            row += 1
+        if lines:
+            ttk.Label(f, text="\n".join(lines), justify="left", wraplength=self.px(620)).grid(
+                row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
+            row += 1
         if skipped:
             ttk.Label(f, text="Left out:\n" + "\n".join(skipped), style="Muted.TLabel", justify="left",
                       wraplength=self.px(620)).grid(row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
             row += 1
-        ttk.Label(f, text="Remove undoes each pack; Restore everything undoes them all.", style="Muted.TLabel").grid(
-            row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
+        if not warning:  # the warning says it already
+            ttk.Label(f, text="Remove undoes each pack; Restore everything undoes them all.",
+                      style="Muted.TLabel").grid(row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
         bf = ttk.Frame(f)
         bf.grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(PAD * 1.5, 0))
 
@@ -1490,7 +1530,7 @@ class App:
             self.close_dialog()
             ok()
 
-        self.confirm_ok = ttk.Button(bf, text="OK", command=go, width=10)
+        self.confirm_ok = ttk.Button(bf, text=ok_text, command=go, width=14 if len(ok_text) > 4 else 10)
         self.confirm_cancel = ttk.Button(bf, text="Cancel", command=self.close_dialog, width=10)
         self.confirm_ok.grid(row=0, column=0)
         self.confirm_cancel.grid(row=0, column=1, padx=(PAD, 0))

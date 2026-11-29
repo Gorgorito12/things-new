@@ -45,5 +45,9 @@
   "layout/settlercount.xml": "469e8d2bb831d6c65cb4e4178d582026e10fb8dd865b6f3fe06a73ee2ba409ac",
   "make_layout.py": "068d9b2dc87e47c38cd11a0552717105dd22f91d0d910d8849d5785224c23218"
  },
- "size": 5463785
+ "size": 5463785,
+ "edits": [
+  "data/stringtabley.xml",
+  "data/uimainnew.xml"
+ ]
 }

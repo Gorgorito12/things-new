@@ -189,6 +189,22 @@ def check_packs(fixes, problems, notes):
                             f"{'takes' if takes_flag else 'does not take'} --no-cfg")
         if m.get("keys") and not takes_flag and writes_cfg:
             pass  # reported above
+        whole = m.get("replaces_whole_files", [])
+        for field in ("edits", "replaces_whole_files"):
+            v = m.get(field, [])
+            if not isinstance(v, list) or not all(isinstance(x, str) and x and "\\" not in x for x in v):
+                problems.append(f"pack {name}: \"{field}\" is a list of game paths with / (data/techtreey.xml)")
+        if whole:
+            orig = folder / "originals.json"
+            targets = json.loads(orig.read_text(encoding="utf-8")).get("targets", {}) if orig.exists() else None
+            for rel in whole if targets is not None else []:
+                if rel not in targets:
+                    problems.append(f"pack {name}: replaces_whole_files names {rel}, which it does not install")
+                elif targets[rel] is None:
+                    problems.append(f"pack {name}: replaces_whole_files names {rel}, which WoL does not have (the "
+                                    "pack adds it: nothing is replaced)")
+            if targets is None:
+                notes.append(f"pack {name}: replaces_whole_files is checked only by the round trip (no originals.json)")
         if m.get("check_skip"):
             notes.append(f"pack {name}: round trip skipped: {m['check_skip']}")
         found[name] = p
@@ -281,6 +297,7 @@ def round_trips(found, source, keep, problems, notes, only):
                 if not r0.ok:
                     problems.append(f"pack {name}: could not apply {need} first: {r0.message}")
                 under.append(found[need])
+            mid = before if not under else snapshot(work)  # the game as this pack finds it
             st, _ = p.status(work)
             if st != "not applied":
                 problems.append(f"pack {name}: --check says {st!r} on a game where it is not applied")
@@ -291,6 +308,16 @@ def round_trips(found, source, keep, problems, notes, only):
                 st, _ = p.status(work)
                 if st != "applied":
                     problems.append(f"pack {name}: after apply, --check says {st!r}, not 'applied'")
+                # the data files it changed must be in its pack.json: "edits", or "replaces_whole_files" (the
+                # program names them in the warning of a pack that replaces them whole)
+                changed = {rel.replace(os.sep, "/") for rel in differences(work, mid) if rel in mid}
+                data = {rel for rel in changed if rel.startswith("data/")}
+                declared = set(p.meta.get("edits", [])) | set(p.meta.get("replaces_whole_files", []))
+                for rel in sorted(data - declared):
+                    problems.append(f"pack {name}: it changes {rel}, which its pack.json does not list in \"edits\" "
+                                    "(or \"replaces_whole_files\")")
+                for rel in sorted(declared - changed):
+                    notes.append(f"pack {name}: lists {rel}, which it did not change with its default options")
                 if snapshot(work).get(os.path.join("engine-ext", "engine-ext.cfg"), (0, 0))[:2] != \
                         before[os.path.join("engine-ext", "engine-ext.cfg")][:2]:
                     problems.append(f"pack {name}: apply with --no-cfg changed engine-ext.cfg")
