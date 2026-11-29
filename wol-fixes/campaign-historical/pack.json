@@ -25,10 +25,10 @@
  "hashes": {
   "apply_fix.py": "fdc12082ab184cffcb64f475cfec4186497ab156b45209c3d3e48536550b4bea",
   "originals.json": "4f820efdc80902de8047db000045ff472e2e5345d5e2bdf054ecee437642fefd",
-  "LEEME-README.txt": "bae240b6f88882f309bd0b528c0954243d20824ffe6f14f262f4b55f3c7877c6",
+  "LEEME-README.txt": "ceaefe9e22f5b9f186dd302b71e4769bde2ea52ae9b24c249311c8c8200c38a9",
   "WoL-campaign-historical.zip": "1a923d45618ad1c34290a18d92903ce8f6ffcd5e61c65c2eed892eb8c8dba990"
  },
- "size": 6823709,
+ "size": 6824401,
  "replaces_whole_files": [
   "data/buttonsets.xml",
   "data/civs.xml",
@@ -37,5 +37,7 @@
   "data/stringtabley.xml.es-la",
   "data/techtreey.xml",
   "Campaign/Wonders/ChinaIndiaJapan.xml"
- ]
+ ],
+ "readme": "LEEME-README.txt",
+ "manual": "MANUAL.md"
 }

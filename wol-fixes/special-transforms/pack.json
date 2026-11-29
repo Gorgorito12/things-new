@@ -45,5 +45,6 @@
   "data/protoy.xml",
   "data/stringtabley.xml",
   "data/uhc/customprotounitcommands.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

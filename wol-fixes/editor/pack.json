@@ -25,5 +25,6 @@
   "files/data/uiforbiddenunitstechs.xml": "73097881288bce11e23a6d4de51703baec4c6d07e7a095adb71b5921f5b657d7",
   "files/data/uitriggereditor.xml": "08aea8ca26b22c76b677bb14bc4c87225262a82931f5d5679082579797835b54"
  },
- "size": 25746
+ "size": 25746,
+ "readme": "README.txt"
 }

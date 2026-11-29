@@ -27,5 +27,6 @@
  "size": 13705,
  "edits": [
   "data/options.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

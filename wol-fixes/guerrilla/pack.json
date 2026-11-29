@@ -59,5 +59,6 @@
  "edits": [
   "data/civs.xml",
   "data/protoy.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

@@ -35,5 +35,6 @@
   "data/stringtabley.xml",
   "data/techtreey.xml",
   "data/uipoliticianEuropeandlg.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

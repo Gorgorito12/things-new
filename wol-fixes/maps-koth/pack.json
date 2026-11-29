@@ -141,5 +141,6 @@
   "RM4/yukon.xs": "de0a5b5c9f50a59f380af84f0d58e6f53bab8881ea7dd21daee13bea68ca891f",
   "RM4/Yungas.xs": "c3e7efab9919ba20af8d14b23617c5da884877bf1696d5acc3a70372cee8e58f"
  },
- "size": 5087815
+ "size": 5087815,
+ "readme": "README.md"
 }

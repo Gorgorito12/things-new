@@ -113,5 +113,6 @@
   "data/stringtabley.xml",
   "data/techtreey.xml",
   "data/uhc/customprotounitcommands.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

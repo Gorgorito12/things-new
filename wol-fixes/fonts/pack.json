@@ -23,5 +23,6 @@
  "size": 19967,
  "edits": [
   "data/stringtabley.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

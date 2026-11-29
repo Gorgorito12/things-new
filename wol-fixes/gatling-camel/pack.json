@@ -140,5 +140,6 @@
  "edits": [
   "data/protoy.xml",
   "data/stringtabley.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

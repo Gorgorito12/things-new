@@ -12,6 +12,9 @@ It exits with 1 and names each problem when:
   its fields, options or keys are malformed;
 - a pack whose script writes a cfg (it names a .cfg file in its code) does not take --no-cfg, or pack.json's
   no_cfg_flag disagrees;
+- a key's #### heading in the guides is missing or the theme table points elsewhere (make_catalog.py), a pack's
+  "readme" is not in its folder, or a pack that replaces whole files has no MANUAL.md or an out-of-date one
+  (make_manual.py);
 - (not with --quick) a pack fails the round trip on a scratch copy of the game files the packs read: --check says
   not applied, apply with its default options and --no-cfg, --check says applied, --restore, and every file is
   byte for byte what it was (the cfg too). The copy is made from --source, which is only read (default
@@ -67,6 +70,14 @@ def check_catalog(problems):
     if any(p.startswith("key ") for p in problems):
         return
     fresh = make_catalog.build()
+    for p in make_catalog.PROBLEMS:
+        problems.append(f"key {p}")
+    import make_manual
+    try:
+        make_manual.main(["--check"])
+    except SystemExit as e:
+        if e.code:
+            problems.append(str(e.code))
     path = HERE / "modder_tool" / "catalog.json"
     on_disk = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"keys": []}
     if json.dumps(fresh, sort_keys=True) != json.dumps(on_disk, sort_keys=True):
@@ -189,7 +200,15 @@ def check_packs(fixes, problems, notes):
                             f"{'takes' if takes_flag else 'does not take'} --no-cfg")
         if m.get("keys") and not takes_flag and writes_cfg:
             pass  # reported above
+        if not m.get("readme"):
+            problems.append(f"pack {name}: no README (README.md, LEEME-README.txt or README.txt; make_catalog.py "
+                            "writes \"readme\")")
+        elif not (folder / m["readme"]).is_file():
+            problems.append(f"pack {name}: \"readme\" names {m['readme']}, which is not in the folder")
         whole = m.get("replaces_whole_files", [])
+        if whole and not (folder / "MANUAL.md").is_file():
+            problems.append(f"pack {name}: it replaces whole files but has no MANUAL.md (tools/modder-tool/"
+                            "make_manual.py)")
         for field in ("edits", "replaces_whole_files"):
             v = m.get(field, [])
             if not isinstance(v, list) or not all(isinstance(x, str) and x and "\\" not in x for x in v):

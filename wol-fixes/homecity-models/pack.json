@@ -49,5 +49,7 @@
   "data/homecityswedish.xml",
   "data/homecitytupi.xml",
   "data/homecityzulu.xml"
- ]
+ ],
+ "readme": "README.md",
+ "manual": "MANUAL.md"
 }

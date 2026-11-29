@@ -39,5 +39,6 @@
   "data/civs.xml",
   "data/protoy.xml",
   "data/techtreey.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

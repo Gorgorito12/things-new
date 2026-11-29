@@ -33,5 +33,6 @@
  "size": 10623,
  "edits": [
   "data/protoy.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

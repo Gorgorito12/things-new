@@ -38,5 +38,6 @@
   "data/DefaultKeyMapY.xml",
   "data/stringtabley.xml",
   "data/uimainnew.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

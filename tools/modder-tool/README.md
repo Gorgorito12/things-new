@@ -49,6 +49,11 @@ The keys are grouped as in the modding guide. Each has a line on what it does, a
 the same setting. **Advanced: arguments** shows a field for a key's arguments, with an example and its full
 description. A key set by hand in the cfg, outside the program's block, is shown and left alone.
 
+**Docs ↗** at the end of a key's line opens its section of the guide on GitHub, at the tag of the release the program
+uses, so the page matches the key list; four keys (`bufferedFileReads`, `fastVertexFill`, `fastLastInLine`,
+`rendererOption`) also have **Measured ↗**, their measurement in `docs/performance.md`. A link takes the keyboard
+too: Tab reaches it, Enter opens it.
+
 The program writes its lines between `# --- modder tool ---` and `# --- end ---` in `engine-ext.cfg`. Every other
 line of the file stays as it is. **Save** shows in the log each line it added or removed.
 
@@ -100,6 +105,10 @@ that fails does not stop the others, unless a later pack needs it.
   and goes on only with `--yes`.
 
 ![The warning](media/whole-files-warning.png)
+- The pane of each pack links to its pages on GitHub at the release's tag: **Pack page ↗** (its folder),
+  **Read me ↗** (its README) and, for the packs that replace whole files, **How to add it by hand ↗**: a page
+  (`MANUAL.md`) with each change the pack makes, so a modder can make them in his own files instead. The warning has
+  the same link, **Add by hand instead ↗**, and the console prints its address.
 - The art and map packs (King of the Hill maps, Levant start fix, Red Beach terrain, Building model bones, Home city
   models, Paraguayan works, the two campaign packs) only copy files; their downloads go from 0.1 MB to 60 MB (Home
   city models).
@@ -173,6 +182,9 @@ repository's `wol-fixes`).
 | `build_exe.py` | The exe, with PyInstaller from `.venv` here (ignored by git). |
 | `screenshots.py` | Drives the window from a list of steps and saves PNGs (the exe: `--drive`). |
 | `make_splash.py` | Draws `media/splash.png`, the picture the exe shows while it unpacks itself. |
+| `modder_tool/links.py` | The addresses of the pages the program links to, at the release's tag. |
+| `make_manual.py` | Writes `wol-fixes/<pack>/MANUAL.md` for the packs that replace whole files (`--check`: up to date). |
+| `check_links.py` | Checks every link: in the repository before publishing (`--ref` or `--worktree`), on GitHub after (`--github --tag <tag>`). |
 | `modder_tool/theme.py` | Light and dark: the palettes, the ttk styles, the title bar, the tick boxes, Windows' app theme. |
 
 The text colours of both themes and their contrast (WCAG AA asks 4.5:1 for body text; the light colours are the ones

@@ -20,7 +20,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from . import dll, fetch, manager as managermod, theme as thememod
+from . import dll, fetch, links, manager as managermod, theme as thememod
 from .catalog import Catalog
 
 TITLE = "Engine Ext Manager"
@@ -88,8 +88,10 @@ class ScrollFrame(ttk.Frame):
 
 class App:
     def __init__(self, root, folder=None, packs_root=DEFAULT_PACKS, zip_path=None, journal_base=None, source=None,
-                 online=True, remember=True, theme=None):
+                 online=True, remember=True, theme=None, open_links=True):
         self.root = root
+        self.open_links = open_links  # False in the drive steps: a link is only logged
+        self.opened = []  # the pages opened (the drive steps and the tests read it)
         self.remember = remember  # the last game folder, in settings.json (not in the drive steps)
         self.marks = []
         self.connecting = False
@@ -503,7 +505,7 @@ class App:
                                                                 pady=(0, PAD))
         hand = self.m.cfg().hand_lines() if self.m and self.m.cfg_path.exists() else {}
         row = 1
-        wrap = max(self.px(380), self.keys_frame.winfo_width() - self.px(260))
+        wrap = max(self.px(380), self.keys_frame.winfo_width() - self.px(340))
         for e in self.catalog.group(group):
             on, args = self.option_vars[e["key"]]
             by_hand = e["key"].lower() in hand
@@ -523,6 +525,13 @@ class App:
                 tags.append("dinput8.dll only")
             ttk.Label(inner, text=e["summary"], wraplength=wrap, justify="left").grid(row=row, column=1, sticky="nw",
                                                                                      pady=(4, 0))
+            if e.get("guide") or e.get("perf"):
+                lf = ttk.Frame(inner)
+                lf.grid(row=row, column=2, sticky="ne", padx=(PAD, 0), pady=(4, 0))
+                if e.get("guide"):
+                    self.link(lf, "Docs", links.doc(self.tag, e["guide"])).grid(row=0, column=0, sticky="e")
+                if e.get("perf"):
+                    self.link(lf, "Measured", links.doc(self.tag, e["perf"])).grid(row=1, column=0, sticky="e")
             row += 1
             if tags:
                 ttk.Label(inner, text=" · ".join(tags), style="Muted.TLabel").grid(row=row, column=1, sticky="w")
@@ -806,6 +815,15 @@ class App:
         if p.meta.get("notes"):
             ttk.Label(self.pack_head, text=p.meta["notes"], style="Muted.TLabel", wraplength=self.px(380),
                       justify="left").grid(row=2, column=0, sticky="w", pady=(6, 0))
+        lk = ttk.Frame(self.pack_head)
+        lk.grid(row=4, column=0, sticky="w", pady=(6, 0))
+        self.link(lk, "Pack page", links.pack_page(self.tag, p.name)).grid(row=0, column=0, sticky="w")
+        if p.meta.get("readme"):
+            self.link(lk, "Read me", links.pack_file(self.tag, p.name, p.meta["readme"])).grid(
+                row=0, column=1, sticky="w", padx=(PAD * 2, 0))
+        if p.meta.get("manual"):
+            self.link(lk, "How to add it by hand", links.pack_file(self.tag, p.name, p.meta["manual"])).grid(
+                row=0, column=2, sticky="w", padx=(PAD * 2, 0))
         if p.replaces_whole:
             box = ttk.Frame(self.pack_head, style="Warn.TFrame", padding=(PAD, 4))
             box.grid(row=3, column=0, sticky="ew", pady=(6, 0))
@@ -1508,6 +1526,14 @@ class App:
                       font=("Segoe UI", 9, "bold")).grid(row=1, column=0, sticky="w", pady=(4, 0))
             ttk.Label(box, text="\n".join("\u2022  " + line for line in warning["lines"]), style="Warn.TLabel",
                       justify="left", wraplength=self.px(640)).grid(row=2, column=0, sticky="w", pady=(6, 0))
+            manuals = [n for n in warning["packs"] if self.m.packs[n].meta.get("manual")]
+            if manuals:
+                lf = ttk.Frame(box, style="Warn.TFrame")
+                lf.grid(row=3, column=0, sticky="w", pady=(6, 0))
+                for i, n in enumerate(manuals):
+                    text = "Add by hand instead" + (f": {self.m.packs[n].title}" if len(manuals) > 1 else "")
+                    self.link(lf, text, links.pack_file(self.tag, n, self.m.packs[n].meta["manual"]), warn=True).grid(
+                        row=0, column=i, sticky="w", padx=(0 if i == 0 else PAD * 2, 0))
             row += 1
         if head:
             ttk.Label(f, text=head, style="Title.TLabel").grid(row=row, column=0, columnspan=2, sticky="w")
@@ -1540,6 +1566,37 @@ class App:
         d.bind("<Return>", lambda e: go())
         d.bind("<Escape>", lambda e: self.close_dialog())
         self.dialog = d
+
+    # --- links ---------------------------------------------------------------------------------------------------
+
+    @property
+    def tag(self):
+        """The tag the pages are read at: the release's, else this program's version."""
+        return links.tag_for(self.source, self.program_version)
+
+    def open_url(self, url):
+        self.opened.append(url)
+        self.log(f"opening {url}" if self.open_links else f"link: {url}")
+        if self.open_links:
+            import webbrowser
+            webbrowser.open(url)
+
+    def link(self, parent, text, url, warn=False):
+        """A link: the theme's link colour, a hand cursor, underlined under the mouse and with the keyboard focus
+        (Tab reaches it, Enter or the space bar opens it)."""
+        base = "WarnLink.TLabel" if warn else "Link.TLabel"
+        hover = "WarnLinkHover.TLabel" if warn else "LinkHover.TLabel"
+        lab = ttk.Label(parent, text=text + " \u2197", style=base, cursor="hand2", takefocus=1)
+        lab.url = url
+        on = lambda e: lab.configure(style=hover)  # noqa: E731
+        off = lambda e: lab.configure(style=base) if lab.focus_get() is not lab else None  # noqa: E731
+        lab.bind("<Enter>", on)
+        lab.bind("<Leave>", off)
+        lab.bind("<FocusIn>", on)
+        lab.bind("<FocusOut>", lambda e: lab.configure(style=base))
+        for ev in ("<Button-1>", "<Return>", "<space>"):  # "break": Enter on a link is not the dialog's OK
+            lab.bind(ev, lambda e: (self.open_url(lab.url), "break")[1])
+        return lab
 
     def toplevel(self):
         d = tk.Toplevel(self.root)

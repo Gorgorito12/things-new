@@ -10,7 +10,8 @@ import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULTS = {"group": "Other", "summary": "", "description": "", "example": [], "recommended": False,
-            "recommended_args": None, "dinput8_only": False, "simulation": None, "guide": "", "aliases": []}
+            "recommended_args": None, "dinput8_only": False, "simulation": None, "guide": "", "perf": "",
+            "aliases": []}
 
 
 def normalise(e):
@@ -30,6 +31,9 @@ def normalise(e):
     if out["recommended_args"] is not None:
         out["recommended_args"] = str(out["recommended_args"])
     out["recommended"] = bool(out["recommended"])
+    for k in ("guide", "perf"):  # a page of docs/, "bug-fixes.md#menuoptions"; anything else is no link
+        v = out[k]
+        out[k] = v if isinstance(v, str) and v.endswith(tuple("abcdefghijklmnopqrstuvwxyz0123456789-_")) and             ".md#" in v and "/" not in v.split("#")[0] and ".." not in v else ""
     if not out["summary"]:
         out["summary"] = out["description"][:170] or out["key"]
     return out

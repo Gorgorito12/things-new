@@ -26,5 +26,6 @@
   "data/protoy.xml",
   "data/tactics/herd.tactics",
   "data/tactics/herdcoin.tactics"
- ]
+ ],
+ "readme": "README.txt"
 }
