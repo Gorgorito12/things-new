@@ -2083,6 +2083,10 @@ Runtime, WoL's exe and data, 1920×1080 windowed [O]:
   the coin back under DXVK: that option (through `rendererOption conf=`), or the 12 bytes at 0x538B60 changed in memory
   before the game runs to `31 D2` + 10 × `90` (`xor edx, edx`: SizeToLock 0, the whole buffer). The patched start under
   Direct3D 9 shows the coin as before.
+- **Fixed by `rendererOption`** (2026-11-29, site `LoadingCoinLockSize`): with DXVK in use the key writes the same 12
+  bytes when DXVK's `Direct3DCreate9` answers, after a stock-bytes check. [O] Read back from the running game: the
+  new bytes with Vulkan (beside WoL's `uhc.dll` and with our `UHC.dll`), the stock bytes with Direct3D 9. A perfprobe
+  A/B showed no fps difference ([bug-fixes.md](bug-fixes.md#rendereroption)).
 - [I] In every renderer the coin stops some 5 s into the screen while the picture stays (Direct3D 9: turning from 2.6
   s, still after 8.0 s but for one change at 9.4 s, the menu at 10.7 s): the main thread pumps no messages while it
   loads, and Windows takes a window that does not answer for 5 s as hung. Not traced; stock behaviour.

@@ -282,6 +282,7 @@ is in the list. That covers `transformInventory`, `noTrainNearEnemyTC`, the over
 hooks at `0x4997AE`, `0x4C4DEC`, `0x4A9455` and `0x49BE95` are not in it either, nor (2026-11-09) steadyHitpointBars'
 `0x45FB24` and the ranges it verifies, `0x45FAE2`..`0x45FB3E`, `0x460633`..`0x46067B` and `0x45F22D`..`0x45F28B`, nor (2026-11-10)
 fastVertexFill's `0x40D4EB`..`0x40D67C` (the list has nothing between `0x4099BC` and `0x415587`), nor rendererOption's
+`0x538B60`..`0x538B6B` (the list has `0x538A3E` and `0x538A59`, WoL's loading picture count, outside it),
 `0x932264`..`0x9322A9`, `0x553028`..`0x553043`, `0x6B794B`..`0x6B794F`, `0x402E6A`..`0x402EA3`, `0x6B7676`..`0x6B767A` and
 `0x518AE0`..`0x518B2C`; its import slot `0xB84164` holds the system `d3d9.dll`'s address in that list, so WoL's DLL does not
 wrap it. `bufferedFileReads` writes in
@@ -980,6 +981,12 @@ Code: [game-files](porting-code/game-files.md#rendereroption).
   must still hold `GetProcAddress(GetModuleHandle("d3d9.dll"), "Direct3DCreate9")`. The wrapper sets `DXVK_CONFIG`
   before it calls DXVK: nothing when `fastVertexFill` replaced the cloth fill loops in this run
   (`FastVertexFillActive()`), `d3d9.cachedWriteOnlyBuffers = True` when it did not, or the key's `conf=`.
+- **The start-up screen's coin:** when DXVK's `Direct3DCreate9` answers, write `31 D2 90 90 90 90 90 90 90 90 90 90`
+  (`xor edx,edx` + 10 `nop`) over the 12 bytes at `0x538B60` (stock `8B 57 30 C1 E2 07 81 C2 84 00 00 00`, checked at
+  apply and again just before the write; anything else: log and leave it). That is the size of the loading screen's
+  vertex buffer Lock in 0x538B14: 0 locks the whole buffer, so DXVK uploads the coin's quad, which the game writes past
+  the stock range. 0x538B14 runs once per start. In WoL's exe this is file offset `0x138B60`; WoL's DLL changes
+  `0x538A3E` and `0x538A59` (the loading picture count), not these bytes.
 - **The safety net:** write a marker file before Vulkan is used; delete it at the first `Present`; a marker found at the
   next start means that start never drew a frame: store and use DirectX 9.
 - **Must preserve:** the game's own option IDs go through the stock instructions; the profile is not touched.

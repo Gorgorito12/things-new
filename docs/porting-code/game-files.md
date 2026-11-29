@@ -1749,6 +1749,8 @@ END
 
 Contract: [rendererOption](../porting-to-another-dll.md#rendereroption).
 
+Sites: `LoadingCoinLockSize` `0x538B60` (12 B).
+
 ### src/features/renderer.cpp
 
 ```cpp
@@ -1769,6 +1771,13 @@ Contract: [rendererOption](../porting-to-another-dll.md#rendereroption).
 // it; `conf=` overrides both. The exe's own d3d9 import (the system's, or whatever d3d9.dll sits next to the exe) stays
 // loaded and unused.
 //
+// The start-up screen's coin: 0x538B14 locks the loading screen's vertex buffer (D3DPOOL_DEFAULT, write-only) for
+// count*128 + 132 bytes and then writes the coin's quad past that range. Direct3D 9 keeps the whole buffer; DXVK
+// uploads only the locked range, so the coin never shows. When DXVK answers Direct3DCreate9 (before the loading screen
+// is built), the key makes that Lock cover the whole buffer: the 12 bytes at 0x538B60 that compute the size become
+// xor edx,edx + 10 nop (SizeToLock 0). Checked against the stock bytes when the key applies and again just before the
+// write; another DLL's bytes there are left alone. Runs once per start (0x5AB81B -> 0x539059 -> 0x538B14).
+//
 // The safety net: a missing or unloadable DLL, a missing export, or a null from its Direct3DCreate9 fall back to the
 // stock Direct3DCreate9. A start marker is written before Vulkan is used and deleted at the first Present; if it is
 // still there at the next start, that start crashed or hung before its first frame, and the key stores and uses
@@ -1782,8 +1791,10 @@ Contract: [rendererOption](../porting-to-another-dll.md#rendereroption).
 
 #include "../d3d9hooks.h"
 #include "../features.h"
+#include "../generated/sites.h"
 #include "../log.h"
 #include "../menuoptions.h"
+#include "../patch.h"
 #include "../startup.h"
 
 namespace uhc {
@@ -1804,6 +1815,7 @@ bool g_confGiven = false;     // conf= on the key's line
 std::string g_conf;           // its text
 bool g_envPreset = false;     // DXVK_CONFIG was in the environment before the game started
 bool g_confDecided = false;
+bool g_coinLockStock = false;  // the loading screen's Lock size held the stock bytes when the key applied
 
 const wchar_t* ChoiceName(int choice) { return choice == kVulkan ? L"Vulkan" : L"DirectX 9"; }
 
@@ -1859,12 +1871,33 @@ void DecideDxvkConfig() {
   }
 }
 
+// With DXVK in use: the start-up screen's vertex buffer Lock asks for the whole buffer, so the coin's quad, written
+// past the stock range, reaches the GPU (see the head of the file).
+void FixLoadingCoinLock() {
+  static bool done = false;
+  if (done || !g_coinLockStock) {
+    return;
+  }
+  done = true;
+  if (!Matches(sites::kLoadingCoinLockSize)) {
+    Log(L"rendererOption: Vulkan: the loading-screen coin's lock at 0x538B60 was changed by another DLL; left alone "
+        L"(the start-up screen's coin may not show)");
+    return;
+  }
+  static constexpr std::uint8_t kWholeBuffer[12] = {0x31, 0xD2, 0x90, 0x90, 0x90, 0x90,
+                                                    0x90, 0x90, 0x90, 0x90, 0x90, 0x90};  // xor edx,edx + 10 nop
+  if (WriteBytes(sites::kLoadingCoinLockSize.va, kWholeBuffer, sizeof(kWholeBuffer))) {
+    Log(L"rendererOption: Vulkan: the loading-screen coin's lock covers the whole buffer (0x538B60)");
+  }
+}
+
 // What the game gets in place of Direct3DCreate9 when Vulkan is used.
 IDirect3D9* WINAPI RendererCreate9(UINT sdkVersion) {
   DecideDxvkConfig();
   IDirect3D9* d3d = g_dxvkCreate(sdkVersion);
   if (d3d != nullptr) {
     Log(L"rendererOption: Direct3DCreate9(0x%X) answered by DXVK", sdkVersion);
+    FixLoadingCoinLock();
     return d3d;
   }
   Log(L"rendererOption: DXVK's Direct3DCreate9 returned null (no Vulkan device? see its log); falling back to "
@@ -1926,6 +1959,12 @@ bool UseVulkan(const std::wstring& folder) {
   if (!ReplaceDirect3DCreate9(&RendererCreate9, "rendererOption")) {
     FreeLibrary(module);
     return false;
+  }
+  // The loading-screen coin's lock (written when DXVK answers): a site another DLL patched is left alone, and the
+  // rest of the key works.
+  g_coinLockStock = VerifyAll("rendererOption (loading-screen coin)", {&sites::kLoadingCoinLockSize});
+  if (!g_coinLockStock) {
+    Log(L"rendererOption: Vulkan is used, but the start-up screen's coin will not be fixed");
   }
   HANDLE marker = CreateFileW(g_markerPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL,
                               nullptr);
