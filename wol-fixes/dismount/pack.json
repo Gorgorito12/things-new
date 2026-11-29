@@ -1,0 +1,42 @@
+{
+ "contract": 1,
+ "name": "dismount",
+ "title": "Chasseur dismount",
+ "description": "The Chasseur a Cheval gets a stance on foot: he gets off his horse, fights on foot and mounts again.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "dismount-backup",
+ "no_cfg_flag": false,
+ "status_ignore": [
+  "test unit"
+ ],
+ "options": [
+  {
+   "name": "horse",
+   "type": "choice",
+   "arg": "--horse",
+   "choices": [
+    "hide",
+    "keep"
+   ],
+   "default": "hide",
+   "label": "The horse while he is on foot",
+   "help": "hide: the horse is not drawn while he is on foot. keep: it stays beside him."
+  },
+  {
+   "name": "test",
+   "type": "flag",
+   "arg": "--test",
+   "default": false,
+   "test_only": true,
+   "label": "Also a test unit (not for a release)",
+   "help": "ChasseuraChevalDismountTest, to see the build and heal animations in a test copy."
+  }
+ ],
+ "keys": []
+}

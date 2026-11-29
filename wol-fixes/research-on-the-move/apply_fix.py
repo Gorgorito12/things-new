@@ -7,6 +7,8 @@
     python apply_fix.py <WoL folder> --restore          put the backed-up files back
     python apply_fix.py <WoL folder> --check            say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\\protoy.xml: <UnitType>ResearchOnTheMove</UnitType> after the last <UnitType> of each unit;
@@ -20,6 +22,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 BACKUP = "research-on-the-move-backup"
 TYPE = "ResearchOnTheMove"
@@ -90,7 +100,7 @@ def apply(root, units):
     cfg = cfg_path(root)
     backup.mkdir()
     manifest = {"changed": [], "added": []}
-    for path in (protoy, cfg):
+    for path in (protoy,) if NO_CFG else (protoy, cfg):
         rel = path.relative_to(root)
         if path.exists():
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -105,15 +115,16 @@ def apply(root, units):
         print(f"{name}: {'type added' if added else 'had the type already'}")
     write_text(protoy, text, enc)
 
-    if cfg.exists():
-        text, enc = read_text(cfg)
-    else:
-        cfg.parent.mkdir(parents=True, exist_ok=True)
-        text, enc = "", "utf-8"
-    if not re.search(r"(?im)^\s*%s\b" % KEY, text):
-        text = (text.rstrip("\r\n") + "\r\n" if text else "") + KEY + "\r\n"
-        write_text(cfg, text, enc)
-        print(f"{cfg}: {KEY} added")
+    if not NO_CFG:
+        if cfg.exists():
+            text, enc = read_text(cfg)
+        else:
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            text, enc = "", "utf-8"
+        if not re.search(r"(?im)^\s*%s\b" % KEY, text):
+            text = (text.rstrip("\r\n") + "\r\n" if text else "") + KEY + "\r\n"
+            write_text(cfg, text, enc)
+            print(f"{cfg}: {KEY} added")
 
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     print(f"applied; backup in {backup}")
@@ -125,9 +136,9 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest.get("added", []):
+    for rel in filter(not_cfg_or_kept, manifest.get("added", [])):
         (root / rel).unlink(missing_ok=True)
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")
@@ -138,6 +149,8 @@ def check(root, units):
     for name in units:
         start, end = unit_block(text, name)
         print(f"{name}: {'applied' if has_type(text[start:end]) else 'not applied'}")
+    if NO_CFG:
+        return
     cfg = cfg_path(root)
     on = cfg.exists() and re.search(r"(?im)^\s*%s\b" % KEY, read_text(cfg)[0]) is not None
     print(f"{cfg}: {KEY} {'on' if on else 'missing'}")

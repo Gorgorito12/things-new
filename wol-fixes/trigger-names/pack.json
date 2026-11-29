@@ -1,0 +1,16 @@
+{
+ "contract": 1,
+ "name": "trigger-names",
+ "title": "Trigger player names",
+ "description": "A player name with accents or a quote no longer breaks the random maps' trigger script.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.md"
+ ],
+ "backup_marker": "RM*/triggers/*.names-orig",
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": []
+}

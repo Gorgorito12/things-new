@@ -1,0 +1,30 @@
+{
+ "contract": 1,
+ "name": "faith",
+ "title": "Faith",
+ "description": "Faith as a resource of its own: villagers pray at their church or mosque, with a praying animation.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "faith-backup",
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "no_ai",
+   "type": "flag",
+   "arg": "--no-ai",
+   "default": false,
+   "label": "Leave the AI script as it is",
+   "help": "Without it, the AI's card budget is fixed for the new faith resource."
+  }
+ ],
+ "keys": [
+  {
+   "line": "faithResource"
+  }
+ ]
+}

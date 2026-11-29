@@ -1,0 +1,38 @@
+{
+ "contract": 1,
+ "name": "special-transforms",
+ "title": "Transform buttons",
+ "description": "The Zulu youth's four kraal maturings and the Greek fireship become command buttons.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "special-transforms-backup",
+ "no_cfg_flag": true,
+ "options": [
+  {
+   "name": "keep_train",
+   "type": "flag",
+   "arg": "--keep-train",
+   "default": false,
+   "label": "Keep the youth's four Train rows (for the AI)",
+   "help": "WoL's AI builds these maturings; the player then sees both buttons."
+  },
+  {
+   "name": "checks",
+   "type": "flag",
+   "arg": null,
+   "default": false,
+   "label": "Grey out a button with the reason (key transformChecks)",
+   "help": "Optional: also enforces the target's build limit."
+  }
+ ],
+ "keys": [
+  {
+   "line": "transformChecks",
+   "when": "checks"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "contract": 1,
+ "name": "options-menu",
+ "title": "Range rings option",
+ "description": "A \"Show Range Rings\" check box in the options menu, which shows at once, also during a match.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "options-menu-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "menuOptions displayedRange"
+  },
+  {
+   "line": "displayedRange"
+  }
+ ]
+}

@@ -1,7 +1,11 @@
 """Puts the standard map descriptions into a Wars of Liberty folder (or writes the changed files to
 an output folder).
 
-    python apply_fix.py <WoL folder> [--out <folder>] [--csv descriptions.csv] [--restore]
+    python apply_fix.py <WoL folder> [--out <folder>] [--csv descriptions.csv]   apply
+    python apply_fix.py <WoL folder> --check      say, file by file, what is applied, change nothing (exit code 0
+                                                  only when all is)
+    python apply_fix.py <WoL folder> --restore    put the backed-up files back and delete the files it added
+    (a folder under steamapps is refused unless --force is given)
 
 For every row of descriptions.csv (map, lobby_id, loading_id, lobby_en, loading_en, lobby_es,
 loading_es):
@@ -155,10 +159,56 @@ def add_fonts(text):
     return text
 
 
+def planned(wol, rows):
+    """[(relative path, new bytes)] in the order apply writes them; fonts3.xml's bytes are None when the file has
+    every entry already."""
+    out = []
+    tables = [pathlib.Path("translations/_originals/stringtabley.xml"), pathlib.Path("translations/ES-LA/stringtabley.xml"),
+              pathlib.Path("data/stringtabley.xml")]
+    for rel in tables:
+        if not (wol / rel).exists():
+            continue
+        text, kind = decode((wol / rel).read_bytes())
+        lang = "en" if "_originals" in rel.parts else "es" if "ES-LA" in rel.parts else language_of(text)
+        strings = []
+        for r in rows:
+            strings.append((int(r["lobby_id"]), r[f"lobby_{lang}"]))
+            strings.append((int(r["loading_id"]), r[f"loading_{lang}"]))
+        out.append((rel, encode(set_strings(text, strings), kind)))
+    for r in rows:
+        rel = pathlib.Path("RM4") / f"{r['map']}.xml"
+        text, kind = decode((wol / rel).read_bytes())
+        out.append((rel, encode(set_map_xml(text, r["lobby_id"], r["loading_id"]), kind)))
+    rel = pathlib.Path("FONTS/fonts3.xml")
+    text, kind = decode((wol / rel).read_bytes())
+    fonts = add_fonts(text)
+    out.append((rel, encode(fonts, kind) if fonts != text else None))
+    out.append((pathlib.Path("data/uirmsetup.xml"), (HERE / "uirmsetup.xml").read_bytes()))
+    return out
+
+
+def check(wol, rows, backup):
+    """Compares each file with what apply would write; writes nothing."""
+    ok = True
+    maps = [0, 0]
+    for rel, data in planned(wol, rows):
+        same = data is None or ((wol / rel).exists() and (wol / rel).read_bytes() == data)
+        ok &= same
+        if rel.parts[0] == "RM4":
+            maps[0 if same else 1] += 1
+            continue
+        print(f"{'applied' if same else 'not applied':11} {rel.as_posix()}")
+    print(f"{'applied' if not maps[1] else 'not applied':11} RM4: {maps[0]} of {sum(maps)} maps")
+    print(f"backup: {'present' if backup.exists() else 'none'}")
+    return 0 if ok else 1
+
+
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or sys.argv[1].startswith("--"):
         sys.exit(__doc__)
     wol = pathlib.Path(sys.argv[1])
+    if "steamapps" in str(wol).lower() and "--force" not in sys.argv:
+        sys.exit("apply_fix: this is a Steam folder; work on a copy, or add --force to change it anyway")
     backup = wol / "map-descriptions-backup"
     if "--restore" in sys.argv:
         if not backup.exists():
@@ -181,6 +231,8 @@ def main():
     for r in rows:
         if not (rm / f"{r['map']}.xml").exists():
             sys.exit(f"no {rm / (r['map'] + '.xml')}")
+    if "--check" in sys.argv:
+        sys.exit(check(wol, rows, backup))
 
     def write(rel, data):
         target = (out or wol) / rel
@@ -199,30 +251,11 @@ def main():
         target.write_bytes(data)
         print("wrote", target)
 
-    tables = [pathlib.Path("translations/_originals/stringtabley.xml"), pathlib.Path("translations/ES-LA/stringtabley.xml"),
-              pathlib.Path("data/stringtabley.xml")]
-    for rel in tables:
-        if not (wol / rel).exists():
-            continue
-        text, kind = decode((wol / rel).read_bytes())
-        lang = "en" if "_originals" in rel.parts else "es" if "ES-LA" in rel.parts else language_of(text)
-        strings = []
-        for r in rows:
-            strings.append((int(r["lobby_id"]), r[f"lobby_{lang}"]))
-            strings.append((int(r["loading_id"]), r[f"loading_{lang}"]))
-        write(rel, encode(set_strings(text, strings), kind))
-    for r in rows:
-        rel = pathlib.Path("RM4") / f"{r['map']}.xml"
-        text, kind = decode((wol / rel).read_bytes())
-        write(rel, encode(set_map_xml(text, r["lobby_id"], r["loading_id"]), kind))
-    rel = pathlib.Path("FONTS/fonts3.xml")
-    text, kind = decode((wol / rel).read_bytes())
-    fonts = add_fonts(text)
-    if fonts != text:
-        write(rel, encode(fonts, kind))
-    else:
-        print("FONTS\\fonts3.xml already has the entries")
-    write(pathlib.Path("data/uirmsetup.xml"), (HERE / "uirmsetup.xml").read_bytes())
+    for rel, data in planned(wol, rows):
+        if data is None:
+            print("FONTS\\fonts3.xml already has the entries")
+        else:
+            write(rel, data)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,36 @@
+{
+ "contract": 1,
+ "name": "faith-panel",
+ "title": "Faith panel",
+ "description": "Puts the faith row into the resource panel, in all 12 variants of the panel.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/",
+  "layout/",
+  "make_layout.py"
+ ],
+ "backup": "faith-panel-backup",
+ "notes": "Goes with the Faith pack: without the key faithResource the row shows the home city's skill points.",
+ "check_exit": true,
+ "check_modes": [
+  [],
+  [
+   "--no-faith"
+  ]
+ ],
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "no_faith",
+   "type": "flag",
+   "arg": "--no-faith",
+   "default": false,
+   "label": "Only the panel fixes, no faith row",
+   "help": "Fixes the Asian and Native minimised panels on WoL's own rows; data\\uimainnew.xml only."
+  }
+ ],
+ "keys": []
+}

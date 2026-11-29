@@ -1,0 +1,21 @@
+{
+ "contract": 1,
+ "name": "editor",
+ "title": "Editor search fields",
+ "description": "Search fields in the scenario editor's unit, tech and trigger lists.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "editor-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "editorSearch"
+  }
+ ]
+}

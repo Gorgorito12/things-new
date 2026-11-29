@@ -1,0 +1,109 @@
+{
+ "contract": 1,
+ "name": "oil-panel",
+ "title": "Oil panel",
+ "description": "The resource panel without the oil row before the Great War.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/",
+  "layout/"
+ ],
+ "backup": "oil-panel-backup",
+ "notes": "Uses the files of the Faith panel pack (it must be next to it); with the faith row it includes that pack.",
+ "depends": [
+  "faith-panel"
+ ],
+ "conflicts": [
+  "faith-panel"
+ ],
+ "check_exit": true,
+ "check_modes": [
+  [],
+  [
+   "--faith"
+  ],
+  [
+   "--rates"
+  ],
+  [
+   "--faith",
+   "--rates"
+  ]
+ ],
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "faith",
+   "type": "flag",
+   "arg": "--faith",
+   "default": false,
+   "label": "With the faith row (includes the Faith panel pack)",
+   "help": "Both panels get the faith row of the Faith panel pack."
+  },
+  {
+   "name": "rates",
+   "type": "flag",
+   "arg": "--rates",
+   "default": false,
+   "label": "Income per second under each amount (key incomeRates)",
+   "help": "Each resource shows its income per second, and its tooltip too."
+  }
+ ],
+ "keys": [
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelEurMax-postGW SettlerCountDialog-defaultPanelEurMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelEurMin-postGW SettlerCountDialog-defaultPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelAsiMax-postGW SettlerCountDialog-defaultPanelAsiMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelAsiMin-postGW SettlerCountDialog-defaultPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelNatMax-postGW SettlerCountDialog-defaultPanelNatMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelNatMin-postGW SettlerCountDialog-defaultPanelNatMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelEurMax-postGW SettlerCountDialog-advancedPanelEurMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelEurMin-postGW SettlerCountDialog-advancedPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelAsiMax-postGW SettlerCountDialog-advancedPanelAsiMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelAsiMin-postGW SettlerCountDialog-advancedPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelNatMax-postGW SettlerCountDialog-advancedPanelNatMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelNatMin-postGW SettlerCountDialog-advancedPanelNatMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "incomeRates perSecond",
+   "when": "rates"
+  }
+ ]
+}

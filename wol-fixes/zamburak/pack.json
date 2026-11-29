@@ -1,0 +1,32 @@
+{
+ "contract": 1,
+ "name": "zamburak",
+ "title": "Zamburak cannon",
+ "description": "The zamburak gets a bronze cannon on its camel, which it limbers and unlimbers.",
+ "version": "0.10.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "zamburak-backup",
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "turret",
+   "type": "flag",
+   "arg": null,
+   "default": true,
+   "label": "The gun turns on its swivel (key turretArc)",
+   "help": "Without it the whole camel turns to aim."
+  }
+ ],
+ "keys": [
+  {
+   "line": "turretArc MEZamburak art\\WoL\\units\\cavalry_ranged\\zamburak_cannon\\zamburak_cannon.aim",
+   "mode": "merge",
+   "when": "turret"
+  }
+ ]
+}

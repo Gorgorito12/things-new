@@ -6,6 +6,8 @@ swapped for the home city card it duplicates.
     python apply_fix.py <WoL folder> --restore     put the backed-up files back
     python apply_fix.py <WoL folder> --check       say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the keys are neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\\civs.xml: <ShipTechLimit>N</ShipTechLimit> in the WallMapu civ (DLL key shipTechLimit);
@@ -28,6 +30,7 @@ OLD_TECH, NEW_TECH = "MapucheNativeLore", "HCNativeLore"
 COUNCIL = "MapucheWiseWoman"
 AGE0 = "Age0Mapuche"
 KEYS = ["shipTechLimit", "homeCityTechsInUnits"]
+NO_CFG = "--no-cfg" in sys.argv
 
 
 def read(path):
@@ -46,7 +49,8 @@ def cfg_path(root):
 
 
 def changed_files(root):
-    return [root / "data" / "civs.xml", root / "data" / "protoy.xml", root / "data" / "techtreey.xml", cfg_path(root)]
+    return [root / "data" / "civs.xml", root / "data" / "protoy.xml", root / "data" / "techtreey.xml"] + (
+        [] if NO_CFG else [cfg_path(root)])
 
 
 # --- the edits -------------------------------------------------------------------------------------------------
@@ -139,7 +143,8 @@ def main():
         print(f"WallMapu <ShipTechLimit>: {s['limit'] or 'none'}")
         print(f"{COUNCIL} researches {NEW_TECH if s['council'] else OLD_TECH}")
         print(f"{AGE0} makes {NEW_TECH if s['age0'] else OLD_TECH} obtainable")
-        print(f"keys in {cfg_path(root)}: {', '.join(s['keys']) or 'none'}")
+        if not NO_CFG:
+            print(f"keys in {cfg_path(root)}: {', '.join(s['keys']) or 'none'}")
         return
     if "--restore" in args:
         if not backup.is_dir():
@@ -171,9 +176,11 @@ def main():
     text, bom = read(root / "data" / "techtreey.xml")
     write(root / "data" / "techtreey.xml", swap_age0(text), bom)
     cfg = cfg_path(root)
-    text, bom = read(cfg) if cfg.exists() else ("", False)
-    write(cfg, add_keys(text), bom)
-    print(f"applied: WallMapu limit {limit}, {COUNCIL} and {AGE0} use {NEW_TECH}, keys in {cfg}")
+    if not NO_CFG:
+        text, bom = read(cfg) if cfg.exists() else ("", False)
+        write(cfg, add_keys(text), bom)
+    print(f"applied: WallMapu limit {limit}, {COUNCIL} and {AGE0} use {NEW_TECH}, "
+          + ("the cfg left alone (--no-cfg)" if NO_CFG else f"keys in {cfg}"))
     for name in ("protoy.xml.XMB", "techtreey.xml.XMB", "civs.xml.XMB"):
         if (root / "data" / name).exists():
             print(f"note: data\\{name} exists and is older than the XML now; the game reads the newer file")
