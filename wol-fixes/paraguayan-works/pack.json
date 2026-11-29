@@ -3,7 +3,7 @@
  "name": "paraguayan-works",
  "title": "Paraguayan works",
  "description": "The Paraguayan works' models and anim files (request #69).",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -25,5 +25,6 @@
   "LEEME-README.txt": "6f46d96e40fd74a444135ac8ec4ab4f86b1ece47441519cf8e1e1c512a78bc79",
   "WoL-paraguayan-works-fix.zip": "95c91a385fe166c6333d4325b7ac3b06553e4c55f6c4725ad8cc5f8b414c25b3"
  },
- "size": 1583714
+ "size": 1583714,
+ "readme": "LEEME-README.txt"
 }

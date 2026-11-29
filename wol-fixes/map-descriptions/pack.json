@@ -3,7 +3,7 @@
  "name": "map-descriptions",
  "title": "Map descriptions",
  "description": "Standard descriptions for the 208 random maps, in the lobby and on the loading screen.",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -25,5 +25,6 @@
  "size": 2214939,
  "edits": [
   "data/stringtabley.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

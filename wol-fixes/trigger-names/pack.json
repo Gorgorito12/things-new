@@ -3,7 +3,7 @@
  "name": "trigger-names",
  "title": "Trigger player names",
  "description": "A player name with accents or a quote no longer breaks the random maps' trigger script.",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -17,5 +17,6 @@
   "apply_fix.py": "634cbcb6a8cbcef5b137a412e18d13bdd122009406ce3e95a6110c21c0575fac",
   "README.md": "673b47152e67ee17ee3c2865b40f9ea97e7d4501b13eb116c20ff3c112d76c3d"
  },
- "size": 7325
+ "size": 7325,
+ "readme": "README.md"
 }

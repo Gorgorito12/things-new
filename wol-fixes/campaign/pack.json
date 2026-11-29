@@ -3,7 +3,7 @@
  "name": "campaign",
  "title": "Campaign fix",
  "description": "The Wars of Liberty campaign: its three scenarios fixed.",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -29,5 +29,7 @@
  "replaces_whole_files": [
   "data/techtreey.xml",
   "data/uipregamenew.xml"
- ]
+ ],
+ "readme": "LEEME-README.txt",
+ "manual": "MANUAL.md"
 }

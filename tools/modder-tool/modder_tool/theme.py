@@ -17,7 +17,7 @@ LABELS = {"system": "System", "light": "Light", "dark": "Dark"}
 LIGHT = {
     "bg": "#f0f0f0", "surface": "#ffffff", "fg": "#000000", "muted": "#555555", "link": "#0b5cad",
     "log_bg": "#fbfbfb", "applied": "#1e7d32", "partial": "#b26a00", "failed": "#a00000",
-    "warn_bg": "#fff4ce", "warn_fg": "#5c3c00", "err_bg": "#fde7e9", "err_fg": "#8a0000",
+    "warn_bg": "#fff4ce", "warn_fg": "#5c3c00", "warn_link": "#0b5cad", "err_bg": "#fde7e9", "err_fg": "#8a0000",
     "box_border": "#5f5f5f", "box_fill": "#ffffff", "box_on": "#0b5cad", "box_mark": "#ffffff",
 }
 DARK = {
@@ -25,7 +25,7 @@ DARK = {
     "border": "#4d4d4d", "fg": "#e6e6e6", "muted": "#a8a8a8", "disabled": "#7a7a7a", "link": "#6cb4ff",
     "log_bg": "#2b2b2b", "select": "#1f4f80", "select_fg": "#ffffff", "heading": "#2f2f2f",
     "applied": "#6fcf73", "partial": "#f0a742", "failed": "#ff8a8a",
-    "warn_bg": "#3a3115", "warn_fg": "#ffe08a", "err_bg": "#45242a", "err_fg": "#ffb4b9",
+    "warn_bg": "#3a3115", "warn_fg": "#ffe08a", "warn_link": "#8cc4ff", "err_bg": "#45242a", "err_fg": "#ffb4b9",
     "progress": "#3c9a40", "box_border": "#9a9a9a", "box_fill": "#2b2b2b", "box_on": "#4c9be8", "box_mark": "#ffffff",
 }
 
@@ -217,6 +217,10 @@ def apply(root, style, mode, px):
     style.configure("Muted.TLabel", foreground=p["muted"])
     style.configure("Done.TLabel", foreground=p["applied"])
     style.configure("Link.TLabel", foreground=p["link"])
+    style.configure("LinkHover.TLabel", foreground=p["link"], font=("Segoe UI", 9, "underline"))
+    style.configure("WarnLink.TLabel", background=p["warn_bg"], foreground=p["warn_link"])
+    style.configure("WarnLinkHover.TLabel", background=p["warn_bg"], foreground=p["warn_link"],
+                    font=("Segoe UI", 9, "underline"))
     style.configure("Next.TLabel", font=("Segoe UI", 9, "bold"))
     style.configure("Key.TCheckbutton", font=("Segoe UI", 9, "bold"))
     style.configure("Warn.TFrame", background=p["warn_bg"])

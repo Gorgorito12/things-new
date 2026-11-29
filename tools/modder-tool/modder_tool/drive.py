@@ -28,6 +28,9 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     theme-open | theme-close   open or close the Theme list (a shot shows it open)
     error <text>               show the error bar with "Try again", as when GitHub cannot be reached
     restore-ask                Restore everything with its confirmation (then "confirm ok" or "confirm cancel")
+    link <text>                press the first link whose text starts with <text> (the window and its dialog);
+                               the page is not opened, its address goes to the log
+    focus-link <text>          give that link the keyboard focus (it shows underlined, as under the mouse)
     restore                    Restore everything (no confirmation box)
     steam-ok                   tick "I understand"
     shot <file.png>            save the window (with the confirmation or the summary on it, when one is open)
@@ -56,6 +59,19 @@ def settle(a, extra=0.3):
         time.sleep(0.02)
 
 
+def find_link(a, text):
+    """The first link (a label with a url) whose text starts with `text`, in the dialog first, then the window."""
+    tops = ([a.dialog] if a.dialog is not None else []) + [a.root]
+    for top in tops:
+        todo = [top]
+        while todo:
+            w = todo.pop(0)
+            if getattr(w, "url", None) and str(w.cget("text")).startswith(text):
+                return w
+            todo += w.winfo_children()
+    return None
+
+
 def main(argv):
     def opt(name, default=None):
         return argv[argv.index(name) + 1] if name in argv else default
@@ -68,7 +84,7 @@ def main(argv):
     root = appmod.make_root(scale)
     root.geometry("+40+40")
     a = appmod.App(root, None, packs_root=opt("--packs", appmod.DEFAULT_PACKS), journal_base=opt("--journal"),
-                   online=False, remember=False, theme=opt("--theme", "light"))
+                   online=False, remember=False, theme=opt("--theme", "light"), open_links=False)
     appmod.close_splash()
     settle(a, 1.0)
     code = 0
@@ -165,6 +181,18 @@ def main(argv):
             root.tk.call("ttk::combobox::Post", str(a.theme_box))
         elif cmd == "theme-close":
             root.tk.call("ttk::combobox::Unpost", str(a.theme_box))
+        elif cmd in ("link", "focus-link"):
+            found = find_link(a, rest)
+            if found is None:
+                print(f"  NO LINK: {rest}", flush=True)
+                code = 1
+            elif cmd == "link":  # as the keyboard does it: the focus, then Enter
+                found.focus_force()
+                root.update()
+                found.event_generate("<Return>")
+            else:
+                found.focus_force()
+                found.event_generate("<FocusIn>")
         elif cmd == "error":
             a.show_error(rest, retry=True)
         elif cmd == "restore-ask":

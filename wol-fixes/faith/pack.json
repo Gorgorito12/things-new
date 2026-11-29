@@ -3,7 +3,7 @@
  "name": "faith",
  "title": "Faith",
  "description": "Faith as a resource of its own: villagers pray at their church or mosque, with a praying animation.",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -58,5 +58,6 @@
   "data/tactics/settler.tactics",
   "data/tactics/wolVillagerKoygua.tactics",
   "data/techtreey.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

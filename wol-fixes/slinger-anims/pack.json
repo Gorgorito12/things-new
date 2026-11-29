@@ -3,7 +3,7 @@
  "name": "slinger-anims",
  "title": "Slinger animations",
  "description": "The Macehualtin's slinger animations retargeted on the standard infantry skeleton.",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -179,5 +179,6 @@
  "size": 4611648,
  "edits": [
   "data/protoy.xml"
- ]
+ ],
+ "readme": "README.txt"
 }

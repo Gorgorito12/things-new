@@ -140,6 +140,12 @@ def main(argv):
             warning = m.whole_file_warning([rest[0]]) if rest and rest[0] in m.packs else None
             if warning:
                 print(managermod.warning_text(warning))
+                from . import links
+                tag = links.tag_for(source, Catalog.load().version)
+                for name in warning["packs"]:
+                    if m.packs[name].meta.get("manual"):
+                        print(f"  Add it by hand instead ({m.packs[name].title}): "
+                              + links.pack_file(tag, name, m.packs[name].meta["manual"]))
                 if not sure:
                     print("Nothing was changed. Add --yes to apply it anyway.")
                     return 1

@@ -3,7 +3,7 @@
  "name": "faith-panel",
  "title": "Faith panel",
  "description": "Puts the faith row into the resource panel, in all 12 variants of the panel.",
- "version": "0.11.6",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -49,5 +49,6 @@
  "edits": [
   "data/stringtabley.xml",
   "data/uimainnew.xml"
- ]
+ ],
+ "readme": "README.txt"
 }
