@@ -4,6 +4,11 @@ A program for modders that puts our `dinput8.dll` into a mod's game folder, turn
 WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager-<version>.exe` from the
 [latest release](https://github.com/Gorgorito12/things-new/releases/latest) and run it.
 
+**Windows SmartScreen.** The exe is not signed, so the first time Windows may say "Windows protected your PC".
+Click **More info**, then **Run anyway**. To be sure the file is ours, compare its SHA-256
+(`Get-FileHash EngineExtManager-<version>.exe` in PowerShell) with the one listed in the release's `manifest.json`
+and in the release notes.
+
 Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
 program makes is recorded, and **Restore everything** puts the folder back exactly as it was, byte for byte.
 
