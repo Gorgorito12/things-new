@@ -1,6 +1,13 @@
 RED BEACH TERRAIN - A RECOLOUR THAT KEEPS PLAYER 2 VISIBLE
 ==========================================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. It installs the recommended variant
+  B (the art\ folder: 9 terrain textures, red_beach_grass.ddt and terraintypes.xml). Variants A and
+  C, media, reports and test stay here, for comparison. Remove undoes it byte for byte. From the
+  console: python apply_fix.py "<WoL folder>" [--check | --restore] (Python 3.12 or newer; a backup
+  goes to <WoL folder>\redbeach-terrain-backup\ first).
+
 Request (JTMaston): "Redbeach terrain has a extremely saturated red colour that interferes with the
 player 2 color, can the red land texture be altered in order to improve gameplay while keeping its
 identity?"

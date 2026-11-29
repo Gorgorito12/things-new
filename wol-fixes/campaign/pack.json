@@ -1,0 +1,30 @@
+{
+ "contract": 1,
+ "name": "campaign",
+ "title": "Campaign fix",
+ "description": "The Wars of Liberty campaign: its three scenarios fixed.",
+ "version": "0.11.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "LEEME-README.txt",
+  "WoL-campaign-fix.zip"
+ ],
+ "backup": "campaign-backup",
+ "check_exit": true,
+ "depends": [
+  "_common"
+ ],
+ "notes": "Replaces data\\techtreey.xml whole: replaces whole data files that other packs edit in place; it must be applied on WoL's own files, so apply it before those packs (the program removes packs in reverse order) (Mapuche council, Chasseur dismount, Politician techs, Faith).",
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "2807be38680ea28cb11b18cd5b453682c5a72024584c6e677312bbaae0b5028c",
+  "originals.json": "56e5834544f8efdfe3d345875699d1d8af9cd79a7bc2675c804f2cd3102727a0",
+  "LEEME-README.txt": "e02ad3fbc592e1fdd38ecdbaa23a3914dcda23ad9bcce21d5f03a2fa156315bb",
+  "WoL-campaign-fix.zip": "aafddeb7867fb65aacc9e610f569eca6474d8e3cf8b66140881d2682736200f8"
+ },
+ "size": 2241466
+}

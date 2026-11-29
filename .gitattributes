@@ -31,3 +31,12 @@
 /wol-fixes/special-transforms/** -text
 /wol-fixes/trigger-names/** -text
 /wol-fixes/zamburak/** -text
+/wol-fixes/_common/** -text
+/wol-fixes/maps-koth/** -text
+/wol-fixes/maps/** -text
+/wol-fixes/redbeach-terrain/** -text
+/wol-fixes/building-bones/** -text
+/wol-fixes/homecity-models/** -text
+/wol-fixes/paraguayan-works/** -text
+/wol-fixes/campaign/** -text
+/wol-fixes/campaign-historical/** -text

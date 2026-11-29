@@ -1,5 +1,11 @@
 # Home-city models moved into art\WoL\homecity, building textures re-encoded
 
+**With the program.**
+In Engine Ext Manager (tools\modder-tool): Packs, then Apply. It unzips WoL-homecity-models-fix.zip and takes out
+the 500 old copies named on the left of moved-files.txt (backed up first). The originals zip is not needed with the
+program. Remove undoes it byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check | --restore]
+(Python 3.12 or newer; a backup goes to <WoL folder>\homecity-models-backup\ first).
+
 Every WoL home city's own models, their textures and their animation files move into
 `art\WoL\homecity\<Civ>\`. Models that several civs' home cities share go to
 `art\WoL\homecity\_shared\`. Every reference to a moved file is updated, and each texture carries

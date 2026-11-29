@@ -198,7 +198,7 @@ class RealPackJson(unittest.TestCase):
 
     def test_all(self):
         packs = packsmod.load_all(REPO_PACKS)
-        self.assertEqual(len(packs), 24)
+        self.assertEqual(len(packs), 32)  # _common is hidden
         for name, p in packs.items():
             with self.subTest(pack=name):
                 m = p.meta
@@ -219,8 +219,8 @@ class RealPackJson(unittest.TestCase):
                     self.assertIn(k.get("mode", "single"), ("single", "multi", "merge"))
                 if m.get("no_cfg_flag"):
                     self.assertIn("--no-cfg", p.script.read_text(encoding="utf-8"))
-                for d in m.get("depends", []):
-                    self.assertIn(d, packs)
+                for d in m.get("depends", []) + m.get("requires_applied", []) + m.get("conflicts", []) + m.get("excludes", []):
+                    self.assertTrue(d in packs or (REPO_PACKS / d / "pack.json").exists(), d)  # _common: hidden
                 self.assertEqual(p.validate(p.defaults()), [])
         self.assertEqual(sum(1 for p in packs.values() if p.external), 1)  # fonts
 

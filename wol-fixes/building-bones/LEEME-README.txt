@@ -1,6 +1,13 @@
 ﻿WoL building models with their impact and attach bones fixed
 =============================================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. Its Models option picks the zip:
+  compressed (default) or uncompressed. WoL-building-bones-originals.zip is not needed with the
+  program: it keeps its own backup. Remove undoes it byte for byte. From the console: python
+  apply_fix.py "<WoL folder>" [--check | --restore] [--variant uncompressed] (Python 3.12 or newer;
+  a backup goes to <WoL folder>\building-bones-backup\ first).
+
 ENGLISH
 
 What this fixes

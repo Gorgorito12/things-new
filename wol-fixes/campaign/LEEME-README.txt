@@ -1,6 +1,13 @@
 WoL campaign: the missions load again, and the menu shows only WoL's campaign
 ==============================================================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. It unzips WoL-campaign-fix.zip (5
+  files). It replaces data\techtreey.xml whole: apply it before the packs that edit that file
+  (Mapuche, Dismount, Politician UI, Faith), or it stops. Remove undoes it byte for byte. From the
+  console: python apply_fix.py "<WoL folder>" [--check | --restore] (Python 3.12 or newer; a backup
+  goes to <WoL folder>\campaign-backup\ first).
+
 ESPAÑOL
 
 Qué arregla

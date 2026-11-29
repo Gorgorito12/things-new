@@ -61,6 +61,14 @@ Each pack shows its status (not applied, applied, partial, not downloaded), its 
 - The Oil panel uses the files of the Faith panel; with its faith row it includes that pack, which then shows as
   "in Oil panel".
 - The Extended fonts pack needs aoe3-blender-tools and stays console only.
+- King of the Hill maps and the Levant start fix replace the same map (`RM4\NEWLevant.xs`): one or the other.
+- Campaign, historical version goes on top of the Campaign fix, which the program applies first. Both replace whole
+  data files (`techtreey.xml`; the historical version also `civs.xml`, `protoy.xml`, `stringtabley.xml`): apply
+  them before the packs that edit those files (Mapuche, Guerrilla, Dismount, Politician UI, Faith), or they stop and
+  name the files.
+- The art and map packs (King of the Hill maps, Levant start fix, Red Beach terrain, Building model bones, Home city
+  models, Paraguayan works, the two campaign packs) only copy files; their downloads go from 0.1 MB to 60 MB (Home
+  city models).
 
 ## Restore everything
 
