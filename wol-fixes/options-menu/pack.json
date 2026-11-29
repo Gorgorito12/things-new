@@ -19,5 +19,10 @@
   {
    "line": "displayedRange"
   }
- ]
+ ],
+ "hashes": {
+  "apply_fix.py": "67109dd969e6322c4e50a390206eee5a87ddfecbda1a3580039175ffee1474df",
+  "README.txt": "0e284569f66176882c7b01f5f67afdfbddd75b5f6746a1c4c95424023739c4f1"
+ },
+ "size": 13705
 }

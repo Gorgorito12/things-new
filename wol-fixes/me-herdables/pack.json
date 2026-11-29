@@ -16,5 +16,10 @@
   {
    "line": "herdWalkAwayFix"
   }
- ]
+ ],
+ "hashes": {
+  "apply_fix.py": "94d2661314cf9b25d7d9a24b09bd71a5f7984607695155cfe36198241dde7f7a",
+  "README.txt": "4ff0234437ebc6913d66baeb35c18c223c48c4679310669c6d1f4ebf84ca028b"
+ },
+ "size": 22113
 }

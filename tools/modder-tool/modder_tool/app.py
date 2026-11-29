@@ -705,9 +705,9 @@ class App:
                 self.zip_info.set(f"not a release zip: {e}")
                 return None, pathlib.Path(zip_path).name
         if self.source is not None:
-            name = self.source.manifest["dll_zip"]
-            cached = fetch.check(self.source.dir / name, self.source.manifest["assets"][name])
-            self.zip_info.set("Every file is checked against the release's manifest (SHA-256) before it is used."
+            cached = self.source.dll_zip_cached()
+            self.zip_info.set("Every file is checked (SHA-256) before it is used: the DLL zip against the release, "
+                              "the packs against the repository at its tag."
                               + ("" if cached else " The DLL downloads when you press Install."))
             return self.source.version, f"{self.source.version} from {self.source.origin}"
         self.zip_info.set("No connection: use a zip (UHC-<version>.zip, or UHC-<version>-offline.zip for everything).")
@@ -973,10 +973,10 @@ class App:
             self.use_zip(f)
 
     def use_zip(self, f):
-        """A release zip (UHC-<version>.zip) for the DLL, or an offline zip (with manifest.json) for everything."""
+        """A release zip (UHC-<version>.zip) for the DLL, or an offline zip (with release.json) for everything."""
         import zipfile
         try:
-            offline = any(pathlib.PurePosixPath(n).name == "manifest.json" for n in zipfile.ZipFile(f).namelist())
+            offline = "release.json" in zipfile.ZipFile(f).namelist()
         except (OSError, zipfile.BadZipFile) as e:
             self.show_error(f"{pathlib.Path(f).name} is not a zip: {e}")
             return

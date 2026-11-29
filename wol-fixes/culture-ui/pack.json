@@ -29,5 +29,10 @@
   {
    "line": "cultureUI"
   }
- ]
+ ],
+ "hashes": {
+  "apply_fix.py": "1a086748674bfc71fd4ed887d57b1a77256125129b8ab3d9602a4730e4bc06aa",
+  "files/data/uhc/cultureui.xml": "c96e191548da8c99b17f6e464bca259841fe676c0477a28d0bebdf6e5970a581"
+ },
+ "size": 9833
 }

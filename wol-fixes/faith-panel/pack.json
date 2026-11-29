@@ -32,5 +32,18 @@
    "help": "Fixes the Asian and Native minimised panels on WoL's own rows; data\\uimainnew.xml only."
   }
  ],
- "keys": []
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "3e97b499c174b881e0ecaad3cba02115ad860abb9db50c0bf9fda4426e34a899",
+  "README.txt": "e4fcf8e0dbe25b8380904c848f37144bad8e26364e27167f2ee7360b9fe1a272",
+  "files/art/ui/ingame/ASI_UI_MAX.ddt": "0ff11b132afd7acc0accf22369be9c7232b52b962e030495ee2bb1dd1455568c",
+  "files/art/ui/ingame/eur_max_ui.ddt": "9a26123765ab90037d764bdda6916decba5c754d3991b9e71c06da851df49737",
+  "files/art/ui/ingame/ingame_ui_small_01_asian.ddt": "f03f6c99acb2389651a57968f8c61d8f3aadc2d1cc2e1873ac9f4ae34f889eef",
+  "files/art/ui/ingame/ingame_ui_small_01_ypack.ddt": "cb39187c88834a3a1d51236c6457e0eaa70fea888c53dd348588506a1fac5b70",
+  "files/art/ui/ingame/nat_ui_max.ddt": "2ec7cbb87952a4c2d25caa41161719a7be2f701746d29736b49bcc36e2a02694",
+  "layout/settlercount-nofaith.xml": "9db75dc2fc5781bd510b004c65c44e8b62d6150180d74c13d14abe463a322c2f",
+  "layout/settlercount.xml": "469e8d2bb831d6c65cb4e4178d582026e10fb8dd865b6f3fe06a73ee2ba409ac",
+  "make_layout.py": "068d9b2dc87e47c38cd11a0552717105dd22f91d0d910d8849d5785224c23218"
+ },
+ "size": 5463785
 }

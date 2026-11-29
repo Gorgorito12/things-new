@@ -567,7 +567,8 @@ where it is explained; the rules written nowhere else are spelled out here.
   "Check the AI after data or combat changes").
 - [ ] **Engine Ext Manager:** the key or pack appears and works in Engine Ext Manager (`check.py` passes): a key is
   documented in `examples/Startup/uhc.cfg` and `catalog.json` is regenerated
-  (`python -I tools/modder-tool/make_catalog.py`); a pack has its `pack.json` and takes `--no-cfg`
+  (`python -I tools/modder-tool/make_catalog.py`, which also writes the pack hashes and `packs-index.json`); a pack
+  has its `pack.json`, takes `--no-cfg` and has its `-text` line in `.gitattributes`
   ([the pack contract](../wol-fixes/README.md#the-pack-contract)).
 
 **Interface**, for every key that shows text, an icon or a datum in the UI:
@@ -829,39 +830,61 @@ When a key is added, update the release material too:
   (`python -I tools/modder-tool/make_catalog.py`);
 - the key list in `README.txt`, inside `tools/package_release.py`.
 
-### The release with the packs and Engine Ext Manager
+### The release with Engine Ext Manager
 
-Since 0.11.0 a release carries more than the zip. `make_release.py` (unless `--no-tool`) does it after the DLL zip:
+Since 0.11.1 a release has three assets: `UHC-x.y.z.zip`, `EngineExtManager-x.y.z.exe` and `UHC-x.y.z-offline.zip`.
+The packs and the key list are not assets: the program takes them from the repository at the release's tag. After
+the DLL zip, `make_release.py` (unless `--no-tool`):
 
-1. **`tools/modder-tool/check.py`**, the full run, in the clean worktree, before anything is built: every key of
-   `kHandledKeys` in the catalog, every `pack.json` well formed, every pack applied and removed byte for byte on a
-   scratch copy of the game files (from `--check-source`, default `C:\AoE3-UHC-WoLReal`, only read). When it fails,
-   nothing is built.
-2. **The exe**, `tools/modder-tool/build_exe.py`: `EngineExtManager-x.y.z.exe`, one file of about 12 MB, made with
-   PyInstaller from `tools/modder-tool/.venv` (ignored by git; the first run makes it and installs PyInstaller there;
-   the system Python is not touched).
-3. **`tools/package_packs.py`** writes `dist\release-x.y.z\`:
+1. runs **`tools/modder-tool/check.py`**, the full run, in the clean worktree, before anything is built: every key of
+   `kHandledKeys` in the catalog, the pack hashes and the index up to date, every pack folder stored byte for byte,
+   every `pack.json` well formed, every pack applied and removed byte for byte on a scratch copy of the game files
+   (from `--check-source`, default `C:\AoE3-UHC-WoLReal`, only read). When it fails, nothing is built;
+2. builds **the exe**, `tools/modder-tool/build_exe.py`: `EngineExtManager-x.y.z.exe`, one file of about 12 MB, made
+   with PyInstaller from `tools/modder-tool/.venv` (ignored by git; the first run makes it and installs PyInstaller
+   there; the system Python is not touched);
+3. runs **`tools/package_offline.py`**, which writes `dist\release-x.y.z\` with the three assets and prints their
+   SHA-256 for the release notes. The offline zip holds `release.json` (the tag and the SHA-256 of the DLL zip and of
+   the exe), the DLL zip, the exe, and the repository's files the program downloads, read from the release commit as
+   git stores them: `tools/modder-tool/packs-index.json`, `tools/modder-tool/modder_tool/catalog.json` and every
+   pack's files, laid out like the repository.
 
-   ```
-   UHC-x.y.z.zip                    the DLL zip (above)
-   EngineExtManager-x.y.z.exe       the program
-   catalog.json                     the keys of this release: an older program shows them without an update
-   pack-<name>-x.y.z.zip            one per wol-fixes pack: only the files of its pack.json, under <name>/
-   manifest.json                    the version, the SHA-256 and size of every file above, each pack's pack.json
-   UHC-x.y.z-offline.zip            everything above in one zip, for a machine with no internet
-   ```
+**How the program gets the files.** It makes one call to the GitHub API,
+`https://api.github.com/repos/Gorgorito12/things-new/releases/latest` (the repository is public: no account), which
+gives the tag and the three assets, each with GitHub's `digest` (`sha256:…`). The DLL zip is used only when its
+SHA-256 matches that digest; an asset without a digest is refused. The rest comes from
+`https://raw.githubusercontent.com/Gorgorito12/things-new/<tag>/<path>`, which is not the API and does not count
+against its limit of 60 calls an hour:
+- `tools/modder-tool/packs-index.json`, **the trust root**: it is taken as it comes, over HTTPS, at the pinned tag,
+  and checked against nothing more. It gives the SHA-256 of the catalog and of every `pack.json`. (A tag can in
+  principle be moved on GitHub; the index is then whatever the tag points at. That is the limit of the chain.);
+- `tools/modder-tool/modder_tool/catalog.json`, checked against the index; used when the release is newer than the
+  program, so an older program shows the new keys;
+- `wol-fixes/<pack>/pack.json`, checked against the index (all of them at start, so the Packs tab lists them);
+- every file of a pack, when it is applied, checked against its `pack.json`'s `"hashes"`.
+
+A file that does not match is deleted and refused. The cache is keyed by tag and path
+(`%LOCALAPPDATA%\EngineExtManager\cache\<tag>\`), so a second start makes only the one API call. With no internet,
+the offline zip (or the cache) gives the same files through the same code.
+
+**What keeps it true.** `python -I tools/modder-tool/make_catalog.py` writes the catalog, each `pack.json`'s
+`"hashes"` (the SHA-256 of each file it ships) and `packs-index.json`; `check.py` fails when one of them is stale.
+GitHub serves the bytes git stores, so every pack folder, the catalog and the index are `-text` in `.gitattributes`
+(stored byte for byte, never with their line ends converted): the hashes, taken from the working folder, are then the
+hashes of what GitHub serves, and the packs get the bytes they were tested with. A new pack gets its line there;
+`check.py` says so.
 
 Before publishing:
 - scan the exe with Windows Defender:
   `"%ProgramData%\Microsoft\Windows Defender\Platform\<version>\MpCmdRun.exe" -Scan -ScanType 3 -File <exe>`;
+- try it without publishing: `python -I tools/modder-tool/tests/fakerelease.py --assets dist\release-x.y.z --tag
+  x.y.z --git . --ref <the release commit> --port 8765` serves the latest-release API (with digests) and the raw files
+  at the tag (the bytes git stores), and the program goes there with `ENGINE_EXT_MANAGER_API=http://127.0.0.1:8765`
+  and `ENGINE_EXT_MANAGER_RAW=http://127.0.0.1:8765/raw`. `--corrupt <asset or path>` serves one file with a byte
+  changed and `--no-digest <asset>` drops a digest: the program must refuse both. `GET /stats` counts the requests;
 - run it from a folder with a clean `PATH` (no Python) against a test copy: install, Recommended, a pack, the game to
-  the menu, Restore everything, the copy byte for byte as before;
-- to try the downloads without publishing, serve the folder with
-  `python -I tools/modder-tool/tests/fakerelease.py dist\release-x.y.z --port 8765` and start the program with
-  `ENGINE_EXT_MANAGER_API=http://127.0.0.1:8765` (the same API shape as GitHub's; `--corrupt <file>` serves one
-  file with a byte changed, which the program must refuse).
+  the menu, Restore everything, the copy byte for byte as before.
 
-Publish every file of `dist\release-x.y.z\` as the release's assets, with the tag `vx.y.z`. The program reads
-`https://api.github.com/repos/Gorgorito12/things-new/releases/latest` (the repository is public, so no account is
-needed), downloads `manifest.json`, then only what the modder uses, and checks each file's SHA-256 against the
-manifest. It tells the modder when a newer release is out and links to it; it does not update itself.
+Publish the three files of `dist\release-x.y.z\` with the tag `x.y.z` (the tag must be the release commit: the
+program reads the packs at that tag). The release notes list the SHA-256 of the three files. The program tells the
+modder when a newer release is out and links to it; it does not update itself.

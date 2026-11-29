@@ -6,8 +6,8 @@ WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager-<versi
 
 **Windows SmartScreen.** The exe is not signed, so the first time Windows may say "Windows protected your PC".
 Click **More info**, then **Run anyway**. To be sure the file is ours, compare its SHA-256
-(`Get-FileHash EngineExtManager-<version>.exe` in PowerShell) with the one listed in the release's `manifest.json`
-and in the release notes.
+(`Get-FileHash EngineExtManager-<version>.exe` in PowerShell) with the one in the release notes (GitHub also shows
+each file's SHA-256 on the release page).
 
 Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
 program makes is recorded, and **Restore everything** puts the folder back exactly as it was, byte for byte.
@@ -76,8 +76,9 @@ folder is then byte for byte as before the first change. The record is kept in
 
 - While the game runs from the folder, nothing can be changed.
 - A folder under `steamapps` is refused until you tick "I understand".
-- Every downloaded file is checked against the release's `manifest.json` (SHA-256 and size); a file that does not
-  match is deleted and refused.
+- Every downloaded file is checked (SHA-256): the DLL zip against the release's digest, the packs and the key list
+  against the repository at the release's tag (`packs-index.json`, then each `pack.json`). A file that does not match
+  is deleted and refused.
 
 ## No internet
 
@@ -86,7 +87,13 @@ next to the exe (the program finds it when there is no connection), or choose it
 `UHC-<version>.zip` also works for the DLL.
 
 The program says when a newer release is out and links to it; it does not update itself. A newer release's key list
-(`catalog.json`) is used at once, so the Options tab shows the new keys before you update the program.
+(`catalog.json`, from the repository at the release's tag) is used at once, so the Options tab shows the new keys
+before you update the program.
+
+**Where the files come from.** One call to GitHub's API gives the latest release (the anonymous limit is 60 calls an
+hour; the program makes one per start). The DLL zip is that release's asset. The packs and the key list come from the
+repository at the release's tag, through raw.githubusercontent.com, which is not the API. They are cached by tag in
+`%LOCALAPPDATA%\EngineExtManager\cache\`, so a pack downloads once.
 
 ## From the console
 
@@ -111,16 +118,17 @@ repository's `wol-fixes`).
 |---|---|
 | `modder_tool/app.py` | The window (tkinter). |
 | `modder_tool/manager.py` | The rules: the journal, the game-running and steamapps guards, the packs' keys. |
-| `modder_tool/fetch.py` | The release: GitHub's latest-release API, the cache, the offline zip, SHA-256 checks. |
+| `modder_tool/fetch.py` | The release (one API call), the repository's files at its tag (raw.githubusercontent.com), the cache, the offline zip, the SHA-256 checks. |
 | `modder_tool/packs.py` | Runs a pack's `apply_fix.py` in the program (runpy), reads `pack.json`, turns `--check` into a status. |
 | `modder_tool/cfgfile.py` | The managed block of `engine-ext.cfg`. |
 | `modder_tool/journal.py` | The record behind Restore everything. |
 | `modder_tool/dll.py`, `game.py`, `catalog.py` | The DLL zip, what the folder holds, the key list. |
-| `make_catalog.py` | Writes `modder_tool/catalog.json` from `examples/Startup/uhc.cfg`, `kHandledKeys` and the guides. |
+| `make_catalog.py` | Writes `modder_tool/catalog.json` from `examples/Startup/uhc.cfg`, `kHandledKeys` and the guides, the `"hashes"` of every pack's `pack.json`, and `packs-index.json`. |
+| `packs-index.json` | Generated: the path and SHA-256 of the catalog and of every `pack.json`; the trust root of the downloads. |
 | `check.py` | Keeps the program in step with the project (below). |
 | `build_exe.py` | The exe, with PyInstaller from `.venv` here (ignored by git). |
 | `screenshots.py` | Drives the window from a list of steps and saves PNGs (the exe: `--drive`). |
-| `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a fake release locally. |
+| `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a stand-in for GitHub's API and raw files locally. |
 
 **`check.py`.** `python -I tools/modder-tool/check.py --quick` belongs before every commit of a new key, a changed
 `src/` or a changed pack: it checks the catalog against the sources and every `pack.json`. The full run, before a

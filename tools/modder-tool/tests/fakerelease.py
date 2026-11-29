@@ -1,20 +1,35 @@
-"""A local server with the shape of GitHub's latest-release API, serving the files of a folder as its assets.
-Nothing is published: the program is pointed at it with ENGINE_EXT_MANAGER_API=http://127.0.0.1:<port>.
+"""A local stand-in for GitHub: the latest-release API and raw.githubusercontent.com, for testing Engine Ext Manager
+without publishing anything. The program is pointed at it with
+    ENGINE_EXT_MANAGER_API=http://127.0.0.1:<port>   ENGINE_EXT_MANAGER_RAW=http://127.0.0.1:<port>/raw
 
-    python -I fakerelease.py <folder with manifest.json and the assets> [--port 8765] [--tag v0.10.0]
-                             [--corrupt <asset name>]   serve that asset with one byte changed
+    python -I fakerelease.py --assets <folder with the release's files> --tag 0.11.1
+                             (--git <repository> --ref <commit> | --tree <folder>) [--port 8765]
+                             [--corrupt <asset name or repository path>] [--no-digest <asset name>]
+
+The assets get a "digest" (sha256:...) as GitHub gives them, unless --no-digest names them. The repository's files at
+the tag come from a commit of a git repository (the bytes git stores, as raw.githubusercontent.com serves them) or
+from a folder. --corrupt serves that file with one byte changed. GET /stats gives the requests served, by kind.
 """
+import hashlib
 import http.server
 import json
 import pathlib
+import subprocess
 import sys
 import threading
 
 REPO = "Gorgorito12/things-new"
 
 
-def make_handler(folder, tag, corrupt=()):
-    folder = pathlib.Path(folder)
+def make_handler(assets, tag, git=None, ref=None, tree=None, corrupt=(), no_digest=(), counts=None):
+    assets = pathlib.Path(assets)
+
+    def repo_file(path):
+        if tree is not None:
+            p = pathlib.Path(tree) / path
+            return p.read_bytes() if p.is_file() else None
+        r = subprocess.run(["git", "-C", str(git), "cat-file", "blob", f"{ref}:{path}"], capture_output=True)
+        return r.stdout if r.returncode == 0 else None
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -29,38 +44,63 @@ def make_handler(folder, tag, corrupt=()):
 
         def do_GET(self):
             host = f"http://{self.headers.get('Host')}"
+            if self.path == "/stats":  # the requests served so far (not counted)
+                return self.send(200, json.dumps(counts or {}).encode())
+            kind = "api" if self.path.startswith("/repos/") else "raw" if self.path.startswith("/raw/") else "asset"
+            if counts is not None:
+                counts[kind] = counts.get(kind, 0) + 1
             if self.path == f"/repos/{REPO}/releases/latest":
-                assets = [{"name": p.name, "size": p.stat().st_size,
-                           "browser_download_url": f"{host}/download/{tag}/{p.name}"}
-                          for p in sorted(folder.iterdir()) if p.is_file()]
-                body = json.dumps({"tag_name": tag, "html_url": f"{host}/releases/tag/{tag}",
-                                   "assets": assets}).encode()
-                return self.send(200, body)
-            prefix = f"/download/{tag}/"
-            if self.path.startswith(prefix):
-                p = folder / self.path[len(prefix):]
-                if p.is_file():
-                    data = bytearray(p.read_bytes())
-                    if p.name in corrupt:
-                        data[len(data) // 2] ^= 0xFF
-                    return self.send(200, bytes(data), "application/octet-stream")
-            self.send(404, b'{"message": "Not Found"}')
+                out = []
+                for p in sorted(assets.iterdir()):
+                    if p.is_file():
+                        a = {"name": p.name, "size": p.stat().st_size,
+                             "browser_download_url": f"{host}/download/{tag}/{p.name}"}
+                        if p.name not in no_digest:
+                            a["digest"] = "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+                        out.append(a)
+                body = json.dumps({"tag_name": tag, "html_url": f"{host}/releases/tag/{tag}", "assets": out})
+                return self.send(200, body.encode())
+            data, name = None, None
+            if self.path.startswith(f"/download/{tag}/"):
+                name = self.path.rsplit("/", 1)[1]
+                p = assets / name
+                data = p.read_bytes() if p.is_file() else None
+            elif self.path.startswith(f"/raw/{REPO}/{tag}/"):
+                name = self.path[len(f"/raw/{REPO}/{tag}/"):]
+                data = repo_file(name)
+            if data is None:
+                return self.send(404, b"404: Not Found", "text/plain")
+            if name in corrupt:
+                data = bytearray(data)
+                data[len(data) // 2] ^= 0xFF
+                data = bytes(data)
+            self.send(200, data, "application/octet-stream")
 
     return Handler
 
 
-def serve(folder, port=0, tag="v0.10.0", corrupt=()):
+def serve(assets, tag, port=0, **kw):
     """Starts the server in a thread; returns (server, base URL)."""
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(folder, tag, corrupt))
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(assets, tag, **kw))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    port = int(args[args.index("--port") + 1]) if "--port" in args else 8765
-    tag = args[args.index("--tag") + 1] if "--tag" in args else "v0.10.0"
-    corrupt = [args[i + 1] for i, a in enumerate(args) if a == "--corrupt"]
-    srv, url = serve(args[0], port, tag, corrupt)
-    print(f"serving {args[0]} as release {tag} at {url}", flush=True)
-    threading.Event().wait()
+    a = sys.argv[1:]
+
+    def opt(name, default=None):
+        return a[a.index(name) + 1] if name in a else default
+
+    def many(name):
+        return [a[i + 1] for i, x in enumerate(a) if x == name]
+
+    counts = {}
+    srv, url = serve(opt("--assets"), opt("--tag", "0.11.1"), int(opt("--port", "8765")), git=opt("--git"),
+                     ref=opt("--ref"), tree=opt("--tree"), corrupt=many("--corrupt"), no_digest=many("--no-digest"),
+                     counts=counts)
+    print(f"serving tag {opt('--tag', '0.11.1')} at {url} (API) and {url}/raw (raw)", flush=True)
+    try:
+        threading.Event().wait()
+    finally:
+        print(f"requests: {counts}", flush=True)

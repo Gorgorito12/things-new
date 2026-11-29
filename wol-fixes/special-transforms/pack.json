@@ -34,5 +34,10 @@
    "line": "transformChecks",
    "when": "checks"
   }
- ]
+ ],
+ "hashes": {
+  "apply_fix.py": "a1ac7e068636f93dabb19c85505971ce15aad9d8496b3e4eb9f08eedb9beb3ba",
+  "README.txt": "d3788a5ae15fe27fbec70832745edaa8cd766449d99f42243083ef280567e0df"
+ },
+ "size": 30912
 }

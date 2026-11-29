@@ -1,7 +1,7 @@
 """The keys the Options tab offers: catalog.json, written by ../make_catalog.py from the repository's sources.
 
-The program carries one (the bundled catalog). A release also carries its catalog.json as an asset: when that one is
-newer, the program uses it (after its SHA-256 matched the manifest), so an older program shows the keys of a newer
+The program carries one (the bundled catalog). The repository at a release's tag also holds one: when that one is
+newer, the program uses it (after its SHA-256 matched packs-index.json), so an older program shows the keys of a newer
 DLL. Every entry is normalised here, so a newer catalog with fields this program does not know, or without some
 it expects, cannot break the window: an entry without a key is dropped, a missing field gets its default.
 """

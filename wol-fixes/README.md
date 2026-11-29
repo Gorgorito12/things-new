@@ -9,8 +9,14 @@ The other folders hold notes, final checks and replies for the WoL team.
 
 ## The pack contract
 
-Every pack must work in Engine Ext Manager. `python -I tools/modder-tool/check.py --quick` checks the rules below;
-the full run also applies and removes each pack on a scratch copy of the game files.
+Every pack must work in Engine Ext Manager, which downloads its files from the repository at a release's tag and
+checks each one's SHA-256. `python -I tools/modder-tool/check.py --quick` checks the rules below; the full run also
+applies and removes each pack on a scratch copy of the game files.
+
+After any change to a pack's files or its `pack.json`, run `python -I tools/modder-tool/make_catalog.py`: it writes
+the pack's `"hashes"` and `tools/modder-tool/packs-index.json` (the SHA-256 of every `pack.json`, which the program
+checks first). A new pack folder also needs its line in `.gitattributes`, `/wol-fixes/<name>/** -text`, so git stores
+its files byte for byte and GitHub serves the bytes that were hashed and tested.
 
 ### The script
 
@@ -50,7 +56,8 @@ the full run also applies and removes each pack on a scratch copy of the game fi
 |---|---|
 | `name` | The folder's name. |
 | `title`, `description` | What the Packs tab shows. |
-| `version` | The release's; `tools/package_packs.py` writes it into the pack zip. |
+| `version` | The repository's version (`make_catalog.py` writes it). |
+| `hashes`, `size` | Written by `make_catalog.py`: the SHA-256 of every file the pack ships (each file of a folder entry), and their total size. The program downloads exactly these files and checks each one. |
 | `files` | Only what the pack ships: the script, `pack.json`, README and the data it copies. A folder ends with `/`. Screenshots, PSDs and notes stay out. |
 | `backup` | The backup folder in the WoL folder: the status reads it. (`trigger-names`: `backup_marker`, a glob of its `.names-orig` copies.) |
 | `no_cfg_flag` | `true` when the script takes `--no-cfg`. |

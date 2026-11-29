@@ -25,5 +25,10 @@
   {
    "line": "researchOnTheMove"
   }
- ]
+ ],
+ "hashes": {
+  "apply_fix.py": "a6c9ee65e76b848e71671399123a13ddca429a808afce3731ac7aa7b7cbde88f",
+  "README.txt": "5f816e49c89c643130ebcab28f26690805bff22d9afc356ca8d6d0eaf6014d5f"
+ },
+ "size": 10623
 }

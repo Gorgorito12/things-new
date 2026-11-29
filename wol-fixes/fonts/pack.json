@@ -14,5 +14,11 @@
  "requires_external": "aoe3-blender-tools with fontTools and Pillow",
  "no_cfg_flag": false,
  "options": [],
- "keys": []
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "37582ad478142646a5878bea9209934b2302e809ad571dcffa0a63a9496ffb04",
+  "README.txt": "4e8cb9b834d578f79f6fe32bd7d3a3af8dbad8e302db207679ab1488d36ed870",
+  "edit_fonts3.py": "cbbc566838338c6f75f9b715e8da667ec80e98a461528872a9d35b33b5297e04"
+ },
+ "size": 19967
 }
