@@ -885,7 +885,7 @@ class App:
                 if catalog is not None:
                     self.set_catalog(catalog)
                 return
-            self.release_error = f"The release could not be reached: {error}"
+            self.release_error = f"The release could not be reached ({str(error).rstrip('.')})."
             self.show_error(self.release_error + " Press Try again, or use a zip (UHC-<version>-offline.zip).",
                             retry=True)
             if self.source is not None or self.zip_path.get():
