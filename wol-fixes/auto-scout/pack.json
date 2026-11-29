@@ -1,0 +1,21 @@
+{
+ "contract": 1,
+ "name": "auto-scout",
+ "title": "Auto scout",
+ "description": "Flying scouts explore on their own; the envoy and the explorers get buttons to switch it on and off.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "auto-scout-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "autoScout"
+  }
+ ]
+}

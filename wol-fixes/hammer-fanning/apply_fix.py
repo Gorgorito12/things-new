@@ -8,6 +8,8 @@ next target when one falls.
     python apply_fix.py <WoL folder> --restore    put the backed-up files back and delete the files it added
     python apply_fix.py <WoL folder> --check      say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the keys are neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - art\\WoL\\units\\explorers\\europeans\\explorer.xml: the anim RangedAttackSharpshoot uses the new clip
@@ -29,6 +31,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE / "files"
@@ -157,7 +167,7 @@ def apply(root):
             sys.exit(f"apply_fix: {root / rel} exists already")
     backup.mkdir()
     manifest = {"changed": [], "added": []}
-    for rel in CHANGED + [cfg_rel(root)]:
+    for rel in CHANGED + ([] if NO_CFG else [cfg_rel(root)]):
         if (root / rel).exists():
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / rel, backup / rel)
@@ -170,17 +180,18 @@ def apply(root):
     write_text(root / ANIM_FILE, anim_text, anim_enc)
     write_text(root / PARTICLES, part_text, part_enc)
     write_text(root / "data/protoy.xml", proto_text, proto_enc)
-    path = root / cfg_rel(root)
-    if path.exists():
-        text, enc = read_text(path)
-    else:
-        text, enc = "", "utf-8"
-        manifest["added"].append(cfg_rel(root))
-    for key in KEYS:
-        if not re.search(r"(?im)^\s*%s\b" % key, text):
-            text = (text.rstrip("\r\n") + "\r\n" if text else "") + f"{key}\r\n"
-    write_text(path, text, enc)
-    print(f"{', '.join(KEYS)} in {cfg_rel(root)}")
+    if not NO_CFG:
+        path = root / cfg_rel(root)
+        if path.exists():
+            text, enc = read_text(path)
+        else:
+            text, enc = "", "utf-8"
+            manifest["added"].append(cfg_rel(root))
+        for key in KEYS:
+            if not re.search(r"(?im)^\s*%s\b" % key, text):
+                text = (text.rstrip("\r\n") + "\r\n" if text else "") + f"{key}\r\n"
+        write_text(path, text, enc)
+        print(f"{', '.join(KEYS)} in {cfg_rel(root)}")
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     print(f"applied; backup in {backup}")
 
@@ -191,12 +202,12 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest["added"]:
+    for rel in filter(not_cfg_or_kept, manifest["added"]):
         (root / rel).unlink(missing_ok=True)
     folder = root / CLIP_DIR
     if folder.exists() and not any(folder.iterdir()):
         folder.rmdir()
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")
@@ -221,6 +232,8 @@ def check(root):
         print(f"{UNIT}/{action}:", ", ".join(t for t in TAGS if t in body) or "no tags")
     for rel in NEW_FILES:
         print(f"{rel}: {'present' if (root / rel).exists() else 'missing'}")
+    if NO_CFG:
+        return
     cfg = root / cfg_rel(root)
     text = read_text(cfg)[0] if cfg.exists() else ""
     for key in KEYS:

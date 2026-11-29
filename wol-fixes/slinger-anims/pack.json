@@ -1,0 +1,30 @@
+{
+ "contract": 1,
+ "name": "slinger-anims",
+ "title": "Slinger animations",
+ "description": "The Macehualtin's slinger animations retargeted on the standard infantry skeleton.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "slinger-anims-backup",
+ "no_cfg_flag": false,
+ "status_ignore": [
+  "^test unit"
+ ],
+ "options": [
+  {
+   "name": "test",
+   "type": "flag",
+   "arg": "--test",
+   "default": false,
+   "test_only": true,
+   "label": "Also three test units (not for a release)",
+   "help": "Copies of the Polynesian slinger with the new clips, to see them in a test copy."
+  }
+ ],
+ "keys": []
+}

@@ -10,6 +10,8 @@ ground any more.
     python apply_fix.py <WoL folder> --keep-train also keep the youth's four <Train> rows (for WoL's AI, which
                                                   builds these maturings; the player then sees both buttons)
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: --key writes and backs up nothing, --restore puts no
+    cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\\protoy.xml: AFRICANyouth loses its four <Train> rows of AFRICAN*MATURING (--keep-train keeps them, for WoL's
@@ -41,6 +43,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 BACKUP = "special-transforms-backup"
 YOUTH = "AFRICANyouth"
@@ -316,9 +326,9 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest.get("added", []):
+    for rel in filter(not_cfg_or_kept, manifest.get("added", [])):
         (root / rel).unlink(missing_ok=True)
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")
@@ -336,6 +346,8 @@ def check(root):
         if (root / rel).exists():
             text, _ = read_text(root / rel)
             print(f"{rel}: {'finished stage dances' if DANCE_MARK in text else 'not applied'}")
+    if NO_CFG:
+        return
     cfg = root / cfg_rel(root)
     on = cfg.exists() and re.search(r"(?im)^\s*transformChecks\b", read_text(cfg)[0]) is not None
     print(f"{cfg_rel(root)}: transformChecks {'on' if on else 'off (optional, --key)'}")
@@ -352,7 +364,7 @@ def main():
     elif "--check" in sys.argv:
         check(root)
     else:
-        apply(root, "--key" in sys.argv, "--keep-train" in sys.argv)
+        apply(root, "--key" in sys.argv and not NO_CFG, "--keep-train" in sys.argv)
 
 
 if __name__ == "__main__":

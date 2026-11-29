@@ -1,0 +1,33 @@
+{
+ "contract": 1,
+ "name": "mapuche",
+ "title": "Mapuche council",
+ "description": "A per-game limit on the Mapuche council's shipment techs, and one council tech swapped.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "mapuche-backup",
+ "no_cfg_flag": true,
+ "options": [
+  {
+   "name": "limit",
+   "type": "integer",
+   "arg": "--limit",
+   "default": 10,
+   "min": 0,
+   "label": "Shipment techs per game",
+   "help": "How many of the council's shipment techs a game allows."
+  }
+ ],
+ "keys": [
+  {
+   "line": "shipTechLimit"
+  },
+  {
+   "line": "homeCityTechsInUnits"
+  }
+ ]
+}

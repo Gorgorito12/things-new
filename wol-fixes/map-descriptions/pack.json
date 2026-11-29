@@ -1,0 +1,19 @@
+{
+ "contract": 1,
+ "name": "map-descriptions",
+ "title": "Map descriptions",
+ "description": "Standard descriptions for the 208 random maps, in the lobby and on the loading screen.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "descriptions.csv",
+  "uirmsetup.xml"
+ ],
+ "backup": "map-descriptions-backup",
+ "check_exit": true,
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": []
+}

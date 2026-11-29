@@ -1,0 +1,31 @@
+{
+ "contract": 1,
+ "name": "select-fattened",
+ "title": "Select fattened livestock",
+ "description": "A button and a hotkey (Shift+Ctrl+F) that select the livestock at their maximum food.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "select-fattened-backup",
+ "check_exit": true,
+ "no_cfg_flag": true,
+ "options": [
+  {
+   "name": "hotkey_only",
+   "type": "flag",
+   "arg": "--hotkey-only",
+   "default": false,
+   "label": "Only the hotkey, no button",
+   "help": "The keymap entry and its name only; no button, icon or tooltip."
+  }
+ ],
+ "keys": [
+  {
+   "line": "selectFattened"
+  }
+ ]
+}

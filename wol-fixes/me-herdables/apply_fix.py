@@ -7,6 +7,8 @@ walks a few metres away from it and stays there (with the DLL key `herdWalkAwayF
     python apply_fix.py <WoL folder> --restore    put the backed-up files back
     python apply_fix.py <WoL folder> --check      say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\\protoy.xml, the six nomads (Nomad, NomadKarakalpak, NomadTurkman, NomadKyrgyz, Bedouin, BedouinFree):
@@ -25,6 +27,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 BACKUP = "me-herdables-backup"
 NOMADS = ["Nomad", "NomadKarakalpak", "NomadTurkman", "NomadKyrgyz", "Bedouin", "BedouinFree"]
@@ -130,7 +140,7 @@ def apply(root):
 
     backup.mkdir()
     manifest = {"changed": [], "added": []}
-    for rel in CHANGED + [cfg_rel(root)]:
+    for rel in CHANGED + ([] if NO_CFG else [cfg_rel(root)]):
         if (root / rel).exists():
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / rel, backup / rel)
@@ -138,15 +148,16 @@ def apply(root):
     write_text(root / "data/protoy.xml", protoy, protoy_enc)
     for rel, (text, enc) in tactics.items():
         write_text(root / rel, text, enc)
-    cfg = root / cfg_rel(root)
-    if cfg.exists():
-        text, enc = read_text(cfg)
-    else:
-        text, enc = "", "utf-8"
-        manifest["added"].append(cfg_rel(root))
-    if not re.search(r"(?im)^\s*herdWalkAwayFix\b", text):
-        write_text(cfg, (text.rstrip("\r\n") + "\r\n" if text else "") + "herdWalkAwayFix\r\n", enc)
-    print(f"herdWalkAwayFix in {cfg_rel(root)}")
+    if not NO_CFG:
+        cfg = root / cfg_rel(root)
+        if cfg.exists():
+            text, enc = read_text(cfg)
+        else:
+            text, enc = "", "utf-8"
+            manifest["added"].append(cfg_rel(root))
+        if not re.search(r"(?im)^\s*herdWalkAwayFix\b", text):
+            write_text(cfg, (text.rstrip("\r\n") + "\r\n" if text else "") + "herdWalkAwayFix\r\n", enc)
+        print(f"herdWalkAwayFix in {cfg_rel(root)}")
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     print(f"applied; backup in {backup}")
 
@@ -157,9 +168,9 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest.get("added", []):
+    for rel in filter(not_cfg_or_kept, manifest.get("added", [])):
         (root / rel).unlink(missing_ok=True)
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")
@@ -180,6 +191,8 @@ def check(root):
         ranges = sorted(set(re.findall(r"<typedmaxrange type\s*=\s*['\"](?:%s)['\"]>\s*([0-9.]+)" % names, body)))
         note = "" if ranges == [DISTANCE] else f" (this version uses {DISTANCE} m: run --restore, then apply again)"
         print(f"{rel}: applied, distance {', '.join(ranges) or '?'} m{note}")
+    if NO_CFG:
+        return
     cfg = root / cfg_rel(root)
     on = cfg.exists() and re.search(r"(?im)^\s*herdWalkAwayFix\b", read_text(cfg)[0])
     print(f"{cfg_rel(root)}: herdWalkAwayFix {'on' if on else 'off'}")

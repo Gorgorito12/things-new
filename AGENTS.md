@@ -31,7 +31,10 @@ Before the commit of every new key, changed `src/` or new test video:
 python -I tools/guide_dates.py      # the day, date and time of each feature in the modding guide (a new video counts as new)
 python -I tools/porting_code.py     # docs/porting-code/*.md from src/; a new key goes in its PAGES
 python -I tools/export_public.py --check
+python -I tools/modder-tool/check.py --quick   # every key in Engine Ext Manager's catalog, every pack.json well formed
 ```
+
+Before a release: `python -I tools/modder-tool/check.py` (the full run: every pack applied and removed byte for byte on a scratch copy of the game files, read from `C:\AoE3-UHC-WoLReal`); `make_release.py` runs it and builds nothing when it fails.
 
 ## Testing
 
@@ -114,7 +117,9 @@ Rules:
   - `wol-campaign.md`, `wol-maps.md`: WoL's campaign diagnosis and its random map crash hunt;
   - `improvement-ideas.md`: working notes of 2026-11-02 on improving the keys of then, not revisited;
   - `design-20261120.md`: the design notes for WoL requests #70 to #73.
-- `wol-fixes/` (not exported): WoL's optional packs (each a `README.txt`, an `apply_fix.py` and its files), the final checks and the replies to its team.
+- `wol-fixes/` (not exported): WoL's optional packs (each a `README.txt`, an `apply_fix.py`, a `pack.json` and its files), the final checks and the replies to its team. The pack contract is in `wol-fixes/README.md`: `pack.json` (title, the files it ships, its options as a form, the cfg keys it needs, its dependencies) and `--no-cfg` (the script writes, backs up and restores no cfg; Engine Ext Manager writes the keys).
+- `tools/modder-tool/` (not exported): Engine Ext Manager, the modders' program (Python + tkinter, an exe built with PyInstaller from its own `.venv`): installs our `dinput8.dll`, writes the options in a managed block of `engine-ext.cfg`, applies the packs, downloads from the GitHub release (SHA-256 checked against `manifest.json`), and undoes all of it with "Restore everything". `catalog.json` (the keys it offers) comes from `examples/Startup/uhc.cfg` through `make_catalog.py`; `check.py` keeps it in step. Usage in its `README.md`.
+- **Every key and every pack must work in the Engine Ext Manager:** a new key is documented in `examples/Startup/uhc.cfg` (the tool's catalog comes from it); a new pack in `wol-fixes/` needs a `pack.json` and `--no-cfg`. A key joins the Recommended preset only with the user's approval, and only if it does not change the simulation.
 - `examples/Startup/uhc.cfg`: every implemented key, commented; the release template is generated from it. The dev keys `perfStats`, `perfAutoExec`, `perfExecFile` and `perfFileLog` are not in it: they are documented in `docs/performance.md`, "Benchmark harness" (other docs only mention them in passing).
 - `README.md`: short. Key status lives in the modding guide and `docs/bug-fixes.md`.
 - `AGENTS.md`: a copy of this file, for other agents; keep the two the same.
@@ -125,11 +130,11 @@ Rules:
 
 ## Two repos
 
-This repo is **private** and holds everything. The public repo `Gorgorito12/tad-engine-extensions` gets an export of an allowlist of files, never this history, and changes flow one way.
+This repo, `things-new`, is **public on purpose** (the user confirmed it on 2026-11-29): Engine Ext Manager downloads the DLL and the packs from its GitHub releases with no account. It holds everything, including the WoL material. The second public repo, `Gorgorito12/tad-engine-extensions`, gets an export of an allowlist of files with neutral text, never this history, and changes flow one way.
 
-- The UHC team asked for discretion (fear of a cease and desist), so the public text names no WoL, DE, upstream / AoE3UnHardcoded / UHC 1.10 or Knights and Barbarians, and links no private doc.
+- The UHC team asked for discretion (fear of a cease and desist), so the text exported to `tad-engine-extensions` names no WoL, DE, upstream / AoE3UnHardcoded / UHC 1.10 or Knights and Barbarians, and links no doc that is not exported.
 - `docs/modding-guide.md` is **not exported**: the public repo keeps the copy it has (`KEEP_IN_CLONE`).
-- `python -I tools/export_public.py --check` must pass; `--out <public clone>` writes the export, then commit and push the clone by hand. Never push anything public the user has not asked for, and never make this repo public.
+- `python -I tools/export_public.py --check` must pass; `--out <public clone>` writes the export, then commit and push the clone by hand. Never push anything the user has not asked for, to either repo.
 - In exported `.md` files, hide text with `<!-- private -->` (end of a line) or a line `<!-- private:begin -->` ... `<!-- private:end -->`, and add public text with `<!-- public: TEXT -->` or `<!-- public:begin` ... `public:end -->`. Code comments and `examples/Startup/uhc.cfg` have no markers: keep them neutral.
 
 ## Target

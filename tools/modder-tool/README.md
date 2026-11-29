@@ -1,0 +1,130 @@
+# Engine Ext Manager
+
+A program for modders that puts our `dinput8.dll` into a mod's game folder, turns its options on, and applies the
+WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager-<version>.exe` from the
+[latest release](https://github.com/Gorgorito12/things-new/releases/latest) and run it.
+
+**Windows SmartScreen.** The exe is not signed, so the first time Windows may say "Windows protected your PC".
+Click **More info**, then **Run anyway**. To be sure the file is ours, compare its SHA-256
+(`Get-FileHash EngineExtManager-<version>.exe` in PowerShell) with the one listed in the release's `manifest.json`
+and in the release notes.
+
+Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
+program makes is recorded, and **Restore everything** puts the folder back exactly as it was, byte for byte.
+
+## In four steps
+
+The Game tab says what to do next; a step is ticked when it is done.
+
+![The Game tab](media/game.png)
+
+1. **Choose the game folder**: the folder with `age3y.exe`. The program says what it holds: the exe, the mod's own
+   `uhc.dll` (left as it is), our `dinput8.dll` and its version.
+2. **Install the DLL.** The program downloads the release's DLL zip (or takes it from a zip you choose), checks it,
+   and copies `dinput8.dll` next to the exe and `engine-ext\engine-ext.cfg` (every key off) beside it.
+3. **In Options, press Recommended, then Save.** The four performance keys that change no game rule
+   (`bufferedFileReads 64`, `fastVertexFill`, `fastLastInLine`, `modelCacheLimit 0`) are written to the cfg.
+4. **In Packs, apply the packs you want.** A pack downloads when you apply it; its options are a form.
+
+Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
+
+## Options
+
+![The Options tab](media/options.png)
+
+The keys are grouped as in the modding guide. Each has a line on what it does, and says whether every player needs
+the same setting. **Advanced: arguments** shows a field for a key's arguments, with an example and its full
+description. A key set by hand in the cfg, outside the program's block, is shown and left alone.
+
+The program writes its lines between `# --- modder tool ---` and `# --- end ---` in `engine-ext.cfg`. Every other
+line of the file stays as it is. **Save** shows in the log each line it added or removed.
+
+**Vulkan** writes `rendererOption`: players start on DirectX 9 and pick Vulkan in the game's options menu
+(Renderer); that entry needs the `OptionRenderer` field in `data\options.xml`. Its box also copies the `dxvk` folder.
+
+**The art folder** (aura rings, the HP bar's orange end, the progress pie) is ticked by itself when a key that draws
+it is on (`displayedRange`, `veterancyBonus`, `overhealHitpointBars`, `nurseryFactor`); the note under it says
+which. Every player needs that folder. You can untick it.
+
+## Packs
+
+![The Packs tab](media/packs.png)
+
+Each pack shows its status (not applied, applied, partial, not downloaded), its size and the keys it needs.
+**Apply** downloads it (and the packs it uses), runs it, and writes its keys to the cfg, marked with its name
+(`partisans  // pack: guerrilla`). **Remove** undoes it and takes out the keys no other pack or option needs.
+
+![A pack's options](media/pack-form.png)
+
+- A pack that was applied shows the options it was applied with; remove it to apply it with others.
+- Two packs that change the same file are removed in reverse order: the program names the one to remove first.
+- The Oil panel uses the files of the Faith panel; with its faith row it includes that pack, which then shows as
+  "in Oil panel".
+- The Extended fonts pack needs aoe3-blender-tools and stays console only.
+
+## Restore everything
+
+![After Restore everything](media/restored.png)
+
+It undoes every change of the program, the last first: packs, cfg lines, the art and dxvk folders, the DLL. The
+folder is then byte for byte as before the first change. The record is kept in
+`%LOCALAPPDATA%\EngineExtManager\journals\`, outside the game folder, and is deleted when everything is undone.
+
+## Safety
+
+![The game running](media/game-running.png)
+
+- While the game runs from the folder, nothing can be changed.
+- A folder under `steamapps` is refused until you tick "I understand".
+- Every downloaded file is checked against the release's `manifest.json` (SHA-256 and size); a file that does not
+  match is deleted and refused.
+
+## No internet
+
+Download `UHC-<version>-offline.zip` once: it holds the program, the DLL zip, every pack and the manifest. Put it
+next to the exe (the program finds it when there is no connection), or choose it with **Use a zip...**. A plain
+`UHC-<version>.zip` also works for the DLL.
+
+The program says when a newer release is out and links to it; it does not update itself. A newer release's key list
+(`catalog.json`) is used at once, so the Options tab shows the new keys before you update the program.
+
+## From the console
+
+The same exe takes commands (and prints them to `%LOCALAPPDATA%\EngineExtManager\last-run.log`):
+
+```
+EngineExtManager-<version>.exe <folder> status --online
+EngineExtManager-<version>.exe <folder> install --online
+EngineExtManager-<version>.exe <folder> recommended
+EngineExtManager-<version>.exe <folder> apply guerrilla nearby=30 cooldown=60 --online
+EngineExtManager-<version>.exe <folder> restore-all
+```
+
+`--offline <UHC-<version>-offline.zip>` instead of `--online` works with no internet.
+
+## For developers
+
+From the source code, `python -m modder_tool` in this folder runs it (`--packs <folder>` for packs; by default the
+repository's `wol-fixes`).
+
+| File | What it does |
+|---|---|
+| `modder_tool/app.py` | The window (tkinter). |
+| `modder_tool/manager.py` | The rules: the journal, the game-running and steamapps guards, the packs' keys. |
+| `modder_tool/fetch.py` | The release: GitHub's latest-release API, the cache, the offline zip, SHA-256 checks. |
+| `modder_tool/packs.py` | Runs a pack's `apply_fix.py` in the program (runpy), reads `pack.json`, turns `--check` into a status. |
+| `modder_tool/cfgfile.py` | The managed block of `engine-ext.cfg`. |
+| `modder_tool/journal.py` | The record behind Restore everything. |
+| `modder_tool/dll.py`, `game.py`, `catalog.py` | The DLL zip, what the folder holds, the key list. |
+| `make_catalog.py` | Writes `modder_tool/catalog.json` from `examples/Startup/uhc.cfg`, `kHandledKeys` and the guides. |
+| `check.py` | Keeps the program in step with the project (below). |
+| `build_exe.py` | The exe, with PyInstaller from `.venv` here (ignored by git). |
+| `screenshots.py` | Drives the window from a list of steps and saves PNGs (the exe: `--drive`). |
+| `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a fake release locally. |
+
+**`check.py`.** `python -I tools/modder-tool/check.py --quick` belongs before every commit of a new key, a changed
+`src/` or a changed pack: it checks the catalog against the sources and every `pack.json`. The full run, before a
+release (`make_release.py` runs it and stops when it fails), also applies and removes every pack on a scratch copy of
+the game files it reads, from `C:\AoE3-UHC-WoLReal` (only read), and checks that every file comes back byte for byte.
+
+The pack contract (`pack.json`, `--no-cfg`) is in [`wol-fixes/README.md`](../../wol-fixes/README.md).

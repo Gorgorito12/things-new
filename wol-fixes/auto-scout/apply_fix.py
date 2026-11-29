@@ -7,6 +7,8 @@ it on and off.
     python apply_fix.py <WoL folder> --restore    put the backed-up files back and delete the files it added
     python apply_fix.py <WoL folder> --check      say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why and how to do the same for any unit):
 - data\\tactics\\wolautoscoutflyer.tactics (new): the raven's tactics with a tactic "AutoScout" first (so a
@@ -38,6 +40,14 @@ import re
 import shutil
 import sys
 from xml.etree import ElementTree
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE / "files"
@@ -184,7 +194,7 @@ def apply(root):
     explorer_text = explorer_tactics((root / "data/tactics" / EXPLORER_SOURCE).read_text(encoding="utf-8"))
     backup.mkdir()
     manifest = {"changed": [], "added": []}
-    for rel in CHANGED + [cfg_rel(root)]:
+    for rel in CHANGED + ([] if NO_CFG else [cfg_rel(root)]):
         if (root / rel).exists():
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / rel, backup / rel)
@@ -251,16 +261,17 @@ def apply(root):
             write_text(path, text, enc)
 
     # The key
-    path = root / cfg_rel(root)
-    if path.exists():
-        text, enc = read_text(path)
-    else:
-        text, enc = "", "utf-8"
-        manifest["added"].append(cfg_rel(root))
-    if not re.search(r"(?im)^\s*autoScout\b", text):
-        text = (text.rstrip("\r\n") + "\r\n" if text else "") + "autoScout\r\n"
-        write_text(path, text, enc)
-    print(f"autoScout in {cfg_rel(root)}")
+    if not NO_CFG:
+        path = root / cfg_rel(root)
+        if path.exists():
+            text, enc = read_text(path)
+        else:
+            text, enc = "", "utf-8"
+            manifest["added"].append(cfg_rel(root))
+        if not re.search(r"(?im)^\s*autoScout\b", text):
+            text = (text.rstrip("\r\n") + "\r\n" if text else "") + "autoScout\r\n"
+            write_text(path, text, enc)
+        print(f"autoScout in {cfg_rel(root)}")
 
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     print(f"applied; backup in {backup}")
@@ -272,9 +283,9 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest["added"]:
+    for rel in filter(not_cfg_or_kept, manifest["added"]):
         (root / rel).unlink(missing_ok=True)
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")
@@ -287,6 +298,8 @@ def check(root):
         print(f"{name}: {'applied' if START in text[start:end] else 'not applied'}")
     for rel in NEW_FILES:
         print(f"{rel}: {'present' if (root / rel).exists() else 'missing'}")
+    if NO_CFG:
+        return
     cfg = root / cfg_rel(root)
     on = cfg.exists() and re.search(r"(?im)^\s*autoScout\b", read_text(cfg)[0]) is not None
     print(f"{cfg_rel(root)}: autoScout {'on' if on else 'missing'}")

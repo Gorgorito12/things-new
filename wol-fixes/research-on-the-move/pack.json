@@ -1,0 +1,29 @@
+{
+ "contract": 1,
+ "name": "research-on-the-move",
+ "title": "Research on the move",
+ "description": "The Mapuche council researches while it walks, fights or does anything else.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "research-on-the-move-backup",
+ "no_cfg_flag": true,
+ "options": [
+  {
+   "name": "units",
+   "type": "text",
+   "arg": "--units",
+   "default": "",
+   "label": "Units (comma-separated, optional)",
+   "help": "Empty: the six council units. Otherwise the protos named here."
+  }
+ ],
+ "keys": [
+  {
+   "line": "researchOnTheMove"
+  }
+ ]
+}

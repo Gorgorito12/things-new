@@ -8,7 +8,9 @@ capstone for `re/pe64.py`'s listings). Run them with `python -I`
 |---|---|
 | [`gen_sites.py`](#gen_sitespy) | Writes `src/generated/sites.h` from the stock exe. |
 | [`package_release.py`](#package_releasepy) | Builds the release zip that modders download. |
-| [`make_release.py`](#make_releasepy) | The release in one command: a clean checkout of `origin/main` (or `--ref`), the Release build, `package_release.py`, the zip in `dist\`. |
+| [`make_release.py`](#make_releasepy) | The release in one command: a clean checkout of `origin/main` (or `--ref`), `modder-tool/check.py`, the Release build, `package_release.py`, the zip in `dist\`, then the exe and `package_packs.py` (the release's assets in `dist\release-x.y.z\`). |
+| [`package_packs.py`](#package_packspy) | The pack zips, `catalog.json`, `manifest.json` and the offline zip of a release, for Engine Ext Manager. |
+| [`modder-tool/`](modder-tool/README.md) | Engine Ext Manager, the modders' program (DLL, options, packs), with `check.py` (keeps it in step with the keys and packs), `make_catalog.py`, `build_exe.py` and its tests. |
 | `export_public.py` | `--check` builds the public export in memory and reports what it would refuse (a banned name, a link to a file or heading that is not exported, unbalanced markers); `--out <public clone>` empties the clone but for its `.git` and `KEEP_IN_CLONE` and writes the export there; commit and push the clone by hand, only when asked. |
 | [`bar.py`](#barpy) | Lists and extracts files from the game's `.bar` archives. |
 | [`xmbedit.py`](#xmbeditpy) | Checks, converts, compiles and edits compiled XML (`.xmb`). |
@@ -75,6 +77,7 @@ patching. It refuses any exe whose SHA-256 is not the stock build's. To add a si
 
 ```
 python -I tools/make_release.py [--ref REF] [--out DIR] [--force] [--dinput8-only] [--dxvk DIR] [--cmake EXE] [--keep]
+                                [--no-tool] [--check-source DIR]
 ```
 
 Makes the release zip in one command, the same way every time:
@@ -83,13 +86,30 @@ Makes the release zip in one command, the same way every time:
 2. CMake (`Visual Studio 18 2026`, `-A Win32`) and the Release build of `UHC.dll` and `dinput8.dll` there;
 3. `package_release.py` in that worktree, with its checks;
 4. the zip copied to `dist\` (or `--out`), with the commit it was built from and its SHA-256;
-5. the worktree removed (`--keep` keeps it).
+5. unless `--no-tool`: `modder-tool/check.py` (the full run, before the build: nothing is built when it fails),
+   `modder-tool/build_exe.py` (with this repository's `tools/modder-tool/.venv`) and `package_packs.py`, which write
+   `dist\release-x.y.z\`, every asset of the release
+   ([developer guide, section 7](../docs/developer-guide.md#the-release-with-the-packs-and-engine-ext-manager));
+6. the worktree removed (`--keep` keeps it).
 
 The version is the one of `REF`'s `CMakeLists.txt`: commit the bump first, and pass its branch as `--ref` until it is
 merged. DXVK comes from `rea\vendor\dxvk-3.1.1\` (or `--dxvk`); cmake from `--cmake`, `UHC_CMAKE`, Visual Studio
 2026 (vswhere) or `PATH`. An existing zip is kept unless `--force`. Two builds of the same commit give the same files
 except the two DLLs: their time stamp and the order of their global data differ (MSVC builds are not bit-for-bit
 reproducible), not their code.
+
+## package_packs.py
+
+```
+python -I tools/package_packs.py --dll-zip dist\UHC-x.y.z.zip [--exe dist\EngineExtManager-x.y.z.exe]
+                                 [--version X.Y.Z] [--out DIR] [--packs wol-fixes] [--catalog FILE]
+```
+
+Writes to `DIR` (default `dist\release-<version>\`) one `pack-<name>-<version>.zip` per `wol-fixes/<name>/pack.json`
+(only the files it lists, never `__pycache__`, under `<name>/`, with the version in the zip's `pack.json`), copies of
+the DLL zip, the exe and `catalog.json`, `manifest.json` (the SHA-256 and size of each, and every pack's `pack.json`)
+and `UHC-<version>-offline.zip` with all of them. Zip entries carry a fixed time, so the same files give the same
+pack zips. A `pack.json` that lists a missing file stops it.
 
 ## package_release.py
 

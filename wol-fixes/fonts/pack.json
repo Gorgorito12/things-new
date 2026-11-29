@@ -1,0 +1,18 @@
+{
+ "contract": 1,
+ "name": "fonts",
+ "title": "Extended fonts",
+ "description": "Adds the missing letters (Latin Extended-A) to the game's fonts.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "edit_fonts3.py"
+ ],
+ "backup": "fonts-fix-backup",
+ "requires_external": "aoe3-blender-tools with fontTools and Pillow",
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": []
+}

@@ -7,6 +7,8 @@ DLL key `partisans`, and the Tupinamba's UybassyArcher back.
     python apply_fix.py <WoL folder> --restore                    put the backed-up files back, then delete the backup
     python apply_fix.py <WoL folder> --check                      say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\protoy.xml: <CivPartisan civ="Spanish" count="N">Unit</CivPartisan> in TownCenter (4), Barracks (2) and
@@ -35,6 +37,7 @@ TUPI = "Tupinamba"
 TUPI_UNIT = "UybassyArcher"
 TUPI_BUILDINGS = ["TownCenter", "ArtilleryDepot", "Market"]
 KEY = "partisans"
+NO_CFG = "--no-cfg" in sys.argv
 
 
 def read(path):
@@ -53,7 +56,7 @@ def cfg_path(root):
 
 
 def changed_files(root):
-    return [root / "data" / "protoy.xml", root / "data" / "civs.xml", cfg_path(root)]
+    return [root / "data" / "protoy.xml", root / "data" / "civs.xml"] + ([] if NO_CFG else [cfg_path(root)])
 
 
 def proto_block(text, name):
@@ -161,7 +164,8 @@ def main():
               + (f" (a cooldown of {cooldown.group(1)} s per building)" if cooldown else
                  (" (no cooldown)" if near else ""))
               + (f"; an old <PartisanCooldown>{wait}</PartisanCooldown> line, no longer read" if wait else ""))
-        print(f"`{KEY}` in {cfg_path(root)}: {'yes' if key else 'no'}")
+        if not NO_CFG:
+            print(f"`{KEY}` in {cfg_path(root)}: {'yes' if key else 'no'}")
         return
     if "--restore" in args:
         if not backup.is_dir():
@@ -207,12 +211,14 @@ def main():
     write(proto_path, add_lines(proto, unit), bom)
     write(civs_path, set_nearby(civs, nearby, cooldown), cbom)
     cfg = cfg_path(root)
-    text, kbom = read(cfg) if cfg.exists() else ("", False)
-    write(cfg, add_key(text), kbom)
+    if not NO_CFG:
+        text, kbom = read(cfg) if cfg.exists() else ("", False)
+        write(cfg, add_key(text), kbom)
     print(f"applied: the Spanish get {unit} from {', '.join(f'{b} ({c})' for b, c in BUILDINGS.items())}"
           + (f", in the nearby mode within {nearby} m" if nearby is not None else "")
           + (f", a cooldown of {cooldown} s per building" if cooldown is not None else "")
-          + f"; the {TUPI} get {TUPI_UNIT} from {', '.join(TUPI_BUILDINGS)}; `{KEY}` in {cfg}")
+          + f"; the {TUPI} get {TUPI_UNIT} from {', '.join(TUPI_BUILDINGS)}"
+          + (f"; the cfg left alone (--no-cfg)" if NO_CFG else f"; `{KEY}` in {cfg}"))
     if (root / "data" / "civs.xml.XMB").exists() or (root / "data" / "protoy.xml.XMB").exists():
         print("note: an .XMB of civs.xml or protoy.xml exists; the game reads the newer file")
 

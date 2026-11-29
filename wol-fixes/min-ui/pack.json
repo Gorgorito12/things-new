@@ -1,0 +1,23 @@
+{
+ "contract": 1,
+ "name": "min-ui",
+ "title": "Minimised unit panel",
+ "description": "The minimised unit panel with all the unit's stats, drawn stat icons and unit type icons.",
+ "version": "0.11.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "proposed-uiunitselectionmin.xml",
+  "minuirows.xml",
+  "art/"
+ ],
+ "backup": "min-ui-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "minUIStats"
+  }
+ ]
+}
