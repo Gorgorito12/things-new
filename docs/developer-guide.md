@@ -565,6 +565,10 @@ where it is explained; the rules written nowhere else are spelled out here.
   argument parsing, calculations) gets unit tests that run without the game.
 - [ ] **The AI still plays** after data or combat changes ([CLAUDE.md](../CLAUDE.md#commands),
   "Check the AI after data or combat changes").
+- [ ] **Engine Ext Manager:** the key or pack appears and works in Engine Ext Manager (`check.py` passes): a key is
+  documented in `examples/Startup/uhc.cfg` and `catalog.json` is regenerated
+  (`python -I tools/modder-tool/make_catalog.py`); a pack has its `pack.json` and takes `--no-cfg`
+  ([the pack contract](../wol-fixes/README.md#the-pack-contract)).
 
 **Interface**, for every key that shows text, an icon or a datum in the UI:
 - [ ] **Sibling functions:** search with REA every function that reads the same datum or builds the
@@ -821,5 +825,43 @@ The steps by hand:
    - the two SHA-256 values.
 
 When a key is added, update the release material too:
-- `examples/Startup/uhc.cfg`: the template in the zip comes from it;
+- `examples/Startup/uhc.cfg`: the template in the zip comes from it, and so does Engine Ext Manager's key list
+  (`python -I tools/modder-tool/make_catalog.py`);
 - the key list in `README.txt`, inside `tools/package_release.py`.
+
+### The release with the packs and Engine Ext Manager
+
+Since 0.11.0 a release carries more than the zip. `make_release.py` (unless `--no-tool`) does it after the DLL zip:
+
+1. **`tools/modder-tool/check.py`**, the full run, in the clean worktree, before anything is built: every key of
+   `kHandledKeys` in the catalog, every `pack.json` well formed, every pack applied and removed byte for byte on a
+   scratch copy of the game files (from `--check-source`, default `C:\AoE3-UHC-WoLReal`, only read). When it fails,
+   nothing is built.
+2. **The exe**, `tools/modder-tool/build_exe.py`: `EngineExtManager-x.y.z.exe`, one file of about 12 MB, made with
+   PyInstaller from `tools/modder-tool/.venv` (ignored by git; the first run makes it and installs PyInstaller there;
+   the system Python is not touched).
+3. **`tools/package_packs.py`** writes `dist\release-x.y.z\`:
+
+   ```
+   UHC-x.y.z.zip                    the DLL zip (above)
+   EngineExtManager-x.y.z.exe       the program
+   catalog.json                     the keys of this release: an older program shows them without an update
+   pack-<name>-x.y.z.zip            one per wol-fixes pack: only the files of its pack.json, under <name>/
+   manifest.json                    the version, the SHA-256 and size of every file above, each pack's pack.json
+   UHC-x.y.z-offline.zip            everything above in one zip, for a machine with no internet
+   ```
+
+Before publishing:
+- scan the exe with Windows Defender:
+  `"%ProgramData%\Microsoft\Windows Defender\Platform\<version>\MpCmdRun.exe" -Scan -ScanType 3 -File <exe>`;
+- run it from a folder with a clean `PATH` (no Python) against a test copy: install, Recommended, a pack, the game to
+  the menu, Restore everything, the copy byte for byte as before;
+- to try the downloads without publishing, serve the folder with
+  `python -I tools/modder-tool/tests/fakerelease.py dist\release-x.y.z --port 8765` and start the program with
+  `ENGINE_EXT_MANAGER_API=http://127.0.0.1:8765` (the same API shape as GitHub's; `--corrupt <file>` serves one
+  file with a byte changed, which the program must refuse).
+
+Publish every file of `dist\release-x.y.z\` as the release's assets, with the tag `vx.y.z`. The program reads
+`https://api.github.com/repos/Gorgorito12/things-new/releases/latest` (the repository is public, so no account is
+needed), downloads `manifest.json`, then only what the modder uses, and checks each file's SHA-256 against the
+manifest. It tells the modder when a newer release is out and links to it; it does not update itself.
