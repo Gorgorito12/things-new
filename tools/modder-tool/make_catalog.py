@@ -34,7 +34,7 @@ RECOMMENDED = {"bufferedFileReads": "64", "fastVertexFill": "", "fastLastInLine"
 # Keys that only the dinput8.dll build reads.
 DINPUT8_ONLY = {"preloaddll"}
 # The Options tab shows these in a group of their own.
-OWN_GROUPS = {"rendereroption": "Vulkan"}
+OWN_GROUPS = {"rendereroption": "Vulkan", "modelcachelimit": "Performance"}  # the preset sits together
 GROUP_ORDER = ["Recommended", "Performance", "Vulkan", "Bug fixes", "Game files and startup",
                "Population, decks and limits", "New data and scripting", "Civs", "Healing and hit points", "Combat",
                "Gathering and farms", "Buildings and training", "Techs and transforms", "Interface"]

@@ -1,0 +1,298 @@
+"""Keeps Engine Ext Manager in step with the project: every key and every pack must work in it.
+
+    python -I tools/modder-tool/check.py [--quick] [--source C:\\AoE3-UHC-WoLReal] [--pack NAME ...] [--keep]
+
+It exits with 1 and names each problem when:
+- catalog.json is out of date against examples/Startup/uhc.cfg, kHandledKeys (src/features.h) or the guide's
+  tables, or a key of kHandledKeys is neither in the catalog nor on the allow list (ALLOWED: keys for measuring and a
+  second name);
+- a wol-fixes/<name>/ folder has an apply_fix.py and no pack.json, a pack.json lists a file that is not there, or
+  its fields, options or keys are malformed;
+- a pack whose script writes a cfg (it names a .cfg file in its code) does not take --no-cfg, or pack.json's
+  no_cfg_flag disagrees;
+- (not with --quick) a pack fails the round trip on a scratch copy of the game files the packs read: --check says
+  not applied, apply with its default options and --no-cfg, --check says applied, --restore, and every file is
+  byte for byte what it was (the cfg too). The copy is made from --source, which is only read (default
+  C:\\AoE3-UHC-WoLReal), into a temporary folder that is deleted at the end (--keep keeps it). A pack.json may carry
+  "check_skip": "<reason>" for a pack that needs more than that copy; the reason is printed.
+--quick is for the list before every commit; the full run is for before a release (make_release.py runs it).
+"""
+import ast
+import hashlib
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import make_catalog  # noqa: E402
+from modder_tool import packs as packsmod  # noqa: E402
+
+# Keys of kHandledKeys that the program does not offer, on purpose.
+ALLOWED = {"perfstats": "for measuring (docs/performance.md)", "perfexecfile": "for measuring",
+           "perffilelog": "for measuring", "perfautoexec": "for measuring", "progresspiedemo": "a test of the pie",
+           "enabletechrenameeffect": "a second name of techRenameEffect"}
+OPTION_TYPES = {"flag", "number", "integer", "choice", "text", "folder"}
+KEY_MODES = {"single", "multi", "merge"}
+# The game files the packs read or change: what the scratch copy holds.
+COPY_FOLDERS = ["data", "Startup", "translations", "RM3/triggers", "RM4", "art/ui/ingame", "art/effects",
+                "art/War of the Triple Alliance/Buildingsets/Delta/Discovery/maturing"]
+COPY_FILES = ["AI4/aiWoLMain.xs", "FONTS/fonts3.xml",
+              "art/War of the Triple Alliance/Units/Delta/Balkans/villagers/bulgarian.xml",
+              "art/War of the Triple Alliance/Units/Delta/Zulu/villager/villager.xml",
+              "art/War of the Triple Alliance/Units/Delta/Italians/Villagers/merchant.xml",
+              "art/War of the Triple Alliance/units/african slave/africanslave.xml",
+              "art/War of the Triple Alliance/Units/convict_labourer.xml"]
+COPY_XML_TREES = ["art/WoL/units/explorers/europeans", "art/WoL/units/villagers",
+                  "art/WoL/units/cavalry/chasseur_a_cheval", "art/WoL/units/cavalry_ranged"]
+
+
+def check_catalog(problems):
+    keys = make_catalog.handled_keys()
+    cfg, _ = make_catalog.parse_cfg(set(keys))
+    for k in keys:
+        if k not in cfg and k not in ALLOWED and k not in make_catalog.ALIASES:
+            problems.append(f"key {k}: in kHandledKeys (src/features.h) but not in examples/Startup/uhc.cfg; "
+                            "document it there (the catalog comes from it)")
+    for k in set(make_catalog.EXCLUDED) | set(make_catalog.ALIASES):
+        if k not in ALLOWED:
+            problems.append(f"key {k}: make_catalog.py leaves it out, but it is not on check.py's allow list")
+    if any(p.startswith("key ") for p in problems):
+        return
+    fresh = make_catalog.build()
+    path = HERE / "modder_tool" / "catalog.json"
+    on_disk = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"keys": []}
+    if json.dumps(fresh, sort_keys=True) != json.dumps(on_disk, sort_keys=True):
+        new = {e["key"] for e in fresh["keys"]}
+        old = {e["key"] for e in on_disk.get("keys", [])}
+        detail = []
+        if new - old:
+            detail.append("missing from catalog.json: " + ", ".join(sorted(new - old)))
+        if old - new:
+            detail.append("in catalog.json but no longer in the sources: " + ", ".join(sorted(old - new)))
+        if not detail:
+            detail.append("descriptions, groups or examples changed")
+        problems.append("catalog.json is out of date (" + "; ".join(detail) + "); run "
+                        "python -I tools/modder-tool/make_catalog.py")
+
+
+def code_strings(script):
+    """The string constants of a script, its docstrings left out."""
+    tree = ast.parse(script.read_text(encoding="utf-8"))
+    docs = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and node.body and \
+                isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant):
+            docs.add(id(node.body[0].value))
+    return [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and id(n) not in docs]
+
+
+def check_packs(fixes, problems, notes):
+    found = {}
+    for folder in sorted(p for p in fixes.iterdir() if p.is_dir()):
+        if not (folder / "apply_fix.py").exists():
+            continue
+        name = folder.name
+        if not (folder / "pack.json").exists():
+            problems.append(f"pack {name}: has an apply_fix.py but no pack.json (see wol-fixes/README.md, "
+                            "\"The pack contract\")")
+            continue
+        try:
+            p = packsmod.Pack(folder)
+        except (ValueError, KeyError) as e:
+            problems.append(f"pack {name}: pack.json does not load: {e}")
+            continue
+        m = p.meta
+        for field in ("name", "title", "description", "version", "files", "options", "keys"):
+            if field not in m:
+                problems.append(f"pack {name}: pack.json has no \"{field}\"")
+        if m.get("name") != name:
+            problems.append(f"pack {name}: pack.json's name is {m.get('name')!r}, not the folder's")
+        for rel in p.missing_files():
+            problems.append(f"pack {name}: pack.json lists {rel}, which is not in the folder")
+        if "apply_fix.py" not in m.get("files", []):
+            problems.append(f"pack {name}: pack.json's files do not list apply_fix.py")
+        if not (m.get("backup") or m.get("backup_marker") or m.get("requires_external")):
+            problems.append(f"pack {name}: pack.json gives no backup folder (\"backup\") to read its status from")
+        names = [o.get("name") for o in m.get("options", [])]
+        for o in m.get("options", []):
+            what = f"pack {name}: option {o.get('name')!r}"
+            if o.get("type") not in OPTION_TYPES:
+                problems.append(f"{what}: type {o.get('type')!r} is not one of {', '.join(sorted(OPTION_TYPES))}")
+            if not o.get("label"):
+                problems.append(f"{what}: no label")
+            if o.get("type") == "choice" and o.get("default") not in o.get("choices", []):
+                problems.append(f"{what}: its default is not one of its choices")
+            if o.get("requires") and o["requires"] not in names:
+                problems.append(f"{what}: requires {o['requires']!r}, which is not an option")
+            if o.get("arg") and not str(o["arg"]).startswith("--"):
+                problems.append(f"{what}: arg {o['arg']!r} does not start with --")
+        for k in m.get("keys", []):
+            words = str(k.get("line", "")).split()
+            if not words:
+                problems.append(f"pack {name}: a key with no line")
+            if k.get("mode", "single") not in KEY_MODES:
+                problems.append(f"pack {name}: key {words[:1]}: mode {k.get('mode')!r}")
+            if k.get("when") and k["when"] not in names:
+                problems.append(f"pack {name}: key {words[:1]}: when {k['when']!r} is not an option")
+        for dep in m.get("depends", []) + m.get("conflicts", []):
+            if not (fixes / dep / "pack.json").exists():
+                problems.append(f"pack {name}: depends on or conflicts with {dep}, which is not a pack")
+        if not m.get("requires_external"):
+            bad = p.validate(p.defaults())
+            if bad:
+                problems.append(f"pack {name}: its default options are not valid: {'; '.join(bad)}")
+        strings = code_strings(p.script)
+        writes_cfg = any(s.lower().endswith(".cfg") or s.lower().endswith(".cfg\"") for s in strings)
+        takes_flag = "--no-cfg" in strings
+        if writes_cfg and not takes_flag:
+            problems.append(f"pack {name}: its script names a cfg file but does not take --no-cfg (the program "
+                            "writes the keys itself and must be able to keep the script off the cfg)")
+        if bool(m.get("no_cfg_flag")) != takes_flag:
+            problems.append(f"pack {name}: pack.json no_cfg_flag is {bool(m.get('no_cfg_flag'))}, but the script "
+                            f"{'takes' if takes_flag else 'does not take'} --no-cfg")
+        if m.get("keys") and not takes_flag and writes_cfg:
+            pass  # reported above
+        if m.get("check_skip"):
+            notes.append(f"pack {name}: round trip skipped: {m['check_skip']}")
+        found[name] = p
+    return found
+
+
+def make_copy(source, target, template):
+    for rel in COPY_FOLDERS:
+        if (source / rel).is_dir():
+            shutil.copytree(source / rel, target / rel, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("*.bar") if rel == "data" else None)
+    for rel in COPY_FILES:
+        if (source / rel).is_file():
+            (target / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / rel, target / rel)
+    for rel in COPY_XML_TREES:
+        for p in (source / rel).rglob("*.xml") if (source / rel).is_dir() else []:
+            q = target / p.relative_to(source)
+            q.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, q)
+    dmg = ROOT / "wol-fixes" / "art-dmg-bones-20261123" / "manifest.json"
+    if dmg.exists():
+        for rel in json.loads(dmg.read_text(encoding="utf-8"))["files"]:
+            if (source / rel).is_file():
+                (target / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source / rel, target / rel)
+    (target / "engine-ext").mkdir(exist_ok=True)
+    (target / "engine-ext" / "engine-ext.cfg").write_bytes(template)
+
+
+def snapshot(root):
+    """{relative path: (size, mtime_ns, sha256)}."""
+    out = {}
+    for d, _, files in os.walk(root):
+        for n in files:
+            p = os.path.join(d, n)
+            st = os.stat(p)
+            out[os.path.relpath(p, root)] = (st.st_size, st.st_mtime_ns, None)
+    return out
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def differences(root, before):
+    """Files added, removed, or whose bytes changed since `before` (a changed size or time is hashed again)."""
+    now = snapshot(root)
+    out = sorted(set(now) ^ set(before))
+    for rel in set(now) & set(before):
+        if now[rel][:2] != before[rel][:2]:
+            old = before[rel][2]
+            if old is None or digest(os.path.join(root, rel)) != old:
+                out.append(rel)
+    return out
+
+
+def round_trips(found, source, keep, problems, notes, only):
+    template = b"# engine-ext.cfg written by check.py\r\n#bufferedFileReads 64\r\n"
+    work = pathlib.Path(tempfile.mkdtemp(prefix="engine-ext-check-"))
+    try:
+        t0 = time.time()
+        make_copy(source, work, template)
+        before = snapshot(work)
+        for rel, (size, mtime, _) in list(before.items()):  # the bytes of every file, once
+            before[rel] = (size, mtime, digest(work / rel))
+        notes.append(f"scratch copy: {len(before)} files from {source} in {time.time() - t0:.0f} s")
+        for name, p in found.items():
+            if only and name not in only:
+                continue
+            if p.external:
+                notes.append(f"pack {name}: round trip skipped: it needs {p.external} (console only)")
+                continue
+            if p.meta.get("check_skip"):
+                continue
+            t1 = time.time()
+            st, _ = p.status(work)
+            if st != "not applied":
+                problems.append(f"pack {name}: --check says {st!r} on a game where it is not applied")
+            r = p.apply(work, p.defaults())
+            if not r.ok:
+                problems.append(f"pack {name}: apply with --no-cfg failed: {r.message or r.output[-200:]}")
+            else:
+                st, _ = p.status(work)
+                if st != "applied":
+                    problems.append(f"pack {name}: after apply, --check says {st!r}, not 'applied'")
+                if snapshot(work).get(os.path.join("engine-ext", "engine-ext.cfg"), (0, 0))[:2] != \
+                        before[os.path.join("engine-ext", "engine-ext.cfg")][:2]:
+                    problems.append(f"pack {name}: apply with --no-cfg changed engine-ext.cfg")
+                rr = p.restore(work)
+                if not rr.ok:
+                    problems.append(f"pack {name}: --restore failed: {rr.message or rr.output[-200:]}")
+            left = differences(work, before)
+            if left:
+                problems.append(f"pack {name}: after --restore, {len(left)} file(s) differ: {', '.join(left[:4])}")
+                shutil.rmtree(work)
+                work.mkdir()
+                make_copy(source, work, template)
+                before = {rel: (*v[:2], digest(work / rel)) for rel, v in snapshot(work).items()}
+            notes.append(f"pack {name}: round trip {time.time() - t1:.1f} s")
+    finally:
+        if keep:
+            notes.append(f"scratch copy kept: {work}")
+        else:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def main(argv):
+    t0 = time.time()
+    quick = "--quick" in argv
+    keep = "--keep" in argv
+    source = pathlib.Path(argv[argv.index("--source") + 1]) if "--source" in argv else pathlib.Path(
+        r"C:\AoE3-UHC-WoLReal")
+    only = [argv[i + 1] for i, a in enumerate(argv) if a == "--pack"]
+    problems, notes = [], []
+    check_catalog(problems)
+    found = check_packs(ROOT / "wol-fixes", problems, notes)
+    if not quick:
+        if not (source / "data" / "protoy.xml").exists():
+            problems.append(f"no game data at {source} (give --source <a WoL folder to read from>)")
+        else:
+            round_trips(found, source, keep, problems, notes, only)
+    for n in notes:
+        print(n)
+    for p in problems:
+        print(f"PROBLEM: {p}")
+    print(f"check.py{' --quick' if quick else ''}: {len(found)} packs, {len(problems)} problem(s), "
+          f"{time.time() - t0:.1f} s")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

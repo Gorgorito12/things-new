@@ -76,8 +76,15 @@ class Pack:
     def script(self):
         return self.folder / "apply_fix.py"
 
+    @property
+    def downloaded(self):
+        return self.script.exists()
+
     def size(self):
-        """Bytes of the files the pack ships (pack.json "files"; a folder counts with what is in it)."""
+        """Bytes of the files the pack ships (pack.json "files"; a folder counts with what is in it); before the
+        download, the size of its zip."""
+        if not self.downloaded:
+            return self.meta.get("_download_size", 0)
         total = 0
         for rel in self.meta.get("files", []):
             p = self.folder / rel
@@ -225,6 +232,8 @@ class Pack:
         if self.external:
             return "console only", ""
         backup = self.backup_present(game)
+        if not self.downloaded:
+            return ("applied, not downloaded" if backup else "not downloaded"), ""
         r = self.check(game)
         lines = [l for l in r.output.splitlines() if l.strip() and not l.lower().startswith(("backup", "mode:"))]
         marks = [classify(l, self.meta.get("status_ignore", [])) for l in lines]

@@ -11,6 +11,9 @@
  ],
  "backup": "guerrilla-backup",
  "no_cfg_flag": true,
+ "status_ignore": [
+  "no <PartisanNearby>"
+ ],
  "options": [
   {
    "name": "unit",

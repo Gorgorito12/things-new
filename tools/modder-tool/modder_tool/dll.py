@@ -104,6 +104,21 @@ def remove(folder, journal, log=print):
     return rels
 
 
+def install_art(folder, release, journal, log=print):
+    """The release's art folder (aura rings, the HP bar's orange end, the progress pie) into the game's art folder."""
+    rels = [r for r in release.art_files() if not (pathlib.Path(folder) / r).exists()]
+    if not rels:
+        log("the art folder is there already")
+        return []
+    journal.snapshot(rels, "copied the art folder")
+    for rel in rels:
+        p = pathlib.Path(folder) / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(release.read(rel))
+    log(f"copied {len(rels)} art files")
+    return rels
+
+
 def install_dxvk(folder, release, journal, log=print):
     """The dxvk folder next to the exe (DXVK's d3d9.dll and its license), for rendererOption's Vulkan entry."""
     rels = [r for r in DXVK if release.has(r)]

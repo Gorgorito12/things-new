@@ -13,7 +13,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import dll, manager as managermod
+from . import dll, fetch, manager as managermod
 from .catalog import Catalog
 
 TITLE = "Engine Ext Manager"
@@ -24,6 +24,16 @@ STATUS_COLOURS = {"applied": "#1e7d32", "partial": "#b26a00", "not applied": "#5
                   "included": "#1e7d32"}
 DEFAULT_PACKS = pathlib.Path(__file__).resolve().parents[3] / "wol-fixes"
 DEFAULT_ZIP_DIRS = [pathlib.Path(__file__).resolve().parents[3] / "dist"]
+# Keys that draw art of the release's art folder: the art box is ticked when one of them is on.
+ART_KEYS = {"displayedRange": "its range rings (art\\effects\\uhc_rings)",
+            "veterancyBonus": "its rank marks (art\\effects\\uhc_rings)",
+            "overhealHitpointBars": "the orange end of the HP bar (art\\ui\\uhc)",
+            "nurseryFactor": "the progress pie (art\\ui\\uhc\\pie)"}
+NEXT_STEPS = [("folder", "Choose the game folder: a copy of the game with age3y.exe."),
+              ("dll", "Install the DLL (the Install button above)."),
+              ("options", "In Options, press Recommended, then Save."),
+              ("packs", "In Packs, apply the packs you want."),
+              ("play", "Start the game: engine-ext\\engine-ext.log says \"applied\" for each key.")]
 
 
 def human_size(n):
@@ -60,19 +70,24 @@ class ScrollFrame(ttk.Frame):
 
 
 class App:
-    def __init__(self, root, folder=None, packs_root=DEFAULT_PACKS, zip_path=None, journal_base=None):
+    def __init__(self, root, folder=None, packs_root=DEFAULT_PACKS, zip_path=None, journal_base=None, source=None,
+                 online=True):
         self.root = root
         self.s = root.tk.call("tk", "scaling") * 72 / 96  # 1.0 at 96 dpi
         self.packs_root = pathlib.Path(packs_root)
         self.journal_base = journal_base
         self.catalog = Catalog.load()
+        self.program_version = self.catalog.version  # the bundled catalog's: this program's version
         self.m = None
         self.busy = False
         self.running = False
         self.tasks = queue.Queue()
         self.pack_status = {}
         self.option_vars = {}
-        self.zip_path = tk.StringVar(value=str(zip_path or self.find_zip() or ""))
+        self.source = source
+        self.latest = None  # the latest release on GitHub, when it was reached
+        self.art_by_user = False
+        self.zip_path = tk.StringVar(value=str(zip_path or ("" if source else self.find_zip() or "")))
         root.title(f"{TITLE} - {SUBTITLE}")
         self.build()
         self.root.after(100, self.poll)
@@ -80,6 +95,8 @@ class App:
             self.set_folder(folder)
         else:
             self.refresh_all()
+        if online and source is None:
+            self.connect()
 
     # --- helpers -------------------------------------------------------------------------------------------------
 
@@ -162,6 +179,8 @@ class App:
             style.theme_use("vista")
         style.configure("Title.TLabel", font=("Segoe UI", 11, "bold"))
         style.configure("Muted.TLabel", foreground="#555555")
+        style.configure("Done.TLabel", foreground="#1e7d32")
+        style.configure("Next.TLabel", font=("Segoe UI", 9, "bold"))
         style.configure("Key.TCheckbutton", font=("Segoe UI", 9, "bold"))
         style.configure("Warn.TFrame", background="#fff4ce")
         style.configure("Warn.TLabel", background="#fff4ce", foreground="#5c3c00")
@@ -264,14 +283,21 @@ class App:
         dllbox = ttk.LabelFrame(t, text="The DLL", padding=PAD)
         dllbox.grid(row=2, column=0, sticky="ew", pady=(PAD * 1.5, 0))
         dllbox.columnconfigure(1, weight=1)
-        ttk.Label(dllbox, text="Release zip:").grid(row=0, column=0, sticky="w", padx=(0, PAD * 2))
-        ttk.Entry(dllbox, textvariable=self.zip_path, state="readonly").grid(row=0, column=1, sticky="ew")
-        ttk.Button(dllbox, text="Choose...", command=self.on_choose_zip, width=12).grid(row=0, column=2, padx=(PAD, 0))
+        ttk.Label(dllbox, text="Release:").grid(row=0, column=0, sticky="w", padx=(0, PAD * 2))
+        self.release_text = tk.StringVar(value="-")
+        ttk.Label(dllbox, textvariable=self.release_text).grid(row=0, column=1, sticky="w")
+        self.b_online = ttk.Button(dllbox, text="Check online", command=self.connect, width=14)
+        self.b_online.grid(row=0, column=2, padx=(PAD, 0))
+        ttk.Button(dllbox, text="Use a zip...", command=self.on_choose_zip, width=14).grid(row=0, column=3,
+                                                                                         padx=(PAD, 0))
         self.zip_info = tk.StringVar()
-        ttk.Label(dllbox, textvariable=self.zip_info, style="Muted.TLabel").grid(row=1, column=1, columnspan=2,
+        ttk.Label(dllbox, textvariable=self.zip_info, style="Muted.TLabel").grid(row=1, column=1, columnspan=3,
                                                                                  sticky="w", pady=(4, 0))
+        self.update_link = ttk.Label(dllbox, text="", foreground="#0b5cad", cursor="hand2")
+        self.update_link.grid(row=2, column=1, columnspan=3, sticky="w")
+        self.update_link.bind("<Button-1>", lambda e: self.open_release_page())
         buttons = ttk.Frame(dllbox)
-        buttons.grid(row=2, column=0, columnspan=3, sticky="w", pady=(PAD, 0))
+        buttons.grid(row=3, column=0, columnspan=4, sticky="w", pady=(PAD, 0))
         self.b_install = ttk.Button(buttons, text="Install", command=self.on_install, width=14)
         self.b_update = ttk.Button(buttons, text="Update", command=self.on_install, width=14)
         self.b_remove = ttk.Button(buttons, text="Remove", command=self.on_remove_dll, width=14)
@@ -279,10 +305,20 @@ class App:
             b.grid(row=0, column=i, padx=(0 if i == 0 else PAD, 0))
         self.art_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(buttons, text="Also copy the art folder (aura rings, bar ends, progress pie)",
-                        variable=self.art_var).grid(row=0, column=3, padx=(PAD * 2, 0))
+                        variable=self.art_var, command=self.on_art_toggle).grid(row=0, column=3, padx=(PAD * 2, 0))
         self.dll_note = tk.StringVar()
         ttk.Label(dllbox, textvariable=self.dll_note, style="Muted.TLabel", wraplength=self.px(900),
-                  justify="left").grid(row=3, column=0, columnspan=3, sticky="w", pady=(PAD, 0))
+                  justify="left").grid(row=4, column=0, columnspan=4, sticky="w", pady=(PAD, 0))
+
+        nextbox = ttk.LabelFrame(t, text="What to do next", padding=PAD)
+        nextbox.grid(row=3, column=0, sticky="ew", pady=(PAD * 1.5, 0))
+        self.next_labels = []
+        for i, (key, text) in enumerate(NEXT_STEPS):
+            mark = ttk.Label(nextbox, text="", width=3)
+            mark.grid(row=i, column=0, sticky="w")
+            lab = ttk.Label(nextbox, text=f"{i + 1}. {text}")
+            lab.grid(row=i, column=1, sticky="w", pady=1)
+            self.next_labels.append((key, mark, lab))
 
     # --- Options tab ---------------------------------------------------------------------------------------------
 
@@ -295,8 +331,8 @@ class App:
         top.columnconfigure(1, weight=1)
         self.b_recommended = ttk.Button(top, text="Recommended", command=self.on_recommended, width=16)
         self.b_recommended.grid(row=0, column=0, sticky="w")
-        rec = ", ".join(f"{e['key']} {e['recommended_args'] or ''}".strip() for e in self.catalog.recommended())
-        ttk.Label(top, text=f"Ticks the performance set that changes no game rule: {rec}.",
+        self.rec_text = tk.StringVar()
+        ttk.Label(top, textvariable=self.rec_text,
                   style="Muted.TLabel", wraplength=self.px(640), justify="left").grid(row=0, column=1, sticky="w", padx=PAD)
         self.adv_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(top, text="Advanced: arguments", variable=self.adv_var,
@@ -310,8 +346,6 @@ class App:
         self.groups = ttk.Treeview(left, show="tree", selectmode="browse", height=14)
         self.groups.column("#0", width=self.px(210), stretch=False)
         self.groups.grid(row=0, column=0, sticky="ns")
-        for g in self.catalog.groups:
-            self.groups.insert("", "end", iid=g, text=g)
         self.groups.bind("<<TreeviewSelect>>", lambda e: self.show_group())
 
         self.keys_frame = ScrollFrame(t)
@@ -320,14 +354,33 @@ class App:
         self.pending_text = tk.StringVar()
         ttk.Label(t, textvariable=self.pending_text, style="Muted.TLabel").grid(row=2, column=0, columnspan=2,
                                                                                 sticky="w", pady=(PAD, 0))
-        for e in self.catalog.keys:
-            self.option_vars[e["key"]] = (tk.BooleanVar(value=False), tk.StringVar(value=""))
         self.dxvk_var = tk.BooleanVar(value=False)
+        self.fill_groups()
+
+    def fill_groups(self):
+        """The group list and a pair of variables per key, from self.catalog (again after a newer one came)."""
+        for e in self.catalog.keys:
+            self.option_vars.setdefault(e["key"], (tk.BooleanVar(value=False), tk.StringVar(value="")))
+        self.groups.delete(*self.groups.get_children())
+        for g in self.catalog.groups:
+            self.groups.insert("", "end", iid=g, text=g)
         self.groups.selection_set(self.catalog.groups[0])
+        rec = ", ".join(f"{e['key']} {e['recommended_args'] or ''}".strip() for e in self.catalog.recommended())
+        self.rec_text.set(f"Ticks the performance set that changes no game rule: {rec}." if rec else "")
+
+    def set_catalog(self, catalog):
+        """A newer catalog.json from the release: the keys of a newer DLL show without a new program."""
+        self.catalog = catalog
+        if self.m:
+            self.m.catalog = catalog
+        self.fill_groups()
+        self.load_options_from_cfg()
+        self.show_group()
+        self.log(f"keys: {len(catalog.keys)} from {catalog.origin} (this program carries {self.program_version}'s)")
 
     def show_group(self):
         sel = self.groups.selection()
-        group = sel[0] if sel else self.catalog.groups[0]
+        group = sel[0] if sel and sel[0] in self.catalog.groups else self.catalog.groups[0]
         inner = self.keys_frame.inner
         for w in inner.winfo_children():
             w.destroy()
@@ -382,9 +435,10 @@ class App:
                                 variable=self.dxvk_var, command=self.update_pending).grid(
                     row=row, column=1, sticky="w", pady=(2, 0))
                 row += 1
-                ttk.Label(inner, text="Vulkan also needs the Renderer field in data\\options.xml: a DropDown "
-                                      "named OptionRenderer with two <value> lines, DirectX 9 first. Without it the "
-                                      "game stays on DirectX 9.", style="Muted.TLabel", wraplength=wrap,
+                ttk.Label(inner, text="This writes rendererOption with no argument: players start on DirectX 9 "
+                                      "and pick Vulkan in the game's options menu (Renderer). That menu entry needs "
+                                      "the field in data\\options.xml: a DropDown named OptionRenderer with two "
+                                      "<value> lines, DirectX 9 first.", style="Muted.TLabel", wraplength=wrap,
                           justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
                 row += 1
         self.keys_frame.top()
@@ -429,6 +483,10 @@ class App:
         return out
 
     def update_pending(self):
+        if self.m:
+            self.refresh_art()
+            if self.m.game.dinput8_state == "ours" and self.art_var.get() and not self.art_present():
+                self.dll_note.set("Save in Options copies the art folder.\n" + self.art_note)
         n = len(self.option_choices())
         extra = " The dxvk folder will be copied." if self.dxvk_var.get() and self.m and not \
             (self.m.folder / "dxvk" / "d3d9.dll").exists() else ""
@@ -599,15 +657,30 @@ class App:
     # --- refreshing ----------------------------------------------------------------------------------------------
 
     def set_folder(self, folder):
-        self.m = managermod.Manager(folder, self.packs_root, self.journal_base, log=self.log)
+        self.m = managermod.Manager(folder, None if self.source else self.packs_root, self.journal_base,
+                                    log=self.log, source=self.source)
         self.folder_var.set(str(self.m.folder))
         self.steam_ok.set(False)
         self.pack_status = {}
+        self.art_by_user = False
         self.log(f"folder: {self.m.folder}")
         self.load_options_from_cfg()
         self.show_group()
         self.refresh_all()
         self.refresh_packs()
+
+    def set_source(self, source, latest=None):
+        """A release to take the DLL and the packs from (fetch.Source)."""
+        self.source = source
+        if latest is not None:
+            self.latest = latest
+        if source is not None:
+            self.zip_path.set("")
+            self.log(f"release {source.version} from {source.origin}")
+        if self.m:
+            self.set_folder(self.m.folder)
+        else:
+            self.refresh_all()
 
     def refresh_all(self):
         self.refresh_game()
@@ -618,21 +691,90 @@ class App:
         self.journal_text.set(f"{n} change{'s' if n != 1 else ''} recorded" if n else "No changes recorded.")
         self.restore_button.state(["!disabled"] if n and not self.busy and not self.running else ["disabled"])
 
-    def refresh_game(self):
-        v = self.info_vars
-        zip_ok = pathlib.Path(self.zip_path.get()).is_file() if self.zip_path.get() else False
-        zip_version = None
-        if zip_ok:
+    def release_state(self):
+        """(version of the DLL to install or None, a line for the Release row)."""
+        zip_path = self.zip_path.get()
+        if zip_path and pathlib.Path(zip_path).is_file():
             try:
-                r = dll.Release(self.zip_path.get())
-                zip_version = r.version
+                r = dll.Release(zip_path)
+                version = r.version
                 r.close()
-                self.zip_info.set(f"dinput8.dll {zip_version} in this zip (its beside-another-dll folder)")
+                self.zip_info.set(f"dinput8.dll {version} in this zip (its beside-another-dll folder)")
+                return version, f"{pathlib.Path(zip_path).name} (a local zip)"
             except (ValueError, OSError) as e:
                 self.zip_info.set(f"not a release zip: {e}")
-                zip_ok = False
+                return None, pathlib.Path(zip_path).name
+        if self.source is not None:
+            name = self.source.manifest["dll_zip"]
+            cached = fetch.check(self.source.dir / name, self.source.manifest["assets"][name])
+            self.zip_info.set("Every file is checked against the release's manifest (SHA-256) before it is used."
+                              + ("" if cached else " The DLL downloads when you press Install."))
+            return self.source.version, f"{self.source.version} from {self.source.origin}"
+        self.zip_info.set("No connection: use a zip (UHC-<version>.zip, or UHC-<version>-offline.zip for everything).")
+        return None, "none yet"
+
+    def refresh_update_link(self):
+        mine = self.program_version
+        if self.latest and fetch.version_tuple(self.latest["version"]) > fetch.version_tuple(mine):
+            self.update_link.configure(text=f"A newer version, {self.latest['tag']}, is out: open its page "
+                                            f"(this program is {mine}).")
         else:
-            self.zip_info.set("Choose a release zip (UHC-<version>.zip).")
+            self.update_link.configure(text="")
+
+    def art_needed(self):
+        """[(key, what it draws)] of the keys that are on (in the cfg or ticked) and need the art folder."""
+        on = {k.lower() for k, (v, _) in self.option_vars.items() if v.get()}
+        if self.m and self.m.cfg_path.exists():
+            on |= self.m.cfg().active_keys()
+        return [(k, what) for k, what in ART_KEYS.items() if k.lower() in on]
+
+    def art_present(self):
+        return bool(self.m) and (self.m.folder / "art" / "effects" / "uhc_rings").is_dir() and \
+            (self.m.folder / "art" / "ui" / "uhc").is_dir()
+
+    def refresh_art(self):
+        need = self.art_needed()
+        if self.art_present():
+            self.art_note = "The art folder is in the game folder already."
+            if not self.art_by_user:
+                self.art_var.set(False)
+        elif need:
+            key, what = need[0]
+            if not self.art_by_user:
+                self.art_var.set(True)
+            self.art_note = (f"Art ticked because {key} is on: it draws {what}. Every player needs that folder."
+                             + ("" if self.art_var.get() else " You unticked it."))
+        else:
+            self.art_note = ""
+            if not self.art_by_user:
+                self.art_var.set(False)
+
+    def refresh_next(self):
+        g = self.m.game if self.m else None
+        done = {"folder": bool(g and g.is_game), "dll": bool(g and g.dinput8_state == "ours")}
+        keys = self.m.cfg().active_keys() if g and g.cfg.exists() else set()
+        done["options"] = all(e["key"].lower() in keys for e in self.catalog.recommended())
+        done["packs"] = bool(self.m and self.m.applied_packs())
+        done["play"] = bool(g and g.log.exists() and done["dll"])
+        first = next((k for k, _ in NEXT_STEPS if not done[k]), None)
+        for key, mark, lab in self.next_labels:
+            if done[key]:
+                mark.configure(text="\u2713", style="Done.TLabel")
+                lab.configure(style="Done.TLabel")
+            elif key == first:
+                mark.configure(text="\u25b6", style="Next.TLabel")
+                lab.configure(style="Next.TLabel")
+            else:
+                mark.configure(text="", style="TLabel")
+                lab.configure(style="Muted.TLabel")
+
+    def refresh_game(self):
+        v = self.info_vars
+        zip_version, release_line = self.release_state()
+        self.release_text.set(release_line)
+        self.refresh_update_link()
+        zip_ok = zip_version is not None
+        self.art_note = ""
         if not self.m:
             for k in v:
                 v[k].set("-")
@@ -640,6 +782,7 @@ class App:
             for b in (self.b_install, self.b_update, self.b_remove, self.b_recommended, self.b_save):
                 b.state(["disabled"])
             self.dll_note.set("")
+            self.refresh_next()
             return
         g = self.m.game.refresh()
         self.running = bool(g.running())
@@ -657,12 +800,12 @@ class App:
         else:
             v["uhc"].set("none")
         state = g.dinput8_state
+        newer = state == "ours" and zip_ok and \
+            fetch.version_tuple(zip_version) > fetch.version_tuple(g.dinput8_version)
         if state == "none":
             v["dll"].set("not installed")
         elif state == "ours":
-            newer = zip_version and zip_version != g.dinput8_version and \
-                [int(x) for x in zip_version.split(".")] > [int(x) for x in (g.dinput8_version or "0.0.0").split(".")]
-            v["dll"].set(f"version {g.dinput8_version} installed" + (f"; {zip_version} is in the zip: Update"
+            v["dll"].set(f"version {g.dinput8_version} installed" + (f"; {zip_version} is available: Update"
                                                                         if newer else ""))
         else:
             target = g.foreign_target()
@@ -677,23 +820,74 @@ class App:
         v["journal"].set(f"{n} recorded (Restore everything undoes them, the last first)" if n else "none")
         ok = g.is_game and zip_ok and not self.busy and not self.running
         self.b_install.state(["!disabled"] if ok and state != "ours" else ["disabled"])
-        self.b_update.state(["!disabled"] if ok and state == "ours" and zip_version != g.dinput8_version
-                            else ["disabled"])
+        self.b_update.state(["!disabled"] if ok and newer else ["disabled"])
         self.b_remove.state(["!disabled"] if g.is_game and state == "ours" and not self.busy and not self.running
                             else ["disabled"])
         cfg_ok = g.cfg.exists() and not self.busy and not self.running
         self.b_recommended.state(["!disabled"] if cfg_ok else ["disabled"])
         self.b_save.state(["!disabled"] if cfg_ok else ["disabled"])
+        self.refresh_art()
         if state == "foreign":
             target = g.foreign_target()
-            self.dll_note.set("Install replaces that dinput8.dll (a copy is kept for Restore everything)."
-                              + (f" To keep what it loads, turn on preloadDll {target} in Options." if target
-                                 else " If it loaded a DLL of the mod, name it with preloadDll in Options."))
+            note = ("Install replaces that dinput8.dll (a copy is kept for Restore everything)."
+                    + (f" To keep what it loads, turn on preloadDll {target} in Options." if target
+                       else " If it loaded a DLL of the mod, name it with preloadDll in Options."))
         elif state == "none" and g.is_game:
-            self.dll_note.set("Install copies dinput8.dll next to the exe and the template engine-ext\\engine-ext.cfg "
-                              "(every key off). The other UHC.dll and its cfg are not touched.")
+            note = ("Install copies dinput8.dll next to the exe and the template engine-ext\\engine-ext.cfg "
+                    "(every key off). The other UHC.dll and its cfg are not touched.")
+        elif state == "ours" and self.art_var.get() and not self.art_present():
+            note = "Save in Options copies the art folder."
         else:
-            self.dll_note.set("")
+            note = ""
+        self.dll_note.set("\n".join(x for x in (note, self.art_note) if x))
+        self.refresh_next()
+
+    # --- the release ---------------------------------------------------------------------------------------------
+
+    def connect(self):
+        """Asks GitHub for the latest release (in a worker thread). With no answer: the cache, or a zip."""
+        mine = self.program_version
+
+        def work():
+            try:
+                src = fetch.Source.from_github(timeout=10)
+                return src, None, src.newer_catalog(mine)
+            except (fetch.OfflineError, fetch.BadAsset, ValueError, KeyError) as e:
+                return None, e, None
+
+        def done(r):
+            if isinstance(r, Exception):
+                return
+            source, error, catalog = r
+            if source is not None:
+                self.set_source(source, {"version": source.version, "tag": f"v{source.version}",
+                                         "html_url": source.html_url})
+                if catalog is not None:
+                    self.set_catalog(catalog)
+                return
+            self.log(f"no release online ({error})")
+            if self.source is not None or self.zip_path.get():
+                return
+            here = pathlib.Path(sys.executable if getattr(sys, "frozen", False) else sys.argv[0]).resolve().parent
+            offline = sorted(here.glob("UHC-*-offline.zip"))
+            if offline:
+                self.log(f"using {offline[-1].name}, next to the program")
+                self.use_zip(str(offline[-1]))
+                return
+            cached = fetch.Source.cached()
+            if cached is not None:
+                self.set_source(cached)
+
+        self.run("looking for the latest release", work, done)
+
+    def open_release_page(self):
+        if self.latest and self.latest.get("html_url"):
+            import webbrowser
+            webbrowser.open(self.latest["html_url"])
+
+    def on_art_toggle(self):
+        self.art_by_user = True
+        self.refresh_game()
 
     def refresh_warnings(self):
         texts = []
@@ -776,11 +970,37 @@ class App:
     def on_choose_zip(self):
         f = filedialog.askopenfilename(title="A release zip", filetypes=[("Release zip", "UHC-*.zip"), ("Zip", "*.zip")])
         if f:
+            self.use_zip(f)
+
+    def use_zip(self, f):
+        """A release zip (UHC-<version>.zip) for the DLL, or an offline zip (with manifest.json) for everything."""
+        import zipfile
+        try:
+            offline = any(pathlib.PurePosixPath(n).name == "manifest.json" for n in zipfile.ZipFile(f).namelist())
+        except (OSError, zipfile.BadZipFile) as e:
+            self.show_error(f"{pathlib.Path(f).name} is not a zip: {e}")
+            return
+        if not offline:
             self.zip_path.set(f)
             self.refresh_all()
+            return
+        mine = self.program_version
+
+        def work():
+            src = fetch.Source.from_offline_zip(f)
+            return src, src.newer_catalog(mine)
+
+        def done(r):
+            if isinstance(r, Exception):
+                return
+            self.set_source(r[0])
+            if r[1] is not None:
+                self.set_catalog(r[1])
+
+        self.run("checking the offline zip", work, done)
 
     def on_install(self):
-        art, zip_path = self.art_var.get(), self.zip_path.get()  # tk values are read here, never in the worker
+        art, zip_path = self.art_var.get(), self.zip_path.get() or None  # tk values are read here, never in the worker
         self.run("installing the DLL", lambda: self.m.install_dll(zip_path, art=art),
                  lambda r: self.load_options_from_cfg() if not isinstance(r, Exception) else None)
 
@@ -799,12 +1019,18 @@ class App:
     def on_save_options(self):
         choices = self.option_choices()
         dxvk = self.dxvk_var.get() and not (self.m.folder / "dxvk" / "d3d9.dll").exists()
-        zip_path = self.zip_path.get()
+        zip_path = self.zip_path.get() or None
+        self.refresh_art()
+        art = self.art_var.get() and not self.art_present() and self.m.game.dinput8_state == "ours"
+        need = ", ".join(k for k, _ in self.art_needed())
 
         def work():
             out = self.m.save_options(choices) if choices else ([], [])
             if dxvk:
                 self.m.install_dxvk(zip_path)
+            if art:
+                self.m.log(f"copying the art folder ({need} needs it)" if need else "copying the art folder")
+                self.m.install_art(zip_path)
             return out
 
         def done(r):

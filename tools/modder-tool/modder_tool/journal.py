@@ -88,9 +88,10 @@ class Journal:
         self._save()
         return entry
 
-    def record_pack(self, name, args, dirs_before, values=None):
+    def record_pack(self, name, args, dirs_before, values=None, pack_folder=None):
         entry = {"id": self._new_id(), "type": "pack", "what": f"applied the pack {name}", "pack": name,
-                 "args": list(args), "values": values or {}, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+                 "args": list(args), "values": values or {}, "pack_folder": str(pack_folder or ""),
+                 "time": time.strftime("%Y-%m-%d %H:%M:%S")}
         self.entries.append(entry)
         self.dir.mkdir(parents=True, exist_ok=True)
         (self.dir / (entry["id"] + "-dirs.json")).write_text(json.dumps(sorted(dirs_before)), encoding="utf-8")

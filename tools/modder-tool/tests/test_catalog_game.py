@@ -28,6 +28,18 @@ class CatalogTest(unittest.TestCase):
         self.assertIsNone(c.get("perfStats"))  # a measuring key, not offered
         self.assertTrue(c.get("preloadDll")["dinput8_only"])
         self.assertEqual(c.get("rendererOption")["group"], "Vulkan")
+        self.assertEqual({e["group"] for e in c.recommended()}, {"Performance"})  # the preset sits together
+
+    def test_unknown_fields_and_bad_entries(self):
+        c = Catalog({"version": "9.0.0", "groups": ["New"], "keys": [
+            {"key": "newKey", "group": "Brand new", "future_field": {"x": 1}},
+            {"key": None}, {"no_key": 1}, "text", {"key": "two words"},
+            {"key": "x", "example": "a b", "recommended": 1, "recommended_args": 5}]})
+        self.assertEqual([e["key"] for e in c.keys], ["newKey", "x"])
+        self.assertEqual(c.groups, ["Brand new", "Other"])
+        self.assertEqual(c.get("x")["example"], ["a b"])
+        self.assertEqual(c.get("x")["recommended_args"], "5")
+        self.assertEqual(c.get("newKey")["summary"], "newKey")
         for e in c.keys:
             self.assertTrue(e["summary"], e["key"])
             self.assertIn(e["group"], c.groups)

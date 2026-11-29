@@ -26,10 +26,13 @@ class PackError(Exception):
 
 
 class Manager:
-    def __init__(self, folder, packs_root=None, journal_base=None, log=print):
+    def __init__(self, folder, packs_root=None, journal_base=None, log=print, source=None):
         self.folder = pathlib.Path(folder)
         self.game = gamemod.GameFolder(self.folder)
         self.journal = journalmod.Journal(self.folder, journal_base)
+        self.source = source  # fetch.Source: the packs and the DLL zip come from a release
+        if source is not None:
+            packs_root = source.packs_root
         self.packs = packsmod.load_all(packs_root) if packs_root and pathlib.Path(packs_root).is_dir() else {}
         self.catalog = Catalog.load()
         self.log = log
@@ -47,9 +50,17 @@ class Manager:
 
     # --- the DLL -------------------------------------------------------------------------------------------------
 
-    def install_dll(self, zip_path, art=False):
+    def release_zip(self, zip_path=None):
+        """The DLL zip to use: the one given, else the release's (downloaded and checked)."""
+        if zip_path:
+            return zip_path
+        if self.source is None:
+            raise PackError("Choose a release zip, or connect to download the release.")
+        return self.source.dll_zip()
+
+    def install_dll(self, zip_path=None, art=False):
         self.guard()
-        release = dll.Release(zip_path)
+        release = dll.Release(self.release_zip(zip_path))
         try:
             out = dll.install(self.folder, release, self.journal, art=art, log=self.log)
         finally:
@@ -63,9 +74,17 @@ class Manager:
         self.game.refresh()
         return out
 
-    def install_dxvk(self, zip_path):
+    def install_art(self, zip_path=None):
         self.guard()
-        release = dll.Release(zip_path)
+        release = dll.Release(self.release_zip(zip_path))
+        try:
+            return dll.install_art(self.folder, release, self.journal, log=self.log)
+        finally:
+            release.close()
+
+    def install_dxvk(self, zip_path=None):
+        self.guard()
+        release = dll.Release(self.release_zip(zip_path))
         try:
             return dll.install_dxvk(self.folder, release, self.journal, log=self.log)
         finally:
@@ -128,8 +147,19 @@ class Manager:
         """Names of the packs whose backup is in the folder."""
         return [n for n, p in self.packs.items() if not p.external and p.backup_present(self.folder)]
 
+    def download_pack(self, name):
+        """Downloads a pack (and its dependencies) from the release; returns the names unpacked."""
+        if self.source is None:
+            return []
+        done = self.source.ensure_pack(name)
+        for n in done:
+            self.packs[n] = packsmod.Pack(self.source.packs_root / n)
+            self.log(f"got the pack {n} from release {self.source.version} (SHA-256 checked)")
+        return done
+
     def apply_pack(self, name, values=None, log_output=True):
         self.guard()
+        self.download_pack(name)
         pack = self.packs[name]
         values = dict(pack.defaults(), **(values or {}))
         if pack.external:
@@ -149,6 +179,8 @@ class Manager:
                 self.remove_pack(other)
         if pack.backup_present(self.folder):
             raise PackError(f"{pack.title} is applied already: remove it first to apply it with other options.")
+        if pack.keys(values) and not self.cfg_path.parent.is_dir():
+            raise PackError(f"{pack.title} needs keys in engine-ext\\engine-ext.cfg: install the DLL first.")
         dirs = journalmod.all_dirs(self.folder)
         r = pack.apply(self.folder, values, force=self.game.under_steamapps)
         if log_output:
@@ -156,9 +188,9 @@ class Manager:
                 self.log(f"{name}: {line}")
         if not r.ok:
             if pack.backup_present(self.folder):  # it wrote something before it stopped: keep a way back
-                self.journal.record_pack(name, pack.args(values), dirs, values)
+                self.journal.record_pack(name, pack.args(values), dirs, values, pack.folder)
             raise PackError(f"{pack.title}: {r.message or 'it stopped'}")
-        self.journal.record_pack(name, pack.args(values), dirs, values)
+        self.journal.record_pack(name, pack.args(values), dirs, values, pack.folder)
         keys = pack.keys(values)
         if keys:
             cfg = self.cfg()
@@ -195,6 +227,7 @@ class Manager:
 
     def remove_pack(self, name):
         self.guard()
+        self.download_pack(name)
         pack = self.packs[name]
         if not pack.backup_present(self.folder):
             raise PackError(f"{pack.title} is not applied (no backup of it in the folder).")
@@ -216,6 +249,11 @@ class Manager:
         self.log(f"removed {pack.title}")
 
     def _restore_pack(self, name):
+        if name not in self.packs:  # applied from another packs folder (a release's cache): use that copy
+            e = self.journal.last_pack(name)
+            if e and e.get("pack_folder") and (pathlib.Path(e["pack_folder"]) / "pack.json").exists():
+                self.packs[name] = packsmod.Pack(e["pack_folder"])
+        self.download_pack(name)
         r = self.packs[name].restore(self.folder, force=self.game.under_steamapps)
         for line in r.output.strip().splitlines():
             self.log(f"{name}: {line}")

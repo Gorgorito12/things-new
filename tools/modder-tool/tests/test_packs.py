@@ -177,6 +177,15 @@ class ManagerTest(Fixture):
         m.game.running = lambda: [1]
         m.apply_recommended()
 
+    def test_keys_need_the_dll_first(self):
+        import shutil
+        shutil.rmtree(self.game / "engine-ext")
+        before = self.tree()
+        with self.assertRaises(managermod.PackError) as cm:
+            self.manager().apply_pack("fake", {})
+        self.assertIn("install the DLL first", str(cm.exception))
+        self.assertEqual(self.tree(), before)
+
     def test_invalid_option_writes_nothing(self):
         m = self.manager()
         with self.assertRaises(managermod.PackError):

@@ -73,6 +73,21 @@
    "aliases": []
   },
   {
+   "key": "modelCacheLimit",
+   "group": "Performance",
+   "summary": "The model cache's budget (stock 30 MB): above it the game unloads models that units may still draw, and can crash. 0 (or no number): never unload for the budget; a...",
+   "description": "The model cache's budget (stock 30 MB): above it the game unloads models that units may still draw, and can crash. 0 (or no number): never unload for the budget; a number: unload only above that many MB (30 to 4000). log: the cache's size at each new 50 MB step. Local only.",
+   "example": [
+    "0"
+   ],
+   "recommended": true,
+   "recommended_args": "0",
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "bug-fixes.md#modelcachelimit",
+   "aliases": []
+  },
+  {
    "key": "rendererOption",
    "group": "Vulkan",
    "summary": "A \"Renderer\" entry for the options menu: DirectX 9 or Vulkan.",
@@ -416,21 +431,6 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#deadreplacementatzeroinventory",
-   "aliases": []
-  },
-  {
-   "key": "modelCacheLimit",
-   "group": "Bug fixes",
-   "summary": "The model cache's budget (stock 30 MB): above it the game unloads models that units may still draw, and can crash. 0 (or no number): never unload for the budget; a...",
-   "description": "The model cache's budget (stock 30 MB): above it the game unloads models that units may still draw, and can crash. 0 (or no number): never unload for the budget; a number: unload only above that many MB (30 to 4000). log: the cache's size at each new 50 MB step. Local only.",
-   "example": [
-    "0"
-   ],
-   "recommended": true,
-   "recommended_args": "0",
-   "dinput8_only": false,
-   "simulation": false,
-   "guide": "bug-fixes.md#modelcachelimit",
    "aliases": []
   },
   {

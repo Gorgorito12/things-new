@@ -1,42 +1,114 @@
 """Engine Ext Manager.
 
-    python -m modder_tool                          the window
-    python -m modder_tool <folder> status          what the folder holds, the packs' status
-    python -m modder_tool <folder> install <zip>   our dinput8.dll from a release zip (beside-another-dll)
-    python -m modder_tool <folder> remove-dll
-    python -m modder_tool <folder> recommended     the Recommended options
-    python -m modder_tool <folder> option <key> on|off [args...]
-    python -m modder_tool <folder> apply <pack> [name=value ...]
-    python -m modder_tool <folder> remove <pack>
-    python -m modder_tool <folder> restore-all     Restore everything
-Options: --packs <folder> (default: the repository's wol-fixes), --yes-steamapps (confirm a folder under steamapps).
+    EngineExtManager                                  the window
+    EngineExtManager <folder> status                  what the folder holds, the packs' status
+    EngineExtManager <folder> install [<zip>]         our dinput8.dll (from the zip, else from the release)
+    EngineExtManager <folder> remove-dll
+    EngineExtManager <folder> recommended             the Recommended options
+    EngineExtManager <folder> option <key> on|off [args...]
+    EngineExtManager <folder> download <pack> ...     only download packs (with --online / --offline)
+    EngineExtManager <folder> apply <pack> [name=value ...]
+    EngineExtManager <folder> remove <pack>
+    EngineExtManager <folder> restore-all             Restore everything
+    EngineExtManager - latest                         the latest release and whether it is newer than this program
+    EngineExtManager --drive <steps.txt> <out folder> the window, driven by a list of steps (screenshots)
+Where the DLL and the packs come from:
+    --online            the latest GitHub release (downloads what is used; SHA-256 checked against manifest.json)
+    --offline <zip>     UHC-<version>-offline.zip (no internet)
+    --packs <folder>    a folder of packs (default, from the source code: its wol-fixes folder)
+--yes-steamapps confirms a folder under steamapps. The window version has no console: what it prints also goes to
+%LOCALAPPDATA%\\EngineExtManager\\last-run.log.
 """
 import pathlib
 import sys
 
-from . import manager as managermod
+from . import fetch, manager as managermod
+from .catalog import Catalog
 
 DEFAULT_PACKS = pathlib.Path(__file__).resolve().parents[3] / "wol-fixes"
+
+
+def setup_output():
+    """A frozen window program has no stdout: print to the parent console if there is one, and always to
+    last-run.log."""
+    log = fetch.home() / "last-run.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    f = open(log, "w", encoding="utf-8", buffering=1)
+
+    class Tee:
+        def __init__(self, *streams):
+            self.streams = [s for s in streams if s is not None]
+
+        def write(self, s):
+            for st in self.streams:
+                try:
+                    st.write(s)
+                except (OSError, ValueError):
+                    pass
+            return len(s)
+
+        def flush(self):
+            for st in self.streams:
+                try:
+                    st.flush()
+                except (OSError, ValueError):
+                    pass
+
+    console = sys.stdout
+    if console is None:
+        try:
+            import ctypes
+            if ctypes.windll.kernel32.AttachConsole(-1):
+                console = open("CONOUT$", "w", encoding="utf-8", errors="replace")
+        except (OSError, AttributeError):
+            console = None
+    sys.stdout = Tee(console, f)
+    sys.stderr = Tee(sys.stderr if sys.stderr is not None else console, f)
+
+
+def take(argv, flag, has_value=True):
+    if flag not in argv:
+        return None
+    i = argv.index(flag)
+    value = argv[i + 1] if has_value else True
+    del argv[i:i + (2 if has_value else 1)]
+    return value
 
 
 def main(argv):
     if not argv:
         from . import app
-        return app.main()
-    packs = DEFAULT_PACKS
-    if "--packs" in argv:
-        i = argv.index("--packs")
-        packs = pathlib.Path(argv[i + 1])
-        del argv[i:i + 2]
-    yes = "--yes-steamapps" in argv
-    argv = [a for a in argv if a != "--yes-steamapps"]
+        return app.main([])
+    setup_output()
+    if argv[0] == "--drive":
+        from . import drive
+        return drive.main(argv[1:])
+    argv = list(argv)
+    packs = take(argv, "--packs")
+    offline = take(argv, "--offline")
+    online = take(argv, "--online", False)
+    yes = take(argv, "--yes-steamapps", False)
     if len(argv) < 2:
         print(__doc__)
         return 2
     folder, cmd, rest = argv[0], argv[1], argv[2:]
-    m = managermod.Manager(folder, packs)
-    m.steamapps_confirmed = yes
     try:
+        if cmd == "latest":
+            rel = fetch.latest_release()
+            mine = Catalog.load().version
+            newer = fetch.version_tuple(rel["version"]) > fetch.version_tuple(mine)
+            print(f"latest release {rel['tag']} ({rel['html_url']}); this program {mine}: "
+                  + ("a newer version is out" if newer else "up to date"))
+            return 0
+        source = None
+        if offline:
+            source = fetch.Source.from_offline_zip(offline)
+        elif online:
+            source = fetch.Source.from_github()
+        if source:
+            print(f"release {source.version} from {source.origin}")
+        m = managermod.Manager(folder, None if source else (packs or DEFAULT_PACKS), log=print, source=source)
+        m.steamapps_confirmed = bool(yes)
         if cmd == "status":
             g = m.game
             print(f"folder: {g.folder}  game: {'yes' if g.is_game else 'no'}  steamapps: {g.under_steamapps}")
@@ -45,18 +117,21 @@ def main(argv):
             print(f"dinput8.dll: {g.dinput8_state} {g.dinput8_version or ''}; running: {g.running() or 'no'}")
             cfg = m.cfg()
             print("cfg block: " + ("; ".join(e.line for e in cfg.entries) or "(none)"))
-            for name, p in m.packs.items():
+            for name in m.packs:
                 st, _ = m.pack_status(name)
                 print(f"  {name:24} {st}")
             print(f"journal: {len(m.journal.entries)} change(s)")
         elif cmd == "install":
-            m.install_dll(rest[0], art="--art" in rest)
+            m.install_dll(rest[0] if rest and not rest[0].startswith("--") else None, art="--art" in rest)
         elif cmd == "remove-dll":
             m.remove_dll()
         elif cmd == "recommended":
             m.apply_recommended()
         elif cmd == "option":
             m.save_options({rest[0]: (rest[1] == "on", " ".join(rest[2:]))})
+        elif cmd == "download":
+            for name in rest:
+                m.download_pack(name)
         elif cmd == "apply":
             values = {}
             for kv in rest[1:]:
@@ -70,7 +145,8 @@ def main(argv):
         else:
             print(__doc__)
             return 2
-    except (managermod.GameRunning, managermod.SteamappsNotConfirmed, managermod.PackError) as e:
+    except (managermod.GameRunning, managermod.SteamappsNotConfirmed, managermod.PackError, fetch.OfflineError,
+            fetch.BadAsset) as e:
         print(f"error: {e}")
         return 1
     return 0
