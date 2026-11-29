@@ -209,6 +209,12 @@ def make_copy(source, target, template):
             q = target / p.relative_to(source)
             q.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, q)
+    for orig in sorted((ROOT / "wol-fixes").glob("*/originals.json")):  # the file packs (zipfix): what they touch
+        data = json.loads(orig.read_text(encoding="utf-8"))
+        for rel in list(data.get("targets", {})) + list(data.get("removes", {})):
+            if (source / rel).is_file() and not (target / rel).exists():
+                (target / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source / rel, target / rel)
     dmg = ROOT / "wol-fixes" / "art-dmg-bones-20261123" / "manifest.json"
     if dmg.exists():
         for rel in json.loads(dmg.read_text(encoding="utf-8"))["files"]:
@@ -269,6 +275,12 @@ def round_trips(found, source, keep, problems, notes, only):
             if p.meta.get("check_skip"):
                 continue
             t1 = time.time()
+            under = []
+            for need in p.meta.get("requires_applied", []):  # applied first, removed after
+                r0 = found[need].apply(work, found[need].defaults())
+                if not r0.ok:
+                    problems.append(f"pack {name}: could not apply {need} first: {r0.message}")
+                under.append(found[need])
             st, _ = p.status(work)
             if st != "not applied":
                 problems.append(f"pack {name}: --check says {st!r} on a game where it is not applied")
@@ -285,6 +297,10 @@ def round_trips(found, source, keep, problems, notes, only):
                 rr = p.restore(work)
                 if not rr.ok:
                     problems.append(f"pack {name}: --restore failed: {rr.message or rr.output[-200:]}")
+            for u in reversed(under):
+                ru = u.restore(work)
+                if not ru.ok:
+                    problems.append(f"pack {name}: --restore of {u.name} after it failed: {ru.message}")
             left = differences(work, before)
             if left:
                 problems.append(f"pack {name}: after --restore, {len(left)} file(s) differ: {', '.join(left[:4])}")

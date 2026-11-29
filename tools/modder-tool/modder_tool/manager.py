@@ -153,7 +153,9 @@ class Manager:
             return []
         done = self.source.ensure_pack(name)
         for n in done:
-            self.packs[n] = packsmod.Pack(self.source.packs_root / n)
+            p = packsmod.Pack(self.source.packs_root / n)
+            if not p.meta.get("hidden"):  # _common: shared code, never listed
+                self.packs[n] = p
             self.log(f"got the pack {n} from release {self.source.version} (SHA-256 checked)")
         return done
 
@@ -168,8 +170,18 @@ class Manager:
         if problems:
             raise PackError("; ".join(problems))
         for dep in pack.depends:
-            if dep not in self.packs:
+            if dep not in self.packs and not dep.startswith("_"):  # _common: shared code, not a pack of its own
                 raise PackError(f"{pack.title} needs the pack {dep} next to it (its files are used); it is missing.")
+        for need in pack.requires_applied:  # a pack that goes on top of another (campaign-historical)
+            if need not in self.packs:
+                raise PackError(f"{pack.title} goes on top of the pack {need}, which is missing.")
+            if not self.packs[need].backup_present(self.folder):
+                self.log(f"{pack.title} goes on top of {self.packs[need].title}: applying that pack first")
+                self.apply_pack(need, None, log_output)
+        for other in pack.excludes:  # the same file, two versions: one or the other (maps-koth, maps)
+            if other in self.packs and self.packs[other].backup_present(self.folder):
+                raise PackError(f"{pack.title} and {self.packs[other].title} replace the same files: remove "
+                                f"{self.packs[other].title} first.")
         for other in pack.conflicts:
             if other in self.packs and self.packs[other].backup_present(self.folder):
                 if self.journal.last_pack(other) is None:

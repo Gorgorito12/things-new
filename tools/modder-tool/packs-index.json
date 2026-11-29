@@ -5,6 +5,10 @@
   "sha256": "d1990a54e576874f62235bfd56bfbdbeef309c86b68769de9867480a65ec7c07"
  },
  "packs": {
+  "_common": {
+   "path": "wol-fixes/_common/pack.json",
+   "sha256": "d6be61b5fcba4eca502337205033626d89f6951bd26b395e023b010c95ea3a60"
+  },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
    "sha256": "fcfaf845c609c76f8893b6d9a11b7e9d000cf1a5346b8bafc7d3c5efe9380431"
@@ -12,6 +16,18 @@
   "auto-scout": {
    "path": "wol-fixes/auto-scout/pack.json",
    "sha256": "6d454f6587acc56edd304af181f4ace3d58e79d862ad470fe36838129d4bafb1"
+  },
+  "building-bones": {
+   "path": "wol-fixes/building-bones/pack.json",
+   "sha256": "40ef8c986b0393747e08fbe428eafd7635d9c552ff2da42580acfb6f3b94978f"
+  },
+  "campaign": {
+   "path": "wol-fixes/campaign/pack.json",
+   "sha256": "617bdfbc097b2915f4cc2b4de483e263e9ee79355aa5f9f5f886316eb74e3acd"
+  },
+  "campaign-historical": {
+   "path": "wol-fixes/campaign-historical/pack.json",
+   "sha256": "059c35b28729f028e6dd3c2d6a1adfcf98599c96109807b8e4c1741ae87da513"
   },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",
@@ -49,9 +65,21 @@
    "path": "wol-fixes/hammer-fanning/pack.json",
    "sha256": "51955a4d346d8c1d025a2932d26f6ab339e3bc2b05c254994a4461b98b6a01fe"
   },
+  "homecity-models": {
+   "path": "wol-fixes/homecity-models/pack.json",
+   "sha256": "264b72aaf2f2506b61826599d1399d4cdd7ca94d4f57b38dd4be507c3d05f38a"
+  },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
    "sha256": "31d6ba822c19e440f387c6d2ee2c98c66771c73f68b8c11851c31fdaaa1fa09a"
+  },
+  "maps": {
+   "path": "wol-fixes/maps/pack.json",
+   "sha256": "02851ec6a3792719cf91c484ff6e6459a71253a12edceb3a59abd6ce611d70fa"
+  },
+  "maps-koth": {
+   "path": "wol-fixes/maps-koth/pack.json",
+   "sha256": "1f538377d85b2dd9aebcdf7e938b5532cb15a3ff6acb386a793086ec7ccb7b4b"
   },
   "mapuche": {
    "path": "wol-fixes/mapuche/pack.json",
@@ -73,9 +101,17 @@
    "path": "wol-fixes/options-menu/pack.json",
    "sha256": "9ec2624c4e30562848a61dfe5af9d51b1e15160390002aa2356256b21f8ad164"
   },
+  "paraguayan-works": {
+   "path": "wol-fixes/paraguayan-works/pack.json",
+   "sha256": "93db15c050e98a4b79c76dec5a19c64b0c8241e4a87881688ee64b1b78d9df8b"
+  },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
    "sha256": "694ae02e53939fd786efcac05e9e1692525975a52bd298f630d1c3a7217104e8"
+  },
+  "redbeach-terrain": {
+   "path": "wol-fixes/redbeach-terrain/pack.json",
+   "sha256": "e20447a675c96d6d958489f30a62fc2950123562ac48e4b7ad61509aa59d7bf1"
   },
   "research-on-the-move": {
    "path": "wol-fixes/research-on-the-move/pack.json",

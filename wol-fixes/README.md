@@ -7,6 +7,25 @@ downloads them from the release. Each pack's `README.txt` says what it changes a
 
 The other folders hold notes, final checks and replies for the WoL team.
 
+## The file packs (`_common/zipfix.py`)
+
+Eight packs only put files into the WoL folder: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
+`homecity-models`, `paraguayan-works`, `campaign` and `campaign-historical`. They share one applier,
+`_common/zipfix.py`; each one's `apply_fix.py` holds only a `SPEC` (its sources: a fix zip, or a folder of loose files
+at their game paths; a `--variant` choice; a list of old copies to take out) and loads it.
+
+- `originals.json` lists every file it installs with the SHA-256 of WoL's own copy (`null`: a file WoL does not have)
+  and every file it takes out. Apply refuses, writing nothing, when a file is neither WoL's nor the pack's (another
+  pack or a hand edit changed it); `--force` writes it anyway, with the same backup. So the `*-originals.zip` of a
+  folder is not downloaded: the backup comes from the WoL folder itself.
+- The backup (`<name>-backup\` with `manifest.json`: `changed`, `added`, `removed`, `folders`, `variant`) is written
+  before the first file; `--restore` puts everything back byte for byte and removes the folders it made.
+- `--check` prints `fixed: N of M` and exits with 0 only when every file is the pack's.
+- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing).
+- A new file pack: write its `SPEC` in a copy of another one's `apply_fix.py`, generate `originals.json` with
+  `zipfix.make_originals(SPEC, <pack folder>, <a WoL folder with its own files>)`, then the usual `pack.json`,
+  `.gitattributes` line and `make_catalog.py`.
+
 ## The pack contract
 
 Every pack must work in Engine Ext Manager, which downloads its files from the repository at a release's tag and
@@ -63,7 +82,10 @@ its files byte for byte and GitHub serves the bytes that were hashed and tested.
 | `no_cfg_flag` | `true` when the script takes `--no-cfg`. |
 | `options` | The form: `type` is `flag`, `number`, `integer`, `choice` (with `choices`), `text` or `folder`; `arg` is the script's option (`null`: an option of the program only, as a key to add); `default`, `min`, `max`, `min_exclusive`, `requires` (another option), `test_only`, `label`, `help`. |
 | `keys` | The cfg lines the pack needs: `line`, `when` (an option that must be on) and `mode`: `single` (one line), `multi` (several lines, as techGadgets) or `merge` (one line for every pack, as turretArc, of which the DLL reads one). |
-| `depends`, `conflicts` | Packs whose files it uses (oil-panel uses faith-panel's); packs it cannot be applied with (removed first). |
+| `depends`, `conflicts` | Packs whose files it uses (oil-panel uses faith-panel's; the file packs use `_common`); packs it includes (removed first, then shown as "in <title>"). |
+| `excludes` | Packs that replace the same files with another version (maps-koth and maps, `RM4\NEWLevant.xs`): one or the other; the program refuses the second until the first is removed. |
+| `requires_applied` | Packs it goes on top of (campaign-historical on campaign): the program applies them first, and the reverse-order rule keeps them until it is removed. |
+| `hidden` | Not a pack to apply (`_common`): downloaded as a dependency, never listed. |
 | `check_exit`, `check_modes`, `status_ignore` | How its `--check` reads: an exit code; the option sets to try (a pack applied in another mode); check lines that are not a failure. |
 | `requires_external` | What a console-only pack needs (fonts). |
 | `notes`, `check_skip` | A note for the Packs tab; a reason to skip the round trip in `check.py`. |

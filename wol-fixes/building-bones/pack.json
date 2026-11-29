@@ -1,0 +1,44 @@
+{
+ "contract": 1,
+ "name": "building-bones",
+ "title": "Building model bones",
+ "description": "107 building models with the bones their damage templates name (fewer crashes).",
+ "version": "0.11.2",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "LEEME-README.txt",
+  "WoL-building-bones-fix-compressed.zip",
+  "WoL-building-bones-fix.zip"
+ ],
+ "backup": "building-bones-backup",
+ "check_exit": true,
+ "depends": [
+  "_common"
+ ],
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "variant",
+   "type": "choice",
+   "arg": "--variant",
+   "choices": [
+    "compressed",
+    "uncompressed"
+   ],
+   "default": "compressed",
+   "label": "Models",
+   "help": "compressed: as WoL's, the same size. uncompressed: loads faster, 9.6 MB bigger."
+  }
+ ],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "6481eb9af9e017be5317117209eb978b832ac7bb14e5a0726a4e1164b803fd21",
+  "originals.json": "ed520527e346909ce22f092f3bf25d16bba3724b3362c0e27356d2a0560cfa84",
+  "LEEME-README.txt": "794fec5ed26d8c4ebdb2c0ffaec8d8a62b6f1941ac175881c4de79fcb0d49cbc",
+  "WoL-building-bones-fix-compressed.zip": "fa60afb351f68d67e7ae819150eac5ae29b9f1ff9ee7460316b35dbcb44a403f",
+  "WoL-building-bones-fix.zip": "880e4ec842089bd03d361dc0e57f04fafe04aec1ccd97e2a0786f527e7663f4a"
+ },
+ "size": 14684217
+}

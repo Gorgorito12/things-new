@@ -580,9 +580,16 @@ class App:
         self.pack_box.configure(text=p.title)
         ttk.Label(self.pack_head, text=p.description, wraplength=self.px(380), justify="left").grid(row=0, column=0, sticky="w")
         facts = [f"Status: {status}", f"Size: {human_size(p.size())}"]
-        if p.depends:
+        shown = [d for d in p.depends if not d.startswith("_")]
+        if shown:
             facts.append("Uses the files of: " + ", ".join(self.m.packs[d].title if d in self.m.packs else d
-                                                          for d in p.depends))
+                                                          for d in shown))
+        if p.excludes:
+            facts.append("Not with: " + ", ".join(self.m.packs[d].title if d in self.m.packs else d
+                                                  for d in p.excludes) + " (the same files)")
+        if p.requires_applied:
+            facts.append("Goes on top of: " + ", ".join(self.m.packs[d].title if d in self.m.packs else d
+                                                        for d in p.requires_applied))
         keys = sorted({k for k, _, _ in p.keys(every=True)})
         facts.append("Keys: " + (", ".join(keys) if keys else "none"))
         ttk.Label(self.pack_head, text="\n".join(facts), style="Muted.TLabel", justify="left").grid(

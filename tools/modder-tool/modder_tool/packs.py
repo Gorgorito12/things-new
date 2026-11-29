@@ -68,6 +68,8 @@ class Pack:
     description = property(lambda self: self.meta.get("description", ""))
     options = property(lambda self: self.meta.get("options", []))
     depends = property(lambda self: self.meta.get("depends", []))
+    requires_applied = property(lambda self: self.meta.get("requires_applied", []))
+    excludes = property(lambda self: self.meta.get("excludes", []))
     conflicts = property(lambda self: self.meta.get("conflicts", []))
     external = property(lambda self: self.meta.get("requires_external"))
     writes_cfg = property(lambda self: bool(self.meta.get("no_cfg_flag")))
@@ -251,12 +253,14 @@ class Pack:
 
 
 def load_all(root):
-    """{name: Pack} for every folder of `root` with a pack.json."""
+    """{name: Pack} for every folder of `root` with a pack.json, but the hidden ones (_common: code that packs
+    share, downloaded as a dependency, never applied)."""
     out = {}
     for p in sorted(pathlib.Path(root).iterdir()):
         if (p / "pack.json").is_file():
             pack = Pack(p)
-            out[pack.name] = pack
+            if not pack.meta.get("hidden"):
+                out[pack.name] = pack
     return out
 
 
@@ -278,7 +282,7 @@ def backup_files(game, pack):
         m = root / "manifest.json"
         if m.exists():
             data = json.loads(m.read_text(encoding="utf-8"))
-            for k in ("added", "changed", "replaced"):
+            for k in ("added", "changed", "replaced", "removed"):
                 out.update(data.get(k, []))
         for listing in ("added.txt", "created.txt", "new-files.txt"):
             if (root / listing).exists():

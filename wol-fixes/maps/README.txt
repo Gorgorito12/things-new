@@ -1,6 +1,13 @@
 Random maps: test results and one fix
 =====================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. It installs levant\RM4\NEWLevant.xs
+  into RM4\ (the fixed\ folder is older work, superseded by the trigger-names pack). It replaces the
+  same file as the King of the Hill maps (wol-fixes\maps-koth): one or the other. Remove undoes it
+  byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check | --restore] (Python
+  3.12 or newer; a backup goes to <WoL folder>\maps-backup\ first).
+
 2026-11-21: "NEW" Levant has its own note, levant-20261121.txt (a player can start with nothing in
 6- and 8-player team games; the fixed script is in levant\RM4\NEWLevant.xs).
 2026-11-22: levant-clicks-20261122.txt: clicking every kind of unit with 6 and 8 players crashed the game in a

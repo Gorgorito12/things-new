@@ -1,6 +1,15 @@
 WoL campaign, historical version: an optional pack on top of the campaign fix
 =============================================================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. The program applies the Campaign fix
+  first. It unzips WoL-campaign-historical.zip (38 files, 28 new); it replaces civs.xml, protoy.xml,
+  stringtabley.xml and techtreey.xml whole, so apply it before the packs that edit them, or it
+  stops. stringtabley.xml.es-la is installed beside it; copy it by hand as the Spanish note says.
+  Remove undoes it byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check |
+  --restore] (Python 3.12 or newer; a backup goes to <WoL folder>\campaign-historical-backup\
+  first).
+
 ESPAÑOL
 
 Qué es

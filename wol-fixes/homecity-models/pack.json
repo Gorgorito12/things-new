@@ -1,0 +1,31 @@
+{
+ "contract": 1,
+ "name": "homecity-models",
+ "title": "Home city models",
+ "description": "The home city models moved to art\\WoL\\homecity, and the old copies taken out.",
+ "version": "0.11.2",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "README.md",
+  "moved-files.txt",
+  "WoL-homecity-models-fix.zip"
+ ],
+ "backup": "homecity-models-backup",
+ "check_exit": true,
+ "depends": [
+  "_common"
+ ],
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "be463bffbff267094e6044a88a621f5a57140a6219316a8740edae5704149192",
+  "originals.json": "31bbae05d614a9c2f2d0c19ac22e81e071512c01078a1f45a681d65c975467ea",
+  "README.md": "b09e432a250d46d0dee4c3f5b4a61050202d1cd48971b927aef7beeb7c1d2b1b",
+  "moved-files.txt": "4bd4a295d7320abc0ac9b2ed9c8b38acbcfeb37cc2ff2c75d3c5307ec6f8f2d6",
+  "WoL-homecity-models-fix.zip": "da38135d68cf0388b09dea7468cd4dc86afe371100800197d378b4c0c20a0da3"
+ },
+ "size": 60493101
+}
