@@ -84,8 +84,8 @@ def check_catalog(problems):
     for path in make_catalog.stale():
         if path.endswith("catalog.json"):
             continue  # said above
-        what = "its hashes" if path.endswith("pack.json") else "it"
-        problems.append(f"{path} is out of date ({what} no longer match the files); run "
+        what = "its hashes no longer match the files" if path.endswith("pack.json") else             "it no longer matches the pack.json files"
+        problems.append(f"{path} is out of date ({what}); run "
                         "python -I tools/modder-tool/make_catalog.py")
 
 
