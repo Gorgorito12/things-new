@@ -79,17 +79,19 @@ def grab(hwnd):
 
 def window_png(hwnd, path, over=()):
     """Saves the top-level window that holds hwnd (frame included) as a PNG, with the windows of `over` (hwnds of
-    dialogs) drawn on it where they are on the screen. Returns (width, height)."""
-    left, top, w, h, rows = grab(hwnd)
-    for o in over:
-        ol, ot, ow, oh, orows = grab(o)
-        for y in range(oh):
-            yy = ot - top + y
-            if not 0 <= yy < h:
-                continue
-            x0, x1 = max(0, ol - left), min(w, ol - left + ow)
-            if x0 < x1:
-                rows[yy][x0 * 3:x1 * 3] = orows[y][(x0 - (ol - left)) * 3:(x1 - (ol - left)) * 3]
+    dialogs, a drop-down list) drawn on it where they are on the screen; the picture grows to hold one that reaches
+    outside the window (the rest of that margin is grey). Returns (width, height)."""
+    shots = [grab(hwnd)] + [grab(o) for o in over]
+    left = min(s[0] for s in shots)
+    top = min(s[1] for s in shots)
+    right = max(s[0] + s[2] for s in shots)
+    bottom = max(s[1] + s[3] for s in shots)
+    w, h = right - left, bottom - top
+    rows = [bytearray(bytes([128]) * (w * 3)) for _ in range(h)]
+    for sl, st, sw, sh, srows in shots:
+        x0 = sl - left
+        for y in range(sh):
+            rows[st - top + y][x0 * 3:(x0 + sw) * 3] = srows[y]
     with open(path, "wb") as f:
         f.write(png(w, h, [bytes(r) for r in rows]))
     return w, h

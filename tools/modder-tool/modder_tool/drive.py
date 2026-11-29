@@ -1,6 +1,6 @@
 """Drives the window from code (no mouse): a list of steps, and a PNG of the window where a step says so.
 
-    EngineExtManager --drive <steps.txt> <out folder> [--journal DIR] [--packs DIR] [--scale S]
+    EngineExtManager --drive <steps.txt> <out folder> [--journal DIR] [--packs DIR] [--scale S] [--theme T]
     python -I tools/modder-tool/screenshots.py <out folder> <steps.txt> [...]   (the same, from the source code)
 
 Steps, one per line ("#" comments); every step waits for the window's work to finish first:
@@ -24,6 +24,10 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     during <regex> <file.png>  right after an action, without waiting for it: wait until the progress line (or
                                the line at the bottom: "Checking GitHub...") matches, then save the window
     cancel                     the Cancel button of a running batch (without waiting for it)
+    theme system|light|dark    the Theme choice at the bottom right (as the modder picks it; not saved here)
+    theme-open | theme-close   open or close the Theme list (a shot shows it open)
+    error <text>               show the error bar with "Try again", as when GitHub cannot be reached
+    restore-ask                Restore everything with its confirmation (then "confirm ok" or "confirm cancel")
     restore                    Restore everything (no confirmation box)
     steam-ok                   tick "I understand"
     shot <file.png>            save the window (with the confirmation or the summary on it, when one is open)
@@ -64,7 +68,7 @@ def main(argv):
     root = appmod.make_root(scale)
     root.geometry("+40+40")
     a = appmod.App(root, None, packs_root=opt("--packs", appmod.DEFAULT_PACKS), journal_base=opt("--journal"),
-                   online=False, remember=False)
+                   online=False, remember=False, theme=opt("--theme", "light"))
     appmod.close_splash()
     settle(a, 1.0)
     code = 0
@@ -153,6 +157,18 @@ def main(argv):
             print(f"  saved {name} ({w}x{h}) at: {a.progress_text.get() or a.net_text.get()}", flush=True)
         elif cmd == "cancel":
             a.b_cancel.invoke()
+        elif cmd == "theme":
+            a.theme_var.set(appmod.thememod.LABELS[rest])
+            a.on_theme(appmod.thememod.LABELS[rest])
+        elif cmd == "theme-open":
+            a.theme_box.focus_set()
+            root.tk.call("ttk::combobox::Post", str(a.theme_box))
+        elif cmd == "theme-close":
+            root.tk.call("ttk::combobox::Unpost", str(a.theme_box))
+        elif cmd == "error":
+            a.show_error(rest, retry=True)
+        elif cmd == "restore-ask":
+            a.on_restore_all(confirm=True)
         elif cmd == "apply":
             a.b_apply.invoke()
         elif cmd == "unapply":
@@ -164,6 +180,9 @@ def main(argv):
         elif cmd == "shot":
             settle(a, 0.6)
             over = [a.dialog.winfo_id()] if a.dialog is not None else []
+            pd = str(root.tk.call("ttk::combobox::PopdownWindow", str(a.theme_box)))
+            if int(root.tk.call("winfo", "ismapped", pd)):  # the Theme list, open
+                over.append(int(str(root.tk.call("winfo", "id", pd)), 0))
             w, h = capture.window_png(root.winfo_id(), str(out / rest), over)
             print(f"  saved {rest} ({w}x{h})", flush=True)
         elif cmd == "wait":

@@ -18,19 +18,18 @@ import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, ttk
 
-from . import dll, fetch, manager as managermod
+from . import dll, fetch, manager as managermod, theme as thememod
 from .catalog import Catalog
 
 TITLE = "Engine Ext Manager"
 SUBTITLE = "engine-ext (dinput8.dll) and the WoL packs"
 PAD = 8
-STATUS_COLOURS = {"applied": "#1e7d32", "partial": "#b26a00", "not applied": "#555555", "unknown": "#a00000",
-                  "console only": "#555555", "checking...": "#555555", "not downloaded": "#555555",
-                  "applied, not downloaded": "#1e7d32",
-                  "included": "#1e7d32"}
-BOX = {True: "\u2611", False: "\u2610"}  # the tick column: ballot box with check / empty ballot box
+STATUS_KIND = {"applied": "applied", "partial": "partial", "not applied": "muted", "unknown": "failed",
+               "console only": "muted", "checking...": "muted", "not downloaded": "muted",
+               "applied, not downloaded": "applied", "included": "applied"}
+STATUS_COLOURS = STATUS_KIND  # the status names the list colours (the colour comes from the theme's palette)
 OUTCOME = {"done": "Done", "skipped": "Skipped", "failed": "Failed"}
 # reasons a ticked pack is left as it is that need no row of their own (Select all, then Remove)
 PLAIN_SKIPS = ("not applied", "applied already", "downloaded already", "its files are here already")
@@ -57,10 +56,15 @@ def human_size(n):
 
 class ScrollFrame(ttk.Frame):
     """A frame whose inner frame scrolls vertically (the mouse wheel too)."""
+    instances = []  # their canvases take the theme's background (App.apply_theme)
+    background = None
 
     def __init__(self, parent):
         super().__init__(parent)
         self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0)
+        if ScrollFrame.background:
+            self.canvas.configure(background=ScrollFrame.background)
+        ScrollFrame.instances.append(self)
         self.bar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
         self.inner = ttk.Frame(self.canvas)
         self.window = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
@@ -83,7 +87,7 @@ class ScrollFrame(ttk.Frame):
 
 class App:
     def __init__(self, root, folder=None, packs_root=DEFAULT_PACKS, zip_path=None, journal_base=None, source=None,
-                 online=True, remember=True):
+                 online=True, remember=True, theme=None):
         self.root = root
         self.remember = remember  # the last game folder, in settings.json (not in the drive steps)
         self.marks = []
@@ -112,8 +116,12 @@ class App:
         self.art_by_user = False
         self.zip_path = tk.StringVar(value=str(zip_path or ("" if source else self.find_zip() or "")))
         root.title(f"{TITLE} - {SUBTITLE}")
+        # the theme: the saved choice (System, Light, Dark); the drive steps start in Light unless told otherwise
+        self.theme_choice = thememod.normalise(theme or (self.settings().get("theme") if remember else "light"))
+        self.mode = thememod.resolve(self.theme_choice)
         self.build()
         self.root.after(100, self.poll)
+        self.root.after(3000, self.follow_system)
         self.root.after(0, lambda: self.mark("window shown"))
         last = self.settings().get("folder") if remember and not folder else None
         if folder:
@@ -265,20 +273,11 @@ class App:
     # --- layout --------------------------------------------------------------------------------------------------
 
     def build(self):
-        style = ttk.Style(self.root)
-        if "vista" in style.theme_names():
-            style.theme_use("vista")
-        style.configure("Title.TLabel", font=("Segoe UI", 11, "bold"))
-        style.configure("Muted.TLabel", foreground="#555555")
-        style.configure("Done.TLabel", foreground="#1e7d32")
-        style.configure("Next.TLabel", font=("Segoe UI", 9, "bold"))
-        style.configure("Key.TCheckbutton", font=("Segoe UI", 9, "bold"))
-        style.configure("Warn.TFrame", background="#fff4ce")
-        style.configure("Warn.TLabel", background="#fff4ce", foreground="#5c3c00")
-        style.configure("Warn.TCheckbutton", background="#fff4ce", foreground="#5c3c00")
-        style.configure("Err.TFrame", background="#fde7e9")
-        style.configure("Err.TLabel", background="#fde7e9", foreground="#8a0000")
-        style.configure("Treeview", rowheight=self.px(22))
+        self.style = style = ttk.Style(self.root)
+        thememod.apply(self.root, style, self.mode, self.px)
+        self.pal = thememod.palette(self.mode)
+        ScrollFrame.background = self.pal["bg"] if self.mode == "dark" else None
+        self.box_off, self.box_on = thememod.box_images(tk, self.mode, self.px(14))
 
         outer = ttk.Frame(self.root, padding=PAD)
         outer.grid(row=0, column=0, sticky="nsew")
@@ -326,13 +325,15 @@ class App:
         self.build_options()
         self.build_packs()
         self.build_status(outer)
+        self.root.after(0, lambda: thememod.title_bar(self.root, self.mode == "dark"))
 
     def build_status(self, outer):
         bar = ttk.LabelFrame(outer, text="Log", padding=(PAD, 4, PAD, PAD))
         bar.grid(row=3, column=0, sticky="ew", pady=(PAD, 0))
         bar.columnconfigure(0, weight=1)
         self.log_text = tk.Text(bar, height=5, wrap="word", state="disabled", relief="flat",
-                                font=("Consolas", 9), background="#fbfbfb")
+                                font=("Consolas", 9), background=self.pal["log_bg"], foreground=self.pal["fg"],
+                                insertbackground=self.pal["fg"], highlightthickness=0, borderwidth=0)
         sb = ttk.Scrollbar(bar, orient="vertical", command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=sb.set)
         self.log_text.grid(row=0, column=0, rowspan=3, sticky="nsew")
@@ -345,10 +346,21 @@ class App:
         ttk.Label(right, textvariable=self.journal_text, style="Muted.TLabel", wraplength=self.px(170),
                   justify="center").grid(row=1, column=0, pady=(6, 0))
         self.busy_text = tk.StringVar()
-        ttk.Label(right, textvariable=self.busy_text, foreground="#0b5cad", wraplength=self.px(170),
+        ttk.Label(right, textvariable=self.busy_text, style="Link.TLabel", wraplength=self.px(170),
                   justify="center").grid(row=2, column=0, pady=(6, 0))
-        self.net_box = ttk.Frame(outer)
-        self.net_box.grid(row=4, column=0, sticky="ew", pady=(PAD // 2, 0))
+        foot = ttk.Frame(outer)  # the bottom line: the network's progress at the left, the theme at the right
+        foot.grid(row=4, column=0, sticky="ew", pady=(PAD // 2, 0))
+        foot.columnconfigure(0, weight=1)
+        themebox = ttk.Frame(foot)
+        themebox.grid(row=0, column=1, sticky="e")
+        ttk.Label(themebox, text="Theme", style="Muted.TLabel").grid(row=0, column=0, padx=(0, PAD // 2))
+        self.theme_var = tk.StringVar(value=thememod.LABELS[self.theme_choice])
+        self.theme_box = ttk.Combobox(themebox, textvariable=self.theme_var, state="readonly", width=8,
+                                      values=[thememod.LABELS[c] for c in thememod.CHOICES])
+        self.theme_box.grid(row=0, column=1)
+        self.theme_box.bind("<<ComboboxSelected>>", lambda e: self.on_theme(self.theme_var.get()))
+        self.net_box = ttk.Frame(foot)
+        self.net_box.grid(row=0, column=0, sticky="w")
         self.net_bar = ttk.Progressbar(self.net_box, mode="indeterminate", length=self.px(160))
         self.net_bar.grid(row=0, column=0, sticky="w")
         self.net_text = tk.StringVar()
@@ -395,7 +407,7 @@ class App:
         self.zip_info = tk.StringVar()
         ttk.Label(dllbox, textvariable=self.zip_info, style="Muted.TLabel").grid(row=1, column=1, columnspan=3,
                                                                                  sticky="w", pady=(4, 0))
-        self.update_link = ttk.Label(dllbox, text="", foreground="#0b5cad", cursor="hand2")
+        self.update_link = ttk.Label(dllbox, text="", style="Link.TLabel", cursor="hand2")
         self.update_link.grid(row=2, column=1, columnspan=3, sticky="w")
         self.update_link.bind("<Button-1>", lambda e: self.open_release_page())
         buttons = ttk.Frame(dllbox)
@@ -623,13 +635,13 @@ class App:
         self.tick_text = tk.StringVar(value="0 ticked")
         ttk.Label(top, textvariable=self.tick_text, style="Muted.TLabel").grid(row=0, column=3, sticky="w",
                                                                               padx=(PAD * 2, 0))
-        cols = ("tick", "title", "status", "size", "keys")
-        self.pack_tree = ttk.Treeview(left, columns=cols, show="headings", selectmode="extended")
-        for c, text, anchor in (("tick", BOX[False], "center"), ("title", "Pack", "w"), ("status", "Status", "w"),
+        cols = ("title", "status", "size", "keys")
+        self.pack_tree = ttk.Treeview(left, columns=cols, show="tree headings", selectmode="extended")
+        for c, text, anchor in (("title", "Pack", "w"), ("status", "Status", "w"),
                                 ("size", "Size", "e"), ("keys", "Keys it needs", "w")):
             self.pack_tree.heading(c, text=text, anchor=anchor)
-        self.pack_tree.heading("tick", command=self.on_tick_heading)
-        self.pack_tree.column("tick", width=self.px(30), stretch=False, anchor="center")
+        self.pack_tree.heading("#0", image=self.box_off, command=self.on_tick_heading, anchor="center")
+        self.pack_tree.column("#0", width=self.px(34), minwidth=self.px(34), stretch=False, anchor="center")
         self.pack_tree.column("title", width=self.px(190), stretch=True)
         self.pack_tree.column("status", width=self.px(95), stretch=False)
         self.pack_tree.column("size", width=self.px(70), stretch=False, anchor="e")
@@ -638,8 +650,7 @@ class App:
         self.pack_tree.configure(yscrollcommand=sb.set)
         self.pack_tree.grid(row=1, column=0, sticky="nsew")
         sb.grid(row=1, column=1, sticky="ns")
-        for st, colour in STATUS_COLOURS.items():
-            self.pack_tree.tag_configure(st, foreground=colour)
+        self.colour_tags(self.pack_tree)
         self.pack_tree.bind("<<TreeviewSelect>>", lambda e: self.show_pack())
         self.pack_tree.bind("<Button-1>", self.on_tree_click)
         self.pack_tree.bind("<space>", lambda e: (self.toggle_ticks(self.pack_tree.selection()), "break")[1])
@@ -686,7 +697,7 @@ class App:
     def on_tree_click(self, event):
         """A click in the tick column toggles that row's box (and leaves the selection as it is)."""
         tree = self.pack_tree
-        if tree.identify_region(event.x, event.y) == "cell" and tree.identify_column(event.x) == "#1":
+        if tree.identify_region(event.x, event.y) in ("tree", "cell") and tree.identify_column(event.x) == "#0":
             row = tree.identify_row(event.y)
             if row:
                 self.toggle_ticks([row])
@@ -716,12 +727,12 @@ class App:
         tree = self.pack_tree
         for n in tree.get_children():
             if n != "__loading":
-                tree.set(n, "tick", BOX[n in self.ticked])
+                tree.item(n, image=self.box_on if n in self.ticked else self.box_off)
         size = sum(self.m.packs[n].size() for n in self.ticked) if self.m else 0
         self.tick_text.set(f"{len(self.ticked)} ticked ({human_size(size)})" if self.ticked else "0 ticked")
         if self.m and self.m.packs:
             all_on = all(n in self.ticked for n in self.m.packs)
-            tree.heading("tick", text=BOX[all_on])
+            tree.heading("#0", image=self.box_on if all_on else self.box_off)
         self.update_pack_buttons()
 
     def targets(self):
@@ -1186,10 +1197,10 @@ class App:
         if not self.m:
             packs = self.browse_packs()
             for name, p in packs.items():
-                tree.insert("", "end", iid=name, values=("", p.title, "-", human_size(p.size()), ""),
+                tree.insert("", "end", iid=name, values=(p.title, "-", human_size(p.size()), ""),
                             tags=("not applied",))
             if not packs and self.connecting:
-                tree.insert("", "end", iid="__loading", values=("", "Loading the pack list\u2026", "", "", ""),
+                tree.insert("", "end", iid="__loading", values=("Loading the pack list\u2026", "", "", ""),
                             tags=("checking...",))
             self.packs_note.set("Choose the game folder (Game tab) to see the status of each pack and apply it.")
             self.refresh_ticks()
@@ -1197,7 +1208,7 @@ class App:
                 self.mark("packs listed")
             return
         if not self.m.packs and self.connecting:
-            tree.insert("", "end", iid="__loading", values=("", "Loading the pack list\u2026", "", "", ""),
+            tree.insert("", "end", iid="__loading", values=("Loading the pack list\u2026", "", "", ""),
                         tags=("checking...",))
             self.packs_note.set("Loading the pack list\u2026")
             self.refresh_ticks()
@@ -1207,8 +1218,8 @@ class App:
             st = self.pack_status.get(name, "checking...")
             counts[st] = counts.get(st, 0) + 1
             keys = sorted({k for k, _, _ in p.keys(every=True)})
-            tree.insert("", "end", iid=name, values=(BOX[name in self.ticked], p.title, st, human_size(p.size()),
-                                                     "    " + (", ".join(keys) if keys else "-")),
+            tree.insert("", "end", iid=name, image=self.box_on if name in self.ticked else self.box_off,
+                        values=(p.title, st, human_size(p.size()), "    " + (", ".join(keys) if keys else "-")),
                         tags=(st if st in STATUS_COLOURS else "included",))
         self.ticked &= set(self.m.packs)
         keep = [n for n in sel if n in self.m.packs]
@@ -1459,10 +1470,7 @@ class App:
         drive steps press its buttons)."""
         self.close_dialog()
         self.error_bar.grid_remove()  # an older message no longer applies
-        d = tk.Toplevel(self.root)
-        d.title(TITLE)
-        d.transient(self.root)
-        d.resizable(False, False)
+        d = self.toplevel()
         f = ttk.Frame(d, padding=PAD * 2)
         f.grid(row=0, column=0, sticky="nsew")
         ttk.Label(f, text=head, style="Title.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
@@ -1492,6 +1500,70 @@ class App:
         d.bind("<Return>", lambda e: go())
         d.bind("<Escape>", lambda e: self.close_dialog())
         self.dialog = d
+
+    def toplevel(self):
+        d = tk.Toplevel(self.root)
+        d.title(TITLE)
+        d.transient(self.root)
+        d.resizable(False, False)
+        if self.mode == "dark":
+            d.configure(background=self.pal["bg"])
+        d.after(0, lambda: thememod.title_bar(d, self.mode == "dark"))
+        return d
+
+    def colour_tags(self, tree):
+        for st, kind in STATUS_KIND.items():
+            tree.tag_configure(st, foreground=self.pal[kind])
+
+    def on_theme(self, label):
+        choice = next((c for c, lab in thememod.LABELS.items() if lab == label), "system")
+        self.theme_choice = choice
+        self.save_settings(theme=choice)
+        self.log(f"theme: {thememod.LABELS[choice]}" + (f" (Windows uses {self.mode_for(choice)})"
+                                                         if choice == "system" else ""))
+        self.apply_theme(thememod.resolve(choice))
+
+    @staticmethod
+    def mode_for(choice):
+        return "dark" if thememod.resolve(choice) == "dark" else "light"
+
+    def apply_theme(self, mode):
+        """Switches the whole window, its dialogs and the Windows title bars to light or dark, while it runs."""
+        if mode == self.mode:
+            return
+        self.mode = mode
+        thememod.apply(self.root, self.style, mode, self.px)
+        self.pal = thememod.palette(mode)
+        ScrollFrame.background = self.pal["bg"] if mode == "dark" else None
+        for sf in list(ScrollFrame.instances):
+            try:
+                sf.canvas.configure(background=self.pal["bg"] if mode == "dark" else "SystemButtonFace")
+            except tk.TclError:
+                ScrollFrame.instances.remove(sf)
+        self.log_text.configure(background=self.pal["log_bg"], foreground=self.pal["fg"],
+                                insertbackground=self.pal["fg"])
+        self.box_off, self.box_on = thememod.box_images(tk, mode, self.px(14))
+        self.colour_tags(self.pack_tree)
+        self.refresh_ticks()
+        thememod.title_bar(self.root, mode == "dark")
+        if self.dialog is not None:
+            try:
+                if mode == "dark":
+                    self.dialog.configure(background=self.pal["bg"])
+                thememod.title_bar(self.dialog, mode == "dark")
+            except tk.TclError:
+                pass
+        self.show_group()
+        self.show_pack()
+
+    def follow_system(self):
+        """With the System choice, Windows' app theme is read again every 3 s; a change switches the window."""
+        if self.theme_choice == "system":
+            mode = thememod.resolve("system")
+            if mode != self.mode:
+                self.log(f"theme: Windows switched to {mode}")
+                self.apply_theme(mode)
+        self.root.after(3000, self.follow_system)
 
     def place_dialog(self, d):
         d.update_idletasks()
@@ -1568,10 +1640,7 @@ class App:
 
     def show_summary(self, what, results, took=None):
         self.close_dialog()
-        d = tk.Toplevel(self.root)
-        d.title(TITLE)
-        d.transient(self.root)
-        d.resizable(False, False)
+        d = self.toplevel()
         f = ttk.Frame(d, padding=PAD * 2)
         f.grid(row=0, column=0, sticky="nsew")
         plain = {}
@@ -1589,9 +1658,9 @@ class App:
         for c, text, w in (("pack", "Pack", 190), ("result", "Result", 70), ("why", "Why", 380)):
             tree.heading(c, text=text, anchor="w")
             tree.column(c, width=self.px(w), stretch=c == "why")
-        tree.tag_configure("failed", foreground="#a00000")
-        tree.tag_configure("skipped", foreground="#555555")
-        tree.tag_configure("done", foreground="#1e7d32")
+        tree.tag_configure("failed", foreground=self.pal["failed"])
+        tree.tag_configure("skipped", foreground=self.pal["muted"])
+        tree.tag_configure("done", foreground=self.pal["applied"])
         for n, o, why in rows:
             tree.insert("", "end", values=(self.m.title(n), OUTCOME[o], why.replace("\n", " ")), tags=(o,))
         tree.grid(row=1, column=0, sticky="nsew", pady=(PAD, 0))
@@ -1611,8 +1680,11 @@ class App:
         self.dialog = d
 
     def on_restore_all(self, confirm=True):
-        if confirm and not messagebox.askyesno(TITLE, "Undo every change this program made to this folder, the last "
-                                                      "first?"):
+        if confirm:
+            n = len(self.m.journal.entries) if self.m else 0
+            self.confirm("Restore everything?", [f"Undo the {n} change{'s' if n != 1 else ''} this program made to "
+                                                 f"{self.m.folder}, the last first."], [],
+                         lambda: self.on_restore_all(confirm=False))
             return
         self.run("restoring everything", self.m.restore_everything,
                  lambda r: (self.load_options_from_cfg(), self.show_group(), self.refresh_packs()))

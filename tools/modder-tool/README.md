@@ -17,6 +17,13 @@ last game folder. The packs of the last release you used are listed at once from
 bottom says "Checking GitHub for the latest release..." and, the first time, "Loading the pack list (12 of 33)...".
 Nothing waits for it: the Game tab works at once, and the list changes only when a newer release is out.
 
+**Light or dark.** The **Theme** list at the bottom right picks System (the default: it follows Windows' app theme,
+and switches when Windows does), Light or Dark. The choice is kept for the next start. Dark colours every part of
+the window, its dialogs and the Windows title bar. The windows Windows draws itself (the folder and zip pickers)
+follow Windows' own theme.
+
+![The Packs tab in dark](media/packs-dark.png)
+
 ## In four steps
 
 The Game tab says what to do next; a step is ticked when it is done.
@@ -160,6 +167,22 @@ repository's `wol-fixes`).
 | `build_exe.py` | The exe, with PyInstaller from `.venv` here (ignored by git). |
 | `screenshots.py` | Drives the window from a list of steps and saves PNGs (the exe: `--drive`). |
 | `make_splash.py` | Draws `media/splash.png`, the picture the exe shows while it unpacks itself. |
+| `modder_tool/theme.py` | Light and dark: the palettes, the ttk styles, the title bar, the tick boxes, Windows' app theme. |
+
+The text colours of both themes and their contrast (WCAG AA asks 4.5:1 for body text; the light colours are the ones
+the program always had):
+
+| Text | Light | Dark |
+|---|---|---|
+| Body text | `#000000` on `#f0f0f0` 18.4:1, on `#ffffff` 21.0:1 | `#e6e6e6` on `#202020` 13.1:1, on `#2b2b2b` 11.3:1 |
+| Muted text | `#555555` on `#f0f0f0` 6.5:1, on `#ffffff` 7.5:1 | `#a8a8a8` on `#202020` 6.9:1, on `#2b2b2b` 6.0:1 |
+| Link, busy line | `#0b5cad` on `#f0f0f0` 5.9:1 | `#6cb4ff` on `#202020` 7.5:1 |
+| Applied (green) | `#1e7d32` on `#ffffff` 5.2:1 | `#6fcf73` on `#2b2b2b` 7.3:1 |
+| Partial (orange) | `#b26a00` on `#ffffff` 4.2:1 | `#f0a742` on `#2b2b2b` 7.0:1 |
+| Failed (red) | `#a00000` on `#ffffff` 8.4:1 | `#ff8a8a` on `#2b2b2b` 6.2:1 |
+| Warning bar | `#5c3c00` on `#fff4ce` 9.1:1 | `#ffe08a` on `#3a3115` 10.0:1 |
+| Error bar | `#8a0000` on `#fde7e9` 8.5:1 | `#ffb4b9` on `#45242a` 8.1:1 |
+| Selected row | white on the Windows accent | `#ffffff` on `#1f4f80` 8.4:1 |
 | `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a stand-in for GitHub's API and raw files locally. |
 
 **`check.py`.** `python -I tools/modder-tool/check.py --quick` belongs before every commit of a new key, a changed
