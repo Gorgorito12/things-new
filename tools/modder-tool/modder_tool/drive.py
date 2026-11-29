@@ -1,6 +1,6 @@
 """Drives the window from code (no mouse): a list of steps, and a PNG of the window where a step says so.
 
-    EngineExtManager --drive <steps.txt> <out folder> [--journal DIR] [--packs DIR] [--scale S]
+    EngineExtManager --drive <steps.txt> <out folder> [--journal DIR] [--packs DIR] [--scale S] [--theme T]
     python -I tools/modder-tool/screenshots.py <out folder> <steps.txt> [...]   (the same, from the source code)
 
 Steps, one per line ("#" comments); every step waits for the window's work to finish first:
@@ -14,14 +14,31 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     art on|off                 the art check box, as the modder would click it
     pack <name>                select a pack in the list
     form <option> <value>      set a field of the selected pack's form
-    apply | unapply            the pack's Apply / Remove buttons
+    apply | unapply | download the Apply / Remove / Download buttons (on the ticked packs, else the selected rows)
+    tick <a,b,...>             tick exactly these packs (as clicks in the tick column would)
+    tick-all | tick-none | tick-new   the Select all / Select none / Not downloaded buttons
+    select <a,b,...>           select these rows (Ctrl+click), the last one's form shown
+    space                      the space bar on the list: toggles the ticks of the selected rows
+    confirm ok|cancel          a button of the confirmation window
+    close                      close the confirmation or the summary
+    during <regex> <file.png>  right after an action, without waiting for it: wait until the progress line (or
+                               the line at the bottom: "Checking GitHub...") matches, then save the window
+    cancel                     the Cancel button of a running batch (without waiting for it)
+    theme system|light|dark    the Theme choice at the bottom right (as the modder picks it; not saved here)
+    theme-open | theme-close   open or close the Theme list (a shot shows it open)
+    error <text>               show the error bar with "Try again", as when GitHub cannot be reached
+    restore-ask                Restore everything with its confirmation (then "confirm ok" or "confirm cancel")
+    link <text>                press the first link whose text starts with <text> (the window and its dialog);
+                               the page is not opened, its address goes to the log
+    focus-link <text>          give that link the keyboard focus (it shows underlined, as under the mouse)
     restore                    Restore everything (no confirmation box)
     steam-ok                   tick "I understand"
-    shot <file.png>            save the window
+    shot <file.png>            save the window (with the confirmation or the summary on it, when one is open)
     wait <seconds>
     expect-log <text>          stop with exit code 1 unless the log holds that text
 """
 import pathlib
+import re
 import sys
 import time
 
@@ -33,13 +50,26 @@ def settle(a, extra=0.3):
     end = time.time() + 1800
     while time.time() < end:
         root.update()
-        if not a.busy and a.tasks.empty():
+        if not a.busy and not a.connecting and a.tasks.empty():
             break
         time.sleep(0.05)
     t = time.time() + extra
     while time.time() < t:
         root.update()
         time.sleep(0.02)
+
+
+def find_link(a, text):
+    """The first link (a label with a url) whose text starts with `text`, in the dialog first, then the window."""
+    tops = ([a.dialog] if a.dialog is not None else []) + [a.root]
+    for top in tops:
+        todo = [top]
+        while todo:
+            w = todo.pop(0)
+            if getattr(w, "url", None) and str(w.cget("text")).startswith(text):
+                return w
+            todo += w.winfo_children()
+    return None
 
 
 def main(argv):
@@ -54,12 +84,14 @@ def main(argv):
     root = appmod.make_root(scale)
     root.geometry("+40+40")
     a = appmod.App(root, None, packs_root=opt("--packs", appmod.DEFAULT_PACKS), journal_base=opt("--journal"),
-                   online=False)
+                   online=False, remember=False, theme=opt("--theme", "light"), open_links=False)
+    appmod.close_splash()
     settle(a, 1.0)
     code = 0
     for step in steps:
         cmd, _, rest = step.partition(" ")
-        settle(a)
+        if cmd not in ("during", "cancel"):
+            settle(a)
         print("step:", step, flush=True)
         if cmd == "online":
             a.connect()
@@ -110,6 +142,61 @@ def main(argv):
             name, _, value = rest.partition(" ")
             o, v = a.form_vars[name]
             v.set(value.lower() in ("1", "on", "true", "yes") if o["type"] == "flag" else value)
+        elif cmd == "tick":
+            a.tick_set(rest.split(","))
+        elif cmd in ("tick-all", "tick-none", "tick-new"):
+            {"tick-all": a.b_tick_all, "tick-none": a.b_tick_none, "tick-new": a.b_tick_new}[cmd].invoke()
+        elif cmd == "select":
+            names = rest.split(",")
+            a.pack_tree.selection_set(names)
+            a.pack_tree.focus(names[-1])
+            a.pack_tree.see(names[-1])
+            root.update()
+            a.show_pack()
+        elif cmd == "space":
+            a.toggle_ticks(a.pack_tree.selection())
+        elif cmd == "download":
+            a.b_download.invoke()
+        elif cmd == "confirm":
+            (a.confirm_ok if rest == "ok" else a.confirm_cancel).invoke()
+        elif cmd == "close":
+            a.close_dialog()
+        elif cmd == "during":
+            pattern, _, name = rest.rpartition(" ")
+            end = time.time() + 900
+            while time.time() < end and not re.search(pattern, a.progress_text.get() + " | " + a.net_text.get()):
+                root.update()
+                time.sleep(0.02)
+            for _ in range(5):
+                root.update()
+            w, h = capture.window_png(root.winfo_id(), str(out / name))
+            print(f"  saved {name} ({w}x{h}) at: {a.progress_text.get() or a.net_text.get()}", flush=True)
+        elif cmd == "cancel":
+            a.b_cancel.invoke()
+        elif cmd == "theme":
+            a.theme_var.set(appmod.thememod.LABELS[rest])
+            a.on_theme(appmod.thememod.LABELS[rest])
+        elif cmd == "theme-open":
+            a.theme_box.focus_set()
+            root.tk.call("ttk::combobox::Post", str(a.theme_box))
+        elif cmd == "theme-close":
+            root.tk.call("ttk::combobox::Unpost", str(a.theme_box))
+        elif cmd in ("link", "focus-link"):
+            found = find_link(a, rest)
+            if found is None:
+                print(f"  NO LINK: {rest}", flush=True)
+                code = 1
+            elif cmd == "link":  # as the keyboard does it: the focus, then Enter
+                found.focus_force()
+                root.update()
+                found.event_generate("<Return>")
+            else:
+                found.focus_force()
+                found.event_generate("<FocusIn>")
+        elif cmd == "error":
+            a.show_error(rest, retry=True)
+        elif cmd == "restore-ask":
+            a.on_restore_all(confirm=True)
         elif cmd == "apply":
             a.b_apply.invoke()
         elif cmd == "unapply":
@@ -120,7 +207,11 @@ def main(argv):
             a.steam_check.invoke()
         elif cmd == "shot":
             settle(a, 0.6)
-            w, h = capture.window_png(root.winfo_id(), str(out / rest))
+            over = [a.dialog.winfo_id()] if a.dialog is not None else []
+            pd = str(root.tk.call("ttk::combobox::PopdownWindow", str(a.theme_box)))
+            if int(root.tk.call("winfo", "ismapped", pd)):  # the Theme list, open
+                over.append(int(str(root.tk.call("winfo", "id", pd)), 0))
+            w, h = capture.window_png(root.winfo_id(), str(out / rest), over)
             print(f"  saved {rest} ({w}x{h})", flush=True)
         elif cmd == "wait":
             settle(a, float(rest))

@@ -3,7 +3,7 @@
  "name": "maps",
  "title": "Levant start fix",
  "description": "\"NEW\" Levant gives every player a Town Center in 6- and 8-player games.",
- "version": "0.11.3",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -31,5 +31,6 @@
   "levant-20261121.txt": "b5b2a598a010bb1ad805940a10f2a5859d7cc53330d940ebdb6aa606ccada77b",
   "levant/RM4/NEWLevant.xs": "69d99fa030c6837d3413371f18426deb811de80eb8b6e029499904019afb1d96"
  },
- "size": 61686
+ "size": 61686,
+ "readme": "README.txt"
 }

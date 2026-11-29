@@ -12,6 +12,18 @@ each file's SHA-256 on the release page).
 Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
 program makes is recorded, and **Restore everything** puts the folder back exactly as it was, byte for byte.
 
+**The start.** A small picture shows while the exe unpacks itself (about a second), then the window opens with the
+last game folder. The packs of the last release you used are listed at once from the cache; meanwhile a line at the
+bottom says "Checking GitHub for the latest release..." and, the first time, "Loading the pack list (12 of 33)...".
+Nothing waits for it: the Game tab works at once, and the list changes only when a newer release is out.
+
+**Light or dark.** The **Theme** list at the bottom right picks System (the default: it follows Windows' app theme,
+and switches when Windows does), Light or Dark. The choice is kept for the next start. Dark colours every part of
+the window, its dialogs and the Windows title bar. The windows Windows draws itself (the folder and zip pickers)
+follow Windows' own theme.
+
+![The Packs tab in dark](media/packs-dark.png)
+
 ## In four steps
 
 The Game tab says what to do next; a step is ticked when it is done.
@@ -24,7 +36,8 @@ The Game tab says what to do next; a step is ticked when it is done.
    and copies `dinput8.dll` next to the exe and `engine-ext\engine-ext.cfg` (every key off) beside it.
 3. **In Options, press Recommended, then Save.** The four performance keys that change no game rule
    (`bufferedFileReads 64`, `fastVertexFill`, `fastLastInLine`, `modelCacheLimit 0`) are written to the cfg.
-4. **In Packs, apply the packs you want.** A pack downloads when you apply it; its options are a form.
+4. **In Packs, tick the packs you want and press Apply.** Missing files download first; each pack's options are a
+   form.
 
 Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
 
@@ -35,6 +48,11 @@ Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
 The keys are grouped as in the modding guide. Each has a line on what it does, and says whether every player needs
 the same setting. **Advanced: arguments** shows a field for a key's arguments, with an example and its full
 description. A key set by hand in the cfg, outside the program's block, is shown and left alone.
+
+**Docs ↗** at the end of a key's line opens its section of the guide on GitHub, at the tag of the release the program
+uses, so the page matches the key list; four keys (`bufferedFileReads`, `fastVertexFill`, `fastLastInLine`,
+`rendererOption`) also have **Measured ↗**, their measurement in `docs/performance.md`. A link takes the keyboard
+too: Tab reaches it, Enter opens it.
 
 The program writes its lines between `# --- modder tool ---` and `# --- end ---` in `engine-ext.cfg`. Every other
 line of the file stays as it is. **Save** shows in the log each line it added or removed.
@@ -54,7 +72,22 @@ Each pack shows its status (not applied, applied, partial, not downloaded), its 
 **Apply** downloads it (and the packs it uses), runs it, and writes its keys to the cfg, marked with its name
 (`partisans  // pack: guerrilla`). **Remove** undoes it and takes out the keys no other pack or option needs.
 
-![A pack's options](media/pack-form.png)
+**Several at once.** Tick packs in the first column (a click on the box, or the space bar on the selected rows;
+Ctrl+click and Shift+click select several rows). **Select all**, **Select none** and **Not downloaded** tick
+them in one go; the line beside them counts the ticked packs and their size. The buttons then act on the ticked packs
+(with none ticked, on the selected row, as before):
+- **Download (N)** fetches their files in parallel, the progress bar and the file below the list;
+- **Apply (N)** first downloads what is missing, then applies them in order: a pack goes after the packs it uses or
+  goes on top of (the Campaign fix before its historical version, added when it is not ticked). Two ticked packs that
+  replace the same files (King of the Hill maps and the Levant start fix) are refused before anything is written;
+- **Remove (N)** removes them the last applied first.
+
+Before it starts, one window lists the packs in their order with the options each one gets: the values of its form
+(click a pack to change them), or its defaults when its form was never opened. OK starts; **Cancel** under the
+progress bar stops after the pack in progress. A summary ends it: done, skipped and failed, with the reason. One pack
+that fails does not stop the others, unless a later pack needs it.
+
+![Applying several packs](media/batch-confirm.png)
 
 - A pack that was applied shows the options it was applied with; remove it to apply it with others.
 - Two packs that change the same file are removed in reverse order: the program names the one to remove first.
@@ -62,10 +95,20 @@ Each pack shows its status (not applied, applied, partial, not downloaded), its 
   "in Oil panel".
 - The Extended fonts pack needs aoe3-blender-tools and stays console only.
 - King of the Hill maps and the Levant start fix replace the same map (`RM4\NEWLevant.xs`): one or the other.
-- Campaign, historical version goes on top of the Campaign fix, which the program applies first. Both replace whole
-  data files (`techtreey.xml`; the historical version also `civs.xml`, `protoy.xml`, `stringtabley.xml`): apply
-  them before the packs that edit those files (Mapuche, Guerrilla, Dismount, Politician UI, Faith), or they stop and
-  name the files.
+- Campaign, historical version goes on top of the Campaign fix, which the program applies first.
+- **Packs that replace whole game files** (the two campaign packs, Home city models) show "⚠ replaces whole files" in
+  the list, an amber line in their pane and beside them in a batch. Before they are applied, one warning names the
+  files, the packs that edit them (marking those applied now), and what happens: changes in those files are lost
+  until the pack is removed; the program refuses files that are not WoL's own; in a batch the pack goes first and the
+  others can follow; after a WoL update of those files, remove it and apply it again; Remove puts the exact previous
+  files back. It ends with **Apply anyway** or **Cancel**. From the console, `apply campaign` prints the same warning
+  and goes on only with `--yes`.
+
+![The warning](media/whole-files-warning.png)
+- The pane of each pack links to its pages on GitHub at the release's tag: **Pack page ↗** (its folder),
+  **Read me ↗** (its README) and, for the packs that replace whole files, **How to add it by hand ↗**: a page
+  (`MANUAL.md`) with each change the pack makes, so a modder can make them in his own files instead. The warning has
+  the same link, **Add by hand instead ↗**, and the console prints its address.
 - The art and map packs (King of the Hill maps, Levant start fix, Red Beach terrain, Building model bones, Home city
   models, Paraguayan works, the two campaign packs) only copy files; their downloads go from 0.1 MB to 60 MB (Home
   city models).
@@ -138,6 +181,26 @@ repository's `wol-fixes`).
 | `check.py` | Keeps the program in step with the project (below). |
 | `build_exe.py` | The exe, with PyInstaller from `.venv` here (ignored by git). |
 | `screenshots.py` | Drives the window from a list of steps and saves PNGs (the exe: `--drive`). |
+| `make_splash.py` | Draws `media/splash.png`, the picture the exe shows while it unpacks itself. |
+| `modder_tool/links.py` | The addresses of the pages the program links to, at the release's tag. |
+| `make_manual.py` | Writes `wol-fixes/<pack>/MANUAL.md` for the packs that replace whole files (`--check`: up to date). |
+| `check_links.py` | Checks every link: in the repository before publishing (`--ref` or `--worktree`), on GitHub after (`--github --tag <tag>`). |
+| `modder_tool/theme.py` | Light and dark: the palettes, the ttk styles, the title bar, the tick boxes, Windows' app theme. |
+
+The text colours of both themes and their contrast (WCAG AA asks 4.5:1 for body text; the light colours are the ones
+the program always had):
+
+| Text | Light | Dark |
+|---|---|---|
+| Body text | `#000000` on `#f0f0f0` 18.4:1, on `#ffffff` 21.0:1 | `#e6e6e6` on `#202020` 13.1:1, on `#2b2b2b` 11.3:1 |
+| Muted text | `#555555` on `#f0f0f0` 6.5:1, on `#ffffff` 7.5:1 | `#a8a8a8` on `#202020` 6.9:1, on `#2b2b2b` 6.0:1 |
+| Link, busy line | `#0b5cad` on `#f0f0f0` 5.9:1 | `#6cb4ff` on `#202020` 7.5:1 |
+| Applied (green) | `#1e7d32` on `#ffffff` 5.2:1 | `#6fcf73` on `#2b2b2b` 7.3:1 |
+| Partial (orange) | `#b26a00` on `#ffffff` 4.2:1 | `#f0a742` on `#2b2b2b` 7.0:1 |
+| Failed (red) | `#a00000` on `#ffffff` 8.4:1 | `#ff8a8a` on `#2b2b2b` 6.2:1 |
+| Warning bar | `#5c3c00` on `#fff4ce` 9.1:1 | `#ffe08a` on `#3a3115` 10.0:1 |
+| Error bar | `#8a0000` on `#fde7e9` 8.5:1 | `#ffb4b9` on `#45242a` 8.1:1 |
+| Selected row | white on the Windows accent | `#ffffff` on `#1f4f80` 8.4:1 |
 | `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a stand-in for GitHub's API and raw files locally. |
 
 **`check.py`.** `python -I tools/modder-tool/check.py --quick` belongs before every commit of a new key, a changed

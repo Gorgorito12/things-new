@@ -3,7 +3,7 @@
  "name": "redbeach-terrain",
  "title": "Red Beach terrain",
  "description": "The Red Beach ground recoloured maroon, so player 2's red stands out.",
- "version": "0.11.3",
+ "version": "0.11.7",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -35,5 +35,6 @@
   "art/terrain/wotta/red beach/grass3b.ddt": "d9798998e3853449d87cc7c06c6765d7bc070ec12b9d3ca5dfeb52749ecabad2",
   "art/War of the Triple Alliance/Nature/red_beach_grass.ddt": "e90426000c0c74082a0a25b67c9c2bb8bdef87131125fb017098fea7219063b3"
  },
- "size": 2038871
+ "size": 2038871,
+ "readme": "README.txt"
 }

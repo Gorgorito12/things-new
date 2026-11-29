@@ -1,5 +1,5 @@
 {
- "version": "0.11.3",
+ "version": "0.11.7",
  "groups": [
   "Performance",
   "Vulkan",
@@ -29,6 +29,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#menuoptions",
+   "perf": "",
    "aliases": []
   },
   {
@@ -44,6 +45,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#bufferedfilereads",
+   "perf": "performance.md#bufferedfilereads-ab-2026-10-28-15551630",
    "aliases": []
   },
   {
@@ -57,6 +59,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#fastvertexfill",
+   "perf": "performance.md#fastvertexfill-in-wol-2026-11-10",
    "aliases": []
   },
   {
@@ -70,6 +73,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#fastlastinline",
+   "perf": "performance.md#fastlastinline-and-the-ai-fix-measured-2026-11-11-and-2026-11-12",
    "aliases": []
   },
   {
@@ -85,6 +89,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#modelcachelimit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -98,6 +103,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#rendereroption",
+   "perf": "performance.md#rendereroption-dxvk-from-the-options-menu-2026-11-10",
    "aliases": []
   },
   {
@@ -111,6 +117,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#handchargeretarget",
+   "perf": "",
    "aliases": []
   },
   {
@@ -124,6 +131,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#attackorderapproach",
+   "perf": "",
    "aliases": []
   },
   {
@@ -137,6 +145,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#livebuildingworkrate",
+   "perf": "",
    "aliases": []
   },
   {
@@ -150,6 +159,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#workratebyabstracttype",
+   "perf": "",
    "aliases": []
   },
   {
@@ -163,6 +173,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#techprereqrecheck",
+   "perf": "",
    "aliases": []
   },
   {
@@ -178,6 +189,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#maintainwaitforpop",
+   "perf": "",
    "aliases": []
   },
   {
@@ -191,6 +203,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#transformupdateslos",
+   "perf": "",
    "aliases": []
   },
   {
@@ -204,6 +217,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#stealthtargeting",
+   "perf": "",
    "aliases": []
   },
   {
@@ -217,6 +231,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#herdwalkawayfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -230,6 +245,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#snareonlyhitunit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -245,6 +261,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#nocorpsedopples",
+   "perf": "",
    "aliases": []
   },
   {
@@ -258,6 +275,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#transforminventory",
+   "perf": "",
    "aliases": []
   },
   {
@@ -271,6 +289,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#steadyhitpointbars",
+   "perf": "",
    "aliases": []
   },
   {
@@ -286,6 +305,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#multiplierdecimals",
+   "perf": "",
    "aliases": []
   },
   {
@@ -299,6 +319,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#politicianplacesfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -312,6 +333,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#betterfreedynamicunit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -325,6 +347,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#compatmode",
+   "perf": "",
    "aliases": []
   },
   {
@@ -338,6 +361,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#gatherfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -351,6 +375,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -364,6 +389,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -377,6 +403,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -390,6 +417,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#truckattackresourcefix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -403,6 +431,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -418,6 +447,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#impactbonefix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -431,6 +461,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "bug-fixes.md#deadreplacementatzeroinventory",
+   "perf": "",
    "aliases": []
   },
   {
@@ -444,6 +475,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "bug-fixes.md#dmgpartbonefix",
+   "perf": "",
    "aliases": []
   },
   {
@@ -457,6 +489,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#ignoreregistrypath",
+   "perf": "",
    "aliases": []
   },
   {
@@ -470,6 +503,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#xserrorlog",
+   "perf": "",
    "aliases": []
   },
   {
@@ -483,6 +517,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#datalint",
+   "perf": "",
    "aliases": []
   },
   {
@@ -496,6 +531,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#multipleinstances",
+   "perf": "",
    "aliases": []
   },
   {
@@ -509,6 +545,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#lanautostart",
+   "perf": "",
    "aliases": []
   },
   {
@@ -524,6 +561,7 @@
    "dinput8_only": true,
    "simulation": null,
    "guide": "modding-guide.md#preloaddll",
+   "perf": "",
    "aliases": []
   },
   {
@@ -537,6 +575,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#agefiveshipments",
+   "perf": "",
    "aliases": []
   },
   {
@@ -550,6 +589,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#resendablecards",
+   "perf": "",
    "aliases": []
   },
   {
@@ -563,6 +603,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#quickarrivalcards",
+   "perf": "",
    "aliases": []
   },
   {
@@ -578,6 +619,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#deckcardcount",
+   "perf": "",
    "aliases": []
   },
   {
@@ -593,6 +635,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#basepop-and-extrapop",
+   "perf": "",
    "aliases": []
   },
   {
@@ -608,6 +651,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#basepop-and-extrapop",
+   "perf": "",
    "aliases": []
   },
   {
@@ -623,6 +667,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#decimalpopulation",
+   "perf": "",
    "aliases": []
   },
   {
@@ -636,6 +681,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#noailimit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -649,6 +695,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#noailimitv2",
+   "perf": "",
    "aliases": []
   },
   {
@@ -664,6 +711,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#selectionlimit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -677,6 +725,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#enableallteams",
+   "perf": "",
    "aliases": []
   },
   {
@@ -690,6 +739,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#customabstracttypes",
+   "perf": "",
    "aliases": []
   },
   {
@@ -703,6 +753,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#customhotkeycontexts",
+   "perf": "",
    "aliases": []
   },
   {
@@ -716,6 +767,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#techrenameeffect",
+   "perf": "",
    "aliases": [
     "enabletechrenameeffect"
    ]
@@ -731,6 +783,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#techagerequirement",
+   "perf": "",
    "aliases": []
   },
   {
@@ -744,6 +797,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#aurastacking",
+   "perf": "",
    "aliases": []
   },
   {
@@ -757,6 +811,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#customsyscalls",
+   "perf": "",
    "aliases": []
   },
   {
@@ -770,6 +825,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#customcheats",
+   "perf": "",
    "aliases": []
   },
   {
@@ -783,6 +839,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#kbunitsyscalls",
+   "perf": "",
    "aliases": []
   },
   {
@@ -796,6 +853,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#customprotounitcommands",
+   "perf": "",
    "aliases": []
   },
   {
@@ -809,6 +867,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#customrevolutionbanners",
+   "perf": "",
    "aliases": []
   },
   {
@@ -822,6 +881,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#removefamerestriction",
+   "perf": "",
    "aliases": []
   },
   {
@@ -837,6 +897,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#dancebonuscivs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -852,6 +913,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#startingtc",
+   "perf": "",
    "aliases": []
   },
   {
@@ -865,6 +927,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#civfirsttc",
+   "perf": "",
    "aliases": []
   },
   {
@@ -878,6 +941,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#firsttc",
+   "perf": "",
    "aliases": []
   },
   {
@@ -891,6 +955,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#scenariocivs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -906,6 +971,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#asiancivs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -921,6 +987,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#twoscoutcivs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -936,6 +1003,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#nativecivs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -951,6 +1019,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#bigbuttoncivs-and-nobigbuttonblds",
+   "perf": "",
    "aliases": []
   },
   {
@@ -966,6 +1035,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#bigbuttoncivs-and-nobigbuttonblds",
+   "perf": "",
    "aliases": []
   },
   {
@@ -981,6 +1051,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#ageupbuildings",
+   "perf": "",
    "aliases": []
   },
   {
@@ -994,6 +1065,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#politicianenablestech",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1009,6 +1081,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#wondercivunittype",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1024,6 +1097,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#healnonidle",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1037,6 +1111,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#smarthealtargets",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1052,6 +1127,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#overhealhitpointbars",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1065,6 +1141,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#overhealsources",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1078,6 +1155,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#overhealdecay",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1091,6 +1169,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#removeconversionrestriction",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1104,6 +1183,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#damageovertime",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1117,6 +1197,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#damagepropagation",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1132,6 +1213,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#dodgeanyunit-dodgesoundset-and-criticalsoundset",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1148,6 +1230,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#dodgechance",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1163,6 +1246,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#dodgeanyunit-dodgesoundset-and-criticalsoundset",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1178,6 +1262,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#dodgeanyunit-dodgesoundset-and-criticalsoundset",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1193,6 +1278,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#spreadanyaccuracy",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1206,6 +1292,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#retargetinaction",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1221,6 +1308,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#handreachcharge",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1234,6 +1322,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#powershots",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1249,6 +1338,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#turretarc",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1262,6 +1352,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#containedunitsrof",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1275,6 +1366,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#numberofshots",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1288,6 +1380,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#pillagegold",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1301,6 +1394,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#accuracytechs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1314,6 +1408,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#killbountytechs-resourcebounty-and-teamkillbounty",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1327,6 +1422,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#killbountytechs-resourcebounty-and-teamkillbounty",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1340,6 +1436,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#killbountytechs-resourcebounty-and-teamkillbounty",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1353,6 +1450,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#cantbeslowed",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1368,6 +1466,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#snarevalues",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1381,6 +1480,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#directionalattack",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1394,6 +1494,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#veterancybonus",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1407,6 +1508,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#killspawn",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1420,6 +1522,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#partisans",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1433,6 +1536,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#detonationdeath",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1448,6 +1552,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#broadsidemuzzlelimit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1461,6 +1566,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#broadsidesoundset",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1474,6 +1580,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#multiarmor",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1489,6 +1596,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#customimpacttypes",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1502,6 +1610,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#autogatherscalebycontained",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1515,6 +1624,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#unitresourceauras",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1528,6 +1638,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#resourcegatherauras",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1541,6 +1652,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#resourcedebt",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1556,6 +1668,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#cratepriority",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1569,6 +1682,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#autogatherfrom",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1582,6 +1696,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#buildinggather",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1595,6 +1710,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#linkedresource",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1608,6 +1724,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#showgatherrate",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1623,6 +1740,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#marketunits",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1638,6 +1756,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#enablefarmanim-enablerectfarmanim-and-farmingradius",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1653,6 +1772,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#enablefarmanim-enablerectfarmanim-and-farmingradius",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1668,6 +1788,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#enablefarmanim-enablerectfarmanim-and-farmingradius",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1681,6 +1802,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#nowalkfarm",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1694,6 +1816,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#faithresource",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1707,6 +1830,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#nurseryfactor",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1722,6 +1846,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#hcshipmentpointfallback",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1735,6 +1860,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#costescalationtechs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1748,6 +1874,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#randomcost",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1761,6 +1888,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#trainbatchsize",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1774,6 +1902,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#sharedbuildlimit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1787,6 +1916,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#donotqueue",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1800,6 +1930,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#nextresearchfree",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1813,6 +1944,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#researchgrants",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1826,6 +1958,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#shiptechlimit",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1839,6 +1972,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#homecitytechsinunits",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1852,6 +1986,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#researchonthemove",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1865,6 +2000,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#customwalls",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1878,6 +2014,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#annexfacing",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1893,6 +2030,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#lifespanafterconstruction",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1908,6 +2046,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#gaiasocketsonly",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1923,6 +2062,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#notrainnearenemytc",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1936,6 +2076,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#buildingworkrateauras",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1949,6 +2090,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#trainsingleabstracttype",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1962,6 +2104,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#repairwallglobal",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1975,6 +2118,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#orprereqsqty",
+   "perf": "",
    "aliases": []
   },
   {
@@ -1988,6 +2132,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#shipmentcounts",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2003,6 +2148,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#kothtimer",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2016,6 +2162,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#transformchecks",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2029,6 +2176,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#transformspan",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2042,6 +2190,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#hctargettechs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2055,6 +2204,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#perciveffects",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2068,6 +2218,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#unittypetechs",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2081,6 +2232,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#garrisonconvert",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2094,6 +2246,7 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#autoscout",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2109,6 +2262,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#abilityslots",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2122,6 +2276,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#wonderpanelskipauras",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2135,6 +2290,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#nativepreview",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2148,6 +2304,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#displayedrange",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2161,6 +2318,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#inventorybars",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2176,6 +2334,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#attacktypeicons",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2189,6 +2348,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#minuistats",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2204,6 +2364,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#playericon",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2217,6 +2378,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#editorsearch",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2232,6 +2394,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#explorerunits",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2247,6 +2410,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#techgadgets",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2260,6 +2424,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#incomerates",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2275,6 +2440,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#editorautosave",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2288,6 +2454,7 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#selectfattened",
+   "perf": "",
    "aliases": []
   },
   {
@@ -2301,6 +2468,7 @@
    "dinput8_only": false,
    "simulation": false,
    "guide": "modding-guide.md#cultureui",
+   "perf": "",
    "aliases": []
   }
  ],

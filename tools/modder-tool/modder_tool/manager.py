@@ -13,6 +13,20 @@ from . import cfgfile, dll, game as gamemod, journal as journalmod, packs as pac
 from .catalog import Catalog
 
 
+def win(path):
+    """A game path as Windows shows it (data\\techtreey.xml)."""
+    return path.replace("/", "\\")
+
+
+def warning_text(w):
+    """The warning of whole_file_warning as plain text (the console)."""
+    out = [f"WARNING: {w['title']}."]
+    for title, fs in w["files"]:
+        out.append(f"  {title}: " + ", ".join(fs))
+    out += [f"  - {line}" for line in w["lines"]]
+    return "\n".join(out)
+
+
 class GameRunning(Exception):
     pass
 
@@ -270,6 +284,181 @@ class Manager:
         for line in r.output.strip().splitlines():
             self.log(f"{name}: {line}")
         return r.ok
+
+    # --- several packs at once -----------------------------------------------------------------------------------
+
+    def title(self, name):
+        return self.packs[name].title if name in self.packs else name
+
+    def download_packs(self, names, progress=None, cancel=None):
+        """Downloads several packs in one go (fetch.Source.ensure_packs). Returns [(name, outcome, reason)], outcome
+        "done", "skipped" or "failed"."""
+        if self.source is None:
+            return [(n, "skipped", "its files are here already (a local packs folder)") for n in names]
+        todo = [n for n in names if not self.packs[n].downloaded]
+        out = [(n, "skipped", "downloaded already") for n in names if n not in todo]
+        if not todo:
+            return out
+        complete, failed = self.source.ensure_packs(todo, progress, cancel)
+        for n in complete:
+            p = packsmod.Pack(self.source.packs_root / n)
+            if not p.meta.get("hidden"):
+                self.packs[n] = p
+            self.log(f"got the pack {n} from release {self.source.version} (SHA-256 checked)")
+        for n in todo:
+            if n in failed:
+                out.append((n, "skipped" if failed[n] == "cancelled" else "failed", failed[n]))
+            elif n in complete:
+                out.append((n, "done", ""))
+        return out
+
+    def plan_apply(self, names):
+        """(order, skipped) for applying `names`: the packs that go first (requires_applied, depends) before the
+        ones that need them, the others in the order given; skipped = {name: reason} (applied already, console
+        only, included in another ticked pack). Raises PackError, before anything is written, when two of them
+        replace the same files ("excludes"), or one would replace the files of an applied pack that does."""
+        skipped, chosen = {}, []
+        for n in names:
+            p = self.packs[n]
+            if p.external:
+                skipped[n] = f"console only: it needs {p.external}"
+            elif p.backup_present(self.folder):
+                skipped[n] = "applied already"
+            else:
+                chosen.append(n)
+        for n in list(chosen):
+            for b in self.packs[n].conflicts:
+                if b in chosen and n in chosen:
+                    chosen.remove(b)
+                    skipped[b] = f"{self.title(n)} includes it"
+        problems = []
+        for i, n in enumerate(chosen):
+            for x in self.packs[n].excludes:
+                if x in chosen[i + 1:]:
+                    problems.append(f"{self.title(n)} and {self.title(x)} replace the same files: tick only one "
+                                    f"of them.")
+                elif x in self.packs and x not in chosen and self.packs[x].backup_present(self.folder):
+                    problems.append(f"{self.title(n)} replaces the same files as {self.title(x)}, which is applied: "
+                                    f"remove {self.title(x)} first.")
+        if problems:
+            raise PackError(" ".join(problems))
+        for n in list(chosen):
+            for r in self.packs[n].requires_applied:
+                if r in self.packs and r not in chosen and not self.packs[r].backup_present(self.folder):
+                    chosen.append(r)  # applied first by the order below
+
+        def needs(n):
+            p = self.packs[n]
+            out = [d for d in p.requires_applied + p.depends if d in chosen]
+            if not p.replaces_whole:  # a pack that edits files in place goes after one that replaces them whole
+                mine = set(p.edits)
+                out += [w for w in chosen if w != n and set(self.packs[w].replaces_whole) & mine]
+            return out
+
+        order = []
+
+        def visit(n, path=()):
+            if n in order or n in path:
+                return
+            for d in needs(n):
+                visit(d, path + (n,))
+            order.append(n)
+
+        for n in chosen:
+            visit(n)
+        return order, skipped
+
+    def whole_file_warning(self, names):
+        """None, or what to say before applying packs (of `names`) that replace whole game files:
+        {"title", "files": [(pack title, [paths])], "lines": [short sentences], "applied": [titles]}."""
+        whole = [n for n in names if n in self.packs and self.packs[n].replaces_whole]
+        if not whole:
+            return None
+        files = {}
+        for n in whole:
+            for f in self.packs[n].replaces_whole:
+                files.setdefault(f, []).append(n)
+        family = set(whole) | {r for n in whole for r in self.packs[n].requires_applied}
+        family |= {o for o, p in self.packs.items() if set(p.requires_applied) & set(whole)}
+        others, applied = [], []
+        for o, p in self.packs.items():
+            if o in family:
+                continue
+            touched = sorted((set(p.edits) | set(p.replaces_whole)) & set(files))
+            if touched:
+                if p.backup_present(self.folder):
+                    applied.append(f"{p.title} ({', '.join(win(f) for f in touched[:3])})")
+                else:
+                    others.append(p.title)
+        one = len(whole) == 1
+        it, its, obj = ("it", "its", "it") if one else ("they", "their", "them")
+        lines = []
+        names_txt = ", ".join(others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
+        lines.append(f"While {it} {'is' if one else 'are'} on, {its} copies are used: changes in these files are "
+                     f"lost until you remove {obj}: your own edits, and other packs'"
+                     + (f" ({names_txt})" if names_txt else "") + ".")
+        if applied:
+            lines.append("Applied now in this folder: " + "; ".join(applied) + ". The program refuses to replace "
+                         "files that are not WoL's own: remove " + ("it" if len(applied) == 1 else "them")
+                         + " first, and apply " + ("it" if len(applied) == 1 else "them") + " again after.")
+        else:
+            lines.append("The program refuses if these files are not WoL's own, so nothing is lost by mistake.")
+        lines.append(f"In a batch {it} {'goes' if one else 'go'} first; the packs that edit these files can be "
+                     "applied after, on top.")
+        lines.append(f"A WoL update of these files does not reach players while {it} {'is' if one else 'are'} on: "
+                     f"after an update, remove {obj} and apply {obj} again.")
+        lines.append("Remove puts the exact previous files back.")
+        title = (f"{self.packs[whole[0]].title} replaces whole game files" if one
+                 else f"{len(whole)} packs replace whole game files")
+        listed = []
+        for n in whole:
+            fs = [win(f) for f in self.packs[n].replaces_whole]
+            listed.append((self.packs[n].title, fs[:8] + ([f"and {len(fs) - 8} more"] if len(fs) > 8 else [])))
+        return {"title": title, "files": listed, "lines": lines, "applied": applied, "packs": whole}
+
+    def plan_remove(self, names):
+        """(order, skipped) for removing `names`: the last applied first (the journal's order), packs applied
+        before the program (not in the journal) last; skipped = {name: "not applied"}."""
+        skipped = {n: "not applied" for n in names if not self.packs[n].backup_present(self.folder)}
+        chosen = [n for n in names if n not in skipped]
+        pos = {e["pack"]: i for i, e in enumerate(self.journal.entries) if e["type"] == "pack"}
+        return sorted(chosen, key=lambda n: -pos.get(n, -1)), skipped
+
+    def run_batch(self, kind, order, values=None, cancel=None, progress=None):
+        """Applies ("apply") or removes ("remove") the packs of `order`, one after the other. One that fails does
+        not stop the others, but a pack that needs a failed one is skipped (apply: it depends on it or goes on top
+        of it; remove: the failed one goes on top of it). cancel (a threading.Event) stops before the next pack.
+        progress(i, n, name) before each. Returns [(name, outcome, reason)]."""
+        values = values or {}
+        results, failed = [], set()
+        for i, n in enumerate(order):
+            if cancel is not None and cancel.is_set():
+                results.append((n, "skipped", "cancelled"))
+                continue
+            p = self.packs[n]
+            if kind == "apply":
+                blockers = [d for d in p.requires_applied + p.depends if d in failed]
+                why = "it needs {}, which failed"
+            else:
+                blockers = [d for d in failed if n in self.packs[d].requires_applied]
+                why = "{} goes on top of it and could not be removed"
+            if blockers:
+                failed.add(n)
+                results.append((n, "skipped", why.format(self.title(blockers[0]))))
+                continue
+            if progress:
+                progress(i, len(order), n)
+            try:
+                if kind == "apply":
+                    self.apply_pack(n, values.get(n))
+                else:
+                    self.remove_pack(n)
+                results.append((n, "done", ""))
+            except Exception as e:  # noqa: BLE001 - reported in the summary, the others go on
+                failed.add(n)
+                results.append((n, "failed", str(e)))
+                self.log(f"{self.title(n)}: failed: {e}")
+        return results
 
     # --- everything ----------------------------------------------------------------------------------------------
 

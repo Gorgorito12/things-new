@@ -93,6 +93,58 @@ def themes():
     return out
 
 
+# The keys with a measurement section in docs/performance.md (a second link, "perf"): the start of its heading.
+PERF = {"bufferedfilereads": "bufferedFileReads A/B", "fastvertexfill": "fastVertexFill in WoL",
+        "fastlastinline": "fastLastInLine and the AI fix", "rendereroption": "rendererOption: DXVK from the options menu"}
+PROBLEMS = []  # headings that are missing or disagree with the theme tables; --check fails on them
+
+
+def slug(text):
+    """The anchor GitHub gives a heading: its text without Markdown, lower case, only letters, digits, _ - and spaces,
+    the spaces made hyphens."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)  # a link: its text
+    text = text.replace("`", "").replace("*", "")
+    return re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
+
+
+def headings(name):
+    """[(level, text, anchor)] of a doc, in order; a repeated anchor gets -1, -2 as on GitHub; code blocks skipped."""
+    out, seen, fenced = [], {}, False
+    for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+            continue
+        m = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
+        if fenced or not m:
+            continue
+        a = slug(m.group(2))
+        n = seen.get(a, 0)
+        seen[a] = n + 1
+        out.append((len(m.group(1)), m.group(2), a if n == 0 else f"{a}-{n}"))
+    return out
+
+
+def key_heading(key, name, cache={}):
+    """The anchor of the #### heading of a doc that names the key, or None."""
+    if name not in cache:
+        cache[name] = headings(name)
+    for level, text, anchor in cache[name]:
+        if level == 4 and re.search(r"(?<![A-Za-z0-9])" + re.escape(key) + r"(?![A-Za-z0-9])", text, re.I):
+            return anchor
+    return None
+
+
+def perf_anchor(key):
+    want = PERF.get(key.lower())
+    if not want:
+        return ""
+    for level, text, anchor in headings("performance.md"):
+        if text.startswith(want):
+            return "performance.md#" + anchor
+    PROBLEMS.append(f"{key}: no heading of docs/performance.md starts with {want!r}")
+    return ""
+
+
 def first_sentence(text, limit=170):
     """The first sentence (a full stop followed by a space ends it), cut at a word near `limit` characters."""
     s = re.split(r"(?<=[.!?])\s+(?=[A-Z<\"(])", text.strip(), maxsplit=1)[0]
@@ -151,7 +203,22 @@ def parse_cfg(keys):
     return out, exceptions
 
 
+def guide_link(key, guide, anchor):
+    """docs/<guide>#<anchor> from the key's #### heading; the theme table's link must point at that heading."""
+    if not guide:
+        PROBLEMS.append(f"{key}: in no theme table of docs/modding-guide.md or docs/bug-fixes.md")
+        return ""
+    found = key_heading(key, guide)
+    if found is None:
+        PROBLEMS.append(f"{key}: docs/{guide} has no #### heading that names it")
+        return ""
+    if anchor and anchor != "#" + found:
+        PROBLEMS.append(f"{key}: the theme table of docs/{guide} links {anchor}, but its heading is #{found}")
+    return f"{guide}#{found}"
+
+
 def build():
+    PROBLEMS.clear()
     keys = handled_keys()
     cfg, exceptions = parse_cfg(set(keys))
     groups = themes()
@@ -176,7 +243,8 @@ def build():
             "recommended_args": RECOMMENDED.get(c["key"]),
             "dinput8_only": k in DINPUT8_ONLY,
             "simulation": simulation(text),
-            "guide": (guide + anchor) if guide and anchor.startswith("#") else (anchor or ""),
+            "guide": guide_link(c["key"], guide, anchor),
+            "perf": perf_anchor(c["key"]),
             "aliases": [a for a, main in ALIASES.items() if main.lower() == k],
         })
     order = {g: i for i, g in enumerate(GROUP_ORDER)}
@@ -226,6 +294,11 @@ def pack_jsons():
         meta = json.loads(pj.read_text(encoding="utf-8"))
         files = pack_files(pj.parent, meta.get("files", []))
         meta["version"] = version()  # the repository's: the release a pack comes with
+        readme = next((n for n in ("README.md", "LEEME-README.txt", "README.txt") if (pj.parent / n).is_file()), None)
+        if readme:
+            meta["readme"] = readme  # its page on GitHub, linked from the Packs tab
+        if (pj.parent / "MANUAL.md").is_file():
+            meta["manual"] = "MANUAL.md"  # how to make its changes by hand (make_manual.py)
         meta["hashes"] = {rel: sha256(p.read_bytes()) for rel, p in files.items()}
         meta["size"] = sum(p.stat().st_size for p in files.values())
         out[meta.get("name", pj.parent.name)] = (pj, json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
@@ -258,6 +331,8 @@ def stale():
 def main():
     data = build()
     text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+    if PROBLEMS:
+        sys.exit("make_catalog: the guides' headings:\n  " + "\n  ".join(PROBLEMS))
     if "--check" in sys.argv:
         bad = stale()
         if bad:

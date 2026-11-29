@@ -7,7 +7,7 @@
     EngineExtManager <folder> recommended             the Recommended options
     EngineExtManager <folder> option <key> on|off [args...]
     EngineExtManager <folder> download <pack> ...     only download packs (with --online / --offline)
-    EngineExtManager <folder> apply <pack> [name=value ...]
+    EngineExtManager <folder> apply <pack> [name=value ...] [--yes]   (--yes: a pack that replaces whole files)
     EngineExtManager <folder> remove <pack>
     EngineExtManager <folder> restore-all             Restore everything
     EngineExtManager - latest                         the latest release and whether it is newer than this program
@@ -80,6 +80,8 @@ def main(argv):
         from . import app
         return app.main([])
     setup_output()
+    from .app import close_splash
+    close_splash()  # a console command: the exe's splash has nothing to cover
     fetch.LOG = print  # each retry of a download is a line
     if argv[0] == "--drive":
         from . import drive
@@ -89,6 +91,7 @@ def main(argv):
     offline = take(argv, "--offline")
     online = take(argv, "--online", False)
     yes = take(argv, "--yes-steamapps", False)
+    sure = take(argv, "--yes", False)
     if len(argv) < 2:
         print(__doc__)
         return 2
@@ -134,6 +137,18 @@ def main(argv):
             for name in rest:
                 m.download_pack(name)
         elif cmd == "apply":
+            warning = m.whole_file_warning([rest[0]]) if rest and rest[0] in m.packs else None
+            if warning:
+                print(managermod.warning_text(warning))
+                from . import links
+                tag = links.tag_for(source, Catalog.load().version)
+                for name in warning["packs"]:
+                    if m.packs[name].meta.get("manual"):
+                        print(f"  Add it by hand instead ({m.packs[name].title}): "
+                              + links.pack_file(tag, name, m.packs[name].meta["manual"]))
+                if not sure:
+                    print("Nothing was changed. Add --yes to apply it anyway.")
+                    return 1
             values = {}
             for kv in rest[1:]:
                 k, _, v = kv.partition("=")

@@ -6,6 +6,8 @@ from ctypes import wintypes
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+dwmapi = ctypes.WinDLL("dwmapi")
+dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
 user32.GetAncestor.restype = wintypes.HWND
 user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
 user32.GetWindowDC.restype = wintypes.HDC
@@ -40,8 +42,8 @@ def png(width, height, rgb_rows):
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
-def window_png(hwnd, path):
-    """Saves the top-level window that holds hwnd (frame included) as a PNG. Returns (width, height)."""
+def grab(hwnd):
+    """(left, top, width, height, rgb rows) of the top-level window that holds hwnd (frame included)."""
     top = user32.GetAncestor(hwnd, 2) or hwnd  # GA_ROOT
     rect = wintypes.RECT()
     user32.GetWindowRect(top, ctypes.byref(rect))
@@ -59,12 +61,37 @@ def window_png(hwnd, path):
     gdi32.DeleteDC(mdc)
     user32.ReleaseDC(top, wdc)
     data = buf.raw
+    # the visible frame (Windows 10 and 11 draw no border in the outer pixels of the window rectangle: they are black
+    # in a PrintWindow image)
+    vis = wintypes.RECT()
+    if dwmapi.DwmGetWindowAttribute(top, 9, ctypes.byref(vis), ctypes.sizeof(vis)) != 0             or not (rect.left <= vis.left < vis.right <= rect.right and rect.top <= vis.top < vis.bottom <= rect.bottom):
+        vis = rect  # no frame bounds, or in other units (a process that is not DPI aware): the whole rectangle
+    x0, y0 = max(0, vis.left - rect.left), max(0, vis.top - rect.top)
+    x1, y1 = min(w, vis.right - rect.left), min(h, vis.bottom - rect.top)
     rows = []
-    for y in range(h):
-        line = data[y * w * 4:(y + 1) * w * 4]
-        row = bytearray(w * 3)
+    for y in range(y0, y1):
+        line = data[(y * w + x0) * 4:(y * w + x1) * 4]
+        row = bytearray((x1 - x0) * 3)
         row[0::3], row[1::3], row[2::3] = line[2::4], line[1::4], line[0::4]
-        rows.append(bytes(row))
+        rows.append(row)
+    return rect.left + x0, rect.top + y0, x1 - x0, y1 - y0, rows
+
+
+def window_png(hwnd, path, over=()):
+    """Saves the top-level window that holds hwnd (frame included) as a PNG, with the windows of `over` (hwnds of
+    dialogs, a drop-down list) drawn on it where they are on the screen; the picture grows to hold one that reaches
+    outside the window (the rest of that margin is grey). Returns (width, height)."""
+    shots = [grab(hwnd)] + [grab(o) for o in over]
+    left = min(s[0] for s in shots)
+    top = min(s[1] for s in shots)
+    right = max(s[0] + s[2] for s in shots)
+    bottom = max(s[1] + s[3] for s in shots)
+    w, h = right - left, bottom - top
+    rows = [bytearray(bytes([128]) * (w * 3)) for _ in range(h)]
+    for sl, st, sw, sh, srows in shots:
+        x0 = sl - left
+        for y in range(sh):
+            rows[st - top + y][x0 * 3:(x0 + sw) * 3] = srows[y]
     with open(path, "wb") as f:
-        f.write(png(w, h, rows))
+        f.write(png(w, h, [bytes(r) for r in rows]))
     return w, h

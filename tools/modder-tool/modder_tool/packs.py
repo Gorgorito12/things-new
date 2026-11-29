@@ -70,6 +70,8 @@ class Pack:
     depends = property(lambda self: self.meta.get("depends", []))
     requires_applied = property(lambda self: self.meta.get("requires_applied", []))
     excludes = property(lambda self: self.meta.get("excludes", []))
+    replaces_whole = property(lambda self: self.meta.get("replaces_whole_files", []))  # game files it replaces whole
+    edits = property(lambda self: self.meta.get("edits", []))  # data files it changes in place
     conflicts = property(lambda self: self.meta.get("conflicts", []))
     external = property(lambda self: self.meta.get("requires_external"))
     writes_cfg = property(lambda self: bool(self.meta.get("no_cfg_flag")))

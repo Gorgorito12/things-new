@@ -39,7 +39,7 @@ class FetchTest(unittest.TestCase):
         for name, deps in (("demo", []), ("needs-demo", ["demo"])):
             d = repo / "wol-fixes" / name
             (d / "files").mkdir(parents=True)
-            files = {"apply_fix.py": b"print('hi')\r\n", "files/a.txt": name.encode() + b"\r\n"}
+            files = {"apply_fix.py": b"print('hi')\r\n", "files/a b.txt": name.encode() + b"\r\n"}
             for rel, data in files.items():
                 (d / rel).write_bytes(data)
             meta = {"contract": 1, "name": name, "title": name, "description": "d", "version": "9.9.9",
@@ -72,7 +72,7 @@ class FetchTest(unittest.TestCase):
         assert r.returncode == 0, r.stdout + r.stderr
         cls.package_output = r.stdout
         cls.servers = []
-        for name, extra in (("ok", {}), ("bad_file", {"corrupt": ("wol-fixes/demo/files/a.txt",)}),
+        for name, extra in (("ok", {}), ("bad_file", {"corrupt": ("wol-fixes/demo/files/a b.txt",)}),
                             ("no_digest", {"no_digest": ("UHC-9.9.9.zip",)}),
                             ("bad_index_entry", {"corrupt": ("wol-fixes/needs-demo/pack.json",)}),
                             ("flaky", {"drop_first": 2}), ("dead_raw", {"drop_first": 50, "drop_kinds": ("raw",)}),
@@ -116,8 +116,8 @@ class FetchTest(unittest.TestCase):
         names = sorted(zipfile.ZipFile(self.assets / "UHC-9.9.9-offline.zip").namelist())
         self.assertEqual(names, ["EngineExtManager-9.9.9.exe", "UHC-9.9.9.zip", "release.json",
                                  "tools/modder-tool/modder_tool/catalog.json", "tools/modder-tool/packs-index.json",
-                                 "wol-fixes/demo/apply_fix.py", "wol-fixes/demo/files/a.txt", "wol-fixes/demo/pack.json",
-                                 "wol-fixes/needs-demo/apply_fix.py", "wol-fixes/needs-demo/files/a.txt",
+                                 "wol-fixes/demo/apply_fix.py", "wol-fixes/demo/files/a b.txt", "wol-fixes/demo/pack.json",
+                                 "wol-fixes/needs-demo/apply_fix.py", "wol-fixes/needs-demo/files/a b.txt",
                                  "wol-fixes/needs-demo/pack.json"])
         self.assertIn("SHA-256", self.package_output)
 
@@ -129,21 +129,55 @@ class FetchTest(unittest.TestCase):
         self.assertFalse(src.pack_downloaded("demo"))
         self.assertEqual(src.dll_zip().name, "UHC-9.9.9.zip")
         self.assertEqual(src.ensure_pack("needs-demo"), ["demo", "needs-demo"])  # its dependency first
-        self.assertEqual((src.packs_root / "demo" / "files" / "a.txt").read_bytes(), b"demo\r\n")
+        self.assertEqual((src.packs_root / "demo" / "files" / "a b.txt").read_bytes(), b"demo\r\n")
         self.assertEqual(counts, {"api": 1, "raw": 7, "asset": 1})
         self.assertEqual(src.ensure_pack("demo"), [])
         again = fetch.Source.from_github()  # a second start: everything from the cache but the one API call
         self.assertTrue(again.pack_downloaded("demo"))
         self.assertEqual(counts, {"api": 2, "raw": 7, "asset": 1})
 
+    def test_several_packs_in_one_go(self):
+        counts = self.use(self.ok)
+        src = fetch.Source.from_github()
+        seen = []
+        complete, failed = src.ensure_packs(["needs-demo", "demo"], lambda i, n, path: seen.append((i, n, path)))
+        self.assertEqual((complete, failed), (["demo", "needs-demo"], {}))
+        self.assertEqual(counts["raw"], 3 + 4)  # demo's two files once, though both packs need demo
+        self.assertEqual([i for i, _, _ in seen], [1, 2, 3, 4])
+        self.assertEqual(src.ensure_packs(["needs-demo"]), (["demo", "needs-demo"], {}))  # cached: no request
+        self.assertEqual(counts["raw"], 7)
+
+    def test_several_packs_one_corrupted(self):
+        self.use(self.bad_file)  # a file of demo is corrupted: demo fails, needs-demo cannot go on
+        src = fetch.Source.from_github()
+        complete, failed = src.ensure_packs(["needs-demo"])
+        self.assertEqual(complete, [])
+        self.assertIn("refused", failed["demo"])
+        self.assertIn("needs demo", failed["needs-demo"])
+
+    def test_several_packs_cancelled(self):
+        import threading
+        self.use(self.ok)
+        src = fetch.Source.from_github()
+        stop = threading.Event()
+        stop.set()
+        complete, failed = src.ensure_packs(["demo"], cancel=stop)
+        self.assertEqual((complete, failed), ([], {"demo": "cancelled"}))
+
+    def test_several_packs_with_retries(self):
+        counts = self.use(self.random)  # 30 % of the requests dropped
+        src = fetch.Source.from_github()
+        self.assertEqual(src.ensure_packs(["needs-demo"]), (["demo", "needs-demo"], {}))  # each drop tried again
+        self.assertGreater(counts.get("dropped", 0), 0)
+
     def test_corrupted_pack_file_refused(self):
         self.use(self.bad_file)
         src = fetch.Source.from_github()
         with self.assertRaises(fetch.BadAsset) as cm:
             src.ensure_pack("demo")
-        self.assertIn("wol-fixes/demo/files/a.txt", str(cm.exception))
+        self.assertIn("wol-fixes/demo/files/a b.txt", str(cm.exception))
         self.assertIn("refused", str(cm.exception))
-        self.assertFalse((src.packs_root / "demo" / "files" / "a.txt").exists())
+        self.assertFalse((src.packs_root / "demo" / "files" / "a b.txt").exists())
         self.assertFalse(any(src.dir.rglob("*.part")))
 
     def test_pack_json_against_the_index(self):
@@ -180,11 +214,11 @@ class FetchTest(unittest.TestCase):
         with zipfile.ZipFile(self.assets / "UHC-9.9.9-offline.zip") as src, zipfile.ZipFile(bad, "w") as out:
             for n in src.namelist():
                 data = src.read(n)
-                out.writestr(n, data + b"x" if n == "wol-fixes/demo/files/a.txt" else data)
+                out.writestr(n, data + b"x" if n == "wol-fixes/demo/files/a b.txt" else data)
         s = fetch.Source.from_offline_zip(bad)
         with self.assertRaises(fetch.BadAsset) as cm:
             s.ensure_pack("demo")
-        self.assertIn("wol-fixes/demo/files/a.txt", str(cm.exception))
+        self.assertIn("wol-fixes/demo/files/a b.txt", str(cm.exception))
 
     def test_newer_catalog(self):
         self.use(self.ok)
