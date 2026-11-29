@@ -1893,7 +1893,7 @@ fastLastInLine [log] [verify]
 
 *Adds a Renderer choice to the options menu: DirectX 9, or Vulkan for more frames per second.*
 
-**Added:** Tuesday 2026-11-10 14:43 · **Filmed in WoL:** Tuesday 2026-11-10 17:34
+**Added:** Tuesday 2026-11-10 14:43 · **Filmed in WoL:** Sunday 2026-11-29 17:32
 
 ![rendererOption in WoL: the menu](media/rendererOption-wol.gif)
 
@@ -1915,6 +1915,18 @@ late save and Town Center view of `fastVertexFill`'s videos:* 203 FPS on average
 *Control, DirectX 9 chosen (both keys on, the same scene):* the same picture at 182 FPS on average, the render part
 3.2 ms: Vulkan gave +12 % in this pair of takes (one take each, filmed while the video was being recorded).
 [Full video (MP4)](media/rendererOption-wol-control.mp4).
+
+![rendererOption in WoL: the start-up screen's coin with Vulkan](media/rendererOption-coin-wol.gif)
+
+*The start-up screen with Vulkan (2026-11-29), beside WoL's `uhc.dll` with our `dinput8.dll`, DXVK 3.1.1 and the
+Engine Ext Manager's Recommended keys; filmed by desktop duplication, the area around the coin at native pixels:* the
+gold coin turns, as with DirectX 9 (log: `the loading-screen coin's lock covers the whole buffer (0x538B60)`).
+[Full video (MP4)](media/rendererOption-coin-wol.mp4).
+
+![rendererOption in WoL, control: the start-up screen with Vulkan before the fix](media/rendererOption-coin-wol-control.gif)
+
+*Control, the same setup with the 0.11.6 `dinput8.dll` (no fix):* the picture shows, the coin never does.
+[Full video (MP4)](media/rendererOption-coin-wol-control.mp4).
 
 ```
 rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
@@ -1950,6 +1962,14 @@ rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
   where `d3d9.dll` is, relative to the exe or absolute (default `dxvk`); `log` logs every read and write of the entry;
   `conf=` replaces DXVK's options and takes the rest of the line (several options separated by `;`). A player who
   sets `DXVK_CONFIG` in Windows' environment keeps it.
+- **The start-up screen's coin** (JTMaston, 2026-11-29: "starting the game with dxvk set in graphics options has
+  disabled the spinning coin from the loading screen"): with Vulkan the screen the game shows while it starts (one of
+  the `loading1024y*` pictures) had its picture but not its spinning gold coin. The cause is in the stock game:
+  that screen locks its vertex buffer for fewer bytes than it writes, and the coin's four vertices lie past the locked
+  range. Direct3D 9 keeps every byte; DXVK uploads only the locked bytes, so the coin was never drawn. When DXVK is in
+  use, the key makes that one Lock cover the whole buffer (12 bytes of the exe, checked against the stock bytes first;
+  bytes another DLL changed are left alone and logged). It runs once per start, before the main menu; with DirectX 9
+  nothing is written. Details: [how-it-works.md](how-it-works.md#rendereroption).
 - **During a match** the entry can be changed in single player, as every row of the options screen (the screen greys a
   row only when a session value is set that is 0 in a scenario and in a skirmish, seen 2026-11-25); the choice is used
   from the next start.
@@ -1961,6 +1981,7 @@ rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
     `rendererOption: Vulkan: <path>\dxvk\d3d9.dll loaded at 0x…; the game's Direct3DCreate9 is DXVK's`; then
     `rendererOption: no DXVK options (fastVertexFill is on, …)` or `rendererOption: DXVK_CONFIG=d3d9.cachedWriteOnlyBuffers
     = True (fastVertexFill is off, failed or in verify mode)`, `Direct3DCreate9(0x20) answered by DXVK`,
+    `rendererOption: Vulkan: the loading-screen coin's lock covers the whole buffer (0x538B60)`,
     `CreateDevice -> hr 0x00000000` and `first frame presented (hr 0x00000000); start marker removed`;
   - when the options screen opens, `rendererOption: options screen field OptionRenderer (…); shows Vulkan`;
   - on Apply, `rendererOption: Vulkan chosen in the menu; it takes effect at the next start`;
@@ -2005,6 +2026,34 @@ rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
     chosen.
   - Not tested: multiplayer, another video card or driver, exclusive fullscreen and Alt+Tab, a stock (not
     large-address-aware) exe with DXVK.
+  - **The start-up screen's coin (2026-11-29, WoL's exe and data, 1920×1080 windowed):**
+    - **Reproduced** with the previous version, beside WoL's `uhc.dll` and with our `UHC.dll` alone, with and
+      without DXVK's option: the picture showed and the coin never did. DirectX 9 showed it turning (filmed by
+      desktop duplication; PrintWindow cannot see that screen, since the main thread does not answer while it
+      loads).
+    - **With the fix**, beside WoL's `uhc.dll` (our `dinput8.dll`) and with our `UHC.dll` alone: the log line above,
+      the 12 bytes read back from the running game as the new ones, and the coin's frames 1 to 19 turning. With
+      DirectX 9: no line, and the stock bytes in the running game.
+    - **Bytes another DLL changed** (written there before the start in a test): the key logs that it leaves them,
+      and Vulkan works as before.
+  - **The fix costs nothing measurable.** Measured the WoL way: WoL's `uhc.dll`, the 0.11.6 `dinput8.dll` and
+    `dxvk`, the Engine Ext Manager's Recommended keys, the Town Center view of a 32-minute save, two interleaved 60 s
+    runs per case.
+
+    | Case | FPS | Render ms | Frames over 50 ms | Start-up screen |
+    |---|---|---|---|---|
+    | Vulkan, before the fix | 224.1 / 207.1 | 2.57 / 2.77 | 3 / 4 | 6.6 / 6.4 s |
+    | Vulkan, the whole-buffer Lock (the same 12 bytes, written before the start) | 221.5 / 211.8 | 2.61 / 2.71 | 6 / 7 | 12.2 / 5.8 s |
+    | Vulkan, DXVK's `d3d9.ignoreDefaultBufferLockRange = True` instead | 232.2 / 217.5 | 2.43 / 2.67 | 7 / 1 | 6.6 / 7.0 s |
+    | DirectX 9, the whole-buffer Lock | 209.4 / 208.3 | 2.82 / 2.85 | 5 / 2 | 5.3 / 5.7 s |
+
+    - Two runs of one case differ by 10 to 17 FPS, so none of these differences is the fix's.
+    - The frames over 50 ms are the game's file loads.
+    - Then the key itself, the same view, interleaved against the 0.11.6 `dinput8.dll`: 224.4 / 225.9 FPS, render
+      2.58 / 2.56 ms, frames over 50 ms 7 / 6, start-up screen 6.5 / 6.6 s, against 223.8 / 227.0 FPS, 2.58 / 2.53 ms,
+      3 / 4 and 6.2 / 6.4 s.
+    - The one 12.2 s start-up had the same patch as the 5.8 s one. The DXVK option also brings the coin back, but it
+      changes every buffer lock of the game, so the key uses the Lock instead.
 
 #### menuOptions
 

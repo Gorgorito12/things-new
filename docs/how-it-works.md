@@ -7202,6 +7202,32 @@ calls DXVK, when every key has applied:
 
 The exe's own d3d9 import, bound at load time, stays loaded and unused.
 
+**The start-up screen's coin.** While the game starts, a thread of its own (0x5A1FF1, created by 0x539059 from the boot
+code at 0x5AB81B) draws the loading picture and a spinning gold coin about 10 times a second and presents each frame
+with `Present(NULL, NULL, NULL, NULL)`. The vertices come from one vertex buffer that 0x538B14 fills once:
+- 0x5AE3EB creates it as `CreateVertexBuffer(0x280, D3DUSAGE_WRITEONLY, FVF 0x1C4, D3DPOOL_DEFAULT)`, 20 vertices of
+  32 bytes;
+- 0x538B14 locks it with `Lock(0, count*0x80 + 0x84, …)` (the size is computed at 0x538B60: `mov edx,[edi+30h]; shl
+  edx,7; add edx,84h; push edx`);
+- it writes `count+1` picture quads of 128 bytes, **then the coin's quad at byte `(count+1)*128`**, so only the coin's
+  first 4 bytes are inside the locked range.
+
+Direct3D 9 drivers hand back a pointer into the whole buffer and keep every byte. DXVK uploads only the locked range of
+such a buffer, so under Vulkan the coin's quad stayed zero and drew nothing, while its 59 `Present` calls of one start
+all returned `S_OK` (a breakpoint trace). DXVK's own option `d3d9.ignoreDefaultBufferLockRange = True` also brings it
+back, but for every buffer lock of the game.
+
+The key fixes the one Lock instead. When the key applies with Vulkan, it checks the 12 bytes at 0x538B60 against the
+stock ones (site `LoadingCoinLockSize`). When DXVK's `Direct3DCreate9` answers (the renderer's init, before the
+device and the loading screen exist), the wrapper checks them again and writes `31 D2` + 10 × `90` (`xor edx, edx`:
+SizeToLock 0, the whole buffer). Bytes another DLL changed are left alone and logged. With DirectX 9, or when DXVK
+returns null, nothing is written. 0x538B14 runs once per start, from that one chain, so no frame of the game goes through
+the change; an A/B in a late save measured no difference in frame rate.
+<!-- private:begin -->
+The A/B: [bug-fixes.md](bug-fixes.md#rendereroption). Addresses and the runtime evidence:
+[engine-symbols.md](engine-symbols.md#the-boot-loading-screen-and-its-spinning-coin-2026-11-29-agent-v-the-vulkan-coin-bug).
+<!-- private:end -->
+
 **The shared Direct3D hooks (`d3d9hooks.*`).** The exe imports one d3d9 function, `Direct3DCreate9`, through 0xB84164
 (no delay load). The module checks once that the slot holds what `GetProcAddress` gives for the loaded `d3d9.dll`,
 accepts one replacement (`ReplaceDirect3DCreate9`) and then observers (`AddD3D9Observer`): the slot points at a wrapper

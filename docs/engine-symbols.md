@@ -2049,6 +2049,48 @@ performance.md).
 | 0x4683F4 | Raw file stream read | One `ReadFile` per call, no buffering. 0x599121 reads 4 bytes through 0x5990D1; 0x43B8FF reads a 16-byte header as four such reads. `ev_1c4e2090…`. |
 | 0x55A185 | Single-instance check | `CreateSemaphoreW(NULL, 1, 1, name)` → `[this+880h]`, then `WaitForSingleObject(h, 0)`; a timeout (0x102) jumps to 0x6D1039. The name is formatted as `Global\%s` (0xBE3768) when `[esp+18h]` is 2 (inferred: the NT platform ID), so it is shared by every copy of the game in every session. Observed 2026-10-28: the name is `Global\Age3` (logged by `multipleInstances`), and a second copy started from another folder stops at "Sólo puede ejecutarse una copia del juego al mismo tiempo"; that 0x6D1039 leads to that dialog is inferred. `multipleInstances` renames this one semaphore per folder. Capstone listing (not REA): `rea/evidence/age3y-b1a1dab7/single-instance/`. |
 
+### The boot loading screen and its spinning coin (2026-11-29, agent V, the Vulkan coin bug)
+
+The screen the game shows while it starts (after the intro movie, before the main menu): one of the `loading1024y*`
+pictures and a gold coin spinning at the bottom centre. JTMaston (2026-11-29): with Vulkan (`rendererOption`) the coin
+is gone. REA `rea/evidence/age3y-b1a1dab7/loading-coin-20261129-V.json` (strings `ev_ce9b2fa2…`, xrefs `ev_bf127fb2…`
+and `ev_3ee05ef0…`, containing function `ev_6ed5bdd8…`, pseudocode `ev_debfbba6…`, callers `ev_b5128f7c…`); the rest
+capstone over the stock exe's bytes, IAT names from its import table; runtime facts from a hardware-breakpoint trace and
+memory reads in `C:\AoE3-UHC-WoLReal5` (WoL's exe and data).
+
+| VA | Role | Status | Notes |
+|---|---|---|---|
+| `[0xC66238]` | The splash object: intro movie (Bink: 0x60184A "is playing", 0x601860 stop and close) and boot loading screen | confirmed (`cs`, memory) | `+30h` count of extra picture quads, `+36Ch` the loading screen's vertex buffer, `+370h` the picture's texture handle, `+374h..+3C0h` the 20 coin frame handles, `+3C4h` the coin frame index. |
+| 0x5AB7EE…0x5AB81B | Boot: makes the loading screen | confirmed (`cs`) | `CreateMutexW` (IAT 0xB84308) → `[0xD6FC58]`, 0x5389DD (picks the picture `loading1024y%ld`, 0xBE0764, string xref at 0x538A61; handle → `+370h` at 0x538AEE), then 0x539059 (its only call). |
+| 0x539059 | Starts the loading thread | confirmed (`cs`) | Calls 0x538B14 and, if it returns 1, `CreateThread(0, 0, 0x5A1FF1, 0, 0, &id)` (IAT 0xB84314, at 0x539101) with `[0xDC1624]` = 0; if not, `[0xDC1624]` = 1 and no thread. |
+| 0x538B14 (FUN_00538B14) | Fills the loading screen's vertex buffer and loads the 20 coin frames | confirmed (REA, `cs`) | Needs the device `[[0xC66044]+4D0h]`. 0x5AE3EB creates the buffer once: `CreateVertexBuffer(0x280, 8 = D3DUSAGE_WRITEONLY, FVF 0x1C4 = XYZRHW\|DIFFUSE\|SPECULAR\|TEX1, D3DPOOL_DEFAULT, &[+36Ch], 0)` at 0x5AE474 (20 vertices of 32 bytes). Then **`Lock(0, count*0x80 + 0x84, &p, 0)`** at 0x538B6F (the size computed at 0x538B60…0x538B6C: `mov edx,[edi+30h]; shl edx,7; add edx,84h; push edx`), writes `count+1` picture quads (128 bytes each) **and then the coin quad at byte `(count+1)*128`**, so only the coin quad's first 4 bytes lie inside the locked range; `Unlock` (vtable +30h). Loads `ui\victory_points\merchant\coin_spin_%02d` (0xBCEA78), 0 to 19, through the texture manager 0x58E3EB into `+374h..`. Runs once per start, from 0x539059 only. |
+| 0x5A1FF1 | The loading thread | confirmed (`cs`; runtime) | Stops the intro movie (0x601860(1)), sets `[0xDC1624]` = 1, then until `[0xD6F514]` or `[0xC6623C]`: 0x5A2137(1), `ValidateRect([[0xC66044]+44Ch], NULL)` (IAT 0xB84488), `Sleep(100)` (0xB84324). About 10 frames a second, drawn and presented **from this thread**, not the main thread; no message pump, no timer, no `TestCooperativeLevel`. Leaves with `ExitThread(1)` (0xB84318). |
+| 0x5A2137 | Draws one loading frame | confirmed (`cs`; runtime) | `thiscall(splash, int)`, `ret 4`. On the device: `Clear(0, 0, 3, 0xFF000000, 1.0, 0)`, `BeginScene`, `SetTexture(0, picture)`, `SetStreamSource(0, [+36Ch], 0, 32)`, `DrawPrimitive(TRIANGLESTRIP, 0, 2)`, render states 1Bh (alpha blend) 1, 13h 5, 14h 6, ABh (blend op) 1; then the frame index `+3C4h` + 1 (wraps at 20), the coin's texture if ready (0x5A1FEA, vtable +0Ch, and byte `[tex+2Dh]` = 0; else the next index is tried), `SetTexture` and `DrawPrimitive(TRIANGLESTRIP, count*4 + 4, 2)`; `EndScene`, **`Present(NULL, NULL, NULL, NULL)`** at 0x5A2312 (no rects, no dest window: the device's own swap chain). The other callers, 0x642C91 and 0x642DBE (arg 0), hold the mutex `[0xD6FC58]`; not reached in these boots. |
+| Device flags | `CreateDevice` behaviour flags 0x84 = `D3DCREATE_MULTITHREADED \| MIXED` | [O] log (`perfStats`) | The same with Direct3D 9 and DXVK; the multithread flag is already set (0x545BB5). |
+
+Runtime, WoL's exe and data, 1920×1080 windowed [O]:
+- **Direct3D 9:** the coin turns about 10 times a second from the first loading frame. **DXVK 3.1.1** (`rendererOption`,
+  beside WoL's `uhc.dll` and with our `UHC.dll` alone): the picture shows and the coin never does, with
+  `d3d9.cachedWriteOnlyBuffers = True` or with no DXVK option.
+- **The loading thread works the same with DXVK:** a hardware-breakpoint trace of one Vulkan start counted 59 draws
+  0x5A2137(1) on one thread (start address 0x5A1FF1), 62 passes of the coin's ready test (3 not ready), and 59
+  `Present` returns at 0x5A2315 with `S_OK`, from 2.0 to 8.3 s after launch. Sampled every 0.5 s the thread sat in
+  `Sleep` (return 0x5A2107), never inside DXVK; the frame index `+3C4h` went 1 to 19 and round again.
+- **The cause is the short Lock:** the coin quad is written outside the locked range. Native Direct3D 9 hands back a
+  pointer into the whole buffer and keeps every byte; DXVK uploads only the locked range of a `D3DPOOL_DEFAULT` buffer,
+  so the coin's vertices stay as they were (zero) and its two triangles have no area. [I] for DXVK's side: inferred from
+  its option `d3d9.ignoreDefaultBufferLockRange` and the two tests below, DXVK's code not read. Each test alone brings
+  the coin back under DXVK: that option (through `rendererOption conf=`), or the 12 bytes at 0x538B60 changed in memory
+  before the game runs to `31 D2` + 10 × `90` (`xor edx, edx`: SizeToLock 0, the whole buffer). The patched start under
+  Direct3D 9 shows the coin as before.
+- **Fixed by `rendererOption`** (2026-11-29, site `LoadingCoinLockSize`): with DXVK in use the key writes the same 12
+  bytes when DXVK's `Direct3DCreate9` answers, after a stock-bytes check. [O] Read back from the running game: the
+  new bytes with Vulkan (beside WoL's `uhc.dll` and with our `UHC.dll`), the stock bytes with Direct3D 9. A perfprobe
+  A/B showed no fps difference ([bug-fixes.md](bug-fixes.md#rendereroption)).
+- [I] In every renderer the coin stops some 5 s into the screen while the picture stays (Direct3D 9: turning from 2.6
+  s, still after 8.0 s but for one change at 9.4 s, the menu at 10.7 s): the main thread pumps no messages while it
+  loads, and Windows takes a window that does not answer for 5 s as hung. Not traced; stock behaviour.
+
 ### Last in line and the XS runtime (2026-11-11, WoL's stutters)
 
 What runs in WoL's long frames ([performance.md](performance.md) §9, "What WoL's stutters are"). REA bundle

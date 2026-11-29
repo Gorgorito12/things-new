@@ -264,6 +264,8 @@ fastVertexFill-wol-control 4 12 1 1024:576:0:0
 rendererOption-wol 6 22 2 1160:652:340:0
 rendererOption-vulkan-wol 4 12 1 1024:576:0:0
 rendererOption-wol-control 4 12 1 1024:576:0:0
+rendererOption-coin-wol 2.6 5.8 1 1024:576:448:504
+rendererOption-coin-wol-control 2.1 5.8 1 1024:576:448:504
 healNonIdle-busyrate-wol 10 24 2
 healNonIdle-busyrate-wol-control 10 24 2
 smartHealTargets-switch-wol 2 24 2

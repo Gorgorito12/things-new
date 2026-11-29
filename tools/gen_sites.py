@@ -1762,6 +1762,10 @@ SITES = [
     # thiscall, ret 0Ch; and the removal's head, verify only
     ("DestroyRemoveCall", 0x9828E7, 5),
     ("UnitRemoveHead", 0x4726B2, 6),
+    # rendererOption with Vulkan: the start-up loading screen's vertex buffer Lock size in 0x538B14 (called once per
+    # start, 0x5AB81B -> 0x539059): mov edx,[edi+30h] / shl edx,7 / add edx,84h, pushed as SizeToLock. The coin's
+    # quad is written past that range; it becomes xor edx,edx + 10 nop (SizeToLock 0, the whole buffer).
+    ("LoadingCoinLockSize", 0x538B60, 12),
     # fastVertexFill, the cloth flag draw 0x40D25B. Verify only: the lock of the shared dynamic vertex buffer
     # (call 40A6A2h with stride 20h), the half count (cdq / sub / sar) and the height test, up to jle 40D659h.
     ("ClothFillSetup", 0x40D4EB, 0x38),
