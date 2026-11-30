@@ -2202,3 +2202,37 @@ Not mapped: the pathfinder and what a unit does when allies block its path (the 
 choice 0x489ECC counts the allies already on a target. Measured stalls (attack action in state 0, below 0.3 m/s for
 0.3 s or more): 9 to 21 unit-seconds per 20-unit charge; for the Nowkar and the Jamal about 70 % of it between MaxRange
 and MaxRange + 2 from their target, for the Hussar about 40 % (the rest farther out).
+
+## Launch points of a building's attack (2026-11-30, WoL #120, M0)
+
+Evidence: `rea/evidence/age3y-b1a1dab7-r1206-M0.json` (REA 7.0.0, Ghidra 12.2: `ev_7cf83c98…` FUN_004995C7,
+`ev_60a0996f…` FUN_00499422, `ev_fe671b1e…` FUN_0045F22D, `ev_35449f5a…` FUN_0049A098, `ev_a4d4919a…` and
+`ev_cb99f0a9…` their callers, `ev_d62fcf56…` the auto-attack fragment 0x4A150F, `ev_20c32693…` its jump 0x4A14F7);
+capstone on the stock exe; the bones of WoL's fort models read with aoe3-blender-tools (`recompress_models.py --format
+none`, then `gr2_tree.py`). No game run. [O] observed, [I] inferred.
+
+| Name | Address | Status | Notes |
+|---|---|---|---|
+| Launch point of a shot | FUN_00499422 → FUN_004995C7 (Ghidra splits the function at the `call 4995B7h` of 0x4995B0); the loop 0x4AB4F8..0x4AB5D4 | confirmed (REA `ev_7cf83c98…`, `cs`) | [O] Unless the launch data (5th argument, `[esp+0F8h]`) is set (0x499581 → 0x4CEAF4, the broadside's muzzle), the count of attach points of type `[0xD6F680]` (LaunchPoint) of the **attack's unit** `[ua+10h]` comes from 0x484304 (0x4995B0); with a count above 0 (0x4995CF `jg 4AB4F8h`, ESI = 0 the index) each point's world position is read with 0x45F22D(type, i, 0xCF04BC, 1, 1) and its 3D distance to the target's position `[target+14h]` (the point `[ua+18h]` when the target argument is 0) compared: the **nearest** point wins (index `[esp+10h]`, distance `[esp+14h]` from FLT_MAX, position 0xCF04B0) and becomes the start `[esp+1Ch..24h]`; no point (or none resolved) keeps the unit's own position + its hit offset (0x484564 at 0x49948E). So a building fires every shot from the one launch point nearest its target, and one point per shot. |
+| Launch point site | 0x4995C7: `xor esi,esi / test eax,eax / mov [esp+40h],eax / jg 4AB4F8h` (8 + 6 bytes) | `cs` | Free (turretArc hooks the next instruction, 0x4995D5). EAX = the count, EBX the unit action, EDI the unit, EBP the target. A hook here can put a chosen point's world position at `[esp+1Ch]` and go on at 0x4995D5. |
+| After the start | FUN_004995C7 | confirmed (REA `ev_7cf83c98…`) | [O] The direction from the start to the aim point; the projectile proto from `[[[ua+4]+4Ch]+8]`, else the unit proto's `+120h`; FUN_00498ACC(projectile proto, player, &start, &direction, ...) creates it. For a unit of abstract type 2 (0x44CAC4(2)) seen by the local player (`[[unit+0B4h]+0ACh]` bit) the muzzle effect `building_cannon_shot` (or `building_rifle_shot` for the rifle projectile `[[world+140h]+6090h]`) plays **at the start** (0x4828E6). The damage record FUN_004999E3 is built from the unit, the tactic action and the **target argument** (`[esp+0ECh]`), not from `[ua+14h]`. [I] A launch called again with another target and another start makes a second, independent shot with its own flash. |
+| Attach point to world | FUN_0045F22D, `bool thiscall(unit, int attachType, int index, Vec3* out, byte world, byte ?)`, `ret 14h` | confirmed (REA `ev_fe671b1e…`) | [O] Needs the visual `[unit+60h]`; 0x45F1DC gives the point in model space; with `world` = 1 it is turned by the unit's frame (`[unit+20h]`, `[unit+2Ch]`, `[unit+38h]`, via 0x406C35) and moved to `[unit+14h]`. So a launch point's world direction from the unit's centre already includes the building's rotation. 10 callers (0x45FB1F, 0x49AA72, 0x4AB51A, 0x4AC707, 0x4B2991, 0x4B68FC, 0x4D36D3, 0x55F1BF, 0x8E7999, 0x9C0FBF; `cs`). |
+| Callers of the launch | 0x48F88D (the attack's shot), 0x4CEA43 (the broadside's), 0x8E20E3, 0x9E91FF, 0x9EC6B6 | `cs` (rel32 scan) | The last three are not read. numberOfShots `projectiles` owns the jmp at 0x48F88D. |
+| One target, one timer | `[ua+14h]` the target ID, `[ua+18h]` its point; the action manager's attack wait `[[unit+58h]+0B8h]` / `+0BCh` (0x48FA69) | confirmed (earlier rows: "Rate of fire", "Turrets, facing") | [O] An attack unit action has one target and the unit one attack wait, written after each shot from the tactics action's ROF `[[ua+4]+34h]` (per player, as Data effects change it). The action manager runs one current action (`[[unit+58h]+24h]`). [I] Several targets at once cannot be held by the stock attack: a per-launch-point target has to live in the DLL. |
+| Auto-attack target finder | FUN_0049A098, `thiscall(finder, candidates, attacker)`: finder `+50h` = the attacker, `+54h` its current tactic (`[[[unit+5Ch]+44h]+10h]` by `[[unit+58h]+0A8h]`), then FUN_00499CE4(candidates, `[attacker+44h]`) | confirmed (REA `ev_35449f5a…`, `ev_a4d4919a…`) | [O] FUN_00499CE4 walks the candidate IDs and scores each (the attack choice 0x489ECC at 0x4A893B, the auto-attack reach 0x4A1A0E at 0x4A8969, `cs`). Callers of 0x49A098 (`ev_cb99f0a9…`): 0x4A150F, 0x4DC1B0, 0x4E1BDD, 0x55FAF8, 0x68C0AD, 0x942C04, 0x9CD865 (the heal search). |
+| Auto-attack search | fragment 0x4A150F (reached by `jmp` from 0x4A14F7, which Ghidra leaves outside any function, `ev_20c32693…`) | confirmed (REA `ev_d62fcf56…`), partial | [O] Runs the finder (0x49A098), then takes its sorted entries (38h bytes, at most three: `0xA7` bytes) in turn: the leash range 0x48CA54 and the reach test 0x4B246C; the first that passes gets the attack through 0x4B2D4D(target ID, ...). The update that calls it and its period are not mapped. |
+
+**Launch points in WoL's fort models** (bones `bone_launchpoint0N`, parent `bone_main`, model units; the angle is
+atan2(z, x) from the model's origin; [I] the origin is the unit's position `[unit+14h]`, as 0x45F22D adds it):
+
+| Model (anim file) | Points | Directions |
+|---|---|---|
+| `buildings\fort\west_fort` (`FortFrontier`, `WOLBurg`: `War of the Triple Alliance\Buildingsets\fort.xml`) | 4 | 01 (6.69, −2.05) 343°; 02 (−7.18, 0.56) 176°; 03 (6.55, −6.60) 315°; 04 (−7.18, −3.81) 208° |
+| `buildings\fort\med_fort` (same anim file, another culture) | 4 | 01 339°, 02 179°, 03 152°, 04 313° |
+| `buildings\fort\east_fort` (same anim file) | 6 | 01 116°, 02 161°, 03 138°, 04 342°, 05 315°, 06 236° |
+| `buildings\outpost\lp_outpost_generic` (`Outpost`) | 4 | within 2 m of the origin, at 8.3 m height: 56°, 241°, 302°, 342° |
+| `habsburgfort` (`WOLBurg`'s own model) | 4 (`Bone_launchpoint00..03`) | another basis (39.37 units per metre): not interpreted |
+| China / Korea castle models (`ypCastle`, `WOLCastleKorean`), `asian_outpost`, `Star_Fort` (`WOLStarFort`) | 0 | 2 or 3 bones, none a launch point: their shots start at the unit's position |
+
+[O] The four cannons of the western fort sit on two walls (two points per side, 32° and 28° apart as seen from the
+centre), not one per side. `Andean_fort` (compressed, the runtime refused to rewrite it) was not read.

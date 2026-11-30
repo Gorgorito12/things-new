@@ -1,0 +1,48 @@
+Reply to JTMaston, round of 2026-12-06: every launch point of a building firing on its own (#120)
+=============================================================================================
+
+Status: researched, not built yet. A few questions before we build it.
+
+What the game does today: a building fires each shot from the one launch point nearest its target, at one target,
+with one rate of fire. So a fort surrounded on all sides still fires one cannon per ROF.
+
+What we plan: a tag in the building's attack action,
+
+    <action>
+        <name>CannonAttack</name>
+        ...
+        <MultiLaunchpoint>1</MultiLaunchpoint>
+    </action>
+
+(0 means off until a card turns it on), and a card switch on the same action:
+
+    <effect type="Data" action="CannonAttack" amount="1.00" subtype="MultiLaunchpoint" relativity="Assign">
+        <target type="ProtoUnit">FortFrontier</target>
+    </effect>
+
+(amount 0 turns it off). At every shot of the building, each launch point that has an enemy inside its cone fires too,
+at the nearest such enemy, from its own cannon (with its own muzzle flash). The cone of each launch point is measured
+from the centre of the building, so it turns with the building. No blind spots: each cone reaches halfway to the
+neighbouring launch points, and is at least 60 degrees wide (cones overlap when they would be narrower).
+
+Questions:
+
+1. WoL's western fort (FortFrontier) has its four cannons on two walls, two per wall, not one per side. If the 360
+   degrees were split evenly (90 degrees around each cannon), the front and the back of the fort would be blind. We
+   propose that each cannon covers up to halfway to its neighbours: on this fort two cannons get about 126 degrees and
+   two about 83. Is that fine, or would you rather move the bones in the model so that each side has its own cannon?
+
+2. "Assigning the ROF individually to each launchpoint": we read it as each cannon firing at the building's ROF, so a
+   fort surrounded on all sides does up to 4 times the damage (WoL's fort: from 50 to 200 damage a second). Is that
+   right? Should the damage of each shot be divided by the number of cannons instead, or should each cannon have its
+   own ROF value?
+
+3. The cannons would fire together, a volley every ROF. Is that fine, or should their shots be staggered?
+
+4. Buildings whose model has no launch points (WoL's castles, the star fort) would keep firing as today. Should they
+   get virtual launch points (for example one per corner)?
+
+5. Each cannon would shoot the nearest valid enemy in its cone; the building's own target is chosen as today. Should
+   the cannons follow the action's target priorities (its rate per unit type) instead?
+
+6. Should the unit panel say how many launch points a building fires from?
