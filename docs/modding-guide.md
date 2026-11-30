@@ -6645,6 +6645,13 @@ nurseryFactor [log]
   way). A `NurseryFactor` effect is not applied again. A `FreeHomeCityUnitByNurseryFactor` effect researched after
   a load works as before it (fixed on 2026-11-27: until then the load forgot what the techtree had read for it, and
   such a shipment after a load shipped nothing and took no factor).
+- **Beside WoL's DLL** (our `dinput8.dll`, since 2026-11-30): applied, `FreeHomeCityUnitByNurseryFactor` too. Until then
+  the key was not applied there: the shared Player subtype checked the whole caller of the player Data apply, whose call
+  WoL's DLL points at its own wrapper (that wrapper runs the stock function first, so the subtype still arrives). As
+  before, `<NurseryFactorCommand>` buttons need the UI syscall sites, which WoL's DLL holds: there are none beside it.
+  Tested in `C:\AoE3-UHC-WoLReal5` (WoL's `uhc.dll` `c070d138`, a Spanish skirmish on a test map, 7 `SpanishHouse` given
+  `<NurseryFactorInitial>1`): a tech with `FreeHomeCityUnitByNurseryFactor` Hussar, `consume='none'`, brought 7 Hussars
+  (`7 factor(s) from 7 unit(s)`).
 - **Performance:** the third version, 16 Banks growing (exponential, b 2), a scenario, 60 s of `tools/perfprobe.py`
   each (other test games running on the machine): update 0.2 ms per frame with the key and without, render 1.6 /
   1.7 ms, main thread 85.3 / 85.2 %, fps 558 / 529 (uncapped), no frame over 50 ms in either. `t` is worked out only
@@ -9295,6 +9302,13 @@ int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge)  // cAge1..
   game (a hidden marker that nothing reads); when that unit dies they move to another one. A new game starts at zero. A
   game saved without the key loads with every count at zero. A game saved by a build before 2026-11-21 loads with its
   counts (made by the old rule) and a line in the log; what it also kept for the cards on their way is no longer used.
+- **Beside WoL's DLL** (our `dinput8.dll`, since 2026-11-30): applied. WoL's DLL holds the syscall sites, so
+  `xsGetShipmentCount` and `xsGetShipmentCountRange` are not added there (a log line says so); the counts, saved games and
+  `FreeHomeCityUnitByShipmentCount` work. Tested in `C:\AoE3-UHC-WoLReal5` (WoL's `uhc.dll` `c070d138` and its
+  `wol.cfg`, the key in `engine-ext.cfg`, a Spanish skirmish on a test map): a card sent with `homeCityTrain2(1, 0)`
+  (`HCShipSettlers3`) counted `1, 0, 0, 0, 0`, then a test tech with the subtype (Hussar, every age) brought 1 Hussar.
+  Until then the key was not applied beside it (the site of the whole `FreeHomeCityUnit` case, which WoL's DLL
+  rewrites in the middle; the key now checks only the parts it uses).
 - **Off:** the game deletes an effect with this subtype and the syscalls do not exist: a script that calls them does not
   compile. Test it with the key on.
 - **Multiplayer:** it changes the simulation: every player needs the same setting.

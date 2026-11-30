@@ -2117,6 +2117,9 @@ int lastAge)` in the XS group (every script: the AI, triggers), through `AddSysc
 - The counts read only simulation events (shipments) and data (the cards' ages), the same on every machine; the table is
   ordered by player ID and age, and the carrier is picked in unit order, so the markers are the same on every machine.
 - A marker is a modifier of a stat no code reads; a game loaded without the key ignores it.
+- Of the stock `FreeHomeCityUnit` case it verifies only the home city test and the call block, as `freeUnitsPerBuilding`
+  (since 2026-11-30): another DLL may rewrite the dynamic count in its middle. When the syscall sites are another DLL's,
+  the key applies without `xsGetShipmentCount` and `xsGetShipmentCountRange` (a log line says so).
 
 ### freeUnitsPerBuilding
 

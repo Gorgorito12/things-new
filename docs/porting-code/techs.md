@@ -1258,7 +1258,7 @@ Contract: [shipmentCounts](../porting-to-another-dll.md#shipmentcounts).
 
 Besides the core helpers, it needs: [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `ShipQueueCaller` `0x66AEA0` (5 B), `ShipActivateCall` `0x8584E7` (36 B), `ShipEntryArg` `0x85856A` (10 B), `ShipCardLookup` `0x85FFCE` (30 B), `FreeHomeCityUnitCase` `0x8D8C62` (193 B).
+Sites: `ShipQueueCaller` `0x66AEA0` (5 B), `ShipActivateCall` `0x8584E7` (36 B), `ShipEntryArg` `0x85856A` (10 B), `ShipCardLookup` `0x85FFCE` (30 B), `FreeHomeCityUnitHcTest` `0x8D8C62` (13 B), `FreeHomeCityUnitCall` `0x8D8CBD` (112 B).
 
 ### src/features/shipmentcounts.cpp
 
@@ -1861,50 +1861,56 @@ Outcome ApplyShipmentCounts(const Config& config) {
   }
   if (!VerifyAll("shipmentCounts", {&sites::kShipActivateCall, &sites::kShipQueueCaller,
                                     &sites::kShipEntryArg, &sites::kShipCardLookup,
-                                    &sites::kFreeHomeCityUnitCase})) {
+                                    &sites::kFreeHomeCityUnitHcTest, &sites::kFreeHomeCityUnitCall})) {
     return Outcome::kFailed;
   }
   g_log = log;
-  if (!AddTechPlayerSubtype("FreeHomeCityUnitByShipmentCount", &ParseEffect, &RunEffect) ||
-      !InstallSyscallHooks("shipmentCounts") || !AddWorldTick(&Tick)) {
+  if (!AddTechPlayerSubtype("FreeHomeCityUnitByShipmentCount", &ParseEffect, &RunEffect) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  SyscallParam player;
-  player.type = kSyscallInt;
-  player.intValue = -1;
-  SyscallParam age;
-  age.type = kSyscallInt;
-  age.intValue = -1;
+  // Beside another DLL that holds the syscall sites, the counts and the Data subtype still work, without the syscalls.
+  const bool syscalls = InstallSyscallHooks("shipmentCounts");
+  if (!syscalls) {
+    Log(L"shipmentCounts: the XS syscalls xsGetShipmentCount and xsGetShipmentCountRange are not added (their sites "
+        L"are not the stock bytes: another DLL holds them); the counts and FreeHomeCityUnitByShipmentCount work");
+  } else {
+    SyscallParam player;
+    player.type = kSyscallInt;
+    player.intValue = -1;
+    SyscallParam age;
+    age.type = kSyscallInt;
+    age.intValue = -1;
 
-  SyscallDef def;
-  def.group = SyscallGroup::kXs;
-  def.retType = kSyscallInt;
-  def.name = "xsGetShipmentCount";
-  def.fn = reinterpret_cast<const void*>(&XsGetShipmentCount);
-  def.comment = "int xsGetShipmentCount(int playerID, int age): the home city shipments of cards of that age "
-                "(cAge1..cAge5; a card with no age is cAge1) that arrived for the player, or of every age with -1, "
-                "in this game.";
-  def.params = {player, age};
-  def.source = "shipmentCounts";
-  AddSyscall(std::move(def));
+    SyscallDef def;
+    def.group = SyscallGroup::kXs;
+    def.retType = kSyscallInt;
+    def.name = "xsGetShipmentCount";
+    def.fn = reinterpret_cast<const void*>(&XsGetShipmentCount);
+    def.comment = "int xsGetShipmentCount(int playerID, int age): the home city shipments of cards of that age "
+                  "(cAge1..cAge5; a card with no age is cAge1) that arrived for the player, or of every age with -1, "
+                  "in this game.";
+    def.params = {player, age};
+    def.source = "shipmentCounts";
+    AddSyscall(std::move(def));
 
-  SyscallDef range;
-  range.group = SyscallGroup::kXs;
-  range.retType = kSyscallInt;
-  range.name = "xsGetShipmentCountRange";
-  range.fn = reinterpret_cast<const void*>(&XsGetShipmentCountRange);
-  range.comment = "int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge): the home city shipments of "
-                  "cards of ages firstAge to lastAge (cAge1..cAge5) that arrived for the player, in this game.";
-  range.params = {player, age, age};
-  range.source = "shipmentCounts";
-  AddSyscall(std::move(range));
+    SyscallDef range;
+    range.group = SyscallGroup::kXs;
+    range.retType = kSyscallInt;
+    range.name = "xsGetShipmentCountRange";
+    range.fn = reinterpret_cast<const void*>(&XsGetShipmentCountRange);
+    range.comment = "int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge): the home city shipments of "
+                    "cards of ages firstAge to lastAge (cAge1..cAge5) that arrived for the player, in this game.";
+    range.params = {player, age, age};
+    range.source = "shipmentCounts";
+    AddSyscall(std::move(range));
+  }
 
   if (!WriteCall(kShipActivateCall, reinterpret_cast<const void*>(&UhcShipActivateHook))) {
     return Outcome::kFailed;
   }
   Log(L"shipmentCounts: shipments are counted per player and the age of each card (its <age>; none: Age I), and "
-      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount and the XS syscalls xsGetShipmentCount "
-      L"and xsGetShipmentCountRange read them%ls (multiplayer unverified)",
+      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount%ls reads them%ls (multiplayer unverified)",
+      syscalls ? L" and the XS syscalls xsGetShipmentCount and xsGetShipmentCountRange" : L"",
       log ? L"; each shipment and effect is logged" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;

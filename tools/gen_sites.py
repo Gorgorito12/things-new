@@ -1239,12 +1239,10 @@ SITES = [
     ("TechTreeSetDirty", 0x506A41, 0x1E),
     ("TechTreeSetLastInLineDirty", 0x94AE8C, 0x1E),
     ("TechAgeTableRead", 0x4C5E6A, 0x3D),
-    # shipmentCounts: the stock FreeHomeCityUnit case (subtype 37h) of the player Data apply: amount [esp+34h],
-    # proto [esp+2Ch], up to its call of the shipment spawn 0x857E77
-    ("FreeHomeCityUnitCase", 0x8D8C62, 0xC1),
-    # freeUnitsPerBuilding: the parts of that case it relies on, without its middle 0x8D8C6F..0x8D8CBC (the dynamic
-    # count, which another DLL may rewrite): the home city test [player+84h] (cmp / je 8D926Fh) and the block from the
-    # tech flag 28h test to the call of 0x857E77 and the case's return
+    # shipmentCounts and freeUnitsPerBuilding: the parts of the stock FreeHomeCityUnit case (subtype 37h; amount
+    # [esp+34h], proto [esp+2Ch]) they rely on, without its middle 0x8D8C6F..0x8D8CBC (the dynamic count, which another
+    # DLL may rewrite): the home city test [player+84h] (cmp / je 8D926Fh) and the block from the tech flag 28h test to
+    # the call of 0x857E77 and the case's return
     ("FreeHomeCityUnitHcTest", 0x8D8C62, 0x0D),
     ("FreeHomeCityUnitCall", 0x8D8CBD, 0x70),
     # shipmentCounts: the shipment of a card, FUN_00858299: the activation of the card's tech,
