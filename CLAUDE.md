@@ -169,12 +169,12 @@ Full byte layout: `docs/binaries.md`.
 
 ## REA
 
-Setup (2026-10-27): Ghidra 12.1.4 at `C:\Tools\ghidra_12.1.4_PUBLIC`, JDK 21 at `C:\Tools\jdk-21.0.12.1+1`. Neither is on PATH. REA 6.7.0 accepts only Ghidra 12.1.x. The env lives in `~/.claude.json` under `mcpServers.rea`; if `binary_session` shows Ghidra unavailable, check that block first.
+Setup (2026-11-30): REA 7.0.0, Ghidra 12.2 at `C:\Tools\ghidra_12.2_PUBLIC`, JDK 25 at `C:\Tools\jdk-25.0.5.1+2`. Neither is on PATH. REA 7.0.0 accepts only Ghidra 12.2 or a newer 12.x. Ghidra 12.1.4 and JDK 21 stay in `C:\Tools` for a rollback. The env lives in `~/.claude.json` under `mcpServers.rea`; if `binary_session` shows Ghidra unavailable, check that block first.
 
-- Open the stock exe with `open_binary` and `provider_id: "ghidra"`. The first analysis takes 15–30 minutes: never cancel it. The Windows mode is read-only, and the project is deleted on `close_binary`, so record names and findings in `docs/`.
+- Open the stock exe with `open_binary` and `provider_id: "ghidra"`. `open_binary` returns in seconds; the analysis runs on the first query and takes about 150 s (measured 2026-11-30): never cancel it. The Windows mode is read-only, and the project is deleted on `close_binary`, so record names and findings in `docs/`.
 - Run REA calls sequentially in one session: they share one server and one target.
 - For large results, use `detail: "summary"`, then page the Evidence with `inspect_analysis_view`.
-- Before finishing: `export_evidence_bundle` to `rea/evidence/`, then `close_binary` with `snapshot_path` `rea/snapshots/age3y-b1a1dab7.json` (absolute). Pass the same path to `open_binary` later.
+- Before finishing: `export_evidence_bundle` to `rea/evidence/`, then `close_binary` with `snapshot_path` `rea/snapshots/age3y-b1a1dab7-rea7.json` (absolute). Pass the same path to `open_binary` later; REA 7 rejects older snapshots. The snapshot keeps the Evidence, not the analysis: the first query after a reopen still takes about 150 s.
 - `docs/` tables: status `unverified` → `confirmed` / `mismatch`, with the Evidence ID and containing function. Keep observed facts, inferences and unknowns distinct. Pseudocode is analysis output, not source.
 
 ## Pitfalls
