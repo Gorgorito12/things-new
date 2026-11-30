@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -8939,6 +8940,7 @@ What happens when a tech activates or a unit changes proto.
 | [`transformSpan`](#transformspan) | `transformspan='<seconds>'` on a `TransformUnit` effect turns the units back when the time ends. | **new** | The attribute on the effects that want it. | confirmed (single player) |
 | [`orPrereqsQty`](#orprereqsqty) | `<Flag qty="N">OrPrereqs</Flag>` makes a tech available when N of its prerequisites are met, not one. | **new** | The attribute on the techs that want it. | confirmed (single player) |
 | [`shipmentCounts`](#shipmentcounts) | Counts the home city cards each player ships of each age, the age that enables the card (each once it arrives, kept in saved games), for the `Data` effect `FreeHomeCityUnitByShipmentCount` (one unit per card, one age or a range) and the XS calls `xsGetShipmentCount` and `xsGetShipmentCountRange`. | **new** | The effect in the cards or techs that want it. | confirmed (single player) |
+| [`freeUnitsPerBuilding`](#freeunitsperbuilding) | The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | **new** | The effect in the cards or techs that want it. | confirmed (single player) |
 | [`kothTimer`](#kothtimer) | The King of the Hill time comes from a table by the number of players, or of teams. | **new** | Nothing. | confirmed (single player) |
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
@@ -9376,6 +9378,87 @@ int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge)  // cAge1..
   without any key: that command first reads the in-game interface, which a console call does not set up (a null
   pointer at 0x7E51C8, `engine-symbols.md`), and only then the selection. So the test deleted the unit with an AI rule
   instead.
+
+#### freeUnitsPerBuilding
+
+*A card or tech sends X units of a unit for every A finished, living buildings of a type the player has when it applies, for example 2 Hussars for every 3 Houses.*
+
+**Added:** Monday 2026-11-30 08:47 · **Filmed in WoL:** Monday 2026-11-30 08:47
+
+![freeUnitsPerBuilding in WoL](media/freeUnitsPerBuilding-wol.gif)
+
+*In WoL, with `freeUnitsPerBuilding log` (2026-11-30; a skirmish on a test map, Spanish, a Town Center and 7
+`SpanishHouse`; the video runs at 2.5x speed):* at 70 s a test tech with `amount='2'` `unittype='Hussar'`
+`building='SpanishHouse'` `per='3'` sends 4 Hussars to the Town Center (7 / 3 = 2 groups, x 2); at 100 s a second one
+with `building='AbstractHouse'` `amount='3'` `max='4'` sends 4 more (2 groups x 3 = 6, cut to 4). The Hussars are kept
+selected; the log line of each effect is at the bottom. [Full video (MP4)](media/freeUnitsPerBuilding-wol.mp4).
+
+![freeUnitsPerBuilding in WoL, key off](media/freeUnitsPerBuilding-wol-control.gif)
+
+*In WoL, key off (the same map and techs):* the game deletes the effects as an unknown subtype; nothing arrives at 70 s
+or 100 s. [Full video (MP4)](media/freeUnitsPerBuilding-wol-control.mp4).
+
+```
+freeUnitsPerBuilding [log]
+```
+
+```xml
+<Effect type ='Data' subtype ='FreeHomeCityUnitPerBuilding' amount ='2' unittype ='Hussar' building ='House' per ='3'
+        relativity ='Absolute'>
+    <Target type ='Player' /></Effect>
+<Effect type ='Data' subtype ='FreeHomeCityUnitPerBuilding' amount ='1' unittype ='Settler' building ='AbstractHouse'
+        per ='2' max ='5' relativity ='Absolute'>
+    <Target type ='Player' /></Effect>
+```
+
+- **In WoL today:** no effect sends units by a count of buildings. JTMaston's #119.
+- **Effect:**
+  - `unittype`: a proto, delivered as the stock `FreeHomeCityUnit` delivers: at the home city gather point (the Town
+    Center, else the stock fallbacks), a ship at the water gather point, with the player's upgrades, and over the
+    population cap if need be, as any shipment; with no home city or no gather point nothing arrives;
+  - `building`: a proto (`House`) or an abstract type (`AbstractHouse`: every kind of house); any unit type is taken;
+  - `per`: a whole number from 1, default 1; `amount`: the units per group, above 0;
+  - `max` (optional): at most that many units from the effect;
+  - units = (buildings / `per`, rounded down) x `amount`, a fraction cut: 7 Houses, `per='3'`, `amount='2'` give 4;
+    8 Houses give 4 too, 9 give 6; 0 sends nothing (a log line with `log`);
+  - Target: `<Target type='Player'/>`, as `FreeHomeCityUnit`.
+- **What counts:** the player's own units of `building` that are finished and alive when the effect applies (a
+  research ends, a card arrives, a trigger makes the tech active). Foundations and buildings under construction do not
+  count; damaged ones do; a destroyed one does not; a building the player captured counts, an ally's does not. The
+  count is taken **once**: nothing more comes for buildings finished later, or at an age-up.
+- **Team techs and cards:** each teammate counts his own buildings and gets his own units (the game applies a team
+  effect once per member).
+- **Saved games:** nothing is kept, and a loaded game does not send the units again (the game does not run Player
+  effects again after a load). A tech made active again, or a card sent again, sends again, as `FreeHomeCityUnit`.
+- **AI:** the AI gets the units when it researches the tech or ships the card. Its deck code chooses unit cards by the
+  card's `<unittype>` and `<unitcount>` in the home city file, so fill those as for any unit card.
+- **Bad data:** a `unittype` that is no proto, a `building` that is no unit or type, `per` or `max` that is not a whole
+  number from 1, `amount` 0 or below: the effect is dropped, with a log line; `dataLint` then lists it among the
+  effects the game deletes.
+- **Off:** the game deletes an effect with this subtype.
+- **Beside WoL's DLL** (our `dinput8.dll`): applied and working (below). WoL's DLL wraps the player Data apply and
+  rewrites the middle of the stock `FreeHomeCityUnit` case; the key checks only the parts it uses.
+- **Multiplayer:** it changes the simulation: every player needs the same setting.
+- **Performance:** one walk over the units each time the effect applies; nothing per frame.
+- **Log:** `freeUnitsPerBuilding: the Data subtype FreeHomeCityUnitPerBuilding sends amount units of unittype per
+  `per` built units of building, counted when the effect applies`, `hook reached: tech subtype on a player (0x8D843E)`.
+  With `log`: `freeUnitsPerBuilding: FreeHomeCityUnitPerBuilding read: 2.00 Hussar per 3 SpanishHouse` (when the
+  techtree is read), `freeUnitsPerBuilding: player 1, 7 built SpanishHouse, per 3: 2 group(s) x 2.00 = 4 Hussar` (`(max
+  4)` when cut). Errors: `freeUnitsPerBuilding: a FreeHomeCityUnitPerBuilding effect has per (a whole number from 1)
+  "0"; effect dropped`, and the same for `unittype`, `building`, `max` and `amount`.
+- **Tested in WoL (2026-11-30),** `C:\AoE3-UHC-WoLReal5`, skirmishes on a test map, Spanish against a German AI, the
+  techs set by triggers:
+  - 7 `SpanishHouse`, `per='3'`, `amount='2'`: 4 Hussars at the Town Center (log `7 built SpanishHouse, per 3: 2
+    group(s) x 2.00 = 4 Hussar`); `AbstractHouse`, `amount='3'`, `max='4'`: 4 more (`(max 4)`);
+  - only 2 houses placed (a first map): `0 group(s)`, nothing sent;
+  - saved after the 8 Hussars (`saveGame`), loaded in a new process, 60 s played: still 8 Hussars, no effect line;
+  - key off: the effects deleted, 0 Hussars;
+  - `per='0'`, `unittype='AbstractHouse'`, no `building`, `amount='-1.00'`: each dropped with its log line;
+  - beside WoL's DLL (WoL's `uhc.dll` `c070d138` and its `wol.cfg`, our `dinput8.dll` with the key in
+    `engine-ext.cfg`): applied, the same 4 Hussars;
+  - the AI, a normal skirmish with the key on: from 15 to 23 units in 200 s, a Manor built.
+  - Not tested: a foundation in the count (a building cannot be placed without the real mouse; the count uses the
+    game's own "fully built" test, `0x44DDB4`), a card with the effect, a team card, multiplayer.
 
 #### orPrereqsQty
 

@@ -1214,7 +1214,9 @@ SITES = [
     # 0x7F874A that pushes the effect's fields; the failure exit and a success exit (pop edi/esi/ebp/ebx,
     # add esp,0Ch, ret 1Ch, AL as left)
     ("PlayerDataSwitch", 0x8D8435, 0x1D),
-    ("PlayerDataCaller", 0x7F874A, 0x32),
+    # The caller up to the opcode of its call: the call's rel32 (0x7F8778) is left out, since another DLL may point it
+    # at a wrapper that first calls this function with the same arguments (how-it-works.md, freeUnitsPerBuilding)
+    ("PlayerDataCaller", 0x7F874A, 0x2E),
     ("PlayerDataFail", 0x8D878F, 0x0C),
     ("PlayerDataDone", 0x8D8D23, 0x0A),
     # tech subtypes on a Tech target (AddTechTechSubtype; techAgeRequirement): a Data effect on <Target type="Tech">
@@ -1240,6 +1242,11 @@ SITES = [
     # shipmentCounts: the stock FreeHomeCityUnit case (subtype 37h) of the player Data apply: amount [esp+34h],
     # proto [esp+2Ch], up to its call of the shipment spawn 0x857E77
     ("FreeHomeCityUnitCase", 0x8D8C62, 0xC1),
+    # freeUnitsPerBuilding: the parts of that case it relies on, without its middle 0x8D8C6F..0x8D8CBC (the dynamic
+    # count, which another DLL may rewrite): the home city test [player+84h] (cmp / je 8D926Fh) and the block from the
+    # tech flag 28h test to the call of 0x857E77 and the case's return
+    ("FreeHomeCityUnitHcTest", 0x8D8C62, 0x0D),
+    ("FreeHomeCityUnitCall", 0x8D8CBD, 0x70),
     # shipmentCounts: the shipment of a card, FUN_00858299: the activation of the card's tech,
     # call 94CF27h (thiscall(entry = EDI, player = [esi+8], unit, 0, &ok, flags), ret 14h; redirected),
     # with the pushes before it and the use of EDI after it

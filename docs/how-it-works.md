@@ -2118,6 +2118,50 @@ int lastAge)` in the XS group (every script: the AI, triggers), through `AddSysc
   ordered by player ID and age, and the carrier is picked in unit order, so the markers are the same on every machine.
 - A marker is a modifier of a stat no code reads; a game loaded without the key ignores it.
 
+### freeUnitsPerBuilding
+
+`src/features/freeunitsperbuilding.cpp`. No hook of its own: the Player target of the shared tech subtypes
+(`AddTechPlayerSubtype`, the `ja` 0x8D843E of the player Data apply FUN_008D842B), as `shipmentCounts`.
+
+**Stock delivery** (capstone, `docs/engine-symbols.md`, "FreeHomeCityUnit delivery"). The case 37h (0x8D8C62) skips a
+player with no home city (`[player+84h]`), cuts the amount toward zero (`fistp` at 0x8D8D0A) and
+calls FUN_00857E77(hc, proto, count, 0, -1, 0, consulate). That function takes the player's copy of the proto (0x45311B),
+finds the drop point with FUN_004C6B9E (store 1: the stored gather point, else the TC and the nine fallbacks), the
+water point 0x855D71 for a naval proto (`[proto+1D2h]` == 2) or the consulate's point 0x855EC0 for a tech with flag
+28h, and creates `count` units there. With its 4th argument at 0 it tests no build limit and no population cap; with no
+drop point it creates nothing (0x857F3F).
+
+**The key.**
+- **Parse** (while the techtree is read, with the effect and its XML node): `unittype` must be a proto (an ID below
+  `[db+19B0h]`), `building` any name of the unit type table (a proto or an abstract type), `per` a whole number from 1
+  (default 1), `max` a whole number from 1 (no cap without it), `amount` above 0 (below -1e-6 the stock case would read
+  it as its dynamic count). A bad one drops the effect with a log line (the lookup answers -1, as for an unknown name).
+  The values go into a table of the DLL; the effect's field `+10h` holds the index.
+- **Apply:** one walk over the world's unit table (`[world+0Ch]`, `[world+10h]` entries): units whose owner
+  `[[unit+44h]]` is the player, alive (vtable `+A4h`), not dying (state bit 11), fully built (0x44DDB4: a foundation
+  or a building under construction is not) and of the proto or type (the is-a test 0x44D7FA on `[unit+5Ch]`). Units =
+  `floor(count / per) x amount`, the fraction cut, then `max`. Under 1: done, nothing sent. Else the proto goes into the
+  field, the number into the amount, and the handler answers 37h: the stock case delivers them.
+- **Saved games:** nothing is kept. The pass after a load (0x94DF10) calls the dispatcher with `a` = 1, and it returns
+  for a Player effect at 0x7F7FAA (`cmp byte [esp+2Ch],1 / je 7F8114h`), so a loaded game never sends the units again
+  (seen in game, below).
+
+**Beside another DLL that wraps the player Data apply.** A mod's own `uhc.dll` can point the call 0x7F8777 at a
+wrapper that calls the stock function first with the same arguments, and tries its own subtypes only when that returns
+0; it can also rewrite the middle of the case 37h, 0x8D8C6F..0x8D8CBC (its dynamic count). So the key verifies the
+caller only up to the call's opcode (site `PlayerDataCaller`, 0x7F874A, 2Eh bytes) and, of the case, only the home city
+test (`FreeHomeCityUnitHcTest`, 0x8D8C62, 0Dh) and the block from the flag test to the call of 0x857E77 and the return
+(`FreeHomeCityUnitCall`, 0x8D8CBD, 70h). A positive amount reaches the call through that DLL's code: the units came
+beside it as with ours (the modding guide's tests).
+
+**Why it is safe.**
+- No write of its own: the shared player hook re-executes the stolen `ja`; stock subtypes run as before.
+- The count reads only simulation state (owners, the build state, the protos), the same on every machine, in unit
+  table order.
+- Cost: one walk over the units per effect applied; nothing per frame.
+
+**Observed in game:** see the tests in the modding guide.
+
 ### ageFiveShipments
 
 `src/features/agefiveshipments.cpp`, `hooks/agefive_hooks.asm`.

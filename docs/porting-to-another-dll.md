@@ -1244,6 +1244,28 @@ Code: [techs](porting-code/techs.md#shipmentcounts). It needs the Player target 
   `age='0'`: two units; `age='2-4'` (the old form): dropped, logged; a card of Age II (`<age>1</age>`) sent in Age III counts in Age II; save, load in a new process:
   the same counts.
 
+### freeUnitsPerBuilding
+
+Code: [techs](porting-code/techs.md#freeunitsperbuilding). It needs only the Player target of the shared tech subtypes
+(`AddTechPlayerSubtype`, in the [helpers](porting-code/helpers.md)), as `shipmentCounts`. In WoL's DLL, its own
+ExtendedDataSubtypes wrapper of the call 0x7F8777 (handler 0x10079360) already calls 0x8D842B first with the same
+arguments, so the subtype can be added in that wrapper's fallback or in the stock function, as ours does.
+
+- **The parse:** while the effect is read (the `call` at `0x6206B2`: EBP the node, ESI the effect), read `unittype` (a
+  proto), `building` (a proto or an abstract type: any ID of the unit type table), `per` (default 1), `max` (optional)
+  and check `amount` > 0; keep them in a table and put its index into the effect's `+10h`.
+- **The subtype:** in the player Data apply FUN_008D842B (the `ja 8D878Fh` at `0x8D843E`, as for `shipmentCounts`): walk
+  the world's units (`[world+0Ch]`, count `[world+10h]`), counting those of the player (`[[unit+44h]]`), alive (vtable
+  `+A4h`), not dying (state bit 11), fully built (`0x44DDB4`) and of the type (`0x44D7FA` on `[unit+5Ch]`). Units =
+  `floor(count / per) x amount`, then `max`. Write the proto into `[esp+2Ch]` and the units into `[esp+34h]`, set EBP and
+  `[esp+28h]` to 37h, EAX to 37h - 0Ah, and jump to `0x8D8444`: the stock `FreeHomeCityUnit` delivers them. None:
+  `mov al,1 / jmp 8D8D23h`.
+- **Saved games:** nothing to keep: the pass after a load skips Player effects (0x7F7FAA).
+- **WoL's dynamic count:** WoL's DLL rewrites 0x8D8C6F..0x8D8CBC; a positive amount passes through it (tested).
+- **Test:** 7 `SpanishHouse`, `per='3'`, `amount='2'`: 4 units at the Town Center; `AbstractHouse`, `amount='3'`,
+  `max='4'`: 4; save and load: no new units; `per='0'`, an abstract `unittype`, no `building`, `amount='-1'`: dropped,
+  logged.
+
 ### ageFiveShipments
 
 Code: [techs](porting-code/techs.md#agefiveshipments). No shared hook.

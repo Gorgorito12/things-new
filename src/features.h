@@ -88,6 +88,7 @@ Outcome ApplySnareValues(const Config& config);
 Outcome ApplyTechPrereqRecheck(const Config& config);
 Outcome ApplyOrPrereqsQty(const Config& config);
 Outcome ApplyShipmentCounts(const Config& config);
+Outcome ApplyFreeUnitsPerBuilding(const Config& config);
 Outcome ApplyAgeFiveShipments(const Config& config);
 Outcome ApplyKothTimer(const Config& config);
 Outcome ApplyMaintainWaitForPop(const Config& config);
@@ -242,6 +243,8 @@ inline constexpr Feature kFeatures[] = {
     {"costEscalationTechs", ApplyCostEscalationTechs},
     {"randomCost", ApplyRandomCost},
     {"shipmentCounts", ApplyShipmentCounts},
+    // No order constraint: a Player subtype on the shared hook (techsubtypes.h); no write of its own.
+    {"freeUnitsPerBuilding", ApplyFreeUnitsPerBuilding},
     {"ageFiveShipments", ApplyAgeFiveShipments},
     // No order constraint: the only keys that write 0x630017 (the shared card tag hook), 0x8D502F, 0x710804 and
     // 0x710909. quickArrivalCards reads its flag through the shared flag hook (0x620C2F); each handler there takes
@@ -431,7 +434,7 @@ inline constexpr Feature kFeatures[] = {
 // Lowercase cfg keys read by the features above; any other key is logged as not implemented.
 inline constexpr const char* kHandledKeys[] = {
     "customabstracttypes",
-    "agefiveshipments", "resendablecards", "quickarrivalcards",
+    "agefiveshipments", "resendablecards", "quickarrivalcards", "freeunitsperbuilding",
     "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
