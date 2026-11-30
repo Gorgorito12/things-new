@@ -46,6 +46,16 @@ Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
 
 ![The Options tab](media/options.png)
 
+**Search.** The box at the top left finds an option without guessing its group (**Ctrl+F** goes there from
+anywhere in the window; **Esc** or the × clears it). Type a few words: every word must match, in any case and
+with or without accents, and a name is read in its parts, so "last line" finds `fastLastInLine`. It looks in the
+names and their aliases, the summaries, the groups, the descriptions and the packs a key needs. **Search results
+(N)** lists the keys it found, the name matches first, each with its group; they are the same rows as in the groups,
+so a tick there is saved by Save. The groups that hold results show how many ("Performance (2)"); a click on a group
+leaves the search. When nothing matches, **Search packs** runs the same words in the Packs tab.
+
+![Search results](media/search.png)
+
 **A key must work when ticked: everything we ship that it needs is set up by the program.** A key whose guide row ("WoL also needs") names something we ship (a `wol-fixes/` pack, an `options.xml` field, the art folder, `dxvk`) has an entry in `NEEDS` of `tools/modder-tool/make_catalog.py`: the program sets it up (the art and `dxvk` boxes, the options-screen fields on Save, the offer to apply the pack) or the entry marks it `manual` with a link; check.py fails otherwise.
 
 **What a key needs** shows under its line: "Needs the pack Y: not applied", with the pack's page and **Tick it in
@@ -92,6 +102,10 @@ which. Every player needs that folder. You can untick it.
 Each pack shows its status (not applied, applied, partial, not downloaded), its size and the keys it needs.
 **Apply** downloads it (and the packs it uses), runs it, and writes its keys to the cfg, marked with its name
 (`partisans  // pack: guerrilla`). **Remove** undoes it and takes out the keys no other pack or option needs.
+
+**Search.** The box above the list keeps only the packs whose title, name, description or keys match (Esc shows
+them all). A ticked pack the search hides stays ticked: the line says "3 ticked (2 hidden by the search)", and Apply
+acts on it too. **Select all** during a search asks whether to tick only the packs shown, or all of them.
 
 **Several at once.** Tick packs in the first column (a click on the box, or the space bar on the selected rows;
 Ctrl+click and Shift+click select several rows). **Select all**, **Select none** and **Not downloaded** tick
@@ -234,6 +248,7 @@ repository's `wol-fixes`).
 | `modder_tool/links.py` | The addresses of the pages the program links to, at the release's tag. |
 | `make_manual.py` | Writes `wol-fixes/<pack>/MANUAL.md` for the packs that replace whole files (`--check`: up to date). |
 | `check_links.py` | Checks every link: in the repository before publishing (`--ref` or `--worktree`), on GitHub after (`--github --tag <tag>`). |
+| `modder_tool/search.py` | The search boxes: the words (case, accents and camelCase folded), the score and the ranking of the keys, the pack filter (`tests/test_search.py`). |
 | `modder_tool/selfupdate.py` | The self-update: the download checked against the release, the exe replaced and put back on a failure, the restart, the `.old` copy deleted. `build_exe.py --version 0.11.10` builds a newer-numbered copy for its test against `tests/fakerelease.py` (`--rate` slows the download for screenshots). |
 | `modder_tool/theme.py` | Light and dark: the palettes, the ttk styles, the title bar, the tick boxes, Windows' app theme. |
 

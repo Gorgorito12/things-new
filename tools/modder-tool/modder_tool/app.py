@@ -20,7 +20,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from . import dll, fetch, links, manager as managermod, selfupdate, theme as thememod
+from . import dll, fetch, links, manager as managermod, search, selfupdate, theme as thememod
 from .catalog import Catalog
 
 TITLE = "Engine Ext Manager"
@@ -114,6 +114,10 @@ class App:
         self.batch_on = False
         self.dialog = None  # the confirmation or the summary (a Toplevel), for the screenshots
         self.option_vars = {}
+        self.search_view = False  # the Options tab shows "Search results" instead of a group
+        self.search_results = None
+        self._search_after = None
+        self._pack_search_after = None
         self.source = source
         self.release_error = None
         fetch.LOG = self.log  # retries of downloads are logged (thread safe: through the queue)
@@ -498,17 +502,23 @@ class App:
         t.rowconfigure(1, weight=1)
         top = ttk.Frame(t)
         top.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, PAD))
-        top.columnconfigure(1, weight=1)
+        top.columnconfigure(2, weight=1)
+        self.search_var = tk.StringVar()
+        box, self.search_entry = self.search_box(top, self.search_var, "Search options\u2026")
+        box.grid(row=0, column=0, sticky="w", padx=(0, PAD * 2))
+        self.search_var.trace_add("write", lambda *a: self.debounce_search())
+        self.root.bind_all("<Control-f>", self.on_ctrl_f)
+        self.root.bind_all("<Control-F>", self.on_ctrl_f)
         self.b_recommended = ttk.Button(top, text="Recommended", command=self.on_recommended, width=16)
-        self.b_recommended.grid(row=0, column=0, sticky="w")
+        self.b_recommended.grid(row=0, column=1, sticky="w")
         self.rec_text = tk.StringVar()
         ttk.Label(top, textvariable=self.rec_text,
-                  style="Muted.TLabel", wraplength=self.px(640), justify="left").grid(row=0, column=1, sticky="w", padx=PAD)
+                  style="Muted.TLabel", wraplength=self.px(470), justify="left").grid(row=0, column=2, sticky="w", padx=PAD)
         self.adv_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(top, text="Advanced: arguments", variable=self.adv_var,
-                        command=self.show_group).grid(row=0, column=2, padx=(PAD, PAD))
+                        command=self.show_keys).grid(row=0, column=3, padx=(PAD, PAD))
         self.b_save = ttk.Button(top, text="Save", command=self.on_save_options, width=12)
-        self.b_save.grid(row=0, column=3, sticky="e")
+        self.b_save.grid(row=0, column=4, sticky="e")
 
         left = ttk.Frame(t)
         left.grid(row=1, column=0, sticky="ns", padx=(0, PAD))
@@ -517,6 +527,8 @@ class App:
         self.groups.column("#0", width=self.px(210), stretch=False)
         self.groups.grid(row=0, column=0, sticky="ns")
         self.groups.bind("<<TreeviewSelect>>", lambda e: self.show_group())
+        # a click on the group already selected also leaves the search view (no <<TreeviewSelect>> then)
+        self.groups.bind("<ButtonRelease-1>", lambda e: self.show_group() if self.search_view else None)
 
         self.keys_frame = ScrollFrame(t)
         self.keys_frame.grid(row=1, column=1, sticky="nsew")
@@ -545,21 +557,125 @@ class App:
             self.m.catalog = catalog
         self.fill_groups()
         self.load_options_from_cfg()
-        self.show_group()
+        self.run_search()  # the group counts and the results, from the new key list (or the group)
         self.log(f"keys: {len(catalog.keys)} from {catalog.origin} (this program carries {self.program_version}'s)")
 
-    def show_group(self):
-        sel = self.groups.selection()
-        group = sel[0] if sel and sel[0] in self.catalog.groups else self.catalog.groups[0]
+    # --- the search (search.py) ----------------------------------------------------------------------------------
+
+    def search_box(self, parent, var, placeholder):
+        """An entry with a placeholder drawn over it while it is empty, and a clear (\u00d7) button; Esc clears it.
+        Returns (its frame, the entry)."""
+        f = ttk.Frame(parent)
+        ent = ttk.Entry(f, textvariable=var, width=28)
+        ent.grid(row=0, column=0, sticky="ew")
+        hint = ttk.Label(f, text=placeholder, style="Placeholder.TLabel", cursor="xterm")
+        hint.bind("<Button-1>", lambda e: ent.focus_set())
+        clear = ttk.Button(f, text="\u00d7", width=2, command=lambda: (var.set(""), ent.focus_set()))
+        clear.grid(row=0, column=1, padx=(2, 0))
+
+        def update(*_):
+            if var.get():
+                hint.place_forget()
+                clear.grid()
+            else:
+                hint.place(in_=ent, x=self.px(6), rely=0.5, anchor="w")
+                clear.grid_remove()
+
+        var.trace_add("write", update)
+        ent.bind("<Escape>", lambda e: (var.set(""), "break")[1])
+        update()
+        return f, ent
+
+    def on_ctrl_f(self, event=None):
+        """Ctrl+F, from anywhere in the window: the Options tab, with its search box focused."""
+        self.nb.select(1)
+        self.search_entry.focus_set()
+        self.search_entry.select_range(0, "end")
+        return "break"
+
+    def debounce_search(self):
+        if self._search_after is not None:
+            self.root.after_cancel(self._search_after)
+        self._search_after = self.root.after(150, self.run_search)
+
+    def run_search(self):
+        """The results of the box's text (best first) and the count of each group; an empty box: the group."""
+        self._search_after = None
+        q = self.search_var.get().strip()
+        self.search_results = search.rank(self.catalog.keys, q) if q else None
+        self.search_counts = search.group_counts(self.search_results or [])  # shown in the group list
+        if q:
+            self.show_results()
+        else:
+            self.show_group()
+
+    def show_keys(self):
+        """The right side again: the search results while a search is shown, else the selected group."""
+        if self.search_view and self.search_var.get().strip():
+            self.show_results()
+        else:
+            self.show_group()
+
+    def clear_keys(self):
         inner = self.keys_frame.inner
         for w in inner.winfo_children():
             w.destroy()
+        return inner
+
+    def show_results(self):
+        self.search_view = True
+        q = self.search_var.get().strip()
+        results = self.search_results if self.search_results is not None else search.rank(self.catalog.keys, q)
+        inner = self.clear_keys()
+        ttk.Label(inner, text=f"Search results ({len(results)})", style="Title.TLabel").grid(
+            row=0, column=0, columnspan=3, sticky="w", pady=(0, 2))
+        if results:
+            ttk.Label(inner, text=f"\u201c{q}\u201d: the name first, then the summary, then the description. Esc "
+                                  "clears the search; a group on the left leaves it.", style="Muted.TLabel").grid(
+                row=1, column=0, columnspan=3, sticky="w", pady=(0, PAD))
+            self.key_rows(inner, results, 2, group_tag=True)
+        else:
+            ttk.Label(inner, text=f"No option matches \u201c{q}\u201d.").grid(row=1, column=0, columnspan=3,
+                                                                              sticky="w", pady=(PAD, 0))
+            hint = ttk.Frame(inner)
+            hint.grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+            ttk.Label(hint, text="It may be a pack, or a word of another key:", style="Muted.TLabel").grid(
+                row=0, column=0, sticky="w")
+            lab = self.link(hint, "Search packs", "#search-packs")
+            for ev in ("<Button-1>", "<Return>", "<space>"):
+                lab.bind(ev, lambda e, text=q: (self.search_packs_for(text), "break")[1])
+            lab.grid(row=0, column=1, sticky="w", padx=(PAD, 0))
+        self.keys_frame.top()
+        self.update_pending()
+
+    def search_packs_for(self, text):
+        """"Search packs": the same words in the Packs tab's box, the list filtered at once."""
+        self.nb.select(2)
+        self.pack_search_var.set(text)
+        if self._pack_search_after is not None:
+            self.root.after_cancel(self._pack_search_after)
+            self._pack_search_after = None
+        self.fill_pack_tree()
+        self.pack_search_entry.focus_set()
+        self.log(f"searching the packs for \u201c{text}\u201d: {len(self.shown_packs())} shown")
+
+    def show_group(self):
+        self.search_view = False
+        sel = self.groups.selection()
+        group = sel[0] if sel and sel[0] in self.catalog.groups else self.catalog.groups[0]
+        inner = self.clear_keys()
         ttk.Label(inner, text=group, style="Title.TLabel").grid(row=0, column=0, columnspan=3, sticky="w",
                                                                 pady=(0, PAD))
+        self.key_rows(inner, self.catalog.group(group), 1)
+        self.keys_frame.top()
+        self.update_pending()
+
+    def key_rows(self, inner, entries, row, group_tag=False):
+        """The rows of these keys (tick box, summary, links, tags, needs, arguments), from `row` on: the same rows
+        for a group and for the search results (group_tag: each says its group). Returns the next row."""
         hand = self.m.cfg().hand_lines() if self.m and self.m.cfg_path.exists() else {}
-        row = 1
         wrap = max(self.px(380), self.keys_frame.winfo_width() - self.px(340))
-        for e in self.catalog.group(group):
+        for e in entries:
             on, args = self.option_vars[e["key"]]
             by_hand = e["key"].lower() in hand
             cb = ttk.Checkbutton(inner, text=e["key"], variable=on, style="Key.TCheckbutton",
@@ -567,7 +683,7 @@ class App:
             cb.grid(row=row, column=0, sticky="nw", padx=(0, PAD * 2), pady=(4, 0))
             if by_hand:
                 cb.state(["disabled"])
-            tags = []
+            tags = [e["group"]] if group_tag else []
             if by_hand:
                 tags.append("set by hand in the cfg")
             if e.get("simulation") is True:
@@ -630,8 +746,7 @@ class App:
                                       "this program added it; one added by hand stays).", style="Muted.TLabel",
                           wraplength=wrap, justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
                 row += 1
-        self.keys_frame.top()
-        self.update_pending()
+        return row
 
     def need_line(self, parent, need):
         """One line under a key: what else it needs and where it stands (a pack applied or not, with its page and a
@@ -733,9 +848,13 @@ class App:
             (self.m.folder / "dxvk" / "d3d9.dll").exists() else ""
         self.pending_text.set(f"{n} unsaved change(s).{extra} Save writes them to engine-ext\\engine-ext.cfg." if n or extra
                               else "No unsaved changes.")
+        found = getattr(self, "search_counts", {}) if self.search_var.get().strip() else {}
         for g in self.catalog.groups:
             count = sum(1 for e in self.catalog.group(g) if self.option_vars[e["key"]][0].get())
-            self.groups.item(g, text=f"{g}  ({count} on)" if count else g)
+            if found.get(g):  # a search: the results it holds, then the keys on
+                self.groups.item(g, text=f"{g} ({found[g]})" + (f" · {count} on" if count else ""))
+            else:
+                self.groups.item(g, text=f"{g}  ({count} on)" if count else g)
 
     # --- Packs tab -----------------------------------------------------------------------------------------------
 
@@ -750,8 +869,7 @@ class App:
         left.columnconfigure(0, weight=1)
         top = ttk.Frame(left)
         top.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, PAD))
-        self.b_tick_all = ttk.Button(top, text="Select all", command=lambda: self.tick_set(self.m.packs if self.m
-                                                                                            else ()), width=11)
+        self.b_tick_all = ttk.Button(top, text="Select all", command=self.on_tick_all, width=11)
         self.b_tick_none = ttk.Button(top, text="Select none", command=lambda: self.tick_set(()), width=11)
         self.b_tick_new = ttk.Button(top, text="Not downloaded", width=15,
                                      command=lambda: self.tick_set(n for n, p in (self.m.packs.items() if self.m
@@ -759,9 +877,13 @@ class App:
         self.b_tick_all.grid(row=0, column=0)
         self.b_tick_none.grid(row=0, column=1, padx=(PAD, 0))
         self.b_tick_new.grid(row=0, column=2, padx=(PAD, 0))
+        self.pack_search_var = tk.StringVar()
+        box, self.pack_search_entry = self.search_box(top, self.pack_search_var, "Search packs\u2026")
+        box.grid(row=0, column=3, sticky="w", padx=(PAD * 2, 0))
+        self.pack_search_var.trace_add("write", lambda *a: self.debounce_pack_search())
         self.tick_text = tk.StringVar(value="0 ticked")
-        ttk.Label(top, textvariable=self.tick_text, style="Muted.TLabel").grid(row=0, column=3, sticky="w",
-                                                                              padx=(PAD * 2, 0))
+        ttk.Label(top, textvariable=self.tick_text, style="Muted.TLabel").grid(row=1, column=0, columnspan=4,
+                                                                              sticky="w", pady=(4, 0))
         cols = ("title", "status", "size", "keys")
         self.pack_tree = ttk.Treeview(left, columns=cols, show="tree headings", selectmode="extended")
         for c, text, anchor in (("title", "Pack", "w"), ("status", "Status", "w"),
@@ -833,7 +955,59 @@ class App:
 
     def on_tick_heading(self):
         names = list(self.m.packs) if self.m else []
+        if self.pack_query():  # a search: the box of the heading acts on the packs shown
+            shown = self.shown_packs()
+            if shown and all(n in self.ticked for n in shown):
+                self.ticked.difference_update(shown)
+                self.refresh_ticks()
+            else:
+                self.on_tick_all()
+            return
         self.tick_set(() if names and all(n in self.ticked for n in names) else names)
+
+    def pack_query(self):
+        return self.pack_search_var.get().strip()
+
+    def debounce_pack_search(self):
+        if self._pack_search_after is not None:
+            self.root.after_cancel(self._pack_search_after)
+        self._pack_search_after = self.root.after(150, self.run_pack_search)
+
+    def run_pack_search(self):
+        self._pack_search_after = None
+        self.fill_pack_tree()
+
+    def shown_packs(self, packs=None):
+        """The packs the search box lets through (all of them when it is empty), in the list's order."""
+        if packs is None:
+            packs = self.m.packs if self.m else self.browse_packs()
+        q = self.pack_query()
+        if not q:
+            return list(packs)
+        return search.filter_packs([{"name": n, "title": p.title, "description": p.description,
+                                     "keys": sorted({k for k, _, _ in p.keys(every=True)})}
+                                    for n, p in packs.items()], q)
+
+    def on_tick_all(self):
+        """Select all. While a search hides packs: tick the ones shown, or all of them?"""
+        if not self.m:
+            return
+        names = list(self.m.packs)
+        shown = self.shown_packs()
+        if not self.pack_query() or len(shown) == len(names):
+            self.tick_set(names)
+            return
+        q = self.pack_query()
+        self.confirm(f"Tick the {len(shown)} shown, or all {len(names)}?",
+                     [f"The search \u201c{q}\u201d shows {len(shown)} of the {len(names)} packs. Packs ticked before "
+                      "stay ticked either way."], [],
+                     lambda: (self.ticked.update(shown), self.refresh_ticks()),
+                     ok_text=f"The {len(shown)} shown", note="")
+        every = ttk.Button(self.confirm_ok.master, text=f"All {len(names)}", width=12,
+                           command=lambda: (self.close_dialog(), self.tick_set(names)))
+        every.grid(row=0, column=1, padx=(PAD, 0))
+        self.confirm_cancel.grid_configure(column=2)
+        self.confirm_later = every
 
     def toggle_ticks(self, names):
         """Ticks them all, or unticks them all when every one is ticked already (the space bar, a click)."""
@@ -856,7 +1030,10 @@ class App:
             if n != "__loading":
                 tree.item(n, image=self.box_on if n in self.ticked else self.box_off)
         size = sum(self.m.packs[n].size() for n in self.ticked) if self.m else 0
-        self.tick_text.set(f"{len(self.ticked)} ticked ({human_size(size)})" if self.ticked else "0 ticked")
+        shown = [n for n in tree.get_children() if n != "__loading"]
+        hidden = search.hidden_ticked(self.ticked, shown) if self.pack_query() else []
+        text = f"{len(self.ticked)} ticked" + (f" ({len(hidden)} hidden by the search)" if hidden else "")
+        self.tick_text.set(f"{text}, {human_size(size)}" if self.ticked else "0 ticked")
         if self.m and self.m.packs:
             all_on = all(n in self.ticked for n in self.m.packs)
             tree.heading("#0", image=self.box_on if all_on else self.box_off)
@@ -864,7 +1041,7 @@ class App:
 
     def targets(self):
         """The ticked packs (in the list's order), else the selected rows."""
-        order = list(self.pack_tree.get_children())
+        order = list(self.m.packs) if self.m else list(self.pack_tree.get_children())  # hidden ticked ones too
         if self.ticked:
             return [n for n in order if n in self.ticked]
         return [n for n in self.pack_tree.selection() if self.m and n in self.m.packs]
@@ -1036,7 +1213,7 @@ class App:
         self.log(f"folder: {self.m.folder}")
         self.save_settings(folder=str(self.m.folder))
         self.load_options_from_cfg()
-        self.show_group()
+        self.show_keys()
         self.refresh_all()
         self.refresh_packs()
 
@@ -1577,7 +1754,10 @@ class App:
         tree.delete(*tree.get_children())
         if not self.m:
             packs = self.browse_packs()
+            shown = set(self.shown_packs(packs))
             for name, p in packs.items():
+                if name not in shown:
+                    continue
                 tree.insert("", "end", iid=name, values=(p.title, "-", human_size(p.size()), ""),
                             tags=("not applied",))
             if not packs and self.connecting:
@@ -1595,9 +1775,12 @@ class App:
             self.refresh_ticks()
             return
         counts = {}
+        listed = self.shown_packs()
         for name, p in self.m.packs.items():
             st = self.pack_status.get(name, "checking...")
             counts[st] = counts.get(st, 0) + 1
+            if name not in listed:
+                continue
             keys = sorted({k for k, _, _ in p.keys(every=True)})
             shown = ([WHOLE_MARK] if p.replaces_whole else []) + keys
             tree.insert("", "end", iid=name, image=self.box_on if name in self.ticked else self.box_off,
@@ -1608,7 +1791,12 @@ class App:
         if keep:
             tree.selection_set(keep)
             tree.see(keep[0])
-        self.packs_note.set(", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + ".")
+        note = ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + "."
+        q = self.pack_query()
+        if q:
+            note = (f"No pack matches \u201c{q}\u201d. " if not listed else
+                    f"{len(listed)} of {len(self.m.packs)} packs match \u201c{q}\u201d (Esc shows them all). ") + note
+        self.packs_note.set(note)
         self.refresh_ticks()
         if self.m.packs and not any(w == "packs listed" for w, _ in self.marks):
             self.mark("packs listed")
@@ -1749,7 +1937,7 @@ class App:
             self.log(f"saved: {len(added)} line(s) added, {len(removed)} removed" if added or removed
                      else "saved: nothing changed in the cfg")
             self.load_options_from_cfg()
-            self.show_group()
+            self.show_keys()
             if packs_chosen:
                 self.root.after(0, lambda: self.apply_offered(packs_chosen, list(choices)))
 
@@ -1936,7 +2124,8 @@ class App:
 
     # --- a batch -------------------------------------------------------------------------------------------------
 
-    def confirm(self, head, lines, skipped, ok, warning=None, ok_text="OK"):
+    def confirm(self, head, lines, skipped, ok, warning=None, ok_text="OK",
+                note="Remove undoes each pack; Restore everything undoes them all."):
         """One window that lists what a batch will do, with OK and Cancel (not modal for the program's thread: the
         drive steps press its buttons). warning (manager.whole_file_warning): an amber block at the top, and the
         OK button says "Apply anyway"."""
@@ -1976,9 +2165,9 @@ class App:
             ttk.Label(f, text="Left out:\n" + "\n".join(skipped), style="Muted.TLabel", justify="left",
                       wraplength=self.px(620)).grid(row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
             row += 1
-        if not warning:  # the warning says it already
-            ttk.Label(f, text="Remove undoes each pack; Restore everything undoes them all.",
-                      style="Muted.TLabel").grid(row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
+        if note and not warning:  # the warning says it already
+            ttk.Label(f, text=note, style="Muted.TLabel").grid(row=row, column=0, columnspan=2, sticky="w",
+                                                               pady=(PAD, 0))
         bf = ttk.Frame(f)
         bf.grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(PAD * 1.5, 0))
 
@@ -2080,7 +2269,7 @@ class App:
                 thememod.title_bar(self.dialog, mode == "dark")
             except tk.TclError:
                 pass
-        self.show_group()
+        self.show_keys()
         self.show_pack()
 
     def follow_system(self):
@@ -2214,7 +2403,7 @@ class App:
                          lambda: self.on_restore_all(confirm=False))
             return
         self.run("restoring everything", self.m.restore_everything,
-                 lambda r: (self.load_options_from_cfg(), self.show_group(), self.refresh_packs()))
+                 lambda r: (self.load_options_from_cfg(), self.show_keys(), self.refresh_packs()))
 
 
 def close_splash():

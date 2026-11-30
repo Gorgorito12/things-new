@@ -234,6 +234,8 @@ def apply(root, style, mode, px):
     style.configure("Warn.TCheckbutton", background=p["warn_bg"], foreground=p["warn_fg"])
     style.map("Warn.TCheckbutton", background=[("active", p["warn_bg"])])
     style.configure("Err.TFrame", background=p["err_bg"])
+    # the search boxes' placeholder, drawn over the entry's field (light: the vista field is white)
+    style.configure("Placeholder.TLabel", background=p["surface"], foreground=p["muted"])
     style.configure("Note.TFrame", background=p["note_bg"])
     style.configure("Note.TLabel", background=p["note_bg"], foreground=p["note_fg"])
     style.configure("NoteLink.TLabel", background=p["note_bg"], foreground=p["note_link"])
