@@ -12,6 +12,7 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     install | update | remove-dll
     recommended | save | advanced on|off | group <name> | option <key> on|off [arguments]
     art on|off                 the art check box, as the modder would click it
+    dxvk on|off                the Vulkan group's "Copy the dxvk folder" box
     pack <name>                select a pack in the list
     form <option> <value>      set a field of the selected pack's form
     apply | unapply | download the Apply / Remove / Download buttons (on the ticked packs, else the selected rows)
@@ -130,6 +131,9 @@ def main(argv):
                 a.option_vars[key][1].set(args)
             a.update_pending()
             a.show_group()
+        elif cmd == "dxvk":
+            a.dxvk_var.set(rest == "on")
+            a.update_pending()
         elif cmd == "art":
             a.art_var.set(rest == "on")
             a.on_art_toggle()

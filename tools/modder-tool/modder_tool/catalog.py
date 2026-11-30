@@ -33,7 +33,10 @@ def normalise(e):
     out["recommended"] = bool(out["recommended"])
     for k in ("guide", "perf"):  # a page of docs/, "bug-fixes.md#menuoptions"; anything else is no link
         v = out[k]
-        out[k] = v if isinstance(v, str) and v.endswith(tuple("abcdefghijklmnopqrstuvwxyz0123456789-_")) and             ".md#" in v and "/" not in v.split("#")[0] and ".." not in v else ""
+        page = v.split("#")[0] if isinstance(v, str) else ""
+        ok = isinstance(v, str) and ".md#" in v and "/" not in page and ".." not in v and \
+            v.endswith(tuple("abcdefghijklmnopqrstuvwxyz0123456789-_"))
+        out[k] = v if ok else ""
     if not out["summary"]:
         out["summary"] = out["description"][:170] or out["key"]
     return out

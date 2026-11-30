@@ -9,7 +9,7 @@ The rules it keeps:
 """
 import pathlib
 
-from . import cfgfile, dll, game as gamemod, journal as journalmod, packs as packsmod
+from . import cfgfile, dll, game as gamemod, journal as journalmod, optionsxml, packs as packsmod
 from .catalog import Catalog
 
 
@@ -129,12 +129,68 @@ class Manager:
         return removed, added
 
     def save_options(self, choices):
-        """choices: {key: (on, args)}. Writes the managed block; returns (removed, added)."""
+        """choices: {key: (on, args)}. Writes the managed block; returns (removed, added). rendererOption turned on
+        also adds the Renderer entry to data\\options.xml (checked first: nothing is written when that file is not the
+        game's), and turned off takes it out again when this program added it."""
         self.guard()
+        renderer = next((on for k, (on, _) in choices.items() if k.lower() == "rendereroption"), None)
+        plan = self.renderer_plan(renderer) if renderer is not None else None
         cfg = self.cfg()
         for key, (on, args) in choices.items():
             cfg.set_option(key, on, args)
-        return self.write_cfg(cfg, "saved the options")
+        out = self.write_cfg(cfg, "saved the options")
+        if plan is not None:
+            self.apply_renderer_plan(plan)
+        return out
+
+    # --- the Renderer entry of the options screen ----------------------------------------------------------------
+
+    def renderer_field(self):
+        """"ours" (this program added it), "other" (there, by hand or another tool), "none", or "no file"."""
+        path = self.folder / optionsxml.REL
+        if not path.is_file():
+            return "no file"
+        text, _ = optionsxml.read(path)
+        if not optionsxml.has_field(text):
+            return "none"
+        return "ours" if self.journal.last_field(optionsxml.REL, optionsxml.NAME) else "other"
+
+    def renderer_plan(self, on):
+        """What saving rendererOption on/off does to options.xml, worked out before anything is written:
+        ("add", new text, encoding, where) | ("remove", entry) | ("keep", why). Raises PackError when the field
+        is needed and options.xml is missing or not the game's."""
+        state = self.renderer_field()
+        if on:
+            if state == "no file":
+                raise PackError("data\\options.xml is missing, so the game's options screen cannot get the Renderer "
+                                "entry: is this a Wars of Liberty folder? Nothing was changed.")
+            if state in ("ours", "other"):
+                return ("keep", "data\\options.xml has the Renderer entry already" +
+                        ("" if state == "ours" else " (not added by this program); left as it is"))
+            text, enc = optionsxml.read(self.folder / optionsxml.REL)
+            try:
+                out, where = optionsxml.add(text)
+            except optionsxml.NotTheGames as e:
+                raise PackError(f"{e}. The Renderer entry was not added and nothing was changed; docs/bug-fixes.md, "
+                                "rendererOption, has the field to add by hand.") from None
+            return ("add", out, enc, where)
+        if state == "ours":
+            return ("remove", self.journal.last_field(optionsxml.REL, optionsxml.NAME))
+        if state == "other":
+            return ("keep", "data\\options.xml keeps its Renderer entry: this program did not add it")
+        return ("keep", None)
+
+    def apply_renderer_plan(self, plan):
+        if plan[0] == "add":
+            _, out, enc, where = plan
+            self.journal.record_field(optionsxml.REL, optionsxml.NAME, "added the Renderer entry to data\\options.xml")
+            (self.folder / optionsxml.REL).write_bytes(optionsxml.encode(out, enc))
+            self.log(f"data\\options.xml: added the Renderer entry (DirectX 9, Vulkan), {where}")
+        elif plan[0] == "remove":
+            self.journal.undo(plan[1])
+            self.log("data\\options.xml: took out the Renderer entry this program had added")
+        elif plan[1]:
+            self.log(plan[1])
 
     def recommended(self):
         return {e["key"]: (True, e["recommended_args"] or "") for e in self.catalog.recommended()}

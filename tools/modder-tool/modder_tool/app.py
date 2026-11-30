@@ -555,15 +555,22 @@ class App:
                     desc.grid(row=row, column=1, sticky="w", pady=(0, 6))
                     row += 1
             if e["key"] == "rendererOption":
-                ttk.Checkbutton(inner, text="Copy the dxvk folder (DXVK's d3d9.dll) next to the exe",
-                                variable=self.dxvk_var, command=self.update_pending).grid(
-                    row=row, column=1, sticky="w", pady=(2, 0))
+                there = bool(self.m) and (self.m.folder / "dxvk" / "d3d9.dll").exists()
+                box = ttk.Checkbutton(inner, text="The dxvk folder is there (DXVK's d3d9.dll next to the exe)" if there
+                                      else "Copy the dxvk folder (DXVK's d3d9.dll) next to the exe",
+                                      variable=self.dxvk_var, command=self.update_pending)
+                box.grid(row=row, column=1, sticky="w", pady=(2, 0))
+                if there:
+                    self.dxvk_var.set(True)
+                    box.state(["disabled"])
                 row += 1
-                ttk.Label(inner, text="This writes rendererOption with no argument: players start on DirectX 9 "
-                                      "and pick Vulkan in the game's options menu (Renderer). That menu entry needs "
-                                      "the field in data\\options.xml: a DropDown named OptionRenderer with two "
-                                      "<value> lines, DirectX 9 first.", style="Muted.TLabel", wraplength=wrap,
-                          justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
+                ttk.Label(inner, text="Save writes rendererOption and adds the Renderer entry to the game's menu "
+                                      "(the OptionRenderer field of data\\options.xml, in Graphics Options). Players "
+                                      "start on DirectX 9 and pick Vulkan in Options \u2192 Graphics Options \u2192 "
+                                      "Renderer; it is used from the next start. The start-up screen's spinning coin "
+                                      "shows with Vulkan since 0.11.8. Untick and Save: the entry goes again (when "
+                                      "this program added it; one added by hand stays).", style="Muted.TLabel",
+                          wraplength=wrap, justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
                 row += 1
         self.keys_frame.top()
         self.update_pending()

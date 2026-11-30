@@ -57,8 +57,15 @@ too: Tab reaches it, Enter opens it.
 The program writes its lines between `# --- modder tool ---` and `# --- end ---` in `engine-ext.cfg`. Every other
 line of the file stays as it is. **Save** shows in the log each line it added or removed.
 
-**Vulkan** writes `rendererOption`: players start on DirectX 9 and pick Vulkan in the game's options menu
-(Renderer); that entry needs the `OptionRenderer` field in `data\options.xml`. Its box also copies the `dxvk` folder.
+**Vulkan** writes `rendererOption`, copies the `dxvk` folder (DXVK's `d3d9.dll`) with its box, and adds the
+Renderer entry to the game's menu: the `OptionRenderer` field in `data\options.xml`, after Anti-alias Quality, in the
+file's own line ends and encoding (a backup is kept for Restore everything). Players start on DirectX 9 and pick
+Vulkan in Options → Graphics Options → Renderer; it is used from the next start, and the start-up screen's spinning
+coin shows with Vulkan since 0.11.8. Untick and Save: the entry goes again, when this program added it (a field added
+by hand stays, and so does the options-menu pack's check box in the same file, in whichever order they came). A
+file that is not the game's `options.xml` is refused, with nothing changed.
+
+![The Renderer entry in the game](media/renderer-entry.png)
 
 **The art folder** (aura rings, the HP bar's orange end, the progress pie) is ticked by itself when a key that draws
 it is on (`displayedRange`, `veterancyBonus`, `overhealHitpointBars`, `nurseryFactor`); the note under it says

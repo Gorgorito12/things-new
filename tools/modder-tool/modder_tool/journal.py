@@ -4,7 +4,10 @@ Each action is one entry, undone in reverse order:
 - "files": copies of files taken before the program wrote, created or deleted them (and the folders it made);
   undo puts each file back byte for byte, deletes the ones that did not exist, and removes those folders when empty;
 - "pack": a pack applied by its own script; undo runs the pack's --restore (through a callback, packs.py), then
-  removes the folders the pack made that are left empty.
+  removes the folders the pack made that are left empty;
+- "field": a field the program added to a file of fields (the Renderer entry of data\\options.xml); undo takes out
+  that field only, so a field another pack added to the same file stays, in whichever order they came. A copy of the
+  file as it was is kept with the entry.
 The journal lives outside the game folder (%LOCALAPPDATA%\\EngineExtManager\\journals\\<id>\\), so a restored folder
 holds nothing of the program. When every entry is undone, the journal folder is deleted.
 """
@@ -98,6 +101,25 @@ class Journal:
         self._save()
         return entry
 
+    def record_field(self, rel, name, what):
+        """Before the program adds the field `name` to the file `rel`: a copy of the file, and the entry."""
+        eid = self._new_id()
+        src = self.folder / rel
+        if src.is_file():
+            (self.dir / eid / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, self.dir / eid / rel)
+        entry = {"id": eid, "type": "field", "what": what, "rel": rel, "name": name,
+                 "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+        self.entries.append(entry)
+        self._save()
+        return entry
+
+    def last_field(self, rel, name):
+        for e in reversed(self.entries):
+            if e["type"] == "field" and e["rel"] == rel and e["name"] == name:
+                return e
+        return None
+
     def drop(self, entry):
         """Forgets an entry without undoing it (its change did not happen, or a later action cancelled it)."""
         self.entries = [e for e in self.entries if e["id"] != entry["id"]]
@@ -131,6 +153,14 @@ class Journal:
                 p = self.folder / d
                 if p.is_dir() and not any(p.iterdir()):
                     p.rmdir()
+        elif entry["type"] == "field":
+            from . import optionsxml
+            path = self.folder / entry["rel"]
+            if path.is_file():
+                text, enc = optionsxml.read(path)
+                out = optionsxml.remove(text, entry["name"])
+                if out is not None:
+                    path.write_bytes(optionsxml.encode(out, enc))
         elif entry["type"] == "pack":
             if restore_pack is None or not restore_pack(entry["pack"]):
                 raise RuntimeError(f"the pack {entry['pack']} could not be removed")

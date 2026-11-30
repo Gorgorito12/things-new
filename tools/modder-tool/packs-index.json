@@ -99,7 +99,7 @@
   },
   "options-menu": {
    "path": "wol-fixes/options-menu/pack.json",
-   "sha256": "ef699e04f5c71011627a330434b8cfe18a7a2ed762884202f3bcd39ca41358a0"
+   "sha256": "fe61d4c5cde494b7377fe016704f3ac7b81da72d00262fe16b364a64c7a3982d"
   },
   "paraguayan-works": {
    "path": "wol-fixes/paraguayan-works/pack.json",
