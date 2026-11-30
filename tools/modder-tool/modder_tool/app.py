@@ -1024,8 +1024,7 @@ class App:
         self.pack_form = ScrollFrame(self.pack_box)
         self.pack_form.grid(row=1, column=0, sticky="nsew", pady=(PAD, 0))
         self.pack_wraps = []
-        self.pack_head.bind("<Configure>", self.schedule_pack_fit, add="+")
-        self.pack_form.canvas.bind("<Configure>", self.schedule_pack_fit, add="+")
+        t.bind("<Configure>", self.schedule_pack_fit, add="+")  # the window's size, not the pane's
         self.pack_form.inner.columnconfigure(1, weight=1)
         self.form_vars = {}
 
@@ -1166,14 +1165,23 @@ class App:
         return label
 
     def fit_pack(self, event=None):
+        """The pane's texts wrap in the pane's share of the tab (2 of 5, the columns being uniform). It is worked out
+        from the tab's width, never from the pane's own: the pane's width follows what its texts ask, so wrapping
+        them to it would chase itself."""
         self._pack_fit_after = None
+        tab = self.tab_packs.winfo_width()
+        if tab <= 1:
+            return
+        pad = int(PAD * 1.5)
+        pane = (tab - 2 * pad - PAD) * 2 // 5
+        head = pane - 2 * PAD - self.px(6)  # the frame's padding and border
+        form = head - self.pack_form.bar.winfo_reqwidth()
         for lab, where, margin in self.pack_wraps:
-            width = self.pack_head.winfo_width() if where == "head" else self.pack_form.canvas.winfo_width()
-            if width > 1:
-                try:
-                    lab.configure(wraplength=max(self.px(120), width - margin - self.px(4)))
-                except tk.TclError:
-                    pass
+            width = head if where == "head" else form
+            try:
+                lab.configure(wraplength=max(self.px(120), width - margin - self.px(4)))
+            except tk.TclError:
+                pass
 
     def schedule_pack_fit(self, event=None):
         if getattr(self, "_pack_fit_after", None) is None:
