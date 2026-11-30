@@ -75,6 +75,8 @@ PAGES = {
     "data": ("Data and scripting", {
         "dataLint": ["src/features/datalint.cpp", "src/hooks/datalint_hooks.asm"],
         "customHotkeyContexts": ["src/features/hotkeys.cpp", "src/hooks/hotkey_hooks.asm"],
+        "showButtonHotkeys": ["src/features/buttonhotkeys.cpp", "src/hooks/buttonhotkeys_hooks.asm"],
+        "civSpecificTechText": ["src/civtechtext.h", "src/features/civtechtext.cpp"],
         "techRenameEffect": ["src/features/techrename.cpp", "src/hooks/techrename_hooks.asm"],
         "techAgeRequirement": ["src/features/techagereq.cpp"],
     }),

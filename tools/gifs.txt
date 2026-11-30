@@ -430,3 +430,8 @@ attackOrderApproach-wol 0 12 1
 attackOrderApproach-wol-control 1 12 1
 techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
 techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260
+showButtonHotkeys-wol 0 16 1.4
+showButtonHotkeys-wol-control 0 14 1.2
+showButtonHotkeys-wol-min 0 12 1
+civSpecificTechText-wol 0 6 1
+civSpecificTechText-wol-control 0 6 1

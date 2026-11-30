@@ -2446,6 +2446,28 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # showButtonHotkeys: each panel sets a button's click command, then its shift-click (EDI the button). The hook is
+    # the shift-click's lea at +0Fh (7 B); the range before it ties the click buffer to the frame: the command panel
+    # FUN_0046188E (lea ecx,[esp+1C0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+3C0h]), the native panel
+    # FUN_009ACAF4 ([esp+148h], call 9960AEh / lea ecx,[esp+348h]) and the trade route panel FUN_009B687E
+    # ([esp+130h], call 9960AEh / lea eax,[esp+330h]).
+    ("HotkeyCmdButton", 0x4625C4, 0x16),
+    ("HotkeyNativeButton", 0x9AE06E, 0x16),
+    ("HotkeyRouteButton", 0x9B7EB0, 0x16),
+    # showButtonHotkeys: the button gadget's vtable 0xB90A30 slot +10h (the gadget draw 0x443036: sub esp,30h / push
+    # esi / mov esi,ecx / test byte [esi+0A4h],2), and the proto key cache getter 0x7F0224 (push esi / mov esi,ecx /
+    # cmp byte [esi+61D8h],0).
+    ("HotkeyButtonDrawSlot", 0xB90A40, 4),
+    ("HotkeyGadgetDraw", 0x443036, 0x0D),
+    ("HotkeyKeyText", 0x7F0224, 0x0A),
+    # civSpecificTechText: the two calls of the string table getter 0x44767F (call rel32) at 0x447727 (in 0x447719,
+    # the BString load by ID) and 0xA3F479 (in the cdecl getter 0xA3F46F); the culture resolver 0x470446 up to its
+    # flag test (ja 63EFB4h); the local player 0x407E8A (mov eax,ecx / mov ecx,[eax+13Ch] / ... / ret).
+    ("CivTextTableCall", 0x447727, 5),
+    ("CivTextTableCall2", 0xA3F479, 5),
+    ("CivTextResolver", 0x470446, 0x27),
+    ("LocalPlayerObject", 0x407E8A, 0x13),
+
 ]
 
 

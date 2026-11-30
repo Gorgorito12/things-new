@@ -97,6 +97,8 @@ std::vector<AddedContext> g_added;
 std::vector<std::string> g_refused;  // names already logged as not registered
 void* g_manager = nullptr;           // the context manager the IDs in g_added belong to
 bool g_log = false;                  // "customHotkeyContexts log": log every switch
+std::vector<std::wstring> g_tipContexts;  // AddTooltipKeyContext's names, searched after every other context
+bool g_tipListHooked = false;             // the jmp at 0x8F9696 is written
 std::int32_t g_lastUnit = -1;        // "log": the last unit and context logged
 std::int32_t g_lastContext = -1;
 const void* g_lastWorld = nullptr;   // "log": the game those two belong to
@@ -227,14 +229,20 @@ std::int32_t __fastcall UhcHotkeyDeactivateAll(void* manager, void*, const char*
   return result;
 }
 
-// From the hook at 0x8F9696: the added contexts join the names a proto's tooltip key is looked up in.
+// From the hook at 0x8F9696: the added contexts join the names a proto's tooltip key is looked up in, then the
+// contexts another key asked for (AddTooltipKeyContext: showButtonHotkeys' "game").
 void __stdcall UhcHotkeyTipAddContexts(void* list) {
-  if (ContextManager() != g_manager) {
-    return;
+  if (g_manager != nullptr && ContextManager() == g_manager) {
+    for (const AddedContext& added : g_added) {
+      void* text = nullptr;
+      kStringNew(&text, nullptr, added.wide.c_str());
+      kListAdd(list, nullptr, &text);
+      kStringFree(&text);
+    }
   }
-  for (const AddedContext& added : g_added) {
+  for (const std::wstring& name : g_tipContexts) {
     void* text = nullptr;
-    kStringNew(&text, nullptr, added.wide.c_str());
+    kStringNew(&text, nullptr, name.c_str());
     kListAdd(list, nullptr, &text);
     kStringFree(&text);
   }
@@ -351,14 +359,28 @@ Outcome ApplyCustomHotkeyContexts(const Config& config) {
       !WriteCall(sites::kHotkeyFindCall.va, reinterpret_cast<const void*>(&UhcHotkeyFindContextHook)) ||
       !WriteJmp(sites::kHotkeyUnitContext.va, reinterpret_cast<const void*>(&UhcHotkeyContextHook), 6) ||
       !WriteJmp(sites::kHotkeyTrainerBuildFlag.va, reinterpret_cast<const void*>(&UhcHotkeyTrainerHook), 5) ||
-      !WriteJmp(sites::kHotkeyTipListDone.va, reinterpret_cast<const void*>(&UhcHotkeyTipListHook), 6) ||
+      !(g_tipListHooked || WriteJmp(sites::kHotkeyTipListDone.va, reinterpret_cast<const void*>(&UhcHotkeyTipListHook), 6)) ||
       !WriteJmp(sites::kHotkeyTipBuildMiss.va, reinterpret_cast<const void*>(&UhcHotkeyTipBuildHook), 6)) {
     return Outcome::kFailed;
   }
+  g_tipListHooked = true;
   Log(L"customHotkeyContexts: a keymap context named <ProtoName>Accel that the game does not know becomes "
       L"that proto's hotkey context%ls",
       log ? L", every switch logged" : L"");
   return Outcome::kApplied;
+}
+
+bool AddTooltipKeyContext(const char* feature, const wchar_t* name) {
+  if (!g_tipListHooked) {
+    if (!VerifyAll(feature, {&sites::kHotkeyTipListDone, &sites::kHotkeyTipListAdd, &sites::kHotkeyTipStringNew,
+                             &sites::kHotkeyTipStringFree}) ||
+        !WriteJmp(sites::kHotkeyTipListDone.va, reinterpret_cast<const void*>(&UhcHotkeyTipListHook), 6)) {
+      return false;
+    }
+    g_tipListHooked = true;
+  }
+  g_tipContexts.emplace_back(name);
+  return true;
 }
 
 }  // namespace uhc

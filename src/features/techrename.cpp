@@ -34,6 +34,7 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../civtechtext.h"
 #include "../techdefcopy.h"
 
 namespace {
@@ -277,6 +278,9 @@ void __fastcall EffectApply(TechRenameEffect* self, void*, char* player, std::in
   if (self->longRollover >= 0) {
     Field<std::int32_t>(copy, kLongRollover) = self->longRollover;
   }
+  uhc::NoteTechTextId(self->name);  // civSpecificTechText: the new IDs are a tech's texts too
+  uhc::NoteTechTextId(self->rollover);
+  uhc::NoteTechTextId(self->longRollover);
   uhc::CommitTechDefinition(node, shared);  // last, so a reader of the node sees a complete copy
   if (g_log) {
     uhc::Log(L"techRenameEffect: player %d: tech %d (%hs), from tech %d: name %d -> %d, rollover %d -> %d, long "

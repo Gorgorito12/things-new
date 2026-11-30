@@ -100,6 +100,12 @@ Outcome ApplyNativePreview(const Config& config);
 Outcome ApplyLifespanAfterConstruction(const Config& config);
 Outcome ApplyGaiaSocketsOnly(const Config& config);
 Outcome ApplyCustomHotkeyContexts(const Config& config);
+Outcome ApplyShowButtonHotkeys(const Config& config);
+Outcome ApplyCivSpecificTechText(const Config& config);
+
+// hotkeys.cpp: a context name the tooltip key lookup FUN_008F8F5E also searches, after the stock ones and
+// customHotkeyContexts' (writes that key's hook at 0x8F9696 if it is not on).
+bool AddTooltipKeyContext(const char* feature, const wchar_t* name);
 Outcome ApplySnareOnlyHitUnit(const Config& config);
 Outcome ApplyTechRenameEffect(const Config& config);
 Outcome ApplyTechAgeRequirement(const Config& config);
@@ -283,6 +289,11 @@ inline constexpr Feature kFeatures[] = {
     {"lifespanAfterConstruction", ApplyLifespanAfterConstruction},
     {"gaiaSocketsOnly", ApplyGaiaSocketsOnly},
     {"customHotkeyContexts", ApplyCustomHotkeyContexts},
+    // After customHotkeyContexts, which verifies 0x8F9696 as stock bytes: this key adds the context "game" through
+    // that key's hook there (AddTooltipKeyContext), writing it when that key is off.
+    {"showButtonHotkeys", ApplyShowButtonHotkeys},
+    // Its own sites: the two calls of the string table getter 0x44767F.
+    {"civSpecificTechText", ApplyCivSpecificTechText},
     {"snareOnlyHitUnit", ApplySnareOnlyHitUnit},
     // After damageOverTime and snareOnlyHitUnit: both verify the stock bytes of the site it writes.
     {"cantBeSlowed", ApplyCantBeSlowed},
@@ -447,7 +458,7 @@ inline constexpr const char* kHandledKeys[] = {
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
-    "garrisonconvert", "cultureui",
+    "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext",
 };
 
 }  // namespace uhc

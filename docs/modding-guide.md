@@ -9735,6 +9735,8 @@ What the panels and the fog of war show.
 | [`incomeRates`](#incomerates) | A text for the resource panel, `{uhcIncome(food)}`: what the player's gatherers, AutoGather units and trickles bring in per second, as DE's panel shows its gather rates. | **new** | The text in the panel's layout (the oil panel pack, `wol-fixes/oil-panel/` with `--rates`, has it under each amount and in the tooltips). | confirmed (single player, UI) |
 | [`selectFattened`](#selectfattened) | A button and a hotkey select the player's livestock that has reached its maximum food, on the whole map; the button shows how many there are and hides at none. | **new** | The button and the hotkey: `wol-fixes/select-fattened`. | confirmed (single player, UI); hotkey not tested in game |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
+| [`showButtonHotkeys`](#showbuttonhotkeys) | Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
+| [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 
 #### nativePreview
 
@@ -11591,6 +11593,157 @@ the main layout). Details: [engine-symbols.md](engine-symbols.md#culture-ui-the-
 980 MB. In the sampled main thread UHC.dll as a whole is 0.2 % with the key and 0.1 % without (of about 10,900
 samples), the bind 0x407D27 itself 0.3 % and 0.4 %: no cost that shows.
 
+
+#### showButtonHotkeys
+
+*Every button that trains a unit or places a building shows its hotkey, a small letter in its top-left corner.*
+
+![showButtonHotkeys in WoL](media/showButtonHotkeys-wol.gif)
+
+*In WoL, British, the normal interface, a skirmish (the player's profile moves the Market from `M` to `Z`):* a Town
+Center (the Settler's `V`), a Settler's build buttons (`Z` for the remapped Market, `-` for walls), then a Trading Post
+on a Tupinamba socket (the native panel: `B` on its archer). [Full video (MP4)](media/showButtonHotkeys-wol.mp4).
+
+![showButtonHotkeys in WoL, minimised interface](media/showButtonHotkeys-wol-min.gif)
+
+*The same in the minimised interface (another skirmish, British).* [Full video (MP4)](media/showButtonHotkeys-wol-min.mp4).
+
+![showButtonHotkeys in WoL, key off](media/showButtonHotkeys-wol-control.gif)
+
+*Key off (Ethiopians, a test scenario):* the stock buttons, no letters. [Full video (MP4)](media/showButtonHotkeys-wol-control.mp4).
+
+```
+showButtonHotkeys [log]
+```
+
+- **The request:** JTMaston's "Unit train keys display" (#123): "Just like 3DE does, we would like unit train hotkeys
+  and buildings build hotkeys to be displayed in a corner over their icons." The look (a white letter with a black
+  outline, top left) was approved on 2026-11-30 from the mock-ups.
+- **Effect:** a button whose click trains a unit (`trainInSelectedByID`) or places a building (`uiBuildMode`) shows
+  that proto's key in its top-left corner, in the game's font `Arial Outlined 12` (white, a black outline; about 9 px
+  high at 1920 x 1080, it follows the screen like every game font). The corner is free on every button: the age mark
+  is bottom right, a price or "Free" in the middle. Upper case; `shift-`, `control-` and `alt-` become `S-`, `C-`
+  and `A-` (`S-A`); a named key keeps its first three letters (`Spa`); no key, no letter.
+- **Which key:** the one the button's tooltip already names, `Settler (V)`: the game looks each proto's key up once,
+  in the applied keymap (WoL's `DefaultKeyMapY.xml`, then the player's changes from the hotkey menu, saved in the
+  profile), and reads it again when the keymap is applied again. So a changed key shows at once, with no setting:
+  in the test the profile moved Build Market to `Z` and the button showed `Z`.
+- **The `game` context:** the game searches a proto's key only in the 35 unit contexts, `BuildAccel` and
+  `MonasteryAccel`. WoL binds the Settler's `V` in the `game` context, so the stock tooltip had no key for it. With
+  this key the `game` context is searched too, after the others: the Settler's button shows `V`, and its tooltip
+  reads `Settler (V)` (picture below).
+- **Panels:** the command panel (normal and minimised interface), the native panel of a Trading Post on a native
+  socket and the trade route panel. Not on techs, the Commands row or the big buttons (out of scope).
+- **Simulation:** none. Interface only: players may set it differently.
+- **Log** (with `log`): `showButtonHotkeys: button 2074, uiBuildMode(444): Z`, one line per button whose key changes,
+  and `: no key` for a train or build button without one.
+- **Status:** see the tests below.
+
+Tests (2026-11-30, a copy of WoL, single player, posted input only):
+
+| Test | Result |
+|---|---|
+| British, normal interface, skirmish: a Town Center, a Settler | pass: the Settler's `V`; 17 build letters (`G E M V D P C X - O B S A R Y I L`) |
+| The profile's hotkey change Build Market `M` → `Z` | pass: the button showed `Z` (log `uiBuildMode(444): Z`) |
+| A Trading Post built on a Tupinamba socket (native panel) | pass: `B` on the archer (hook 0x9AE07D reached); a Guarani post of another map: its rifleman has no key in WoL's keymap, no letter |
+| Minimised interface, British: Town Center, Settler | pass |
+| Ethiopians, a test scenario: Settler | pass: `G M D P C -`; the Town Center's villager has no key (as in its tooltip) |
+| Japanese, minimised interface, skirmish | pass: the Town Center's `V` (an earlier build, with the letter still centred), no key on the two soldiers it trains |
+| Trade route panel | not seen: no trade route on the test maps; the hook (0x9B7EBF) is the same code as the native panel's |
+| Key off | pass: no letters |
+| Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`), Ethiopians | pass: applied, hooks reached, the letters in place |
+| The AI (an AI in the British skirmishes) | pass: no XS error; 31 units at 450 s |
+
+**Where the player sees it** (the screens of the interface rules):
+
+| Screen | |
+|---|---|
+| The game, normal interface | ![](media/showButtonHotkeys-normal-towncenter.png) ![](media/showButtonHotkeys-normal-build-remapped.png) ![](media/showButtonHotkeys-normal-native.png) |
+| The game, minimised interface | ![](media/showButtonHotkeys-min-towncenter.png) ![](media/showButtonHotkeys-min-build.png) |
+| The tooltip | ![](media/showButtonHotkeys-tooltip-game-context.png) |
+| Key off | ![](media/showButtonHotkeys-control-build.png) |
+| Beside WoL's DLL | ![](media/showButtonHotkeys-beside-wol-dll.png) |
+| Home city, deck builder, "View All Cards", tech tree | not applicable: cards and techs have no train or build hotkey |
+| Observer | not applicable: the panel lays out buttons only for the player's own units (0x46193E) |
+
+**Sites checked:** the key lookup FUN_008F8F5E (its cache 0x7F0224, read by the train and build rollovers 0x70F52A
+and 0x70FD0E only); the three panels that write the train and build commands (`trainInSelectedByID(%d, 1)` and
+`uiBuildMode(%d)` are formatted only by FUN_0046188E, FUN_009ACAF4 and FUN_009B687E); the button gadget's draw
+(vtable 0xB90A30 `+10h`, 0x443036). Details: [engine-symbols.md](engine-symbols.md#hotkeys-on-buttons-and-culture-text-2026-11-30-wol-123-and-126-u0).
+
+**Performance:** `perfprobe.py`, 40 s each, a Settler of the test scenario selected (6 letters drawn): key on 633 fps,
+render 1.4 ms; key off 673 fps, 1.35 ms. Other same-view pairs went the other way (the Town Center with a tooltip:
+719 fps on, 625 off), so the difference is the launch-to-launch spread. UHC.dll as a whole was 0.1 % of 7,500
+main-thread samples.
+
+#### civSpecificTechText
+
+*Tech names and descriptions can change with the player's civ, with the same `{E^...^}{J^...^}` text the Japanese
+huntables and the Trading Post already use.*
+
+![civSpecificTechText in WoL](media/civSpecificTechText-wol.gif)
+
+*In WoL, test data (the Ethiopians' `National Age` with an `E` and a `J` block, and the Ethiopians given the key `J`
+in `civs.xml`), the normal interface:* the rollover shows the `J` block. [Full video (MP4)](media/civSpecificTechText-wol.mp4).
+
+![civSpecificTechText in WoL, key off](media/civSpecificTechText-wol-control.gif)
+
+*Key off, the same data:* the stock rollover prints the blocks as they are. [Full video (MP4)](media/civSpecificTechText-wol-control.mp4).
+
+```
+civSpecificTechText [log]
+```
+
+- **The request:** JTMaston's "Culture char on techs" (#126): "use the culture character (the one that the japanese
+  and other civs use to change the rollovers of units such as huntables or the trading post) on tech descriptions
+  and names."
+- **What the culture character is:** each civ of `civs.xml` has a `<key>` (WoL: `C`, `I`, `J`, `K`, `A`, `M` on 15
+  civs; any other civ is `E`). A text holds one block per key, `{E^Large bovine. Harvest for food.^}{J^Large bovine.
+  Attracted to nearby Shrines.^}`: the block of the player's key shows, else the `E` block. The game does this only
+  for the texts of a proto with the flag `CivSpecificText`, never for a tech.
+- **Effect:** with the key, the same blocks work in a tech's name (`DisplayNameID`), rollover (`RolloverTextID`)
+  and long rollover (`LongRolloverTextID`), on every screen that shows them, through the game's own rules. Nothing new
+  in the data: write the blocks in the tech's strings. A string with no block is untouched.
+- **Whose civ:** in a game, the player's own civ (as for a unit's text). Outside a game (the home city, the deck
+  builder from the menu) the game has no player: the `E` block shows there.
+- **Beside WoL's DLL:** its `CivSpecificTextTechRollover` resolves a tech's rollover in the command panel and the
+  European age-up; with this key the name and every other screen follow too, and a text resolved twice stays the same.
+- **Simulation:** none. Display only.
+- **Log** (with `log`): `civSpecificTechText: 10542 techs; 6 of their string IDs hold culture blocks` at the first text,
+  then `civSpecificTechText: string 82413 for civ 1: "National Age (J block)"` per string and civ (cached after).
+- **Status:** see the tests below.
+
+Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/culturetext_testdata.py`):
+
+| Test | Result |
+|---|---|
+| Ethiopians (no `<key>`: `E`), the National Age's name and rollover | pass: `National Age (E block)` and the `E` rollover |
+| The Ethiopians given `<key>J</key>` | pass: `National Age (J block)` and the `J` rollover |
+| British, the Market's Hunting Dogs, normal interface | pass: `Hunting Dogs (E block)` |
+| Key off | pass: the raw blocks, as today |
+| Our `dinput8.dll` beside WoL's own `UHC.dll` | pass: applied, the `J` block |
+| The AI | pass: no XS error in the skirmishes |
+| Home city, deck builder, "View All Cards", tech tree | not run: the same string loader serves them (no test card had a block); outside a game the `E` block |
+
+**Where the player sees it:**
+
+| Screen | |
+|---|---|
+| The game, normal interface | ![](media/civSpecificTechText-normal-E.png) |
+| The game, minimised interface | ![](media/civSpecificTechText-min-E.png) ![](media/civSpecificTechText-min-J.png) |
+| Key off | ![](media/civSpecificTechText-control.png) |
+| Beside WoL's DLL | ![](media/civSpecificTechText-beside-wol-dll.png) |
+| Home city, deck builder, "View All Cards", tech tree | the same loader; not filmed |
+| Observer | the observer's own civ slot, as for unit texts; not run (multiplayer) |
+
+**Sites checked:** the game resolves blocks in 0x470446, which only its 12 proto-text callers run. Every reader of a
+text by ID goes through the string table getter 0x44767F, called only at 0x447727 (the BString load 0x447719, 752
+call sites) and 0xA3F479 (the getter 0xA3F46F, 3 callers): the key hooks both calls, for the string IDs that a tech
+uses (and those `techRenameEffect` gives it). Details:
+[engine-symbols.md](engine-symbols.md#hotkeys-on-buttons-and-culture-text-2026-11-30-wol-123-and-126-u0).
+
+**Performance:** one bit test per loaded string; a resolved text is kept per string and civ. Measured together with
+`showButtonHotkeys` above (no measurable difference).
 
 ## 6. Editing the game data
 
