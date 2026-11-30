@@ -29,6 +29,7 @@ Outcome ApplyHcShipmentPointFallback(const Config& config);
 Outcome ApplyHealNonIdle(const Config& config);
 Outcome ApplySmartHealTargets(const Config& config);
 Outcome ApplyDamageOverTime(const Config& config);
+Outcome ApplyDamagePropagation(const Config& config);
 Outcome ApplyDodge(const Config& config);
 Outcome ApplySpreadAnyAccuracy(const Config& config);
 Outcome ApplyLiveBuildingWorkRate(const Config& config);
@@ -37,6 +38,9 @@ Outcome ApplyAutoGatherScaleByContained(const Config& config);
 Outcome ApplyContainedUnitsROF(const Config& config);
 Outcome ApplyNumberOfShots(const Config& config);
 Outcome ApplyRetargetInAction(const Config& config);
+Outcome ApplyHandReachCharge(const Config& config);
+Outcome ApplyHandChargeRetarget(const Config& config);
+Outcome ApplyAttackOrderApproach(const Config& config);
 Outcome ApplyPowerShots(const Config& config);
 Outcome ApplyTurretArc(const Config& config);
 Outcome ApplyUnitResourceAuras(const Config& config);
@@ -99,6 +103,7 @@ Outcome ApplyGaiaSocketsOnly(const Config& config);
 Outcome ApplyCustomHotkeyContexts(const Config& config);
 Outcome ApplySnareOnlyHitUnit(const Config& config);
 Outcome ApplyTechRenameEffect(const Config& config);
+Outcome ApplyTechAgeRequirement(const Config& config);
 Outcome ApplyNoCorpseDopples(const Config& config);
 Outcome ApplyDanceBonusCivs(const Config& config);
 Outcome ApplyStartingTc(const Config& config);
@@ -209,6 +214,9 @@ inline constexpr Feature kFeatures[] = {
     {"healNonIdle", ApplyHealNonIdle},
     {"smartHealTargets", ApplySmartHealTargets},
     {"damageOverTime", ApplyDamageOverTime},
+    // After damageOverTime: both go through the shared TakeDamage wrapper (takedamage.h), this one as its handler,
+    // damageOverTime as its observer (the attach sees the whole shared hit).
+    {"damagePropagation", ApplyDamagePropagation},
     {"dodgeAnyUnit/dodgeChance/dodgeSoundSet/criticalSoundSet", ApplyDodge},
     // After damageOverTime: both read action tags through the shared hook (actiontags.h), in this order.
     {"spreadAnyAccuracy", ApplySpreadAnyAccuracy},
@@ -220,6 +228,13 @@ inline constexpr Feature kFeatures[] = {
     {"numberOfShots", ApplyNumberOfShots},
     // After numberOfShots: it asks that key whether a burst has shots left, and its "log" ROF filter runs after it.
     {"retargetInAction", ApplyRetargetInAction},
+    // No order constraint: the only keys that write 0x4B2B89 and 0x48D8A6 (inside the attack update's state 0, apart from
+    // turretArc's switch 0x48A65A and retargetInAction's 0x487838 / 0x48A359); they call 0x489ECC, stealthTargeting's
+    // head, as a function and write nothing there. The two share the hook at 0x48D8A6 (handcharge.cpp installs it once).
+    {"handReachCharge", ApplyHandReachCharge},
+    {"handChargeRetarget", ApplyHandChargeRetarget},
+    // No order constraint: the only key that writes the order plan's update slot 0xB866D8.
+    {"attackOrderApproach", ApplyAttackOrderApproach},
     // No order constraint: the only key that writes 0x4B7766; it reads its tag through the shared action tag hook.
     {"powerShots", ApplyPowerShots},
     // No order constraint: the only key that writes 0x48AA9F and 0x4995D5; it adds an observer to the shared Granny
@@ -289,6 +304,9 @@ inline constexpr Feature kFeatures[] = {
     {"customWalls", ApplyCustomWalls},
     {"directionalAttack", ApplyDirectionalAttack},
     {"techRenameEffect/enableTechRenameEffect", ApplyTechRenameEffect},
+    // Its sites are its own (the shared AddTechTechSubtype hooks 0x94BC7A, 0x94BD53, 0x7F7FE0); it shares the
+    // per-player tech definitions of src/techdefcopy.h with techRenameEffect, in either order.
+    {"techAgeRequirement", ApplyTechAgeRequirement},
     // After techRenameEffect, which verifies the effect parse 0x6205C7..0x6205F3 as stock bytes; this key writes its
     // tail 0x6205EF. Its apply and removal heads (0x7F7E97, 0x7F8168) are called by hcTargetTechs' routines,
     // which it only filters, so its order with that key does not matter.
@@ -420,13 +438,13 @@ inline constexpr const char* kHandledKeys[] = {
     "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
-    "healnonidle", "smarthealtargets", "damageovertime", "dodgeanyunit", "dodgechance",
+    "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
-    "retargetinaction", "powershots",
+    "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
-    "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect",
+    "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",

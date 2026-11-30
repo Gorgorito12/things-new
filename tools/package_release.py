@@ -334,6 +334,8 @@ customHotkeyContexts [log]    keymap contexts <ProtoName>Accel: hotkeys for new 
 snareOnlyHitUnit [log]        a snared unit no longer slows the group it moves with
 techRenameEffect [log]        tech effect SetTechName: rename a tech per player (alias
                               enableTechRenameEffect)
+techAgeRequirement [log]      Data subtype AgeRequirement on a Tech target: change the age
+                              a tech requires, per player
 noCorpseDopples [UnitType] [expire=S] [log]   dead marked units (hunt carcasses) leave no dopple
 danceBonusCivs Civ ... [log]  fire pit train/XP/gather/regen dances for more civs
 startingTC [UnitType] [log]   marked buildings count as a player's first town center
@@ -392,6 +394,11 @@ numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart
                               projectiles: <NumberProjectiles> per shot
 retargetInAction [log]        an attack with <RetargetInAction>1 whose target dies during its
                               attack animation fires the rest of its shots at a new target
+handReachCharge [threshold] [approach] [log]   a hand attack with more reach than threshold
+                              walks in to its MinRange (or approach) in a charge, and strikes
+                              from where it stands when blocked inside its MaxRange
+handChargeRetarget [log]      experimental: a blocked hand attacker switches to the nearest
+                              enemy with room
 powerShots [log]              an ability's attack with <PowerShots>N fires at each Attack tag of
                               its animation, up to N shots a use, instead of one
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
@@ -409,6 +416,8 @@ veterancyBonus [notext] [log] [file]   <VeterancyBonus> rows give a proto bonuse
                               rank mark; tech="..." rows; data\\uhc\\veterancy.xml: rows by unit type and
                               <Civilization> blocks, rank names and colours; notext: no floating text at a new rank
 killSpawn [log]               civs.xml <killSpawn>: enemies a civ kills become animals, by weight
+damagePropagation [log]       <DamagePropagation> on touching buildings (walls, buildings side by side) shares each hit
+                              over the whole chain, split or copied, per civ
 partisans [log]               the guerrilla per civ (<CivPartisan>), by tech, and from the nearby buildings of a civ with <PartisanNearby>,
                               each at most once per cooldown="S" seconds (a tech can change it)
 trainBatchSize [log]          <TrainBatchSize> limits a proto's units per Train action
@@ -436,6 +445,9 @@ teamKillBounty [log]          the XP of a marked victim goes to the killer's tea
 cantBeSlowed [log]            a marked unit ignores TargetSpeedBoost
 snareValues [strongest] [log]  SnareFactor and SnareDuration by action and by tech; the strongest snare counts
 stealthTargeting [log]        large units in stealth hidden from enemies; no attack on an unseen stealthed unit
+attackOrderApproach [Type ...] [log]  artillery (AbstractArtillery, or the types given) with an attack order
+                              approaches to range once the target is in sight, not in formation; when the target
+                              dies it takes the nearest enemy in sight or attack-moves on; other units unchanged
 autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explore the map on their own,
                               away from enemy towers, backing off when hit; an order switches it off
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's

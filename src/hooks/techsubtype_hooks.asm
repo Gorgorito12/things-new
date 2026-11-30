@@ -11,6 +11,8 @@ EXTERN g_uhcSubtypeEffect:DWORD
 EXTERN g_uhcSubtypeNode:DWORD
 UhcTechPlayerSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, field:DWORD, amount:DWORD
 UhcTechSubtypeRun PROTO STDCALL subtype:DWORD, target:DWORD, base:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, actionId:DWORD, allActions:DWORD
+UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD
+UhcTechTechSubtypeReplay PROTO STDCALL effect:DWORD
 
 .data
 xmlAttribute      dd 00598F37h    ; the XML attribute read
@@ -24,6 +26,8 @@ unapplyFail       dd 008FC19Ah    ; the same with xor al,al
 playerSwitchNext  dd 008D8444h    ; movzx eax,[eax+8D93D8h] / jmp [eax*4+8D9330h]: the stock player cases
 playerDone        dd 008D8D23h    ; pop edi / esi / ebp / ebx, add esp,0Ch, ret 1Ch (AL as left)
 playerFail        dd 008D878Fh    ; pop edi / esi / ebp, xor al,al, pop ebx, add esp,0Ch, ret 1Ch
+techKindFourNext  dd 007F7FEBh    ; mov eax,[esi+4]: the kind 4 case of the dispatcher, after the load-pass test
+techKindFourSkip  dd 007F8114h    ; mov al,[esp+20h] and the dispatcher's epilogue
 
 .code
 
@@ -143,5 +147,77 @@ done:
 fail:
     jmp playerFail
 UhcTechPlayerSubtypeHook ENDP
+
+; Replaces 0x94BC7A..0x94BC7F (xor al,al / pop esi / ret 14h), the default of the tech node's Data apply 0x94BC69,
+; thiscall(node, subtype, a, b, amount, relativity), ret 14h, after push esi: [esp+4] the return address, [esp+8]
+; the subtype, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data effect's tech apply 0x7F87AF
+; (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the player, ESI the node. Its other
+; callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
+UhcTechTechApplyHook PROC
+    TRACE_ONCE "tech subtype on a tech, apply (0x94BC7A)"
+    cmp dword ptr [esp+4], 007F87D2h
+    jne stockResult
+    push 0                          ; unapply
+    movzx eax, byte ptr [esp+1Ch]   ; relativity, 18h + the push
+    push eax
+    push dword ptr [esp+1Ch]        ; amount, 14h + 2 pushes
+    push esi                        ; node
+    push dword ptr [esp+30h]        ; player, 20h + 4 pushes
+    push dword ptr [esp+1Ch]        ; subtype, 8 + 5 pushes
+    call UhcTechTechSubtypeRun
+    pop esi
+    ret 14h
+stockResult:
+    xor al, al
+    pop esi
+    ret 14h
+UhcTechTechApplyHook ENDP
+
+; Replaces 0x94BD53..0x94BD58, the same default in the tech node's Data unapply 0x94BD42 (same frame; EAX holds the
+; subtype minus 4 there, so the subtype is read from [esp+8]). Its caller is the Data effect's tech unapply 0x7F87D5
+; (return 0x7F87F8), with the same frame as the apply.
+UhcTechTechUnapplyHook PROC
+    TRACE_ONCE "tech subtype on a tech, unapply (0x94BD53)"
+    cmp dword ptr [esp+4], 007F87F8h
+    jne stockResult
+    push 1                          ; unapply
+    movzx eax, byte ptr [esp+1Ch]
+    push eax
+    push dword ptr [esp+1Ch]
+    push esi
+    push dword ptr [esp+30h]
+    push dword ptr [esp+1Ch]
+    call UhcTechTechSubtypeRun
+    pop esi
+    ret 14h
+stockResult:
+    xor al, al
+    pop esi
+    ret 14h
+UhcTechTechUnapplyHook ENDP
+
+; Replaces 0x7F7FE0..0x7F7FEA (cmp byte ptr [esp+2Ch],1 / je 7F8114h), the kind 4 ("tech level") case of the effect
+; dispatcher 0x7F7E97: the pass after a load (argument `a`, [esp+2Ch], = 1) skips it. ESI = the effect; ECX (CL the
+; effect's flags, tested at 0x7F7FF3) and EDX (the game, read at 0x7F7FF8) are kept. A Data effect of a key's tech
+; subtype goes on in the pass too; anything else is skipped as in stock.
+UhcTechTechLoadPassHook PROC
+    TRACE_ONCE "tech subtype on a tech, load pass (0x7F7FE0)"
+    cmp byte ptr [esp+2Ch], 1
+    jne goOn
+    push eax
+    push ecx
+    push edx
+    push esi
+    call UhcTechTechSubtypeReplay
+    test al, al
+    pop edx
+    pop ecx
+    pop eax
+    je skip
+goOn:
+    jmp techKindFourNext
+skip:
+    jmp techKindFourSkip
+UhcTechTechLoadPassHook ENDP
 
 END

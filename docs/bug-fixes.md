@@ -149,9 +149,75 @@ dmgPartBoneFix [log]
 | Key | What it does | WoL's DLL | WoL also needs | In-game status |
 |---|---|---|---|---|
 | [`stealthTargeting`](#stealthtargeting) | A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | **new** | Nothing. | confirmed (single player) |
+| [`attackOrderApproach`](#attackorderapproach) | Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. Other units are unchanged. | **new** | Nothing. | confirmed (single player) |
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
+| [`handChargeRetarget`](#handchargeretarget) | Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | **new** | Nothing. | experimental (single player); no clear measured gain |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
+
+#### handChargeRetarget
+
+*Experimental: a cavalryman stuck behind his own riders looks for an enemy he can still reach, instead of waiting in line; in our tests it made no clear difference.*
+
+**Added:** Saturday 2026-11-28 10:12 · **Filmed in WoL:** Saturday 2026-11-28 10:23
+
+![handChargeRetarget in WoL](media/handChargeRetarget-wol.gif)
+
+*In WoL, with `handChargeRetarget log` (20 `Hussar`s, selected, attack-move into 20 `Grenzer` in five groups; filmed on
+2026-11-28; the GIF shows 5 s of the charge):* the riders that cannot get to their target switch to another Grenzer
+(the log lines at the bottom: `blocked 3.65 m from target 38 (full): new target 35 ... with 4 allies on it`).
+[Full video (MP4)](media/handChargeRetarget-wol.mp4).
+
+![handChargeRetarget in WoL, key off](media/handChargeRetarget-wol-control.gif)
+
+*The same scene, key off:* the riders behind the first rank keep their target and wait or walk around the fight.
+[Full video (MP4)](media/handChargeRetarget-wol-control.mp4).
+
+```
+handChargeRetarget [log]
+```
+
+- **In WoL today (WoL #117, point 3):** in a mass charge of hand cavalry, the riders behind the first rank act as if
+  they waited in line. Measured (20 Hussars into 20 Grenzer, three runs): the first hits spread over 11 to 21 s after the
+  first contact, one rider in two of the three runs never struck, and 19 to 28 unit-seconds of riders standing still
+  in the first 20 s; some walked 34 to 46 m around the fight. The cause (`how-it-works.md`): a hand attacker walks to
+  its own target until it is within its reach; nothing in the target choice counts the allies already around that
+  target, and the game's own re-order of a blocked rider is limited to once every 2.5 s, within 10 m, and was off for
+  every rider in the fight. Lag did not change this in single player: the simulation step stayed at 2 to 24 ms with
+  360 more units fighting beside the charge.
+- **The key:** a hand attacker (`<handlogic>1`) that is out of range and got less than 0.5 m closer to its target in
+  the last second of game time looks at the units within 20 m and takes the nearest enemy within 12 m that it could
+  attack, that its player sees, and that has fewer of the player's attackers around it than fit in half a ring at the
+  attacker's reach (an attacker counts when its attack is on that unit and it stands within its own reach of it). It
+  keeps its target when that one is nearer and still has room.
+- **Measured** (WoL, scenario route, attack-move by trigger unless said; "never" = riders that never struck; "standing
+  still" = riders in their attack, not striking, below 0.3 m/s, in the first 20 s after the first contact; "retargets" =
+  switches the key made; values per run, key off | key on):
+
+  | Scene | Runs | First hits spread over (s) | Never struck | Standing still (unit-s) | Strikes, first 20 s | All enemies dead after (s) | Retargets |
+  |---|---|---|---|---|---|---|---|
+  | 20 Hussars into 20 Grenzer in five groups | 3 \| 2 | 11.3, 20.7, 16.6 \| 9.6, 17.0 | 1, 0, 1 \| 0, 1 | 19, 28, 25 \| 22, 22 | 73, 63, 62 \| 68, 59 | 22.0, 23.7, 25.2 \| 22.8, 23.8 | 0 \| 15 to 30 |
+  | 1. Crowding: 40 Hussars into 10 Grenzer in one block | 2 \| 2 | 10.8, 9.9 \| 10.7, 10.0 | 18, 19 \| 17, 20 | 94, 105 \| 86, 85 | 42, 47 \| 47, 45 | 12.1, 12.1 \| 12.4, 12.2 | 0 \| 29, 32 |
+  | 2. One target: 30 Hussars, one `Unit Work` order each on one `ypMahout` (917 HP) with 8 Grenzer beside it | 4 \| 5 (1) | 15.9, 13.5, 15.3, 16.5 \| 8.8, 15.4, 12.5, 17.4, 13.7 | 6, 6, 0, 2 \| 3, 0, 2, 1, 1 | 44, 44, 31, 27 \| 32, 35, 27, 32, 30 | 58, 46, 61, 56 \| 58, 56, 58, 55, 63 | 18.4, 17.0, 17.1, 16.9 \| 15.8, 17.2, 15.7, 18.2, 16.6 | 0 \| 32 to 71 |
+  | 3. Narrow front: 30 Hussars through a 2 to 5 m gap in a row of ten Barracks, 20 Grenzer past it | 2 \| 3 (1) | 26.0, 20.1 \| 23.7, 27.4, 20.4 | 2, 5 \| 4, 5, 1 | 91, 103 \| 107, 90, 76 | 49, 65 \| 53, 45, 64 | 29.5, 28.1 \| 28.6, 32.3, 26.6 | 0 \| 50 to 67 |
+  | 4a. Scene 1 with `fixedUpdate 200` (200 ms simulation steps, a laggy game) | 2 \| 2 | 11.6, 18.6 \| 14.2, 19.8 | 17, 18 \| 19, 21 | 152, 282 \| 190, 315 | 53, 56 \| 50, 52 | 14.6, 19.4 \| 15.8, 20.0 | 0 \| 45, 38 |
+  | 4b. Scene 2 with `fixedUpdate 200` | 2 \| 2 | 16.0, 14.2 \| 17.2, 16.8 | 3, 3 \| 2, 2 | 57, 50 \| 51, 62 | 62, 65 \| 64, 59 | 20.8, 23.4 \| 22.8, 21.6 | 0 \| 30, 25 |
+  | 5. 15 Nowkar + 15 Hussars into 20 Grenzer, **both** cavalry keys off \| on | 2 \| 2 | 12.8, 21.9 \| 20.9, 14.4 | 0, 1 \| 0, 1 | 60, 60 \| 62, 67 | 133, 136 \| 114, 106 | 21.5, 22.4 \| 21.9, 23.3 | 0 \| 43, 62 |
+
+  (1) Including runs with a shorter blocked test (0.5 s instead of 1 s), which made more switches (47 to 71) and no
+  other difference; it was set back to 1 s.
+
+  **What this shows.** Only the one-target scene (2) leans toward the key: fewer riders that never struck (1.4 a run
+  against 3.5) and less standing still (31 against 37 unit-s), but inside the spread of the key-off runs, and kill times
+  and strikes are the same. In the crowded block (1), the narrow front (3), with 200 ms steps (4) and with both keys (5)
+  it made no difference, or slightly fewer strikes (scene 5: 114 and 106 against 133 and 136, the same kill time). What
+  makes riders wait in these scenes is not a choice of target: in the block there are no free targets (half the riders
+  never strike either way), and at the narrow front the riders spend their time pathing around the buildings (median
+  detours 37 to 56 m both ways). **It stays off and experimental.** The search runs at most twice a second per blocked
+  rider and costs nothing measurable (see `perfprobe` under [`handReachCharge`](modding-guide.md#handreachcharge)).
+- **Log:** `log` writes each switch, with the old target, whether it was full, and the allies on the new one.
+- **Not covered:** the pathfinder itself (how a rider walks around the allies in its way) is not changed. Multiplayer is
+  not tested; every player needs the same line.
 
 #### snareOnlyHitUnit
 
@@ -288,6 +354,127 @@ stealthTargeting [log]
   against `wolOtto` (Germans) as above, with no XS error (the log shows one refused try of the AI's Frigate at the submarine); a stealthed `xpSpy` among 3 `Crossbowman`s and 2 `Hussar`s stayed
   hidden with the key off too. Beside WoL's own DLL (`dinput8.dll`), `applied` and the submarine stayed hidden. 792 fps
   against 776 with 80 units fighting (update 0.151 ms against 0.155). Not tested: multiplayer, a saved game.
+
+#### attackOrderApproach
+
+*Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on.*
+
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 13:54
+
+![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
+
+*In WoL, with `attackOrderApproach log` (10 Falconets in Bombard, selected, ordered on the middle wagon, 3 to 6 m beyond
+their range):* each cannon rolls up to its range and fires; when the wagon dies, each takes the nearest wagon in sight.
+[Full video (MP4)](media/attackOrderApproach-wol.mp4).
+
+![attackOrderApproach in WoL, key off](media/attackOrderApproach-wol-control.gif)
+
+*In WoL, key off (the same scene):* the cannons that are out of range slide sideways into a clump, turn back, and drive
+to where the wagon stood, well past their range, before they fire. [Full video (MP4)](media/attackOrderApproach-wol-control.mp4).
+
+```
+attackOrderApproach [Type ...] [log]
+```
+
+- **Which units:** only artillery, the units of `AbstractArtillery` (in WoL, 99 land cannons, mortars, rocket and
+  organ guns, `ypFlamingArrow` among them; not the ships, nor `ThunderCannon` and `CherryGun`, which do not carry it).
+  Give abstract type names to choose others instead (`attackOrderApproach AbstractArtillery MyMarkerType`); a name the
+  data does not define is registered as a new, empty abstract type (as `customAbstractTypes` registers its own), which
+  protoy.xml can then give to units. Only the default was tested in game.
+- **Everything else is stock:** every other unit keeps the stock order, with no switch, watch or new target. In an order
+  of artillery and other units, the artillery approaches on its own while the target lives; once the target dies,
+  that whole order goes on as stock (taking a cannon out of the order's group was tried: the group took it back within
+  0.1 s).
+
+- **The bug (WoL #117, "cannons in bombard mode dance a bit on the spot"):**
+  - An attack order on a unit (a right-click on an enemy, or the AI's attack on a unit) runs as an order plan.
+  - A unit already within its range + 2 m attacks at once. Every other unit moves in the order's group formation, and
+    it switches to the attack only once it is under range + 2 m. The formation steers toward the target's position.
+  - So a line of cannons ordered on a target a few metres too far closes up sideways, turns back, and drives at the
+    slowest cannon's pace toward the target.
+  - When the target dies, the order goes on: the units drive to where it stood, well inside their range, before they look
+    for targets.
+  - A cannon that picks a target by itself does none of this: it rolls straight to its range.
+  - Lag is not needed for it; it shows more with more cannons.
+- **What the key does (artillery only):**
+  - A unit with an attack order whose target is within its line of sight leaves the formation and attacks on its own,
+    approaching to exactly its range, as a unit that picks its own target does.
+  - Units farther away keep the formation until they get that close.
+  - When the ordered target dies, the order ends where the units stand. Each unit not already fighting something else
+    attacks the nearest enemy its player sees within the unit's line of sight, spread over the targets. A unit with none in
+    sight goes on toward the spot where the target died (where the stock order sent it) as an attack-move: it stops and
+    attacks the first enemy that comes into its line of sight.
+  - A unit whose approach gives up (a cannon hemmed in by its neighbours) steps straight toward its target and attacks again;
+    if that fails too, it goes on toward that spot and attacks the first enemy in range.
+- **Unchanged:**
+  - move orders and attack-move;
+  - orders on Gaia units (treasure guardians, hunts), allies, or one's own units;
+  - auto-attack (a unit that picks its own target).
+- **With other keys:** none shares its site (the order plan's update slot).
+- **Tested in WoL (2026-11-28, single player, our `UHC.dll`, scenarios built by `testbed.py`; the table: two runs each,
+  30 s from the order, with the artillery-only version; key off: the earlier runs, the mixed order new; the rows marked
+  "first version" were measured before the key was limited to artillery):**
+  - with `log`, every switch and every ended order was logged;
+  - the figure below shows each cannon's path in the filmed scene;
+  - the AI: in a skirmish against the German AI (`wolOtto`), 16 game minutes at 4× speed, the AI built its economy and 12
+    `WOLFreischarler` but gave no attack order, and there was no XS error. On a test map played as a skirmish against
+    `wolOtto` (the artillery-only version), the AI gave its own 10 Falconets attack orders on three wagons 29 m away at
+    18 s. The key switched them (14 switches logged as player 2's), the orders ended as the wagons died, and the cannons
+    took the next wagons. No XS error;
+  - beside WoL's own DLL (our `dinput8.dll`, the key in `engine-ext\engine-ext.cfg`, the artillery-only version):
+    `applied`, `hook reached`, and the 10-cannon scene gave a median first shot of 4.4 s, a longest drive of 19.7 m,
+    every wagon destroyed at 23.1 s, and no cannon that never fired;
+  - performance (`perfprobe.py`, 24 Falconets with one order, 80 Musketeers and 24 wagons, 40 s): without `log`, game
+    update 0.212 ms a frame in both runs with the key, against 0.207 and 0.214 ms without, and no frame over 30 ms. With
+    `log`, the frame where the 24 orders ended took 126 ms (the log lines; the same frame of 148 ms was seen in the
+    first version's run with `log`);
+  - Not tested: multiplayer, a saved game.
+
+![attackOrderApproach: cannon paths](media/attackOrderApproach-tracks.png)
+
+*The filmed scene's paths over 30 s (probe every 50 ms):* without the key, the cannons that are out of range wander in
+formation and three drive to the wagon line; with it, each rolls a few metres and fires (x), and after the wagon dies
+each takes another wagon (the middle cannon, hemmed in, steps on and fires late).
+
+| Scene (30 s from the order) | Key | Drove over 12 m | Longest path | Reversals (units with 3 or more) | First shot, median | Never fired | Last wagon dead |
+|---|---|---|---|---|---|---|---|
+| 10 Falconets in a line, one order, wagons 3-6 m beyond range | off | 5, 7 | 30.6, 31.7 m | 8 (0), 32 (7) | 8.9, 16.5 s | 0, 0 | 27.7 s, 33.3 s |
+| the same | on | 2, 1 | 22.7, 21.1 m | 16 (2), 14 (2) | 4.2, 4.2 s | 0, 0 | 21.9 s, 21.8 s |
+| 20 Falconets in two rows, one order | off | 15, 16 | 101.0, 99.0 m | 68 (13), 67 (14) | 11.4, 16.3 s | 10, 11 | 29.3 s, 31.9 s |
+| the same | on | 10, 10 | 46.1, 43.7 m | 60 (10), 58 (10) | 4.2, 4.1 s | 8, 7 | 19.7 s, 19.7 s |
+| 20 Falconets, one order per cannon (leash case) | off | 9, 10 | 90.5, 33.9 m | 35 (3), 55 (10) | 6.6, 13.8 s | 6, 3 | 24.7 s, 29.8 s |
+| the same | on | 8, 8 | 42.1, 42.7 m | 46 (6), 36 (5) | 5.1, 4.1 s | 6, 7 | 17.7 s, 17.4 s |
+| 13 Musketeers, one order, wagons 4 m beyond range | off | 3, 3 | 19.2, 17.5 m | 6 (0), 6 (0) | 2.4, 2.0 s | 1, 0 | 16.1 s, 13.4 s |
+| the same | on | 2, 4 | 16.6, 16.4 m | 3 (0), 8 (0) | 2.3, 3.0 s | 0, 0 | 12.6 s, 14.0 s |
+| 9 Hussars, one order, wagons out of sight (22 m) | off | 9, 9 | 85.2, 110.5 m | 38 (8), 37 (7) | 10.2, 10.7 s | 0, 0 | 24.6 s, 26.3 s |
+| the same | on | 9, 9 | 87.4, 76.7 m | 35 (7), 23 (6) | 10.9, 11.0 s | 0, 0 | 25.0 s, 22.7 s |
+| Mixed order: its 10 Falconets | off | 10, 10 | 67.0, 59.5 m | 20 (4), 24 (6) | 12.4, 13.0 s | 0, 0 | 29.1 s, 30.4 s |
+| the same | on | 2, 4 | 59.0, 50.1 m | 8 (1), 7 (0) | 9.5, 9.4 s | 0, 1 | 24.9 s, 20.9 s |
+| Mixed order: its 10 Musketeers | off | 10, 10 | 71.9, 75.9 m | 34 (8), 30 (8) | 14.4, 13.7 s | 0, 0 | 29.1 s, 30.4 s |
+| the same | on | 10, 10 | 62.0, 60.3 m | 26 (3), 14 (2) | 14.5, 13.2 s | 0, 0 | 24.9 s, 20.9 s |
+| 10 Falconets, no order (they pick their targets; first version) | off | 0, 0 | 1.7, 1.7 m | 0 (0), 0 (0) | 6.6, 6.8 s | 0, 0 | 15.3 s, 15.5 s |
+| the same | on | 0, 0 | 1.7, 1.7 m | 0 (0), 0 (0) | 6.3, 6.5 s | 0, 0 | 14.9 s, 15.3 s |
+| 10 Falconets, a move order of 30 m (first version) | off | mean path 29.9, 29.8 m; net 28.7, 28.6 m | | 2, 3 | | | |
+| the same | on | mean path 29.8, 29.8 m; net 28.6, 28.6 m | | 1, 1 | | | |
+
+- **What the numbers show:**
+  - The cannons no longer slide into a formation. The longest drive falls from 30.6-101 m to 21.1-46.1 m, and the median
+    first shot from 6.6-16.5 s to 4.1-5.1 s.
+  - Every wagon is destroyed sooner: 17.4-21.9 s after the order, against 24.7-33.3 s.
+  - The Musketeers and Hussars alone match key off within the difference between two runs (the key does nothing to
+    them: no switch logged).
+  - In the mixed order, the Falconets fire sooner (median 9.4-9.5 s against 12.4-13.0 s) and only 2 and 4 of them drive
+    over 12 m, against all 10; the Musketeers keep the stock order and fire as before (13.2-14.5 s against 13.7-14.4 s);
+    their shorter paths probably come from the wagons dying sooner.
+  - With the key, the longer drives (over 12 m) are cannons moving on toward the dead wagon's spot after the wagon died,
+    or stepping round their neighbours. They are not formation moves.
+- **The bar** (never fired with the key at most the stock number) **is missed in two scenes:**
+  - With one order per cannon, 20 cannons: 6 and 7 never fired, against 6 and 3 without the key. The front cannons
+    destroy every wagon 7-12 s sooner (17.4-17.7 s against 24.7-29.8 s), and the back row, moving on, arrives when nothing
+    is left. Without the key, the back row drives limbered to the wagon line (the stock order move switches a cannon to
+    Limber) and fires there while wagons remain. Moving the back row on in Limber was tried: limbered, the cannons found
+    no target on the way, and 13 never fired.
+  - In the mixed order: one Falconet never fired in one of the two runs with the key, against none without it.
 
 #### impactBoneFix
 
@@ -1706,7 +1893,7 @@ fastLastInLine [log] [verify]
 
 *Adds a Renderer choice to the options menu: DirectX 9, or Vulkan for more frames per second.*
 
-**Added:** Tuesday 2026-11-10 14:43 · **Filmed in WoL:** Tuesday 2026-11-10 17:34
+**Added:** Tuesday 2026-11-10 14:43 · **Filmed in WoL:** Sunday 2026-11-29 17:32
 
 ![rendererOption in WoL: the menu](media/rendererOption-wol.gif)
 
@@ -1728,6 +1915,18 @@ late save and Town Center view of `fastVertexFill`'s videos:* 203 FPS on average
 *Control, DirectX 9 chosen (both keys on, the same scene):* the same picture at 182 FPS on average, the render part
 3.2 ms: Vulkan gave +12 % in this pair of takes (one take each, filmed while the video was being recorded).
 [Full video (MP4)](media/rendererOption-wol-control.mp4).
+
+![rendererOption in WoL: the start-up screen's coin with Vulkan](media/rendererOption-coin-wol.gif)
+
+*The start-up screen with Vulkan (2026-11-29), beside WoL's `uhc.dll` with our `dinput8.dll`, DXVK 3.1.1 and the
+Engine Ext Manager's Recommended keys; filmed by desktop duplication, the area around the coin at native pixels:* the
+gold coin turns, as with DirectX 9 (log: `the loading-screen coin's lock covers the whole buffer (0x538B60)`).
+[Full video (MP4)](media/rendererOption-coin-wol.mp4).
+
+![rendererOption in WoL, control: the start-up screen with Vulkan before the fix](media/rendererOption-coin-wol-control.gif)
+
+*Control, the same setup with the 0.11.6 `dinput8.dll` (no fix):* the picture shows, the coin never does.
+[Full video (MP4)](media/rendererOption-coin-wol-control.mp4).
 
 ```
 rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
@@ -1763,6 +1962,14 @@ rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
   where `d3d9.dll` is, relative to the exe or absolute (default `dxvk`); `log` logs every read and write of the entry;
   `conf=` replaces DXVK's options and takes the rest of the line (several options separated by `;`). A player who
   sets `DXVK_CONFIG` in Windows' environment keeps it.
+- **The start-up screen's coin** (JTMaston, 2026-11-29: "starting the game with dxvk set in graphics options has
+  disabled the spinning coin from the loading screen"): with Vulkan the screen the game shows while it starts (one of
+  the `loading1024y*` pictures) had its picture but not its spinning gold coin. The cause is in the stock game:
+  that screen locks its vertex buffer for fewer bytes than it writes, and the coin's four vertices lie past the locked
+  range. Direct3D 9 keeps every byte; DXVK uploads only the locked bytes, so the coin was never drawn. When DXVK is in
+  use, the key makes that one Lock cover the whole buffer (12 bytes of the exe, checked against the stock bytes first;
+  bytes another DLL changed are left alone and logged). It runs once per start, before the main menu; with DirectX 9
+  nothing is written. Details: [how-it-works.md](how-it-works.md#rendereroption).
 - **During a match** the entry can be changed in single player, as every row of the options screen (the screen greys a
   row only when a session value is set that is 0 in a scenario and in a skirmish, seen 2026-11-25); the choice is used
   from the next start.
@@ -1774,6 +1981,7 @@ rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
     `rendererOption: Vulkan: <path>\dxvk\d3d9.dll loaded at 0x…; the game's Direct3DCreate9 is DXVK's`; then
     `rendererOption: no DXVK options (fastVertexFill is on, …)` or `rendererOption: DXVK_CONFIG=d3d9.cachedWriteOnlyBuffers
     = True (fastVertexFill is off, failed or in verify mode)`, `Direct3DCreate9(0x20) answered by DXVK`,
+    `rendererOption: Vulkan: the loading-screen coin's lock covers the whole buffer (0x538B60)`,
     `CreateDevice -> hr 0x00000000` and `first frame presented (hr 0x00000000); start marker removed`;
   - when the options screen opens, `rendererOption: options screen field OptionRenderer (…); shows Vulkan`;
   - on Apply, `rendererOption: Vulkan chosen in the menu; it takes effect at the next start`;
@@ -1818,6 +2026,34 @@ rendererOption [vulkan|dx9] [folder=<dir>] [log] [conf=<DXVK options>]
     chosen.
   - Not tested: multiplayer, another video card or driver, exclusive fullscreen and Alt+Tab, a stock (not
     large-address-aware) exe with DXVK.
+  - **The start-up screen's coin (2026-11-29, WoL's exe and data, 1920×1080 windowed):**
+    - **Reproduced** with the previous version, beside WoL's `uhc.dll` and with our `UHC.dll` alone, with and
+      without DXVK's option: the picture showed and the coin never did. DirectX 9 showed it turning (filmed by
+      desktop duplication; PrintWindow cannot see that screen, since the main thread does not answer while it
+      loads).
+    - **With the fix**, beside WoL's `uhc.dll` (our `dinput8.dll`) and with our `UHC.dll` alone: the log line above,
+      the 12 bytes read back from the running game as the new ones, and the coin's frames 1 to 19 turning. With
+      DirectX 9: no line, and the stock bytes in the running game.
+    - **Bytes another DLL changed** (written there before the start in a test): the key logs that it leaves them,
+      and Vulkan works as before.
+  - **The fix costs nothing measurable.** Measured the WoL way: WoL's `uhc.dll`, the 0.11.6 `dinput8.dll` and
+    `dxvk`, the Engine Ext Manager's Recommended keys, the Town Center view of a 32-minute save, two interleaved 60 s
+    runs per case.
+
+    | Case | FPS | Render ms | Frames over 50 ms | Start-up screen |
+    |---|---|---|---|---|
+    | Vulkan, before the fix | 224.1 / 207.1 | 2.57 / 2.77 | 3 / 4 | 6.6 / 6.4 s |
+    | Vulkan, the whole-buffer Lock (the same 12 bytes, written before the start) | 221.5 / 211.8 | 2.61 / 2.71 | 6 / 7 | 12.2 / 5.8 s |
+    | Vulkan, DXVK's `d3d9.ignoreDefaultBufferLockRange = True` instead | 232.2 / 217.5 | 2.43 / 2.67 | 7 / 1 | 6.6 / 7.0 s |
+    | DirectX 9, the whole-buffer Lock | 209.4 / 208.3 | 2.82 / 2.85 | 5 / 2 | 5.3 / 5.7 s |
+
+    - Two runs of one case differ by 10 to 17 FPS, so none of these differences is the fix's.
+    - The frames over 50 ms are the game's file loads.
+    - Then the key itself, the same view, interleaved against the 0.11.6 `dinput8.dll`: 224.4 / 225.9 FPS, render
+      2.58 / 2.56 ms, frames over 50 ms 7 / 6, start-up screen 6.5 / 6.6 s, against 223.8 / 227.0 FPS, 2.58 / 2.53 ms,
+      3 / 4 and 6.2 / 6.4 s.
+    - The one 12.2 s start-up had the same patch as the 5.8 s one. The DXVK option also brings the coin back, but it
+      changes every buffer lock of the game, so the key uses the Lock instead.
 
 #### menuOptions
 

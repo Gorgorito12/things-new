@@ -32,7 +32,13 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
 | Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
+| Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
+| Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
+| Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Saturday 2026-11-28 11:51 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Saturday 2026-11-28 10:23 | [`handReachCharge`](#handreachcharge) | Filmed in WoL, with a control. A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | Nothing: it works on the reach the data already gives. |
+| Saturday 2026-11-28 10:23 | [`handChargeRetarget`](bug-fixes.md#handchargeretarget) | Filmed in WoL, with a control. Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | Nothing. |
+| Saturday 2026-11-28 10:20 | [`damagePropagation`](#damagepropagation) | Added. A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | `<DamagePropagation>` on the buildings in `protoy.xml`. |
 | Friday 2026-11-27 15:03 | [`partisans`](#partisans) | Filmed in WoL, with a control. The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. |
 | Friday 2026-11-27 07:50 | [`perCivEffects`](#perciveffects) | Added. `onlyciv="Spanish"` on any tech `<Effect>` makes that effect work only for a player of that civ: for shared cards, shared techs and each member of a team tech. | The attribute on the effects that want it. |
 | Thursday 2026-11-26 16:24 | [`cultureUI`](#cultureui) | Filmed in WoL, with a control. The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. |
@@ -100,7 +106,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Wednesday 2026-11-11 15:50 | [`smartHealTargets`](#smarthealtargets) | Filmed in WoL, with a control. A healer's automatic search heals the best candidate, not the first: listed unit types, then the lowest HP ratio, the nearest, the lowest unit ID; with `switch`, a running heal moves to a much worse unit. | Nothing (unit types or proto names are optional). |
 | Wednesday 2026-11-11 15:49 | [`healNonIdle`](#healnonidle) | Filmed in WoL, with a control. Lets healers marked with a unit type heal units that are busy (moving, fighting or doing something else); options pick the states and a lower rate on busy units. | That unit type on the healers in `protoy.xml`, or the name of an existing type (`xpMedicineMan`, `AbstractMonk`). |
 | Tuesday 2026-11-10 17:34 | [`fastVertexFill`](bug-fixes.md#fastvertexfill) | Filmed in WoL, with a control. Builds the waving flags' vertices without reading back from video memory, for more frames per second when flags are on screen. | Nothing. |
-| Tuesday 2026-11-10 17:34 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Sunday 2026-11-08 10:31 | [`nativePreview`](#nativepreview) | Added. Selecting an empty native socket shows the units and techs its Trading Post would offer, with their rollovers, read-only. | Nothing: WoL's 88 native sockets have `NativeSocket` and a `<SubCiv>`. With `tagged`, `<NativePreview/>` on the sockets that get it. |
 | Sunday 2026-11-08 10:23 | [`annexFacing`](#annexfacing) | Added. An annex (`<AnnexOf>Barracks</AnnexOf>` in its proto) faces the building it belongs to, also when the AI places it, and falls when that building dies or is destroyed. | The tag on the annexes; a placement distance that leaves room for the turned annex. |
 | Sunday 2026-11-08 10:10 | [`containedUnitsROF`](#containedunitsrof) | Added. An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | The attribute on the attacks that want it (none has it today). |
@@ -1239,6 +1244,7 @@ New names the game's data and scripts can use.
 | [`customProtoUnitCommands`](#customprotounitcommands) | Adds the command types (buttons) listed in `data\uhc\customprotounitcommands.xml` (55 today). | always on | The file, and the `<Command>` lines that use them. | confirmed |
 | [`customHotkeyContexts`](#customhotkeycontexts) | Makes keymap contexts named `<ProtoName>Accel` work, such as WoL's `WOLBarracksGreekAccel`. Today the exe drops them. | **new** | Those contexts in `data\DefaultKeyMapY.xml`; WoL's file already has three. | confirmed (single player) |
 | [`techRenameEffect`](#techrenameeffect) | The tech effect `SetTechName`: a tech gives another tech a new name, rollover and help text, for the players it reaches only. | **in `wol.cfg`**, but WoL's renames for all players | `<Effect type='SetTechName' …/>` in a tech, and the string IDs in `stringtabley.xml`. | confirmed (single player) |
+| [`techAgeRequirement`](#techagerequirement) | A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | **new** | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. | confirmed (single player) |
 | [`customSyscalls`](#customsyscalls) | Loads `wolPlugin.upl` and `wolai.upl` and adds the XS syscalls they register. WoL's AI needs it. | **in `wol.cfg`** | The plugins. | confirmed |
 | [`customCheats`](#customcheats) | The cheats of WoL's plugins work in the chat. | **in `wol.cfg`** | `customSyscalls`, and plugins that register cheats. | confirmed |
 | [`kbUnitSyscalls`](#kbunitsyscalls) | Five KB syscalls for AI scripts: a unit's inventory, its workers and its targeters. | always on | AI scripts that call them. | confirmed |
@@ -1528,6 +1534,99 @@ enableTechRenameEffect [log]     the same key under WoL's name
   database's tech data, which other players see, unchanged, and only player 1's copy with the new IDs;
   a second effect naming an unknown tech was logged and dropped, and the techtree still loaded. Saved
   games were not tested.
+
+#### techAgeRequirement
+
+*A tech can change which age another tech requires, for the player who gets it: a card can make a tech available one age earlier.*
+
+**Added:** Saturday 2026-11-28 16:44 · **Filmed in WoL:** Saturday 2026-11-28 16:44
+
+![techAgeRequirement in WoL](media/techAgeRequirement-wol.gif)
+
+*In WoL, with `techAgeRequirement log` (Ethiopians, Discovery Age; the Market is selected and the posted cursor rests on
+its first button, Steel Traps, so its rollover stays on screen):* a test tech (`UhcAgeEarly`, appended to the bed's
+techtree and removed after) carries `<Effect type='Data' subtype='AgeRequirement' amount='-1' relativity='Absolute'>`
+on `SteelTraps` and turns on at 45 s. The greyed button with its "II" mark and the red line "This improvement is not
+available until Age 2." become a normal button: Steel Traps can be researched in the Discovery Age.
+[Full video (MP4)](media/techAgeRequirement-wol.mp4).
+
+![techAgeRequirement in WoL, key off](media/techAgeRequirement-wol-control.gif)
+
+*In WoL, key off (the same scenario and test tech):* the game drops the unknown subtype, and Steel Traps stays greyed
+with its red line. [Full video (MP4)](media/techAgeRequirement-wol-control.mp4).
+
+```
+techAgeRequirement [log]
+```
+
+- **In WoL today:** a tech's age is a prerequisite `<TechStatus status='Active'>Colonialize</TechStatus>` (or
+  `Fortressize`, `Industrialize`, `Imperialize`, and `GreatWarButton` for the Great War), the same for every
+  player. Nothing can change it during a game. WoL's card `HCFerroCarril` already tries:
+  `<Effect type='Data' amount='-1.00' subtype='AllowedAge' relativity='Assign'>` on the tech
+  `ypTradeRouteUpgrade2`, which the game ignores.
+- **Effect:** a `Data` effect with the subtype `AgeRequirement` on a `Tech` target changes the age that tech requires,
+  for the players the carrier tech reaches (the whole team for a team tech). The button, its age mark, its red
+  rollover line and the research follow the new age at once. Other players keep the database's age.
+- **WoL needs:** the effect in the `<Effects>` of any tech or card:
+
+  ```xml
+  <Effect type='Data' subtype='AgeRequirement' amount='-1' relativity='Absolute'>
+      <Target type='Tech'>SteelTraps</Target></Effect>
+  ```
+
+  | `relativity` | `amount` |
+  |---|---|
+  | `Absolute` | Shifts the age by that many ages: -1 one age earlier, 1 one age later. |
+  | `Assign` | Sets the age: 0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial, 5 the Great War; -1 means no age requirement (the same as 0). |
+
+  The ages are those of `AllowedAge` on units and of `kbGetAge` in scripts (the rollover shows them plus one, "Age
+  2" for Colonial). `subtype='AllowedAge'` on a `Tech` target does the same as `AgeRequirement`, so
+  `HCFerroCarril` works as written: `ypTradeRouteUpgrade2` loses its Industrial requirement. Other relativities
+  (`Percent`, `BasePercent`) are logged and ignored. `<Target type='techAll'>` and `techWithFlag` reach each of
+  their techs.
+- **Which tech is an age:** the indicator techs of `ages.xml` (`Colonialize` … `Imperialize`, `GreatWarButton`), the
+  same table the game uses for the age mark of a button. Every civ (European, Asian, native, African, Maori) reaches
+  them through its own age-ups, so the effect works the same for all civs. A requirement of 0 removes the age
+  prerequisite; any other writes one `TechStatus active` on that age's indicator tech.
+- **Special cases:**
+  - A tech with no age prerequisite is a Discovery tech: `Absolute 1` adds the Colonial requirement, `Absolute -1`
+    changes nothing.
+  - A tech with two age prerequisites (none in WoL) counts as the higher one; the key writes a single one.
+  - A tech with `<Flag>OrPrereqs</Flag>` is left alone, with a log line: an age among its prerequisites means "or that
+    age".
+  - Several effects on the same tech for one player apply in the order they were applied, each step kept between
+    Discovery and the last age; an `Assign` then an `Absolute` adds to the assigned age.
+  - Prerequisites only gate research: a tech already researched stays researched. A research already under way when
+    its requirement rises finishes (seen in game). A `Volatile` tech turns on and off with the new age, as in stock.
+  - A card's own `<age>` in the deck (when it can be sent) is a separate field: this key does not change it. A card
+    tech's own age prerequisite (34 WoL cards, such as `HCShipLegiones1`) follows the effect like any tech.
+- **Where it shows:** the command panel in the normal and the minimised interface (one builder, FUN_0046188E: the
+  button, its grouping, its age mark and its rollover's red line), the native trading post panel and the build
+  panel (the same age reader, 0x4C5DDA), the research itself, and "last in line". The AI's `kbTechGetStatus` never
+  looked at prerequisites, so the AI sees no difference until it tries to research. Not affected: the home city, the
+  deck builder and "View All Cards" (cards keep their `<age>`), the tech tree screen (the game's interface never
+  opens it). The observer was not checked.
+- **When:** at once: the player's techs are checked again on the next world update. A saved game re-applies the
+  effects when it loads (seen in game). The order after a load is the techtree's, not the order of research.
+- **With `techRenameEffect`:** both work on the same tech (seen in game: Steel Traps renamed and one age earlier).
+- **Without the key** the game does not know `AgeRequirement` and drops each such effect; `AllowedAge` on a tech stays
+  ignored.
+- **`log`:** one line per change, `techAgeRequirement: player P: X (tech N) applied -1 Absolute: age 1 -> 0
+  (database 1, 1 effect(s))` (up to 400 lines).
+- **Log:** at startup `techAgeRequirement: the Data subtype AgeRequirement (and AllowedAge) on a Tech target changes
+  that tech's age for the player it reaches (multiplayer unverified)` and `techAgeRequirement: applied`; in a game
+  `hook reached: tech subtype on a tech, apply (0x94BC7A)`, `hook reached: tech subtype on a tech, load pass
+  (0x7F7FE0)` and, at the first `AllowedAge`, `tech subtypes: the stock subtype AllowedAge (ID 70) on a Tech target
+  goes to AgeRequirement`. A tech with OrPrereqs: `techAgeRequirement: X (tech N) has OrPrereqs; its age requirement
+  is left alone`.
+- **Simulation:** the effect runs inside the simulation (tech activation), so give every player the same setting;
+  multiplayer is not tested.
+- **Status:** confirmed in single player (2026-11-28, Ethiopians and a second player, Discovery Age, test techs given by
+  triggers): `Absolute -1` made Steel Traps available in Discovery and `Absolute 1` greyed Placer Mines with "Age 2";
+  `Assign 3` then `Assign -1` on Log Flume; `AllowedAge -1` on Amalgamation and `HCFerroCarril` on
+  `ypTradeRouteUpgrade2` (its age prerequisite removed); player 2 kept the database's prerequisites; a save and load
+  kept every change; a research of Placer Mines under way when its age rose finished; with WoL's own DLL (the
+  `dinput8.dll` build) the same results. Not seen: an effect removed (no test path removed a tech's effects).
 
 #### customSyscalls
 
@@ -3175,6 +3274,7 @@ Attacks, armor, and what a hit does.
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
+| [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
@@ -3185,6 +3285,7 @@ Attacks, armor, and what a hit does.
 | [`veterancyBonus`](#veterancybonus) | `<VeterancyBonus>` rows make a proto stronger with its kills, a row with `tech=` only while the player has that tech; defaults by unit type, by civilization, added rows and rank names in `veterancy.xml`. | **new** | The rows on the protos that want them. | confirmed |
 | [`killSpawn`](#killspawn) | A civ turns the enemies it kills into livestock: `<killSpawn>` in civs.xml lists the animals and their weights, with a chance and the victims' types; a `Data` tech can change the chance. | **new** | The tags on the civ in `civs.xml`. | confirmed (single player) |
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
+| [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -4452,6 +4553,67 @@ retargetInAction [log]
     target in its animation.
   - Not tested: multiplayer, beside WoL's DLL.
 
+#### handReachCharge
+
+*Lancers and camel riders with a long reach close in during a charge, so the riders behind them can strike too.*
+
+**Added:** Saturday 2026-11-28 10:12 · **Filmed in WoL:** Saturday 2026-11-28 10:23
+
+![handReachCharge in WoL](media/handReachCharge-wol.gif)
+
+*In WoL, with `handReachCharge log` (20 Afghan `Nowkar`s, 4 m lances, selected, attack-move into 20 `Grenzer` in five
+groups; filmed on 2026-11-28; the GIF shows 5 s of the charge):* the first rank rides in to the infantry (the log lines
+at the bottom: `approaches target 21 to 1.75 m instead of its max range 4.00`) and the riders behind it strike over it
+with their lances. [Full video (MP4)](media/handReachCharge-wol.mp4).
+
+![handReachCharge in WoL, key off](media/handReachCharge-wol-control.gif)
+
+*The same scene, key off:* the first rank stops 4 m from the Grenzer and fills that ring; the riders behind it wait or
+ride around the groups. [Full video (MP4)](media/handReachCharge-wol-control.mp4).
+
+```
+handReachCharge [threshold] [approach] [log]
+```
+
+- **In WoL today (WoL #116):** a hand attack walks only until its target is inside its `MaxRange`, then strikes. For
+  the Afghan `Nowkar` (`MeleeHandAttack`, `DefendHandAttack` and `TrampleHandAttack` at 4 m) and the Saudi `Jamal`
+  after `HCAzzagayah` (+4 m, so 5.75 m), the first rank of a charge stops 4 or 5.75 m from the enemy (measured: every
+  first hit at 3.99 m, or 5.73 m, centre to centre less both radii × 1.41, as the game measures it) and fills that
+  ring. The riders behind it have no spot inside their reach: they stand in line or walk around the fight.
+- **With the key:** a hand attack (`<handlogic>1` in its tactics) whose `MaxRange` is above `threshold` (default 2.5 m)
+  walks in to its `MinRange`, or to `approach` (default 1.75 m, the usual hand reach) when it has none. It still
+  strikes from its full reach when it cannot get closer: a rider inside its `MaxRange` that has stopped advancing (less
+  than 0.5 m in 0.5 s of game time, blocked by the riders in front) strikes from where it stands. So the front rank
+  presses in and the riders behind it strike over it.
+- **No new tag.** The ranges are the ones in the data, read live: the Jamal qualifies only once the card has given it
+  its 5.75 m. Hand attacks of 2.5 m or less (every other hand cavalry and infantry), ranged attacks and buildings are not
+  touched.
+- **Measured** (WoL, 20 riders attack-moving into 20 `Grenzer` in five groups across 24 m, scenario route, two runs
+  each way; distances as the game measures them):
+
+  | | Nowkar, key off | Nowkar, key on | Jamal + `HCAzzagayah`, key off | Jamal, key on |
+  |---|---|---|---|---|
+  | Distance of the first hits (median) | 3.99 / 3.99 m | 1.57 / 1.92 m | 2.46 / 1.43 m (1) | 1.79 / 3.03 m |
+  | First hits spread over | 8.0 / 7.2 s | 0.8 / 5.9 s | 0.7 / 0.0 s (1) | 3.6 / 5.8 s |
+  | Detour to the first hit (median) | 4.3 / 4.1 m | 0.9 / 1.1 m | 0.7 / 1.4 m | 2.0 / 2.4 m |
+  | Riders standing still, not striking (first 20 s) | 19.6 / 22.4 unit-s | 8.6 / 9.4 unit-s | 6.3 / 4.1 unit-s | 8.3 / 12.0 unit-s |
+  | Riders striking 5 s after the first contact | 14/19, 14/19 | 18/19, 16/19 | 18/18, 15/18 | 18/18, 15/17 |
+  | Strikes in the first 20 s | 91 / 73 | 88 / 81 | 99 / 84 | 77 / 74 |
+  | All 20 Grenzer dead after | 27.9 / 28.7 s | 27.1 / 27.6 s | 27.8 / 29.6 s | 29.2 / 33.2 s |
+
+  (1) In both key-off Jamal runs the riders rode into the line before they took targets (the attack-move picks its
+  targets late at 6.75 m/s), so they struck from contact; in the survey of 2026-11-28 the same scene gave 5.73 m and
+  6.2 s. With the key, the Nowkar's first rank closes to about 1.6 to 1.9 m, the riders stop queuing and walking around
+  (detours down from about 4 m to 1 m, standing time halved) and more of them strike early. The killing speed of this
+  scene did not change measurably: the Grenzer die at the same pace. A Hussar charge (1.75 m) with the key on stayed within the spread of the
+  key-off runs (first hits over 15.1 s, against 11.3 and 20.7 s): the key does not act on it.
+- **Also checked:** beside WoL's own `uhc.dll` (our `dinput8.dll`, both keys): applied, both hooks reached, the Nowkar's first hits from 1.80 m (median), 86 approaches and 11 blocked strikes logged. A skirmish against the Italian AI with both keys: 4 minutes, both hooks reached, no XS error, the AI kept building. Performance (`perfprobe.py`, 60 s of the charge beside 360 more units fighting, both keys, two runs each way): 433 / 334 fps on, 384 / 340 off; update 3.5 / 4.4 ms on, 3.6 / 4.7 off; frames over 50 ms 15 / 20 on, 23 / 26 off: no measurable cost.
+- **Mixed with short-reach riders** (15 Nowkar and 15 Hussars into 20 Grenzer, this key and the experimental [`handChargeRetarget`](bug-fixes.md#handchargeretarget) on, against both off, two runs each): the same kill time (21.9 / 23.3 s on, 21.5 / 22.4 off) but fewer strikes in the first 20 s (114 / 106 on, 133 / 136 off).
+- **Log:** `log` writes each approach (`approaches target 23 to 1.75 m instead of its max range 4.00`) and each rider
+  that strikes from where it was blocked (`blocked at 3.94 m ... strikes from there`).
+- **Not covered:** the unit's own choice of target is unchanged (see [`handChargeRetarget`](bug-fixes.md#handchargeretarget)
+  for riders that queue behind a crowded target). Multiplayer is not tested; every player needs the same line.
+
 #### powerShots
 
 *An explorer's "Hammer Fanning" empties the whole revolver: every shot of its animation hits, not only the first.*
@@ -5584,6 +5746,67 @@ partisans [log]
   guerrilla (the same in stock); with `perCivEffects`, `onlyciv` effects reached only their civ; bad data (`civ=
   "NoSuchCiv"`, unit `NoSuchUnit`, `count="abc"`, `count="500"`, a line without `civ`, `PartisanType` with `NoSuchUnit`,
   `AbstractInfantry` or no `unittype`) was logged and ignored; perfprobe, 211 deaths, no measurable cost.
+
+#### damagePropagation
+
+*When a wall or a row of buildings standing against each other is hit, every building of the row takes its part of the hit, so the whole row wears down together instead of one piece falling first.*
+
+**Added:** Saturday 2026-11-28 10:20 · **Filmed in WoL:** Saturday 2026-11-28 10:20
+
+![damagePropagation in WoL](media/damagePropagation-wol.gif)
+
+*In WoL, with the key (a scenario on a test map, player 1 Ethiopians, player 2 Egyptians; in the test copy the four wall
+protos have `<DamagePropagation>1</DamagePropagation>`):* six Egyptian Pikemen hit the fourth piece of a five-piece
+palisade, 30.4 a hit. Every hit is split over the five pieces, each with its own armor: the five HP lines at the top stay
+equal (1226.4 each at 188 s) and the five bars go down together; the total each hit deals is the stock 30.4. The pieces
+stay selected, so their bars show. [Full video (MP4)](media/damagePropagation-wol.mp4).
+
+![damagePropagation in WoL, key off](media/damagePropagation-wol-control.gif)
+
+*In WoL, key off (the same data, a nine-piece wall, the same six Pikemen on its fourth piece):* the piece hit loses each
+hit whole, and the game's own wall rule brings the two posts touching it down to its HP (192.8 each at 163 s), while the
+far post stays at 1500. The three break together and leave a gap. [Full video (MP4)](media/damagePropagation-wol-control.mp4).
+
+```
+damagePropagation [log]
+```
+
+```xml
+<!-- protoy.xml, inside a building's <Unit>: one line per civ, or one without civ for every civ -->
+<DamagePropagation civ="Ethiopians">1</DamagePropagation>             <!-- split each hit equally -->
+<DamagePropagation civ="Swedish" range="1">0.5</DamagePropagation>    <!-- half of each hit spread, 1 m gaps count -->
+<DamagePropagation mode="copy">1</DamagePropagation>                  <!-- every piece takes the whole hit -->
+```
+
+- **What the game does without the key** (REA and in game, [engine-symbols.md](engine-symbols.md), "Damage propagation
+  survey"): a unit with `<Flag>wallBuild</Flag>` (WoL's palisade and stone walls, posts and gates) that is hit by an
+  enemy brings each touching `wallBuild` piece down to its own HP, one step only: the two posts beside a hit segment
+  follow it, the pieces beyond do not. Nothing else is shared.
+- **The chain:** the finished, living buildings of one player whose protos have a line for that player's civ (the line
+  with `civ`, else the line without), whose footprints touch: two footprints connect when the gap between them is at
+  most the larger `range` of the two (metres, default 0.25). The game's own wall pieces overlap their posts by 0.2 to
+  0.6 m, so a wall is one chain; a foundation or a building without the tag breaks it. The chain is followed from piece to
+  piece, up to 256 pieces. WoL's annexes may stand up to 1 m (Torp, Hof, Steel Mill), 2 m (Paddock), 4 m (Maypole) or
+  7 m (Observatory) from their parent: give them a `range` to join it.
+- **The value** (0 to 1) is the share of each hit spread over the chain's N pieces. Split (the default): the piece hit
+  takes (1 − value) + value / N of the hit and every other piece value / N, so the total is the stock hit. `mode="copy"`:
+  the piece hit takes the whole hit and every other piece value times it (1: every piece loses the full hit). 0 turns the
+  tag off for that civ.
+- **Each piece takes its part as a hit of its own** from the same attacker: its own armor and damage bonuses, and its
+  kill, bounty, XP and death are as for a direct hit. The piece hit keeps the alerts, sounds and impact; the others take
+  theirs quietly, as the game's own wall rule does. Only hits from an enemy of the owner are shared. An area attack that
+  hits several pieces shares each of its hits. A piece that dies or is replaced (a wall piece made a gate) leaves the
+  chain at the next hit; a piece that dies breaks the chain in two.
+- **Not shared:** repair and heals; hits from the owner or an ally; a hit with no attacking player.
+- **Saved games:** nothing is saved; the chains are found again from the buildings at the first hit after a load.
+- **With `log`:** each chain when its size changes, each shared hit (400 lines), and every 200 shared hits the time they
+  took.
+- **With damageOverTime:** a poisoned piece is poisoned alone: the attaching hit is shared, the ticks are not (and the
+  game's own wall rule levels the touching wall pieces to the ticked one, as without the key).
+- **Cost** (a 41-piece wall under 4 Falconets and 2 Mortars, 90 s): 53 to 64 µs a shared hit, 1.3 to 1.6 µs a piece;
+  the game's update 0.17 ms a frame with the key, 0.23 ms without; no frame over 50 ms with the key.
+- **Tested in WoL** (2026-11-28, single player, Ethiopians against Egyptians, and a skirmish against a European AI):
+  see "How it was tested" in [how-it-works.md](how-it-works.md#damagepropagation). WoL #115.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 

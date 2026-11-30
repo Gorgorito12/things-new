@@ -9,10 +9,12 @@ Every feature also needs the core [helpers](helpers.md): the site table, patchin
 Contents:
 - [dodgeAnyUnit, dodgeSoundSet and criticalSoundSet](#dodgeanyunit-dodgesoundset-and-criticalsoundset)
 - [damageOverTime](#damageovertime)
+- [damagePropagation](#damagepropagation)
 - [spreadAnyAccuracy](#spreadanyaccuracy)
 - [containedUnitsROF](#containedunitsrof)
 - [numberOfShots](#numberofshots)
 - [retargetInAction](#retargetinaction)
+- [handReachCharge and handChargeRetarget](#handreachcharge-and-handchargeretarget)
 - [powerShots](#powershots)
 - [turretArc](#turretarc)
 - [accuracyTechs](#accuracytechs)
@@ -22,6 +24,7 @@ Contents:
 - [cantBeSlowed](#cantbeslowed)
 - [snareValues](#snarevalues)
 - [stealthTargeting](#stealthtargeting)
+- [attackOrderApproach](#attackorderapproach)
 - [directionalAttack](#directionalattack)
 - [killBountyTechs, resourceBounty and teamKillBounty](#killbountytechs-resourcebounty-and-teamkillbounty)
 - [pillageGold](#pillagegold)
@@ -741,7 +744,197 @@ Contract: [damageOverTime](../porting-to-another-dll.md#damageovertime).
 
 Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`floatingtext.h`](helpers.md#floating-text), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitmodels.h`](helpers.md#models-on-a-unit), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `DotTakeDamageEntry` `0x49B3D9` (14 B), `SnareTargetCheck` `0x4DD1DE` (35 B), `SnareCreate` `0x4DD201` (44 B), `SnareApply` `0x4DD22D` (130 B).
+Sites: `TakeDamageEntry` `0x49B3D9` (14 B), `SnareTargetCheck` `0x4DD1DE` (35 B), `SnareCreate` `0x4DD201` (44 B), `SnareApply` `0x4DD22D` (130 B).
+
+### src/takedamage.h
+
+```cpp
+// One wrapper around TakeDamage FUN_0049B3D9 (float thiscall(unit, 13 arguments), ret 34h), shared by every key
+// that acts on a hit (damageOverTime, damagePropagation): a single jmp at its entry, whichever of those keys are on.
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// The stock arguments (docs/engine-symbols.md, "Damage and poison" and "Damage propagation survey"). p8, p9, p10,
+// p11 and p13 are chars pushed as dwords: only their low byte means something (Flag()).
+struct TakeDamageArgs {
+  std::int32_t player;    // attacking player ID (-1: none)
+  std::int32_t proto;     // attacker's proto ID
+  char* action;           // attacker's action, or null
+  std::int32_t attacker;  // attacker's unit ID
+  float multiplier;       // used when damage <= 0: the damage is computed from the action, times this
+  float damage;           // > 0: the damage as given, no armor
+  float cap;              // > 1e-6: the damage is capped to it
+  std::int32_t p8;        // 1: no notification block (alerts, sounds, the stock wall levelling)
+  std::int32_t p9;        // 1: no hit sounds
+  std::int32_t p10;       // the unit's own reaction 0x484C72
+  std::int32_t p11;       // 1: flinch, HP bar flash, retaliation
+  std::int32_t p12;       // -2: no impact drawn
+  std::int32_t p13;       // 1: the invulnerability tests
+  static bool Flag(std::int32_t value) { return (value & 0xFF) != 0; }
+};
+
+// The stock TakeDamage, below the wrapper: no handler or observer sees this call. Returns the damage dealt.
+float TakeDamageStock(char* unit, const TakeDamageArgs& args);
+
+// Asked in the order the keys added them (their kFeatures order); the first that returns true has dealt the hit
+// itself (through TakeDamageStock) and put the damage dealt in *dealt, and the stock call is skipped.
+using TakeDamageHandler = bool (*)(char* unit, const TakeDamageArgs& args, float* dealt);
+// Called after the hit (stock or a handler's) with the original arguments and the damage dealt.
+using TakeDamageObserver = void (*)(char* unit, const TakeDamageArgs& args, float dealt);
+
+// Each writes the wrapper's jmp the first time (after checking the site's stock bytes) and adds its callback.
+bool AddTakeDamageHandler(TakeDamageHandler handler);
+bool AddTakeDamageObserver(TakeDamageObserver observer);
+
+}  // namespace uhc
+```
+
+### src/takedamage.cpp
+
+```cpp
+#include "takedamage.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+namespace {
+
+constexpr std::size_t kMax = 8;
+
+using StockFn = float(__fastcall*)(char* unit, void* unused, std::int32_t player, std::int32_t proto, char* action,
+                                   std::int32_t attacker, float multiplier, float damage, float cap, std::int32_t p8,
+                                   std::int32_t p9, std::int32_t p10, std::int32_t p11, std::int32_t p12,
+                                   std::int32_t p13);
+
+uhc::TakeDamageHandler g_handlers[kMax] = {};
+std::size_t g_handlerCount = 0;
+uhc::TakeDamageObserver g_observers[kMax] = {};
+std::size_t g_observerCount = 0;
+bool g_installed = false;
+
+}  // namespace
+
+extern "C" {
+void UhcTakeDamageStock();  // hooks/takedamage_hooks.asm: the stolen sub esp,8Ch, then the stock body
+void UhcTakeDamageHook();
+
+// Same frame as the stock thiscall: ECX = the unit hit, the 13 stack arguments, ret 34h.
+float __fastcall UhcTakeDamage(char* unit, void*, std::int32_t player, std::int32_t proto, char* action,
+                               std::int32_t attacker, float multiplier, float damage, float cap, std::int32_t p8,
+                               std::int32_t p9, std::int32_t p10, std::int32_t p11, std::int32_t p12,
+                               std::int32_t p13) {
+  const uhc::TakeDamageArgs args{player, proto, action, attacker, multiplier, damage, cap,
+                                 p8,     p9,    p10,    p11,      p12,        p13};
+  float dealt = 0.0f;
+  bool handled = false;
+  for (std::size_t i = 0; i < g_handlerCount && !handled; ++i) {
+    handled = g_handlers[i](unit, args, &dealt);
+  }
+  if (!handled) {
+    dealt = uhc::TakeDamageStock(unit, args);
+  }
+  for (std::size_t i = 0; i < g_observerCount; ++i) {
+    g_observers[i](unit, args, dealt);
+  }
+  return dealt;
+}
+
+void* g_uhcTakeDamage = reinterpret_cast<void*>(&UhcTakeDamage);
+}
+
+namespace {
+
+bool Install() {
+  if (g_installed) {
+    return true;
+  }
+  // sub esp,8Ch at 0x49B3D9; the trampoline re-executes it and goes on at 0x49B3DF.
+  if (!uhc::VerifyAll("TakeDamage", {&uhc::sites::kTakeDamageEntry}) ||
+      !uhc::WriteJmp(uhc::sites::kTakeDamageEntry.va, reinterpret_cast<const void*>(&UhcTakeDamageHook), 6)) {
+    return false;
+  }
+  g_installed = true;
+  return true;
+}
+
+}  // namespace
+
+namespace uhc {
+
+float TakeDamageStock(char* unit, const TakeDamageArgs& a) {
+  return reinterpret_cast<StockFn>(&UhcTakeDamageStock)(unit, nullptr, a.player, a.proto, a.action, a.attacker,
+                                                         a.multiplier, a.damage, a.cap, a.p8, a.p9, a.p10, a.p11,
+                                                         a.p12, a.p13);
+}
+
+bool AddTakeDamageHandler(TakeDamageHandler handler) {
+  if (g_handlerCount == kMax) {
+    Log(L"TakeDamage: more than %u handlers", static_cast<unsigned>(kMax));
+    return false;
+  }
+  if (!Install()) {
+    return false;
+  }
+  g_handlers[g_handlerCount++] = handler;
+  return true;
+}
+
+bool AddTakeDamageObserver(TakeDamageObserver observer) {
+  if (g_observerCount == kMax) {
+    Log(L"TakeDamage: more than %u observers", static_cast<unsigned>(kMax));
+    return false;
+  }
+  if (!Install()) {
+    return false;
+  }
+  g_observers[g_observerCount++] = observer;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/takedamage_hooks.asm
+
+```asm
+; The TakeDamage wrapper's entry and trampoline (takedamage.cpp), shared by every key that acts on a hit
+; (damageOverTime, damagePropagation). Entered through a jmp written over the stock code at 0x49B3D9.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+EXTERNDEF g_uhcTakeDamage:DWORD         ; float fastcall(unit, -, the 13 stock arguments)
+
+.data
+takeDamageBody      dd 0049B3DFh    ; cmp byte ptr [esp+0C0h],1, after the stolen sub esp,8Ch
+
+.code
+
+; Replaces sub esp,8Ch (6 bytes) at 0x49B3D9, the entry of TakeDamage FUN_0049B3D9 (float thiscall(unit,
+; 13 arguments), ret 34h). The frame is unchanged, so the fastcall wrapper receives it as its own: ECX = the
+; unit hit, the stack arguments in place.
+UhcTakeDamageHook PROC
+    TRACE_ONCE "TakeDamage (0x49B3D9)"
+    jmp g_uhcTakeDamage
+UhcTakeDamageHook ENDP
+
+; The stock TakeDamage for the wrapper and for keys that deal damage of their own: the stolen instruction, then
+; the rest of the function.
+UhcTakeDamageStock PROC
+    sub esp, 8Ch
+    jmp takeDamageBody
+UhcTakeDamageStock ENDP
+
+END
+```
 
 ### src/features/damageovertime.cpp
 
@@ -751,7 +944,7 @@ Sites: `DotTakeDamageEntry` `0x49B3D9` (14 B), `SnareTargetCheck` `0x4DD1DE` (35
 // <Lifespan> seconds the damaged unit then takes, every ROF seconds, the damage of X's
 // ProtoAction "Attaching", computed by the stock TakeDamage (damage type, damage bonuses,
 // armor) and credited to the attacker's player. X is a data definition only: it is never
-// created in the world. The hooks are in hooks/dot_hooks.asm; the tags are read through the shared
+// created in the world. The hit goes through the shared TakeDamage wrapper (takedamage.h); the tags are read through the shared
 // action tag hook (actiontags.h) and the tick through the shared world update wrapper (worldtick.h).
 //
 // Optional tags next to <AttachProtoUnit>, in the same attacker <ProtoAction>:
@@ -792,6 +985,7 @@ Sites: `DotTakeDamageEntry` `0x49B3D9` (14 B), `SnareTargetCheck` `0x4DD1DE` (35
 #include "../log.h"
 #include "../patch.h"
 #include "../savedmarkers.h"
+#include "../takedamage.h"
 #include "../unitmodels.h"
 #include "../unittypes.h"
 #include "../worldtick.h"
@@ -804,10 +998,6 @@ namespace {
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world, +140h database
 constexpr std::int32_t kUnresolved = -2;
 
-using TakeDamageFn = float(__fastcall*)(char* unit, void* unused, std::int32_t player, std::int32_t proto,
-                                        char* action, std::int32_t attacker, float multiplier, float damage,
-                                        float cap, std::int32_t, std::int32_t, std::int32_t, std::int32_t,
-                                        std::int32_t, std::int32_t);
 using PlayerProtoFn = char*(__thiscall*)(char* player, std::int32_t protoId);
 using ProtoIdByNameFn = std::int32_t(__thiscall*)(char* database, const char* name);
 using IsAliveFn = bool(__thiscall*)(char* unit);
@@ -991,9 +1181,6 @@ std::map<std::pair<std::int32_t, std::int32_t>, std::int32_t> g_modelUsers;  // 
 std::int32_t g_noBone = -1;
 bool g_models = false;  // the sites of unitmodels.h are as in stock
 bool g_loggedNoModel = false;
-
-extern "C" void UhcDotTakeDamageStock();
-const auto kTakeDamageStock = reinterpret_cast<TakeDamageFn>(&UhcDotTakeDamageStock);
 
 // Resolves X's proto ID and the "Attaching" name index once, logging what a modder needs to
 // fix. False if this attachment cannot work.
@@ -1391,8 +1578,8 @@ void Attach(char* target, std::int32_t player, std::int32_t attacker, const Acti
 float ApplyTick(char* target, char* attaching, const DotKey& key, const Dot& dot) {
   const std::int32_t notify = dot.attacker >= 0 ? 1 : 0;
   const float multiplier = static_cast<float>(dot.stacks.size());
-  return kTakeDamageStock(target, nullptr, key.player, key.attachment, attaching, dot.attacker, multiplier, 0.0f, 0.0f,
-                          0, 0, 1, notify, -2, 1);
+  return uhc::TakeDamageStock(target, {key.player, key.attachment, attaching, dot.attacker, multiplier, 0.0f, 0.0f,
+                                               0, 0, 1, notify, -2, 1});
 }
 
 void Tick(char* world, std::uint32_t now) {
@@ -1537,12 +1724,13 @@ void DotActionTag(const uhc::ActionTag& tag) {
 
 extern "C" {
 
-float __fastcall UhcDotTakeDamage(char* unit, void*, std::int32_t player, std::int32_t proto, char* action,
-                                  std::int32_t attacker, float multiplier, float damage, float cap, std::int32_t a8,
-                                  std::int32_t a9, std::int32_t a10, std::int32_t a11, std::int32_t a12,
-                                  std::int32_t a13) {
-  const float dealt = kTakeDamageStock(unit, nullptr, player, proto, action, attacker, multiplier, damage, cap, a8, a9,
-                                       a10, a11, a12, a13);
+// After every hit (the shared TakeDamage wrapper, takedamage.h): the same test the key's own wrapper made after
+// the stock call before 2026-12-02.
+void DotOnHit(char* unit, const uhc::TakeDamageArgs& args, float dealt) {
+  const std::int32_t player = args.player;
+  const std::int32_t proto = args.proto;
+  char* const action = args.action;
+  const std::int32_t attacker = args.attacker;
   if (dealt > 0.0f && action != nullptr && !g_attachments.empty()) {
     const ActionKey key{proto, Field<std::int32_t>(action, 0x04)};
     const auto it = g_attachments.find(key);
@@ -1559,7 +1747,6 @@ float __fastcall UhcDotTakeDamage(char* unit, void*, std::int32_t player, std::i
                attacker);
     }
   }
-  return dealt;
 }
 
 // After each world update (the shared wrapper of worldtick.cpp).
@@ -1574,9 +1761,6 @@ void DotWorldTick(char* world, std::int32_t) {
   }
 }
 
-void* g_uhcDotTakeDamage = reinterpret_cast<void*>(&UhcDotTakeDamage);
-
-void UhcDotTakeDamageHook();
 }
 
 namespace {
@@ -1601,7 +1785,7 @@ Outcome ApplyDamageOverTime(const Config& config) {
     }
   }
   // The snare and the tick text sites are checked here too, though data decides whether they run.
-  if (!VerifyAll("damageOverTime", {&sites::kDotTakeDamageEntry, &sites::kSnareTargetCheck, &sites::kSnareCreate,
+  if (!VerifyAll("damageOverTime", {&sites::kSnareTargetCheck, &sites::kSnareCreate,
                                     &sites::kSnareApply}) ||
       !uhc::VerifyFloatingText("damageOverTime") || !OnDatabaseLoad(&ResetForDataLoad)) {
     return Outcome::kFailed;
@@ -1611,7 +1795,7 @@ Outcome ApplyDamageOverTime(const Config& config) {
     Log(L"damageOverTime: <AttachModel> shows nothing: its sites are not stock");
   }
   if (!AddActionTagHandler(&DotActionTag) ||
-      !WriteJmp(sites::kDotTakeDamageEntry.va, reinterpret_cast<const void*>(&UhcDotTakeDamageHook), 6) ||
+      !AddTakeDamageObserver(&DotOnHit) ||
       !uhc::AddWorldTick(&DotWorldTick)) {
     return Outcome::kFailed;
   }
@@ -1657,41 +1841,620 @@ bool Poison(const char* unit, std::wstring* out) {
 }  // namespace uhc::unitinfo
 ```
 
-### src/hooks/dot_hooks.asm
+## damagePropagation
+
+Contract: [damagePropagation](../porting-to-another-dll.md#damagepropagation).
+
+Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+
+Sites: `ArrayResize` `0x401113` (24 B), `UnitById` `0x44CC6D` (58 B), `IsBuilt` `0x44DDB4` (31 B), `ProtoFlag` `0x45EE02` (53 B), `PlayerIsEnemy` `0x484D2D` (32 B), `DamagePropagationLevelTest` `0x49BC00` (10 B), `DamagePropagationLevelSkip` `0x49BC4B` (7 B), `UnitsNearPoint` `0x4A1C55` (248 B), `CivIdByName` `0x58E71F` (16 B), `XmlAttribute` `0x598F37` (16 B).
+
+### src/features/damagepropagation.cpp
+
+```cpp
+// damagePropagation: a hit on a building of a connected chain is shared by the whole chain.
+//
+//   <DamagePropagation civ="Spanish">1</DamagePropagation>            in a building's <Unit> of protoy.xml
+//   <DamagePropagation civ="Swedish" range="1">0.5</DamagePropagation>
+//   <DamagePropagation mode="copy">1</DamagePropagation>              no civ: every civ
+//
+// A chain is the built, living buildings of one player whose protos have the tag for that player's civ (a line
+// with the civ, else the line without one) and whose footprints touch: the gap between two footprints (each its
+// centre +- its right axis [unit+38h] x ObstructionRadiusX +- its forward [unit+20h] x ObstructionRadiusZ, the
+// world axes for a DontRotateObstruction proto, as the engine's placement test builds them) is at most the larger
+// `range` of the two (metres, default 0.25: wall posts overlap their pieces by 0.2 to 0.6 m, docs/engine-symbols.md,
+// "Damage propagation survey"). The chain is followed from piece to piece, up to 256 pieces.
+//
+// The value S (0 to 1) is the share of each hit spread over the chain's N pieces:
+// - split (the default): the piece hit takes (1 - S) + S/N of the hit and every other piece S/N; the total is
+//   the stock hit's (S = 1: an equal split). S = 0 turns the tag off for that civ.
+// - mode="copy": the piece hit takes the whole hit and every other piece S times it (S = 1: every piece loses
+//   the full hit, the stock wall levelling extended to the whole chain).
+// Each piece takes its part through its own stock TakeDamage (takedamage.h), with the hit's attacker, so its own
+// armor and bonus apply, and its kill, bounty, XP and death are as for a direct hit. The piece hit keeps the hit's
+// flags (alerts, sounds, impact once); the others get p8 = 1 and p12 = -2, as the engine's own wall levelling
+// calls them (no notification block, no impact drawn). Only a hit from an enemy of the owner with p8 = 0 is shared
+// (the engine's nested hits use p8 = 1), never a hit inside a share. The stock wall levelling (0x6A3290) is skipped
+// for the piece hit of a shared hit, as it would add damage on top of the shares (hooks/dmgprop_hooks.asm).
+//
+// Chains are kept in the DLL, keyed by unit ID (IDs carry a serial): at each hit every member is checked (in the
+// unit table, alive, built, the same owner, tagged) and the chain is followed again when one fails or when it is
+// older than 2 s of game time (new pieces). Nothing is saved: a loaded game rebuilds them at the first hit. Game
+// state and game time only, and the pieces in unit ID order, so every machine shares a hit the same way.
+#include <windows.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdlib>
+#include <cwchar>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../prototags.h"
+#include "../takedamage.h"
+#include "../unittypes.h"
+
+extern "C" {
+void UhcDmgPropLevelHook();       // hooks/dmgprop_hooks.asm
+char* g_uhcDmgPropSkipUnit = nullptr;  // the piece hit of a shared hit: the stock wall levelling is skipped for it
+}
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world, +140h database
+constexpr std::uint32_t kProtoTable = 0x54;         // in the database: the proto array (new for each data load)
+constexpr std::uint32_t kGameTime = 0x108;          // world: the game time in ms
+constexpr std::uint32_t kAliveSlot = 0xA4;          // unit vtable: bool thiscall(unit)
+constexpr std::int32_t kRotateFlag = 0x1B;          // proto flag 27: the footprint turns with the unit
+constexpr std::uint32_t kRefreshMs = 2000;          // a chain older than this is followed again at its next hit
+constexpr std::size_t kMaxPieces = 256;
+constexpr float kDefaultRange = 0.25f;
+constexpr float kMaxRange = 50.0f;
+constexpr int kMaxLogLines = 400;
+
+struct IdList {  // the engine's dynamic array FUN_004A1C55 fills (resize 0x401113)
+  std::int32_t* data;
+  std::int32_t count;
+  std::int32_t capacity;
+};
+
+using UnitsNearFn = std::int32_t(__thiscall*)(char* world, const float* point, float radius, char precise, IdList* out);
+using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
+using IsBuiltFn = bool(__thiscall*)(const char* unit);
+using IsEnemyFn = bool(__thiscall*)(const char* player, std::int32_t id);
+using ProtoFlagFn = bool(__thiscall*)(const char* proto, std::int32_t flag);
+using CivIdByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
+using XmlAttributeFn = bool(__thiscall*)(const void* node, const char* name, const void** out);
+using XmlTextFn = const char*(__thiscall*)(const void* text);
+using AliveFn = bool(__thiscall*)(const char* unit);
+
+const auto kUnitsNear = reinterpret_cast<UnitsNearFn>(0x004A1C55);
+const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
+const auto kIsBuilt = reinterpret_cast<IsBuiltFn>(0x0044DDB4);
+const auto kIsEnemy = reinterpret_cast<IsEnemyFn>(0x00484D2D);
+const auto kProtoFlag = reinterpret_cast<ProtoFlagFn>(0x0045EE02);
+const auto kCivIdByName = reinterpret_cast<CivIdByNameFn>(0x0058E71F);
+const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(0x00598F37);
+const auto kXmlText = reinterpret_cast<XmlTextFn>(0x00402733);
+
+template <typename T>
+T Field(const char* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+const char* GameField(std::uint32_t offset) {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, offset);
+}
+char* MainWorld() { return const_cast<char*>(GameField(0x13C)); }
+const char* Database() { return GameField(0x140); }
+
+std::int32_t ProtoId(const char* proto) { return proto == nullptr ? -1 : Field<std::int32_t>(proto, 8); }
+const char* ProtoName(const char* proto) {
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  return name == nullptr ? "?" : name;
+}
+std::int32_t UnitId(const char* unit) { return Field<std::int32_t>(unit, 0x10); }
+const char* UnitProto(const char* unit) { return Field<const char*>(unit, 0x5C); }
+const char* UnitOwner(const char* unit) { return Field<const char*>(unit, 0x44); }
+// A player's civ ID (0x4539D3): [[player+20h]] when [player+24h] > 0, else -1.
+std::int32_t CivIdOf(const char* player) {
+  return Field<std::int32_t>(player, 0x24) > 0 ? *Field<const std::int32_t*>(player, 0x20) : -1;
+}
+
+std::string Trim(const std::string& text) {
+  const auto first = text.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos) {
+    return {};
+  }
+  return text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
+}
+
+std::string NarrowWide(const wchar_t* text) {
+  std::string out;
+  for (; text != nullptr && *text != L'\0'; ++text) {
+    out += *text < 0x80 ? static_cast<char>(*text) : '?';
+  }
+  return Trim(out);
+}
+
+bool Attribute(const char* node, const char* name, std::string* out) {
+  const void* value = nullptr;
+  out->clear();
+  if (node == nullptr || !kXmlAttribute(node, name, &value) || value == nullptr) {
+    return false;
+  }
+  const char* text = kXmlText(value);
+  *out = Trim(text == nullptr ? std::string() : std::string(text));
+  return true;
+}
+
+bool ParseNumber(const std::string& text, double low, double high, double* out) {
+  char* end = nullptr;
+  const double value = std::strtod(text.c_str(), &end);
+  if (text.empty() || *end != '\0' || !(value >= low) || !(value <= high)) {
+    return false;
+  }
+  *out = value;
+  return true;
+}
+
+bool g_log = false;
+int g_logLines = 0;
+
+void LogLine(const wchar_t* format, ...) {
+  if (!g_log || g_logLines >= kMaxLogLines) {
+    return;
+  }
+  if (++g_logLines == kMaxLogLines) {
+    uhc::Log(L"damagePropagation: %d lines logged; no more", kMaxLogLines);
+    return;
+  }
+  wchar_t text[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(text, _TRUNCATE, format, args);
+  va_end(args);
+  uhc::Log(L"%ls", text);
+}
+
+// --- The tags -------------------------------------------------------------------------------------------------
+
+struct Line {
+  std::string civ;          // empty: every civ
+  std::int32_t civId = -1;  // resolved for the current data
+  float share = 1.0f;
+  float range = kDefaultRange;
+  bool copy = false;
+};
+
+struct ProtoTag {
+  std::vector<Line> lines;
+  const char* table = nullptr;  // the proto array the civ IDs were resolved for
+};
+
+std::unordered_map<std::int32_t, ProtoTag> g_tags;  // by proto ID
+float g_largestRange = kDefaultRange;
+
+bool __cdecl ReadTag(void*, const char* node, char* proto) {
+  const std::int32_t id = ProtoId(proto);
+  Line line;
+  Attribute(node, "civ", &line.civ);
+  const std::string value = NarrowWide(*reinterpret_cast<const wchar_t* const*>(node + 0x14));
+  double number = 0.0;
+  if (!ParseNumber(value, 0.0, 1.0, &number)) {
+    uhc::Log(L"damagePropagation: proto %d (%hs): <DamagePropagation%hs%hs%hs> \"%hs\" is not a share from 0 to 1; "
+             L"ignored",
+             id, ProtoName(proto), line.civ.empty() ? "" : " civ=\"", line.civ.c_str(), line.civ.empty() ? "" : "\"",
+             value.c_str());
+    return true;
+  }
+  line.share = static_cast<float>(number);
+  std::string text;
+  if (Attribute(node, "range", &text)) {
+    if (!ParseNumber(text, 0.0, kMaxRange, &number)) {
+      uhc::Log(L"damagePropagation: proto %d (%hs): range=\"%hs\" is not a distance from 0 to %g m; %g m is used", id,
+               ProtoName(proto), text.c_str(), static_cast<double>(kMaxRange), static_cast<double>(kDefaultRange));
+    } else {
+      line.range = static_cast<float>(number);
+    }
+  }
+  if (Attribute(node, "mode", &text)) {
+    if (_stricmp(text.c_str(), "copy") == 0) {
+      line.copy = true;
+    } else if (_stricmp(text.c_str(), "split") != 0) {
+      uhc::Log(L"damagePropagation: proto %d (%hs): mode=\"%hs\" is not split or copy; split is used", id,
+               ProtoName(proto), text.c_str());
+    }
+  }
+  g_largestRange = std::max(g_largestRange, line.range);
+  const std::string who = line.civ.empty() ? std::string("every civ") : "civ " + line.civ;
+  ProtoTag& tag = g_tags[id];
+  tag.table = nullptr;
+  for (Line& old : tag.lines) {
+    if (_stricmp(old.civ.c_str(), line.civ.c_str()) == 0) {
+      uhc::Log(L"damagePropagation: proto %d (%hs): a second line for %hs; it replaces the first", id,
+               ProtoName(proto), who.c_str());
+      old = line;
+      return true;
+    }
+  }
+  tag.lines.push_back(line);
+  uhc::Log(L"damagePropagation: proto %d (%hs): %hs, %hs %g, range %g m", id, ProtoName(proto), who.c_str(),
+           line.copy ? "copy" : "split", static_cast<double>(line.share), static_cast<double>(line.range));
+  return true;
+}
+
+void ForgetOnDataLoad(char*) {
+  g_tags.clear();
+  g_largestRange = kDefaultRange;
+}
+
+// The line for this unit's owner, or null: none, S = 0, or a civ name the data does not have.
+const Line* LineOf(const char* unit) {
+  const char* proto = UnitProto(unit);
+  const char* owner = UnitOwner(unit);
+  if (proto == nullptr || owner == nullptr || g_tags.empty()) {
+    return nullptr;
+  }
+  const auto found = g_tags.find(Field<std::int32_t>(proto, 4));
+  if (found == g_tags.end()) {
+    return nullptr;
+  }
+  ProtoTag& tag = found->second;
+  const char* database = Database();
+  if (database == nullptr) {
+    return nullptr;
+  }
+  const char* table = Field<const char*>(database, kProtoTable);
+  if (tag.table != table) {
+    tag.table = table;
+    for (Line& line : tag.lines) {
+      line.civId = line.civ.empty() ? -1 : kCivIdByName(database, line.civ.c_str());
+      if (!line.civ.empty() && line.civId < 0) {
+        uhc::Log(L"damagePropagation: proto %d (%hs): civ=\"%hs\" names no civ; that line is ignored",
+                 found->first, ProtoName(proto), line.civ.c_str());
+      }
+    }
+  }
+  const std::int32_t civ = CivIdOf(owner);
+  const Line* any = nullptr;
+  for (const Line& line : tag.lines) {
+    if (line.civ.empty()) {
+      any = &line;
+    } else if (line.civId >= 0 && line.civId == civ) {
+      return line.share > 0.0f ? &line : nullptr;
+    }
+  }
+  return any != nullptr && any->share > 0.0f ? any : nullptr;
+}
+
+// --- Footprints and chains ------------------------------------------------------------------------------------
+
+struct Box {
+  float cx, cz;
+  float ax[2][2];  // the two unit axes in x, z: [0] right (X radius), [1] forward (Z radius)
+  float half[2];
+};
+
+Box BoxOf(const char* unit) {
+  const char* proto = UnitProto(unit);
+  Box box{};
+  box.cx = Field<float>(unit, 0x14);
+  box.cz = Field<float>(unit, 0x1C);
+  box.half[0] = Field<float>(proto, 0x88);
+  box.half[1] = Field<float>(proto, 0x8C);
+  if (kProtoFlag(proto, kRotateFlag)) {
+    const float rx = Field<float>(unit, 0x38), rz = Field<float>(unit, 0x40);
+    const float fx = Field<float>(unit, 0x20), fz = Field<float>(unit, 0x28);
+    const float rn = std::sqrt(rx * rx + rz * rz), fn = std::sqrt(fx * fx + fz * fz);
+    if (rn > 1e-6f && fn > 1e-6f) {
+      box.ax[0][0] = rx / rn;
+      box.ax[0][1] = rz / rn;
+      box.ax[1][0] = fx / fn;
+      box.ax[1][1] = fz / fn;
+      return box;
+    }
+  }
+  box.ax[0][0] = 1.0f;
+  box.ax[0][1] = 0.0f;
+  box.ax[1][0] = 0.0f;
+  box.ax[1][1] = 1.0f;
+  return box;
+}
+
+// The separating-axis gap between two footprints, in metres (negative: they overlap).
+float Gap(const Box& a, const Box& b) {
+  float gap = -1e30f;
+  const float dx = b.cx - a.cx, dz = b.cz - a.cz;
+  for (const Box* owner : {&a, &b}) {
+    for (int i = 0; i < 2; ++i) {
+      const float nx = owner->ax[i][0], nz = owner->ax[i][1];
+      const float d = std::fabs(dx * nx + dz * nz);
+      float pa = 0.0f, pb = 0.0f;
+      for (int k = 0; k < 2; ++k) {
+        pa += std::fabs(a.ax[k][0] * nx + a.ax[k][1] * nz) * a.half[k];
+        pb += std::fabs(b.ax[k][0] * nx + b.ax[k][1] * nz) * b.half[k];
+      }
+      gap = std::max(gap, d - pa - pb);
+    }
+  }
+  return gap;
+}
+
+bool Alive(const char* unit) {
+  return reinterpret_cast<bool(__thiscall*)(const char*)>(Field<void* const*>(unit, 0)[kAliveSlot / 4])(unit);
+}
+
+// A unit that can be a piece of a chain owned by `owner`: built, alive, HP > 0, that owner, tagged.
+const Line* PieceLine(const char* unit, const char* owner) {
+  if (unit == nullptr || UnitOwner(unit) != owner || Field<float>(unit, 0x64) <= 0.0f || !Alive(unit) ||
+      !kIsBuilt(unit)) {
+    return nullptr;
+  }
+  return LineOf(unit);
+}
+
+struct Chain {
+  std::vector<std::int32_t> ids;  // ascending
+  std::uint32_t built = 0;        // game time it was followed
+};
+
+std::unordered_map<std::int32_t, std::shared_ptr<Chain>> g_chainOf;
+char* g_world = nullptr;
+IdList g_found = {nullptr, 0, 0};
+
+// Follows the chain from `start`; logs it (with `log`) when its size is not `previous`.
+std::shared_ptr<Chain> Follow(char* world, char* start, std::uint32_t now, std::size_t previous) {
+  auto chain = std::make_shared<Chain>();
+  chain->built = now;
+  const char* owner = UnitOwner(start);
+  std::vector<char*> queue{start};
+  std::vector<std::int32_t> seen{UnitId(start)};
+  bool capped = false;
+  for (std::size_t next = 0; next < queue.size(); ++next) {
+    char* node = queue[next];
+    const Line* nodeLine = LineOf(node);
+    const Box nodeBox = BoxOf(node);
+    const float reach =
+        std::sqrt(nodeBox.half[0] * nodeBox.half[0] + nodeBox.half[1] * nodeBox.half[1]) + g_largestRange + 0.5f;
+    const float point[3] = {nodeBox.cx, Field<float>(node, 0x18), nodeBox.cz};
+    kUnitsNear(world, point, reach, 1, &g_found);
+    for (std::int32_t i = 0; i < g_found.count; ++i) {
+      const std::int32_t id = g_found.data[i];
+      if (std::find(seen.begin(), seen.end(), id) != seen.end()) {
+        continue;
+      }
+      char* other = kUnitById(world, id);
+      const Line* otherLine = PieceLine(other, owner);
+      if (otherLine == nullptr) {
+        continue;
+      }
+      const float range = std::max(nodeLine == nullptr ? kDefaultRange : nodeLine->range, otherLine->range);
+      if (Gap(nodeBox, BoxOf(other)) > range) {
+        continue;
+      }
+      if (queue.size() == kMaxPieces) {
+        capped = true;
+        break;
+      }
+      seen.push_back(id);
+      queue.push_back(other);
+    }
+  }
+  chain->ids = seen;
+  std::sort(chain->ids.begin(), chain->ids.end());
+  for (const std::int32_t id : chain->ids) {
+    g_chainOf[id] = chain;
+  }
+  if (capped) {
+    uhc::Log(L"damagePropagation: unit %d: the chain has more than %u pieces; the rest are left out", UnitId(start),
+             static_cast<unsigned>(kMaxPieces));
+  }
+  if (chain->ids.size() != previous) {
+    LogLine(L"damagePropagation: chain of unit %d (%hs) at %u ms: %u pieces", UnitId(start),
+            ProtoName(UnitProto(start)), now, static_cast<unsigned>(chain->ids.size()));
+  }
+  return chain;
+}
+
+// The chain of this unit, checked; followed again when a member changed or it is old.
+std::shared_ptr<Chain> ChainOf(char* world, char* unit, std::uint32_t now) {
+  if (world != g_world) {
+    g_world = world;
+    g_chainOf.clear();
+  }
+  const auto found = g_chainOf.find(UnitId(unit));
+  std::size_t previous = 0;
+  if (found != g_chainOf.end()) {
+    previous = found->second->ids.size();
+    std::shared_ptr<Chain> chain = found->second;
+    bool good = now - chain->built <= kRefreshMs && now >= chain->built;
+    const char* owner = UnitOwner(unit);
+    for (std::size_t i = 0; good && i < chain->ids.size(); ++i) {
+      good = PieceLine(kUnitById(world, chain->ids[i]), owner) != nullptr;
+    }
+    if (good) {
+      return chain;
+    }
+  }
+  return Follow(world, unit, now, previous);
+}
+
+// --- The hit --------------------------------------------------------------------------------------------------
+
+bool g_busy = false;  // a shared hit is being dealt: hits inside it are not shared
+
+// With `log`: the time the shared hits take, logged every 200 hits (the real time of the whole share, the stock
+// TakeDamage calls included).
+struct Timing {
+  std::uint64_t ticks = 0;
+  std::uint64_t pieces = 0;
+  std::uint32_t hits = 0;
+} g_timing;
+
+uhc::TakeDamageArgs Scaled(const uhc::TakeDamageArgs& args, float weight) {
+  uhc::TakeDamageArgs out = args;
+  if (out.damage > 0.0f) {
+    out.damage *= weight;
+  } else {
+    out.multiplier *= weight;
+  }
+  if (out.cap > 1e-6f) {
+    out.cap *= weight;
+  }
+  return out;
+}
+
+bool OnHit(char* unit, const uhc::TakeDamageArgs& args, float* dealt) {
+  if (g_busy || uhc::TakeDamageArgs::Flag(args.p8) || unit == nullptr) {
+    return false;
+  }
+  char* world = MainWorld();
+  const char* owner = UnitOwner(unit);
+  if (world == nullptr || owner == nullptr || args.player < 0 || args.player >= Field<std::int32_t>(world, 0x5C)) {
+    return false;
+  }
+  const char* attacker = Field<char* const*>(world, 0x58)[args.player];
+  if (attacker == nullptr || !kIsEnemy(attacker, Field<std::int32_t>(owner, 0))) {
+    return false;
+  }
+  const Line* line = PieceLine(unit, owner);
+  if (line == nullptr) {
+    return false;
+  }
+  const std::uint32_t now = Field<std::uint32_t>(world, kGameTime);
+  const std::shared_ptr<Chain> chain = ChainOf(world, unit, now);
+  const std::size_t n = chain->ids.size();
+  if (n < 2) {
+    return false;
+  }
+  const float s = line->share;
+  const float hitWeight = line->copy ? 1.0f : (1.0f - s) + s / static_cast<float>(n);
+  const float otherWeight = line->copy ? s : s / static_cast<float>(n);
+  LARGE_INTEGER start{};
+  if (g_log) {
+    QueryPerformanceCounter(&start);
+  }
+  g_busy = true;
+  g_uhcDmgPropSkipUnit = unit;
+  float total = uhc::TakeDamageStock(unit, Scaled(args, hitWeight));
+  g_uhcDmgPropSkipUnit = nullptr;
+  const std::int32_t hitId = UnitId(unit);
+  uhc::TakeDamageArgs others = Scaled(args, otherWeight);
+  others.p8 = 1;
+  others.p12 = -2;
+  for (const std::int32_t id : chain->ids) {
+    if (id == hitId) {
+      continue;
+    }
+    char* piece = kUnitById(world, id);
+    if (piece == nullptr || Field<float>(piece, 0x64) <= 0.0f || !Alive(piece)) {
+      continue;  // died meanwhile (a kill observer's blast)
+    }
+    total += uhc::TakeDamageStock(piece, others);
+  }
+  g_busy = false;
+  if (g_log) {
+    LARGE_INTEGER end{}, frequency{};
+    QueryPerformanceCounter(&end);
+    QueryPerformanceFrequency(&frequency);
+    g_timing.ticks += static_cast<std::uint64_t>(end.QuadPart - start.QuadPart);
+    g_timing.pieces += n;
+    if (++g_timing.hits == 200) {
+      const double us = static_cast<double>(g_timing.ticks) * 1e6 / static_cast<double>(frequency.QuadPart);
+      uhc::Log(L"damagePropagation: 200 shared hits took %.0f us in all, %.1f us a hit, %.2f us a piece (%.1f pieces "
+               L"a hit)",
+               us, us / 200.0, us / static_cast<double>(g_timing.pieces),
+               static_cast<double>(g_timing.pieces) / 200.0);
+      g_timing = {};
+    }
+  }
+  LogLine(L"damagePropagation: unit %d (%hs) hit by player %d: %hs over %u pieces, %g to it and %g to each other, "
+          L"%.1f dealt in all",
+          hitId, ProtoName(UnitProto(unit)), args.player, line->copy ? "copied" : "split", static_cast<unsigned>(n),
+          static_cast<double>(hitWeight), static_cast<double>(otherWeight), static_cast<double>(total));
+  *dealt = total;
+  return true;
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyDamagePropagation(const Config& config) {
+  const Config::Args* args = config.First("damagePropagation");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") != 0) {
+      Log(L"damagePropagation: unknown option %hs (expected: [log]); feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+    g_log = true;
+  }
+  if (!VerifyAll("damagePropagation",
+                 {&sites::kDamagePropagationLevelTest, &sites::kDamagePropagationLevelSkip, &sites::kUnitsNearPoint,
+                  &sites::kUnitById, &sites::kIsBuilt, &sites::kPlayerIsEnemy, &sites::kProtoFlag,
+                  &sites::kCivIdByName, &sites::kArrayResize, &sites::kXmlAttribute}) ||
+      !AddProtoTagHandler("DamagePropagation", &ReadTag) || !OnDatabaseLoad(&ForgetOnDataLoad) ||
+      !AddTakeDamageHandler(&OnHit) ||
+      !WriteJmp(sites::kDamagePropagationLevelTest.va, reinterpret_cast<const void*>(&UhcDmgPropLevelHook),
+                sites::kDamagePropagationLevelTest.size)) {
+    return Outcome::kFailed;
+  }
+  Log(L"damagePropagation: the proto tag DamagePropagation shares the hits on connected buildings%ls",
+      g_log ? L", chains and hits logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/dmgprop_hooks.asm
 
 ```asm
-; Hooks for damageOverTime (features/damageovertime.cpp). Each is entered through a jmp written
-; over the stock code and leaves through an explicit jmp to a verified continuation
-; (docs/engine-symbols.md, "Damage and poison").
+; damagePropagation (features/damagepropagation.cpp): the stock wall levelling is skipped for the piece hit of a
+; shared hit. Entered through a jmp written over the stock code; leaves through an explicit jmp.
 .686
 .model flat, c
 option casemap :none
 
 include common.inc
 
-EXTERNDEF g_uhcDotTakeDamage:DWORD      ; float fastcall(target, -, the 13 stock arguments)
+EXTERNDEF g_uhcDmgPropSkipUnit:DWORD    ; the piece hit of the hit being shared, or 0
 
 .data
-takeDamageBody      dd 0049B3DFh    ; cmp byte ptr [esp+0C0h],1, after the stolen sub esp,8Ch
+levelTestNext       dd 0049BC0Ah    ; test edx,edx, after the four replaced instructions
+levelTestSkip       dd 0049BC4Bh    ; mov eax,[esp+0CCh]: where TakeDamage goes on when the flag is off
 
 .code
 
-; Replaces sub esp,8Ch at 0x49B3D9, the entry of TakeDamage (float thiscall(unit, 13 arguments),
-; ret 34h). The frame is unchanged, so the fastcall wrapper receives it as its own: ECX = the
-; damaged unit, the stack arguments in place.
-UhcDotTakeDamageHook PROC
-    TRACE_ONCE "damageOverTime TakeDamage (0x49B3D9)"
-    jmp g_uhcDotTakeDamage
-UhcDotTakeDamageHook ENDP
-
-; The stock TakeDamage for the wrapper: the stolen instruction, then the rest of the function.
-UhcDotTakeDamageStock PROC
-    sub esp, 8Ch
-    jmp takeDamageBody
-UhcDotTakeDamageStock ENDP
-
-; The world update's tick goes through the shared wrapper of worldtick.cpp (AddWorldTick), and the
-; <ProtoAction> tags through the shared action tag hook of actiontags.cpp (AddActionTagHandler).
+; Replaces push 3Ah / mov ecx,esi / sub esp,4 / mov edx,[ecx+5Ch] (10 bytes) at 0x49BC00, in TakeDamage's
+; notification block: the test of proto flag 3Ah (wallBuild) that sends the unit hit (ESI) to the levelling
+; 0x6A3290. For the piece hit of a shared hit it goes on as when the flag is off (the stack is as at 0x49BC00 on
+; both paths); otherwise it re-executes the four instructions.
+UhcDmgPropLevelHook PROC
+    TRACE_ONCE "damagePropagation wall levelling test (0x49BC00)"
+    cmp esi, g_uhcDmgPropSkipUnit
+    je skip
+    push 3Ah
+    mov ecx, esi
+    sub esp, 4
+    mov edx, [ecx+5Ch]
+    jmp levelTestNext
+skip:
+    jmp levelTestSkip
+UhcDmgPropLevelHook ENDP
 
 END
 ```
@@ -4270,6 +5033,643 @@ swapped:
     pop edi                             ; as at 0x48A359, before the update's push edi
     jmp updateTarget
 UhcRetargetHook ENDP
+
+END
+```
+
+## handReachCharge and handChargeRetarget
+
+Contract: [handReachCharge and handChargeRetarget](../porting-to-another-dll.md#handreachcharge-and-handchargeretarget).
+
+Sites: `AttackUpdateEpilogue` `0x48A728` (7 B), `UnitIsSeeable` `0x48A9EF` (59 B), `HandStateZero` `0x48D8A6` (14 B), `UnitsNearPoint` `0x4A1C55` (248 B), `HandStrikeStart` `0x4A859B` (11 B), `HandApproachRange` `0x4B2B89` (13 B).
+
+### src/features/handcharge.cpp
+
+```cpp
+// handReachCharge [threshold] [approach] [log]: a hand attack whose max range is above threshold (default 2.5 m) walks
+// in to its min range, or to approach (default 1.75 m, the stock hand reach) when it has none, instead of stopping at
+// its max range; a rider that is inside its max range but no longer advancing (less than 0.5 m in 0.5 s of game time,
+// blocked by the riders in front) strikes from where it stands.
+//
+// handChargeRetarget [log]: a hand attacker that is out of range and has not advanced for 1 s of game time switches to
+// the nearest enemy that still has room around it.
+//
+// Stock (docs/engine-symbols.md, "Hand attack approach and the charge queue"): the attack unit action (vtable
+// 0xB96278) copies its max range to [ua+24h] and its min range to [ua+28h] when it starts (0x4B3188..0x4B319A). Its
+// setState(0) (case 0x4B2B07) creates a child Move to the target (0x4B7474 / 0x4B3770) whose tolerance is the max
+// range, loaded at 0x4B2B89; the move stops the unit as soon as it is inside it (0x48B6AA -> 0x48C2F1). The update's
+// state 0 (case 0x48D878) strikes when the target is in range (vtable +CCh with [ua+24h], BL, decided at 0x48D8A6).
+// So every rider stops at exactly its max range (in game: 3.99 m for a 4 m lancer), the first rank fills that ring,
+// and the riders behind it have no spot inside their range. The target choice 0x489ECC is per attacker and target:
+// it never counts the allies already on a target (REA), so a blocked rider keeps a target it cannot reach.
+//
+// A hand attack is a tactics action with <handlogic>1: bit 9 of its flag bytes [action+64h] (set at 0x5FACB3 by the
+// tactics parser), the bit the update itself tests before its hand-only re-order 0x48CBE3 (0x48D8C2).
+//
+// Two hooks (hooks/handcharge_hooks.asm): 0x4B2B89 replaces the approach tolerance (handReachCharge), 0x48D8A6 decides
+// in state 0 (both keys). Both read only simulation state: the unit's position, its target, the game time
+// [world+108h]. The progress record of each attack lives in this DLL, keyed by the unit action; after a load it starts
+// again, the same way on every machine.
+#include <windows.h>
+
+#include <cmath>
+#include <cstdarg>
+#include <cstring>
+#include <cwchar>
+#include <iterator>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+#include <unordered_map>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+extern "C" {
+void UhcHandApproachHook();    // hooks/handcharge_hooks.asm
+void UhcHandStateZeroHook();
+std::int32_t g_uhcHandReachOn = 0;
+std::int32_t g_uhcHandStateZeroOn = 0;
+}
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
+constexpr std::int32_t kHandLogicBit = 9;          // [action+64h], <handlogic>1
+constexpr std::int32_t kFlagNoRelation = 0x0D;     // unit action flag the update tests before 0x489ECC (0x48A4D9)
+constexpr float kSqrt2 = 1.41421356f;
+constexpr std::int32_t kReachWindowMs = 500;       // handReachCharge: "no longer advancing" window
+constexpr float kReachMinProgress = 0.5f;          // metres in that window
+constexpr std::int32_t kRetargetWindowMs = 1000;   // handChargeRetarget: blocked this long
+constexpr float kRetargetMinProgress = 0.5f;
+constexpr float kRetargetSearch = 12.0f;           // metres (engine distance) to the new target, at most
+constexpr float kCrowdSearch = 20.0f;              // radius of the query that counts the allies on each candidate
+constexpr unsigned kMaxLogLines = 3000;
+
+struct IdList {
+  std::int32_t* data;
+  std::int32_t count;
+  std::int32_t capacity;
+};
+
+using UnitsNearFn = std::int32_t(__thiscall*)(const char* world, const float* point, float radius, char precise,
+                                             IdList* out);
+using AttackForFn = std::int32_t(__thiscall*)(const char* tactic, const char* attacker, const char* target,
+                                              std::int32_t a3, std::int32_t a4, std::int32_t a5, std::int32_t a6,
+                                              float range);
+using SeeableFn = bool(__thiscall*)(const char* unit, std::int32_t player);
+using AliveFn = bool(__thiscall*)(const char* unit);
+using DistanceFn = float(__thiscall*)(const char* unit, const char* target);
+using SetStateFn = void(__thiscall*)(char* unitAction, std::int32_t state);
+
+const auto kUnitsNear = reinterpret_cast<UnitsNearFn>(0x004A1C55);
+const auto kAttackFor = reinterpret_cast<AttackForFn>(0x00489ECC);
+const auto kIsSeeable = reinterpret_cast<SeeableFn>(0x0048A9EF);
+
+template <typename T>
+T Field(const void* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+template <typename Fn>
+Fn Virtual(const char* object, std::uint32_t slot) {
+  return reinterpret_cast<Fn>(Field<const void* const*>(object, 0)[slot / 4]);
+}
+
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+std::int32_t Now(const char* world) { return Field<std::int32_t>(world, 0x108); }
+
+const char* UnitById(const char* world, std::int32_t id) {
+  if (world == nullptr || id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  const char* unit = Field<const char* const*>(world, 0x0C)[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+const char* ProtoName(const char* unit) {
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  return name != nullptr ? name : "?";
+}
+
+std::int32_t PlayerId(const char* unit) {
+  const char* player = Field<const char*>(unit, 0x44);
+  return player == nullptr ? -1 : Field<std::int32_t>(player, 0x00);
+}
+
+// Bit `bit` of a bitset whose bytes are at [obj+bytes] and whose bit count is at [obj+count].
+bool Bit(const char* obj, std::uint32_t bytes, std::uint32_t count, std::int32_t bit) {
+  if (Field<std::uint32_t>(obj, count) <= static_cast<std::uint32_t>(bit)) {
+    return false;
+  }
+  return (Field<const std::uint8_t*>(obj, bytes)[bit >> 3] & (1u << (bit & 7))) != 0;
+}
+
+bool IsHandAttack(const char* unitAction) {
+  const char* action = Field<const char*>(unitAction, 0x04);
+  return action != nullptr && Bit(action, 0x64, 0x68, kHandLogicBit);
+}
+
+float Radius(const char* unit) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  if (proto == nullptr) {
+    return 0.5f;
+  }
+  const float x = Field<float>(proto, 0x88);
+  const float z = Field<float>(proto, 0x8C);
+  return x > z ? x : z;
+}
+
+float PlanarDistance(float x0, float z0, float x1, float z1) {
+  return std::sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
+}
+
+// The unit's current tactic (as retarget.cpp reads it, 0x48A533..0x48A56E).
+const char* CurrentTactic(const char* unit) {
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* tactics = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+  if (manager == nullptr || tactics == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t index = Field<std::int32_t>(manager, 0xA8);
+  if (index < 0 || index >= Field<std::int32_t>(tactics, 0x14)) {
+    return nullptr;
+  }
+  return Field<const char* const*>(tactics, 0x10)[index];
+}
+
+// --- configuration and counters ---------------------------------------------------------------------------------
+
+bool g_reach = false;
+bool g_retarget = false;
+float g_threshold = 2.5f;
+float g_approach = 1.75f;
+bool g_reachLog = false;
+bool g_retargetLog = false;
+unsigned g_logLines = 0;
+std::uint32_t g_approaches = 0;
+std::uint32_t g_blockedStrikes = 0;
+std::uint32_t g_retargets = 0;
+
+// Progress of one attack: where its unit stood at the start of the current window.
+struct Track {
+  std::int32_t unit = -1;
+  std::int32_t target = -1;
+  std::int32_t start = 0;
+  std::int32_t last = 0;
+  float x = 0.0f;
+  float z = 0.0f;
+  bool inRange = false;
+  float distance = 0.0f;  // handChargeRetarget: the engine distance to the target at the start of the window
+};
+std::unordered_map<const char*, Track> g_tracks;
+std::int32_t g_lastPrune = 0;
+IdList g_found = {nullptr, 0, 0};
+
+void Prune(std::int32_t now) {
+  if (now - g_lastPrune < 5000 && g_tracks.size() < 4096) {
+    return;
+  }
+  g_lastPrune = now;
+  for (auto it = g_tracks.begin(); it != g_tracks.end();) {
+    it = now - it->second.last > 3000 || now < it->second.last ? g_tracks.erase(it) : std::next(it);
+  }
+}
+
+// True when the unit made less than minProgress metres in the last window (the window then starts again). A new
+// target, a change between in range and out of range, or a gap of more than a second starts a new record.
+bool Stalled(const char* unitAction, const char* unit, std::int32_t target, bool inRange, std::int32_t now,
+             std::int32_t windowMs, float minProgress) {
+  Track& t = g_tracks[unitAction];
+  const std::int32_t unitId = Field<std::int32_t>(unit, 0x10);
+  const float x = Field<float>(unit, 0x14);
+  const float z = Field<float>(unit, 0x1C);
+  if (t.unit != unitId || t.target != target || t.inRange != inRange || now - t.last > 1000 || now < t.last) {
+    t = Track{unitId, target, now, now, x, z, inRange};
+    return false;
+  }
+  t.last = now;
+  if (now - t.start < windowMs) {
+    return false;
+  }
+  const bool stalled = PlanarDistance(t.x, t.z, x, z) < minProgress;
+  t.start = now;
+  t.x = x;
+  t.z = z;
+  return stalled;
+}
+
+// handChargeRetarget: true when the rider got less than minProgress metres closer to its target (whichever target it
+// has at each end: the game itself switches a blocked rider's target every second or so) over the last window. Only a
+// new unit, a change between in range and out of range, or a gap of more than a second starts a new record.
+bool NotCloser(const char* unitAction, const char* unit, bool inRange, float distance, std::int32_t now,
+               std::int32_t windowMs, float minProgress) {
+  Track& t = g_tracks[unitAction];
+  const std::int32_t unitId = Field<std::int32_t>(unit, 0x10);
+  if (t.unit != unitId || t.inRange != inRange || now - t.last > 1000 || now < t.last) {
+    t = Track{};
+    t.unit = unitId;
+    t.start = now;
+    t.last = now;
+    t.inRange = inRange;
+    t.distance = distance;
+    return false;
+  }
+  t.last = now;
+  if (now - t.start < windowMs) {
+    return false;
+  }
+  const bool blocked = t.distance - distance < minProgress;
+  t.start = now;
+  t.distance = distance;
+  return blocked;
+}
+
+// The distance a long hand attack walks in to (engine distance: centre to centre minus both radii x sqrt 2).
+float ApproachOf(const char* unitAction) {
+  const float maxRange = Field<float>(unitAction, 0x24);
+  const float minRange = Field<float>(unitAction, 0x28);
+  float approach = minRange > 0.0f ? minRange : g_approach;
+  return approach < maxRange ? approach : maxRange;
+}
+
+bool IsLongHand(const char* unitAction) {
+  return IsHandAttack(unitAction) && Field<float>(unitAction, 0x24) > g_threshold;
+}
+
+void LogLine(const wchar_t* format, ...) {
+  if (g_logLines >= kMaxLogLines) {
+    return;
+  }
+  ++g_logLines;
+  wchar_t line[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(line, _countof(line), _TRUNCATE, format, args);
+  va_end(args);
+  uhc::Log(L"%ls", line);
+}
+
+// handChargeRetarget: the nearest enemy (engine distance at most kRetargetSearch) that this attack would take, that the
+// player sees, and that has fewer allied attackers on it than fit in half the ring at the attacker's reach. -1: none.
+std::int32_t FindRoomyTarget(const char* world, const char* unitAction, const char* unit, std::int32_t current,
+                             bool* currentHasRoom, std::int32_t* crowdOut) {
+  const char* tactic = CurrentTactic(unit);
+  const char* action = Field<const char*>(unitAction, 0x04);
+  if (tactic == nullptr || action == nullptr) {
+    return -1;
+  }
+  const float range = Field<float>(unitAction, 0x24);
+  const float reach = g_reach && IsLongHand(unitAction) ? ApproachOf(unitAction) : range;
+  const std::int32_t actionId = Field<std::int32_t>(action, 0x00);
+  const std::int32_t player = PlayerId(unit);
+  const std::int32_t relation = Bit(unitAction, 0x30, 0x34, kFlagNoRelation) ? 0 : 1;
+  const std::int32_t selfId = Field<std::int32_t>(unit, 0x10);
+  const float myRadius = Radius(unit);
+  const auto distanceTo = Virtual<DistanceFn>(unit, 0xBC);
+  g_found.count = 0;
+  kUnitsNear(world, reinterpret_cast<const float*>(unit + 0x14), kCrowdSearch, 1, &g_found);
+  // Allied attackers on each unit around (their current action an attack, its target [ua+14h]).
+  std::unordered_map<std::int32_t, std::int32_t> crowd;
+  for (std::int32_t i = 0; g_found.data != nullptr && i < g_found.count; ++i) {
+    const char* other = UnitById(world, g_found.data[i]);
+    if (other == nullptr || g_found.data[i] == selfId || PlayerId(other) != player) {
+      continue;
+    }
+    const char* manager = Field<const char*>(other, 0x58);
+    const char* cur = manager == nullptr ? nullptr : Field<const char*>(manager, 0x24);
+    if (cur == nullptr) {
+      continue;
+    }
+    const std::uint8_t type = Field<std::uint8_t>(cur, 0x60);
+    if (type != 0x04 && type != 0x0F) {
+      continue;
+    }
+    // An occupant: an ally whose attack is on that unit and that stands within its own reach of it (plus 0.5 m), not
+    // one still on its way or roaming around the fight.
+    const std::int32_t on = Field<std::int32_t>(cur, 0x14);
+    const char* onUnit = UnitById(world, on);
+    if (onUnit == nullptr) {
+      continue;
+    }
+    const float reachOf = Field<float>(cur, 0x24);
+    if (Virtual<DistanceFn>(other, 0xBC)(other, onUnit) <= reachOf + 0.5f) {
+      ++crowd[on];
+    }
+  }
+  auto room = [&](const char* target) {
+    const float ring = (Radius(target) + myRadius) * kSqrt2 + reach;
+    const float slot = 2.0f * myRadius * kSqrt2;
+    std::int32_t capacity = static_cast<std::int32_t>(3.14159265f * ring / slot);  // half the ring
+    if (capacity < 1) {
+      capacity = 1;
+    }
+    const auto found = crowd.find(Field<std::int32_t>(target, 0x10));
+    return found == crowd.end() || found->second < capacity;
+  };
+  const char* currentUnit = UnitById(world, current);
+  *currentHasRoom = currentUnit != nullptr && room(currentUnit);
+  std::int32_t best = -1;
+  float bestDistance = 0.0f;
+  for (std::int32_t i = 0; g_found.data != nullptr && i < g_found.count; ++i) {
+    const std::int32_t id = g_found.data[i];
+    if (id == selfId || id == current) {
+      continue;
+    }
+    const char* other = UnitById(world, id);
+    if (other == nullptr || Field<const char*>(other, 0x5C) == nullptr || PlayerId(other) == player ||
+        !Virtual<AliveFn>(other, 0xA4)(other)) {
+      continue;
+    }
+    const float distance = distanceTo(unit, other);
+    if (distance > kRetargetSearch || (best >= 0 && distance >= bestDistance)) {
+      continue;
+    }
+    if (kAttackFor(tactic, unit, other, 1, relation, 0, 0, range) != actionId || !kIsSeeable(other, player) ||
+        !room(other)) {
+      continue;
+    }
+    best = id;
+    bestDistance = distance;
+  }
+  const auto found = best < 0 ? crowd.end() : crowd.find(best);
+  *crowdOut = found == crowd.end() ? 0 : found->second;
+  return best;
+}
+
+}  // namespace
+
+extern "C" {
+
+// From the hook at 0x4B2B89 (setState(0)): the tolerance of the approach Move, as the bits of a float.
+std::uint32_t __stdcall UhcHandApproachRange(const char* unitAction) {
+  float tolerance = Field<float>(unitAction, 0x24);
+  if (Field<std::int32_t>(unitAction, 0x14) >= 0 && IsLongHand(unitAction)) {
+    const float approach = ApproachOf(unitAction);
+    if (approach < tolerance) {
+      if (g_reachLog) {
+        const char* unit = Field<const char*>(unitAction, 0x10);
+        const char* world = World();
+        LogLine(L"handReachCharge: %d ms, unit %d (%hs) approaches target %d to %.2f m instead of its max range %.2f",
+                world == nullptr ? 0 : Now(world), unit == nullptr ? -1 : Field<std::int32_t>(unit, 0x10),
+                ProtoName(unit), Field<std::int32_t>(unitAction, 0x14), static_cast<double>(approach),
+                static_cast<double>(tolerance));
+      }
+      tolerance = approach;
+      ++g_approaches;
+    }
+  }
+  std::uint32_t bits;
+  static_assert(sizeof(bits) == sizeof(tolerance));
+  memcpy(&bits, &tolerance, sizeof(bits));
+  return bits;
+}
+
+// From the hook at 0x48D8A6 (the update's state 0). 0: the stock decision; 1: strike now; 2: end this update.
+std::int32_t __stdcall UhcHandStateZero(char* unitAction, std::int32_t inRange) {
+  const std::int32_t target = Field<std::int32_t>(unitAction, 0x14);
+  const char* unit = Field<const char*>(unitAction, 0x10);
+  const char* world = World();
+  if (target < 0 || unit == nullptr || world == nullptr || !IsHandAttack(unitAction)) {
+    return 0;
+  }
+  const std::int32_t now = Now(world);
+  Prune(now);
+  const char* targetUnit = UnitById(world, target);
+  if (targetUnit == nullptr) {
+    return 0;
+  }
+  if (inRange != 0) {
+    if (!g_reach || !IsLongHand(unitAction)) {
+      return 0;
+    }
+    const float approach = ApproachOf(unitAction);
+    const float distance = Virtual<DistanceFn>(unit, 0xBC)(unit, targetUnit);
+    if (distance <= approach + 0.05f) {
+      return 0;  // walked in: strike (stock)
+    }
+    if (!Stalled(unitAction, unit, target, true, now, kReachWindowMs, kReachMinProgress)) {
+      return 2;  // inside the max range, still walking in
+    }
+    ++g_blockedStrikes;
+    if (g_reachLog) {
+      LogLine(L"handReachCharge: %d ms, unit %d (%hs) blocked at %.2f m from target %d (approach %.2f, max %.2f): "
+              L"strikes from there (%u so far)", now, Field<std::int32_t>(unit, 0x10), ProtoName(unit),
+              static_cast<double>(distance), target, static_cast<double>(approach),
+              static_cast<double>(Field<float>(unitAction, 0x24)), g_blockedStrikes);
+    }
+    g_tracks.erase(unitAction);
+    return 1;
+  }
+  if (!g_retarget) {
+    return 0;
+  }
+  const float currentDistance = Virtual<DistanceFn>(unit, 0xBC)(unit, targetUnit);
+  if (!NotCloser(unitAction, unit, false, currentDistance, now, kRetargetWindowMs, kRetargetMinProgress)) {
+    return 0;
+  }
+  bool currentHasRoom = false;
+  std::int32_t crowd = 0;
+  const std::int32_t found = FindRoomyTarget(world, unitAction, unit, target, &currentHasRoom, &crowd);
+  if (found < 0) {
+    return 0;
+  }
+  const char* newTarget = UnitById(world, found);
+  const auto distanceTo = Virtual<DistanceFn>(unit, 0xBC);
+  const float newDistance = distanceTo(unit, newTarget);
+  const float oldDistance = distanceTo(unit, targetUnit);
+  if (currentHasRoom && oldDistance <= newDistance) {
+    return 0;  // the current target is nearer and has room: keep it
+  }
+  *reinterpret_cast<std::int32_t*>(unitAction + 0x14) = found;
+  g_tracks.erase(unitAction);
+  ++g_retargets;
+  if (g_retargetLog) {
+    LogLine(L"handChargeRetarget: %d ms, unit %d (%hs) blocked %.2f m from target %d (%ls): new target %d (%hs) at "
+            L"%.2f m with %d allies on it (%u so far)", now, Field<std::int32_t>(unit, 0x10), ProtoName(unit),
+            static_cast<double>(oldDistance), target, currentHasRoom ? L"room left" : L"full", found,
+            ProtoName(newTarget), static_cast<double>(newDistance), crowd, g_retargets);
+  }
+  Virtual<SetStateFn>(unitAction, 0x34)(unitAction, 0);  // a new approach Move to the new target
+  return 2;
+}
+
+}  // extern "C"
+
+namespace {
+
+bool g_stateZeroHooked = false;
+
+bool HookStateZero(const char* feature) {
+  if (g_stateZeroHooked) {
+    return true;
+  }
+  if (!uhc::VerifyAll(feature, {&uhc::sites::kHandStateZero, &uhc::sites::kHandStrikeStart,
+                                &uhc::sites::kAttackUpdateEpilogue, &uhc::sites::kUnitsNearPoint,
+                                &uhc::sites::kUnitIsSeeable}) ||
+      !uhc::WriteJmp(uhc::sites::kHandStateZero.va, reinterpret_cast<const void*>(&UhcHandStateZeroHook), 9)) {
+    return false;
+  }
+  g_stateZeroHooked = true;
+  return true;
+}
+
+bool ParseNumber(const std::string& text, float* out) {
+  char* end = nullptr;
+  const float value = std::strtof(text.c_str(), &end);
+  if (end == text.c_str() || *end != '\0' || !(value >= 0.0f) || value > 100.0f) {
+    return false;
+  }
+  *out = value;
+  return true;
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyHandReachCharge(const Config& config) {
+  const Config::Args* args = config.First("handReachCharge");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  int numbers = 0;
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_reachLog = true;
+      continue;
+    }
+    float value = 0.0f;
+    if (numbers >= 2 || !ParseNumber(arg, &value)) {
+      Log(L"handReachCharge: unexpected argument %hs (expected: [threshold] [approach] [log]); feature not applied",
+          arg.c_str());
+      return Outcome::kFailed;
+    }
+    (numbers++ == 0 ? g_threshold : g_approach) = value;
+  }
+  if (!VerifyAll("handReachCharge", {&sites::kHandApproachRange}) || !HookStateZero("handReachCharge") ||
+      !WriteJmp(sites::kHandApproachRange.va, reinterpret_cast<const void*>(&UhcHandApproachHook), 7)) {
+    return Outcome::kFailed;
+  }
+  g_reach = true;
+  g_uhcHandReachOn = 1;
+  g_uhcHandStateZeroOn = 1;
+  Log(L"handReachCharge: a hand attack with a max range above %.2f m walks in to its min range, or to %.2f m, and "
+      L"strikes from where it stands when blocked inside its max range%ls (multiplayer unverified)",
+      static_cast<double>(g_threshold), static_cast<double>(g_approach), g_reachLog ? L"; logged" : L"");
+  return Outcome::kApplied;
+}
+
+Outcome ApplyHandChargeRetarget(const Config& config) {
+  const Config::Args* args = config.First("handChargeRetarget");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") != 0) {
+      Log(L"handChargeRetarget: unexpected argument %hs (expected: [log]); feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+    g_retargetLog = true;
+  }
+  if (!HookStateZero("handChargeRetarget")) {
+    return Outcome::kFailed;
+  }
+  g_retarget = true;
+  g_uhcHandStateZeroOn = 1;
+  Log(L"handChargeRetarget: a hand attacker out of range that has not advanced for 1 s switches to the nearest enemy "
+      L"with room around it%ls (multiplayer unverified)", g_retargetLog ? L"; logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/handcharge_hooks.asm
+
+```asm
+; handReachCharge and handChargeRetarget (features/handcharge.cpp). Entered through jmps written over the stock code,
+; left through explicit jmps to verified continuations.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcHandApproachRange PROTO STDCALL :DWORD
+UhcHandStateZero PROTO STDCALL :DWORD, :DWORD
+
+EXTERNDEF g_uhcHandReachOn:DWORD     ; above 0 while handReachCharge is applied
+EXTERNDEF g_uhcHandStateZeroOn:DWORD ; above 0 while either key is applied
+
+.data
+approachNext    dd 004B2B90h    ; jle 4B7602h, on the flags of cmp [esi+50h],0 at 0x4B2B85
+notInRange      dd 0048D8AFh    ; mov ecx,[esi+4]: the stock path for a target out of range
+strikeStart     dd 004A859Bh    ; the stock path for a target in range: the strike starts
+updateEnd       dd 0048A728h    ; pop edi / pop esi / pop ebx / add esp,8 / ret: the update's epilogue
+
+.code
+
+; Replaces mov edx,[esi+24h] / mov [esp+0Ch],edx (7 bytes) at 0x4B2B89, in the attack unit action's setState(0)
+; (vtable 0xB96278 +34h, case 0x4B2B07). ESI = the unit action; [esp+0Ch] (a local) is the tolerance of the approach
+; Move that 0x4B7474 or 0x4B3770 creates next, stock the attack's max range [esi+24h]. UhcHandApproachRange returns
+; the tolerance to use (the bits of a float): [esi+24h], or the approach distance of a long hand attack. The flags of
+; cmp [esi+50h],0 (0x4B2B85) are kept for the jle at 0x4B2B90; EAX and ECX are kept, EDX is the tolerance, as stock.
+UhcHandApproachHook PROC
+    TRACE_ONCE "handReachCharge approach (0x4B2B89)"
+    pushfd
+    cmp g_uhcHandReachOn, 0
+    je stock
+    push eax
+    push ecx
+    push esi
+    call UhcHandApproachRange
+    mov edx, eax
+    pop ecx
+    pop eax
+    popfd
+    mov dword ptr [esp+0Ch], edx
+    jmp approachNext
+stock:
+    popfd
+    mov edx, dword ptr [esi+24h]
+    mov dword ptr [esp+0Ch], edx
+    jmp approachNext
+UhcHandApproachHook ENDP
+
+; Replaces cmp bl,1 / je 4A859Bh (9 bytes) at 0x48D8A6, in the attack update FUN_0048A330's state 0 (case 0x48D878).
+; ESI = the unit action, BL = 1 when the target is in range (vtable +CCh with [esi+24h], 0x48A5C8). UhcHandStateZero
+; returns 0 for the stock decision, 1 to strike now (0x4A859B), 2 to end this update (0x48A728: keep walking, or a new
+; target was set and the approach restarted). EAX, ECX and EDX are free here: every continuation loads them first.
+UhcHandStateZeroHook PROC
+    TRACE_ONCE "handReachCharge / handChargeRetarget state 0 (0x48D8A6)"
+    cmp g_uhcHandStateZeroOn, 0
+    je stock
+    movzx eax, bl
+    push eax
+    push esi
+    call UhcHandStateZero
+    cmp eax, 1
+    je strike
+    cmp eax, 2
+    je finish
+stock:
+    cmp bl, 1
+    je strike
+    jmp notInRange
+strike:
+    jmp strikeStart
+finish:
+    jmp updateEnd
+UhcHandStateZeroHook ENDP
 
 END
 ```
@@ -8455,6 +9855,717 @@ refuse:
 UhcStealthTargetHook ENDP
 
 END
+```
+
+## attackOrderApproach
+
+Contract: [attackOrderApproach](../porting-to-another-dll.md#attackorderapproach).
+
+Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `IsA` `0x44D7FA` (105 B), `AttackForTarget` `0x489ECC` (8 B), `AttackUnitSeeable` `0x48A9EF` (8 B), `UnitLineOfSight` `0x4A1B04` (16 B), `AttackUnitsNear` `0x4A1C55` (8 B), `AttackPlanWorkRange` `0x4A8E30` (16 B), `AttackPlanDoWork` `0x4EFCB2` (16 B), `AttackPlanTargetAt` `0x4F8607` (16 B), `AutoScoutDoMove` `0x50E36A` (10 B), `AttackPlanDone` `0x9421EB` (16 B), `AttackPlanUpdate` `0x943ACD` (12 B), `AttackPlanUpdateSlot` `0xB866D8` (4 B), `UnitAliveSlot` `0xB9355C` (4 B).
+
+### src/features/attackapproach.cpp
+
+```cpp
+// attackOrderApproach [Type ...] [log]: artillery (units of AbstractArtillery, or of the abstract types given) with an
+// attack order (a work order on an enemy unit) approaches to its own range as soon as the target is within its line of
+// sight, as it does when it picks a target by itself, instead of marching in the order's group formation; and when the
+// ordered target dies, an order of artillery alone ends where the units stand, so they pick new targets instead of
+// driving on to the spot where it died. Every other unit, and every unit of a mixed order once the target died, keeps
+// the stock order.
+//
+// Stock (docs/engine-symbols.md, "Moving to attack"): a work order on a unit is run by an order plan (vtable 0xB86688)
+// whose update FUN_00943ACD (slot 50h, the only pointer to it is 0xB866D8) walks its members (entries of 1Ch bytes at
+// [plan+0Ch], count [plan+10h]: +0 unit ID, +4 the work's action, +18h the member's state). A new member (state 0FFh)
+// whose distance to the target (unit vtable +BCh) is under its work range + 2.0 starts the work at once (state 0Bh, the
+// plan's vtable +3Ch); the others join the group move (state 0, unit action type 9), and each update moves a member in
+// state 0 to 0Bh only when it is under range + 2.0. The group move keeps them in formation (a line of cannons closes up
+// sideways, turns back, and aims at the target's position, not at its range: measured in game, 4 to 15 of 10 to 20
+// Falconets drove 21-34 m and first fired after 13-15 s, against 2-4 s for a unit that attacks by itself). When the
+// target dies the plan does not end: the members walk on to where it stood (11-14 m inside their range) and only then
+// look for targets; a limbered cannon that arrives there cannot fire and its leash walks it home.
+//
+// The key wraps the plan's update (the vtable slot): before the stock update runs,
+// - with the target alive: each member in state 0 or 0FFh that is alive, has a work action ([entry+4] >= 0), is an enemy
+//   of the target (the diplomacy [player+1D4h+4*ID] = 2; Gaia targets are left alone) and is at most its line of sight
+//   (0x4A1B04, the reach the automatic target search uses, 0x4A1A0E) from the target is moved to state 0Bh through the
+//   plan's own setter, as the stock update does at range + 2.0. The attack then approaches with its child move to the
+//   exact range, as auto-attack does;
+// - with the target dead (its unit still answers to the ID, not alive) and an enemy's: the plan is ended through the
+//   stock completion path (0x9421EB, then the plan's setState(0Dh), as 0x943C25 does when the plan is done), and the
+//   stock update is skipped for that call. Each member not already fighting another live unit then attacks the nearest
+//   enemy its player sees within the member's line of sight (spread over the targets, kSpreadPenalty), through the work
+//   order the plan itself uses (0x4EFCB2), with no order; a member that sees none moves on toward the dead target's
+//   spot, the stock destination, and attacks the first enemy that comes into its line of sight (an attack-move done by
+//   a watch, WatchTick, every kWatchStepMs). A unit whose approach gives up (a cannon hemmed in by its neighbours: its
+//   approach drove it sideways, away from the target, then the attack ended) steps straight toward its target and
+//   attacks again; if that fails too, it moves on toward the spot and attacks only what is in range.
+// Everything read is simulation state (the plan, the units, the diplomacy, the protos' LOS, game time), so every machine
+// makes the same choices. The watch list lives in the DLL, filled and read in the simulation's order; a saved game does
+// not keep it (a loaded game's units simply finish what they were doing), and a new world clears it.
+#include <windows.h>
+
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <deque>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../unittypes.h"
+#include "../worldtick.h"
+
+namespace uhc {
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
+constexpr std::uint32_t kEntrySize = 0x1C;         // a plan member
+constexpr std::uint8_t kStateMoving = 0x00;        // in the order's group move
+constexpr std::uint8_t kStateWorking = 0x0B;       // doing the work (the attack)
+constexpr std::uint8_t kStateNew = 0xFF;           // not placed yet
+constexpr std::int32_t kStanceEnemy = 2;
+constexpr std::int32_t kPlanDoneState = 0x0D;
+constexpr unsigned kMaxLogLines = 400;
+constexpr int kMaxMembers = 256;
+
+using PlanUpdateFn = void(__thiscall*)(char* plan);
+using TargetAtFn = std::int32_t(__thiscall*)(const char* plan, std::int32_t index);
+using PlanDoneFn = void(__thiscall*)(char* plan);
+using MemberStateFn = void(__thiscall*)(char* plan, char* entry, std::uint32_t state, std::uint32_t flag);
+using PlanStateFn = void(__thiscall*)(char* plan, std::uint32_t state);
+using AliveFn = bool(__thiscall*)(const char* unit);
+using DistanceFn = float(__thiscall*)(const char* unit, const char* target);
+using LosFn = float(__thiscall*)(const char* unit);
+
+struct IdList {
+  std::int32_t* data;
+  std::int32_t count;
+  std::int32_t capacity;
+};
+using UnitsNearFn = std::int32_t(__thiscall*)(const char* world, const float* point, float radius, char precise,
+                                             IdList* out);
+using SeeableFn = bool(__thiscall*)(const char* unit, std::int32_t player);
+using WorkRangeFn = float(__thiscall*)(const char* actionSet, std::int32_t action, const char* target);
+using DoWorkFn = bool(__thiscall*)(char* manager, std::int32_t target, float range, std::int32_t order,
+                                   std::int32_t flag);
+
+const auto kPlanUpdate = reinterpret_cast<PlanUpdateFn>(0x00943ACD);
+const auto kUnitsNear = reinterpret_cast<UnitsNearFn>(0x004A1C55);
+const auto kIsSeeable = reinterpret_cast<SeeableFn>(0x0048A9EF);
+const auto kWorkRange = reinterpret_cast<WorkRangeFn>(0x004A8E30);
+const auto kDoWork = reinterpret_cast<DoWorkFn>(0x004EFCB2);
+using AttackForFn = std::int32_t(__thiscall*)(const char* tactic, const char* attacker, const char* target,
+                                              std::int32_t a3, std::int32_t a4, std::int32_t a5, std::int32_t a6,
+                                              float range);
+const auto kAttackFor = reinterpret_cast<AttackForFn>(0x00489ECC);
+const auto kTargetAt = reinterpret_cast<TargetAtFn>(0x004F8607);
+const auto kPlanDone = reinterpret_cast<PlanDoneFn>(0x009421EB);
+const auto kLineOfSight = reinterpret_cast<LosFn>(0x004A1B04);
+struct Vec3 {
+  float x, y, z;
+};
+using DoMoveFn = bool(__thiscall*)(char* mgr, const Vec3* point, float tolerance, char a3, char a4, std::int32_t a5,
+                                   char a6, char a7, std::int32_t a8, std::int32_t a9, float a10);
+const auto kDoMove = reinterpret_cast<DoMoveFn>(0x0050E36A);
+
+
+constexpr std::int32_t kWatchStepMs = 500;   // how often a watched unit is looked at
+constexpr std::int32_t kWatchLifeMs = 40000;  // how long after the target's death a unit is watched
+constexpr int kMaxTries = 8;                  // new attacks or moves for one watched unit
+constexpr float kSpreadPenalty = 4.0f;        // metres added to a candidate per unit already sent to it
+constexpr float kArrived = 4.0f;              // a unit this near the spot has arrived
+constexpr std::int32_t kStepMs = 4000;        // the longest straight step
+
+// A unit of an ended order, looked at every kWatchStepMs of game time until it fights, arrives, gets an order of its
+// player, or kWatchLifeMs pass: when idle, it attacks the nearest enemy in its line of sight or moves on toward the
+// dead target's spot; while it moves there, it attacks the first enemy that comes into its line of sight.
+enum class Mode : std::int32_t {
+  kFight,   // attacking `target` (its own approach); done when the target dies
+  kStep,    // its approach to `target` gave up: a straight move toward it, then the attack again
+  kMoveOn,  // nothing in sight: on toward the dead target's spot, the first enemy in sight on the way
+};
+
+struct Watch {
+  std::int32_t id;
+  std::int32_t action;
+  Vec3 spot;
+  std::int32_t until;
+  std::int32_t next;
+  std::int32_t tries;
+  Mode mode;
+  std::int32_t target;  // the unit it attacks (kFight, kStep)
+  bool closeOnly;          // after its approach gave up: on toward the spot, attacking only what is in range
+  std::int32_t stepUntil;  // the end of a straight step (kStep)
+};
+std::vector<Watch> g_watch;
+const char* g_watchWorld = nullptr;
+// The targets handed out in the current game millisecond, by every ended order and every watched unit: a new pick
+// counts each as kSpreadPenalty metres farther, so units of several orders (one order per unit) spread too.
+std::vector<std::int32_t> g_chosen;
+std::int32_t g_chosenAt = -1;
+
+std::vector<std::int32_t>& ChosenNow(std::int32_t now) {
+  if (now != g_chosenAt) {
+    g_chosen.clear();
+    g_chosenAt = now;
+  }
+  return g_chosen;
+}  // the world the watched units belong to (a new game or a load clears the list)
+
+IdList g_found = {nullptr, 0, 0};  // FUN_004A1C55's output, reused
+
+// The abstract types of the units the key acts on (default AbstractArtillery: the land cannons, mortars and rocket
+// guns, 99 protos in one large mod); their IDs are set on each database load (RequestAbstractUnitType keeps a
+// pointer: a deque never moves them).
+std::deque<std::string> g_typeNames;
+std::deque<std::int32_t> g_typeIds;
+using IsAFn = bool(__thiscall*)(const char* proto, std::int32_t typeId);
+const auto kIsA = reinterpret_cast<IsAFn>(0x0044D7FA);
+bool g_log = false;
+bool g_reached = false;
+unsigned g_logLines = 0;
+
+template <typename T>
+T Field(const void* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+template <typename Fn>
+Fn Virtual(const void* object, std::uint32_t slot) {
+  return reinterpret_cast<Fn>(Field<const void* const*>(object, 0)[slot / 4]);
+}
+
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+const char* UnitById(const char* world, std::int32_t id) {
+  if (world == nullptr || id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  const char* unit = Field<const char* const*>(world, 0x0C)[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+bool Alive(const char* unit) { return Virtual<AliveFn>(unit, 0xA4)(unit); }
+
+std::int32_t PlayerId(const char* unit) {
+  const char* player = Field<const char*>(unit, 0x44);
+  return player == nullptr ? -1 : Field<std::int32_t>(player, 0);
+}
+
+// The unit's player is at war with the target's (not Gaia, not an ally).
+bool Enemies(const char* unit, const char* target) {
+  const char* player = Field<const char*>(unit, 0x44);
+  const std::int32_t other = PlayerId(target);
+  if (player == nullptr || other <= 0 || other >= 16 || other == Field<std::int32_t>(player, 0)) {
+    return false;
+  }
+  return Field<std::int32_t>(player, 0x1D4 + 4 * other) == kStanceEnemy;
+}
+
+// The unit's current tactic ([[proto+44h]+10h] indexed by [[unit+58h]+0A8h], as the attack update reads it).
+const char* CurrentTactic(const char* unit) {
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* tactics = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+  if (manager == nullptr || tactics == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t index = Field<std::int32_t>(manager, 0xA8);
+  if (index < 0 || index >= Field<std::int32_t>(tactics, 0x14)) {
+    return nullptr;
+  }
+  return Field<const char* const*>(tactics, 0x10)[index];
+}
+
+const char* ProtoName(const char* unit) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  return name == nullptr ? "?" : name;
+}
+
+void LogSwitch(std::int32_t now, const char* unit, std::int32_t id, float distance, float sight, std::uint8_t state) {
+  if (!g_log || g_logLines > kMaxLogLines) {
+    return;
+  }
+  if (++g_logLines > kMaxLogLines) {
+    Log(L"attackOrderApproach: %u lines logged; the next ones are not", kMaxLogLines);
+    return;
+  }
+  Log(L"attackOrderApproach: t=%d ms: player %d's %hs %d attacks on its own at %.1f m (line of sight %.1f, member "
+      L"state %d)", now, PlayerId(unit), ProtoName(unit), id, static_cast<double>(distance), static_cast<double>(sight),
+      static_cast<int>(state));
+}
+
+constexpr bool IsAttack(std::uint8_t type) { return type == 0x04 || type == 0x0A || type == 0x0F || type == 0x28; }
+
+// The unit's current action, its type (0FFh for none), the unit it aims at (or nullptr) and its order ID.
+struct Current {
+  std::uint8_t type = 0xFF;
+  const char* aimed = nullptr;
+  std::int32_t order = -1;
+};
+
+Current CurrentOf(const char* world, const char* unit) {
+  Current out;
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* action = manager == nullptr ? nullptr : Field<const char*>(manager, 0x24);
+  if (action != nullptr) {
+    out.type = Field<std::uint8_t>(action, 0x60);
+    out.order = Field<std::int32_t>(action, 0x0C);
+    out.aimed = UnitById(world, Field<std::int32_t>(action, 0x14));
+  }
+  return out;
+}
+
+// The nearest enemy the unit's player sees within the unit's line of sight that its current tactic has an attack for
+// (0x489ECC, as the attack update and retargetInAction ask: not a revealer or another unit nothing can attack). A
+// candidate already chosen by other units of the same order counts kSpreadPenalty metres farther for each (so a line of
+// cannons spreads over the targets instead of queueing for one stand point), and `avoid` (the target of an attack the
+// unit gave up) comes last.
+const char* NearestEnemy(const char* world, const char* unit, std::int32_t avoid,
+                         const std::vector<std::int32_t>* chosen) {
+  // The unit's tactics: an enemy any of them has an attack for counts, so a limbered cannon (its Limber tactic has no
+  // attack) still finds targets; the work order then switches it to the attack's tactic, as the plan's setter does.
+  const char* tactics = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const std::int32_t tacticCount = tactics == nullptr ? 0 : Field<std::int32_t>(tactics, 0x14);
+  if (tacticCount <= 0 || CurrentTactic(unit) == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t player = PlayerId(unit);
+  const float reach = kLineOfSight(unit);
+  const auto attackable = [&](const char* other) {
+    if (kAttackFor(CurrentTactic(unit), unit, other, 1, 1, 0, 0, reach) >= 0) {
+      return true;
+    }
+    for (std::int32_t t = 0; t < tacticCount; ++t) {
+      const char* tactic = Field<const char* const*>(tactics, 0x10)[t];
+      if (tactic != nullptr && kAttackFor(tactic, unit, other, 1, 1, 0, 0, reach) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+  g_found.count = 0;
+  kUnitsNear(world, reinterpret_cast<const float*>(unit + 0x14), reach, 1, &g_found);
+  const char* best = nullptr;
+  float bestScore = 0.0f;
+  for (std::int32_t i = 0; g_found.data != nullptr && i < g_found.count; ++i) {
+    const char* other = UnitById(world, g_found.data[i]);
+    if (other == nullptr || other == unit || Field<const char*>(other, 0x5C) == nullptr || !Alive(other) ||
+        !Enemies(unit, other) || !kIsSeeable(other, player) || !attackable(other)) {
+      continue;
+    }
+    const float distance = Virtual<DistanceFn>(unit, 0xBC)(unit, other);
+    if (distance > reach) {
+      continue;
+    }
+    float score = distance;
+    const std::int32_t otherId = Field<std::int32_t>(other, 0x10);
+    if (chosen != nullptr) {
+      for (const std::int32_t id : *chosen) {
+        score += id == otherId ? kSpreadPenalty : 0.0f;
+      }
+    }
+    if (otherId == avoid) {
+      score += 1000.0f;
+    }
+    if (best == nullptr || score < bestScore || (score == bestScore && otherId < Field<std::int32_t>(best, 0x10))) {
+      best = other;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+// Starts the unit's attack on the target the way the plan makes a member attack (0x4EFCB2, the call of the plan's
+// member setter at 0x944D3F), with no order (-1), as a unit that picks a target by itself. The leash anchor
+// [mgr+7Ch..84h] goes to where the unit stands, as autoScout keeps it: with no order the leash (0x489B15) would
+// otherwise walk the unit back to where its last order left it once its approach goes round a neighbour.
+bool AttackNow(const char* world, const char* unit, std::int32_t action, const char* target, std::int32_t now,
+               const wchar_t* why) {
+  char* manager = Field<char*>(unit, 0x58);
+  const float range = kWorkRange(Field<const char*>(Field<const char*>(unit, 0x5C), 0x44), action, target);
+  std::memcpy(manager + 0x7C, unit + 0x14, 12);
+  const bool started = kDoWork(manager, Field<std::int32_t>(target, 0x10), range, -1, 0);
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    Log(L"attackOrderApproach: t=%d ms: %hs %d %ls: takes %hs %d at %.1f m (range %.1f)%ls", now, ProtoName(unit),
+        Field<std::int32_t>(unit, 0x10), why, ProtoName(target), Field<std::int32_t>(target, 0x10),
+        static_cast<double>(Virtual<DistanceFn>(unit, 0xBC)(unit, target)), static_cast<double>(range),
+        started ? L"" : L": refused");
+  }
+  (void)world;
+  return started;
+}
+
+// A move (doMove 0x50E36A with flag 17h, which the leash honours, as autoScout moves its scouts).
+bool MoveTo(const char* unit, const Vec3& point, float tolerance, std::int32_t now, const wchar_t* why) {
+  char* manager = Field<char*>(unit, 0x58);
+  const bool ok = kDoMove(manager, &point, tolerance, 0, 1, -1, 0, 0, -1, -1, -1.0f);
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    Log(L"attackOrderApproach: t=%d ms: %hs %d %ls: moves toward (%.1f, %.1f)%ls", now, ProtoName(unit),
+        Field<std::int32_t>(unit, 0x10), why, static_cast<double>(point.x), static_cast<double>(point.z),
+        ok ? L"" : L": refused");
+  }
+  return ok;
+}
+
+// The point a straight move toward the target must reach to be in range, with a metre to spare: along the line
+// between the centres, by the distance (unit vtable +BCh) less the range.
+Vec3 StepToward(const char* unit, const char* target, std::int32_t action) {
+  const float* from = reinterpret_cast<const float*>(unit + 0x14);
+  const float* to = reinterpret_cast<const float*>(target + 0x14);
+  const float range = kWorkRange(Field<const char*>(Field<const char*>(unit, 0x5C), 0x44), action, target);
+  const float gap = Virtual<DistanceFn>(unit, 0xBC)(unit, target) - range + 1.0f;
+  const float dx = to[0] - from[0];
+  const float dz = to[2] - from[2];
+  const float length = std::sqrt(dx * dx + dz * dz);
+  const float part = length > 0.01f && gap > 0.0f ? (gap < length ? gap / length : 1.0f) : 0.0f;
+  return {from[0] + dx * part, from[1], from[2] + dz * part};
+}
+
+// On toward the dead target's spot, in the unit's current tactic. (Switching a cannon to Limber for the trip, as the
+// stock order move does, was tried: limbered, it found no target on the way, and more cannons never fired.)
+bool MoveOn(const char* unit, const Vec3& spot, std::int32_t now, const wchar_t* why) {
+  return MoveTo(unit, spot, kArrived * 0.5f, now, why);
+}
+
+// A unit the key acts on: its proto is of one of the configured abstract types. Every other unit keeps the stock order.
+bool Handled(const char* unit) {
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  if (proto == nullptr) {
+    return false;
+  }
+  for (const std::int32_t id : g_typeIds) {
+    if (id >= 0 && kIsA(proto, id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool Usable(const char* unit) {
+  return unit != nullptr && Field<const char*>(unit, 0x58) != nullptr && Field<const char*>(unit, 0x5C) != nullptr &&
+         Field<const char*>(Field<const char*>(unit, 0x5C), 0x44) != nullptr && Alive(unit);
+}
+
+// After the ordered target died, for one member: a unit already fighting another live unit is left alone; one that sees
+// an enemy attacks the nearest (spread over the targets); one that sees none moves on toward the dead target's spot, the
+// stock destination, attacking the first enemy that comes into its line of sight. Both are watched (WatchTick).
+void AfterDeath(const char* world, std::int32_t id, std::int32_t action, const char* dead, std::int32_t now,
+                std::vector<std::int32_t>& chosen) {
+  const char* unit = UnitById(world, id);
+  if (!Usable(unit) || action < 0) {
+    return;
+  }
+  const Current current = CurrentOf(world, unit);
+  if (IsAttack(current.type) && current.aimed != nullptr && current.aimed != dead && Alive(current.aimed)) {
+    return;  // already fighting something else
+  }
+  const float* at = reinterpret_cast<const float*>(dead + 0x14);
+  Watch watch = {id, action, {at[0], at[1], at[2]}, now + kWatchLifeMs, now + kWatchStepMs, 1, Mode::kFight, -1,
+                 false, 0};
+  if (const char* target = NearestEnemy(world, unit, -1, &chosen); target != nullptr) {
+    chosen.push_back(Field<std::int32_t>(target, 0x10));
+    AttackNow(world, unit, action, target, now, L"after the order's target died");
+    watch.target = Field<std::int32_t>(target, 0x10);
+  } else {
+    // Moved on by the watch's first look, one update later: a move started here is cancelled when the ended plan's
+    // group lets its members go later in the same update (measured: the move lasted 40 ms).
+    watch.mode = Mode::kMoveOn;
+    watch.next = now + 1;
+  }
+  if (world != g_watchWorld) {
+    g_watch.clear();
+    g_watchWorld = world;
+  }
+  g_watch.push_back(watch);
+}
+
+// One look at a watched unit; false when it needs no more watching.
+bool Look(const char* world, Watch& watch, std::int32_t now) {
+  const char* unit = UnitById(world, watch.id);
+  if (!Usable(unit) || now > watch.until || now < watch.until - kWatchLifeMs || watch.tries > kMaxTries) {
+    return false;
+  }
+  const Current current = CurrentOf(world, unit);
+  if (current.order >= 0 && current.type != 0xFF) {
+    return false;  // its player gave it an order
+  }
+  const bool attacking = IsAttack(current.type);
+  const bool moving = current.type == 0x08;
+  const bool idle = current.type == 0x07 || current.type == 0xFF;
+  if (current.type == 0x2A) {
+    return true;  // a tactic transition (a cannon limbering or unlimbering): looked at again once it is over
+  }
+  if (!attacking && !moving && !idle) {
+    return false;  // doing something else
+  }
+  if (attacking) {
+    return true;  // its own approach and attack: watched in case the approach gives up
+  }
+  const char* target = UnitById(world, watch.target);
+  const bool targetAlive = target != nullptr && Alive(target);
+  const auto rangeTo = [&](const char* other) {
+    return kWorkRange(Field<const char*>(Field<const char*>(unit, 0x5C), 0x44), watch.action, other);
+  };
+  // The fallback after an approach that gave up: on toward the dead target's spot (the stock destination), attacking
+  // only an enemy already in range, so that the unit does not take the same sideways stand point again.
+  const auto fallBack = [&](const wchar_t* why) {
+    ++watch.tries;
+    watch.mode = Mode::kMoveOn;
+    watch.closeOnly = true;
+    MoveOn(unit, watch.spot, now, why);
+    return true;
+  };
+  switch (watch.mode) {
+    case Mode::kFight:
+      if (!targetAlive) {
+        return false;  // it fought, and its target is dead: it stays, as any unit after its kill
+      }
+      // The attack ended with the target alive (or the leash walks the unit back): its approach gave up, as a cannon
+      // hemmed in by its neighbours does when the stand point its approach picks lies sideways (measured: it drove
+      // 5 m sideways, away from the target, for 3.4 s, then the attack ended). First a straight step toward the
+      // target, then the attack again; after a second give-up, the fallback.
+      if (watch.closeOnly) {
+        return fallBack(L"gave up again");
+      }
+      ++watch.tries;
+      watch.mode = Mode::kStep;
+      watch.stepUntil = now + kStepMs;
+      MoveTo(unit, StepToward(unit, target, watch.action), 0.3f, now, L"gave up its approach");
+      return true;
+    case Mode::kStep:
+      if (moving && now <= watch.stepUntil) {
+        return true;
+      }
+      if (!targetAlive) {
+        watch.mode = Mode::kMoveOn;
+        return true;  // looked at again in kWatchStepMs, as a unit moving on
+      }
+      if (moving || Virtual<DistanceFn>(unit, 0xBC)(unit, target) > rangeTo(target) + 0.3f) {
+        return fallBack(L"could not step into range");
+      }
+      ++watch.tries;
+      watch.mode = Mode::kFight;
+      watch.closeOnly = true;  // a second give-up goes to the fallback
+      AttackNow(world, unit, watch.action, target, now, L"tries again");
+      return true;
+    case Mode::kMoveOn: {
+      std::vector<std::int32_t>& chosen = ChosenNow(now);
+      const char* enemy = NearestEnemy(world, unit, -1, &chosen);
+      if (enemy != nullptr && watch.closeOnly &&
+          Virtual<DistanceFn>(unit, 0xBC)(unit, enemy) > rangeTo(enemy) + 0.5f) {
+        enemy = nullptr;  // not in range yet
+      }
+      if (enemy != nullptr) {
+        ++watch.tries;
+        watch.mode = Mode::kFight;
+        watch.target = Field<std::int32_t>(enemy, 0x10);
+        chosen.push_back(watch.target);
+        AttackNow(world, unit, watch.action, enemy, now, moving ? L"meets an enemy on the way" : L"sees an enemy");
+        return true;
+      }
+      if (moving) {
+        return true;
+      }
+      const float* at = reinterpret_cast<const float*>(unit + 0x14);
+      const float dx = at[0] - watch.spot.x;
+      const float dz = at[2] - watch.spot.z;
+      if (dx * dx + dz * dz <= kArrived * kArrived) {
+        return false;  // arrived, nothing in sight: it stays, as a unit at the end of an attack-move
+      }
+      ++watch.tries;
+      MoveOn(unit, watch.spot, now, L"sees no enemy");
+      return true;
+    }
+  }
+  return false;
+}
+
+// Every world update: the watched units whose time has come, every kWatchStepMs of game time each.
+void WatchTick(char* world, std::int32_t) {
+  if (g_watch.empty() || world == nullptr) {
+    return;
+  }
+  if (world != g_watchWorld) {
+    g_watch.clear();
+    return;
+  }
+  const std::int32_t now = Field<std::int32_t>(world, 0x108);
+  for (std::size_t i = 0; i < g_watch.size();) {
+    Watch& watch = g_watch[i];
+    if (now < watch.next) {
+      ++i;
+      continue;
+    }
+    watch.next = now + kWatchStepMs;
+    if (Look(world, watch, now)) {
+      ++i;
+    } else {
+      g_watch.erase(g_watch.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+  }
+}
+
+// True when the stock update must not run (the plan was ended here).
+bool BeforeUpdate(char* plan) {
+  const std::int32_t count = Field<std::int32_t>(plan, 0x10);
+  char* entries = Field<char*>(plan, 0x0C);
+  if (count <= 0 || entries == nullptr || Field<std::uint32_t>(plan, 0x2C) == 0 ||
+      (Field<const std::uint8_t*>(plan, 0x28)[0] & 1) == 0) {
+    return false;
+  }
+  const std::int32_t targetId = kTargetAt(plan, 0);
+  const char* world = World();
+  const char* target = UnitById(world, targetId);
+  if (target == nullptr) {
+    return false;  // a point order, or a target already gone: stock
+  }
+  const std::int32_t now = Field<std::int32_t>(world, 0x108);
+  if (!Alive(target)) {
+    // Ended only for an attack: some member is the dead unit's enemy and is still in the order.
+    bool attack = false;
+    for (std::int32_t i = 0; i < count && !attack; ++i) {
+      const char* entry = entries + i * kEntrySize;
+      const std::uint8_t state = Field<std::uint8_t>(entry, 0x18);
+      const char* unit = UnitById(world, Field<std::int32_t>(entry, 0));
+      attack = (state == kStateMoving || state == kStateNew || state == kStateWorking) && unit != nullptr &&
+               Enemies(unit, target);
+    }
+    if (!attack) {
+      return false;
+    }
+    // Only an order of artillery alone (every live member one the key acts on) is ended here. In a mixed order the
+    // stock order goes on for everyone, the artillery too: taking a cannon out of the order's group was tried (the
+    // plan's setter, then the member marked done), and the group took it back from its new attack within 0.1 s.
+    for (std::int32_t i = 0; i < count; ++i) {
+      const char* unit = UnitById(world, Field<std::int32_t>(entries + i * kEntrySize, 0));
+      if (unit != nullptr && Alive(unit) && !Handled(unit)) {
+        return false;
+      }
+    }
+    std::vector<std::int32_t>& chosen = ChosenNow(now);
+    // The members, read before the plan ends (its entries may go with it).
+    std::int32_t ids[kMaxMembers];
+    std::int32_t actions[kMaxMembers];
+    std::int32_t members = 0;
+    for (std::int32_t i = 0; i < count && members < kMaxMembers; ++i) {
+      const char* entry = entries + i * kEntrySize;
+      ids[members] = Field<std::int32_t>(entry, 0);
+      actions[members++] = Field<std::int32_t>(entry, 0x04);
+    }
+    if (g_log && g_logLines < kMaxLogLines) {
+      ++g_logLines;
+      Log(L"attackOrderApproach: t=%d ms: target %hs %d is dead; its order of %d member(s) ends", now,
+          ProtoName(target), targetId, count);
+    }
+    kPlanDone(plan);
+    Virtual<PlanStateFn>(plan, 0x38)(plan, kPlanDoneState);
+    for (std::int32_t i = 0; i < members; ++i) {
+      AfterDeath(world, ids[i], actions[i], target, now, chosen);
+    }
+    return true;
+  }
+  // The setter starts at most four members an update with flag 1 (its counter [plan+6Ch], which the stock update zeroes
+  // at its start, 0x943B90). This pass runs before that, so it zeroes the counter itself: without it, the members the
+  // stock update had set in its previous call (a mixed order's infantry) used the four, and the cannons were refused on
+  // every update.
+  *reinterpret_cast<std::int32_t*>(plan + 0x6C) = 0;
+  for (std::int32_t i = 0; i < Field<std::int32_t>(plan, 0x10); ++i) {
+    // Read again each time: the setter below is the plan's own and may change its members.
+    char* entry = Field<char*>(plan, 0x0C) + i * kEntrySize;
+    const std::uint8_t state = Field<std::uint8_t>(entry, 0x18);
+    if (state != kStateMoving && state != kStateNew) {
+      continue;
+    }
+    const std::int32_t id = Field<std::int32_t>(entry, 0);
+    const char* unit = UnitById(world, id);
+    if (unit == nullptr || Field<const char*>(unit, 0x58) == nullptr || Field<const char*>(unit, 0x5C) == nullptr ||
+        Field<std::int32_t>(entry, 0x04) < 0 || !Alive(unit) || !Handled(unit) || !Enemies(unit, target)) {
+      continue;
+    }
+    const float distance = Virtual<DistanceFn>(unit, 0xBC)(unit, target);
+    const float sight = kLineOfSight(unit);
+    if (!(distance <= sight)) {
+      continue;
+    }
+    Virtual<MemberStateFn>(plan, 0x3C)(plan, entry, kStateWorking, 1);
+    entry = Field<char*>(plan, 0x0C) + i * kEntrySize;
+    if (Field<std::uint8_t>(entry, 0x18) == kStateWorking) {
+      LogSwitch(now, unit, id, distance, sight, state);
+    }
+  }
+  return false;
+}
+
+// The order plan's update, through its vtable slot: thiscall(plan), no arguments.
+void __fastcall PlanUpdateWrapper(char* plan, void*) {
+  if (!g_reached) {
+    g_reached = true;
+    Log(L"hook reached: attackOrderApproach (order plan update 0x943ACD)");
+  }
+  if (BeforeUpdate(plan)) {
+    return;
+  }
+  kPlanUpdate(plan);
+}
+
+}  // namespace
+
+Outcome ApplyAttackOrderApproach(const Config& config) {
+  const Config::Args* args = config.First("attackOrderApproach");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else {
+      g_typeNames.push_back(arg);
+    }
+  }
+  if (g_typeNames.empty()) {
+    g_typeNames.push_back("AbstractArtillery");
+  }
+  std::wstring list;
+  for (const std::string& name : g_typeNames) {
+    g_typeIds.push_back(-1);
+    if (!RequestAbstractUnitType(name.c_str(), &g_typeIds.back())) {
+      return Outcome::kFailed;
+    }
+    wchar_t wide[128] = {};
+    MultiByteToWideChar(CP_ACP, 0, name.c_str(), -1, wide, 127);
+    list += (list.empty() ? L"" : L", ") + std::wstring(wide);
+  }
+  if (!VerifyAll("attackOrderApproach",
+                 {&sites::kAttackPlanUpdateSlot, &sites::kAttackPlanUpdate, &sites::kAttackPlanTargetAt,
+                  &sites::kAttackPlanDone, &sites::kUnitLineOfSight, &sites::kUnitAliveSlot,
+                  &sites::kAttackPlanDoWork, &sites::kAttackPlanWorkRange, &sites::kAttackUnitsNear,
+                  &sites::kAttackUnitSeeable, &sites::kAttackForTarget, &sites::kAutoScoutDoMove, &sites::kIsA}) ||
+      !AddWorldTick(&WatchTick) ||
+      !WriteDword(sites::kAttackPlanUpdateSlot.va,
+                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&PlanUpdateWrapper)))) {
+    return Outcome::kFailed;
+  }
+  Log(L"attackOrderApproach: units of %ls with an attack order attack on their own once the target is within their "
+      L"line of sight; when the target of an order of theirs alone dies, they take the nearest enemy in their line of "
+      L"sight, or move on toward its spot; other units keep the stock order%ls (multiplayer unverified)",
+      list.c_str(), g_log ? L"; switches, ended orders and moves logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
 ```
 
 ## directionalAttack

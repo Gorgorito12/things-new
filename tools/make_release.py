@@ -1,16 +1,21 @@
 """Build the release zip in one command, from a clean checkout: dist/UHC-<version>.zip.
 
 Usage: python -I tools/make_release.py [--ref REF] [--out DIR] [--force] [--dinput8-only]
-                                       [--dxvk DIR] [--cmake EXE] [--keep]
+                                       [--dxvk DIR] [--cmake EXE] [--keep] [--no-tool]
 
 It does what a release needs, in this order, so that the zip never picks up an uncommitted or
 half-merged file from the working folder:
-  1. git fetch, then a temporary detached worktree of REF (default origin/main);
+  1. git fetch, then a temporary detached worktree of REF (default origin/main); unless --no-tool,
+     tools/modder-tool/check.py (the full run) there, and nothing is built when it fails;
   2. CMake (Visual Studio 18 2026, Win32) and a Release build of UHC.dll and dinput8.dll there;
   3. tools/package_release.py in that worktree, which checks the DLL (32-bit, exports
      _UHCMain@0, carries the version of CMakeLists.txt) and writes the zip;
   4. the zip copied to DIR (default dist/ of this repository), the SHA-256 printed;
-  5. the temporary worktree removed (kept with --keep, for a look at the build).
+  5. unless --no-tool: Engine Ext Manager (tools/modder-tool/build_exe.py, with the venv of this repository's
+     tools/modder-tool/.venv) and tools/package_offline.py, which write DIR/release-<version>/, the release's three
+     assets: the DLL zip, the exe and UHC-<version>-offline.zip (packs and the key list come from the repository at
+     the release's tag, so the offline zip carries them, read from REF's commit as git stores them);
+  6. the temporary worktree removed (kept with --keep, for a look at the build).
 
 The version is the one in REF's CMakeLists.txt (project(UHC VERSION x.y.z)): to release a new
 version, commit the bump first (docs/developer-guide.md, section 7) and pass that branch as --ref
@@ -84,6 +89,9 @@ def main():
     parser.add_argument("--dxvk", type=pathlib.Path, default=ROOT / "rea" / "vendor" / "dxvk-3.1.1")
     parser.add_argument("--cmake", help="cmake.exe to use")
     parser.add_argument("--keep", action="store_true", help="keep the temporary worktree")
+    parser.add_argument("--no-tool", action="store_true", help="only the DLL zip: no exe, no offline zip")
+    parser.add_argument("--check-source", default=r"C:\AoE3-UHC-WoLReal",
+                        help="the WoL folder check.py copies its game files from (only read)")
     args = parser.parse_args()
 
     if not (args.dxvk / "d3d9.dll").is_file():
@@ -100,6 +108,9 @@ def main():
     tree = work / "src"
     run(["git", "-C", ROOT, "worktree", "add", "--detach", tree, commit])
     try:
+        if not args.no_tool:  # every key and pack must work in Engine Ext Manager before anything is built
+            print(run([sys.executable, "-I", tree / "tools" / "modder-tool" / "check.py", "--source",
+                       args.check_source], log=work / "check.log").rstrip().splitlines()[-1])
         build = tree / "build"
         run([cmake, "-S", tree, "-B", build, "-G", GENERATOR, "-A", "Win32"], log=work / "configure.log")
         run([cmake, "--build", build, "--config", "Release"], log=work / "build.log")
@@ -119,6 +130,17 @@ def main():
             fail(f"{target} exists; pass --force to replace it (the new one is in {built}, kept with --keep)")
         shutil.copy2(built, target)
         print(f"\n{target}\n  from {args.ref} = {commit}\n  SHA-256 {sha256(target)}")
+        if not args.no_tool and not args.dinput8_only:
+            venv = ROOT / "tools" / "modder-tool" / ".venv"
+            print(run([sys.executable, "-I", tree / "tools" / "modder-tool" / "build_exe.py", "--out", tree / "dist",
+                       "--venv", venv], log=work / "exe.log").rstrip().splitlines()[-1])
+            exes = sorted((tree / "dist").glob("EngineExtManager*.exe"))
+            if len(exes) != 1:
+                fail(f"expected one EngineExtManager exe in {tree / 'dist'}, found {[e.name for e in exes]}")
+            release = args.out / f"release-{built.stem[4:]}"
+            print(run([sys.executable, "-I", tree / "tools" / "package_offline.py", "--dll-zip", target, "--exe",
+                       exes[0], "--out", release, "--repo", ROOT, "--ref", commit]).rstrip())
+            print(f"the release's assets: every file of {release}")
     finally:
         if args.keep:
             print(f"worktree kept: {tree} (remove it with: git worktree remove --force \"{tree}\")")

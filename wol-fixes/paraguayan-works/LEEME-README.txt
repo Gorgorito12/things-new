@@ -1,6 +1,12 @@
 ﻿Paraguayan works (Food, Wood and Gold works): chimney smoke, damage and collapse fixed
 =====================================================================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. It unzips WoL-paraguayan-works-
+  fix.zip (17 files, 2 of them new). The originals zip is not needed with the program. Remove undoes
+  it byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check | --restore]
+  (Python 3.12 or newer; a backup goes to <WoL folder>\paraguayan-works-backup\ first).
+
 ENGLISH
 
 What this fixes

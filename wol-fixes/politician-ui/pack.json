@@ -1,0 +1,40 @@
+{
+ "contract": 1,
+ "name": "politician-ui",
+ "title": "Politician techs",
+ "description": "The age-up dialog shows the techs each immigrant politician makes available, with icons.",
+ "version": "0.11.10",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "politician-ui-backup",
+ "no_cfg_flag": true,
+ "options": [
+  {
+   "name": "strings",
+   "type": "flag",
+   "arg": "--strings",
+   "default": false,
+   "label": "Also take the tech lists out of the rollover texts",
+   "help": "In every string table: the dialog shows the techs now."
+  }
+ ],
+ "keys": [
+  {
+   "line": "politicianEnablesTech"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "33d75461c4ecef362438691dd91174cf59f6d5646086c5392789c57de0ae961b",
+  "README.txt": "b74c4b11299cd3ef7b281b34760c7eb870d9445b285a78be9e8ce80568bf0989"
+ },
+ "size": 23249,
+ "edits": [
+  "data/stringtabley.xml",
+  "data/techtreey.xml",
+  "data/uipoliticianEuropeandlg.xml"
+ ],
+ "readme": "README.txt"
+}

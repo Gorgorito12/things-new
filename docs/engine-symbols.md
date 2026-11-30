@@ -349,6 +349,101 @@ Both lookups go through FUN_00467991, which searches the data folders. Whether t
 
 **Stock data.** No tactics file (209 checked) and no `protoy.xml` entry uses `Poison`, `MuteDamage` or `ReflectDamage`. The only "poison" in the data is `NatPoisonArrowFrogs`, an ordinary tech.
 
+## Damage propagation survey (2026-11-28, WoL #115, stage D0)
+
+Evidence: REA `ev_32be21bf…` (FUN_0049B3D9 pseudocode), `ev_047a5be6…` (its entry chunk),
+`ev_af8202c0…` (0x49B673, the attacker-player part), `ev_d4548f84…` (0x49B7BB to the `ret 34h`,
+with the cold chunks 0x49C623, 0x4A6C23, 0x4AB934, 0x4D4855, 0x4D4AB3, 0x4D4BAE, 0x50B4A8),
+`ev_0865d681…` (FUN_0048649F), `ev_644f55f7…` (FUN_004DCFE2), `ev_84336c27…` (0x49B3A0, 0x49B7A5,
+0x4AB8EE), `ev_771dbc6d…`, `ev_071da5c3…`, `ev_3ce1afc7…`, `ev_ce097c5c…`, `ev_a00e0d23…` (the config
+pointer 0xCEFFD8), `ev_bebc21fb…`, `ev_bbe3e395…`, `ev_6f0b1e3b…` (the repair calls),
+`ev_a68ec18a…` (0x6A322F..0x6A344D, the wall equalizer), `ev_fb8129c9…` (FUN_004B0DFA). Bundles
+`rea/evidence/age3y-b1a1dab7-r1202-D0-damagePropagation.json` and `…-2.json`. In game: WoLReal5,
+walls laid with posted clicks (`tis("WallStraight5")`, two `click`s), read from memory.
+[O] observed, [I] inferred.
+
+**What TakeDamage does after its early returns, in order** (Ghidra's names: param_1 = attacker
+player … param_13 = p13; the frame offsets are at the body's ESP).
+
+| Step | Where | Gate | Notes |
+|---|---|---|---|
+| Early returns | 0x49B3E7..0x49B4AD | p13 = 1: proto flags 9Ch, 67h, 6Ah (with `[unit+44h]` player 0), unit flag 34h; any p13: the current action type 2Bh (knocked out), a contained unit `[unit+6Ch] != −1` | [O] Each returns 0.0 before anything else. `noDamageOnUnbuiltFoundations` hooks 0x49B3F3. |
+| Damage | 0x49B563..0x49B5E5 | `damage` > 0 is used as given; else FUN_0048649F(player, proto, action, attacker unit, **multiplier**) | [O] Below 1e-6: return 0. `cap` > 1e-6 caps it; it never exceeds `[unit+64h]`. |
+| FUN_0048649F | | | [O] `base [action+24h] × bonus vs the victim proto (0x49AD18, 0x49AD60) × crit factor × multiplier × (1 − armor 0x49B323)`, then `min(·, multiplier × [action+74h])` when that is set. **Linear in the multiplier** except for the random rolls: dodge 0x49ACAA (returns 0), critical strike and divine strike (0x407CE7, the synced random; a divine strike returns the victim's HP + 1e-6). |
+| Unit flags | 0x49B5F2, 0x49B608 | | [O] `[unit+4]+2 |= 40h`; `+3 |= 2` when the attacker player's proto has abstract type 10h. |
+| Attacker-player part | 0x49B60C → 0x49B614..0x49B760 | attacker player not null | [O] Lethal test (HP − damage < 1e-6 → 0x4D4837 sets `[esp+1Fh]` = 1); a stats block on `[world+580h]` / `[world+8A8h]` (0x470D8D); the kill bounty branch 0x4D4E0C; **0x49BD52, team XP (0 unless the hit kills)** at 0x49B73C; the killing-blow branch 0x4D4F37 (`AddKillObserver`). |
+| Victim player's notification | 0x49B760, FUN_0049B3A0(attackerUnitId, unitId, damage) on `[unit+44h]` | **every hit, no flag** | [O] Calls 0x49ADD4 on `[player+80h]` (KB) and 0x7180D5 on `[player+B4h]` (AI). [I] The AI's record of being attacked. |
+| Last attack | 0x49B774..0x49B79E | `[unit+58h]` and attacker player | [O] `[mgr+8Ch]` = game time, `[mgr+CBh]` = the attacker's player ID, 0x49B7A5. |
+| HP | 0x49B822, `call 4823A3h` (−damage, flag) | | [O] The flag is 1, or 0 for an action with flag 0Eh whose proto passes 0x4844F4 on a unit without flag 3Ch. The add-HP updates HP and the damage visuals (overheal keys and `detonationDeath` share its hook). |
+| Destroyed-building message | 0x4D4855 | HP < 1e-6, proto flags 50h or 0Dh | [O] String 8E2Dh to the local owner, throttled 10 s (0xCF05C0). |
+| Flinch | 0x49B8AC, FUN_0049C0D4 | **p11 = 1**, `[unit+58h]`, not abstract type 47h, action flag 0Ah | [O] |
+| Death | 0x4D4AB3 → 0x58F070, 0x482152 | HP < 1e-6, proto flag 0Fh, not 0Eh/0Dh | [O] Inventory and the kill. |
+| HP bar flash | 0x49B8C5..0x49B903 | **p11 = 1** and the config `flashHitpointBarsOnDamage` (0xCEFFD8 → 0xCEFFDC, registered at 0x573D4C with the strings 0xBE8350 / 0xBE836C) | [O] `[[unit+B4h]+80h]` = 2.0f. |
+| Notifications | 0x49B90C..0x49BC45 | **p8 = 0**, then most of it **attacker player and p11 = 1** | [O] FUN_00484C72 (p10 ≠ 0; the unit's own reaction), the group 0x50B520, the hit and pain sounds (p9 = 0, `[game+950h]`), the minimap attack alert 0x4AB8EE (local owner, attacker ≠ owner, config 0xCEFFE0 off), the Poison event 0x6A3200, the army list 0x6A324B. Then, for any p11, a victim of proto flag 3Ah: **the stock wall equalizer 0x6A3290** (below). |
+| Impact | 0x49BC71, FUN_0049AA03 | p12 ≠ −2 | [O] |
+| Return | 0x49BC76 | | [O] The damage dealt (after the cap and the HP clamp). |
+
+**Callers and their flags.** [O] The instant hit FUN_004DCFE2 (tactics flag 9) calls TakeDamage with
+`(player, proto, action, unit, mult, 0, 0, 0, actionFlag6, 1, 1, −1, 1)`, or the area damage FUN_004C9D89
+for an action with area; its 0x6A4AF5 `call 4823A3h` is a recoil on the **attacker** (`[ECX+10h]`, at
+most half the damage dealt, leaves 1 HP), not the target. [O] Callers use the return value: the
+area damage sums it (`out`), the instant hit's recoil halves it, `damageOverTime` attaches on > 0.
+
+**Repair and heals.** [O] No HP gain goes through TakeDamage. Repair adds HP through 0x4823A3 at
+0x9E594D and 0x9E5AEB (FUN_009E5583, a villager's repair) and at 0x9D0C16 (FUN_009D0A4D, the
+AutoRepair action, `repairUnit`); the heal tick at 0x9E0CE9 (how-it-works, "How HP is gained", has
+the other callers). A shared repair would hook those three calls, not the add-HP head.
+
+**Wall layout in game** (WoL data: `WallConnector` 1 × 1, `WallStraight2` 2 × 1, `WallStraight5`
+and `CWallGate` 5 × 1, ObstructionRadiusX × Z). [O] A unit's footprint is its centre `[unit+14h]`
+± `[unit+38h]` × `[proto+88h]` ± `[unit+20h]` × `[proto+8Ch]`: the long side of a straight piece lies
+along `[unit+38h]` (the "right" axis; `[unit+20h]` is the forward, normal to the wall), as in
+annexFacing's reading of FUN_00506B60. Gaps between footprints (separating-axis distance, negative =
+overlap), one line of 9 pieces and a second line of 4 started on its last post at about 20°:
+
+| Pair | Centres | Gap |
+|---|---|---|
+| post – Straight2 | 2.80 m | −0.20 m |
+| post – Straight5 / gate | 5.40 m | −0.60 m |
+| post – Straight5 (a stretched line) | 5.64 m | −0.36 m |
+| Straight2 – Straight2 across a post | 5.60 m | +1.60 m |
+| Straight2 – Straight5 / gate across a post | 8.20 m | +1.20 m |
+| Straight5 – gate across a post | 10.80 m | +0.80 m |
+| at the 20° corner: the old post – the new Straight2 | 2.80 m | −0.59 m |
+| at the 20° corner: Straight5 – Straight2 across the post | 7.89 m | +0.58 m |
+
+[O] A line started on an existing post reuses it (no second post). [O] The gate button on a built
+`WallStraight5` replaced it with a **new unit** `CWallGate` (ID 17 for 13) at the same place and axes.
+[O] Unit IDs carry a serial: a reused slot came back as 262157 (40000Dh). [O] Foundations are units
+with HP 0 at their final position and axes.
+
+**Annexes.** [O] WoL's annex rules are `distanceatmostfromtype` from the annex's centre to the
+parent's footprint: Torp, Hof, SteelMill 4 m, Paddock 5 m, Maypole 6 m (Market), Observatory 10 m
+(TownCenter); the annexes are 3 × 4 (Maypole 2 × 2). [I] So an annex may stand up to 1 m (Torp, Hof,
+SteelMill), 2 m (Paddock), 4 m (Maypole) or 7 m (Observatory) from its parent: touching is not
+required. Not measured in game: `tis("WOLTorp")` from a Barracks said "torp is not enabled right
+now" with `ActivateTorp` and the Colonial techs set by trigger (the age stayed 1).
+
+**The stock wall equalizer** (REA `ev_a68ec18a…` for 0x6A3290..0x6A344D, `ev_fb8129c9…` for
+FUN_004B0DFA; in game 2026-11-28). [O] Reached from 0x49BC45 when TakeDamage's p8 = 0 and the
+victim's proto has flag 3Ah, `<Flag>wallBuild</Flag>` (WoL's `WallConnector`, `WallStraight2/5` and
+`CWallGate` have it). It needs the victim built (0x44DDB4) and an attacker player (`[esp+20h]`). It
+asks the obstruction manager `[world+260h]` for the obstructions that touch the victim's
+(`[unit+90h]+10h`): FUN_004B0DFA(shape, expand 0.0, layers 8, type mask 1, 0, append 0, out =
+`[mgr+4ECh]`), a grid walk with a bounding-box test and the precise test 0x4B0BE1 (its `expand` would
+widen the search). For each other unit (0x7C27FC, obstruction → unit) with proto flag 3Ah (0x44D063)
+whose owner is **not an ally of the attacker** (0x4707EC), with HP > 0 and alive (vtable A4h): when
+its HP is above the victim's it calls TakeDamage on **it** with `damage` = the difference; when below,
+on **the victim**; same attacker arguments, `cap` 0, **p8 = 1**, p9 = 0, p10 = 1, p11 = 1, p12 = −2,
+p13 = 1. p8 = 1 skips the block, so the nested calls do not spread again: **one hop, levelling to
+the lowest HP**. [O] In game (WoLReal5, our DLL with no key on this path but
+`noDamageOnUnbuiltFoundations`): two enemy Pikemen ordered onto a built `WallStraight5` (30.4 per
+hit): from the second hit on, its two posts showed the same HP as the piece at every sample (1439.2,
+1408.8, … 10.4), the Straight2 and Straight5 beyond the posts stayed at 1500, and the three died
+together. The first hit (1469.6) was not copied to the posts (cause not established).
+
+**Unknown.** The event type 27h `TargetDiedWall` (who posts it) was not traced.
+
 ## XS compiler (2026-10-28, found while testing `damageOverTime`)
 
 Evidence: REA `ev_59c97c7c…` (FUN_005B52FF, assembly), `ev_bffbf424…` (FUN_005B4E4C),
@@ -708,6 +803,32 @@ and the game. For the keys that write into the tech rollover (`researchGrants`, 
 | Cost to text | 0x470446; callers 0x4765F4, 0x4C8748, 0x70F25D, 0x70FCB8, 0x7103CE, 0x710991, 0x75FCC1, 0x99D39A, and 2 unresolved (`ev_3bd3e6da…`) | confirmed (callers), roles partly inferred | Not called by 0x4C737C, whose cost line is 0x4C8EE5 (called at 0x4C7477 and from 0x4C891C, `ev_b24910de…`). 0x70FCB8 is the game object's slot 80 (0x703F69). 0x99D39A is the home city's purchase dialog (`uihcconfirmdlg.xml`, `homeCityResearchByID`). |
 | Card rollover builders | FUN_007103CE (shipment panel 0x9A61B7, deck builder 0x9A0714, deck dialog 0x9A7A1E) and FUN_00710991 (card tree, "View All Cards") | confirmed (earlier rows) | They do not call 0x4C737C. A card is sent, not researched: neither the research payment nor the can-research test sees it. |
 | Tech tree screen | `.\gadtechtree.cpp`: the info text `%S:\n%s\nCost: %s` (0xC0F308, used at 0x8209F5) with the cost from 0x470446 (0x8209DE); `uitechtree.xml` loaded at 0x5C379B (FUN_005C3777) | confirmed (bytes) | Its own text, not 0x4C737C. The only `TechTreeButton` in the game's UI data is in `uigodpicker` (checked at 0x561A38). **Inference:** a leftover screen that the game's UI never opens. |
+
+### A tech's age requirement, per player (WoL #118, survey A0, 2026-11-28)
+
+REA 6.8 (Ghidra 12.1.4) on the stock exe, snapshot `rea/snapshots/age3y-b1a1dab7.json`, evidence bundle
+`rea/evidence/age3y-b1a1dab7-techagereq-20261128.json`; capstone (`cs`) of the exe's bytes where Ghidra has no
+function; WoL's data (`C:\AoE3-UHC-WoLReal6\data`, read only). No game was run. [O] observed, [I] inferred,
+[U] unknown.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| Age of a tech in the data | `<Prereqs><TechStatus status='Active'>Colonialize</TechStatus>` (or Fortressize, Industrialize, Imperialize; WoL also GreatWarButton) | observed (WoL data) | [O] WoL: 10,542 techs, 3,903 with prerequisites; 2,861 have one age prerequisite (Colonialize 586, Fortressize 698, Industrialize 867, Imperialize 710) and none has two; 9 more have GreatWarButton, 3 `IsAgeII..IV`. 34 HomeCity (card) techs carry an age prerequisite too (e.g. `HCShipLegiones1..5`). |
+| Ages table | `[db+0]` array, count `[db+4]`; each age `+20h` its indicator tech | confirmed (`ev_15a7ee4d…`, the reader 0x4C5DDA) | [O] 0x4C5DDA looks a prerequisite's tech up there and uses the index as the age. [I] It is `ages.xml` (`<indicatortech>`): WoL's Age0 -1, Age1 Colonialize, Age2 Fortressize, Age3 Industrialize, Age4 Imperialize, Age5 GreatWarButton. The table is global: no civ in it. |
+| Civ age techs and the shared ones | civs.xml `<agetech>` (`[civ+50h]`, see "Civ age techs") | observed (WoL data) | [O] All 60 WoL civs with age techs (European, Asian `YP…ize…`, native `…XPIroquois`, `…XPSioux`, `…XPAztec`, African `ColonializeAfrica…`, Maori `Age1Maori…`, the WoL civs) reach the shared Colonialize / Fortressize / Industrialize / Imperialize through `TechStatus active` effects (a script over the effect graph). So one mapping, age index to indicator tech, serves every civ. |
+| TechStatus prerequisite | factory 0x62156C type 1: `new(10h)`, vtable 0xB9F3EC, `+4` operator 0, `+5` type 1, `+8` tech ID, `+0Ch` status (2 = active); XML handler 0x621A5C (tech by name 0x600BE1, status 0x6210E4), appended by 0x6212CF(def, p) | confirmed (`cs`) | [O] Evaluate (slot +8) 0x4C5F04: the player's entry of `[p+8]` (0x4804D1 with `[player]`), then by status: 0 → 0x4C5DA9, 1 → 0x4C5D86, 2 → 0x480476 (active, bit 1). The list at `def+1Ch` is `{array, byte length}`, grown by 0x621353 (engine `new`). Other types of the factory: 0 TypeCount (14h), 2 `<SpecificAge>` (0Ch, ctor 0x8EE9A6, handler 0xA13B34; WoL uses none). |
+| Command panel age index | 0x4C5DDA `int thiscall(entry, player, unit)`, `ret 8` | confirmed (`ev_15a7ee4d…`) | [O] Over `[entry]+1Ch`: each prerequisite through slot +8 (or slot +4 with the unit when status bit 13 is set, cold 0x68FAF3); an unmet one that is not type 1 gives -1; an unmet type 1 whose tech is an age indicator gives the lowest such age index; an unmet type 1 that is not an indicator gives -1. Callers (`ev_2461c6e4…`): 0x46188E (command panel), 0x4C737C (rollover), 0x9ACAF4 (native command panel), 0x9B687E (the third panel, `uiBuildMode`). |
+| Rollover's red line | 0x4C737C: `0x4C7330(entry, unit)` false and `0x4C5DDA` ≥ 0 → `<color=1, 0, 0>` string 36758 (8F96h) *This improvement is not available until Age %d.* with index + 1 | confirmed (`ev_8774d6a5…`) | [O] Through the entry, so through `[entry]+1Ch`. |
+| Other readers of a definition's prerequisites (callers of the item getter 0x4C5DBD, `ev_0390572c…`) | 0x94BC1D (LastInLine's test), 0x8F8C9E, 0x94C4D4, 0x63380A, 0x820718 | confirmed (callers) | [O] 0x94BC1D(entry, tech) and 0x8F8C9E (`ev_2638f12a…`, each tech through 0x4804D1 per player; type 1 only) read the player's entry. 0x94C4D4(entry, out) lists the `TechStatus active` prerequisites (`ev_2e984f7e…`); its one caller 0x8962DE (`ev_0c1c3ac5…`) takes the player's entry, and its caller is the AI progression builder 0x891E5A. 0x63380A (home city skill tree) reads only type 5 (`ev_c3ea9e1d…`). 0x820718 (`gadtechtree`, the tech tree screen) reads type 1 to draw its links, from its own tree (0x94DA52); the game's UI does not open that screen ("Who builds a tech's or a card's rollover"). [U] Readers that walk `def+1Ch` without 0x4C5DBD (0x4C5DDA and 0x5094B4 do so inline) were not searched for exhaustively. |
+| AI: `kbTechGetStatus` | registered at 0x88BDC5 (name 0xC17B94), handler 0x883753 → 0x94C308 | confirmed (`cs`; `ev_2aa0f482…`, `ev_bcf15a44…`) | [O] The XS player's entry (`[0xC66664]`): 2 when bit 1 (active), 1 when bit 0 (obtainable), else 0. **It does not read the prerequisites** (bit 3): an age-locked tech is already "obtainable" to the AI, with or without an override. [I] The research then waits on the per-player prerequisite check, so it follows an override. WoL's AI (`AI4`) calls `kbTechGetStatus` 3,950 times and `kbGetAge` 515 times, `kbProgression…` never. |
+| AI: progression | 0x892465 → 0x891E5A; a tech's age from 0x8D7067 (one caller, through 0x895EDB) | confirmed (`ev_be5133da…`, `ev_5b16793e…`, `ev_f428549f…`) | [O] 0x8D7067 `int thiscall(player, tech)`: the lowest index of the player's civ age techs (`[civ+54h]`, `[civ+6Ch]` lists) whose entry passes 0x4C5CA1 for the tech; it does not read the tech's prerequisites. [I] So a progression still plans the database's age. Not used by WoL's AI. |
+| Tech-target Data effect | target parse 0x6209F1 (Data vtable 0xB9E5A8 slot +44h): `tech` → 0x62205A (kind 4, `[effect+4]` = the tech), `techAll` → 0x622537, `techWithFlag` → 0x6221B5, `player` → kind 2, `protounit` → kind 1 | confirmed (`cs`) | [O] The subtype is read before (0x6206B2 → 0x61FF5D, the shared `techsubtypes` name lookup). WoL's data has 1,827 `Cost` and 125 `ResearchPoints` effects on `Tech` targets. |
+| Kind 4 apply | dispatcher 0x7F7E97 at 0x7F7FE0: `cmp byte [esp+2Ch],1 / je 7F8114h` (11 B; the pass after a load skips kind 4); one tech: 0x7F80CF `0x8D0005(player, tech)` (creates the player's node), then slot +34h 0x7F87AF → 0x94BC69(node, subtype, `+10h`, `+14h`, amount, relativity) | confirmed (`cs`; `ev_9697bdca…`) | [O] 0x94BC69 knows Cost (4) and ResearchPoints (54h, writes `[node+18h]`); any other subtype goes to the default 0x94BC7A `xor al,al / pop esi / ret 14h` (6 B). |
+| Kind 4 removal | 0x7F8168 → slot +38h 0x7F87D5 → 0x94BD42 | confirmed (`cs`) | [O] 0x94BD42 knows subtypes 1 and 4 (not ResearchPoints); default 0x94BD53 `xor al,al / pop esi / ret 14h` (6 B). |
+| A tech-target `AllowedAge` in WoL | `HCFerroCarril` (a Paraguayan card): `<Effect type='Data' amount='-1.00' subtype='AllowedAge' relativity='Assign'><Target type='Tech'>ypTradeRouteUpgrade2</Target>` | observed (WoL data) | [O] `AllowedAge` is a stock ProtoUnit subtype (name at 0xBA54F4); protos use the 0-based age (Musketeer 1, Factory 3). [I] On a Tech target it reaches the default 0x94BC7A: a no-op in stock. `ypTradeRouteUpgrade2` requires Industrialize, WOLTradeRouteUpgrade2Normal and ypTradeRouteUpgrade1. |
+| Per-player definition | the player's node `[node+0]`, as techRenameEffect's private copy ("Tech tree and tech effects") | confirmed, in game (texts: `techRenameEffect`; prerequisites: `techAgeRequirement`, 2026-11-28) | [O] Every reader above takes the definition through the player's entry. [I] A private copy of the 34h definition with its own prerequisite array (the database's pointers, the age prerequisite swapped for a new TechStatus object) changes the age for that player in all of them. The engine does not free or save `[node+0]`; a loaded game rebuilds the nodes from the base (how-it-works, techRenameEffect). |
+| Re-check | setDirty 0x506A41(root, player ID, 1) → the next world update's pass 0x5096D4 → 0x5094D8; forced 0x852850 (with LastInLine) | confirmed (earlier rows) | [I] Writing the copy, then setting the dirty byte, re-evaluates bit 3 on the next update. fastLastInLine's index is built from the template records once per data load, so it does not see a per-player prerequisite (that only matters for bit 16 of the indicator techs, which are Shadow). |
+| In game (`techAgeRequirement`, 2026-11-28) | the hooks above through `AddTechTechSubtype` | confirmed, in game | [O] WoL bed, single player, test techs by trigger, the tech entries read from memory: player 1's SteelTraps lost Colonialize (bit 3 set, the button enabled in Discovery, the red line gone), PlacerMines gained it ("not available until Age 2."), LogFlume Assign 3 then -1, AllowedAge -1 on Amalgamation and HCFerroCarril's on ypTradeRouteUpgrade2 (prerequisite removed); player 2's nodes kept the database's definition. The return addresses 0x7F87D2 / 0x7F87F8 held. After `saveGame` / `loadGame` the pass 0x7F7FE0 replayed every effect (techtree order) and the copies were made again; a SetTechName on the same tech used the same copy. A research under way (Placer Mines, 30 points) finished after its requirement rose (bit 1 set, bit 3 clear). A Volatile tech whose prerequisite went off stayed active (bit 1), so its effects were not removed: no removal was seen. The same beside WoL's `uhc.dll` (`dinput8.dll` build). AllowedAge is subtype ID 70 (46h, registered at 0x52572B). |
 
 ### Player powers and the ceasefire (WoL #14, 2026-10-30)
 
@@ -1852,6 +1973,40 @@ Evidence: REA `ev_e940710b…` (the Train action's setState 0x9EB491), `ev_dc11b
 | The int array | append 0x401F74, `int thiscall(IdArray*, const int*)`, `ret 4` (the index, −1 when the resize 0x401113 fails); `{data, count, capacity}` | confirmed (`ev_ec01b24b…`) | [O] The array type the unit search 0x4A1C55 fills; 0x9C9147 removes entries with 0x422830 and 0x401113, so the array must be the engine's (its data from 0x401113). |
 | What `partisans` does with it | `UhcPartisansOnDeath`, `SendToGatherPoint` | confirmed in game (2026-11-27) | [O] Fills its own engine array with one building's new units (0x401F74) and calls 0x9C9147 with a 32-byte stand-in action (`+0Ch` = −1, `+10h` = the building, `together` = 0): the same order and grouping as the units that building trains. A record on the dying building gets no call (the units stay). [O] Seen after the move, the game's own behaviour (also with the key off in 0.7.0): idle units of the same type near each other come together: in 3 of 9 runs the Stable's pair, at its point about 20 m from the Market's three (which got no order), joined them a few seconds after arriving (twice it walked to them, once they walked to it); in 5 others every unit stayed where its order took it; in the last one the Barracks' point was on the owner's wall (the work order on it, which Rodeleros cannot carry out) and its pair ended with the Market's three. |
 
+### Moving to attack: the Move action, the group move and auto-attack (WoL #117, round of 2026-12-02, P0)
+
+Evidence: REA bundles `rea/evidence/age3y-b1a1dab7-r1202-P0-pathing-a.json`, `-b.json` and `-c.json` (Ghidra 12.1.4,
+snapshot `age3y-b1a1dab7.json`): `ev_1d94221a…` (0x48A330), `ev_1c9fd8f8…` (the xref of 0x48B6AA), `ev_ff146c71…`
+(0x833532), `ev_144ac198…` (0x4E33BE), `ev_19541e5c…` (0x4A1A0E), `ev_4a099f51…` (0x4F9C2A), `ev_1dd0edd0…` /
+`ev_5315a01a…` (0x93DF50 / 0x93D814). Ghidra has no function at 0x48B6AA and files several of these addresses under
+unrelated functions, so the Move update, its branches, the leash range and the action factory were read with capstone
+(`cs`). In game: WoLReal2 (WoL, our UHC.dll 0.5.0), memory sampled every 50 ms by a probe that reads each unit's
+position, tactic, current action (type `+60h`, state `+61h`, target `+14h`, range `+24h`, shots `+68h`) and its first
+child; a hardware breakpoint on 0x7C8E49 dumped every command. Full numbers: `_share/maston-20261202/P/P0-report.md`.
+
+| Name | Address | Status | Notes |
+|---|---|---|---|
+| Action factory | 0x48D927 `thiscall(world, int type)`; a type with no free action goes to the switch 0x4EF2A0 (`jmp [type*4+4EF820h]`, types 0..4Bh) | confirmed (`cs`) | Case 8 0x512996, case 9 0x4F6B82, case 0Fh 0x511AC1. |
+| Move action (unit action type 8) | ctor 0x512980 (base ctor 0x4EF1FC(8, 1Eh)), `new(0A0h)` at 0x512996; vtable 0xB97D58 | confirmed (`cs`; in game: the type byte 8 of every plain move) | Slot 34h setState 0x49CB1B, slot 3Ch update **0x48B6AA** (the only xref is the vtable entry 0xB97D94). |
+| Move update: arrival test | 0x48B75C..0x48B794 | confirmed (`cs`) | With a target unit `[mv+14h]`: distance `unit vtable +BCh(target)` (0x4898B0) against `[mv+24h]`; at or under it the move ends (0x49CC37 -> 0x48C2F1: 0x4871E0, 0x48713C, setState(0Ah)). Over it, the distance is compared with `[mv+24h]` + 2.0 (float 0xB9A498); under that **and** with the move's flag 1Ah (0x48C2AB, the bitset `{[+30h], [+34h]}`) the move ends too; else it keeps walking (0x48B79A). |
+| Move flag 1Ah | set by 0x9E3E8C `thiscall(move, Vec3*)`, `ret 4` (stores the point at `+74h`, sets 1Ah, clears 1Bh) | confirmed (`cs`) | This is doMove's `a3` path (0x50E36A, "Auto scout" above). The attack's own child move 0x4E33BE does not set it, so an attack approaches to its exact range. |
+| Attack child move | 0x4E33BE (`ev_144ac198…`) | REA | A new Move (0x48D927(8)) for the target's unit ID, waypoint 0x4E3562; flags 12h/11h from the parent. [O] Auto-attack uses it: in game every cannon whose target stood 1.7, 1.9 or 2.1 m beyond its range rolled exactly that far as a child of the attack (type 0Fh, state 0, child 8) and fired 2.9 to 4.4 s after it unlimbered. |
+| Range edge of a Falconet | `[ua+24h]` 26.0 | [O] | Against a CoveredWagon the attack starts at 28.39 m between centres (26 + the two obstruction radii, inferred). |
+| MoveByGroup / order move (unit action type 9) | ctor 0x4F6B6C (base ctor 0x4EF1FC(9, 15h)), `new(70h)` at 0x4F6B82; vtable 0xB97DD0 | confirmed (`cs`, REA `ev_4a099f51…`) | Slot 34h setState 0x49DE3A, slot 3Ch update 0x4F9C2A, which only sets the walk animation (0x48BA26) and returns: the path is driven by the group's member loop FUN_004F9E05 / member step FUN_004FA03B ("Snare and group movement"). [O] Every member of an attack order (a work command on a unit) that was out of range got this action, for a group order and also when each unit had its own one-unit order. |
+| Auto-attack reach | FUN_004A1A0E (`ev_19541e5c…`; Ghidra mixes up its argument types) | REA | Both units need state byte `[+88h]` > 7; true when the distance to the target (0x4898B0) is at most 0x4A1B04() × a float argument; 0x4A1B04 is not read ([I] the line of sight: cannons engaged targets 2.1 m beyond range and never one 4.2 m beyond, with LOS 30). |
+| Leash range | 0x48CA54 `float thiscall(mgr, target)` | confirmed (`cs`) | A switch on the stance byte `[mgr+0C9h]` (jump table 0x48CA44: 0 -> 0x48C9F5, 1 -> 0x48CA6F, 2 -> 0x48CA2B, 3 -> 0x48CA36); case 1 builds it from the unit's attack actions (0x487EEE). The leash 0x489B15 compares it with the distance to the anchor `[mgr+7Ch]` (0x48C7AB). [O] A cannon that drove limbered to a dead target's spot was walked 30 m back to its anchor by a type-8 move. |
+| Work command (move, attack, attack-move) | vtable 0xB95588, type byte `[cmd+81h]` 0; units `[cmd+40h]` / count `+44h`; waypoints `[cmd+4Ch]` (12 B each, count `+50h`); flag bits `[[cmd+58h]]` (count `+5Ch`) | confirmed (in game, 0x7C8E49 dumps) | [O] Bit 18 is attack-move: the trigger `trUnitMoveToPoint(..., true)` sent `A4 00 06 00`, the UI's `editMode("attackMove")` + click sent `A5 00 06 00` (the same, plus bit 0); a plain move `A5 00 02 00` (UI) / `A4 00 02 00` (trigger). The sender 0x833532 (`ev_ff146c71…`) sets bit 0 from its 6th argument, bit 18 from its 7th (flipped when the player has `[player+348h]` bit 1) and bit 1 from its 11th. `trUnitDoWorkOnUnit` with several selected units sent one command with all of them. |
+| Group execute of a work command | 0x7D42B6 (vtable slot 58h): needs bit 1 of `[cmd+58h]`, then 0x93DF50(`[x+1Ch]`) -> 0x93D814 (waypoints 0x7C75F9, per-member vtable +28h) | REA (partial) | The decision is the order plan's update FUN_00943ACD (row "Order plan" below, found in P1 by a trace of the action factory). |
+| Sim step in a background copy | `[world+104h]` | [O] | 1 to 6 ms (the window renders nothing, so frames are short). Suspending the game's threads 150 ms out of 200 ms gave steps of up to 27 ms and slower game time, not long steps. `configSetInt("fixedUpdate", 200)` from the console gives 200 ms steps (game time then runs at real time); `configUndef("fixedUpdate")` restores. |
+| Order plan (work order on a unit) | vtable 0xB86688 (written at 0x94363C / 0x94397F); slot 50h update FUN_00943ACD (only pointer 0xB866D8), slot 3Ch member setter 0x94471C `thiscall(plan, entry*, state, flag)`, slot 38h setState 0x94399E (state 0Ch: every member not in 0Bh/0Dh to 0Bh with flag 0), slot 8 0x4F8E22 (done?) | confirmed (REA `ev_6835d705…`; `cs`; in game P1) | Found by tracing who creates type-9 and type-0Fh actions during an order (`acttrace.py`): type 9 from the group update 0x4FC1D0 ← 0x4FA78F ← 0x4F9F99; the order's attacks from 0x944D44 ← 0x943E8D (this update). Members `[plan+0Ch]` (1Ch B: `+0` unit ID, `+4` the work's action, `+18h` state 0FFh new / 0 group move / 0Bh working / 0Dh, `+19h` a re-check flag), count `+10h`; targets `[plan+1Ch]` (18h B: `+0` unit ID, `+4` its proto ID `[proto+4]`, `+8` −1, `+0Ch..+14h` its position), count `+20h`, getter 0x4F8607(index); waypoints `[plan+34h]` (12 B, count `+38h`: the target's position); order ID `+18h`; fixed range `+58h` (0 for a work order); per-update start counter `+6Ch` (the setter starts at most 4 members with flag 1). |
+| The plan's member test | FUN_00943ACD | confirmed (REA) | Per member: range = `+58h` or 0x4A8E30(`[proto+44h]`, `+4`, target); distance = unit vtable +BCh(target). State 0FFh: distance ≥ range + 2.0 → 0, else 0Bh. State 0: under range + 2.0 (range − 0.1 for proto type 47h, 20.0 with plan flag 6) → 0Bh. Done (vtable +8): 0x9421EB, then setState(0Dh) at 0x943C25. [O] When the target dies the members in state 0 walk on to its position. `attackOrderApproach` wraps the update (the slot). |
+| Member work call | 0x4EFCB2 `bool thiscall(action manager, int targetId, float range, int order, int flag)`, `ret 10h` | confirmed (`cs`; used by `autoGatherFrom` and `attackOrderApproach`) | Called by the setter at 0x944D3F with `[plan+18h]` and plan flag 6; calls 0x4EFAA4. [O] With order −1 it starts an attack as a unit's own: within the line of sight it approaches and fires; beyond it, the attack ends at once (state 16h, then idle). |
+| Tactic speed modifier | `[tactic+2Ch]` float, from `<speedmodifier>` (stored at 0x5F8D4F; the tag string 0xBCA3E4, compared at 0x5F9217) | confirmed (`cs`) | Falconet: Limber 1.0, Bombard 0.4. |
+| An approach that gives up | the attack's child move (0x4E33BE) | [O] in game (P1, `attackOrderApproach` tests) | The middle cannon of a line of ten, its neighbours firing on both sides, given a wagon 2 m beyond range: its approach drove it 5.4 m sideways, away from the target (from 29.9 to 31.0 m), for 3.4 s, then the attack ended with the target alive and the leash (order −1) walked it back. Three tries, three times the same. [I] The stand point the approach picks lies beside the neighbours that attack the same or the next wagon; the picker was not traced. |
+| The plan's start counter | `[plan+6Ch]`, zeroed at the update's start (0x943B90); the setter refuses state 0Bh with flag 1 once it is 4 or more (0x94481D) | [O] in game | A pass that runs before the stock update sees the previous call's count: in a mixed order (10 cannons, 10 musketeers) three cannons were refused 132 times each. `attackOrderApproach` zeroes it first. |
+| The order's group holds its members | the movement group of an order (`[x+1Ch]` of the work command, 0x93DF50) | [O] in game | In a plan that goes on (a mixed order whose target died), a member set to state 0Bh by the setter (flag 0) and then marked 0Dh, given a new attack by 0x4EFCB2, was back in the group move (action type 9) 76 ms later. Ending the plan (0x9421EB, setState 0Dh) releases the group. [U] How to take one unit out of the group was not found. |
+| Per-update path budget | — | [U] not found | Bounded search: no cfg or string names one (only `Pathing`, `pathingSync`, `renderPathingQuad`, "could not init the pather"); the Move and MoveByGroup updates read here have no counter. The pather itself was not mapped. |
+
 ## Rendering, threads and timing (2026-10-28, for the performance investigation)
 
 Full write-up and evidence: [performance.md](performance.md). REA bundles:
@@ -1893,6 +2048,48 @@ performance.md).
 | 0x468450 | File stream open | Checks for the `l33t` compressed header (inflate stream, vtable 0xBA3318); otherwise uses a raw stream. `ev_bb0bb32c…`. |
 | 0x4683F4 | Raw file stream read | One `ReadFile` per call, no buffering. 0x599121 reads 4 bytes through 0x5990D1; 0x43B8FF reads a 16-byte header as four such reads. `ev_1c4e2090…`. |
 | 0x55A185 | Single-instance check | `CreateSemaphoreW(NULL, 1, 1, name)` → `[this+880h]`, then `WaitForSingleObject(h, 0)`; a timeout (0x102) jumps to 0x6D1039. The name is formatted as `Global\%s` (0xBE3768) when `[esp+18h]` is 2 (inferred: the NT platform ID), so it is shared by every copy of the game in every session. Observed 2026-10-28: the name is `Global\Age3` (logged by `multipleInstances`), and a second copy started from another folder stops at "Sólo puede ejecutarse una copia del juego al mismo tiempo"; that 0x6D1039 leads to that dialog is inferred. `multipleInstances` renames this one semaphore per folder. Capstone listing (not REA): `rea/evidence/age3y-b1a1dab7/single-instance/`. |
+
+### The boot loading screen and its spinning coin (2026-11-29, agent V, the Vulkan coin bug)
+
+The screen the game shows while it starts (after the intro movie, before the main menu): one of the `loading1024y*`
+pictures and a gold coin spinning at the bottom centre. JTMaston (2026-11-29): with Vulkan (`rendererOption`) the coin
+is gone. REA `rea/evidence/age3y-b1a1dab7/loading-coin-20261129-V.json` (strings `ev_ce9b2fa2…`, xrefs `ev_bf127fb2…`
+and `ev_3ee05ef0…`, containing function `ev_6ed5bdd8…`, pseudocode `ev_debfbba6…`, callers `ev_b5128f7c…`); the rest
+capstone over the stock exe's bytes, IAT names from its import table; runtime facts from a hardware-breakpoint trace and
+memory reads in `C:\AoE3-UHC-WoLReal5` (WoL's exe and data).
+
+| VA | Role | Status | Notes |
+|---|---|---|---|
+| `[0xC66238]` | The splash object: intro movie (Bink: 0x60184A "is playing", 0x601860 stop and close) and boot loading screen | confirmed (`cs`, memory) | `+30h` count of extra picture quads, `+36Ch` the loading screen's vertex buffer, `+370h` the picture's texture handle, `+374h..+3C0h` the 20 coin frame handles, `+3C4h` the coin frame index. |
+| 0x5AB7EE…0x5AB81B | Boot: makes the loading screen | confirmed (`cs`) | `CreateMutexW` (IAT 0xB84308) → `[0xD6FC58]`, 0x5389DD (picks the picture `loading1024y%ld`, 0xBE0764, string xref at 0x538A61; handle → `+370h` at 0x538AEE), then 0x539059 (its only call). |
+| 0x539059 | Starts the loading thread | confirmed (`cs`) | Calls 0x538B14 and, if it returns 1, `CreateThread(0, 0, 0x5A1FF1, 0, 0, &id)` (IAT 0xB84314, at 0x539101) with `[0xDC1624]` = 0; if not, `[0xDC1624]` = 1 and no thread. |
+| 0x538B14 (FUN_00538B14) | Fills the loading screen's vertex buffer and loads the 20 coin frames | confirmed (REA, `cs`) | Needs the device `[[0xC66044]+4D0h]`. 0x5AE3EB creates the buffer once: `CreateVertexBuffer(0x280, 8 = D3DUSAGE_WRITEONLY, FVF 0x1C4 = XYZRHW\|DIFFUSE\|SPECULAR\|TEX1, D3DPOOL_DEFAULT, &[+36Ch], 0)` at 0x5AE474 (20 vertices of 32 bytes). Then **`Lock(0, count*0x80 + 0x84, &p, 0)`** at 0x538B6F (the size computed at 0x538B60…0x538B6C: `mov edx,[edi+30h]; shl edx,7; add edx,84h; push edx`), writes `count+1` picture quads (128 bytes each) **and then the coin quad at byte `(count+1)*128`**, so only the coin quad's first 4 bytes lie inside the locked range; `Unlock` (vtable +30h). Loads `ui\victory_points\merchant\coin_spin_%02d` (0xBCEA78), 0 to 19, through the texture manager 0x58E3EB into `+374h..`. Runs once per start, from 0x539059 only. |
+| 0x5A1FF1 | The loading thread | confirmed (`cs`; runtime) | Stops the intro movie (0x601860(1)), sets `[0xDC1624]` = 1, then until `[0xD6F514]` or `[0xC6623C]`: 0x5A2137(1), `ValidateRect([[0xC66044]+44Ch], NULL)` (IAT 0xB84488), `Sleep(100)` (0xB84324). About 10 frames a second, drawn and presented **from this thread**, not the main thread; no message pump, no timer, no `TestCooperativeLevel`. Leaves with `ExitThread(1)` (0xB84318). |
+| 0x5A2137 | Draws one loading frame | confirmed (`cs`; runtime) | `thiscall(splash, int)`, `ret 4`. On the device: `Clear(0, 0, 3, 0xFF000000, 1.0, 0)`, `BeginScene`, `SetTexture(0, picture)`, `SetStreamSource(0, [+36Ch], 0, 32)`, `DrawPrimitive(TRIANGLESTRIP, 0, 2)`, render states 1Bh (alpha blend) 1, 13h 5, 14h 6, ABh (blend op) 1; then the frame index `+3C4h` + 1 (wraps at 20), the coin's texture if ready (0x5A1FEA, vtable +0Ch, and byte `[tex+2Dh]` = 0; else the next index is tried), `SetTexture` and `DrawPrimitive(TRIANGLESTRIP, count*4 + 4, 2)`; `EndScene`, **`Present(NULL, NULL, NULL, NULL)`** at 0x5A2312 (no rects, no dest window: the device's own swap chain). The other callers, 0x642C91 and 0x642DBE (arg 0), hold the mutex `[0xD6FC58]`; not reached in these boots. |
+| Device flags | `CreateDevice` behaviour flags 0x84 = `D3DCREATE_MULTITHREADED \| MIXED` | [O] log (`perfStats`) | The same with Direct3D 9 and DXVK; the multithread flag is already set (0x545BB5). |
+
+Runtime, WoL's exe and data, 1920×1080 windowed [O]:
+- **Direct3D 9:** the coin turns about 10 times a second from the first loading frame. **DXVK 3.1.1** (`rendererOption`,
+  beside WoL's `uhc.dll` and with our `UHC.dll` alone): the picture shows and the coin never does, with
+  `d3d9.cachedWriteOnlyBuffers = True` or with no DXVK option.
+- **The loading thread works the same with DXVK:** a hardware-breakpoint trace of one Vulkan start counted 59 draws
+  0x5A2137(1) on one thread (start address 0x5A1FF1), 62 passes of the coin's ready test (3 not ready), and 59
+  `Present` returns at 0x5A2315 with `S_OK`, from 2.0 to 8.3 s after launch. Sampled every 0.5 s the thread sat in
+  `Sleep` (return 0x5A2107), never inside DXVK; the frame index `+3C4h` went 1 to 19 and round again.
+- **The cause is the short Lock:** the coin quad is written outside the locked range. Native Direct3D 9 hands back a
+  pointer into the whole buffer and keeps every byte; DXVK uploads only the locked range of a `D3DPOOL_DEFAULT` buffer,
+  so the coin's vertices stay as they were (zero) and its two triangles have no area. [I] for DXVK's side: inferred from
+  its option `d3d9.ignoreDefaultBufferLockRange` and the two tests below, DXVK's code not read. Each test alone brings
+  the coin back under DXVK: that option (through `rendererOption conf=`), or the 12 bytes at 0x538B60 changed in memory
+  before the game runs to `31 D2` + 10 × `90` (`xor edx, edx`: SizeToLock 0, the whole buffer). The patched start under
+  Direct3D 9 shows the coin as before.
+- **Fixed by `rendererOption`** (2026-11-29, site `LoadingCoinLockSize`): with DXVK in use the key writes the same 12
+  bytes when DXVK's `Direct3DCreate9` answers, after a stock-bytes check. [O] Read back from the running game: the
+  new bytes with Vulkan (beside WoL's `uhc.dll` and with our `UHC.dll`), the stock bytes with Direct3D 9. A perfprobe
+  A/B showed no fps difference ([bug-fixes.md](bug-fixes.md#rendereroption)).
+- [I] In every renderer the coin stops some 5 s into the screen while the picture stays (Direct3D 9: turning from 2.6
+  s, still after 8.0 s but for one change at 9.4 s, the menu at 10.7 s): the main thread pumps no messages while it
+  loads, and Windows takes a window that does not answer for 5 s as hung. Not traced; stock behaviour.
 
 ### Last in line and the XS runtime (2026-11-11, WoL's stutters)
 
@@ -1979,3 +2176,29 @@ Evidence: `rea/evidence/gcamel-turret-20261124.json`; capstone sweeps of `.text`
 | The projectile launch | FUN_00499422, thiscall(attack unit action, unit, target, ..., launch data), called at 0x48F88D | confirmed (REA `ev_0a3ab214…`, capstone, in game) | The start of the shot: from the launch data `[arg5+38h..40h]` (0x4CEAF4), else the launch points of attach type `[0xD6F680]` (0x484304, then 0x45F22D world, the nearest to the target, 0x4AB4F8..0x4AB5D4), else the unit's position; all meet at 0x4995D5 with the start (world) at `[esp+1Ch]`, the aim point at `[esp+28h]`, EBX the unit action, EDI the unit, then the direction and FUN_00498ACC (the projectile). Seen in game (turretArc log): the gatling camel's start sat 0.24 m from its centre and turned about the centre with the direction to the target, not with the unit's facing. |
 | A unit's visual and its parts | `[unit+60h]` visual: `+1Ch` its model part (vtable 0xB964A0, its Granny model instance at `+24h`), `+24h` its attachments (an array of visuals of the same layout), `+28h` their count | confirmed (memory, in game) | The gatling camel: the camel's part; attachments the rider (whose own attachment is his hat) and the gun. A part's `+0B0h` is not a sibling list (it held another part once and 1 another time). |
 | Granny skeleton in this granny2.dll | `+0` name, `+4` bone count, `+8` bones, 156 B each (`+0` the name) | confirmed (memory, in game) | `GrannyFindBoneByName` returned true with index 46 for a name a 46-bone skeleton lacks: check the index and the name. `GrannyGetLocalPoseTransform`, the control and animation-binding exports are all exported (not imported by the game). |
+
+## Hand attack approach and the charge queue (2026-11-28, WoL #116 and #117 point 3, R0)
+
+Evidence: `rea/evidence/age3y-b1a1dab7-r1202-R0.json` and `-R1.json` (REA `ev_838cbf8c…` 0x4B7474, `ev_8dc92599…` 0x48CBE3,
+`ev_b3ce0d4c…` 0x4E2A03, `ev_52f36c61…` 0x484C72, `ev_a36b5a44…` 0x48BA26, `ev_25810be1…` / `ev_c38dac3d…` the
+vtable references); capstone; memory read in game (WoLReal4, 2026-11-28: 20 `Nowkar`, 20 `Jamal` with
+`HCAzzagayah`, 20 `Hussar` charging 20 `Grenzer`, sampled every ~130 ms of game time). [O] observed, [I] inferred.
+
+| Name | Address | Status | Notes |
+|---|---|---|---|
+| An attack's max and min range | `[ua+24h]` = 0x4946D6(tactic action, −1) at 0x4B3188 (entry `+8`); `[ua+28h]` = 0x4B313B(−1) at 0x4B3195 (entry `+4`); `[ua+2Ch]` = 0x4B31AF(−1) (entry `+0Ch`) | confirmed (`cs`; memory in game) | [O] The attack's init copies the tactic action's range entry −1 into the unit action. In game `[ua+24h]` read 4.0 (Nowkar), 5.75 (Jamal after `HCAzzagayah`), 1.75 (Hussar); `[ua+28h]` 0.0 for all three (no `<MinRange>`). |
+| Approach move of an attack | setState(0) (vtable `+34h` 0x48D272, switch 0x48F550 / 0x48F528, case 0 → 0x4B2B07): 0x4B7474(unit, target, ...) when `[ua+50h]` ≤ 0, else 0x4B3770(unit, target, &`[ua+4Ch]`, ...); the tolerance is `[ua+24h]`, loaded at **0x4B2B89** (`mov edx,[esi+24h]` / `mov [esp+0Ch],edx`) | confirmed (REA `ev_838cbf8c…`, `cs`) | [O] Both create a Move action (factory 0x48D927(8)) bound to the target unit (0x4B75FB), set its `+24h` to the attack's **max** range, `+6Ch`/`+70h` attacker and target, and attach it to the attack (0x48657B). `[ua+28h]` (min range) is not passed: a hand attacker walks only until it is inside its MaxRange. [O] In game every first hit came at an engine distance of MaxRange −0.03 (Nowkar 3.99, Jamal 5.73, Hussar 1.74; centre − both radii × √2), except a few units that were pushed closer. No slot, ring or "free spot" logic is passed to the move: only the target ID and the range. |
+| The approach move's update (the "range test") | 0x48B6AA, slot `+3Ch` of vtable 0xB97D58 (ctor reference 0x51298C) | confirmed (`cs`) | [O] In range (distance ≤ `+24h`): 0x48C2F1 stops the unit (0x4871E0, 0x48713C) and ends the move (setState 0Ah). Within `+24h` + 2.0 (0xB9A498): 0x48B79A picks a speed tier with 0x48BA26 (the proto's walk/run speeds `[proto+80h]`/`+84h`, REA `ev_a36b5a44…`) and writes the unit's speed factor `[unit+0B0h]`. [I] The unit slows to its walk speed for the last 2 m. Beyond: path following (the pathfinder itself is not mapped). |
+| Attack update, state 0 | FUN_0048A330 → case 0 at 0x48D878 | confirmed (`cs`) | [O] Distance (vtable `+0BCh`) below `[ua+28h]` → 0x48A7CC (min-range handling, when `[ua+28h]` > 0); BL = in range (vtable `+0CCh` with `[ua+24h]`, 0x48A5C8) → **0x48D8A6** `cmp bl,1 / je 4A859Bh` starts the attack; else, when the tactic action has flag bit 9 (`[[ua+4]+64h]`), 0x48CBE3; else nothing until the next update. Site free (turretArc hooks the switch 0x48A65A, retargetInAction 0x48A359 / 0x487838, stealthTargeting 0x489ECC). |
+| Re-order through the army | FUN_0048CBE3, `thiscall(actionManager, target, float distance, byte actionType, int order)`, `ret 10h` | confirmed (REA `ev_8dc92599…`) | [O] Acts only when `[mgr+0B0h]` < 0 and the timer `[mgr+98h]` ≥ 2.5 (it then resets it to 0) and the unit belongs to an army (0x4E2A03: `[[unit+0B4h]+14h]` indexes `[world+148h]`, REA `ev_b3ce0d4c…`); with a target only when the distance is at most 10.0. It asks the army (0x484C72, REA `ev_52f36c61…`: member list `+20h`, 12 B; order list `+38h`, 40 B, kind byte `+24h` = 10h, target `+4`, order `+1Ch`) for a new order of kind 10h on the same target. [I] A unit that cannot reach its target is re-ordered at most once every 2.5 s of game time, and never when the target is more than 10 m away. |
+| Action manager timers | `[mgr+98h]` float seconds (3.01, 0.32, 2.77 read in game), `[mgr+0B0h]` (−1 while marching in a MoveByGroup, 0 in the fight) | memory, in game | |
+| MoveByGroup action | vtable 0xB97DD0, type 9 | confirmed (memory) | [O] The attack-move of a trigger (`Move From Area`, AttackMove) is a type 9 current action, state FFh; it turns into an attack (vtable 0xB96278, type 0Fh) on contact. |
+| Simulation step | `[world+100h]` int ms, `[world+104h]` float s, `[world+108h]` game time, `[world+10Ch]` the previous game time | memory, in game | [O] 2 ms per update in a light scene (game speed about 1.45× real time), 5.4–5.6 ms mean (max 24) with 360 more units fighting, max 9 ms with the process suspended 150 of every 190 ms (the game then ran at 0.75× real time in many small updates). |
+| `<handlogic>` flag | bit 9 of a tactics action's flag bytes `[action+64h]` (count `[action+68h]`): set by the parser at 0x5FACB3 for `<handlogic>1` (with bit 10 cleared; `0` sets bit 10 and clears bit 9, 0x5FACA3), the tag compared at 0x5F9C0A (string 0xBCAA74) | confirmed (`cs`; in game: the keys `handReachCharge` / `handChargeRetarget` act on the Nowkar, Jamal and Hussar) | [O] The same bit the attack update tests before its hand-only re-order 0x48CBE3 (`push 9` at 0x48D8C2, `[[ua+4]+64h]`). |
+| Attack choice for a target | FUN_00489ECC (the head stealthTargeting hooks) | confirmed (REA `ev_9fc9c2ff…`, `ev_08a5086d…`, R1 2026-11-28) | [O] Per attacker and target only: attacker and target valid, the attacker able to attack (0x484B8F), not allied (0x484E01), with the relation argument an enemy (`[player+1D4h+4*ID]` = 2), the target valid for attacks (0x488945, not abstract type 0Eh), both built and alive, then the tactic's actions by rate (0x48A04D / 0x48A05B → 0x48A0C4). Nothing counts the allies already attacking the target. |
+| Army re-order in a fight | `[[unit+58h]+0B0h]` | memory, in game | [O] 0 for every rider of the test charges once they fought, so 0x48CBE3's re-order (which needs it below 0) never ran in them. |
+
+Not mapped: the pathfinder and what a unit does when allies block its path (the stalls below), and whether the attack
+choice 0x489ECC counts the allies already on a target. Measured stalls (attack action in state 0, below 0.3 m/s for
+0.3 s or more): 9 to 21 unit-seconds per 20-unit charge; for the Nowkar and the Jamal about 70 % of it between MaxRange
+and MaxRange + 2 from their target, for the Hussar about 40 % (the rest farther out).

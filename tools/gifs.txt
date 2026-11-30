@@ -264,6 +264,8 @@ fastVertexFill-wol-control 4 12 1 1024:576:0:0
 rendererOption-wol 6 22 2 1160:652:340:0
 rendererOption-vulkan-wol 4 12 1 1024:576:0:0
 rendererOption-wol-control 4 12 1 1024:576:0:0
+rendererOption-coin-wol 2.6 5.8 1 1024:576:448:504
+rendererOption-coin-wol-control 2.1 5.8 1 1024:576:448:504
 healNonIdle-busyrate-wol 10 24 2
 healNonIdle-busyrate-wol-control 10 24 2
 smartHealTargets-switch-wol 2 24 2
@@ -418,3 +420,13 @@ turretArc-walk-zamburak-wol 11 18 1 800:560:160:40
 turretArc-walk-wol-control 2 12 1 800:560:160:40
 turretArc-walk-gatling-wol 6.5 12 1 800:560:160:40
 turretArc-smoke-zamburak-wol 9.5 12 1 800:560:80:0
+damagePropagation-wol 2 24 2
+damagePropagation-wol-control 0 24 2
+handChargeRetarget-wol 11 10 1 800:480:80:120
+handChargeRetarget-wol-control 11 10 1 800:480:80:120
+handReachCharge-wol 11 10 1 800:480:80:120
+handReachCharge-wol-control 11 10 1 800:480:80:120
+attackOrderApproach-wol 0 12 1
+attackOrderApproach-wol-control 1 12 1
+techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
+techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260

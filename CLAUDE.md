@@ -31,7 +31,10 @@ Before the commit of every new key, changed `src/` or new test video:
 python -I tools/guide_dates.py      # the day, date and time of each feature in the modding guide (a new video counts as new)
 python -I tools/porting_code.py     # docs/porting-code/*.md from src/; a new key goes in its PAGES
 python -I tools/export_public.py --check
+python -I tools/modder-tool/check.py --quick   # every key in Engine Ext Manager's catalog, every pack.json well formed
 ```
+
+Before a release: `python -I tools/modder-tool/check.py` (the full run: every pack applied and removed byte for byte on a scratch copy of the game files, read from `C:\AoE3-UHC-WoLReal`); `make_release.py` runs it and builds nothing when it fails.
 
 ## Testing
 
@@ -62,7 +65,8 @@ Rules:
   - `AddWorldTick` (`worldtick.*`, 0x481A57);
   - `AddActionTagHandler` (`actiontags.*`, 0x5FA11E);
   - `AddModifyType` (`modifytypes.*`, 0x5FE6D7);
-  - `AddTechSubtype`, `AddTechActionSubtype` and `AddTechTypeSubtype` (`techsubtypes.*`, all three on the same sites: the name lookup's head 0x61FF5D, the call 0x6206B2 that reads the attribute's subtype, and the apply and unapply switches 0x8F978D and 0x8FB051); `AddTechPlayerSubtype` adds a player Data subtype at the player Data switch's `ja` 0x8D843E (`shipmentCounts`' `FreeHomeCityUnitByShipmentCount`); `AddTechProtoSubtype` (same files and sites) is a ProtoUnit Data subtype whose key reads the effect's XML itself: techs changing a building's custom tag per player (on the player's proto copies); `garrisonConvert`'s `GarrisonConvert*` Data subtypes;
+  - `AddTechSubtype`, `AddTechActionSubtype` and `AddTechTypeSubtype` (`techsubtypes.*`, all three on the same sites: the name lookup's head 0x61FF5D, the call 0x6206B2 that reads the attribute's subtype, and the apply and unapply switches 0x8F978D and 0x8FB051); `AddTechPlayerSubtype` adds a player Data subtype at the player Data switch's `ja` 0x8D843E (`shipmentCounts`' `FreeHomeCityUnitByShipmentCount`); `AddTechProtoSubtype` (same files and sites) is a ProtoUnit Data subtype whose key reads the effect's XML itself: techs changing a building's custom tag per player (on the player's proto copies); `garrisonConvert`'s `GarrisonConvert*` Data subtypes; `AddTechTechSubtype` (same files) is a subtype on a Tech target: the tech node's Data switch defaults 0x94BC7A and 0x94BD53, and the dispatcher's load-pass skip 0x7F7FE0, which it opens for those subtypes only (`techAgeRequirement`'s `AgeRequirement`, with the stock `AllowedAge` as alias);
+  - `PrivateTechDefinition` (`techdefcopy.*`, no hook): a player's private copy of a tech's definition, one per player and tech; `techRenameEffect` (texts) and `techAgeRequirement` (prerequisites) write it. A key that changes a tech for one player uses it, never a copy of its own;
   - `AddProtoTagHandler` (`prototags.*`, 0x51DB0F);
   - `AddCivTagHandler` (`civtags.*`, the civs.xml unknown-tag path 0x52BB07; `civFirstTC` (or its alias `firstTC`), `sharedBuildLimit`, `killSpawn` and `shipTechLimit` read their civ tags there; `AddCivTagNodeHandler`, same files, also passes the XML node, for attributes: `partisans` reads `<PartisanNearby cooldown>`);
   - `AddTransformObserver` (`transformcalls.*`, the seven calls of 0x9C754C); a key's own transform calls `TransformUnit`; `AddTransformEffectReader` (same files: the TransformUnit effect's SetData and Apply slots 0xB96B64 and 0xB96B9C; `transformInventory`, `transformSpan`) reads an attribute of that effect, and `SetTransformEffectWrapper` (one key at most: `transformSpan`) takes the effect's call 0x7FBC79;
@@ -84,6 +88,7 @@ Rules:
   - `AddCardTagHandler` (`cardtags.*`, `hooks/cardtags_hooks.asm`): the home city loader's commit of each `<card>` (the call 0x630017 of the append to `hc+204h`), with the card node; `resendableCards` reads `<resendeveryage>` there. The stock loader drops unknown card tags silently;
   - `AddPoliticianPlaceObserver` (`features.h`, in `politicianplaces.cpp`'s hook 0x81A45A of the European age-up builder): each accepted politician and the place it is about to fill; `politicianPlacesFix`'s check, then `politicianEnablesTech`;
   - the effect parse's success tail 0x6205EF and the heads of the effect apply dispatcher 0x7F7E97 and of the effect removal 0x7F8168, hooked by `perCivEffects` (`percivfx_hooks.asm`): every tech effect is made at the first and reaches or leaves each receiving player through the other two (the pass after a load too), so a key that needs one of them extends that hook;
+  - `AddTakeDamageHandler` and `AddTakeDamageObserver` (`takedamage.*`, `hooks/takedamage_hooks.asm`): TakeDamage's entry 0x49B3D9; `damagePropagation` deals the hit as a handler, `damageOverTime` attaches as an observer; `TakeDamageStock` is the trampoline for damage a key deals itself;
   - the attack applier's head 0x49BE95, hooked by `spreadAnyAccuracy` (`spread_hooks.asm`): every projectile hit and landing goes through it, so a key that needs that site extends that hook;
   - `d3d9hooks.*`: the IAT slot 0xB84164 of `Direct3DCreate9` and the CreateDevice / Reset / Present vtable entries. `ReplaceDirect3DCreate9` (only `rendererOption`, before any observer) swaps the D3D9 the game gets; `AddD3D9Observer` (`perfStats`, `rendererOption`, `lanAutoStart`, `editorSearch`, `techGadgets`, `editorAutosave`, `selectFattened`; 8 slots, `kMaxObservers`) watches the device. Never write the slot or those vtable entries elsewhere;
   - `AddGrannySampleObserver` (`grannyhooks.*`): the IAT slot 0xB847AC of `GrannySampleModelAnimations`, every pose the game samples (the four sample sites 0x40768B, 0x4DB727, 0xADCC34 and 0xADCE4F), seen between the sampling and the world pose; `turretArc` turns its gun bone there. Never write that slot elsewhere;
@@ -115,7 +120,9 @@ Rules:
   - `wol-campaign.md`, `wol-maps.md`: WoL's campaign diagnosis and its random map crash hunt;
   - `improvement-ideas.md`: working notes of 2026-11-02 on improving the keys of then, not revisited;
   - `design-20261120.md`: the design notes for WoL requests #70 to #73.
-- `wol-fixes/` (not exported): WoL's optional packs (each a `README.txt`, an `apply_fix.py` and its files), the final checks and the replies to its team.
+- `wol-fixes/` (not exported): WoL's optional packs (each a `README.txt`, an `apply_fix.py`, a `pack.json` and its files), the final checks and the replies to its team. The pack contract is in `wol-fixes/README.md`: `pack.json` (title, the files it ships and their hashes, its options as a form, the cfg keys it needs, its dependencies), `--no-cfg` (the script writes, backs up and restores no cfg; Engine Ext Manager writes the keys), and a `-text` line in `.gitattributes` per pack folder.
+- `tools/modder-tool/` (not exported): Engine Ext Manager, the modders' program (Python + tkinter, an exe built with PyInstaller from its own `.venv`): installs our `dinput8.dll`, writes the options in a managed block of `engine-ext.cfg`, applies the packs, and undoes all of it with "Restore everything". It finds the release with one GitHub API call (the DLL zip checked against the asset's digest) and takes the packs and the catalog from the repository at the release's tag (raw.githubusercontent.com), each file checked against `tools/modder-tool/packs-index.json` and the pack's `pack.json` `"hashes"`. `make_catalog.py` writes the catalog (from `examples/Startup/uhc.cfg`), the hashes and the index; `check.py` keeps them in step. A release has three assets: the DLL zip, the exe and the offline zip (`tools/package_offline.py`). Usage in its `README.md`.
+- **Every key and every pack must work in the Engine Ext Manager:** a key must work when ticked: everything we ship that it needs is set up by the program (the `NEEDS` map in `tools/modder-tool/make_catalog.py`; check.py fails otherwise); a new key is documented in `examples/Startup/uhc.cfg` (the tool's catalog comes from it); a new pack in `wol-fixes/` needs a `pack.json`, `--no-cfg` and its `-text` line in `.gitattributes`. After a change to a key's documentation or a pack's files, run `python -I tools/modder-tool/make_catalog.py` (catalog, pack hashes, index). A key joins the Recommended preset only with the user's approval, and only if it does not change the simulation.
 - `examples/Startup/uhc.cfg`: every implemented key, commented; the release template is generated from it. The dev keys `perfStats`, `perfAutoExec`, `perfExecFile` and `perfFileLog` are not in it: they are documented in `docs/performance.md`, "Benchmark harness" (other docs only mention them in passing).
 - `README.md`: short. Key status lives in the modding guide and `docs/bug-fixes.md`.
 - `AGENTS.md`: a copy of this file, for other agents; keep the two the same.
@@ -126,11 +133,11 @@ Rules:
 
 ## Two repos
 
-This repo is **private** and holds everything. The public repo `Gorgorito12/tad-engine-extensions` gets an export of an allowlist of files, never this history, and changes flow one way.
+This repo, `things-new`, is **public on purpose** (the user confirmed it on 2026-11-29): Engine Ext Manager downloads the DLL and the packs from its GitHub releases with no account. It holds everything, including the WoL material. The second public repo, `Gorgorito12/tad-engine-extensions`, gets an export of an allowlist of files with neutral text, never this history, and changes flow one way.
 
-- The UHC team asked for discretion (fear of a cease and desist), so the public text names no WoL, DE, upstream / AoE3UnHardcoded / UHC 1.10 or Knights and Barbarians, and links no private doc.
+- The UHC team asked for discretion (fear of a cease and desist), so the text exported to `tad-engine-extensions` names no WoL, DE, upstream / AoE3UnHardcoded / UHC 1.10 or Knights and Barbarians, and links no doc that is not exported.
 - `docs/modding-guide.md` is **not exported**: the public repo keeps the copy it has (`KEEP_IN_CLONE`).
-- `python -I tools/export_public.py --check` must pass; `--out <public clone>` writes the export, then commit and push the clone by hand. Never push anything public the user has not asked for, and never make this repo public.
+- `python -I tools/export_public.py --check` must pass; `--out <public clone>` writes the export, then commit and push the clone by hand. Never push anything the user has not asked for, to either repo.
 - In exported `.md` files, hide text with `<!-- private -->` (end of a line) or a line `<!-- private:begin -->` ... `<!-- private:end -->`, and add public text with `<!-- public: TEXT -->` or `<!-- public:begin` ... `public:end -->`. Code comments and `examples/Startup/uhc.cfg` have no markers: keep them neutral.
 
 ## Target

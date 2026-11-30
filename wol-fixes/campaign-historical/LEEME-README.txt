@@ -1,6 +1,15 @@
 WoL campaign, historical version: an optional pack on top of the campaign fix
 =============================================================================
 
+WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
+  In Engine Ext Manager (tools\modder-tool): Packs, then Apply. The program applies the Campaign fix
+  first. It unzips WoL-campaign-historical.zip (38 files, 28 new); it replaces civs.xml, protoy.xml,
+  stringtabley.xml and techtreey.xml whole, so apply it before the packs that edit them, or it
+  stops. stringtabley.xml.es-la is installed beside it; copy it by hand as the Spanish note says.
+  Remove undoes it byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check |
+  --restore] (Python 3.12 or newer; a backup goes to <WoL folder>\campaign-historical-backup\
+  first).
+
 ESPAÑOL
 
 Qué es
@@ -130,7 +139,8 @@ Uniformes históricos (cuatro unidades)
   una copia (HistDock) que construye esa goleta, no la de WoL. Las mejoras de los marines (NAtechUSAmarine01-02, que
   la misión activa al empezar) valen también para la copia: el paquete trae data\techtreey.xml
   (el del arreglo, con cada efecto que nombra a una de las cuatro unidades o a la goleta
-  repetido para su copia) y data\protoy.xml (el de WoL con las cinco copias al final).
+  repetido para su copia) y data\protoy.xml (el de WoL con las seis copias al final: las cinco
+  unidades "Hist..." y HistDock).
   Fusileros montados (NAmountedrifle): son de 1840 y no deben salir en 1801. Ningún disparador
   los da; solo podían salir de un vapor hecho en el muelle, que vuelve si se pierden las dos
   goletas. El disparador del comienzo, que ya prohibía el acorazado NAtinclad, ahora también
@@ -168,9 +178,13 @@ Versiones nuevas de WoL
      stringtabley-fragment-spanish.txt (data\stringtabley.xml.es-la, español): cambie las dos
      líneas que dice y pegue las tres líneas nuevas antes de </Language>.
   4. protoy-fragment.xml: péguelo justo antes de la última línea </Proto> de data\protoy.xml
-     (las cinco unidades "Hist...").
+     (las seis copias "Hist...": cinco unidades y HistDock).
   5. techtreey-fragment.txt: dice, tecnología por tecnología, qué efecto añadir después de cuál
      en data\techtreey.xml (los efectos para las copias).
+  6. Campaign\Wonders\ChinaIndiaJapan.xml: cambie <HCNoteText>43314</HCNoteText> por
+     <HCNoteText>990103</HCNoteText> (la nota de la campaña, con el texto nuevo).
+  MANUAL.md, en esta carpeta, muestra todos estos pasos como una página (en inglés), comprobados
+  contra el zip del paquete.
 
 Idiomas
   WoL tiene la tabla de textos en inglés (stringtabley.xml) y en español latinoamericano
@@ -317,7 +331,7 @@ Historical uniforms (four units)
   (HistDock) that builds that schooner, not WoL's. The marine upgrades (NAtechUSAmarine01-02, which the mission sets active at
   the start) also reach the copy: the pack ships data\techtreey.xml (the campaign fix's, with
   every effect that names one of the four units or the schooner repeated for its copy) and
-  data\protoy.xml (WoL's, with the five copies at the end).
+  data\protoy.xml (WoL's, with the six copies at the end: the five "Hist..." units and HistDock).
   Mounted riflemen (NAmountedrifle): they belong to the 1840s, not to 1801. No trigger gives
   them; they could only come from a Steamboat built at the dock, which returns when both
   schooners are lost. The start trigger, which already forbade the NAtinclad ironclad, now
@@ -354,9 +368,12 @@ Newer WoL versions
      stringtabley-fragment-spanish.txt (data\stringtabley.xml.es-la, Spanish): change the two
      lines it names and paste the three new lines before </Language>.
   4. protoy-fragment.xml: paste it just before the last line </Proto> of data\protoy.xml (the
-     five "Hist..." units).
+     six "Hist..." copies: five units and HistDock).
   5. techtreey-fragment.txt: says, tech by tech, which effect to add after which in
      data\techtreey.xml (the effects for the copies).
+  6. Campaign\Wonders\ChinaIndiaJapan.xml: change <HCNoteText>43314</HCNoteText> to
+     <HCNoteText>990103</HCNoteText> (the campaign's note, with the new text).
+  MANUAL.md, in this folder, shows all these steps as one page, checked against the pack's zip.
 
 Languages
   WoL has its string table in English (stringtabley.xml) and in Latin American Spanish

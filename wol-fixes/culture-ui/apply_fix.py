@@ -6,6 +6,8 @@ with a second look from the Great War on.
     python apply_fix.py <WoL folder> --restore           put the backed-up files back and delete the files it added
     python apply_fix.py <WoL folder> --check             say what is applied, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes:
 - data\\uhc\\cultureui.xml (new): the nine families (files\\data\\uhc\\cultureui.xml: suffixes eu, an, la, ns, af,
@@ -23,6 +25,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE / "files" / "data" / "uhc" / "cultureui.xml"
@@ -94,7 +104,7 @@ def apply(root, styles, engine_ext):
     shutil.copy2(DATA, data)
 
     text, enc = read_text(cfg) if cfg.exists() else ("", "utf-8")
-    if not re.search(r"(?im)^\s*cultureUI\b", text):
+    if not NO_CFG and not re.search(r"(?im)^\s*cultureUI\b", text):
         keep(cfg)
         write_text(cfg, (text.rstrip("\r\n") + "\r\n" if text else "") + "cultureUI\r\n", enc)
 
@@ -104,7 +114,9 @@ def apply(root, styles, engine_ext):
         shutil.copy2(p, dst)
 
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-    print(f"applied: {data.relative_to(root)}, cultureUI in {cfg.relative_to(root)}, {len(style_files)} style "
+    print(f"applied: {data.relative_to(root)}, "
+          + ("the cfg left alone (--no-cfg)" if NO_CFG else f"cultureUI in {cfg.relative_to(root)}")
+          + f", {len(style_files)} style "
           f"texture(s); backup in {backup}")
 
 
@@ -114,9 +126,9 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest["added"]:
+    for rel in filter(not_cfg_or_kept, manifest["added"]):
         (root / rel).unlink(missing_ok=True)
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     for rel in manifest.get("folders", []):
         if (root / rel).is_dir() and not any((root / rel).iterdir()):
@@ -132,8 +144,8 @@ def check(root):
             continue
         text, _ = read_text(cfg)
         on = re.search(r"(?im)^\s*cultureUI\b", text) is not None
-        print(f"{cfg.relative_to(root)}: cultureUI {'on' if on else 'absent'}; {data.relative_to(root)}: "
-              f"{'present ' + sha(data) if data.exists() else 'missing'}")
+        print(("" if NO_CFG else f"{cfg.relative_to(root)}: cultureUI {'on' if on else 'absent'}; ")
+              + f"{data.relative_to(root)}: {'present ' + sha(data) if data.exists() else 'missing'}")
     found = sorted(p.name for p in (root / "art" / "ui" / "ingame").glob("*.ddt") if STYLE_NAME.match(p.name))
     families = sorted({STYLE_NAME.match(n).group(1).lower() + (STYLE_NAME.match(n).group(2) or "") for n in found})
     print(f"style textures in art\\ui\\ingame: {len(found)} ({', '.join(families) or 'none'})")

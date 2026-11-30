@@ -10,6 +10,8 @@ their maximum food and selects them when clicked; and a hotkey for the same comm
                                                   the cfg line; no button, no icon, no tooltip string. --check and
                                                   --restore read the mode from the backup's manifest
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the line is neither written nor backed up, --restore
+    puts no cfg back and --check does not count it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\\uimainnew.xml: one gadget `uhcFattened` (hidden; the key shows it while the count is above 0) added at the end
@@ -28,6 +30,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE / "files"
@@ -149,7 +159,7 @@ def new_cfg(text):
 def edited(root, hotkey_only=False):
     """{relative path: new bytes} for every file this pack changes that exists in the folder."""
     out = {}
-    files = ((KEYMAP, new_keymap), (cfg_rel(root), new_cfg))
+    files = ((KEYMAP, new_keymap),) + ((() if NO_CFG else ((cfg_rel(root), new_cfg),)))
     if not hotkey_only:
         files = ((LAYOUT, new_layout),) + files
     for rel, change in files:
@@ -157,7 +167,7 @@ def edited(root, hotkey_only=False):
         if path.exists():
             text, kind = decode(path.read_bytes())
             out[rel] = encode(change(text), kind)
-        elif rel == cfg_rel(root):  # a cfg the folder does not have yet: made with the line alone
+        elif rel == cfg_rel(root) and not NO_CFG:  # a cfg the folder does not have yet: made with the line alone
             out[rel] = "selectFattened\r\n".encode("utf-8")
     for rel in TABLES:
         path = root / rel
@@ -186,7 +196,7 @@ def apply(root, hotkey_only=False):
     changes = edited(root, hotkey_only)  # made and checked before anything is written
     backup.mkdir()
     manifest = {"mode": "hotkey-only" if hotkey_only else "full", "changed": [], "added": []}
-    for rel in (HOTKEY_ONLY_CHANGED if hotkey_only else CHANGED) + [cfg_rel(root)]:
+    for rel in (HOTKEY_ONLY_CHANGED if hotkey_only else CHANGED) + ([] if NO_CFG else [cfg_rel(root)]):
         if (root / rel).exists():
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / rel, backup / rel)
@@ -209,9 +219,9 @@ def restore(root):
     if not manifest_path.exists():
         sys.exit(f"apply_fix: no backup at {backup}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest["added"]:
+    for rel in filter(not_cfg_or_kept, manifest["added"]):
         (root / rel).unlink(missing_ok=True)
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 # The version is shown in UHC.log and in the file's properties; bump it for every release
 # (docs/developer-guide.md, "Making a release").
-project(UHC VERSION 0.8.1 LANGUAGES CXX ASM_MASM)
+project(UHC VERSION 0.11.10 LANGUAGES CXX ASM_MASM)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "age3y.exe is 32-bit: configure with -A Win32")
@@ -23,6 +23,7 @@ set(UHC_SOURCES
   src/unittypes.cpp
   src/xmllist.cpp
   src/worldtick.cpp
+  src/takedamage.cpp
   src/autogatherrate.cpp
   src/panelbuttons.cpp
   src/researchpay.cpp
@@ -45,6 +46,7 @@ set(UHC_SOURCES
   src/cardtags.cpp
   src/civtags.cpp
   src/techsubtypes.cpp
+  src/techdefcopy.cpp
   src/d3d9hooks.cpp
   src/grannyhooks.cpp
   src/menuoptions.cpp
@@ -98,6 +100,7 @@ set(UHC_SOURCES
   src/features/politicianplaces.cpp
   src/features/politicianenablestech.cpp
   src/features/damageovertime.cpp
+  src/features/damagepropagation.cpp
   src/features/dance.cpp
   src/features/decimalpop.cpp
   src/features/dodge.cpp
@@ -157,6 +160,7 @@ set(UHC_SOURCES
   src/features/kothtimer.cpp
   src/features/teams.cpp
   src/features/techrename.cpp
+  src/features/techagereq.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
   src/features/aurastacking.cpp
@@ -187,6 +191,8 @@ set(UHC_SOURCES
   src/features/shots.cpp
   src/features/inventorybars.cpp
   src/features/retarget.cpp
+  src/features/handcharge.cpp
+  src/features/attackapproach.cpp
   src/features/powershots.cpp
   src/features/turretarc.cpp
   src/features/unitresource.cpp
@@ -232,7 +238,8 @@ set(UHC_SOURCES
   src/hooks/dopple_hooks.asm
   src/hooks/deadrepl_hooks.asm
   src/hooks/partisans_hooks.asm
-  src/hooks/dot_hooks.asm
+  src/hooks/takedamage_hooks.asm
+  src/hooks/dmgprop_hooks.asm
   src/hooks/fame_hooks.asm
   src/hooks/gatherrate_hooks.asm
   src/hooks/heal_hooks.asm
@@ -271,6 +278,7 @@ set(UHC_SOURCES
   src/hooks/floatingbars_hooks.asm
   src/hooks/inventorybars_hooks.asm
   src/hooks/retarget_hooks.asm
+  src/hooks/handcharge_hooks.asm
   src/hooks/powershots_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/shots_hooks.asm

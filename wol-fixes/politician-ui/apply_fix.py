@@ -11,6 +11,8 @@ and, on hover, the tech's own rollover.
     python apply_fix.py <WoL folder> --restore      put the backed-up files back
     python apply_fix.py --layout <in.xml> <out.xml> only write the dialog file (any number of places)
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it changes (README.txt has the why):
 - data\\techtreey.xml: every <Tech> flagged AgeUpgrade gets one <PoliticianEnablesTech>Name</PoliticianEnablesTech>
@@ -28,6 +30,14 @@ import pathlib
 import re
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 BACKUP = "politician-ui-backup"
 TECHTREE = "data/techtreey.xml"
@@ -262,7 +272,9 @@ def apply(root, strings):
 
     CFG = cfg_rel(root)
     cfg_path = root / CFG
-    if cfg_path.exists():
+    if NO_CFG:
+        pass
+    elif cfg_path.exists():
         cfg, enc = read_text(cfg_path)
         if not re.search(rf"^\s*{KEY}\b", cfg, re.I | re.M):
             backup(root, CFG)
@@ -303,7 +315,8 @@ def check(root):
     CFG = cfg_rel(root)
     cfg = root / CFG
     text = read_text(cfg)[0] if cfg.exists() else ""
-    print(f"{CFG}: {'has' if re.search(rf'^\s*{KEY}\b', text, re.I | re.M) else 'does not have'} {KEY}")
+    if not NO_CFG:
+        print(f"{CFG}: {'has' if re.search(rf'^\s*{KEY}\b', text, re.I | re.M) else 'does not have'} {KEY}")
 
 
 def restore(root):
@@ -313,12 +326,12 @@ def restore(root):
         return
     added = saved / ADDED
     if added.exists():
-        for rel in added.read_text(encoding="utf-8").split():
+        for rel in filter(not_cfg_or_kept, added.read_text(encoding="utf-8").split()):
             (root / rel).unlink(missing_ok=True)
             print(f"deleted {rel}")
         added.unlink()
     for path in sorted(saved.rglob("*")):
-        if path.is_file():
+        if path.is_file() and not_cfg_or_kept(path):
             rel = path.relative_to(saved)
             shutil.copy2(path, root / rel)
             print(f"restored {rel.as_posix()}")

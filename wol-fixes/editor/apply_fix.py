@@ -8,6 +8,8 @@ picked when the folder has an engine-ext folder) or else Startup\\wol.cfg (our U
                                                   it added
     python apply_fix.py <WoL folder> --check      compare each file byte for byte with the pack, change nothing
     (a folder under steamapps is refused unless --force is given)
+    --no-cfg (with any of them): leave every cfg file alone: the key is neither written nor backed up, --restore
+    puts no cfg back and --check does not report it (for a program that writes the cfg itself)
 
 What it writes (README.txt has the why):
 - data\\uieditorpalettes.xml, data\\uiforbiddenunitstechs.xml, data\\uitriggereditor.xml: the game's own layouts with
@@ -18,6 +20,14 @@ import json
 import pathlib
 import shutil
 import sys
+
+NO_CFG = "--no-cfg" in sys.argv
+
+
+def not_cfg_or_kept(rel):
+    """--restore with --no-cfg leaves a cfg file as it is, even one an earlier apply without it backed up."""
+    return not (NO_CFG and str(rel).lower().endswith(".cfg"))
+
 
 HERE = pathlib.Path(__file__).resolve().parent
 BACKUP = "editor-backup"
@@ -59,7 +69,7 @@ def apply(root):
     CFG = cfg_rel(root)
     cfg = root / CFG
     text = cfg.read_bytes().decode("latin-1") if cfg.exists() else ""
-    if not has_key(text):
+    if not NO_CFG and not has_key(text):
         if cfg.exists():
             (backup / CFG).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(cfg, backup / CFG)
@@ -83,10 +93,10 @@ def restore(root):
         print(f"nothing to restore ({manifest_path} not found)")
         return 1
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for rel in manifest["added"]:
+    for rel in filter(not_cfg_or_kept, manifest["added"]):
         (root / rel).unlink(missing_ok=True)
         print(f"deleted {rel}")
-    for rel in manifest["changed"]:
+    for rel in filter(not_cfg_or_kept, manifest["changed"]):
         shutil.copy2(backup / rel, root / rel)
         print(f"restored {rel}")
     shutil.rmtree(backup)
@@ -101,7 +111,8 @@ def check(root):
         print(f"{state:8} {rel}")
     CFG = cfg_rel(root)
     cfg = root / CFG
-    print(f"{'applied' if cfg.exists() and has_key(cfg.read_bytes().decode('latin-1')) else 'missing':8} {CFG}: {KEY}")
+    if not NO_CFG:
+        print(f"{'applied' if cfg.exists() and has_key(cfg.read_bytes().decode('latin-1')) else 'missing':8} {CFG}: {KEY}")
     print(f"backup: {'yes' if (root / BACKUP / 'manifest.json').exists() else 'no'}")
     return 0
 

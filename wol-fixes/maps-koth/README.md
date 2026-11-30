@@ -1,5 +1,11 @@
 # King of the Hill on every random map that has room for it
 
+**With the program.**
+In Engine Ext Manager (tools\modder-tool): Packs, then Apply. It installs the 113 map scripts of RM4\ (the csv,
+media and final folders are notes). It replaces RM4\NEWLevant.xs, as the Levant start fix (wol-fixes\maps) does: one
+or the other. Remove undoes it byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check |
+--restore] (Python 3.12 or newer; a backup goes to <WoL folder>\maps-koth-backup\ first).
+
 Request (JTMaston): *"there is a code that makes a map able to work in koth mode. Not all maps have that
 code at the moment. We'd like to add it to all maps where possible. The position of the kings hill doesn't
 necessarily need to be the center of the map but the closest choke point to all players and wherever there

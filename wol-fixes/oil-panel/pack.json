@@ -1,0 +1,133 @@
+{
+ "contract": 1,
+ "name": "oil-panel",
+ "title": "Oil panel",
+ "description": "The resource panel without the oil row before the Great War.",
+ "version": "0.11.10",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/",
+  "layout/"
+ ],
+ "backup": "oil-panel-backup",
+ "notes": "Uses the files of the Faith panel pack (it must be next to it); with the faith row it includes that pack.",
+ "depends": [
+  "faith-panel"
+ ],
+ "conflicts": [
+  "faith-panel"
+ ],
+ "check_exit": true,
+ "check_modes": [
+  [],
+  [
+   "--faith"
+  ],
+  [
+   "--rates"
+  ],
+  [
+   "--faith",
+   "--rates"
+  ]
+ ],
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "faith",
+   "type": "flag",
+   "arg": "--faith",
+   "default": false,
+   "label": "With the faith row (includes the Faith panel pack)",
+   "help": "Both panels get the faith row of the Faith panel pack."
+  },
+  {
+   "name": "rates",
+   "type": "flag",
+   "arg": "--rates",
+   "default": false,
+   "label": "Income per second under each amount (key incomeRates)",
+   "help": "Each resource shows its income per second, and its tooltip too."
+  }
+ ],
+ "keys": [
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelEurMax-postGW SettlerCountDialog-defaultPanelEurMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelEurMin-postGW SettlerCountDialog-defaultPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelAsiMax-postGW SettlerCountDialog-defaultPanelAsiMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelAsiMin-postGW SettlerCountDialog-defaultPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelNatMax-postGW SettlerCountDialog-defaultPanelNatMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelNatMin-postGW SettlerCountDialog-defaultPanelNatMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelEurMax-postGW SettlerCountDialog-advancedPanelEurMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelEurMin-postGW SettlerCountDialog-advancedPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelAsiMax-postGW SettlerCountDialog-advancedPanelAsiMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelAsiMin-postGW SettlerCountDialog-advancedPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelNatMax-postGW SettlerCountDialog-advancedPanelNatMax-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelNatMin-postGW SettlerCountDialog-advancedPanelNatMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "incomeRates perSecond",
+   "when": "rates"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "1491d2f04b30c76150e876194bc12528f8cb1d75988dfc6b976b8863b2472d57",
+  "README.txt": "841b78a7397e4b371acaeaf3bfec42ea442ea602962c2de92807857ee1ad514e",
+  "files/faith/art/ui/ingame/ASI_UI_MAX_pregw.ddt": "8cd3b5eec59b15ce7d9fa91e2c05614bfc74d2fb2bacf82771ac88d427729f3f",
+  "files/faith/art/ui/ingame/eur_max_ui_pregw.ddt": "0dfcda7debbce4045f8431d676a56891bbd2ca612a72db09059db5215729f47e",
+  "files/faith/art/ui/ingame/ingame_ui_small_01_asian_pregw.ddt": "f6f483b9a6275c8e97209d6232fd419c7d1eea1ac81fd5a45939dc95e57f2cac",
+  "files/faith/art/ui/ingame/ingame_ui_small_01_ypack_pregw.ddt": "e1e18fb30012991177a4fdf22a96998d202e78b6610585c237f6db6cb718dcce",
+  "files/faith/art/ui/ingame/nat_ui_max_pregw.ddt": "31c78cd3b9f0cea544001354e78e8ceed903fa3a8d92d36dc08ebc89bdd43896",
+  "files/nofaith/art/ui/ingame/ASI_UI_MAX_pregw.ddt": "634c27604a8b3a3629102e1b7fa2dafcfff7a4df754d7d21a02e72d5080d0f2d",
+  "files/nofaith/art/ui/ingame/eur_max_ui_pregw.ddt": "c3b925eaed9ccfef4be2cf1dbd0bf7a571db4a59dbf28140b835cf12bd781b1f",
+  "files/nofaith/art/ui/ingame/ingame_ui_small_01_asian_pregw.ddt": "6a13c401bfeffd16b20c58049eb639f1a4c7e9dbfbddbe7f26f1c4551f17c62d",
+  "files/nofaith/art/ui/ingame/ingame_ui_small_01_ypack_pregw.ddt": "33e9729d064e712e4d970a34f1243be12de2844e424c80f0d40a7624172a97cc",
+  "files/nofaith/art/ui/ingame/nat_ui_max_pregw.ddt": "42e0f23a62c5d9d8e73681af5edecc3683f45ae96a1a3eb020fded5e6752e7d3",
+  "layout/settlercount-gw-faith-rates.xml": "a0f245799209183d4a7e1c4a2e93c3cd5edb6ac26408186ff45924f4a6c86570",
+  "layout/settlercount-gw-faith.xml": "a913d4208a0af10931fbf424160fe323dd6a2177a8b7500363a25b545afd663b",
+  "layout/settlercount-gw-rates.xml": "2b3f8f1dc4c00e7ffb2a5c9c39e95f25f589581f747b8504daed70d3c383b706",
+  "layout/settlercount-gw.xml": "45a3995dff2812c07af5c15ca0d126df4dc5449acf5537c7a394da107f95604a"
+ },
+ "size": 11202409,
+ "edits": [
+  "data/stringtabley.xml",
+  "data/uimainnew.xml"
+ ],
+ "readme": "README.txt"
+}

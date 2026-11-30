@@ -243,9 +243,14 @@ SITES = [
     # loop's jl and the epilogue pop edi / pop esi / mov al,1 / pop ebx / pop ecx / ret. It starts at
     # the jl because the loop's bounds are not ours: a DLL that lengthens the list writes them
     ("AbstractTypesEnd", 0x51BA2F, 9),
-    # damageOverTime: TakeDamage FUN_0049B3D9's entry, sub esp,8Ch, and the cmp byte
-    # [esp+0C0h],1 the trampoline continues at
-    ("DotTakeDamageEntry", 0x49B3D9, 14),
+    # the shared TakeDamage wrapper (takedamage.cpp: damageOverTime, damagePropagation): FUN_0049B3D9's
+    # entry, sub esp,8Ch, and the cmp byte [esp+0C0h],1 the trampoline continues at
+    ("TakeDamageEntry", 0x49B3D9, 14),
+    # damagePropagation: the stock wall levelling's test in TakeDamage, push 3Ah / mov ecx,esi /
+    # sub esp,4 / mov edx,[ecx+5Ch] (replaced, 10 B; no branch lands inside), and the code it skips to
+    # when the flag is off, mov eax,[esp+0CCh] at 0x49BC4B (verify only)
+    ("DamagePropagationLevelTest", 0x49BC00, 10),
+    ("DamagePropagationLevelSkip", 0x49BC4B, 7),
     # damageOverTime: world update FUN_00481A57's entry, sub esp,0Ch / push ebx / push ebp, and
     # the push esi / mov esi,ecx the trampoline continues at
     ("DotWorldUpdateEntry", 0x481A57, 8),
@@ -1226,6 +1231,26 @@ SITES = [
     ("PlayerDataCaller", 0x7F874A, 0x32),
     ("PlayerDataFail", 0x8D878F, 0x0C),
     ("PlayerDataDone", 0x8D8D23, 0x0A),
+    # tech subtypes on a Tech target (AddTechTechSubtype; techAgeRequirement): a Data effect on <Target type="Tech">
+    # is kind 4. The dispatcher 0x7F7E97 skips kind 4 in the pass after a load (cmp byte [esp+2Ch],1 / je 7F8114h,
+    # replaced, 11 bytes), and for one tech gets the player's node (0x7F80CF: push eax / call 8D0005h) and calls the
+    # effect's slot +34h with (player, node). The Data effect's slots +34h / +38h (0x7F87AF / 0x7F87D5, thiscall(effect,
+    # player, node), ret 8) push the effect's fields and call the tech node's Data switches 0x94BC69 / 0x94BD42
+    # (thiscall(node, subtype, a, b, amount, relativity), ret 14h). Their defaults, xor al,al / pop esi / ret 14h at
+    # 0x94BC7A and 0x94BD53, are replaced (6 bytes each). The stock TechStatus prerequisite's vtable (slots 0..2, the
+    # object techAgeRequirement makes), the tree's dirty setters 0x506A41 (+10h) and 0x94AE8C (+11h), and the
+    # command panel's read of the ages table ([db] array, [db+4] count, the indicator tech at +20h)
+    ("TechEffectLoadSkip", 0x7F7FE0, 0x0B),
+    ("TechEffectOneTech", 0x7F80CF, 0x15),
+    ("TechDataApplySlot", 0x7F87AF, 0x26),
+    ("TechDataUnapplySlot", 0x7F87D5, 0x26),
+    ("TechDataSlots", 0xB9E5DC, 8),
+    ("TechNodeDataApply", 0x94BC69, 0x17),
+    ("TechNodeDataUnapply", 0x94BD42, 0x17),
+    ("TechStatusPrereqVtable", 0xB9F3EC, 0x0C),
+    ("TechTreeSetDirty", 0x506A41, 0x1E),
+    ("TechTreeSetLastInLineDirty", 0x94AE8C, 0x1E),
+    ("TechAgeTableRead", 0x4C5E6A, 0x3D),
     # shipmentCounts: the stock FreeHomeCityUnit case (subtype 37h) of the player Data apply: amount [esp+34h],
     # proto [esp+2Ch], up to its call of the shipment spawn 0x857E77
     ("FreeHomeCityUnitCase", 0x8D8C62, 0xC1),
@@ -1559,6 +1584,17 @@ SITES = [
     # 0x48BFC7, the same frame: vtable+34h(0), pop edi / pop esi / pop ebx / add esp,8 / ret; verified, not written).
     ("TurretAttackState", 0x48A65A, 0x0D),
     ("TurretAttackWait", 0x48BFC7, 0x15),
+    # handReachCharge: the attack unit action's setState(0) (case 0x4B2B07) loads the tolerance of the approach Move it
+    # creates (0x4B7474 / 0x4B3770) from the attack's max range: mov edx,[esi+24h] / mov [esp+0Ch],edx (replaced, 7 B;
+    # nothing branches inside) / jle 4B7602h (the continuation, on the flags of cmp [esi+50h],0 at 0x4B2B85).
+    ("HandApproachRange", 0x4B2B89, 0x0D),
+    # handReachCharge and handChargeRetarget (one hook): the attack update's state 0 (case 0x48D878), cmp bl,1 / je
+    # 4A859Bh (replaced, 9 B; BL = in range from vtable +CCh at 0x48A5C8) / mov ecx,[esi+4] / test ecx,ecx (the
+    # not-in-range continuation 0x48D8AF). The strike start 0x4A859B and the update's epilogue 0x48A728 (pop edi / pop
+    # esi / pop ebx / add esp,8 / ret, the frame of the state switch) are verified, not written.
+    ("HandStateZero", 0x48D8A6, 0x0E),
+    ("HandStrikeStart", 0x4A859B, 0x0B),
+    ("AttackUpdateEpilogue", 0x48A728, 0x07),
     # broadsideSoundSet: in FUN_004CEB37 (the broadside fire step's effect of one shot), push 0BA1D5Ch (replaced, 5 B)
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),
@@ -1740,6 +1776,10 @@ SITES = [
     # thiscall, ret 0Ch; and the removal's head, verify only
     ("DestroyRemoveCall", 0x9828E7, 5),
     ("UnitRemoveHead", 0x4726B2, 6),
+    # rendererOption with Vulkan: the start-up loading screen's vertex buffer Lock size in 0x538B14 (called once per
+    # start, 0x5AB81B -> 0x539059): mov edx,[edi+30h] / shl edx,7 / add edx,84h, pushed as SizeToLock. The coin's
+    # quad is written past that range; it becomes xor edx,edx + 10 nop (SizeToLock 0, the whole buffer).
+    ("LoadingCoinLockSize", 0x538B60, 12),
     # fastVertexFill, the cloth flag draw 0x40D25B. Verify only: the lock of the shared dynamic vertex buffer
     # (call 40A6A2h with stride 20h), the half count (cdq / sub / sar) and the height test, up to jle 40D659h.
     ("ClothFillSetup", 0x40D4EB, 0x38),
@@ -2403,6 +2443,23 @@ SITES = [
     ("IdListAppend", 0x401F74, 0x12),
     ("GatherPointOrder", 0x9C9147, 0x23),
     ("GatherPointUnit", 0x7AE4B2, 0x38),
+    # attackOrderApproach: the order plan's update slot (vtable 0xB86688 + 50h = FUN_00943ACD; the only
+    # pointer to it), the head of that update (called by the wrapper), the plan's target getter FUN_004F8607
+    # thiscall(plan, index), the plan completion FUN_009421EB (as 0x943C25 calls it), and the unit's line of sight
+    # FUN_004A1B04 (the reach of the automatic target search 0x4A1A0E)
+    ("AttackPlanUpdateSlot", 0xB866D8, 4),
+    ("AttackPlanUpdate", 0x943ACD, 0x0C),
+    ("AttackPlanTargetAt", 0x4F8607, 0x10),
+    ("AttackPlanDone", 0x9421EB, 0x10),
+    ("UnitLineOfSight", 0x4A1B04, 0x10),
+    # attackOrderApproach: the plan's member work call FUN_004EFCB2 thiscall(action manager, target ID, range, order,
+    # flag), ret 10h (called at 0x944D3F), the work range FUN_004A8E30 thiscall(action set, action, target), the
+    # world's unit query FUN_004A1C55 and the "seen by a player" test FUN_0048A9EF
+    ("AttackPlanDoWork", 0x4EFCB2, 0x10),
+    ("AttackPlanWorkRange", 0x4A8E30, 0x10),
+    ("AttackUnitsNear", 0x4A1C55, 0x08),
+    ("AttackUnitSeeable", 0x48A9EF, 0x08),
+    ("AttackForTarget", 0x489ECC, 0x08),
 ]
 
 
