@@ -31,6 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-11-30 09:25 | [`showButtonHotkeys`](#showbuttonhotkeys) | Added. Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |
+| Monday 2026-11-30 09:25 | [`civSpecificTechText`](#civspecifictechtext) | Added. The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | The blocks in the tech strings of `stringtabley.xml`. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -11598,6 +11600,8 @@ samples), the bind 0x407D27 itself 0.3 % and 0.4 %: no cost that shows.
 
 *Every button that trains a unit or places a building shows its hotkey, a small letter in its top-left corner.*
 
+**Added:** Monday 2026-11-30 09:25 · **Filmed in WoL:** Monday 2026-11-30 09:25
+
 ![showButtonHotkeys in WoL](media/showButtonHotkeys-wol.gif)
 
 *In WoL, British, the normal interface, a skirmish (the player's profile moves the Market from `M` to `Z`):* a Town
@@ -11678,8 +11682,9 @@ main-thread samples.
 
 #### civSpecificTechText
 
-*Tech names and descriptions can change with the player's civ, with the same `{E^...^}{J^...^}` text the Japanese
-huntables and the Trading Post already use.*
+*Tech names and descriptions can change with the player's civ, with the same `{E^...^}{J^...^}` text the Japanese huntables and the Trading Post already use.*
+
+**Added:** Monday 2026-11-30 09:25 · **Filmed in WoL:** Monday 2026-11-30 09:25
 
 ![civSpecificTechText in WoL](media/civSpecificTechText-wol.gif)
 
