@@ -1,0 +1,40 @@
+Reply to JTMaston, round of 2026-12-06: "Double gathering" (#125) - DRAFT, questions before we build it
+=====================================================================================================
+
+"We would like to have a way to allow a building to have two resource inventories of different resource types, and
+have a flag that would allow gatherers to collect from both at the same time."
+
+What we found in the game's code (no game test yet):
+- A unit's inventory already holds every resource type. A proto with two <InitialResource> tags starts with both: WoL
+  already has 13 such protos (LivestockPen, ypRicePaddy, Ranch, Fazenda, NABarn and others: Food 999 and Gold 0). So the
+  second inventory needs no new tag.
+- What is missing is the gathering: a villager takes only one resource from a target, the one it holds most of (or the
+  one a rice-paddy-style switch forces), and sends it straight to the stockpile at each gather loop. There is no carried
+  load and no drop-off in TAD's gathering.
+- When that resource runs out, the villagers look for another target of the same resource and leave, even if the
+  building still holds the other one.
+
+What we propose (a new opt-in key):
+- The building keeps its normal <InitialResource> and <CarryCapacity> tags for each resource, plus one marker,
+  <UnitType>AbstractGatherBoth</UnitType>.
+- Each gather loop on such a building pays every resource it still holds, each at the villager's own rate for it. One
+  <Rate type="X"> line gives both at that rate; <Rate resource="Food" type="X"> and <Rate resource="Gold" type="X">
+  lines (the format TAD already uses for the rice paddy) give each its own rate, so you choose between double income and
+  a split in your data.
+- When one resource runs out, the villagers keep gathering the other one on the same building.
+- The selection panel gets one more line per resource. The AI scripts need no change.
+
+Questions:
+1. Which WoL building is it for (proto name, or the civ), and which two resources and amounts? Finite, or unlimited like
+   a Mill?
+2. "At the same time": should each resource come at the villager's full rate (double income), or should the rate be split
+   between them? (See the proposal: either is possible from your data.)
+3. When one inventory runs out, should the villagers stay and gather the other one (our proposal), or leave?
+4. Who gathers both: every unit that can gather the building (villagers, also the AI's), or only some units? Should a
+   building that gathers it (a Market, with our buildingGather key) also get both?
+5. Should techs be able to change the second resource's rate separately (for example a tech that raises only the gold
+   from this building)?
+6. Is one extra line per resource in the selection panel enough, or do you also want the floating inventory bar split per
+   resource (that would be new art)?
+7. Is it fine that the AI sends villagers for the building's larger resource and gets the other one as extra income, with
+   no AI script change?
