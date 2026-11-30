@@ -1,4 +1,4 @@
-"""The program's entry point (PyInstaller builds EngineExtManager-<version>.exe from it)."""
+"""The program's entry point (PyInstaller builds EngineExtManager.exe from it)."""
 import sys
 
 from modder_tool.__main__ import main

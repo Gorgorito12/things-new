@@ -100,7 +100,8 @@ def update(mine):
         print(f"this program is {mine}, the latest release is {rel['version']}: up to date")
         return 0
     exe = selfupdate.running_exe()
-    print(f"downloading {selfupdate.exe_asset(rel['version'])} (release {rel['version']}; this program is {mine})")
+    name = selfupdate.exe_asset(rel["assets"], rel["version"]) or selfupdate.EXE_NAME
+    print(f"downloading {name} (release {rel['version']}; this program is {mine})")
     try:
         old = selfupdate.install(rel["assets"], rel["version"], exe)
     except selfupdate.UpdateError as e:

@@ -1,7 +1,7 @@
 """The three files of a release, in one folder, for Engine Ext Manager (tools/modder-tool):
-UHC-<version>.zip, EngineExtManager-<version>.exe and UHC-<version>-offline.zip.
+UHC-<version>.zip, EngineExtManager.exe and UHC-<version>-offline.zip.
 
-Usage: python -I tools/package_offline.py --dll-zip dist/UHC-<ver>.zip --exe dist/EngineExtManager-<ver>.exe
+Usage: python -I tools/package_offline.py --dll-zip dist/UHC-<ver>.zip --exe dist/EngineExtManager.exe
                                           [--ref COMMIT] [--tag TAG] [--version X.Y.Z] [--out DIR]
 
 Packs and the key list are not release assets: the program fetches them from the repository at the release's tag
@@ -9,7 +9,8 @@ Packs and the key list are not release assets: the program fetches them from the
 The offline zip holds the same files, laid out like the repository, so that the same code reads them with no
 internet:
     release.json                                  the tag, the version, the SHA-256 of the DLL zip and of the exe
-    UHC-<version>.zip, EngineExtManager-<version>.exe
+    UHC-<version>.zip, EngineExtManager.exe (the exe's name has no version from 0.11.9 on: an --exe of another name
+                                       is stored under it; release.json gives the version)
     tools/modder-tool/packs-index.json, tools/modder-tool/modder_tool/catalog.json
     wol-fixes/<pack>/pack.json and every file its "hashes" list
 Those repository files are read from the commit (--ref, default HEAD) as git stores them, which is what GitHub serves
@@ -29,6 +30,7 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INDEX = "tools/modder-tool/packs-index.json"
+EXE_NAME = "EngineExtManager.exe"
 STAMP = (2026, 1, 1, 0, 0, 0)
 
 
@@ -102,23 +104,25 @@ def main():
             files[f"{base}/{rel}"] = data
 
     out.mkdir(parents=True, exist_ok=True)
-    for f in (a.dll_zip, a.exe):
-        if f.resolve() != (out / f.name).resolve():
-            shutil.copy2(f, out / f.name)
+    names = {a.dll_zip: a.dll_zip.name, a.exe: EXE_NAME}  # the published names
+    for f, name in names.items():
+        if f.resolve() != (out / name).resolve():
+            shutil.copy2(f, out / name)
+    for old in out.glob("EngineExtManager-*.exe"):  # a versioned exe of an earlier build of this release
+        old.unlink()
     release = {"tag": tag, "version": version,
-               "assets": {f.name: sha256(f.read_bytes()) for f in (a.dll_zip, a.exe)}}
+               "assets": {name: sha256(f.read_bytes()) for f, name in names.items()}}
     offline = out / f"UHC-{version}-offline.zip"
     with zipfile.ZipFile(offline, "w") as z:
         add(z, "release.json", json.dumps(release, indent=1) + "\n")
-        for f in (a.dll_zip, a.exe):
-            add(z, f.name, f.read_bytes())
+        for f, name in names.items():
+            add(z, name, f.read_bytes())
         for path, data in sorted(files.items()):
             add(z, path, data)
     print(f"{len(index['packs'])} packs ({len(files) - 2} repository files) in {offline.name} "
           f"({offline.stat().st_size / 1e6:.1f} MB), tag {tag}, in {out}")
     print("SHA-256:")
-    for f in (a.exe, a.dll_zip, offline):
-        p = out / f.name
+    for p in (out / EXE_NAME, out / a.dll_zip.name, offline):
         print(f"{p.name:32} {sha256(p.read_bytes())}")
 
 

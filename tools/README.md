@@ -101,7 +101,7 @@ reproducible), not their code.
 ## package_offline.py
 
 ```
-python -I tools/package_offline.py --dll-zip dist\UHC-x.y.z.zip --exe dist\EngineExtManager-x.y.z.exe
+python -I tools/package_offline.py --dll-zip dist\UHC-x.y.z.zip --exe dist\EngineExtManager.exe
                                    [--ref COMMIT] [--repo DIR] [--tag TAG] [--version X.Y.Z] [--out DIR]
 ```
 

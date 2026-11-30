@@ -1197,7 +1197,7 @@ class App:
     def start_update(self):
         v = self.latest["version"]
         assets = dict(self.latest.get("assets") or {})
-        name = selfupdate.exe_asset(v)
+        name = selfupdate.exe_asset(assets, v) or selfupdate.EXE_NAME
         size = (assets.get(name) or {}).get("size") or 0
         exe = selfupdate.running_exe()
         self.update_state = "downloading"

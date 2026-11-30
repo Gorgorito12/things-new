@@ -65,7 +65,7 @@ class DownloadTest(unittest.TestCase):
         base = pathlib.Path(self.tmp.name)
         self.assets = base / "assets"
         self.assets.mkdir()
-        (self.assets / "EngineExtManager-0.11.10.exe").write_bytes(NEW)
+        (self.assets / "EngineExtManager.exe").write_bytes(NEW)
         self.out = base / "out"
         self.out.mkdir()
         self.servers = []
@@ -88,23 +88,44 @@ class DownloadTest(unittest.TestCase):
         path = selfupdate.download(rel["assets"], rel["version"], self.out, seen.append)
         self.assertEqual(path.read_bytes(), NEW)
         self.assertEqual(seen[-1], len(NEW))
-        self.assertEqual([p.name for p in self.out.iterdir()], ["EngineExtManager-0.11.10.exe"])
+        self.assertEqual([p.name for p in self.out.iterdir()], ["EngineExtManager.exe"])
 
     def test_no_digest_refused(self):
-        rel = self.release(no_digest=["EngineExtManager-0.11.10.exe"])
+        rel = self.release(no_digest=["EngineExtManager.exe"])
         with self.assertRaisesRegex(selfupdate.UpdateError, "no SHA-256 digest"):
             selfupdate.download(rel["assets"], rel["version"], self.out)
         self.assertEqual(list(self.out.iterdir()), [])
 
     def test_wrong_digest_refused(self):
-        rel = self.release(corrupt=["EngineExtManager-0.11.10.exe"])
+        rel = self.release(corrupt=["EngineExtManager.exe"])
         with self.assertRaisesRegex(selfupdate.UpdateError, "does not match"):
             selfupdate.download(rel["assets"], rel["version"], self.out)
         self.assertEqual(list(self.out.iterdir()), [])  # neither the exe nor its .part
 
     def test_no_exe_in_the_release(self):
-        with self.assertRaisesRegex(selfupdate.UpdateError, "has no EngineExtManager-0.11.10.exe"):
+        with self.assertRaisesRegex(selfupdate.UpdateError, "has no EngineExtManager.exe"):
             selfupdate.download({}, "0.11.10", self.out)
+
+    def test_asset_choice(self):
+        new, old = "EngineExtManager.exe", "EngineExtManager-0.11.10.exe"
+        a = {"url": "x", "size": 1, "sha256": "0" * 64}
+        self.assertEqual(selfupdate.exe_asset({new: a, "UHC-0.11.10.zip": a}, "0.11.10"), new)  # the new name
+        self.assertEqual(selfupdate.exe_asset({old: a, "UHC-0.11.10.zip": a}, "0.11.10"), old)  # an older release
+        self.assertEqual(selfupdate.exe_asset({old: a, new: a}, "0.11.10"), new)  # both: the name with no version
+        self.assertIsNone(selfupdate.exe_asset({"EngineExtManager-0.11.8.exe": a}, "0.11.10"))  # another version's
+        self.assertIsNone(selfupdate.exe_asset({}, "0.11.10"))
+
+    def test_download_by_the_old_name(self):
+        (self.assets / "EngineExtManager.exe").rename(self.assets / "EngineExtManager-0.11.10.exe")
+        rel = self.release()
+        path = selfupdate.download(rel["assets"], rel["version"], self.out)
+        self.assertEqual((path.name, path.read_bytes()), ("EngineExtManager-0.11.10.exe", NEW))
+
+    def test_both_names_take_the_new_one(self):
+        (self.assets / "EngineExtManager-0.11.10.exe").write_bytes(OLD)
+        rel = self.release()
+        path = selfupdate.download(rel["assets"], rel["version"], self.out)
+        self.assertEqual((path.name, path.read_bytes()), ("EngineExtManager.exe", NEW))
 
 
 class ReplaceTest(unittest.TestCase):
@@ -113,9 +134,9 @@ class ReplaceTest(unittest.TestCase):
         base = pathlib.Path(self.tmp.name)
         self.app = base / "app"
         self.app.mkdir()
-        self.exe = self.app / "EngineExtManager-0.11.9.exe"
+        self.exe = self.app / "EngineExtManager.exe"
         self.exe.write_bytes(OLD)
-        self.new = base / "EngineExtManager-0.11.10.exe"
+        self.new = base / "EngineExtManager.exe"
         self.new.write_bytes(NEW)
 
     def tearDown(self):
@@ -128,16 +149,16 @@ class ReplaceTest(unittest.TestCase):
         old = selfupdate.replace(self.exe, self.new, sha(NEW))
         self.assertEqual(self.exe.read_bytes(), NEW)
         self.assertEqual(old.read_bytes(), OLD)
-        self.assertEqual(self.names(), ["EngineExtManager-0.11.9.exe", "EngineExtManager-0.11.9.exe.old"])
+        self.assertEqual(self.names(), ["EngineExtManager.exe", "EngineExtManager.exe.old"])
         self.assertTrue(selfupdate.put_back(self.exe))  # a new exe that does not start: the old one is back
         self.assertEqual(self.exe.read_bytes(), OLD)
-        self.assertEqual(self.names(), ["EngineExtManager-0.11.9.exe"])
+        self.assertEqual(self.names(), ["EngineExtManager.exe"])
 
     def test_wrong_copy_refused(self):
         with self.assertRaisesRegex(selfupdate.UpdateError, "does not match"):
             selfupdate.replace(self.exe, self.new, sha(b"something else"))
         self.assertEqual(self.exe.read_bytes(), OLD)
-        self.assertEqual(self.names(), ["EngineExtManager-0.11.9.exe"])
+        self.assertEqual(self.names(), ["EngineExtManager.exe"])
 
     @unittest.skipUnless(sys.platform == "win32", "Windows ACLs")
     def test_read_only_folder(self):
@@ -150,7 +171,7 @@ class ReplaceTest(unittest.TestCase):
         finally:
             subprocess.run(["icacls", str(self.app), "/remove:d", user], check=True, capture_output=True)
         self.assertEqual(self.exe.read_bytes(), OLD)
-        self.assertEqual(self.names(), ["EngineExtManager-0.11.9.exe"])
+        self.assertEqual(self.names(), ["EngineExtManager.exe"])
 
     def test_locked_new_exe_rolls_back(self):
         """The new file is held open (as an antivirus scanning it does) when it should take the exe's name: the old
@@ -168,7 +189,7 @@ class ReplaceTest(unittest.TestCase):
                 with self.assertRaisesRegex(selfupdate.UpdateError, "could not take the name"):
                     selfupdate.replace(self.exe, self.new, sha(NEW))
             self.assertEqual(self.exe.read_bytes(), OLD)
-            self.assertFalse((self.app / "EngineExtManager-0.11.9.exe.old").exists())
+            self.assertFalse((self.app / "EngineExtManager.exe.old").exists())
         finally:
             for f in held:
                 f.close()
@@ -179,7 +200,7 @@ class ReplaceTest(unittest.TestCase):
             with self.assertRaisesRegex(selfupdate.UpdateError, "could not be renamed"):
                 selfupdate.replace(self.exe, self.new, sha(NEW))
         self.assertEqual(self.exe.read_bytes(), OLD)
-        self.assertEqual(self.names(), ["EngineExtManager-0.11.9.exe"])
+        self.assertEqual(self.names(), ["EngineExtManager.exe"])
 
     def test_cleanup_old(self):
         old = selfupdate.side(self.exe, ".old")
@@ -190,9 +211,9 @@ class ReplaceTest(unittest.TestCase):
         f = open(old, "rb")  # the old process is still closing
         threading.Timer(0.6, f.close).start()
         removed = selfupdate.cleanup(self.exe, wait=10, step=0.1)
-        self.assertEqual(sorted(p.name for p in removed), ["EngineExtManager-0.11.9.exe.new",
-                                                           "EngineExtManager-0.11.9.exe.old"])
-        self.assertEqual(self.names(), ["EngineExtManager-0.11.9.exe"])
+        self.assertEqual(sorted(p.name for p in removed), ["EngineExtManager.exe.new",
+                                                           "EngineExtManager.exe.old"])
+        self.assertEqual(self.names(), ["EngineExtManager.exe"])
 
     def test_cleanup_gives_up_and_keeps_a_young_new(self):
         old = selfupdate.side(self.exe, ".old")
@@ -252,7 +273,7 @@ class WindowBarTest(unittest.TestCase):
         major, minor, patch = fetch.version_tuple(mine)
         self.v = f"{major}.{minor}.{patch + 1}"
         a.latest = {"version": self.v, "tag": self.v, "html_url": f"https://example.invalid/{self.v}",
-                    "assets": {selfupdate.exe_asset(self.v): {"url": "x", "size": 1, "sha256": "0" * 64}}}
+                    "assets": {selfupdate.EXE_NAME: {"url": "x", "size": 1, "sha256": "0" * 64}}}
         a.refresh_update_bar()
         self.root.update()
         return a

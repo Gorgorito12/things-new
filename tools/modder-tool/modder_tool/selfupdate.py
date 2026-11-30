@@ -4,8 +4,10 @@ At each start, and every few hours while the window is open, the one API call (f
 release. When it is newer than this program, a bar across the top of the window says so: What's new (the release's
 page), Update now, Later (until the next start) and Skip this version (kept in settings.json). Update now:
 
-1. EngineExtManager-<version>.exe is downloaded into a new temporary folder and kept only when its SHA-256 is the
-   release's digest. An asset with no digest, or one that does not match, is refused and nothing changes.
+1. The release's exe is downloaded into a new temporary folder and kept only when its SHA-256 is the release's
+   digest. An asset with no digest, or one that does not match, is refused and nothing changes. The exe is found by
+   name: EngineExtManager.exe (from 0.11.9 on, a name with no version, so shortcuts keep working after an update),
+   else the older EngineExtManager-<version>.exe.
 2. It is copied next to the running exe as <exe>.new and checked again: a folder the program cannot write in fails
    here, with nothing changed.
 3. The running exe is renamed <exe>.old (Windows lets a running exe be renamed, not deleted), and <exe>.new takes the
@@ -38,8 +40,16 @@ class UpdateError(Exception):
     """The update did not happen, and the program is as it was; the message says why, in plain words."""
 
 
-def exe_asset(version):
-    return f"EngineExtManager-{version}.exe"
+EXE_NAME = "EngineExtManager.exe"  # the release's exe from 0.11.9 on; the window's title bar shows the version
+
+
+def exe_asset(assets, version):
+    """The name of the release's exe among `assets`: EngineExtManager.exe, else the older
+    EngineExtManager-<version>.exe; None when the release has neither."""
+    for name in (EXE_NAME, f"EngineExtManager-{version}.exe"):
+        if name in (assets or {}):
+            return name
+    return None
 
 
 def newer(latest, mine):
@@ -85,10 +95,10 @@ def _unlink(path):
 
 def download(assets, version, folder=None, progress=None):
     """The release's exe into `folder` (a new temporary folder by default), checked against its digest; its path."""
-    name = exe_asset(version)
-    a = (assets or {}).get(name)
-    if a is None:
-        raise UpdateError(f"the release has no {name}")
+    name = exe_asset(assets, version)
+    if name is None:
+        raise UpdateError(f"the release has no {EXE_NAME}")
+    a = assets[name]
     if not a.get("sha256"):
         raise UpdateError(f"{name} has no SHA-256 digest in the release, so it cannot be checked; it was refused")
     try:
@@ -154,7 +164,7 @@ def install(assets, version, exe=None, progress=None):
                           "release page")
     path = download(assets, version, progress=progress)
     try:
-        return replace(exe, path, assets[exe_asset(version)]["sha256"])
+        return replace(exe, path, assets[exe_asset(assets, version)]["sha256"])
     finally:
         shutil.rmtree(path.parent, ignore_errors=True)
 

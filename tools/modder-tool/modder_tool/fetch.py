@@ -2,7 +2,8 @@
 offline zip, or a local release zip.
 
 Online, the program makes ONE call to the GitHub API (repos/<repo>/releases/latest): it gives the release's tag and
-its three assets (UHC-<version>.zip, EngineExtManager-<version>.exe, UHC-<version>-offline.zip), each with GitHub's
+its three assets (UHC-<version>.zip, EngineExtManager.exe, UHC-<version>-offline.zip; before 0.11.9 the exe was
+EngineExtManager-<version>.exe), each with GitHub's
 "digest" (sha256:...). An asset is used only when its SHA-256 matches its digest; an asset without a digest is
 refused. Everything else comes from raw.githubusercontent.com at that tag, which is not the API (no rate limit of
 60 an hour):

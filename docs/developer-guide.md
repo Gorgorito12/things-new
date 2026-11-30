@@ -834,7 +834,9 @@ When a key is added, update the release material too:
 
 ### The release with Engine Ext Manager
 
-Since 0.11.1 a release has three assets: `UHC-x.y.z.zip`, `EngineExtManager-x.y.z.exe` and `UHC-x.y.z-offline.zip`.
+Since 0.11.1 a release has three assets: `UHC-x.y.z.zip`, `EngineExtManager.exe` and `UHC-x.y.z-offline.zip` (up to
+0.11.8 the exe was `EngineExtManager-x.y.z.exe`; from 0.11.9 its name has no version, so it stays right after a
+self-update, and the window's title bar shows the version).
 The packs and the key list are not assets: the program takes them from the repository at the release's tag. After
 the DLL zip, `make_release.py` (unless `--no-tool`):
 
@@ -842,12 +844,12 @@ the DLL zip, `make_release.py` (unless `--no-tool`):
    `kHandledKeys` in the catalog, the pack hashes and the index up to date, every pack folder stored byte for byte,
    every `pack.json` well formed, every pack applied and removed byte for byte on a scratch copy of the game files
    (from `--check-source`, default `C:\AoE3-UHC-WoLReal`, only read). When it fails, nothing is built;
-2. builds **the exe**, `tools/modder-tool/build_exe.py`: `EngineExtManager-x.y.z.exe`, one file of about 12 MB, made
+2. builds **the exe**, `tools/modder-tool/build_exe.py`: `EngineExtManager.exe`, one file of about 12 MB, made
    with PyInstaller from `tools/modder-tool/.venv` (ignored by git; the first run makes it and installs PyInstaller
    there; the system Python is not touched);
 3. runs **`tools/package_offline.py`**, which writes `dist\release-x.y.z\` with the three assets and prints their
-   SHA-256 for the release notes. The offline zip holds `release.json` (the tag and the SHA-256 of the DLL zip and of
-   the exe), the DLL zip, the exe, and the repository's files the program downloads, read from the release commit as
+   SHA-256 for the release notes. The offline zip holds `release.json` (the tag, the version, and the SHA-256 of the
+   DLL zip and of the exe), the DLL zip, the exe, and the repository's files the program downloads, read from the release commit as
    git stores them: `tools/modder-tool/packs-index.json`, `tools/modder-tool/modder_tool/catalog.json` and every
    pack's files, laid out like the repository.
 
@@ -900,13 +902,16 @@ Before publishing:
 - run it from a folder with a clean `PATH` (no Python) against a test copy: install, Recommended, a pack, the game to
   the menu, Restore everything, the copy byte for byte as before.
 - the self-update: `build_exe.py --version <x.y.z+1>` builds the same program under the next number; serve it with
-  `fakerelease.py --tag <x.y.z+1> --rate 2500000` (with a `UHC-<x.y.z+1>.zip`), and run the release's exe from a
+  `fakerelease.py --tag <x.y.z+1> --rate 2500000` (its assets: that `EngineExtManager.exe` and a
+  `UHC-<x.y.z+1>.zip`), and run the release's exe from a
   copy with a clean `PATH`: the bar shows, Update now replaces the exe, the new window shows the new number and
-  deletes `<exe>.old`; `--corrupt` on the exe is refused, and a folder denied writing (`icacls <dir> /deny
+  deletes `EngineExtManager.exe.old`, and the file is still `EngineExtManager.exe`; `--corrupt` on the exe is refused, and a folder denied writing (`icacls <dir> /deny
   <user>:(WD,AD)`) leaves the exe as it was.
 
 Publish the three files of `dist\release-x.y.z\` with the tag `x.y.z` (the tag must be the release commit: the
-program reads the packs at that tag). The release notes list the SHA-256 of the three files. The program tells the
+program reads the packs at that tag). The release notes name `EngineExtManager.exe` and list the SHA-256 of the
+three files. The program tells the
 modder when a newer release is out; from 0.11.9 on, Update now downloads the release's exe, checks it against
-its digest and puts it in place of the running one (`tools/modder-tool/modder_tool/selfupdate.py`). So the exe
-asset must keep its name, `EngineExtManager-x.y.z.exe`, and its digest.
+its digest and puts it in place of the running one (`tools/modder-tool/modder_tool/selfupdate.py`). It finds the
+exe asset by name: `EngineExtManager.exe`, else the older `EngineExtManager-x.y.z.exe` (the unversioned name wins
+when both are there). So the asset must keep that name and its digest.

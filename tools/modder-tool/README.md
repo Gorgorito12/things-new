@@ -1,12 +1,12 @@
 # Engine Ext Manager
 
 A program for modders that puts our `dinput8.dll` into a mod's game folder, turns its options on, and applies the
-WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager-<version>.exe` from the
+WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager.exe` from the
 [latest release](https://github.com/Gorgorito12/things-new/releases/latest) and run it.
 
 **Windows SmartScreen.** The exe is not signed, so the first time Windows may say "Windows protected your PC".
 Click **More info**, then **Run anyway**. To be sure the file is ours, compare its SHA-256
-(`Get-FileHash EngineExtManager-<version>.exe` in PowerShell) with the one in the release notes (GitHub also shows
+(`Get-FileHash EngineExtManager.exe` in PowerShell) with the one in the release notes (GitHub also shows
 each file's SHA-256 on the release page).
 
 Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
@@ -157,7 +157,9 @@ folder is then byte for byte as before the first change. The record is kept in
 ![A newer release is out](media/update-bar.png)
 
 **The program updates itself from 0.11.9 on.** An exe of 0.11.8 or older only shows a link: download the new exe
-from the release page once, and from then on it updates itself.
+from the release page once, and from then on it updates itself. From 0.11.9 on the file is `EngineExtManager.exe`,
+with no version in its name (it stays right after an update, and shortcuts keep working); the window's title bar
+shows the version.
 
 When a newer release is out, a blue bar across the top of the window says so: "Engine Ext Manager 0.12.0 is out (you
 have 0.11.9)", with **What's new** (the release's page), **Update now**, **Later** (the bar comes back at the next
@@ -168,7 +170,7 @@ Later or Skip.
 **Update now** downloads the new exe and checks its SHA-256 against the release; a file with no SHA-256 or a wrong
 one is refused and nothing changes. The new exe then takes the place of the one you run (the same file name and
 folder), opens with the same game folder, and the old window closes. The new one deletes the old copy it leaves
-(`<name>.exe.old`). If anything fails (a folder you cannot write in, an antivirus that holds the file), the old exe
+(`EngineExtManager.exe.old`). If anything fails (a folder you cannot write in, an antivirus that holds the file), the old exe
 stays as it was, and the bar says why, with the release's page to download it by hand. While packs are being applied
 or another task runs, the update waits, and is offered again when the task ends.
 
@@ -197,12 +199,12 @@ with no internet.
 The same exe takes commands (and prints them to `%LOCALAPPDATA%\EngineExtManager\last-run.log`):
 
 ```
-EngineExtManager-<version>.exe <folder> status --online
-EngineExtManager-<version>.exe <folder> install --online
-EngineExtManager-<version>.exe <folder> recommended
-EngineExtManager-<version>.exe <folder> apply guerrilla nearby=30 cooldown=60 --online
-EngineExtManager-<version>.exe <folder> restore-all
-EngineExtManager-<version>.exe update
+EngineExtManager.exe <folder> status --online
+EngineExtManager.exe <folder> install --online
+EngineExtManager.exe <folder> recommended
+EngineExtManager.exe <folder> apply guerrilla nearby=30 cooldown=60 --online
+EngineExtManager.exe <folder> restore-all
+EngineExtManager.exe update
 ```
 
 `--offline <UHC-<version>-offline.zip>` instead of `--online` works with no internet. `status` also says whether a

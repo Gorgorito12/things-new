@@ -1,4 +1,4 @@
-"""Builds EngineExtManager-<version>.exe with PyInstaller, from a venv inside this folder (never the system Python).
+"""Builds EngineExtManager.exe with PyInstaller, from a venv inside this folder (never the system Python).
 
     python -I tools/modder-tool/build_exe.py [--out DIR] [--venv DIR] [--onedir] [--no-splash] [--version X.Y.Z]
                                                            (default: the repository's dist folder)
@@ -8,7 +8,8 @@ a window program (no console), with catalog.json inside, and a splash picture (m
 make_splash.py) that shows while the one file unpacks itself, closed when the window appears. --onedir builds a
 folder instead (a test of the start time; the release ships the one file). --version builds the same program
 under another version number (its catalog.json says so): the test of the self-update serves it as a newer
-release. The standard modules the packs' apply_fix.py import are
+release. The file name has no version (from 0.11.9 on): it stays right after a self-update, and the window's title
+bar shows the version. The standard modules the packs' apply_fix.py import are
 added by name, since PyInstaller does not see the packs (they are run from disk with runpy).
 """
 import argparse
@@ -45,7 +46,7 @@ def main():
         catalog = HERE / "build" / f"catalog-{version}" / "catalog.json"
         catalog.parent.mkdir(parents=True, exist_ok=True)
         catalog.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
-    name = f"EngineExtManager-{version}"
+    name = "EngineExtManager"
     cmd = [str(py), "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir" if a.onedir else "--onefile",
            "--windowed", "--name", name,
            "--distpath", str(a.out), "--workpath", str(HERE / "build"), "--specpath", str(HERE / "build"),
