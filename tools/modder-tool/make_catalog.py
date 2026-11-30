@@ -26,6 +26,7 @@ Known exceptions of the example cfg, handled here:
 - the arguments of the example lines are examples, not defaults: they are kept as "example", and an
   Options tab line starts with no arguments.
 """
+import functools
 import json
 import pathlib
 import re
@@ -97,6 +98,88 @@ def themes():
 PERF = {"bufferedfilereads": "bufferedFileReads A/B", "fastvertexfill": "fastVertexFill in WoL",
         "fastlastinline": "fastLastInLine and the AI fix", "rendereroption": "rendererOption: DXVK from the options menu"}
 PROBLEMS = []  # headings that are missing or disagree with the theme tables; --check fails on them
+
+
+def _pack(name, **more):
+    return dict({"kind": "pack", "pack": name}, **more)
+
+
+# What a key needs beyond its cfg line that we ship, and what the program does about it (catalog "needs"):
+# - pack: Save offers to apply the pack ("refuse": Save refuses without it; "optional": only shown, with a link and
+#   a shortcut); "values": the pack's options the key asks for;
+# - art: the release's art folder (the Art folder box ticks itself, ART_KEYS in app.py);
+# - options-field: entries of data\\options.xml, added and removed field by field on Save (manager.field_plan);
+# - dxvk: the dxvk folder (the Vulkan box copies it);
+# - manual: what the modder adds by hand; "link" names the page ("docs": the key's Docs link).
+# Every key whose guide row names something we ship must be here (check.py, SHIPPED below); the other keys need only
+# their own data, and their Docs link says what.
+NEEDS = {
+    "rendererOption": [{"kind": "options-field", "fields": ["OptionRenderer"]}, {"kind": "dxvk"}],
+    "menuOptions": [{"kind": "options-field", "fields": "named"},
+                    _pack("options-menu", optional=True, why="the Show Range Rings box, for displayedRange")],
+    "displayedRange": [{"kind": "art"}, _pack("options-menu", optional=True, why="its switch in the options menu")],
+    "veterancyBonus": [{"kind": "art"}],
+    "overhealHitpointBars": [{"kind": "art"}],
+    "nurseryFactor": [{"kind": "art"}],
+    "faithResource": [_pack("faith", refuse=True)],
+    "minUIStats": [_pack("min-ui")],
+    "editorSearch": [_pack("editor")],
+    "selectFattened": [_pack("select-fattened")],
+    "cultureUI": [_pack("culture-ui")],
+    "modelCacheLimit": [_pack("art-dmg-bones-20261123", optional=True, why="the data fix of the same crashes")],
+    "dmgPartBoneFix": [_pack("art-dmg-bones-20261123", optional=True, why="fixes the data itself")],
+    "powerShots": [_pack("hammer-fanning")],
+    "turretArc": [_pack("gatling-camel", optional=True, why="a unit that uses it"),
+                  _pack("zamburak", optional=True, why="a unit that uses it")],
+    "partisans": [_pack("guerrilla")],
+    "researchOnTheMove": [_pack("research-on-the-move")],
+    "politicianEnablesTech": [_pack("politician-ui")],
+    "transformChecks": [_pack("special-transforms")],
+    "autoScout": [_pack("auto-scout")],
+    "techGadgets": [_pack("oil-panel")],
+    "incomeRates": [_pack("oil-panel", values={"rates": True})],
+    "herdWalkAwayFix": [_pack("me-herdables", optional=True, why="for the nomads' herds")],
+    "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
+                                                            "tools/make_avatar_table.py lists WoL's own"}],
+}
+# A guide row that names one of these needs something we ship.
+SHIPPED = re.compile(r"wol-fixes/|options\.xml|`art[\\/]|art\\ui\\uhc|art/effects|tools/rings|dxvk|"
+                     r"make_avatar_table", re.I)
+
+
+@functools.lru_cache(maxsize=None)
+def guide_needs():
+    """{lowercase key: the guide's "WoL also needs" text} from the theme tables."""
+    out = {}
+    for name in ("modding-guide.md", "bug-fixes.md"):
+        hdr = None
+        for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines():
+            if line.startswith("| Key |"):
+                hdr = [c.strip() for c in line.strip("|").split("|")]
+                continue
+            if hdr and line.startswith("| ["):
+                cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+                if "WoL also needs" in hdr and len(cells) >= len(hdr):
+                    for key in re.findall(r"`([A-Za-z0-9]+)`", cells[0]):
+                        out.setdefault(key.lower(), cells[hdr.index("WoL also needs")])
+            elif hdr and not line.startswith("|"):
+                hdr = None
+    return out
+
+
+def needs_for(key, packs_folder):
+    """The key's needs (NEEDS), checked: a pack that is a pack, a guide row that names what we ship covered."""
+    needs = NEEDS.get(key, [])
+    for n in needs:
+        if n["kind"] == "pack" and not (packs_folder / n["pack"] / "pack.json").is_file():
+            PROBLEMS.append(f"{key}: NEEDS names the pack {n['pack']}, which is not in wol-fixes/")
+        if n["kind"] == "manual" and not n.get("link"):
+            PROBLEMS.append(f"{key}: a manual need without a link")
+    text = guide_needs().get(key.lower(), "")
+    if SHIPPED.search(text) and not needs:
+        PROBLEMS.append(f"{key}: its guide row names something we ship ({SHIPPED.search(text).group(0)}), but "
+                        "make_catalog.py's NEEDS neither handles it nor marks it manual with a link")
+    return needs
 
 
 def slug(text):
@@ -245,6 +328,7 @@ def build():
             "simulation": simulation(text),
             "guide": guide_link(c["key"], guide, anchor),
             "perf": perf_anchor(c["key"]),
+            "needs": needs_for(c["key"], ROOT / "wol-fixes"),
             "aliases": [a for a, main in ALIASES.items() if main.lower() == k],
         })
     order = {g: i for i, g in enumerate(GROUP_ORDER)}

@@ -1,6 +1,7 @@
 """Light and dark: the palettes, the ttk styles, the Windows title bar and the tick-box pictures.
 
-The setting (settings.json "theme") is "system" (the default), "light" or "dark". "system" follows Windows' app
+The setting (settings.json "theme") is "dark" (the default, when nothing is saved), "light" or "system". "system"
+follows Windows' app
 theme: HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize, AppsUseLightTheme (0 = dark); the
 window reads it again every few seconds, so a change in Windows' settings shows without a restart.
 
@@ -11,13 +12,15 @@ tools/modder-tool/README.md; body and muted text meet WCAG AA (4.5:1) on their b
 import ctypes
 import sys
 
-CHOICES = ("system", "light", "dark")
+CHOICES = ("dark", "light", "system")  # the Theme list's order: the default first
+DEFAULT = "dark"
 LABELS = {"system": "System", "light": "Light", "dark": "Dark"}
 
 LIGHT = {
     "bg": "#f0f0f0", "surface": "#ffffff", "fg": "#000000", "muted": "#555555", "link": "#0b5cad",
     "log_bg": "#fbfbfb", "applied": "#1e7d32", "partial": "#b26a00", "failed": "#a00000",
     "warn_bg": "#fff4ce", "warn_fg": "#5c3c00", "warn_link": "#0b5cad", "err_bg": "#fde7e9", "err_fg": "#8a0000",
+    "note_bg": "#e5f1fb", "note_fg": "#00315c", "note_link": "#0b5cad",
     "box_border": "#5f5f5f", "box_fill": "#ffffff", "box_on": "#0b5cad", "box_mark": "#ffffff",
 }
 DARK = {
@@ -26,6 +29,7 @@ DARK = {
     "log_bg": "#2b2b2b", "select": "#1f4f80", "select_fg": "#ffffff", "heading": "#2f2f2f",
     "applied": "#6fcf73", "partial": "#f0a742", "failed": "#ff8a8a",
     "warn_bg": "#3a3115", "warn_fg": "#ffe08a", "warn_link": "#8cc4ff", "err_bg": "#45242a", "err_fg": "#ffb4b9",
+    "note_bg": "#15324e", "note_fg": "#d6eaff", "note_link": "#8cc4ff",
     "progress": "#3c9a40", "box_border": "#9a9a9a", "box_fill": "#2b2b2b", "box_on": "#4c9be8", "box_mark": "#ffffff",
 }
 
@@ -47,8 +51,9 @@ def system_dark(read=None):
 
 
 def normalise(choice):
-    choice = str(choice or "system").lower()
-    return choice if choice in CHOICES else "system"
+    """The saved choice, or the default (Dark) when there is none or it is not one of the three."""
+    choice = str(choice or DEFAULT).lower()
+    return choice if choice in CHOICES else DEFAULT
 
 
 def resolve(choice, read=None):
@@ -229,5 +234,10 @@ def apply(root, style, mode, px):
     style.configure("Warn.TCheckbutton", background=p["warn_bg"], foreground=p["warn_fg"])
     style.map("Warn.TCheckbutton", background=[("active", p["warn_bg"])])
     style.configure("Err.TFrame", background=p["err_bg"])
+    style.configure("Note.TFrame", background=p["note_bg"])
+    style.configure("Note.TLabel", background=p["note_bg"], foreground=p["note_fg"])
+    style.configure("NoteLink.TLabel", background=p["note_bg"], foreground=p["note_link"])
+    style.configure("NoteLinkHover.TLabel", background=p["note_bg"], foreground=p["note_link"],
+                    font=("Segoe UI", 9, "underline"))
     style.configure("Err.TLabel", background=p["err_bg"], foreground=p["err_fg"])
     style.configure("Treeview", rowheight=px(22))

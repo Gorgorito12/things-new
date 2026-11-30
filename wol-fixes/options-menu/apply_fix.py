@@ -17,7 +17,8 @@ What it changes (README.txt has the why):
   Startup\\wol.cfg (our UHC.dll in place of WoL's): a line `menuOptions displayedRange`
   when no menuOptions line names it yet, and a line `displayedRange` when the file has none, so the rings start on
   for a player who never chose. A `displayedRange` line already there, with its arguments, is left as it is.
-The file keeps its encoding and its line ends (WoL's options.xml has Windows line ends; a field written with Unix line
+--restore takes that field out again (only it: a field another tool added since, as Engine Ext Manager's Renderer
+entry, stays). The file keeps its encoding and its line ends (WoL's options.xml has Windows line ends; a field written with Unix line
 ends in it is left off the screen with no error).
 """
 import json
@@ -178,9 +179,27 @@ def restore(root):
     for rel in filter(not_cfg_or_kept, manifest.get("added", [])):
         (root / rel).unlink(missing_ok=True)
     for rel in filter(not_cfg_or_kept, manifest["changed"]):
-        shutil.copy2(backup / rel, root / rel)
+        if rel == "data/options.xml":  # its own field only: another one added since (the Renderer entry) stays
+            remove_field(root / rel)
+        else:
+            shutil.copy2(backup / rel, root / rel)
     shutil.rmtree(backup)
     print("restored")
+
+
+def remove_field(path):
+    """Takes out the OptionDisplayedRange field (its lines and line ends), as apply put it in; the rest of the file,
+    a field another tool added after it included, stays byte for byte."""
+    text, enc = read_text(path)
+    m = re.search(r"<name>\s*%s\s*</name>" % FIELD_NAME, text, re.I)
+    if m is None:
+        print(f"data\\options.xml: no {FIELD_NAME} field left; nothing to take out")
+        return
+    start = text.rfind("\n", 0, text.rfind("<field>", 0, m.start())) + 1
+    end = text.index("</field>", m.end()) + len("</field>")
+    nl = text.find("\n", end)
+    write_text(path, text[:start] + text[len(text) if nl < 0 else nl + 1:], enc)
+    print(f"data\\options.xml: the {LABEL!r} check box taken out")
 
 
 def check(root):

@@ -11,7 +11,8 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULTS = {"group": "Other", "summary": "", "description": "", "example": [], "recommended": False,
             "recommended_args": None, "dinput8_only": False, "simulation": None, "guide": "", "perf": "",
-            "aliases": []}
+            "aliases": [], "needs": []}
+NEED_KINDS = {"pack", "art", "options-field", "dxvk", "manual"}
 
 
 def normalise(e):
@@ -33,7 +34,12 @@ def normalise(e):
     out["recommended"] = bool(out["recommended"])
     for k in ("guide", "perf"):  # a page of docs/, "bug-fixes.md#menuoptions"; anything else is no link
         v = out[k]
-        out[k] = v if isinstance(v, str) and v.endswith(tuple("abcdefghijklmnopqrstuvwxyz0123456789-_")) and             ".md#" in v and "/" not in v.split("#")[0] and ".." not in v else ""
+        page = v.split("#")[0] if isinstance(v, str) else ""
+        ok = isinstance(v, str) and ".md#" in v and "/" not in page and ".." not in v and \
+            v.endswith(tuple("abcdefghijklmnopqrstuvwxyz0123456789-_"))
+        out[k] = v if ok else ""
+    out["needs"] = [n for n in out["needs"] if isinstance(n, dict) and n.get("kind") in NEED_KINDS] \
+        if isinstance(out["needs"], list) else []
     if not out["summary"]:
         out["summary"] = out["description"][:170] or out["key"]
     return out

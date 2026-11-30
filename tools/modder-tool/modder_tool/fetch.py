@@ -2,7 +2,8 @@
 offline zip, or a local release zip.
 
 Online, the program makes ONE call to the GitHub API (repos/<repo>/releases/latest): it gives the release's tag and
-its three assets (UHC-<version>.zip, EngineExtManager-<version>.exe, UHC-<version>-offline.zip), each with GitHub's
+its three assets (UHC-<version>.zip, EngineExtManager.exe, UHC-<version>-offline.zip; before 0.11.9 the exe was
+EngineExtManager-<version>.exe), each with GitHub's
 "digest" (sha256:...). An asset is used only when its SHA-256 matches its digest; an asset without a digest is
 refused. Everything else comes from raw.githubusercontent.com at that tag, which is not the API (no rate limit of
 60 an hour):
@@ -173,22 +174,28 @@ def _kept_get(url, headers, timeout):
     return _Response(r, done)
 
 
-def _request(url, timeout=20, accept=None, sink=None, api=False, keep=False):
+def _request(url, timeout=20, accept=None, sink=None, api=False, keep=False, progress=None):
     """GETs url, with the retries above. Returns the body, or writes it to the open file `sink` (from the start again
-    on each try) and returns None."""
+    on each try; progress(bytes written) after each piece) and returns None."""
     headers = {"User-Agent": USER_AGENT}
     if accept:
         headers["Accept"] = accept
     host, what = url.split("/")[2], urllib.parse.unquote(url.split("/", 3)[-1])
     for attempt in range(len(BACKOFF) + 1):
         try:
-            opened = _kept_get(url, headers, timeout) if keep else                 urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+            opened = _kept_get(url, headers, timeout) if keep else \
+                urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
             with opened as r:
                 if sink is None:
                     return r.read()
                 sink.seek(0)
                 sink.truncate()
-                shutil.copyfileobj(r, sink, 1 << 16)
+                done = 0
+                for piece in iter(lambda: r.read(1 << 16), b""):
+                    sink.write(piece)
+                    done += len(piece)
+                    if progress is not None:
+                        progress(done)
                 return None
         except Exception as e:  # noqa: BLE001 - sorted below
             code = getattr(e, "code", None)
@@ -223,6 +230,34 @@ def latest_release(timeout=20):
                              "sha256": digest[7:].lower() if digest.lower().startswith("sha256:") else None}
     return {"version": ".".join(map(str, version_tuple(tag))), "tag": tag, "html_url": data.get("html_url", ""),
             "assets": assets}
+
+
+def check_file(path, sha, name):
+    """Deletes `path` and raises BadAsset unless its SHA-256 is `sha`."""
+    got = sha256_file(path)
+    if got != sha:
+        pathlib.Path(path).unlink()
+        raise BadAsset(f"{name}: SHA-256 {got[:12]}... is not the release's {sha[:12]}...; refused")
+
+
+def download_checked(asset, name, target, progress=None):
+    """A release asset ({"url", "size", "sha256"}) to `target`, through `target`.part, kept only when its SHA-256 is
+    the asset's digest; an asset without a digest is refused before anything is downloaded. progress(bytes)."""
+    sha = (asset or {}).get("sha256")
+    if not sha:
+        raise BadAsset(f"{name} has no SHA-256 digest in the release, so it cannot be checked; refused")
+    target = pathlib.Path(target)
+    tmp = target.with_name(target.name + ".part")
+    STATS["asset"] += 1
+    try:
+        with open(tmp, "wb") as out:
+            _request(asset["url"], 120, sink=out, progress=progress)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    check_file(tmp, sha, name)
+    os.replace(tmp, target)
+    return target
 
 
 def _safe(path):
@@ -469,22 +504,16 @@ class Source:
         if target.is_file() and sha256_file(target) == sha:
             return target
         target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_name(name + ".part")
         if self.offline_zip:
+            tmp = target.with_name(name + ".part")
             with zipfile.ZipFile(self.offline_zip) as z, z.open(name) as f, open(tmp, "wb") as out:
                 shutil.copyfileobj(f, out)
-        elif self.online and a.get("url"):
-            STATS["asset"] += 1
-            with open(tmp, "wb") as out:
-                _request(a["url"], 120, sink=out)
-        else:
-            raise OfflineError(f"{name} is not in the cache, and there is no connection to download it")
-        got = sha256_file(tmp)
-        if got != sha:
-            tmp.unlink()
-            raise BadAsset(f"{name}: SHA-256 {got[:12]}... is not the release's {sha[:12]}...; refused")
-        os.replace(tmp, target)
-        return target
+            check_file(tmp, sha, name)
+            os.replace(tmp, target)
+            return target
+        if self.online and a.get("url"):
+            return download_checked(a, name, target, progress)
+        raise OfflineError(f"{name} is not in the cache, and there is no connection to download it")
 
     def dll_zip(self, progress=None):
         return self.asset(f"UHC-{self.version}.zip", progress)

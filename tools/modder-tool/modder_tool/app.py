@@ -20,10 +20,12 @@ import time
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from . import dll, fetch, links, manager as managermod, theme as thememod
+from . import dll, fetch, links, manager as managermod, selfupdate, theme as thememod
 from .catalog import Catalog
 
 TITLE = "Engine Ext Manager"
+RECHECK_S = float(os.environ.get("ENGINE_EXT_MANAGER_RECHECK") or 4 * 3600)  # the check for a newer release, again
+RESTART_WAIT_S = 90  # how long the old exe waits for the new one's window before it closes anyway
 SUBTITLE = "engine-ext (dinput8.dll) and the WoL packs"
 PAD = 8
 STATUS_KIND = {"applied": "applied", "partial": "partial", "not applied": "muted", "unknown": "failed",
@@ -88,7 +90,7 @@ class ScrollFrame(ttk.Frame):
 
 class App:
     def __init__(self, root, folder=None, packs_root=DEFAULT_PACKS, zip_path=None, journal_base=None, source=None,
-                 online=True, remember=True, theme=None, open_links=True):
+                 online=True, remember=True, theme=None, open_links=True, updated=None):
         self.root = root
         self.open_links = open_links  # False in the drive steps: a link is only logged
         self.opened = []  # the pages opened (the drive steps and the tests read it)
@@ -115,10 +117,20 @@ class App:
         self.source = source
         self.release_error = None
         fetch.LOG = self.log  # retries of downloads are logged (thread safe: through the queue)
-        self.latest = None  # the latest release on GitHub, when it was reached
+        self.latest = None  # the latest release on GitHub, when it was reached: {"version", "tag", "html_url", "assets"}
+        # the update bar (selfupdate.py): Later hides it until the next start, Skip this version until a newer one
+        self.skip_version = self.settings().get("skip_version") if remember else None
+        self.later_version = None
+        self.dll_line_later = False
+        self.update_state = "updated" if updated else None  # waiting, ready, downloading, restarting, failed, updated
+        self.update_message = ""
+        self.update_proc = None
+        self.can_self_update = selfupdate.frozen()  # from the source code: the bar and the link only
+        self.rechecking = False
+        self.exited = False
         self.art_by_user = False
         self.zip_path = tk.StringVar(value=str(zip_path or ("" if source else self.find_zip() or "")))
-        root.title(f"{TITLE} - {SUBTITLE}")
+        root.title(f"{TITLE} {self.program_version} - {SUBTITLE}")
         # the theme: the saved choice (System, Light, Dark); the drive steps start in Light unless told otherwise
         self.theme_choice = thememod.normalise(theme or (self.settings().get("theme") if remember else "light"))
         self.mode = thememod.resolve(self.theme_choice)
@@ -137,6 +149,13 @@ class App:
             self.connecting = True  # the Packs tab shows "Loading the pack list..." from the first frame
             self.fill_pack_tree()
             self.root.after(0, self.connect)  # after the first frame: the window never waits for the network
+            self.root.after(int(RECHECK_S * 1000), self.recheck)
+        if updated:
+            self.log(f"updated from {updated} to {self.program_version}")
+            self.root.after(300, lambda: selfupdate.write_started(self.program_version))
+        self.refresh_update_bar()
+        if selfupdate.frozen():
+            threading.Thread(target=self.remove_old_exe, daemon=True).start()
 
     # --- helpers -------------------------------------------------------------------------------------------------
 
@@ -253,6 +272,10 @@ class App:
         if getattr(self, "refresh_later", False) and not self.busy:
             self.refresh_later = False
             self.refresh_packs()
+        if self.update_state == "waiting" and not self.busy and not self.batch_on:
+            self.update_state = "ready"
+            self.log("the work is done: the update can start")
+            self.refresh_update_bar()
 
     def show_error(self, text, retry=False):
         self._log_now("error: " + text)
@@ -287,12 +310,14 @@ class App:
         self.root.rowconfigure(0, weight=1)
         self.root.columnconfigure(0, weight=1)
         outer.columnconfigure(0, weight=1)
-        outer.rowconfigure(2, weight=1)
+        outer.rowconfigure(3, weight=1)
+
+        self.build_update_bar(outer)
 
         # the error bar (hidden until something fails)
         self.error_text = tk.StringVar()
         self.error_bar = ttk.Frame(outer, style="Err.TFrame", padding=(PAD, 6))
-        self.error_bar.grid(row=0, column=0, sticky="ew", pady=(0, PAD))
+        self.error_bar.grid(row=1, column=0, sticky="ew", pady=(0, PAD))
         self.error_bar.columnconfigure(0, weight=1)
         ttk.Label(self.error_bar, textvariable=self.error_text, style="Err.TLabel", wraplength=self.px(900),
                   justify="left").grid(row=0, column=0, sticky="w")
@@ -305,7 +330,7 @@ class App:
         # the warning bar (steamapps, the game running)
         self.warn_text = tk.StringVar()
         self.warn_bar = ttk.Frame(outer, style="Warn.TFrame", padding=(PAD, 6))
-        self.warn_bar.grid(row=1, column=0, sticky="ew", pady=(0, PAD))
+        self.warn_bar.grid(row=2, column=0, sticky="ew", pady=(0, PAD))
         self.warn_bar.columnconfigure(0, weight=1)
         ttk.Label(self.warn_bar, textvariable=self.warn_text, style="Warn.TLabel", wraplength=self.px(900),
                   justify="left").grid(row=0, column=0, sticky="w")
@@ -317,7 +342,7 @@ class App:
         self.warn_bar.grid_remove()
 
         self.nb = ttk.Notebook(outer)
-        self.nb.grid(row=2, column=0, sticky="nsew")
+        self.nb.grid(row=3, column=0, sticky="nsew")
         self.tab_game = ttk.Frame(self.nb, padding=PAD * 1.5)
         self.tab_options = ttk.Frame(self.nb, padding=PAD * 1.5)
         self.tab_packs = ttk.Frame(self.nb, padding=PAD * 1.5)
@@ -330,9 +355,37 @@ class App:
         self.build_status(outer)
         self.root.after(0, lambda: thememod.title_bar(self.root, self.mode == "dark"))
 
+    def build_update_bar(self, outer):
+        """The bar across the top when a newer release is out (and, below it, when the game's DLL is older)."""
+        bar = self.update_bar = ttk.Frame(outer, style="Note.TFrame", padding=(PAD, 6))
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, PAD))
+        bar.columnconfigure(0, weight=1)
+        self.update_text = tk.StringVar()
+        self.update_label = ttk.Label(bar, textvariable=self.update_text, style="Note.TLabel",
+                                      wraplength=self.px(560), justify="left")
+        self.update_label.grid(row=0, column=0, sticky="w")
+        self.update_page = self.link(bar, "What's new", "", note=True)
+        self.update_page.grid(row=0, column=1, padx=(PAD, 0))
+        self.b_update_now = ttk.Button(bar, text="Update now", command=self.on_update_now)
+        self.b_update_now.grid(row=0, column=2, padx=(PAD, 0))
+        self.b_update_later = ttk.Button(bar, text="Later", command=self.on_update_later)
+        self.b_update_later.grid(row=0, column=3, padx=(PAD, 0))
+        self.b_update_skip = ttk.Button(bar, text="Skip this version", command=self.on_update_skip)
+        self.b_update_skip.grid(row=0, column=4, padx=(PAD, 0))
+        self.update_progress = ttk.Progressbar(bar, mode="determinate", maximum=1, value=0)
+        self.update_progress.grid(row=1, column=0, columnspan=5, sticky="ew", pady=(6, 0))
+        self.dll_line_text = tk.StringVar()
+        self.dll_line_label = ttk.Label(bar, textvariable=self.dll_line_text, style="Note.TLabel")
+        self.dll_line_label.grid(row=2, column=0, sticky="w", pady=(6, 0))
+        self.b_dll_line = ttk.Button(bar, text="Update", command=self.on_install)
+        self.b_dll_line.grid(row=2, column=2, padx=(PAD, 0), pady=(6, 0))
+        self.b_dll_line_later = ttk.Button(bar, text="Later", command=self.on_dll_line_later)
+        self.b_dll_line_later.grid(row=2, column=3, padx=(PAD, 0), pady=(6, 0))
+        bar.grid_remove()
+
     def build_status(self, outer):
         bar = ttk.LabelFrame(outer, text="Log", padding=(PAD, 4, PAD, PAD))
-        bar.grid(row=3, column=0, sticky="ew", pady=(PAD, 0))
+        bar.grid(row=4, column=0, sticky="ew", pady=(PAD, 0))
         bar.columnconfigure(0, weight=1)
         self.log_text = tk.Text(bar, height=5, wrap="word", state="disabled", relief="flat",
                                 font=("Consolas", 9), background=self.pal["log_bg"], foreground=self.pal["fg"],
@@ -352,7 +405,7 @@ class App:
         ttk.Label(right, textvariable=self.busy_text, style="Link.TLabel", wraplength=self.px(170),
                   justify="center").grid(row=2, column=0, pady=(6, 0))
         foot = ttk.Frame(outer)  # the bottom line: the network's progress at the left, the theme at the right
-        foot.grid(row=4, column=0, sticky="ew", pady=(PAD // 2, 0))
+        foot.grid(row=5, column=0, sticky="ew", pady=(PAD // 2, 0))
         foot.columnconfigure(0, weight=1)
         themebox = ttk.Frame(foot)
         themebox.grid(row=0, column=1, sticky="e")
@@ -536,6 +589,11 @@ class App:
             if tags:
                 ttk.Label(inner, text=" · ".join(tags), style="Muted.TLabel").grid(row=row, column=1, sticky="w")
                 row += 1
+            for need in e.get("needs", []):
+                line = self.need_line(inner, need)
+                if line is not None:
+                    line.grid(row=row, column=1, sticky="w")
+                    row += 1
             if self.adv_var.get():
                 f = ttk.Frame(inner)
                 f.grid(row=row, column=1, sticky="w", pady=(4, 2))
@@ -555,18 +613,77 @@ class App:
                     desc.grid(row=row, column=1, sticky="w", pady=(0, 6))
                     row += 1
             if e["key"] == "rendererOption":
-                ttk.Checkbutton(inner, text="Copy the dxvk folder (DXVK's d3d9.dll) next to the exe",
-                                variable=self.dxvk_var, command=self.update_pending).grid(
-                    row=row, column=1, sticky="w", pady=(2, 0))
+                there = bool(self.m) and (self.m.folder / "dxvk" / "d3d9.dll").exists()
+                box = ttk.Checkbutton(inner, text="The dxvk folder is there (DXVK's d3d9.dll next to the exe)" if there
+                                      else "Copy the dxvk folder (DXVK's d3d9.dll) next to the exe",
+                                      variable=self.dxvk_var, command=self.update_pending)
+                box.grid(row=row, column=1, sticky="w", pady=(2, 0))
+                if there:
+                    self.dxvk_var.set(True)
+                    box.state(["disabled"])
                 row += 1
-                ttk.Label(inner, text="This writes rendererOption with no argument: players start on DirectX 9 "
-                                      "and pick Vulkan in the game's options menu (Renderer). That menu entry needs "
-                                      "the field in data\\options.xml: a DropDown named OptionRenderer with two "
-                                      "<value> lines, DirectX 9 first.", style="Muted.TLabel", wraplength=wrap,
-                          justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
+                ttk.Label(inner, text="Save writes rendererOption and adds the Renderer entry to the game's menu "
+                                      "(the OptionRenderer field of data\\options.xml, in Graphics Options). Players "
+                                      "start on DirectX 9 and pick Vulkan in Options \u2192 Graphics Options \u2192 "
+                                      "Renderer; it is used from the next start. The start-up screen's spinning coin "
+                                      "shows with Vulkan since 0.11.8. Untick and Save: the entry goes again (when "
+                                      "this program added it; one added by hand stays).", style="Muted.TLabel",
+                          wraplength=wrap, justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
                 row += 1
         self.keys_frame.top()
         self.update_pending()
+
+    def need_line(self, parent, need):
+        """One line under a key: what else it needs and where it stands (a pack applied or not, with its page and a
+        shortcut that ticks it in the Packs tab)."""
+        kind = need.get("kind")
+        f = ttk.Frame(parent)
+        if kind == "pack":
+            name = need.get("pack")
+            p = self.m.packs.get(name) if self.m else None
+            title = p.title if p else name
+            applied = bool(p and self.m and p.backup_present(self.m.folder))
+            state = "applied" if applied else "not applied"
+            word = "Works with" if need.get("optional") else "Needs"
+            why = f" ({need['why']})" if need.get("why") else ""
+            ttk.Label(f, text=f"{word} the pack {title}{why}: {state}",
+                      style="Done.TLabel" if applied else "Muted.TLabel").grid(row=0, column=0, sticky="w")
+            self.link(f, "Pack page", links.pack_page(self.tag, name)).grid(row=0, column=1, sticky="w",
+                                                                           padx=(PAD, 0))
+            if not applied and p is not None:
+                tick = self.link(f, "Tick it in Packs", "")
+                tick.url = None
+                for ev in ("<Button-1>", "<Return>", "<space>"):
+                    tick.bind(ev, lambda e, n=name: (self.show_pack_ticked(n), "break")[1])
+                tick.configure(text="Tick it in Packs")
+                tick.grid(row=0, column=2, sticky="w", padx=(PAD, 0))
+            return f
+        texts = {"art": "Uses the release's art folder: Save copies it (the Art folder box on the Game tab).",
+                 "dxvk": "Uses the dxvk folder (DXVK's d3d9.dll): the box below copies it.",
+                 "manual": "You add: " + str(need.get("why") or "the data its Docs section names") + "."}
+        if kind == "options-field":
+            text = ("Save adds an entry per named key (bufferedFileReads, fastVertexFill, fastLastInLine) to the "
+                    "game's options menu, data\\options.xml." if need.get("fields") == "named" else
+                    "Save adds its entry to the game's options menu, data\\options.xml.")
+        else:
+            text = texts.get(kind)
+        if not text:
+            return None
+        ttk.Label(f, text=text, style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        return f
+
+    def show_pack_ticked(self, name):
+        """The shortcut of a key's needs line: the Packs tab, with that pack ticked and shown."""
+        if not self.m or name not in self.m.packs:
+            return
+        self.nb.select(2)
+        self.ticked.add(name)
+        self.pack_tree.selection_set(name)
+        self.pack_tree.focus(name)
+        self.pack_tree.see(name)
+        self.refresh_ticks()
+        self.show_pack()
+        self.log(f"ticked the pack {self.m.packs[name].title} in Packs")
 
     def load_options_from_cfg(self):
         for on, args in self.option_vars.values():
@@ -970,12 +1087,247 @@ class App:
         return None, "none yet"
 
     def refresh_update_link(self):
+        """The Game tab's line: the same news as the bar, and still there after Later or Skip this version."""
         mine = self.program_version
-        if self.latest and fetch.version_tuple(self.latest["version"]) > fetch.version_tuple(mine):
-            self.update_link.configure(text=f"A newer version, {self.latest['tag']}, is out: open its page "
-                                            f"(this program is {mine}).")
+        if self.latest and selfupdate.newer(self.latest["version"], mine):
+            self.update_link.configure(text=f"Engine Ext Manager {self.latest['version']} is out (you have {mine}): "
+                                            "What's new \u2197")
+            self.update_link.grid()
         else:
             self.update_link.configure(text="")
+            self.update_link.grid_remove()
+
+    # --- the update bar (selfupdate.py) --------------------------------------------------------------------------
+
+    def show_row(self, widgets, on):
+        for w in widgets:
+            w.grid() if on else w.grid_remove()
+
+    def dll_line(self):
+        """"Your game has dinput8.dll 0.11.8; 0.11.9 is out." when the folder's DLL is ours and older than the latest
+        release the DLL would come from; else ""."""
+        lat = self.latest
+        g = self.m.game if self.m else None
+        if not (lat and g and g.is_game and g.dinput8_state == "ours" and self.source is not None
+                and self.source.online and not self.zip_path.get()
+                and fetch.version_tuple(self.source.version) == fetch.version_tuple(lat["version"])
+                and selfupdate.newer(lat["version"], g.dinput8_version)):
+            return ""
+        return f"Your game has dinput8.dll {g.dinput8_version}; {lat['version']} is out."
+
+    def refresh_update_bar(self):
+        self.refresh_update_link()
+        mine, lat, st = self.program_version, self.latest, self.update_state
+        v = lat["version"] if lat else ""
+        page = (lat or {}).get("html_url") or links.release_page(v or mine)
+        self.update_page.url = page
+        program = st is not None or bool(lat and selfupdate.notice(v, mine, self.skip_version, self.later_version))
+        now = later = skip = progress = False
+        page_text, later_text = "What's new", "Later"
+        if st == "updated":
+            text, later, later_text = f"Engine Ext Manager was updated to {mine}.", True, "Close"
+        elif st == "waiting":
+            text, later = (f"Engine Ext Manager {v} is out. The update waits for the current task: it is offered "
+                           "when that task ends."), True
+        elif st == "ready":
+            text, now, later = f"The task has ended. Update Engine Ext Manager to {v} now?", True, True
+        elif st == "downloading":
+            text, progress = self.update_message or f"Downloading Engine Ext Manager {v}\u2026", True
+        elif st == "restarting":
+            text = f"Engine Ext Manager {v} is installed. Starting it\u2026"
+        elif st == "failed":
+            text = (f"The update could not be installed: {self.update_message}. Nothing was changed: this is still "
+                    f"{mine}. You can download {v} from the release page.")
+            page_text, later, later_text = "Release page", True, "Dismiss"
+        elif program:
+            text = f"Engine Ext Manager {v} is out (you have {mine})."
+            if self.can_self_update:
+                now = True
+            else:
+                text += " This copy runs from the source code: update it with git, or take the exe from the release."
+            later = skip = True
+        else:
+            text = ""
+        self.update_text.set(text)
+        self.update_page.configure(text=page_text + " \u2197")
+        self.b_update_later.configure(text=later_text)
+        self.show_row([self.update_label, self.update_page], program)
+        self.show_row([self.b_update_now], program and now)
+        self.show_row([self.b_update_later], program and later)
+        self.show_row([self.b_update_skip], program and skip)
+        self.show_row([self.update_progress], program and progress)
+        line = "" if self.dll_line_later else self.dll_line()
+        self.dll_line_text.set(line)
+        self.show_row([self.dll_line_label, self.b_dll_line, self.b_dll_line_later], bool(line))
+        if line:
+            self.b_dll_line.state(["!disabled"] if self.b_update.instate(["!disabled"]) else ["disabled"])
+        self.update_bar.grid() if (program or line) else self.update_bar.grid_remove()
+
+    def on_update_now(self):
+        if not (self.latest and self.can_self_update) or self.update_state in ("downloading", "restarting"):
+            return
+        if self.busy or self.batch_on:
+            self.update_state = "waiting"
+            self.log(f"Update now: the update to {self.latest['version']} waits for the current task")
+            self.refresh_update_bar()
+            return
+        self.start_update()
+
+    def on_update_later(self):
+        if self.update_state == "updated":
+            self.update_state = None
+        elif self.latest:
+            self.later_version = self.latest["version"]
+            self.update_state = None
+            self.log(f"Later: the update bar is hidden until the next start ({self.latest['version']} is out)")
+        self.refresh_update_bar()
+
+    def on_update_skip(self):
+        if not self.latest:
+            return
+        self.skip_version = self.latest["version"]
+        self.save_settings(skip_version=self.skip_version)
+        self.log(f"Skip this version: {self.skip_version} is not offered again (a newer release is)")
+        self.refresh_update_bar()
+
+    def on_dll_line_later(self):
+        self.dll_line_later = True
+        self.refresh_update_bar()
+
+    def start_update(self):
+        v = self.latest["version"]
+        assets = dict(self.latest.get("assets") or {})
+        name = selfupdate.exe_asset(assets, v) or selfupdate.EXE_NAME
+        size = (assets.get(name) or {}).get("size") or 0
+        exe = selfupdate.running_exe()
+        self.update_state = "downloading"
+        self.update_message = ""
+        self.update_progress.configure(maximum=max(1, size), value=0)
+        self.log(f"Update now: downloading {name}")
+        self.refresh_update_bar()
+        last = [0.0]
+
+        def progress(done):
+            if time.time() - last[0] < 0.1 and done < size:
+                return
+            last[0] = time.time()
+            text = f"Downloading Engine Ext Manager {v} ({done / 1e6:.1f} of {size / 1e6:.1f} MB)\u2026"
+            self.tasks.put(("call", lambda: (self.update_progress.configure(value=done),
+                                             self.set_update_message(text))))
+
+        def work():
+            try:
+                path = selfupdate.download(assets, v, progress=progress)
+                self.tasks.put(("call", lambda: self.set_update_message(
+                    f"Checked (SHA-256). Putting Engine Ext Manager {v} in place\u2026")))
+                try:
+                    return "ok", selfupdate.replace(exe, path, assets[name]["sha256"])
+                finally:
+                    import shutil
+                    shutil.rmtree(path.parent, ignore_errors=True)
+            except selfupdate.UpdateError as e:
+                return "failed", str(e)
+            except Exception as e:  # noqa: BLE001 - shown in the bar, never a crash
+                return "failed", f"{e}"
+
+        self.run(f"updating the program to {v}", work, self.update_installed)
+
+    def set_update_message(self, text):
+        self.update_message = text
+        self.refresh_update_bar()
+
+    def update_failed(self, why):
+        self.update_state = "failed"
+        self.update_message = why.rstrip(".")
+        self.log(f"the update failed: {why}")
+        self.refresh_update_bar()
+
+    def update_installed(self, r):
+        kind, info = r
+        if kind != "ok":
+            self.update_failed(info)
+            return
+        v = self.latest["version"]
+        exe = selfupdate.running_exe()
+        self.log(f"{exe.name} is now {v}; the older one is {info.name} until the new one deletes it")
+        self.update_state = "restarting"
+        self.refresh_update_bar()
+        try:
+            self.update_proc = selfupdate.start(exe, v, self.m.folder if self.m else None)
+        except OSError as e:
+            back = selfupdate.put_back(exe)
+            self.update_failed(f"the new exe could not be started ({e})" + ("" if back else
+                               f"; the old exe is {info.name}: rename it {exe.name}"))
+            return
+        self.set_busy(True, f"starting Engine Ext Manager {v}")
+        self.update_t0 = time.time()
+        self.root.after(250, self.wait_restart)
+
+    def wait_restart(self):
+        """Waits for the new exe's window, then closes; puts the old exe back if the new one closes first."""
+        v = self.latest["version"]
+        if selfupdate.has_started(v, self.update_t0):
+            self.log(f"Engine Ext Manager {v} is open: this one closes")
+            self.exit_for_update()
+            return
+        if self.update_proc.poll() is not None:
+            exe = selfupdate.running_exe()
+            back = selfupdate.put_back(exe)
+            self.set_busy(False)
+            self.update_failed("the new version closed before its window opened (an antivirus may have stopped it)"
+                               + ("; the old exe is back" if back else
+                                  f"; the old exe is {exe.name}.old: rename it {exe.name}"))
+            return
+        if time.time() - self.update_t0 > RESTART_WAIT_S:
+            self.log(f"Engine Ext Manager {v} is still starting after {RESTART_WAIT_S} s: this one closes")
+            self.exit_for_update()
+            return
+        self.root.after(250, self.wait_restart)
+
+    def exit_for_update(self):
+        self.exited = True
+        self.root.destroy()
+
+    def remove_old_exe(self):
+        """At each start (the exe): a leftover <exe>.old of an update; the old process may still be closing."""
+        try:
+            removed = selfupdate.cleanup()
+        except Exception as e:  # noqa: BLE001
+            self.log(f"the older exe could not be removed: {e}")
+            return
+        for p in removed:
+            self.log(f"removed {p.name}, left by the update")
+
+    def recheck(self):
+        """Every few hours: the one API call again; a newer release shows the bar (the pack list stays)."""
+        if self.busy or self.batch_on or self.connecting or self.rechecking:
+            self.root.after(600_000, self.recheck)
+            return
+        self.rechecking = True
+
+        def thread():
+            try:
+                r = fetch.latest_release(timeout=10), None
+            except Exception as e:  # noqa: BLE001 - logged, the next check is in a few hours
+                r = None, e
+            self.tasks.put(("call", lambda: self.rechecked(r)))
+
+        threading.Thread(target=thread, daemon=True).start()
+
+    def rechecked(self, r):
+        self.rechecking = False
+        rel, error = r
+        if rel is None:
+            self.log(f"the check for a newer release failed: {error}")
+        else:
+            known = self.latest["version"] if self.latest else self.program_version
+            if selfupdate.newer(rel["version"], known):
+                self.log(f"release {rel['version']} is out")
+            self.latest = {"version": rel["version"], "tag": rel["tag"], "html_url": rel["html_url"],
+                           "assets": rel["assets"]}
+            self.refresh_update_bar()
+        if not self.exited:
+            self.root.after(int(RECHECK_S * 1000), self.recheck)
 
     def art_needed(self):
         """[(key, what it draws)] of the keys that are on (in the cfg or ticked) and need the art folder."""
@@ -1039,6 +1391,7 @@ class App:
                 b.state(["disabled"])
             self.dll_note.set("")
             self.refresh_next()
+            self.refresh_update_bar()
             return
         g = self.m.game.refresh()
         self.running = bool(g.running())
@@ -1097,6 +1450,7 @@ class App:
             note = ""
         self.dll_note.set("\n".join(x for x in (note, self.art_note) if x))
         self.refresh_next()
+        self.refresh_update_bar()
 
     # --- the release ---------------------------------------------------------------------------------------------
 
@@ -1154,7 +1508,8 @@ class App:
         self.net_status(None)
         source, error, catalog = r
         if source is not None:
-            latest = {"version": source.version, "tag": f"v{source.version}", "html_url": source.html_url}
+            latest = {"version": source.version, "tag": source.tag, "html_url": source.html_url,
+                      "assets": source.assets}
             if self.source is not None and self.source.tag == source.tag and not self.source.offline_zip:
                 self.source = source  # the same release: only the connection is new (downloads work again)
                 self.latest = latest
@@ -1188,8 +1543,7 @@ class App:
 
     def open_release_page(self):
         if self.latest and self.latest.get("html_url"):
-            import webbrowser
-            webbrowser.open(self.latest["html_url"])
+            self.open_url(self.latest["html_url"])
 
     def on_art_toggle(self):
         self.art_by_user = True
@@ -1362,8 +1716,17 @@ class App:
         self.show_group()
         self.log("Recommended: " + ", ".join(e["key"] for e in self.catalog.recommended()) + " ticked; Save writes them")
 
-    def on_save_options(self):
+    def on_save_options(self, packs_chosen=None):
+        """Save. A ticked key that needs one of our packs, not applied: one dialog offers to apply them too (Yes: the
+        packs are applied after the save, as from the Packs tab; No: the key is saved and its line says the pack is
+        not applied). A key that cannot work without its pack (faithResource) is refused unless the pack is chosen."""
         choices = self.option_choices()
+        if packs_chosen is None and self.m:
+            offers = self.m.pack_offers(choices)
+            if offers:
+                self.offer_packs(offers)
+                return
+        packs_chosen = list(packs_chosen or [])
         dxvk = self.dxvk_var.get() and not (self.m.folder / "dxvk" / "d3d9.dll").exists()
         zip_path = self.zip_path.get() or None
         self.refresh_art()
@@ -1371,7 +1734,7 @@ class App:
         need = ", ".join(k for k, _ in self.art_needed())
 
         def work():
-            out = self.m.save_options(choices) if choices else ([], [])
+            out = self.m.save_options(choices, packs_chosen) if choices else ([], [])
             if dxvk:
                 self.m.install_dxvk(zip_path)
             if art:
@@ -1387,8 +1750,75 @@ class App:
                      else "saved: nothing changed in the cfg")
             self.load_options_from_cfg()
             self.show_group()
+            if packs_chosen:
+                self.root.after(0, lambda: self.apply_offered(packs_chosen, list(choices)))
 
         self.run("saving the options", work, done)
+
+    def offer_packs(self, offers):
+        """The one dialog for every ticked key whose pack is not applied."""
+        lines, packs, required = [], [], []
+        for key, pack, how in offers:
+            title = self.m.title(pack)
+            lines.append(f"{key} needs the pack {title}" + ("  (required: Save refuses without it)"
+                                                           if how == "refuse" else ""))
+            if pack not in packs:
+                packs.append(pack)
+            if how == "refuse":
+                required.append((key, title))
+        head = ("A key you ticked needs one of our packs: apply it too?" if len(offers) == 1
+                else f"{len(offers)} keys you ticked need our packs: apply them too?")
+        self.confirm(head, lines + ["", "Apply: the keys are saved, then the packs are applied as from the Packs tab "
+                                        "(a backup, Remove and Restore everything undo them). Save only: the keys "
+                                        "are saved and their lines say the pack is not applied."], [],
+                     lambda: self.on_save_options(packs_chosen=packs), ok_text="Apply them too" if len(packs) > 1
+                     else "Apply it too")
+        later = ttk.Button(self.confirm_ok.master, text="Save only", width=12,
+                           command=lambda: (self.close_dialog(), self.save_without(required)))
+        later.grid(row=0, column=1, padx=(PAD, 0))
+        self.confirm_cancel.grid_configure(column=2)
+        self.confirm_later = later
+
+    def save_without(self, required):
+        if required:
+            self.show_error(" ".join(f"{key} needs the pack {title} to work." for key, title in required)
+                            + " Save refused, nothing was saved: apply the pack too, or untick the key.")
+            for key, _ in required:  # show the key's row, with its needs line
+                e = next((x for x in self.catalog.keys if x["key"] == key), None)
+                if e and e["group"] in self.catalog.groups:
+                    self.groups.selection_set(e["group"])
+                    self.show_group()
+                    self.root.after(150, lambda k=key: self.scroll_to_key(k))
+            return
+        self.on_save_options(packs_chosen=[])
+
+    def scroll_to_key(self, key):
+        """The Options list scrolled so that a key's row is at the top."""
+        inner = self.keys_frame.inner
+        self.root.update_idletasks()
+        canvas = self.keys_frame.canvas
+        canvas.configure(scrollregion=canvas.bbox("all"))
+        for w in inner.winfo_children():
+            if isinstance(w, ttk.Checkbutton) and str(w.cget("text")) == key:
+                height = max(1, inner.winfo_height())
+                self.keys_frame.canvas.yview_moveto(max(0.0, (w.winfo_y() - 8) / height))
+                return
+
+    def apply_offered(self, packs, keys):
+        """After Save with "Apply it too": the packs, in the usual order, with the whole-file warning if one gives
+        it, as from the Packs tab."""
+        try:
+            order, skipped = self.m.plan_apply(packs)
+        except managermod.PackError as e:
+            self.show_error(f"{e} The keys were saved; the packs were not applied.")
+            return
+        values = {n: dict(self.m.packs[n].defaults(), **self.m.pack_values(n, keys)) for n in order}
+        warning = self.m.whole_file_warning(order)
+        if warning:
+            self.confirm(None, [], [], lambda: self.start_batch("apply", order, values, skipped), warning=warning,
+                         ok_text="Apply anyway")
+        elif order:
+            self.start_batch("apply", order, values, skipped)
 
     def values_for(self, name):
         """A pack's option values: its form's (shown now, or kept), else its defaults."""
@@ -1581,11 +2011,11 @@ class App:
             import webbrowser
             webbrowser.open(url)
 
-    def link(self, parent, text, url, warn=False):
+    def link(self, parent, text, url, warn=False, note=False):
         """A link: the theme's link colour, a hand cursor, underlined under the mouse and with the keyboard focus
-        (Tab reaches it, Enter or the space bar opens it)."""
-        base = "WarnLink.TLabel" if warn else "Link.TLabel"
-        hover = "WarnLinkHover.TLabel" if warn else "LinkHover.TLabel"
+        (Tab reaches it, Enter or the space bar opens it). warn: on the warning colours; note: on the update bar's."""
+        kind = "Warn" if warn else "Note" if note else ""
+        base, hover = f"{kind}Link.TLabel", f"{kind}LinkHover.TLabel"
         lab = ttk.Label(parent, text=text + " \u2197", style=base, cursor="hand2", takefocus=1)
         lab.url = url
         on = lambda e: lab.configure(style=hover)  # noqa: E731
@@ -1613,7 +2043,7 @@ class App:
             tree.tag_configure(st, foreground=self.pal[kind])
 
     def on_theme(self, label):
-        choice = next((c for c, lab in thememod.LABELS.items() if lab == label), "system")
+        choice = next((c for c, lab in thememod.LABELS.items() if lab == label), thememod.DEFAULT)
         self.theme_choice = choice
         self.save_settings(theme=choice)
         self.log(f"theme: {thememod.LABELS[choice]}" + (f" (Windows uses {self.mode_for(choice)})"
@@ -1815,10 +2245,15 @@ def make_root(scale=None):
 
 
 def main(argv=None):
+    """The window; --folder <game folder>, --updated <the version it replaced> (the new exe after Update now)."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    folder = argv[0] if argv and not argv[0].startswith("--") else None
+
+    def opt(name):
+        return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
+
+    folder = opt("--folder") or (argv[0] if argv and not argv[0].startswith("--") else None)
     root = make_root()
-    App(root, folder)
+    App(root, folder, updated=opt("--updated"))
     root.after(0, close_splash)
     root.mainloop()
     return 0

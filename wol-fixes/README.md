@@ -32,6 +32,8 @@ Every pack must work in Engine Ext Manager, which downloads its files from the r
 checks each one's SHA-256. `python -I tools/modder-tool/check.py --quick` checks the rules below; the full run also
 applies and removes each pack on a scratch copy of the game files.
 
+**A key must work when ticked: everything we ship that it needs is set up by the program.** A key whose guide row ("WoL also needs") names something we ship (a `wol-fixes/` pack, an `options.xml` field, the art folder, `dxvk`) has an entry in `NEEDS` of `tools/modder-tool/make_catalog.py`: the program sets it up (the art and `dxvk` boxes, the options-screen fields on Save, the offer to apply the pack) or the entry marks it `manual` with a link; check.py fails otherwise. A pack that a key needs is offered when the key is saved: "X needs the pack Y: apply it too?".
+
 After any change to a pack's files or its `pack.json`, run `python -I tools/modder-tool/make_catalog.py`: it writes
 the pack's `"hashes"` and `tools/modder-tool/packs-index.json` (the SHA-256 of every `pack.json`, which the program
 checks first). A new pack folder also needs its line in `.gitattributes`, `/wol-fixes/<name>/** -text`, so git stores

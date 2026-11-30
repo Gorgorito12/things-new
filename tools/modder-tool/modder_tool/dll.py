@@ -14,6 +14,9 @@ DXVK = ["dxvk/d3d9.dll", "dxvk/LICENSE.txt"]
 # Files the DLL itself writes in engine-ext\ (src/engineext.cpp): recorded as absent at install, so that Restore
 # everything deletes them with the DLL and the folder goes too.
 OUTPUTS = ["engine-ext/engine-ext.log", "engine-ext/uhc-options.cfg"]
+# The log DXVK writes in dxvk\ when Vulkan is used (rendererOption points DXVK_LOG_PATH there): recorded as absent
+# when the folder is copied, so that Restore everything takes the folder away whole.
+DXVK_OUTPUTS = ["dxvk/age3y_d3d9.log"]
 
 
 class Release:
@@ -124,7 +127,8 @@ def install_dxvk(folder, release, journal, log=print):
     rels = [r for r in DXVK if release.has(r)]
     if not rels:
         raise ValueError("this release zip has no dxvk folder")
-    journal.snapshot(rels, "copied the dxvk folder")
+    outputs = [r for r in DXVK_OUTPUTS if not (pathlib.Path(folder) / r).exists()]
+    journal.snapshot(rels + outputs, "copied the dxvk folder")
     for rel in rels:
         p = pathlib.Path(folder) / rel
         p.parent.mkdir(parents=True, exist_ok=True)

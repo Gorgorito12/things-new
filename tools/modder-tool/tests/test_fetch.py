@@ -112,14 +112,17 @@ class FetchTest(unittest.TestCase):
 
     def test_three_assets_and_the_offline_zip(self):
         self.assertEqual(sorted(p.name for p in self.assets.iterdir()),
-                         ["EngineExtManager-9.9.9.exe", "UHC-9.9.9-offline.zip", "UHC-9.9.9.zip"])
+                         ["EngineExtManager.exe", "UHC-9.9.9-offline.zip", "UHC-9.9.9.zip"])  # the exe: no version
         names = sorted(zipfile.ZipFile(self.assets / "UHC-9.9.9-offline.zip").namelist())
-        self.assertEqual(names, ["EngineExtManager-9.9.9.exe", "UHC-9.9.9.zip", "release.json",
+        self.assertEqual(names, ["EngineExtManager.exe", "UHC-9.9.9.zip", "release.json",
                                  "tools/modder-tool/modder_tool/catalog.json", "tools/modder-tool/packs-index.json",
                                  "wol-fixes/demo/apply_fix.py", "wol-fixes/demo/files/a b.txt", "wol-fixes/demo/pack.json",
                                  "wol-fixes/needs-demo/apply_fix.py", "wol-fixes/needs-demo/files/a b.txt",
                                  "wol-fixes/needs-demo/pack.json"])
         self.assertIn("SHA-256", self.package_output)
+        release = json.loads(zipfile.ZipFile(self.assets / "UHC-9.9.9-offline.zip").read("release.json"))
+        self.assertEqual(release["version"], "9.9.9")  # the exe's name has no version: release.json gives it
+        self.assertEqual(release["assets"]["EngineExtManager.exe"], sha(b"MZ exe"))
 
     def test_online(self):
         counts = self.use(self.ok)

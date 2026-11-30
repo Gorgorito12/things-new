@@ -30,3 +30,8 @@ def pack_page(tag, pack):
 
 def pack_file(tag, pack, rel):
     return f"{REPO_URL}/blob/{_q(tag)}/wol-fixes/{_q(pack)}/{_q(rel)}" if rel else ""
+
+
+def release_page(tag):
+    """A release's page (its notes and assets)."""
+    return f"{REPO_URL}/releases/tag/{_q(tag)}"

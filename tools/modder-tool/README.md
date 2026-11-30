@@ -1,12 +1,12 @@
 # Engine Ext Manager
 
 A program for modders that puts our `dinput8.dll` into a mod's game folder, turns its options on, and applies the
-WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager-<version>.exe` from the
+WoL packs of `wol-fixes/`. It needs no Python: download `EngineExtManager.exe` from the
 [latest release](https://github.com/Gorgorito12/things-new/releases/latest) and run it.
 
 **Windows SmartScreen.** The exe is not signed, so the first time Windows may say "Windows protected your PC".
 Click **More info**, then **Run anyway**. To be sure the file is ours, compare its SHA-256
-(`Get-FileHash EngineExtManager-<version>.exe` in PowerShell) with the one in the release notes (GitHub also shows
+(`Get-FileHash EngineExtManager.exe` in PowerShell) with the one in the release notes (GitHub also shows
 each file's SHA-256 on the release page).
 
 Work on **a copy of the game** (the folder you ship in your installer), never on the Steam install. Every change the
@@ -17,8 +17,9 @@ last game folder. The packs of the last release you used are listed at once from
 bottom says "Checking GitHub for the latest release..." and, the first time, "Loading the pack list (12 of 33)...".
 Nothing waits for it: the Game tab works at once, and the list changes only when a newer release is out.
 
-**Light or dark.** The **Theme** list at the bottom right picks System (the default: it follows Windows' app theme,
-and switches when Windows does), Light or Dark. The choice is kept for the next start. Dark colours every part of
+**Light or dark.** The program starts in Dark. The **Theme** list at the bottom right picks Dark (the default),
+Light or System (it follows Windows' app theme, and switches when Windows does). The choice is kept for the next
+start; a choice saved by an older version stays as it was. Dark colours every part of
 the window, its dialogs and the Windows title bar. The windows Windows draws itself (the folder and zip pickers)
 follow Windows' own theme.
 
@@ -45,6 +46,19 @@ Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
 
 ![The Options tab](media/options.png)
 
+**A key must work when ticked: everything we ship that it needs is set up by the program.** A key whose guide row ("WoL also needs") names something we ship (a `wol-fixes/` pack, an `options.xml` field, the art folder, `dxvk`) has an entry in `NEEDS` of `tools/modder-tool/make_catalog.py`: the program sets it up (the art and `dxvk` boxes, the options-screen fields on Save, the offer to apply the pack) or the entry marks it `manual` with a link; check.py fails otherwise.
+
+**What a key needs** shows under its line: "Needs the pack Y: not applied", with the pack's page and **Tick it in
+Packs**; "Works with the pack Y" for a pack that helps but is not required; the art folder, the `dxvk` folder or an
+entry of the game's options menu, which the program sets up. When you Save keys whose pack is not applied, one window
+asks "X needs the pack Y: apply it too?": **Apply** saves the keys, then applies the packs as from the Packs tab (in
+the usual order, with the whole-file warning when one gives it); **Save only** saves the keys and their lines keep
+saying the pack is not applied. `faithResource` cannot work without the Faith pack: Save refuses it unless the pack
+is applied or chosen there. `menuOptions` adds an entry to the game's options menu (Graphics Options) for each
+performance key it names, and takes it out again when the key is no longer named, entry by entry.
+
+![A key's needs line](media/needs-row.png)
+
 The keys are grouped as in the modding guide. Each has a line on what it does, and says whether every player needs
 the same setting. **Advanced: arguments** shows a field for a key's arguments, with an example and its full
 description. A key set by hand in the cfg, outside the program's block, is shown and left alone.
@@ -57,8 +71,15 @@ too: Tab reaches it, Enter opens it.
 The program writes its lines between `# --- modder tool ---` and `# --- end ---` in `engine-ext.cfg`. Every other
 line of the file stays as it is. **Save** shows in the log each line it added or removed.
 
-**Vulkan** writes `rendererOption`: players start on DirectX 9 and pick Vulkan in the game's options menu
-(Renderer); that entry needs the `OptionRenderer` field in `data\options.xml`. Its box also copies the `dxvk` folder.
+**Vulkan** writes `rendererOption`, copies the `dxvk` folder (DXVK's `d3d9.dll`) with its box, and adds the
+Renderer entry to the game's menu: the `OptionRenderer` field in `data\options.xml`, after Anti-alias Quality, in the
+file's own line ends and encoding (a backup is kept for Restore everything). Players start on DirectX 9 and pick
+Vulkan in Options → Graphics Options → Renderer; it is used from the next start, and the start-up screen's spinning
+coin shows with Vulkan since 0.11.8. Untick and Save: the entry goes again, when this program added it (a field added
+by hand stays, and so does the options-menu pack's check box in the same file, in whichever order they came). A
+file that is not the game's `options.xml` is refused, with nothing changed.
+
+![The Renderer entry in the game](media/renderer-entry.png)
 
 **The art folder** (aura rings, the HP bar's orange end, the progress pie) is ticked by itself when a key that draws
 it is on (`displayedRange`, `veterancyBonus`, `overhealHitpointBars`, `nurseryFactor`); the note under it says
@@ -131,18 +152,43 @@ folder is then byte for byte as before the first change. The record is kept in
   against the repository at the release's tag (`packs-index.json`, then each `pack.json`). A file that does not match
   is deleted and refused.
 
+## Updates
+
+![A newer release is out](media/update-bar.png)
+
+**The program updates itself from 0.11.9 on.** An exe of 0.11.8 or older only shows a link: download the new exe
+from the release page once, and from then on it updates itself. From 0.11.9 on the file is `EngineExtManager.exe`,
+with no version in its name (it stays right after an update, and shortcuts keep working); the window's title bar
+shows the version.
+
+When a newer release is out, a blue bar across the top of the window says so: "Engine Ext Manager 0.12.0 is out (you
+have 0.11.9)", with **What's new** (the release's page), **Update now**, **Later** (the bar comes back at the next
+start) and **Skip this version** (it is not offered again; a newer one is). The program looks at each start, and
+every four hours while it is open, with the same single call to GitHub. The Game tab keeps the same line, also after
+Later or Skip.
+
+**Update now** downloads the new exe and checks its SHA-256 against the release; a file with no SHA-256 or a wrong
+one is refused and nothing changes. The new exe then takes the place of the one you run (the same file name and
+folder), opens with the same game folder, and the old window closes. The new one deletes the old copy it leaves
+(`EngineExtManager.exe.old`). If anything fails (a folder you cannot write in, an antivirus that holds the file), the old exe
+stays as it was, and the bar says why, with the release's page to download it by hand. While packs are being applied
+or another task runs, the update waits, and is offered again when the task ends.
+
+When the game folder has our `dinput8.dll` and the release has a newer one, the bar also says "Your game has
+dinput8.dll 0.11.8; 0.11.9 is out", with **Update**: the same as the Update button of the Game tab, which keeps
+`engine-ext.cfg`.
+
 ## No internet
 
 Download `UHC-<version>-offline.zip` once: it holds the program, the DLL zip, every pack and the manifest. Put it
 next to the exe (the program finds it when there is no connection), or choose it with **Use a zip...**. A plain
 `UHC-<version>.zip` also works for the DLL.
 
-The program says when a newer release is out and links to it; it does not update itself. A newer release's key list
-(`catalog.json`, from the repository at the release's tag) is used at once, so the Options tab shows the new keys
-before you update the program.
+A newer release's key list (`catalog.json`, from the repository at the release's tag) is used at once, so the
+Options tab shows the new keys before you update the program.
 
 **Where the files come from.** One call to GitHub's API gives the latest release (the anonymous limit is 60 calls an
-hour; the program makes one per start). The DLL zip is that release's asset. The packs and the key list come from the
+hour; the program makes one per start, and one every four hours while it is open). The DLL zip is that release's asset. The packs and the key list come from the
 repository at the release's tag, through raw.githubusercontent.com, which is not the API. They are cached by tag in
 `%LOCALAPPDATA%\EngineExtManager\cache\`, so a pack downloads once. A dropped connection is tried again (the log
 says so); when GitHub cannot be reached at all, the window says why, with **Try again**, and **Use a zip...** works
@@ -153,14 +199,17 @@ with no internet.
 The same exe takes commands (and prints them to `%LOCALAPPDATA%\EngineExtManager\last-run.log`):
 
 ```
-EngineExtManager-<version>.exe <folder> status --online
-EngineExtManager-<version>.exe <folder> install --online
-EngineExtManager-<version>.exe <folder> recommended
-EngineExtManager-<version>.exe <folder> apply guerrilla nearby=30 cooldown=60 --online
-EngineExtManager-<version>.exe <folder> restore-all
+EngineExtManager.exe <folder> status --online
+EngineExtManager.exe <folder> install --online
+EngineExtManager.exe <folder> recommended
+EngineExtManager.exe <folder> apply guerrilla nearby=30 cooldown=60 --online
+EngineExtManager.exe <folder> restore-all
+EngineExtManager.exe update
 ```
 
-`--offline <UHC-<version>-offline.zip>` instead of `--online` works with no internet.
+`--offline <UHC-<version>-offline.zip>` instead of `--online` works with no internet. `status` also says whether a
+newer release is out, and whether the folder's `dinput8.dll` is older than it. `update` updates the exe itself, as
+Update now does (the old copy is deleted at the next start).
 
 ## For developers
 
@@ -185,6 +234,7 @@ repository's `wol-fixes`).
 | `modder_tool/links.py` | The addresses of the pages the program links to, at the release's tag. |
 | `make_manual.py` | Writes `wol-fixes/<pack>/MANUAL.md` for the packs that replace whole files (`--check`: up to date). |
 | `check_links.py` | Checks every link: in the repository before publishing (`--ref` or `--worktree`), on GitHub after (`--github --tag <tag>`). |
+| `modder_tool/selfupdate.py` | The self-update: the download checked against the release, the exe replaced and put back on a failure, the restart, the `.old` copy deleted. `build_exe.py --version 0.11.10` builds a newer-numbered copy for its test against `tests/fakerelease.py` (`--rate` slows the download for screenshots). |
 | `modder_tool/theme.py` | Light and dark: the palettes, the ttk styles, the title bar, the tick boxes, Windows' app theme. |
 
 The text colours of both themes and their contrast (WCAG AA asks 4.5:1 for body text; the light colours are the ones
@@ -200,6 +250,7 @@ the program always had):
 | Failed (red) | `#a00000` on `#ffffff` 8.4:1 | `#ff8a8a` on `#2b2b2b` 6.2:1 |
 | Warning bar | `#5c3c00` on `#fff4ce` 9.1:1 | `#ffe08a` on `#3a3115` 10.0:1 |
 | Error bar | `#8a0000` on `#fde7e9` 8.5:1 | `#ffb4b9` on `#45242a` 8.1:1 |
+| Update bar | `#00315c` on `#e5f1fb` 11.5:1, link `#0b5cad` 5.8:1 | `#d6eaff` on `#15324e` 10.7:1, link `#8cc4ff` 7.2:1 |
 | Selected row | white on the Windows accent | `#ffffff` on `#1f4f80` 8.4:1 |
 | `tests/` | `python -m unittest discover -s tests`; `fakerelease.py` serves a stand-in for GitHub's API and raw files locally. |
 

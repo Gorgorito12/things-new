@@ -134,7 +134,7 @@ def main():
             venv = ROOT / "tools" / "modder-tool" / ".venv"
             print(run([sys.executable, "-I", tree / "tools" / "modder-tool" / "build_exe.py", "--out", tree / "dist",
                        "--venv", venv], log=work / "exe.log").rstrip().splitlines()[-1])
-            exes = sorted((tree / "dist").glob("EngineExtManager-*.exe"))
+            exes = sorted((tree / "dist").glob("EngineExtManager*.exe"))
             if len(exes) != 1:
                 fail(f"expected one EngineExtManager exe in {tree / 'dist'}, found {[e.name for e in exes]}")
             release = args.out / f"release-{built.stem[4:]}"

@@ -5,12 +5,13 @@ without publishing anything. The program is pointed at it with
     python -I fakerelease.py --assets <folder with the release's files> --tag 0.11.1
                              (--git <repository> --ref <commit> | --tree <folder>) [--port 8765]
                              [--corrupt <asset name or repository path>] [--no-digest <asset name>]
-                             [--drop-rate 0.2 [--seed N]] [--drop-first N]
+                             [--drop-rate 0.2 [--seed N]] [--drop-first N] [--rate <bytes per second>]
 
 The assets get a "digest" (sha256:...) as GitHub gives them, unless --no-digest names them. The repository's files at
 the tag come from a commit of a git repository (the bytes git stores, as raw.githubusercontent.com serves them) or
 from a folder. --corrupt serves that file with one byte changed. --drop-rate drops that share of the connections at
 random (a reset, as raw.githubusercontent.com sometimes does); --drop-first drops the first N tries of every path.
+--rate sends the assets at that speed (a download's progress, for the screenshots).
 GET /stats gives the requests served, by kind, and the drops.
 """
 import hashlib
@@ -23,13 +24,14 @@ import struct
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 
 REPO = "Gorgorito12/things-new"
 
 
 def make_handler(assets, tag, git=None, ref=None, tree=None, corrupt=(), no_digest=(), counts=None, drop_rate=0.0,
-                 seed=None, drop_first=0, api_status=None, drop_kinds=("api", "raw", "asset")):
+                 seed=None, drop_first=0, api_status=None, drop_kinds=("api", "raw", "asset"), rate=0):
     assets = pathlib.Path(assets)
     rng = random.Random(seed)
     tries = {}
@@ -46,12 +48,18 @@ def make_handler(assets, tag, git=None, ref=None, tree=None, corrupt=(), no_dige
         def log_message(self, *a):
             pass
 
-        def send(self, code, body, ctype="application/json"):
+        def send(self, code, body, ctype="application/json", slow=False):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            if not (slow and rate):
+                self.wfile.write(body)
+                return
+            piece = max(1024, int(rate) // 20)
+            for i in range(0, len(body), piece):
+                self.wfile.write(body[i:i + piece])
+                time.sleep(piece / rate)
 
         def do_GET(self):
             host = f"http://{self.headers.get('Host')}"
@@ -98,7 +106,7 @@ def make_handler(assets, tag, git=None, ref=None, tree=None, corrupt=(), no_dige
                 data = bytearray(data)
                 data[len(data) // 2] ^= 0xFF
                 data = bytes(data)
-            self.send(200, data, "application/octet-stream")
+            self.send(200, data, "application/octet-stream", slow=kind == "asset")
 
     return Handler
 
@@ -123,7 +131,8 @@ if __name__ == "__main__":
     srv, url = serve(opt("--assets"), opt("--tag", "0.11.1"), int(opt("--port", "8765")), git=opt("--git"),
                      ref=opt("--ref"), tree=opt("--tree"), corrupt=many("--corrupt"), no_digest=many("--no-digest"),
                      counts=counts, drop_rate=float(opt("--drop-rate", "0")),
-                     seed=int(opt("--seed")) if opt("--seed") else None, drop_first=int(opt("--drop-first", "0")))
+                     seed=int(opt("--seed")) if opt("--seed") else None, drop_first=int(opt("--drop-first", "0")),
+                     rate=float(opt("--rate", "0")))
     print(f"serving tag {opt('--tag', '0.11.1')} at {url} (API) and {url}/raw (raw)", flush=True)
     try:
         threading.Event().wait()
