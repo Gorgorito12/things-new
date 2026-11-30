@@ -3,7 +3,7 @@
  "name": "guerrilla",
  "title": "Spanish guerrilla",
  "description": "The Spanish get partisans from three buildings, and the Tupinamba their UybassyArcher back.",
- "version": "0.11.9",
+ "version": "0.11.10",
  "files": [
   "apply_fix.py",
   "pack.json",
