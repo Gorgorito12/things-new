@@ -24,9 +24,14 @@ class ThemeTest(unittest.TestCase):
         self.assertIsInstance(theme.system_dark(), bool)  # the real registry, whatever it says
 
     def test_setting(self):
-        self.assertEqual(theme.normalise(None), "system")
+        self.assertEqual(theme.normalise(None), "dark")  # nothing saved: Dark
+        self.assertEqual(theme.normalise(""), "dark")
+        self.assertEqual(theme.normalise("System"), "system")  # a saved choice is kept
+        self.assertEqual(theme.normalise("light"), "light")
         self.assertEqual(theme.normalise("Dark"), "dark")
-        self.assertEqual(theme.normalise("purple"), "system")
+        self.assertEqual(theme.normalise("purple"), "dark")
+        self.assertEqual(theme.CHOICES[0], "dark")  # first in the Theme list
+        self.assertEqual(theme.resolve(None, lambda: 1), "dark")  # a first start is dark, whatever Windows uses
         self.assertEqual(theme.resolve("light", lambda: 0), "light")
         self.assertEqual(theme.resolve("dark", lambda: 1), "dark")
         self.assertEqual(theme.resolve("system", lambda: 0), "dark")
@@ -38,7 +43,8 @@ class ThemeTest(unittest.TestCase):
         for name, p in (("light", theme.LIGHT), ("dark", theme.DARK)):
             for fg, bgs in (("fg", ("bg", "surface")), ("muted", ("bg", "surface")), ("link", ("bg",)),
                             ("applied", ("surface",)), ("failed", ("surface",)), ("warn_fg", ("warn_bg",)),
-                            ("err_fg", ("err_bg",))):
+                            ("err_fg", ("err_bg",)),
+                            ("note_fg", ("note_bg",)), ("note_link", ("note_bg",))):
                 for bg in bgs:
                     with self.subTest(palette=name, fg=fg, bg=bg):
                         self.assertGreaterEqual(theme.contrast(p[fg], p[bg]), 4.5)

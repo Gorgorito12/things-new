@@ -899,7 +899,14 @@ Before publishing:
   the program must retry and get through. `GET /stats` counts the requests and the drops;
 - run it from a folder with a clean `PATH` (no Python) against a test copy: install, Recommended, a pack, the game to
   the menu, Restore everything, the copy byte for byte as before.
+- the self-update: `build_exe.py --version <x.y.z+1>` builds the same program under the next number; serve it with
+  `fakerelease.py --tag <x.y.z+1> --rate 2500000` (with a `UHC-<x.y.z+1>.zip`), and run the release's exe from a
+  copy with a clean `PATH`: the bar shows, Update now replaces the exe, the new window shows the new number and
+  deletes `<exe>.old`; `--corrupt` on the exe is refused, and a folder denied writing (`icacls <dir> /deny
+  <user>:(WD,AD)`) leaves the exe as it was.
 
 Publish the three files of `dist\release-x.y.z\` with the tag `x.y.z` (the tag must be the release commit: the
 program reads the packs at that tag). The release notes list the SHA-256 of the three files. The program tells the
-modder when a newer release is out and links to it; it does not update itself.
+modder when a newer release is out; from 0.11.9 on, Update now downloads the release's exe, checks it against
+its digest and puts it in place of the running one (`tools/modder-tool/modder_tool/selfupdate.py`). So the exe
+asset must keep its name, `EngineExtManager-x.y.z.exe`, and its digest.

@@ -23,7 +23,13 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     confirm ok|cancel|later    a button of the confirmation window (later: the pack offer's "Save only")
     close                      close the confirmation or the summary
     during <regex> <file.png>  right after an action, without waiting for it: wait until the progress line (or
-                               the line at the bottom: "Checking GitHub...") matches, then save the window
+                               the line at the bottom: "Checking GitHub...", or the update bar) matches, then save
+                               the window
+    update-now                 the update bar's Update now (without waiting: "during" shows its progress); when the
+                               new exe's window is open, this one closes and the steps end
+    update-later | update-skip the update bar's Later (or Dismiss, Close) and Skip this version
+    dll-line update|later      the update bar's line about the game's older dinput8.dll
+    recheck                    the check for a newer release that runs every few hours, now
     cancel                     the Cancel button of a running batch (without waiting for it)
     theme system|light|dark    the Theme choice at the bottom right (as the modder picks it; not saved here)
     theme-open | theme-close   open or close the Theme list (a shot shows it open)
@@ -49,13 +55,13 @@ from . import app as appmod, capture
 def settle(a, extra=0.3):
     root = a.root
     end = time.time() + 1800
-    while time.time() < end:
+    while time.time() < end and not a.exited:
         root.update()
-        if not a.busy and not a.connecting and a.tasks.empty():
+        if not a.busy and not a.connecting and not a.rechecking and a.tasks.empty():
             break
         time.sleep(0.05)
     t = time.time() + extra
-    while time.time() < t:
+    while time.time() < t and not a.exited:
         root.update()
         time.sleep(0.02)
 
@@ -93,6 +99,9 @@ def main(argv):
         cmd, _, rest = step.partition(" ")
         if cmd not in ("during", "cancel"):
             settle(a)
+        if a.exited:
+            print("the window closed for the update: the steps end here", flush=True)
+            return code
         print("step:", step, flush=True)
         if cmd == "online":
             a.connect()
@@ -168,7 +177,8 @@ def main(argv):
         elif cmd == "during":
             pattern, _, name = rest.rpartition(" ")
             end = time.time() + 900
-            while time.time() < end and not re.search(pattern, a.progress_text.get() + " | " + a.net_text.get()):
+            while time.time() < end and not re.search(pattern, a.progress_text.get() + " | " + a.net_text.get()
+                                                      + " | " + a.update_text.get()):
                 root.update()
                 time.sleep(0.02)
             for _ in range(5):
@@ -177,6 +187,16 @@ def main(argv):
             print(f"  saved {name} ({w}x{h}) at: {a.progress_text.get() or a.net_text.get()}", flush=True)
         elif cmd == "cancel":
             a.b_cancel.invoke()
+        elif cmd == "update-now":
+            a.b_update_now.invoke()
+        elif cmd == "update-later":
+            a.b_update_later.invoke()
+        elif cmd == "update-skip":
+            a.b_update_skip.invoke()
+        elif cmd == "dll-line":
+            (a.b_dll_line if rest == "update" else a.b_dll_line_later).invoke()
+        elif cmd == "recheck":
+            a.recheck()
         elif cmd == "theme":
             a.theme_var.set(appmod.thememod.LABELS[rest])
             a.on_theme(appmod.thememod.LABELS[rest])
@@ -228,6 +248,9 @@ def main(argv):
         else:
             raise SystemExit(f"unknown step: {step}")
     settle(a)
+    if a.exited:
+        print("the window closed for the update", flush=True)
+        return code
     print("--- the window's log ---")
     print(a.log_text.get("1.0", "end").rstrip())
     root.destroy()

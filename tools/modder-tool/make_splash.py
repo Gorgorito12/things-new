@@ -1,5 +1,6 @@
 """Draws media/splash.png, the picture the exe shows while it unpacks (PyInstaller --splash): the program's name and
-"Starting...", plain. Run it again only to change the picture (it opens a small window for a moment).
+"Starting...", plain, in the dark theme's colours (the window starts in Dark: no light flash before it). Run
+it again only to change the picture (it opens a small window for a moment).
 
     python -I tools/modder-tool/make_splash.py
 """
@@ -21,14 +22,14 @@ def main():
     root.tk.call("tk", "scaling", 96 / 72)
     root.overrideredirect(True)
     root.geometry(f"{W}x{H}+80+80")
-    c = tk.Canvas(root, width=W, height=H, highlightthickness=0, background="#f3f3f3")
+    c = tk.Canvas(root, width=W, height=H, highlightthickness=0, background="#202020")
     c.pack()
-    c.create_rectangle(0, 0, W - 1, H - 1, outline="#b8b8b8")
-    c.create_rectangle(0, 0, 6, H, fill="#0b5cad", outline="")
-    c.create_text(32, 52, text="Engine Ext Manager", anchor="w", font=("Segoe UI", 20, "bold"), fill="#1b1b1b")
+    c.create_rectangle(0, 0, W - 1, H - 1, outline="#4d4d4d")
+    c.create_rectangle(0, 0, 6, H, fill="#4c9be8", outline="")
+    c.create_text(32, 52, text="Engine Ext Manager", anchor="w", font=("Segoe UI", 20, "bold"), fill="#e6e6e6")
     c.create_text(33, 92, text="engine-ext (dinput8.dll) and the WoL packs", anchor="w", font=("Segoe UI", 10),
-                  fill="#555555")
-    c.create_text(33, 122, text="Starting…", anchor="w", font=("Segoe UI", 10), fill="#0b5cad")
+                  fill="#a8a8a8")
+    c.create_text(33, 122, text="Starting…", anchor="w", font=("Segoe UI", 10), fill="#6cb4ff")
     root.update()
     root.after(300)
     root.update()
