@@ -1,0 +1,70 @@
+Reply to JTMaston, round of 2026-12-06: your answers on the tech age requirement (#118), a card's sending age (#121)
+and a tech's icon (#124)
+====================================================================================================================
+
+1. Tech age requirement (#118, key techAgeRequirement): your answers to the six questions.
+
+   - Question 1 (the scale), 3 (the Great War counts as an age), 4 (OrPrereqs left alone) and 5 (the AI keeps its own
+     age checks): that is how the key is built today, so nothing changes.
+
+   - Question 2, "what's the current age requirement of the yp tech?": in your techtreey.xml, ypTradeRouteUpgrade2
+     has three prerequisites:
+
+         <TechStatus status='Active'>Industrialize</TechStatus>              (the Industrial Age: 3 on the 0-based scale)
+         <TechStatus status='Active'>WOLTradeRouteUpgrade2Normal</TechStatus>
+         <TechStatus status='Active'>ypTradeRouteUpgrade1</TechStatus>
+
+     HCFerroCarril's <Effect type='Data' amount='-1.00' subtype='AllowedAge' relativity='Assign'> on
+     ypTradeRouteUpgrade2 removes only the first one, the Industrial Age. The other two stay: the player still needs
+     WOLTradeRouteUpgrade2Normal and ypTradeRouteUpgrade1 before ypTradeRouteUpgrade2 can be researched. If the card
+     should only move it one age earlier (Fortress instead of Industrial), use relativity='Absolute' with
+     amount='-1', or relativity='Assign' with amount='2'.
+
+   - Question 6, "yes": changing a card's sending age is now request #121, below.
+
+2. A card's sending age, changed by a tech (#121). Proposed format, on the same 0-based scale as AgeRequirement
+   (0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial):
+
+       <Effect type='Data' subtype='CardAge' amount='-1' relativity='Absolute'>
+           <Target type='Tech'>HCFerroCarril</Target></Effect>
+
+   - The target is the card's tech (the name in the home city's <card><name>). The effect changes, for the player
+     the carrier tech reaches, the <age> of that player's card that uses that tech. Other players keep theirs.
+   - relativity='Absolute' moves it by amount ages (-1: one age earlier); relativity='Assign' sets it.
+   - The lowest value is 0: a card of age 0 can be sent from the Discovery Age, so 0 already means "no age
+     requirement" (the deck panel has no row for a card without an age). The highest is 3 (Industrial) or 4
+     (Imperial) when ageFiveShipments is on.
+   - What follows the new age, for that player: the send itself, the greyed button and its reason, the line
+     "This Card cannot be sent until Age N" in the card's rollover, the row the card sits in in the shipment panel,
+     "View All Cards" ("This Card can be sent in Age N" and its By Age tabs), and the AI (aiHCDeckCanPlayCard,
+     aiHCCardsGetCardAgePrereq, aiHCDeckGetCardAgePrereq).
+   - Saved games keep it.
+
+   Questions before I build it:
+   a. Is the target being the card's tech (as above) fine, or would you rather name the card some other way?
+   b. When a card moves to another age during the game, it moves to that age's row in the shipment panel
+      (the panel is laid out again). Is that what you want, or should it stay where it was and only change when
+      it can be sent?
+   c. A card moved to the Imperial Age when ageFiveShipments is off: I would stop it at Industrial (3), since
+      without that key the panel has no place for it. Fine?
+
+3. A tech's icon, changed by a tech (#124). Of your two options, the tech effect costs the least, so that is the
+   one I propose:
+
+       <Effect type='Data' subtype='TechIcon' icon='YourFolder\Icons\new_icon' amount='0'
+           relativity='Assign'><Target type='Tech'>SteelTraps</Target></Effect>
+
+   - The icon is the same kind of path as in <Icon>. The game turns it into a texture once, when the techs are read;
+     after that the change is one write when the effect applies, and the screens draw it as any other icon. Nothing
+     is checked while the game draws.
+   - The <Icon techActive=""> option would need a check of the other tech each time an icon is drawn, in every
+     screen that draws a tech icon (about a dozen), so it costs more.
+   - It changes the icon for the player the carrier tech reaches only (the same per-player copy techAgeRequirement
+     and SetTechName use), in the command panel, the native and trade route panels, the shipment and research
+     queues in the selection panel, the shipment panel, "View All Cards" and the home city purchase dialog.
+   - The age-up dialog does not use the politician's tech icon (its portraits come from the politician data), so a
+     politician's picture there is not changed by this.
+   - If several such effects reach the same tech, the last one applied wins; saved games keep it.
+
+   Question: the help screen (the "?" of a tech) shows the tech's normal data for everyone, so it would keep the
+   original icon (as it keeps the original name with SetTechName). Is that fine?
