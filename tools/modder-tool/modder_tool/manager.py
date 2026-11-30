@@ -128,22 +128,116 @@ class Manager:
             self.log(f"cfg: added    {line}")
         return removed, added
 
-    def save_options(self, choices):
-        """choices: {key: (on, args)}. Writes the managed block; returns (removed, added). rendererOption turned on
-        also adds the Renderer entry to data\\options.xml (checked first: nothing is written when that file is not the
-        game's), and turned off takes it out again when this program added it."""
+    def save_options(self, choices, packs_chosen=()):
+        """choices: {key: (on, args)}. Writes the managed block; returns (removed, added).
+        The entries of the game's options screen the keys need are set up from the cfg as it will be (option_fields):
+        OptionRenderer for rendererOption, a field per performance key a menuOptions line names; worked out before
+        anything is written, so a missing or foreign data\\options.xml is refused with nothing changed. A key whose
+        pack must be applied (needs "refuse") is refused unless the pack is applied or in packs_chosen."""
         self.guard()
-        renderer = next((on for k, (on, _) in choices.items() if k.lower() == "rendereroption"), None)
-        plan = self.renderer_plan(renderer) if renderer is not None else None
+        refused = [(k, p) for k, p, how in self.pack_offers(choices) if how == "refuse" and p not in packs_chosen]
+        if refused:
+            raise PackError(" ".join(f"{k} needs the pack {self.title(p)}, which is not applied: apply it too, or "
+                                     f"untick {k}." for k, p in refused) + " Nothing was saved.")
         cfg = self.cfg()
         for key, (on, args) in choices.items():
             cfg.set_option(key, on, args)
+        plan = self.field_plan(cfg)
         out = self.write_cfg(cfg, "saved the options")
-        if plan is not None:
-            self.apply_renderer_plan(plan)
+        self.apply_field_plan(plan)
         return out
 
-    # --- the Renderer entry of the options screen ----------------------------------------------------------------
+    # --- what a key needs: packs, and the options screen's entries -------------------------------------------------
+
+    def needs(self, key):
+        e = next((x for x in self.catalog.keys if x["key"].lower() == key.lower()), None)
+        return e.get("needs", []) if e else []
+
+    def pack_offers(self, choices):
+        """[(key, pack, how)] for the keys turned on in `choices` whose pack is not applied: how is "offer" (Save asks
+        to apply it too) or "refuse" (the key cannot work without it: Save refuses unless it is chosen)."""
+        out = []
+        for key, (on, _) in choices.items():
+            if not on:
+                continue
+            for n in self.needs(key):
+                if n.get("kind") != "pack" or n.get("optional"):
+                    continue
+                p = n.get("pack")
+                if p in self.packs and not self.packs[p].backup_present(self.folder):
+                    out.append((key, p, "refuse" if n.get("refuse") else "offer"))
+        return out
+
+    def pack_values(self, pack, keys=()):
+        """The option values the keys ask of a pack they need (incomeRates: the oil panel's rates)."""
+        values = {}
+        for key in keys:
+            for n in self.needs(key):
+                if n.get("kind") == "pack" and n.get("pack") == pack:
+                    values.update(n.get("values") or {})
+        return values
+
+    def option_fields(self, cfg):
+        """The entries of data\\options.xml the cfg asks for."""
+        want = set()
+        keys = cfg.active_keys()
+        if "rendereroption" in keys:
+            want.add("OptionRenderer")
+        named = [w for e in cfg.find("menuOptions") for w in e.args.split()]
+        named += [w for args in cfg.hand_lines().get("menuoptions", []) for w in args]
+        want |= {optionsxml.MENU_FIELDS[w.lower()] for w in named if w.lower() in optionsxml.MENU_FIELDS}
+        return want
+
+    def field_plan(self, cfg):
+        """(text with the fields to add, encoding, [(op, name, detail)]) for the fields the cfg asks for: "add" the
+        ones missing, "remove" those this program added and no key asks for any more, "keep" the ones there by hand.
+        Raises PackError when a field is needed and options.xml is missing or not the game's."""
+        want = self.option_fields(cfg)
+        path = self.folder / optionsxml.REL
+        if not path.is_file():
+            if want:
+                raise PackError("data\\options.xml is missing, so the game's options screen cannot get "
+                                + ", ".join(optionsxml.LABELS[n] for n in sorted(want))
+                                + ": is this a Wars of Liberty folder? Nothing was changed.")
+            return None, None, []
+        text, enc = optionsxml.read(path)
+        ops = []
+        for name in optionsxml.FIELDS:
+            present = optionsxml.has_field(text, name)
+            ours = self.journal.last_field(optionsxml.REL, name)
+            if name in want and not present:
+                try:
+                    text, where = optionsxml.add(text, name)
+                except optionsxml.NotTheGames as e:
+                    raise PackError(f"{e}. {optionsxml.LABELS[name].capitalize()} was not added and nothing was "
+                                    "changed; docs/bug-fixes.md has the field to add by hand.") from None
+                ops.append(("add", name, where))
+            elif name in want and present and not ours:
+                ops.append(("keep", name, f"data\\options.xml has {optionsxml.LABELS[name]} already (not added by "
+                                          "this program); left as it is"))
+            elif name not in want and present and ours:
+                ops.append(("remove", name, ours))
+            elif name not in want and present:
+                ops.append(("keep", name, f"data\\options.xml keeps {optionsxml.LABELS[name]}: this program did not "
+                                          "add it"))
+        return text, enc, ops
+
+    def apply_field_plan(self, plan):
+        text, enc, ops = plan
+        adds = [o for o in ops if o[0] == "add"]
+        if adds:
+            for _, name, _ in adds:
+                self.journal.record_field(optionsxml.REL, name, f"added {optionsxml.LABELS[name]} to "
+                                                                "data\\options.xml")
+            (self.folder / optionsxml.REL).write_bytes(optionsxml.encode(text, enc))
+            for _, name, where in adds:
+                self.log(f"data\\options.xml: added {optionsxml.LABELS[name]}, {where}")
+        for op, name, detail in ops:
+            if op == "remove":
+                self.journal.undo(detail)
+                self.log(f"data\\options.xml: took out {optionsxml.LABELS[name]} this program had added")
+            elif op == "keep" and name in self.option_fields(self.cfg()):
+                self.log(detail)
 
     def renderer_field(self):
         """"ours" (this program added it), "other" (there, by hand or another tool), "none", or "no file"."""
@@ -154,43 +248,6 @@ class Manager:
         if not optionsxml.has_field(text):
             return "none"
         return "ours" if self.journal.last_field(optionsxml.REL, optionsxml.NAME) else "other"
-
-    def renderer_plan(self, on):
-        """What saving rendererOption on/off does to options.xml, worked out before anything is written:
-        ("add", new text, encoding, where) | ("remove", entry) | ("keep", why). Raises PackError when the field
-        is needed and options.xml is missing or not the game's."""
-        state = self.renderer_field()
-        if on:
-            if state == "no file":
-                raise PackError("data\\options.xml is missing, so the game's options screen cannot get the Renderer "
-                                "entry: is this a Wars of Liberty folder? Nothing was changed.")
-            if state in ("ours", "other"):
-                return ("keep", "data\\options.xml has the Renderer entry already" +
-                        ("" if state == "ours" else " (not added by this program); left as it is"))
-            text, enc = optionsxml.read(self.folder / optionsxml.REL)
-            try:
-                out, where = optionsxml.add(text)
-            except optionsxml.NotTheGames as e:
-                raise PackError(f"{e}. The Renderer entry was not added and nothing was changed; docs/bug-fixes.md, "
-                                "rendererOption, has the field to add by hand.") from None
-            return ("add", out, enc, where)
-        if state == "ours":
-            return ("remove", self.journal.last_field(optionsxml.REL, optionsxml.NAME))
-        if state == "other":
-            return ("keep", "data\\options.xml keeps its Renderer entry: this program did not add it")
-        return ("keep", None)
-
-    def apply_renderer_plan(self, plan):
-        if plan[0] == "add":
-            _, out, enc, where = plan
-            self.journal.record_field(optionsxml.REL, optionsxml.NAME, "added the Renderer entry to data\\options.xml")
-            (self.folder / optionsxml.REL).write_bytes(optionsxml.encode(out, enc))
-            self.log(f"data\\options.xml: added the Renderer entry (DirectX 9, Vulkan), {where}")
-        elif plan[0] == "remove":
-            self.journal.undo(plan[1])
-            self.log("data\\options.xml: took out the Renderer entry this program had added")
-        elif plan[1]:
-            self.log(plan[1])
 
     def recommended(self):
         return {e["key"]: (True, e["recommended_args"] or "") for e in self.catalog.recommended()}

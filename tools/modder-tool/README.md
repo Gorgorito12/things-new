@@ -45,6 +45,19 @@ Then start the game: `engine-ext\engine-ext.log` says `applied` for each key.
 
 ![The Options tab](media/options.png)
 
+**A key must work when ticked: everything we ship that it needs is set up by the program.** A key whose guide row ("WoL also needs") names something we ship (a `wol-fixes/` pack, an `options.xml` field, the art folder, `dxvk`) has an entry in `NEEDS` of `tools/modder-tool/make_catalog.py`: the program sets it up (the art and `dxvk` boxes, the options-screen fields on Save, the offer to apply the pack) or the entry marks it `manual` with a link; check.py fails otherwise.
+
+**What a key needs** shows under its line: "Needs the pack Y: not applied", with the pack's page and **Tick it in
+Packs**; "Works with the pack Y" for a pack that helps but is not required; the art folder, the `dxvk` folder or an
+entry of the game's options menu, which the program sets up. When you Save keys whose pack is not applied, one window
+asks "X needs the pack Y: apply it too?": **Apply** saves the keys, then applies the packs as from the Packs tab (in
+the usual order, with the whole-file warning when one gives it); **Save only** saves the keys and their lines keep
+saying the pack is not applied. `faithResource` cannot work without the Faith pack: Save refuses it unless the pack
+is applied or chosen there. `menuOptions` adds an entry to the game's options menu (Graphics Options) for each
+performance key it names, and takes it out again when the key is no longer named, entry by entry.
+
+![A key's needs line](media/needs-row.png)
+
 The keys are grouped as in the modding guide. Each has a line on what it does, and says whether every player needs
 the same setting. **Advanced: arguments** shows a field for a key's arguments, with an example and its full
 description. A key set by hand in the cfg, outside the program's block, is shown and left alone.

@@ -569,7 +569,9 @@ where it is explained; the rules written nowhere else are spelled out here.
   documented in `examples/Startup/uhc.cfg` and `catalog.json` is regenerated
   (`python -I tools/modder-tool/make_catalog.py`, which also writes the pack hashes and `packs-index.json`); a pack
   has its `pack.json`, takes `--no-cfg` and has its `-text` line in `.gitattributes`
-  ([the pack contract](../wol-fixes/README.md#the-pack-contract)).
+  ([the pack contract](../wol-fixes/README.md#the-pack-contract)). A key must work when ticked: what we ship that
+  it needs (a pack, an `options.xml` field, the art folder, `dxvk`) is in `NEEDS` of `make_catalog.py`, set up by the
+  program or marked `manual` with a link; `check.py` fails otherwise.
 
 **Interface**, for every key that shows text, an icon or a datum in the UI:
 - [ ] **Sibling functions:** search with REA every function that reads the same datum or builds the

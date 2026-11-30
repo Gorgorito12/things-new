@@ -536,6 +536,11 @@ class App:
             if tags:
                 ttk.Label(inner, text=" · ".join(tags), style="Muted.TLabel").grid(row=row, column=1, sticky="w")
                 row += 1
+            for need in e.get("needs", []):
+                line = self.need_line(inner, need)
+                if line is not None:
+                    line.grid(row=row, column=1, sticky="w")
+                    row += 1
             if self.adv_var.get():
                 f = ttk.Frame(inner)
                 f.grid(row=row, column=1, sticky="w", pady=(4, 2))
@@ -574,6 +579,58 @@ class App:
                 row += 1
         self.keys_frame.top()
         self.update_pending()
+
+    def need_line(self, parent, need):
+        """One line under a key: what else it needs and where it stands (a pack applied or not, with its page and a
+        shortcut that ticks it in the Packs tab)."""
+        kind = need.get("kind")
+        f = ttk.Frame(parent)
+        if kind == "pack":
+            name = need.get("pack")
+            p = self.m.packs.get(name) if self.m else None
+            title = p.title if p else name
+            applied = bool(p and self.m and p.backup_present(self.m.folder))
+            state = "applied" if applied else "not applied"
+            word = "Works with" if need.get("optional") else "Needs"
+            why = f" ({need['why']})" if need.get("why") else ""
+            ttk.Label(f, text=f"{word} the pack {title}{why}: {state}",
+                      style="Done.TLabel" if applied else "Muted.TLabel").grid(row=0, column=0, sticky="w")
+            self.link(f, "Pack page", links.pack_page(self.tag, name)).grid(row=0, column=1, sticky="w",
+                                                                           padx=(PAD, 0))
+            if not applied and p is not None:
+                tick = self.link(f, "Tick it in Packs", "")
+                tick.url = None
+                for ev in ("<Button-1>", "<Return>", "<space>"):
+                    tick.bind(ev, lambda e, n=name: (self.show_pack_ticked(n), "break")[1])
+                tick.configure(text="Tick it in Packs")
+                tick.grid(row=0, column=2, sticky="w", padx=(PAD, 0))
+            return f
+        texts = {"art": "Uses the release's art folder: Save copies it (the Art folder box on the Game tab).",
+                 "dxvk": "Uses the dxvk folder (DXVK's d3d9.dll): the box below copies it.",
+                 "manual": "You add: " + str(need.get("why") or "the data its Docs section names") + "."}
+        if kind == "options-field":
+            text = ("Save adds an entry per named key (bufferedFileReads, fastVertexFill, fastLastInLine) to the "
+                    "game's options menu, data\\options.xml." if need.get("fields") == "named" else
+                    "Save adds its entry to the game's options menu, data\\options.xml.")
+        else:
+            text = texts.get(kind)
+        if not text:
+            return None
+        ttk.Label(f, text=text, style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        return f
+
+    def show_pack_ticked(self, name):
+        """The shortcut of a key's needs line: the Packs tab, with that pack ticked and shown."""
+        if not self.m or name not in self.m.packs:
+            return
+        self.nb.select(2)
+        self.ticked.add(name)
+        self.pack_tree.selection_set(name)
+        self.pack_tree.focus(name)
+        self.pack_tree.see(name)
+        self.refresh_ticks()
+        self.show_pack()
+        self.log(f"ticked the pack {self.m.packs[name].title} in Packs")
 
     def load_options_from_cfg(self):
         for on, args in self.option_vars.values():
@@ -1369,8 +1426,17 @@ class App:
         self.show_group()
         self.log("Recommended: " + ", ".join(e["key"] for e in self.catalog.recommended()) + " ticked; Save writes them")
 
-    def on_save_options(self):
+    def on_save_options(self, packs_chosen=None):
+        """Save. A ticked key that needs one of our packs, not applied: one dialog offers to apply them too (Yes: the
+        packs are applied after the save, as from the Packs tab; No: the key is saved and its line says the pack is
+        not applied). A key that cannot work without its pack (faithResource) is refused unless the pack is chosen."""
         choices = self.option_choices()
+        if packs_chosen is None and self.m:
+            offers = self.m.pack_offers(choices)
+            if offers:
+                self.offer_packs(offers)
+                return
+        packs_chosen = list(packs_chosen or [])
         dxvk = self.dxvk_var.get() and not (self.m.folder / "dxvk" / "d3d9.dll").exists()
         zip_path = self.zip_path.get() or None
         self.refresh_art()
@@ -1378,7 +1444,7 @@ class App:
         need = ", ".join(k for k, _ in self.art_needed())
 
         def work():
-            out = self.m.save_options(choices) if choices else ([], [])
+            out = self.m.save_options(choices, packs_chosen) if choices else ([], [])
             if dxvk:
                 self.m.install_dxvk(zip_path)
             if art:
@@ -1394,8 +1460,75 @@ class App:
                      else "saved: nothing changed in the cfg")
             self.load_options_from_cfg()
             self.show_group()
+            if packs_chosen:
+                self.root.after(0, lambda: self.apply_offered(packs_chosen, list(choices)))
 
         self.run("saving the options", work, done)
+
+    def offer_packs(self, offers):
+        """The one dialog for every ticked key whose pack is not applied."""
+        lines, packs, required = [], [], []
+        for key, pack, how in offers:
+            title = self.m.title(pack)
+            lines.append(f"{key} needs the pack {title}" + ("  (required: Save refuses without it)"
+                                                           if how == "refuse" else ""))
+            if pack not in packs:
+                packs.append(pack)
+            if how == "refuse":
+                required.append((key, title))
+        head = ("A key you ticked needs one of our packs: apply it too?" if len(offers) == 1
+                else f"{len(offers)} keys you ticked need our packs: apply them too?")
+        self.confirm(head, lines + ["", "Apply: the keys are saved, then the packs are applied as from the Packs tab "
+                                        "(a backup, Remove and Restore everything undo them). Save only: the keys "
+                                        "are saved and their lines say the pack is not applied."], [],
+                     lambda: self.on_save_options(packs_chosen=packs), ok_text="Apply them too" if len(packs) > 1
+                     else "Apply it too")
+        later = ttk.Button(self.confirm_ok.master, text="Save only", width=12,
+                           command=lambda: (self.close_dialog(), self.save_without(required)))
+        later.grid(row=0, column=1, padx=(PAD, 0))
+        self.confirm_cancel.grid_configure(column=2)
+        self.confirm_later = later
+
+    def save_without(self, required):
+        if required:
+            self.show_error(" ".join(f"{key} needs the pack {title} to work." for key, title in required)
+                            + " Save refused, nothing was saved: apply the pack too, or untick the key.")
+            for key, _ in required:  # show the key's row, with its needs line
+                e = next((x for x in self.catalog.keys if x["key"] == key), None)
+                if e and e["group"] in self.catalog.groups:
+                    self.groups.selection_set(e["group"])
+                    self.show_group()
+                    self.root.after(150, lambda k=key: self.scroll_to_key(k))
+            return
+        self.on_save_options(packs_chosen=[])
+
+    def scroll_to_key(self, key):
+        """The Options list scrolled so that a key's row is at the top."""
+        inner = self.keys_frame.inner
+        self.root.update_idletasks()
+        canvas = self.keys_frame.canvas
+        canvas.configure(scrollregion=canvas.bbox("all"))
+        for w in inner.winfo_children():
+            if isinstance(w, ttk.Checkbutton) and str(w.cget("text")) == key:
+                height = max(1, inner.winfo_height())
+                self.keys_frame.canvas.yview_moveto(max(0.0, (w.winfo_y() - 8) / height))
+                return
+
+    def apply_offered(self, packs, keys):
+        """After Save with "Apply it too": the packs, in the usual order, with the whole-file warning if one gives
+        it, as from the Packs tab."""
+        try:
+            order, skipped = self.m.plan_apply(packs)
+        except managermod.PackError as e:
+            self.show_error(f"{e} The keys were saved; the packs were not applied.")
+            return
+        values = {n: dict(self.m.packs[n].defaults(), **self.m.pack_values(n, keys)) for n in order}
+        warning = self.m.whole_file_warning(order)
+        if warning:
+            self.confirm(None, [], [], lambda: self.start_batch("apply", order, values, skipped), warning=warning,
+                         ok_text="Apply anyway")
+        elif order:
+            self.start_batch("apply", order, values, skipped)
 
     def values_for(self, name):
         """A pack's option values: its form's (shown now, or kept), else its defaults."""

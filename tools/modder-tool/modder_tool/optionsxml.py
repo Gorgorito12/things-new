@@ -1,10 +1,11 @@
-"""The Renderer entry of the game's options screen: the OptionRenderer field in data\\options.xml, which
-rendererOption's Vulkan choice needs (docs/bug-fixes.md, "rendererOption").
+"""The entries of the game's options screen that keys need, as fields of data\\options.xml (docs/bug-fixes.md,
+"rendererOption" and "menuOptions"): OptionRenderer for rendererOption, and OptionBufferedReads, OptionFastVertexFill
+and OptionFastLastInLine for the keys a menuOptions line names (displayedRange's check box is the options-menu pack's).
 
-The field goes in the Graphics Options group, right after the Anti-alias Quality field (OptionGrfxAAQuality), else at
-the end of that group's first section; in the file's own indentation, line ends and encoding. It is removed as it was
-added, field by field, so another field in the same file (the options-menu pack's OptionDisplayedRange) stays,
-whichever was added first.
+A field goes in the Graphics Options group, after the first field of its "after" list that the file has (Anti-alias
+Quality at the latest), else at the end of that group's first section; in the file's own indentation, line ends and
+encoding. It is removed as it was added, field by field, so another field in the same file (the options-menu pack's
+OptionDisplayedRange) stays, whichever came first.
 """
 import re
 from xml.etree import ElementTree
@@ -14,6 +15,35 @@ NAME = "OptionRenderer"
 AFTER = "OptionGrfxAAQuality"
 TOOLTIP = ("Vulkan draws the game through DXVK (the dxvk folder): usually more frames per second. Takes effect when "
            "the game starts again.")
+
+
+def _dropdown(label, tooltip, values=("Off", "On")):
+    return {"label": label, "values": list(values), "tooltip": tooltip}
+
+
+FIELDS = {
+    "OptionRenderer": dict(_dropdown("Renderer", TOOLTIP, ("DirectX 9", "Vulkan (DXVK)")),
+                           after=["OptionGrfxAAQuality"]),
+    "OptionBufferedReads": dict(_dropdown("Buffered file reads", "Reads the game's files through a buffer instead of "
+                                          "many tiny reads: faster loading, shorter stutters. Takes effect when the "
+                                          "game starts again."),
+                                after=["OptionRenderer", "OptionGrfxAAQuality"]),
+    "OptionFastVertexFill": dict(_dropdown("Fast flag drawing", "Draws the waving flags without reading back from "
+                                           "video memory: more frames per second with flags on screen. Takes effect "
+                                           "when the game starts again."),
+                                 after=["OptionBufferedReads", "OptionRenderer", "OptionGrfxAAQuality"]),
+    "OptionFastLastInLine": dict(_dropdown("No freeze on shipments", "Removes the short freeze after each home city "
+                                           "shipment. Takes effect when the game starts again."),
+                                 after=["OptionFastVertexFill", "OptionBufferedReads", "OptionRenderer",
+                                        "OptionGrfxAAQuality"]),
+}
+# menuOptions: the field of each key it may name (displayedRange's is the options-menu pack's, on another page)
+MENU_FIELDS = {"bufferedfilereads": "OptionBufferedReads", "fastvertexfill": "OptionFastVertexFill",
+               "fastlastinline": "OptionFastLastInLine"}
+SHOWN = {"OptionGrfxAAQuality": "Anti-alias Quality", "OptionRenderer": "Renderer",
+         "OptionBufferedReads": "Buffered file reads", "OptionFastVertexFill": "Fast flag drawing"}
+LABELS = {"OptionRenderer": "the Renderer entry", "OptionBufferedReads": "the Buffered file reads entry",
+          "OptionFastVertexFill": "the Fast flag drawing entry", "OptionFastLastInLine": "the No freeze on shipments entry"}
 
 
 class NotTheGames(Exception):
@@ -41,11 +71,12 @@ def has_field(text, name=NAME):
     return re.search(r"<name>\s*%s\s*</name>" % re.escape(name), text, re.I) is not None
 
 
-def block(indent, newline):
+def block(indent, newline, name=NAME):
+    f = FIELDS[name]
     inner = indent + ("\t" if "\t" in indent or not indent else "    ")
-    lines = [f"{indent}<field>", f"{inner}DropDown", f"{inner}<name>{NAME}</name>", f"{inner}<label>Renderer</label>",
-             f"{inner}<value>DirectX 9</value>", f"{inner}<value>Vulkan (DXVK)</value>",
-             f"{inner}<tooltip>{TOOLTIP}</tooltip>", f"{indent}</field>"]
+    lines = [f"{indent}<field>", f"{inner}DropDown", f"{inner}<name>{name}</name>", f"{inner}<label>{f['label']}</label>"]
+    lines += [f"{inner}<value>{v}</value>" for v in f["values"]]
+    lines += [f"{inner}<tooltip>{f['tooltip']}</tooltip>", f"{indent}</field>"]
     return newline.join(lines) + newline
 
 
@@ -61,17 +92,21 @@ def _check_game_file(text):
         raise NotTheGames("data\\options.xml does not look like the game's: it has no Graphics Options group")
 
 
-def add(text):
-    """(options.xml with the Renderer field, where it went). Raises NotTheGames."""
+def add(text, name=NAME):
+    """(options.xml with the field `name`, where it went). Raises NotTheGames."""
     _check_game_file(text)
     newline = "\r\n" if "\r\n" in text else "\n"
-    m = re.search(r"<name>\s*%s\s*</name>" % AFTER, text, re.I)
+    m = None
+    for after in FIELDS[name]["after"]:
+        m = re.search(r"<name>\s*%s\s*</name>" % after, text, re.I)
+        if m is not None:
+            break
     if m is not None:
         end = text.index("</field>", m.end()) + len("</field>")
         start = text.rfind("\n", 0, text.rfind("<field>", 0, m.start())) + 1
         indent = re.match(r"[ \t]*", text[start:]).group(0)
         eol = text.index("\n", end) + 1
-        where = "after Anti-alias Quality (Graphics Options)"
+        where = f"after {SHOWN.get(after, after)} (Graphics Options)"
     else:
         g = re.search(r"<group>\s*\$\$\d+\$\$Graphics", text) or re.search(r"<group>[^<]*Graphics", text, re.I)
         if g is None:
@@ -83,10 +118,10 @@ def add(text):
         line = text.rfind("\n", 0, first) + 1
         indent = re.match(r"[ \t]*", text[line:]).group(0) if first >= 0 else "\t\t\t"
         where = "at the end of Graphics Options' first section"
-    out = text[:eol] + block(indent, newline) + text[eol:]
+    out = text[:eol] + block(indent, newline, name) + text[eol:]
     root = ElementTree.fromstring(out.encode("utf-8"))
-    if [(n.text or "").strip() for n in root.iter("name")].count(NAME) != 1:
-        raise NotTheGames("the Renderer entry could not be added cleanly")
+    if [(n.text or "").strip() for n in root.iter("name")].count(name) != 1:
+        raise NotTheGames(f"{LABELS[name]} could not be added cleanly")
     return out, where
 
 

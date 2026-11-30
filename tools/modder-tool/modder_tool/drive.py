@@ -20,7 +20,7 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     tick-all | tick-none | tick-new   the Select all / Select none / Not downloaded buttons
     select <a,b,...>           select these rows (Ctrl+click), the last one's form shown
     space                      the space bar on the list: toggles the ticks of the selected rows
-    confirm ok|cancel          a button of the confirmation window
+    confirm ok|cancel|later    a button of the confirmation window (later: the pack offer's "Save only")
     close                      close the confirmation or the summary
     during <regex> <file.png>  right after an action, without waiting for it: wait until the progress line (or
                                the line at the bottom: "Checking GitHub...") matches, then save the window
@@ -162,7 +162,7 @@ def main(argv):
         elif cmd == "download":
             a.b_download.invoke()
         elif cmd == "confirm":
-            (a.confirm_ok if rest == "ok" else a.confirm_cancel).invoke()
+            {"ok": a.confirm_ok, "later": getattr(a, "confirm_later", None)}.get(rest, a.confirm_cancel).invoke()
         elif cmd == "close":
             a.close_dialog()
         elif cmd == "during":
