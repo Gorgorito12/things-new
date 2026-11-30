@@ -20,7 +20,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from . import dll, fetch, links, manager as managermod, selfupdate, theme as thememod
+from . import dll, fetch, links, manager as managermod, search, selfupdate, theme as thememod
 from .catalog import Catalog
 
 TITLE = "Engine Ext Manager"
@@ -64,7 +64,9 @@ class ScrollFrame(ttk.Frame):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0)
+        # width: a small request; the rows wrap to the width the canvas gets (a default 10 cm would push the
+        # pane wider than a small window has room for)
+        self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0, width=120)
         if ScrollFrame.background:
             self.canvas.configure(background=ScrollFrame.background)
         ScrollFrame.instances.append(self)
@@ -114,6 +116,10 @@ class App:
         self.batch_on = False
         self.dialog = None  # the confirmation or the summary (a Toplevel), for the screenshots
         self.option_vars = {}
+        self.search_view = False  # the Options tab shows "Search results" instead of a group
+        self.search_results = None
+        self._search_after = None
+        self._pack_search_after = None
         self.source = source
         self.release_error = None
         fetch.LOG = self.log  # retries of downloads are logged (thread safe: through the queue)
@@ -285,6 +291,7 @@ class App:
         else:
             self.retry_button.grid_remove()
         self.error_bar.grid()
+        self.error_label.refit()
 
     def on_try_again(self):
         self.error_bar.grid_remove()
@@ -319,27 +326,31 @@ class App:
         self.error_bar = ttk.Frame(outer, style="Err.TFrame", padding=(PAD, 6))
         self.error_bar.grid(row=1, column=0, sticky="ew", pady=(0, PAD))
         self.error_bar.columnconfigure(0, weight=1)
-        ttk.Label(self.error_bar, textvariable=self.error_text, style="Err.TLabel", wraplength=self.px(900),
-                  justify="left").grid(row=0, column=0, sticky="w")
+        self.error_label = ttk.Label(self.error_bar, textvariable=self.error_text, style="Err.TLabel",
+                                     wraplength=self.px(900), justify="left")
+        self.error_label.grid(row=0, column=0, sticky="w")
         self.retry_button = ttk.Button(self.error_bar, text="Try again", command=self.on_try_again)
         self.retry_button.grid(row=0, column=1, padx=(PAD, 0))
         ttk.Button(self.error_bar, text="Dismiss", command=self.error_bar.grid_remove).grid(row=0, column=2, padx=(PAD, 0))
         self.retry_button.grid_remove()
         self.error_bar.grid_remove()
+        self.fit_bar(self.error_bar, self.error_label)
 
         # the warning bar (steamapps, the game running)
         self.warn_text = tk.StringVar()
         self.warn_bar = ttk.Frame(outer, style="Warn.TFrame", padding=(PAD, 6))
         self.warn_bar.grid(row=2, column=0, sticky="ew", pady=(0, PAD))
         self.warn_bar.columnconfigure(0, weight=1)
-        ttk.Label(self.warn_bar, textvariable=self.warn_text, style="Warn.TLabel", wraplength=self.px(900),
-                  justify="left").grid(row=0, column=0, sticky="w")
+        self.warn_label = ttk.Label(self.warn_bar, textvariable=self.warn_text, style="Warn.TLabel",
+                                    wraplength=self.px(900), justify="left")
+        self.warn_label.grid(row=0, column=0, sticky="w")
         self.steam_ok = tk.BooleanVar(value=False)
         self.steam_check = ttk.Checkbutton(self.warn_bar, text="I understand: change this folder anyway",
                                            variable=self.steam_ok, style="Warn.TCheckbutton",
                                            command=self.on_steam_ok)
         self.steam_check.grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.warn_bar.grid_remove()
+        self.fit_bar(self.warn_bar, self.warn_label)
 
         self.nb = ttk.Notebook(outer)
         self.nb.grid(row=3, column=0, sticky="nsew")
@@ -375,13 +386,30 @@ class App:
         self.update_progress = ttk.Progressbar(bar, mode="determinate", maximum=1, value=0)
         self.update_progress.grid(row=1, column=0, columnspan=5, sticky="ew", pady=(6, 0))
         self.dll_line_text = tk.StringVar()
-        self.dll_line_label = ttk.Label(bar, textvariable=self.dll_line_text, style="Note.TLabel")
+        self.dll_line_label = ttk.Label(bar, textvariable=self.dll_line_text, style="Note.TLabel", justify="left")
         self.dll_line_label.grid(row=2, column=0, sticky="w", pady=(6, 0))
         self.b_dll_line = ttk.Button(bar, text="Update", command=self.on_install)
         self.b_dll_line.grid(row=2, column=2, padx=(PAD, 0), pady=(6, 0))
         self.b_dll_line_later = ttk.Button(bar, text="Later", command=self.on_dll_line_later)
         self.b_dll_line_later.grid(row=2, column=3, padx=(PAD, 0), pady=(6, 0))
         bar.grid_remove()
+        self.fit_bar(bar, self.update_label)
+        self.fit_bar(bar, self.dll_line_label)
+
+    def fit_bar(self, bar, label):
+        """The label of a bar (its column 0) wraps in the width the bar's other widgets on its row leave it: at any
+        window width the buttons stay whole and the text takes more lines."""
+        def fit(event=None):
+            row = int(label.grid_info().get("row", 0)) if label.winfo_manager() else 0
+            others = sum(w.winfo_reqwidth() + self._padx(w.grid_info()) for w in bar.grid_slaves(row=row)
+                         if w is not label)
+            width = bar.winfo_width()
+            if width > 1:
+                label.configure(wraplength=max(self.px(160), width - others - PAD * 2 - self.px(12)))
+
+        bar.bind("<Configure>", fit, add="+")
+        label.refit = fit
+        return fit
 
     def build_status(self, outer):
         bar = ttk.LabelFrame(outer, text="Log", padding=(PAD, 4, PAD, PAD))
@@ -498,17 +526,25 @@ class App:
         t.rowconfigure(1, weight=1)
         top = ttk.Frame(t)
         top.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, PAD))
-        top.columnconfigure(1, weight=1)
+        top.columnconfigure(2, weight=1)
+        self.search_var = tk.StringVar()
+        box, self.search_entry = self.search_box(top, self.search_var, "Search options\u2026")
+        box.grid(row=0, column=0, sticky="w", padx=(0, PAD * 2))
+        self.search_var.trace_add("write", lambda *a: self.debounce_search())
+        self.root.bind_all("<Control-f>", self.on_ctrl_f)
+        self.root.bind_all("<Control-F>", self.on_ctrl_f)
         self.b_recommended = ttk.Button(top, text="Recommended", command=self.on_recommended, width=16)
-        self.b_recommended.grid(row=0, column=0, sticky="w")
+        self.b_recommended.grid(row=0, column=1, sticky="w")
         self.rec_text = tk.StringVar()
-        ttk.Label(top, textvariable=self.rec_text,
-                  style="Muted.TLabel", wraplength=self.px(640), justify="left").grid(row=0, column=1, sticky="w", padx=PAD)
+        rec = self.rec_label = ttk.Label(top, textvariable=self.rec_text, style="Muted.TLabel",
+                                         wraplength=self.px(470), justify="left")
+        rec.grid(row=0, column=2, sticky="w", padx=PAD)
+        self.fit_bar(top, rec)  # it wraps in what the box and the buttons leave
         self.adv_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(top, text="Advanced: arguments", variable=self.adv_var,
-                        command=self.show_group).grid(row=0, column=2, padx=(PAD, PAD))
+                        command=self.show_keys).grid(row=0, column=3, padx=(PAD, PAD))
         self.b_save = ttk.Button(top, text="Save", command=self.on_save_options, width=12)
-        self.b_save.grid(row=0, column=3, sticky="e")
+        self.b_save.grid(row=0, column=4, sticky="e")
 
         left = ttk.Frame(t)
         left.grid(row=1, column=0, sticky="ns", padx=(0, PAD))
@@ -517,9 +553,13 @@ class App:
         self.groups.column("#0", width=self.px(210), stretch=False)
         self.groups.grid(row=0, column=0, sticky="ns")
         self.groups.bind("<<TreeviewSelect>>", lambda e: self.show_group())
+        # a click on the group already selected also leaves the search view (no <<TreeviewSelect>> then)
+        self.groups.bind("<ButtonRelease-1>", lambda e: self.show_group() if self.search_view else None)
 
         self.keys_frame = ScrollFrame(t)
         self.keys_frame.grid(row=1, column=1, sticky="nsew")
+        self.key_wraps = []
+        self.keys_frame.canvas.bind("<Configure>", self.schedule_fit, add="+")
         self.keys_frame.inner.columnconfigure(1, weight=1)
         self.pending_text = tk.StringVar()
         ttk.Label(t, textvariable=self.pending_text, style="Muted.TLabel").grid(row=2, column=0, columnspan=2,
@@ -545,21 +585,171 @@ class App:
             self.m.catalog = catalog
         self.fill_groups()
         self.load_options_from_cfg()
-        self.show_group()
+        self.run_search()  # the group counts and the results, from the new key list (or the group)
         self.log(f"keys: {len(catalog.keys)} from {catalog.origin} (this program carries {self.program_version}'s)")
 
-    def show_group(self):
-        sel = self.groups.selection()
-        group = sel[0] if sel and sel[0] in self.catalog.groups else self.catalog.groups[0]
+    # --- the search (search.py) ----------------------------------------------------------------------------------
+
+    def search_box(self, parent, var, placeholder, width=28):
+        """An entry with a placeholder drawn over it while it is empty, and a clear (\u00d7) button; Esc clears it.
+        Returns (its frame, the entry)."""
+        f = ttk.Frame(parent)
+        ent = ttk.Entry(f, textvariable=var, width=width)
+        ent.grid(row=0, column=0, sticky="ew")
+        hint = ttk.Label(f, text=placeholder, style="Placeholder.TLabel", cursor="xterm")
+        hint.bind("<Button-1>", lambda e: ent.focus_set())
+        clear = ttk.Button(f, text="\u00d7", width=2, command=lambda: (var.set(""), ent.focus_set()))
+        clear.grid(row=0, column=1, padx=(2, 0))
+
+        def update(*_):
+            if var.get():
+                hint.place_forget()
+                clear.grid()
+            else:
+                hint.place(in_=ent, x=self.px(6), rely=0.5, anchor="w")
+                clear.grid_remove()
+
+        var.trace_add("write", update)
+        ent.bind("<Escape>", lambda e: (var.set(""), "break")[1])
+        update()
+        return f, ent
+
+    def on_ctrl_f(self, event=None):
+        """Ctrl+F, from anywhere in the window: the Options tab, with its search box focused."""
+        self.nb.select(1)
+        self.search_entry.focus_set()
+        self.search_entry.select_range(0, "end")
+        return "break"
+
+    def debounce_search(self):
+        if self._search_after is not None:
+            self.root.after_cancel(self._search_after)
+        self._search_after = self.root.after(150, self.run_search)
+
+    def run_search(self):
+        """The results of the box's text (best first) and the count of each group; an empty box: the group."""
+        self._search_after = None
+        q = self.search_var.get().strip()
+        self.search_results = search.rank(self.catalog.keys, q) if q else None
+        self.search_counts = search.group_counts(self.search_results or [])  # shown in the group list
+        self.root.after_idle(self.rec_label.refit)  # the clear button came or went: the row's text wraps again
+        if q:
+            self.show_results()
+        else:
+            self.show_group()
+
+    def show_keys(self):
+        """The right side again: the search results while a search is shown, else the selected group."""
+        if self.search_view and self.search_var.get().strip():
+            self.show_results()
+        else:
+            self.show_group()
+
+    def clear_keys(self):
         inner = self.keys_frame.inner
         for w in inner.winfo_children():
             w.destroy()
+        self.key_wraps = []  # [(label, "cell" or "full")]: their wraplength follows the room they have (fit_keys)
+        return inner
+
+    def wrapped(self, label, kind="cell"):
+        """A text of the rows that wraps in its column ("cell": the middle column; "full": the rows' whole width)."""
+        self.key_wraps.append((label, kind))
+        return label
+
+    @staticmethod
+    def _padx(info):
+        return sum(int(float(x)) for x in str(info.get("padx", 0)).replace("(", " ").replace(")", " ")
+                   .replace(",", " ").split())
+
+    def fit_keys(self):
+        """Each text of the rows wraps inside the room its column has now: the width of the rows, less the key names'
+        column and the links' column. Run after the rows are drawn and at every resize."""
+        self._fit_after = None
+        inner, canvas = self.keys_frame.inner, self.keys_frame.canvas
+        width = canvas.winfo_width()
+        if width <= 1 or not getattr(self, "key_wraps", None):
+            return
+        inner.update_idletasks()
+        c0 = c2 = 0
+        for w in inner.grid_slaves():
+            info = w.grid_info()
+            if int(info.get("columnspan", 1)) != 1:
+                continue
+            need = w.winfo_reqwidth() + self._padx(info)
+            if int(info["column"]) == 0:
+                c0 = max(c0, need)
+            elif int(info["column"]) == 2:
+                c2 = max(c2, need)
+        cell = max(self.px(120), width - c0 - c2 - self.px(4))
+        full = max(self.px(120), width - self.px(4))
+        for lab, kind in self.key_wraps:
+            try:
+                lab.configure(wraplength=cell if kind == "cell" else full)
+            except tk.TclError:  # a row drawn again meanwhile
+                pass
+
+    def schedule_fit(self, event=None):
+        if getattr(self, "_fit_after", None) is None:
+            self._fit_after = self.root.after_idle(self.fit_keys)
+
+    def show_results(self):
+        self.search_view = True
+        q = self.search_var.get().strip()
+        results = self.search_results if self.search_results is not None else search.rank(self.catalog.keys, q)
+        inner = self.clear_keys()
+        ttk.Label(inner, text=f"Search results ({len(results)})", style="Title.TLabel").grid(
+            row=0, column=0, columnspan=3, sticky="w", pady=(0, 2))
+        if results:
+            self.wrapped(ttk.Label(inner, text=f"\u201c{q}\u201d: the name first, then the summary, then the "
+                                               "description. Esc clears the search; a group on the left leaves it.",
+                                   style="Muted.TLabel", justify="left"), "full").grid(
+                row=1, column=0, columnspan=3, sticky="w", pady=(0, PAD))
+            self.key_rows(inner, results, 2, group_tag=True)
+        else:
+            self.wrapped(ttk.Label(inner, text=f"No option matches \u201c{q}\u201d.", justify="left"), "full").grid(
+                row=1, column=0, columnspan=3, sticky="w", pady=(PAD, 0))
+            hint = ttk.Frame(inner)
+            hint.grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+            ttk.Label(hint, text="It may be a pack, or a word of another key:", style="Muted.TLabel").grid(
+                row=0, column=0, sticky="w")
+            lab = self.link(hint, "Search packs", "#search-packs")
+            for ev in ("<Button-1>", "<Return>", "<space>"):
+                lab.bind(ev, lambda e, text=q: (self.search_packs_for(text), "break")[1])
+            lab.grid(row=0, column=1, sticky="w", padx=(PAD, 0))
+        self.keys_frame.top()
+        self.update_pending()
+        self.fit_keys()
+
+    def search_packs_for(self, text):
+        """"Search packs": the same words in the Packs tab's box, the list filtered at once."""
+        self.nb.select(2)
+        self.pack_search_var.set(text)
+        if self._pack_search_after is not None:
+            self.root.after_cancel(self._pack_search_after)
+            self._pack_search_after = None
+        self.fill_pack_tree()
+        self.pack_search_entry.focus_set()
+        self.log(f"searching the packs for \u201c{text}\u201d: {len(self.shown_packs())} shown")
+
+    def show_group(self):
+        self.search_view = False
+        sel = self.groups.selection()
+        group = sel[0] if sel and sel[0] in self.catalog.groups else self.catalog.groups[0]
+        inner = self.clear_keys()
         ttk.Label(inner, text=group, style="Title.TLabel").grid(row=0, column=0, columnspan=3, sticky="w",
                                                                 pady=(0, PAD))
+        self.key_rows(inner, self.catalog.group(group), 1)
+        self.keys_frame.top()
+        self.update_pending()
+        self.fit_keys()
+
+    def key_rows(self, inner, entries, row, group_tag=False):
+        """The rows of these keys (tick box, summary, links, tags, needs, arguments), from `row` on: the same rows
+        for a group and for the search results (group_tag: each says its group). Returns the next row."""
         hand = self.m.cfg().hand_lines() if self.m and self.m.cfg_path.exists() else {}
-        row = 1
-        wrap = max(self.px(380), self.keys_frame.winfo_width() - self.px(340))
-        for e in self.catalog.group(group):
+        wrap = max(self.px(380), self.keys_frame.winfo_width() - self.px(340))  # until fit_keys measures the room
+        for e in entries:
             on, args = self.option_vars[e["key"]]
             by_hand = e["key"].lower() in hand
             cb = ttk.Checkbutton(inner, text=e["key"], variable=on, style="Key.TCheckbutton",
@@ -567,7 +757,7 @@ class App:
             cb.grid(row=row, column=0, sticky="nw", padx=(0, PAD * 2), pady=(4, 0))
             if by_hand:
                 cb.state(["disabled"])
-            tags = []
+            tags = [e["group"]] if group_tag else []
             if by_hand:
                 tags.append("set by hand in the cfg")
             if e.get("simulation") is True:
@@ -576,8 +766,8 @@ class App:
                 tags.append("local")
             if e.get("dinput8_only"):
                 tags.append("dinput8.dll only")
-            ttk.Label(inner, text=e["summary"], wraplength=wrap, justify="left").grid(row=row, column=1, sticky="nw",
-                                                                                     pady=(4, 0))
+            self.wrapped(ttk.Label(inner, text=e["summary"], wraplength=wrap, justify="left")).grid(
+                row=row, column=1, sticky="nw", pady=(4, 0))
             if e.get("guide") or e.get("perf"):
                 lf = ttk.Frame(inner)
                 lf.grid(row=row, column=2, sticky="ne", padx=(PAD, 0), pady=(4, 0))
@@ -587,7 +777,8 @@ class App:
                     self.link(lf, "Measured", links.doc(self.tag, e["perf"])).grid(row=1, column=0, sticky="e")
             row += 1
             if tags:
-                ttk.Label(inner, text=" · ".join(tags), style="Muted.TLabel").grid(row=row, column=1, sticky="w")
+                self.wrapped(ttk.Label(inner, text=" \u00b7 ".join(tags), style="Muted.TLabel", wraplength=wrap,
+                                       justify="left")).grid(row=row, column=1, sticky="w")
                 row += 1
             for need in e.get("needs", []):
                 line = self.need_line(inner, need)
@@ -598,46 +789,49 @@ class App:
                 f = ttk.Frame(inner)
                 f.grid(row=row, column=1, sticky="w", pady=(4, 2))
                 ttk.Label(f, text="Arguments:", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
-                ent = ttk.Entry(f, textvariable=args, width=36)
-                ent.grid(row=0, column=1, padx=(PAD, PAD))
+                ent = ttk.Entry(f, textvariable=args, width=30)
+                ent.grid(row=0, column=1, padx=(PAD, 0))
                 ent.bind("<KeyRelease>", lambda ev: self.update_pending())
-                if e["example"]:
-                    ttk.Label(f, text="example: " + " | ".join(e["example"])[:70], style="Muted.TLabel").grid(
-                        row=0, column=2, sticky="w")
                 if by_hand:
                     ent.state(["disabled"])
                 row += 1
+                if e["example"]:  # under the entry: it wraps in the column
+                    self.wrapped(ttk.Label(inner, text="example: " + " | ".join(e["example"])[:160],
+                                           style="Muted.TLabel", wraplength=wrap, justify="left")).grid(
+                        row=row, column=1, sticky="w")
+                    row += 1
                 if e["description"].strip() != e["summary"].strip():
-                    desc = ttk.Label(inner, text=e["description"], wraplength=wrap, justify="left",
-                                     style="Muted.TLabel")
+                    desc = self.wrapped(ttk.Label(inner, text=e["description"], wraplength=wrap, justify="left",
+                                                  style="Muted.TLabel"))
                     desc.grid(row=row, column=1, sticky="w", pady=(0, 6))
                     row += 1
             if e["key"] == "rendererOption":
                 there = bool(self.m) and (self.m.folder / "dxvk" / "d3d9.dll").exists()
-                box = ttk.Checkbutton(inner, text="The dxvk folder is there (DXVK's d3d9.dll next to the exe)" if there
-                                      else "Copy the dxvk folder (DXVK's d3d9.dll) next to the exe",
+                box = ttk.Checkbutton(inner, text="The dxvk folder is there" if there else "Copy the dxvk folder",
                                       variable=self.dxvk_var, command=self.update_pending)
                 box.grid(row=row, column=1, sticky="w", pady=(2, 0))
                 if there:
                     self.dxvk_var.set(True)
                     box.state(["disabled"])
                 row += 1
-                ttk.Label(inner, text="Save writes rendererOption and adds the Renderer entry to the game's menu "
-                                      "(the OptionRenderer field of data\\options.xml, in Graphics Options). Players "
-                                      "start on DirectX 9 and pick Vulkan in Options \u2192 Graphics Options \u2192 "
-                                      "Renderer; it is used from the next start. The start-up screen's spinning coin "
-                                      "shows with Vulkan since 0.11.8. Untick and Save: the entry goes again (when "
-                                      "this program added it; one added by hand stays).", style="Muted.TLabel",
-                          wraplength=wrap, justify="left").grid(row=row, column=1, sticky="w", pady=(2, 0))
+                text = ("Save writes rendererOption and adds the Renderer entry to the game's menu (the "
+                        "OptionRenderer field of data\\options.xml, in Graphics Options). Players start on DirectX 9 "
+                        "and pick Vulkan in Options \u2192 Graphics Options \u2192 Renderer; it is used from the next "
+                        "start. The start-up screen's spinning coin shows with Vulkan since 0.11.8. Untick and Save: "
+                        "the entry goes again (when this program added it; one added by hand stays). The folder goes "
+                        "next to the exe: DXVK's d3d9.dll and its files.")
+                self.wrapped(ttk.Label(inner, text=text, style="Muted.TLabel", wraplength=wrap, justify="left")).grid(
+                    row=row, column=1, sticky="w", pady=(2, 0))
                 row += 1
-        self.keys_frame.top()
-        self.update_pending()
+        return row
 
     def need_line(self, parent, need):
         """One line under a key: what else it needs and where it stands (a pack applied or not, with its page and a
-        shortcut that ticks it in the Packs tab)."""
+        shortcut that ticks it in the Packs tab). The text wraps in the column; the links are a line of their own
+        under it, so they are never cut."""
         kind = need.get("kind")
         f = ttk.Frame(parent)
+        wrap = max(self.px(380), self.keys_frame.winfo_width() - self.px(340))
         if kind == "pack":
             name = need.get("pack")
             p = self.m.packs.get(name) if self.m else None
@@ -646,17 +840,19 @@ class App:
             state = "applied" if applied else "not applied"
             word = "Works with" if need.get("optional") else "Needs"
             why = f" ({need['why']})" if need.get("why") else ""
-            ttk.Label(f, text=f"{word} the pack {title}{why}: {state}",
-                      style="Done.TLabel" if applied else "Muted.TLabel").grid(row=0, column=0, sticky="w")
-            self.link(f, "Pack page", links.pack_page(self.tag, name)).grid(row=0, column=1, sticky="w",
-                                                                           padx=(PAD, 0))
+            self.wrapped(ttk.Label(f, text=f"{word} the pack {title}{why}: {state}", wraplength=wrap, justify="left",
+                                   style="Done.TLabel" if applied else "Muted.TLabel")).grid(
+                row=0, column=0, sticky="w")
+            lf = ttk.Frame(f)
+            lf.grid(row=1, column=0, sticky="w")
+            self.link(lf, "Pack page", links.pack_page(self.tag, name)).grid(row=0, column=0, sticky="w")
             if not applied and p is not None:
-                tick = self.link(f, "Tick it in Packs", "")
+                tick = self.link(lf, "Tick it in Packs", "")
                 tick.url = None
                 for ev in ("<Button-1>", "<Return>", "<space>"):
                     tick.bind(ev, lambda e, n=name: (self.show_pack_ticked(n), "break")[1])
                 tick.configure(text="Tick it in Packs")
-                tick.grid(row=0, column=2, sticky="w", padx=(PAD, 0))
+                tick.grid(row=0, column=1, sticky="w", padx=(PAD * 2, 0))
             return f
         texts = {"art": "Uses the release's art folder: Save copies it (the Art folder box on the Game tab).",
                  "dxvk": "Uses the dxvk folder (DXVK's d3d9.dll): the box below copies it.",
@@ -669,7 +865,8 @@ class App:
             text = texts.get(kind)
         if not text:
             return None
-        ttk.Label(f, text=text, style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        self.wrapped(ttk.Label(f, text=text, style="Muted.TLabel", wraplength=wrap, justify="left")).grid(
+            row=0, column=0, sticky="w")
         return f
 
     def show_pack_ticked(self, name):
@@ -733,16 +930,22 @@ class App:
             (self.m.folder / "dxvk" / "d3d9.dll").exists() else ""
         self.pending_text.set(f"{n} unsaved change(s).{extra} Save writes them to engine-ext\\engine-ext.cfg." if n or extra
                               else "No unsaved changes.")
+        found = getattr(self, "search_counts", {}) if self.search_var.get().strip() else {}
         for g in self.catalog.groups:
             count = sum(1 for e in self.catalog.group(g) if self.option_vars[e["key"]][0].get())
-            self.groups.item(g, text=f"{g}  ({count} on)" if count else g)
+            if found.get(g):  # a search: the results it holds, then the keys on
+                self.groups.item(g, text=f"{g} ({found[g]})" + (f" · {count} on" if count else ""))
+            else:
+                self.groups.item(g, text=f"{g}  ({count} on)" if count else g)
 
     # --- Packs tab -----------------------------------------------------------------------------------------------
 
     def build_packs(self):
         t = self.tab_packs
-        t.columnconfigure(0, weight=3)
-        t.columnconfigure(1, weight=2)
+        # the list and the pack's pane share the width 3:2 whatever they hold (uniform), so the pane keeps its room
+        # when the search box's clear button shows, and its texts wrap in a width that does not move
+        t.columnconfigure(0, weight=3, uniform="packs")
+        t.columnconfigure(1, weight=2, uniform="packs")
         t.rowconfigure(0, weight=1)
         left = ttk.Frame(t)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, PAD))
@@ -750,8 +953,7 @@ class App:
         left.columnconfigure(0, weight=1)
         top = ttk.Frame(left)
         top.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, PAD))
-        self.b_tick_all = ttk.Button(top, text="Select all", command=lambda: self.tick_set(self.m.packs if self.m
-                                                                                            else ()), width=11)
+        self.b_tick_all = ttk.Button(top, text="Select all", command=self.on_tick_all, width=11)
         self.b_tick_none = ttk.Button(top, text="Select none", command=lambda: self.tick_set(()), width=11)
         self.b_tick_new = ttk.Button(top, text="Not downloaded", width=15,
                                      command=lambda: self.tick_set(n for n, p in (self.m.packs.items() if self.m
@@ -759,9 +961,13 @@ class App:
         self.b_tick_all.grid(row=0, column=0)
         self.b_tick_none.grid(row=0, column=1, padx=(PAD, 0))
         self.b_tick_new.grid(row=0, column=2, padx=(PAD, 0))
+        self.pack_search_var = tk.StringVar()
+        box, self.pack_search_entry = self.search_box(top, self.pack_search_var, "Search packs\u2026", width=20)
+        box.grid(row=0, column=3, sticky="w", padx=(PAD * 2, 0))
+        self.pack_search_var.trace_add("write", lambda *a: self.debounce_pack_search())
         self.tick_text = tk.StringVar(value="0 ticked")
-        ttk.Label(top, textvariable=self.tick_text, style="Muted.TLabel").grid(row=0, column=3, sticky="w",
-                                                                              padx=(PAD * 2, 0))
+        ttk.Label(top, textvariable=self.tick_text, style="Muted.TLabel").grid(row=1, column=0, columnspan=4,
+                                                                              sticky="w", pady=(4, 0))
         cols = ("title", "status", "size", "keys")
         self.pack_tree = ttk.Treeview(left, columns=cols, show="tree headings", selectmode="extended")
         for c, text, anchor in (("title", "Pack", "w"), ("status", "Status", "w"),
@@ -769,10 +975,10 @@ class App:
             self.pack_tree.heading(c, text=text, anchor=anchor)
         self.pack_tree.heading("#0", image=self.box_off, command=self.on_tick_heading, anchor="center")
         self.pack_tree.column("#0", width=self.px(34), minwidth=self.px(34), stretch=False, anchor="center")
-        self.pack_tree.column("title", width=self.px(190), stretch=True)
-        self.pack_tree.column("status", width=self.px(95), stretch=False)
-        self.pack_tree.column("size", width=self.px(70), stretch=False, anchor="e")
-        self.pack_tree.column("keys", width=self.px(170), stretch=True)
+        self.pack_tree.column("title", width=self.px(150), stretch=True)
+        self.pack_tree.column("status", width=self.px(92), stretch=False)
+        self.pack_tree.column("size", width=self.px(64), stretch=False, anchor="e")
+        self.pack_tree.column("keys", width=self.px(110), stretch=True)  # it asks little; the stretching columns take the rest
         sb = ttk.Scrollbar(left, orient="vertical", command=self.pack_tree.yview)
         self.pack_tree.configure(yscrollcommand=sb.set)
         self.pack_tree.grid(row=1, column=0, sticky="nsew")
@@ -793,8 +999,9 @@ class App:
         self.b_check = ttk.Button(below, text="Check again", command=self.refresh_packs, width=12)
         self.b_check.grid(row=0, column=5, sticky="e")
         self.packs_note = tk.StringVar()
-        ttk.Label(below, textvariable=self.packs_note, style="Muted.TLabel").grid(row=1, column=0, columnspan=6,
-                                                                                 sticky="w", pady=(4, 0))
+        note = ttk.Label(below, textvariable=self.packs_note, style="Muted.TLabel", justify="left")
+        note.grid(row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+        self.fit_bar(below, note)  # a long count wraps under the buttons
         self.progress_box = ttk.Frame(left)
         self.progress_box.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(PAD, 0))
         self.progress_box.columnconfigure(0, weight=1)
@@ -816,6 +1023,8 @@ class App:
         self.pack_head.columnconfigure(0, weight=1)
         self.pack_form = ScrollFrame(self.pack_box)
         self.pack_form.grid(row=1, column=0, sticky="nsew", pady=(PAD, 0))
+        self.pack_wraps = []
+        t.bind("<Configure>", self.schedule_pack_fit, add="+")  # the window's size, not the pane's
         self.pack_form.inner.columnconfigure(1, weight=1)
         self.form_vars = {}
 
@@ -833,7 +1042,59 @@ class App:
 
     def on_tick_heading(self):
         names = list(self.m.packs) if self.m else []
+        if self.pack_query():  # a search: the box of the heading acts on the packs shown
+            shown = self.shown_packs()
+            if shown and all(n in self.ticked for n in shown):
+                self.ticked.difference_update(shown)
+                self.refresh_ticks()
+            else:
+                self.on_tick_all()
+            return
         self.tick_set(() if names and all(n in self.ticked for n in names) else names)
+
+    def pack_query(self):
+        return self.pack_search_var.get().strip()
+
+    def debounce_pack_search(self):
+        if self._pack_search_after is not None:
+            self.root.after_cancel(self._pack_search_after)
+        self._pack_search_after = self.root.after(150, self.run_pack_search)
+
+    def run_pack_search(self):
+        self._pack_search_after = None
+        self.fill_pack_tree()
+
+    def shown_packs(self, packs=None):
+        """The packs the search box lets through (all of them when it is empty), in the list's order."""
+        if packs is None:
+            packs = self.m.packs if self.m else self.browse_packs()
+        q = self.pack_query()
+        if not q:
+            return list(packs)
+        return search.filter_packs([{"name": n, "title": p.title, "description": p.description,
+                                     "keys": sorted({k for k, _, _ in p.keys(every=True)})}
+                                    for n, p in packs.items()], q)
+
+    def on_tick_all(self):
+        """Select all. While a search hides packs: tick the ones shown, or all of them?"""
+        if not self.m:
+            return
+        names = list(self.m.packs)
+        shown = self.shown_packs()
+        if not self.pack_query() or len(shown) == len(names):
+            self.tick_set(names)
+            return
+        q = self.pack_query()
+        self.confirm(f"Tick the {len(shown)} shown, or all {len(names)}?",
+                     [f"The search \u201c{q}\u201d shows {len(shown)} of the {len(names)} packs. Packs ticked before "
+                      "stay ticked either way."], [],
+                     lambda: (self.ticked.update(shown), self.refresh_ticks()),
+                     ok_text=f"The {len(shown)} shown", note="")
+        every = ttk.Button(self.confirm_ok.master, text=f"All {len(names)}", width=12,
+                           command=lambda: (self.close_dialog(), self.tick_set(names)))
+        every.grid(row=0, column=1, padx=(PAD, 0))
+        self.confirm_cancel.grid_configure(column=2)
+        self.confirm_later = every
 
     def toggle_ticks(self, names):
         """Ticks them all, or unticks them all when every one is ticked already (the space bar, a click)."""
@@ -856,7 +1117,10 @@ class App:
             if n != "__loading":
                 tree.item(n, image=self.box_on if n in self.ticked else self.box_off)
         size = sum(self.m.packs[n].size() for n in self.ticked) if self.m else 0
-        self.tick_text.set(f"{len(self.ticked)} ticked ({human_size(size)})" if self.ticked else "0 ticked")
+        shown = [n for n in tree.get_children() if n != "__loading"]
+        hidden = search.hidden_ticked(self.ticked, shown) if self.pack_query() else []
+        text = f"{len(self.ticked)} ticked" + (f" ({len(hidden)} hidden by the search)" if hidden else "")
+        self.tick_text.set(f"{text}, {human_size(size)}" if self.ticked else "0 ticked")
         if self.m and self.m.packs:
             all_on = all(n in self.ticked for n in self.m.packs)
             tree.heading("#0", image=self.box_on if all_on else self.box_off)
@@ -864,7 +1128,7 @@ class App:
 
     def targets(self):
         """The ticked packs (in the list's order), else the selected rows."""
-        order = list(self.pack_tree.get_children())
+        order = list(self.m.packs) if self.m else list(self.pack_tree.get_children())  # hidden ticked ones too
         if self.ticked:
             return [n for n in order if n in self.ticked]
         return [n for n in self.pack_tree.selection() if self.m and n in self.m.packs]
@@ -895,10 +1159,39 @@ class App:
                 and not self.m.packs[self.form_pack].backup_present(self.m.folder):
             self.pack_values[self.form_pack] = self.form_values()
 
+    def pack_wrap(self, label, where="head", margin=0):
+        """A text of the pack pane that wraps in the pane's width (where: "head", or "form", the options below)."""
+        self.pack_wraps.append((label, where, margin))
+        return label
+
+    def fit_pack(self, event=None):
+        """The pane's texts wrap in the pane's share of the tab (2 of 5, the columns being uniform). It is worked out
+        from the tab's width, never from the pane's own: the pane's width follows what its texts ask, so wrapping
+        them to it would chase itself."""
+        self._pack_fit_after = None
+        tab = self.tab_packs.winfo_width()
+        if tab <= 1:
+            return
+        pad = int(PAD * 1.5)
+        pane = (tab - 2 * pad - PAD) * 2 // 5
+        head = pane - 2 * PAD - self.px(6)  # the frame's padding and border
+        form = head - self.pack_form.bar.winfo_reqwidth()
+        for lab, where, margin in self.pack_wraps:
+            width = head if where == "head" else form
+            try:
+                lab.configure(wraplength=max(self.px(120), width - margin - self.px(4)))
+            except tk.TclError:
+                pass
+
+    def schedule_pack_fit(self, event=None):
+        if getattr(self, "_pack_fit_after", None) is None:
+            self._pack_fit_after = self.root.after_idle(self.fit_pack)
+
     def show_pack(self):
         self.remember_form()
         for w in self.pack_head.winfo_children() + self.pack_form.inner.winfo_children():
             w.destroy()
+        self.pack_wraps = []
         self.form_vars = {}
         sel = self.pack_tree.selection()
         focus = self.pack_tree.focus()
@@ -909,11 +1202,13 @@ class App:
             self.pack_box.configure(text="Pack")
             ttk.Label(self.pack_head, text="Choose a pack in the list.", style="Muted.TLabel").grid(row=0, column=0,
                                                                                                 sticky="w")
+            self.fit_pack()
             return
         p = self.m.packs[name]
         status = self.pack_status.get(p.name, "checking...")
         self.pack_box.configure(text=p.title)
-        ttk.Label(self.pack_head, text=p.description, wraplength=self.px(380), justify="left").grid(row=0, column=0, sticky="w")
+        self.pack_wrap(ttk.Label(self.pack_head, text=p.description, wraplength=self.px(380), justify="left")).grid(
+            row=0, column=0, sticky="w")
         facts = [f"Status: {status}", f"Size: {human_size(p.size())}"]
         shown = [d for d in p.depends if not d.startswith("_")]
         if shown:
@@ -927,11 +1222,12 @@ class App:
                                                         for d in p.requires_applied))
         keys = sorted({k for k, _, _ in p.keys(every=True)})
         facts.append("Keys: " + (", ".join(keys) if keys else "none"))
-        ttk.Label(self.pack_head, text="\n".join(facts), style="Muted.TLabel", justify="left").grid(
-            row=1, column=0, sticky="w", pady=(6, 0))
+        self.pack_wrap(ttk.Label(self.pack_head, text="\n".join(facts), style="Muted.TLabel", justify="left",
+                                 wraplength=self.px(380))).grid(row=1, column=0, sticky="w", pady=(6, 0))
         if p.meta.get("notes"):
-            ttk.Label(self.pack_head, text=p.meta["notes"], style="Muted.TLabel", wraplength=self.px(380),
-                      justify="left").grid(row=2, column=0, sticky="w", pady=(6, 0))
+            self.pack_wrap(ttk.Label(self.pack_head, text=p.meta["notes"], style="Muted.TLabel",
+                                     wraplength=self.px(380), justify="left")).grid(row=2, column=0, sticky="w",
+                                                                                   pady=(6, 0))
         lk = ttk.Frame(self.pack_head)
         lk.grid(row=4, column=0, sticky="w", pady=(6, 0))
         self.link(lk, "Pack page", links.pack_page(self.tag, p.name)).grid(row=0, column=0, sticky="w")
@@ -940,20 +1236,22 @@ class App:
                 row=0, column=1, sticky="w", padx=(PAD * 2, 0))
         if p.meta.get("manual"):
             self.link(lk, "How to add it by hand", links.pack_file(self.tag, p.name, p.meta["manual"])).grid(
-                row=0, column=2, sticky="w", padx=(PAD * 2, 0))
+                row=1, column=0, columnspan=2, sticky="w", pady=(2, 0))  # a line of its own: never cut
         if p.replaces_whole:
             box = ttk.Frame(self.pack_head, style="Warn.TFrame", padding=(PAD, 4))
             box.grid(row=3, column=0, sticky="ew", pady=(6, 0))
             fs = [managermod.win(f) for f in p.replaces_whole]
-            ttk.Label(box, text="\u26a0 Replaces whole game files: " + ", ".join(fs[:6])
-                      + (f" and {len(fs) - 6} more" if len(fs) > 6 else "")
-                      + ". Changes in them (yours or other packs') are lost while it is on; Apply says more.",
-                      style="Warn.TLabel", wraplength=self.px(370), justify="left").grid(row=0, column=0, sticky="w")
+            self.pack_wrap(ttk.Label(box, text="\u26a0 Replaces whole game files: " + ", ".join(fs[:6])
+                                     + (f" and {len(fs) - 6} more" if len(fs) > 6 else "")
+                                     + ". Changes in them (yours or other packs') are lost while it is on; Apply says "
+                                       "more.", style="Warn.TLabel", wraplength=self.px(370), justify="left"),
+                           margin=PAD * 2).grid(row=0, column=0, sticky="w")
         inner = self.pack_form.inner
         self.form_vars = {}
         if p.external:
-            ttk.Label(inner, text=f"Console only: it needs {p.external}. Its README.txt says how to run it.",
-                      wraplength=self.px(380), justify="left").grid(row=0, column=0, columnspan=2, sticky="w")
+            self.pack_wrap(ttk.Label(inner, text=f"Console only: it needs {p.external}. Its README.txt says how to "
+                                                 "run it.", wraplength=self.px(380), justify="left"), "form").grid(
+                row=0, column=0, columnspan=2, sticky="w")
         elif not p.options:
             ttk.Label(inner, text="This pack has no options.", style="Muted.TLabel").grid(row=0, column=0,
                                                                                     sticky="w")
@@ -966,21 +1264,30 @@ class App:
             used = self.pack_values.get(p.name)  # what the modder chose before showing another pack
         row = 1
         if locked and p.options:
-            ttk.Label(inner, text="Applied" + (" with these options" if used is not None else " (not by this program)")
-                      + ". To change them, remove the pack and apply it again.", style="Muted.TLabel",
-                      wraplength=self.px(360), justify="left").grid(row=row, column=0, columnspan=3, sticky="w",
-                                                                    pady=(0, 4))
+            self.pack_wrap(ttk.Label(inner, text="Applied" + (" with these options" if used is not None
+                                                              else " (not by this program)")
+                                     + ". To change them, remove the pack and apply it again.", style="Muted.TLabel",
+                                     wraplength=self.px(360), justify="left"), "form").grid(
+                row=row, column=0, columnspan=3, sticky="w", pady=(0, 4))
             row += 1
         for o in [] if p.external else p.options:
             if used is not None and o["name"] in used:
                 o = dict(o, default=used[o["name"]])
+            # a label wraps in the pane: a box's text is a label beside it (a click on it ticks the box), a field's
+            # label is a line above it
             if o["type"] == "flag":
                 v = tk.BooleanVar(value=bool(o.get("default")))
-                ttk.Checkbutton(inner, text=o["label"], variable=v).grid(row=row, column=0, columnspan=2,
-                                                                         sticky="w", pady=(4, 0))
+                box = ttk.Checkbutton(inner, variable=v)
+                box.grid(row=row, column=0, sticky="nw", pady=(4, 0))
+                lab = self.pack_wrap(ttk.Label(inner, text=o["label"], justify="left", wraplength=self.px(330)),
+                                     "form", self.px(24))
+                lab.grid(row=row, column=1, columnspan=2, sticky="w", pady=(4, 0))
+                lab.bind("<Button-1>", lambda e, b=box: b.invoke())
+                inputs = [box]
             else:
-                ttk.Label(inner, text=o["label"] + ":").grid(row=row, column=0, sticky="w", pady=(4, 0),
-                                                             padx=(0, PAD))
+                self.pack_wrap(ttk.Label(inner, text=o["label"] + ":", justify="left", wraplength=self.px(360)),
+                               "form").grid(row=row, column=0, columnspan=3, sticky="w", pady=(4, 0))
+                row += 1
                 default = o.get("default")
                 v = tk.StringVar(value="" if default is None else str(default))
                 if o["type"] == "choice":
@@ -990,17 +1297,19 @@ class App:
                     w = ttk.Spinbox(inner, textvariable=v, from_=lo, to=hi, width=10,
                                     increment=1 if o["type"] == "integer" else 5)
                 else:
-                    w = ttk.Entry(inner, textvariable=v, width=24)
-                w.grid(row=row, column=1, sticky="w", pady=(4, 0))
+                    w = ttk.Entry(inner, textvariable=v, width=12)  # it grows to the pane's width (sticky)
+                w.grid(row=row, column=0, columnspan=2, sticky="ew" if o["type"] not in ("choice", "number", "integer")
+                       else "w", pady=(2, 0))
+                inputs = [w]
                 if o["type"] == "folder":
-                    ttk.Button(inner, text="Browse...", width=10,
-                               command=lambda var=v: var.set(filedialog.askdirectory() or var.get())).grid(
-                        row=row, column=2, sticky="w", padx=(PAD, 0), pady=(4, 0))
+                    b = ttk.Button(inner, text="Browse...", width=10,
+                                   command=lambda var=v: var.set(filedialog.askdirectory() or var.get()))
+                    b.grid(row=row, column=2, sticky="w", padx=(PAD, 0), pady=(2, 0))
+                    inputs.append(b)
             self.form_vars[o["name"]] = (o, v)
             if locked:
-                for w in inner.grid_slaves(row=row):
-                    if isinstance(w, (ttk.Entry, ttk.Checkbutton, ttk.Combobox, ttk.Spinbox, ttk.Button)):
-                        w.state(["disabled"])
+                for w in inputs:
+                    w.state(["disabled"])
             row += 1
             hint = o.get("help", "")
             if o["type"] in ("number", "integer") and (o.get("min") is not None or o.get("max") is not None):
@@ -1009,10 +1318,13 @@ class App:
                         (f", up to {hi}." if hi is not None else ", no upper limit.")
             if o.get("test_only"):
                 hint += " For a test copy, not for a release."
-            ttk.Label(inner, text=hint.strip(), style="Muted.TLabel", wraplength=self.px(360), justify="left").grid(
+            self.pack_wrap(ttk.Label(inner, text=hint.strip(), style="Muted.TLabel", wraplength=self.px(360),
+                                     justify="left"), "form", 18 if o["type"] == "flag" else 0).grid(
                 row=row, column=0, columnspan=3, sticky="w", padx=(18 if o["type"] == "flag" else 0, 0))
             row += 1
         self.pack_form.top()
+        self.pack_head.update_idletasks()
+        self.fit_pack()
 
     def form_values(self):
         out = {}
@@ -1036,7 +1348,7 @@ class App:
         self.log(f"folder: {self.m.folder}")
         self.save_settings(folder=str(self.m.folder))
         self.load_options_from_cfg()
-        self.show_group()
+        self.show_keys()
         self.refresh_all()
         self.refresh_packs()
 
@@ -1162,6 +1474,8 @@ class App:
         if line:
             self.b_dll_line.state(["!disabled"] if self.b_update.instate(["!disabled"]) else ["disabled"])
         self.update_bar.grid() if (program or line) else self.update_bar.grid_remove()
+        self.update_label.refit()
+        self.dll_line_label.refit()
 
     def on_update_now(self):
         if not (self.latest and self.can_self_update) or self.update_state in ("downloading", "restarting"):
@@ -1577,7 +1891,10 @@ class App:
         tree.delete(*tree.get_children())
         if not self.m:
             packs = self.browse_packs()
+            shown = set(self.shown_packs(packs))
             for name, p in packs.items():
+                if name not in shown:
+                    continue
                 tree.insert("", "end", iid=name, values=(p.title, "-", human_size(p.size()), ""),
                             tags=("not applied",))
             if not packs and self.connecting:
@@ -1595,20 +1912,28 @@ class App:
             self.refresh_ticks()
             return
         counts = {}
+        listed = self.shown_packs()
         for name, p in self.m.packs.items():
             st = self.pack_status.get(name, "checking...")
             counts[st] = counts.get(st, 0) + 1
+            if name not in listed:
+                continue
             keys = sorted({k for k, _, _ in p.keys(every=True)})
             shown = ([WHOLE_MARK] if p.replaces_whole else []) + keys
             tree.insert("", "end", iid=name, image=self.box_on if name in self.ticked else self.box_off,
                         values=(p.title, st, human_size(p.size()), "    " + (", ".join(shown) if shown else "-")),
                         tags=(st if st in STATUS_COLOURS else "included",))
         self.ticked &= set(self.m.packs)
-        keep = [n for n in sel if n in self.m.packs]
+        keep = [n for n in sel if n in listed]  # a row the search hides is not selected
         if keep:
             tree.selection_set(keep)
             tree.see(keep[0])
-        self.packs_note.set(", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + ".")
+        note = ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + "."
+        q = self.pack_query()
+        if q:
+            note = (f"No pack matches \u201c{q}\u201d. " if not listed else
+                    f"{len(listed)} of {len(self.m.packs)} packs match \u201c{q}\u201d (Esc shows them all). ") + note
+        self.packs_note.set(note)
         self.refresh_ticks()
         if self.m.packs and not any(w == "packs listed" for w, _ in self.marks):
             self.mark("packs listed")
@@ -1749,7 +2074,7 @@ class App:
             self.log(f"saved: {len(added)} line(s) added, {len(removed)} removed" if added or removed
                      else "saved: nothing changed in the cfg")
             self.load_options_from_cfg()
-            self.show_group()
+            self.show_keys()
             if packs_chosen:
                 self.root.after(0, lambda: self.apply_offered(packs_chosen, list(choices)))
 
@@ -1936,7 +2261,8 @@ class App:
 
     # --- a batch -------------------------------------------------------------------------------------------------
 
-    def confirm(self, head, lines, skipped, ok, warning=None, ok_text="OK"):
+    def confirm(self, head, lines, skipped, ok, warning=None, ok_text="OK",
+                note="Remove undoes each pack; Restore everything undoes them all."):
         """One window that lists what a batch will do, with OK and Cancel (not modal for the program's thread: the
         drive steps press its buttons). warning (manager.whole_file_warning): an amber block at the top, and the
         OK button says "Apply anyway"."""
@@ -1976,9 +2302,9 @@ class App:
             ttk.Label(f, text="Left out:\n" + "\n".join(skipped), style="Muted.TLabel", justify="left",
                       wraplength=self.px(620)).grid(row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
             row += 1
-        if not warning:  # the warning says it already
-            ttk.Label(f, text="Remove undoes each pack; Restore everything undoes them all.",
-                      style="Muted.TLabel").grid(row=row, column=0, columnspan=2, sticky="w", pady=(PAD, 0))
+        if note and not warning:  # the warning says it already
+            ttk.Label(f, text=note, style="Muted.TLabel").grid(row=row, column=0, columnspan=2, sticky="w",
+                                                               pady=(PAD, 0))
         bf = ttk.Frame(f)
         bf.grid(row=row + 1, column=0, columnspan=2, sticky="e", pady=(PAD * 1.5, 0))
 
@@ -2080,7 +2406,7 @@ class App:
                 thememod.title_bar(self.dialog, mode == "dark")
             except tk.TclError:
                 pass
-        self.show_group()
+        self.show_keys()
         self.show_pack()
 
     def follow_system(self):
@@ -2214,7 +2540,7 @@ class App:
                          lambda: self.on_restore_all(confirm=False))
             return
         self.run("restoring everything", self.m.restore_everything,
-                 lambda r: (self.load_options_from_cfg(), self.show_group(), self.refresh_packs()))
+                 lambda r: (self.load_options_from_cfg(), self.show_keys(), self.refresh_packs()))
 
 
 def close_splash():

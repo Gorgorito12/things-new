@@ -30,6 +30,10 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     update-later | update-skip the update bar's Later (or Dismiss, Close) and Skip this version
     dll-line update|later      the update bar's line about the game's older dinput8.dll
     recheck                    the check for a newer release that runs every few hours, now
+    search <words>             type in the Options tab's search box (its 150 ms wait included); prints the results
+    search-esc                 Esc in that box (it clears it: the group again)
+    ctrl-f                     Ctrl+F (the Options tab, its search box focused); prints where the focus went
+    pack-search <words>        type in the Packs tab's search box; prints the packs shown and the tick counter
     cancel                     the Cancel button of a running batch (without waiting for it)
     theme system|light|dark    the Theme choice at the bottom right (as the modder picks it; not saved here)
     theme-open | theme-close   open or close the Theme list (a shot shows it open)
@@ -43,6 +47,8 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     shot <file.png>            save the window (with the confirmation or the summary on it, when one is open)
     wait <seconds>
     expect-log <text>          stop with exit code 1 unless the log holds that text
+    expect-cfg <text>          exit code 1 unless the folder's engine-ext.cfg holds that text
+    size minimum|default       the window at its minimum or its default size (in this screen's pixels)
 """
 import pathlib
 import re
@@ -63,6 +69,15 @@ def settle(a, extra=0.3):
     t = time.time() + extra
     while time.time() < t and not a.exited:
         root.update()
+        time.sleep(0.02)
+
+
+def typed(a, var, text):
+    """Sets a search box's text and lets its 150 ms wait run out."""
+    var.set(text)
+    end = time.time() + 0.45
+    while time.time() < end:
+        a.root.update()
         time.sleep(0.02)
 
 
@@ -126,7 +141,7 @@ def main(argv):
             a.b_save.invoke()
         elif cmd == "advanced":
             a.adv_var.set(rest == "on")
-            a.show_group()
+            a.show_keys()
         elif cmd == "group":
             a.groups.selection_set(rest)
             a.groups.see(rest)
@@ -139,7 +154,7 @@ def main(argv):
             if args:
                 a.option_vars[key][1].set(args)
             a.update_pending()
-            a.show_group()
+            a.show_keys()  # the rows as they are: the group, or the search results
         elif cmd == "dxvk":
             a.dxvk_var.set(rest == "on")
             a.update_pending()
@@ -197,6 +212,27 @@ def main(argv):
             (a.b_dll_line if rest == "update" else a.b_dll_line_later).invoke()
         elif cmd == "recheck":
             a.recheck()
+        elif cmd == "search":
+            typed(a, a.search_var, rest)
+            r = a.search_results or []
+            counts = {a.groups.item(g, "text") for g in a.catalog.groups if a.groups.item(g, "text") != g}
+            print(f"  {len(r)} result(s): {', '.join(k['key'] for k in r[:8])}; groups: {sorted(counts)}", flush=True)
+        elif cmd == "search-esc":
+            a.search_entry.focus_force()
+            root.update()
+            a.search_entry.event_generate("<Escape>")
+            typed(a, a.search_var, a.search_var.get())
+            print(f"  box: \"{a.search_var.get()}\", search view: {a.search_view}", flush=True)
+        elif cmd == "ctrl-f":
+            root.focus_force()
+            root.update()
+            (root.focus_get() or a.nb).event_generate("<Control-f>")
+            root.update()
+            print(f"  tab {a.nb.index('current')}, focus on the search box: {root.focus_get() is a.search_entry}",
+                  flush=True)
+        elif cmd == "pack-search":
+            typed(a, a.pack_search_var, rest)
+            print(f"  shown: {list(a.pack_tree.get_children())}; {a.tick_text.get()}", flush=True)
         elif cmd == "theme":
             a.theme_var.set(appmod.thememod.LABELS[rest])
             a.on_theme(appmod.thememod.LABELS[rest])
@@ -239,6 +275,19 @@ def main(argv):
             print(f"  saved {rest} ({w}x{h})", flush=True)
         elif cmd == "wait":
             settle(a, float(rest))
+        elif cmd == "size":
+            sc = root.tk.call("tk", "scaling") * 72 / 96
+            w, h = {"minimum": (900, 580), "default": (1100, 700)}[rest]
+            root.geometry(f"{int(w * sc)}x{int(h * sc)}")
+            settle(a, 0.6)
+        elif cmd == "expect-cfg":
+            settle(a)
+            cfg = a.m.cfg_path.read_text(encoding="utf-8", errors="replace") if a.m and a.m.cfg_path.exists() else ""
+            if rest not in cfg:
+                print(f"  NOT IN THE CFG: {rest}", flush=True)
+                code = 1
+            else:
+                print(f"  the cfg holds: {rest}", flush=True)
         elif cmd == "expect-log":
             settle(a)
             text = a.log_text.get("1.0", "end")
