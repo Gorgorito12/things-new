@@ -1,0 +1,93 @@
+Reply to JTMaston and Punchline, round of 2026-12-06: round robin training (#122) and increasing train blocks (#127)
+=====================================================================================================================
+
+DRAFT: these are the questions of the survey (stage R0). Nothing is built yet.
+
+What the game already has
+-------------------------
+
+Both requests can stand on two civs.xml tags the game already reads:
+
+- <blocktrain> (<building>, <unit>, <count>): the Russian Town Center trains Settlers in blocks of 3, the
+  Blockhouse Streltsy in blocks of 10. The block is paid once (count x the unit's cost), cancelled as a whole,
+  its size is printed on the train button, and the AI orders blocks. Each player has his own copy of these rows,
+  kept in saved games, and a stock tech effect can change it:
+
+      <Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign"
+              unittype="TheUnit" unittype2="TheBuilding"><Target type="Player"/></Effect>
+
+  (unittype is the trained unit, unittype2 the building; no stock or WoL tech uses it today.)
+  Note: in the game's code a block takes the train time of ONE unit. We have not timed it in game yet.
+
+- <multipleblocktrain> (<building>, <multipleblockunit>, <units>, <unitcounts>): the Asian armies. The player
+  trains the multipleblockunit (its cost and time) and, when it finishes, the listed units appear instead.
+  Your <roundrobinblocktrain> is this tag with the list used in turn instead of all at once.
+
+
+1. Round robin training (#122), JTMaston
+----------------------------------------
+
+Proposed: a new key, roundRobinTrain, reading your tag exactly as you wrote it:
+
+    <roundrobinblocktrain tech="X">
+        <building>TownCenter</building>
+        <multipleblockunit>Settler</multipleblockunit>
+        <units>
+            <unit count="4">Settler</unit>
+            <unit>WoLLineInfantry</unit>
+        </units>
+    </roundrobinblocktrain>
+
+- Each Settler that finishes at a Town Center becomes the next unit of the list: Settler x4, Line Infantry,
+  Settler x4, ... It keeps the Settler's cost and train time (already paid). Without tech="..." it is always on.
+- free="true" on a unit: that unit costs nothing and takes no time. It appears together with the unit before it,
+  without using a turn of the queue: with <unit count="4">Settler</unit><unit free="true">WoLLineInfantry</unit>,
+  4 Settlers, and with the 4th a free Line Infantry; the next one trained is a Settler again.
+- Only finished units count, so cancelling never changes the order, and the queue keeps showing Settlers.
+- Each unit of a Shift batch, or of a block, counts once.
+- Saved games keep the position in the cycle.
+
+Questions:
+1. One cycle per player, shared by all his Town Centers (our proposal), or one cycle per building?
+2. Several tags for the same building and unit, each with its own tech: should the first active one in civs.xml
+   win (our proposal), or the one whose tech was researched last?
+3. A replacement with more population than the Settler (a 2-pop unit when the player is at the cap): spawn it
+   anyway, as the game does for the Asian armies (our proposal), or hold it until there is room?
+4. Should the queue show the Line Infantry icon for the unit that will become one? Deciding when the unit
+   finishes (our proposal) means the queue shows Settlers.
+5. With free="true": is "the free unit comes with the 4th Settler, then the cycle starts again with a Settler"
+   what you meant?
+6. If the tech is lost, or another tag takes over, should the cycle start again from the first unit?
+7. <building>: a unit name only, or also an abstract type such as AbstractTownCenter?
+
+
+2. Increasing train blocks (#127), Punchline
+--------------------------------------------
+
+Proposed: a new key, increasingTrainBlocks, with a civ tag next to the stock <blocktrain>:
+
+    <increasingblocktrain step="1" max="10">
+        <building>BurmaBarracks</building>
+        <unit>BurmaSoldier</unit>
+    </increasingblocktrain>
+
+- The first block is 1 unit. Each block queued makes the next one bigger by step (up to max): 1, 2, 3, ...
+- A block of N costs N x the unit's cost (paid once, as the game does for blocks) and takes N x its train time.
+- The train button shows N (the game already prints a block's size), and the rollover shows the block's price.
+- Demobilization needs no new code: the stock effect above, with amount="1" relativity="Assign", resets it to 1.
+- Per player. Saved games keep it (the game saves the block rows itself).
+- The AI uses the same blocks and pays for them.
+
+Questions:
+1. Should the block grow when it is queued (our proposal: a player cannot queue ten blocks of 1 before the first
+   one finishes) or when it finishes training?
+2. When a block is cancelled, should the next block shrink back by one (our proposal), or stay?
+3. A maximum block size? And at the population cap: refuse the whole block (what the game does for blocks today),
+   or train as many as fit?
+4. Two buildings that train the same unit: one count for both, or one each (the game's rows are per building and
+   unit)?
+5. Demobilization: one effect resets one unit at one building; for several growing units, put several effects in
+   the tech. Is that fine?
+6. Train time: N units take N times one unit's time, confirmed?
+7. Would you rather write it on the unit, as <IncreasingTrainBlock building="BurmaBarracks" step="1" max="10"/>
+   in protoy.xml? It works the same.
