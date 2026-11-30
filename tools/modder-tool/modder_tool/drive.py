@@ -48,6 +48,7 @@ Steps, one per line ("#" comments); every step waits for the window's work to fi
     wait <seconds>
     expect-log <text>          stop with exit code 1 unless the log holds that text
     expect-cfg <text>          exit code 1 unless the folder's engine-ext.cfg holds that text
+    size minimum|default       the window at its minimum or its default size (in this screen's pixels)
 """
 import pathlib
 import re
@@ -274,6 +275,11 @@ def main(argv):
             print(f"  saved {rest} ({w}x{h})", flush=True)
         elif cmd == "wait":
             settle(a, float(rest))
+        elif cmd == "size":
+            sc = root.tk.call("tk", "scaling") * 72 / 96
+            w, h = {"minimum": (900, 580), "default": (1100, 700)}[rest]
+            root.geometry(f"{int(w * sc)}x{int(h * sc)}")
+            settle(a, 0.6)
         elif cmd == "expect-cfg":
             settle(a)
             cfg = a.m.cfg_path.read_text(encoding="utf-8", errors="replace") if a.m and a.m.cfg_path.exists() else ""
