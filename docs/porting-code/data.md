@@ -9,6 +9,8 @@ Every feature also needs the core [helpers](helpers.md): the site table, patchin
 Contents:
 - [dataLint](#datalint)
 - [customHotkeyContexts](#customhotkeycontexts)
+- [showButtonHotkeys](#showbuttonhotkeys)
+- [civSpecificTechText](#civspecifictechtext)
 - [techRenameEffect](#techrenameeffect)
 - [techAgeRequirement](#techagerequirement)
 
@@ -676,6 +678,8 @@ std::vector<AddedContext> g_added;
 std::vector<std::string> g_refused;  // names already logged as not registered
 void* g_manager = nullptr;           // the context manager the IDs in g_added belong to
 bool g_log = false;                  // "customHotkeyContexts log": log every switch
+std::vector<std::wstring> g_tipContexts;  // AddTooltipKeyContext's names, searched after every other context
+bool g_tipListHooked = false;             // the jmp at 0x8F9696 is written
 std::int32_t g_lastUnit = -1;        // "log": the last unit and context logged
 std::int32_t g_lastContext = -1;
 const void* g_lastWorld = nullptr;   // "log": the game those two belong to
@@ -806,14 +810,20 @@ std::int32_t __fastcall UhcHotkeyDeactivateAll(void* manager, void*, const char*
   return result;
 }
 
-// From the hook at 0x8F9696: the added contexts join the names a proto's tooltip key is looked up in.
+// From the hook at 0x8F9696: the added contexts join the names a proto's tooltip key is looked up in, then the
+// contexts another key asked for (AddTooltipKeyContext: showButtonHotkeys' "game").
 void __stdcall UhcHotkeyTipAddContexts(void* list) {
-  if (ContextManager() != g_manager) {
-    return;
+  if (g_manager != nullptr && ContextManager() == g_manager) {
+    for (const AddedContext& added : g_added) {
+      void* text = nullptr;
+      kStringNew(&text, nullptr, added.wide.c_str());
+      kListAdd(list, nullptr, &text);
+      kStringFree(&text);
+    }
   }
-  for (const AddedContext& added : g_added) {
+  for (const std::wstring& name : g_tipContexts) {
     void* text = nullptr;
-    kStringNew(&text, nullptr, added.wide.c_str());
+    kStringNew(&text, nullptr, name.c_str());
     kListAdd(list, nullptr, &text);
     kStringFree(&text);
   }
@@ -930,14 +940,28 @@ Outcome ApplyCustomHotkeyContexts(const Config& config) {
       !WriteCall(sites::kHotkeyFindCall.va, reinterpret_cast<const void*>(&UhcHotkeyFindContextHook)) ||
       !WriteJmp(sites::kHotkeyUnitContext.va, reinterpret_cast<const void*>(&UhcHotkeyContextHook), 6) ||
       !WriteJmp(sites::kHotkeyTrainerBuildFlag.va, reinterpret_cast<const void*>(&UhcHotkeyTrainerHook), 5) ||
-      !WriteJmp(sites::kHotkeyTipListDone.va, reinterpret_cast<const void*>(&UhcHotkeyTipListHook), 6) ||
+      !(g_tipListHooked || WriteJmp(sites::kHotkeyTipListDone.va, reinterpret_cast<const void*>(&UhcHotkeyTipListHook), 6)) ||
       !WriteJmp(sites::kHotkeyTipBuildMiss.va, reinterpret_cast<const void*>(&UhcHotkeyTipBuildHook), 6)) {
     return Outcome::kFailed;
   }
+  g_tipListHooked = true;
   Log(L"customHotkeyContexts: a keymap context named <ProtoName>Accel that the game does not know becomes "
       L"that proto's hotkey context%ls",
       log ? L", every switch logged" : L"");
   return Outcome::kApplied;
+}
+
+bool AddTooltipKeyContext(const char* feature, const wchar_t* name) {
+  if (!g_tipListHooked) {
+    if (!VerifyAll(feature, {&sites::kHotkeyTipListDone, &sites::kHotkeyTipListAdd, &sites::kHotkeyTipStringNew,
+                             &sites::kHotkeyTipStringFree}) ||
+        !WriteJmp(sites::kHotkeyTipListDone.va, reinterpret_cast<const void*>(&UhcHotkeyTipListHook), 6)) {
+      return false;
+    }
+    g_tipListHooked = true;
+  }
+  g_tipContexts.emplace_back(name);
+  return true;
 }
 
 }  // namespace uhc
@@ -1061,6 +1085,686 @@ UhcHotkeyTipBuildHook ENDP
 END
 ```
 
+## showButtonHotkeys
+
+Contract: [showButtonHotkeys](../porting-to-another-dll.md#showbuttonhotkeys).
+
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `HotkeyGadgetDraw` `0x443036` (13 B), `HotkeyCmdButton` `0x4625C4` (22 B), `HotkeyKeyText` `0x7F0224` (10 B), `HotkeyNativeButton` `0x9AE06E` (22 B), `HotkeyRouteButton` `0x9B7EB0` (22 B), `HotkeyButtonDrawSlot` `0xB90A40` (4 B).
+
+### src/features/buttonhotkeys.cpp
+
+```cpp
+// showButtonHotkeys: the hotkey of each train and build button, in its top-left corner.
+//
+// The key is the one the button's tooltip shows: the game caches one key text per proto (FUN_007EF89E, filled by
+// FUN_008F8F5E from the applied keymap, so the mod's DefaultKeyMapY.xml and the player's remaps, and reset when the
+// keymap is applied again) and the train and build rollovers read it with 0x7F0224. The tooltip lookup searches a
+// fixed list of contexts; the context "game" joins that list here (hotkeys.cpp, AddTooltipKeyContext), so
+// a Settler key bound only there is found too, in the tooltip as on the button.
+//
+// Which buttons: the command panel FUN_0046188E (normal and minimised UI), the native panel FUN_009ACAF4 and the
+// trade route panel FUN_009B687E each set a button's click command and then its shift-click; between the two (EDI
+// the button, hooks/buttonhotkeys_hooks.asm) the click is read: trainInSelectedByID(<proto>, 1) or
+// uiBuildMode(<proto>) gets that proto's key, anything else none.
+//
+// The drawing: a button gadget (type "button", vtable 0xB90A30) draws through its slot +10h, the gadget draw
+// 0x443036 (its picture, then its text drawable [g+140h], then its children). The slot points here: the stock
+// draw, then, for a button with a key, a text drawable of our own (one per button, made by the UI manager as the
+// button makes its text) at the button's top-left corner [g+30h], [g+34h]. UI only.
+#include <windows.h>
+
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <cwchar>
+#include <cwctype>
+#include <string>
+#include <unordered_map>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game: +140h database
+constexpr std::uint32_t kUiGlobal = 0x00C66244;    // [ui+44h] the gadget manager
+constexpr std::uint32_t kFontGlobal = 0x00C66044;  // [x]+8DECh the font manager
+constexpr std::uint32_t kStockDraw = 0x00443036;
+
+using DrawFn = void(__fastcall*)(char* gadget, void* unusedEdx);
+using KeyTextFn = void**(__fastcall*)(char* database, void* unusedEdx, std::int32_t protoId);
+using StringNewFn = void*(__fastcall*)(void* text, void* unusedEdx, const wchar_t* wide);
+using StringFreeFn = void(__fastcall*)(void* text);
+using SetTextFn = void(__fastcall*)(void* drawable, void* unusedEdx, void* text);
+using SetColourFn = void(__fastcall*)(void* drawable, void* unusedEdx, const float* rgb);
+using FontFn = void*(__fastcall*)(void* fonts, void* unusedEdx, void* name, std::int32_t size);
+// Virtual calls (thiscall through the vtable), as fastcall with an unused EDX.
+using MakeFn = void*(__fastcall*)(void* manager, void* unusedEdx, std::int32_t kind);
+using ReleaseFn = void(__fastcall*)(void* manager, void* unusedEdx, void* drawable);
+using FlagFn = void(__fastcall*)(void* drawable, void* unusedEdx, std::int32_t flag);
+using SizeFn = void(__fastcall*)(void* drawable, void* unusedEdx, const std::int32_t* size);
+using PlaceFn = void(__fastcall*)(void* drawable, void* unusedEdx, const std::int32_t* point, std::int32_t layer,
+                                  std::int32_t zero);
+
+const auto kDraw = reinterpret_cast<DrawFn>(kStockDraw);
+const auto kKeyText = reinterpret_cast<KeyTextFn>(0x007F0224);
+const auto kStringNew = reinterpret_cast<StringNewFn>(0x00401A12);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(0x004010CA);
+const auto kSetText = reinterpret_cast<SetTextFn>(0x00593DA0);
+const auto kSetColour = reinterpret_cast<SetColourFn>(0x005BF372);
+const auto kFont = reinterpret_cast<FontFn>(0x0058EBA5);
+
+template <typename T>
+T Field(const void* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+template <typename Fn>
+Fn Virtual(const void* object, std::uint32_t slot) {
+  return reinterpret_cast<Fn>(Field<void*>(Field<const void*>(object, 0), slot));
+}
+
+struct Button {
+  std::int32_t handle = 0;    // [gadget+0Ch] when the key was set: a new gadget at the same address differs
+  std::wstring key;           // the text to show; empty: none
+  void* drawable = nullptr;   // ours, made on the first draw
+  std::wstring shown;         // the text the drawable holds
+};
+
+std::unordered_map<const char*, Button> g_buttons;  // by gadget; the game's main thread only
+bool g_log = false;
+bool g_loggedDraw = false;
+bool g_loggedKey = false;
+std::wstring g_fontName = L"Arial Outlined";
+std::int32_t g_fontSize = 12;
+void* g_font = nullptr;  // the font the drawables use (null: the drawable's own)
+bool g_fontLooked = false;
+
+void* Manager() {
+  const char* ui = *reinterpret_cast<const char* const*>(kUiGlobal);
+  return ui == nullptr ? nullptr : Field<void*>(ui, 0x44);
+}
+
+// "shift-control-a" -> "S-C-A"; "q" -> "Q"; "f1" -> "F1"; "-" -> "-".
+std::wstring Format(const wchar_t* event) {
+  std::wstring text = event;
+  std::wstring prefix;
+  for (;;) {
+    std::size_t dash = text.find(L'-');
+    if (dash == std::wstring::npos || dash == 0 || dash + 1 >= text.size()) {
+      break;
+    }
+    const std::wstring head = text.substr(0, dash);
+    if (_wcsicmp(head.c_str(), L"shift") == 0) {
+      prefix += L"S-";
+    } else if (_wcsicmp(head.c_str(), L"control") == 0 || _wcsicmp(head.c_str(), L"ctrl") == 0) {
+      prefix += L"C-";
+    } else if (_wcsicmp(head.c_str(), L"alt") == 0) {
+      prefix += L"A-";
+    } else {
+      break;
+    }
+    text = text.substr(dash + 1);
+  }
+  if (text.size() > 3) {
+    text.resize(3);  // a named key (space, numpad1): its first three letters
+  }
+  for (wchar_t& c : text) {
+    c = static_cast<wchar_t>(std::towupper(c));
+  }
+  return prefix + text;
+}
+
+// The proto of a train or build command, or -1.
+std::int32_t ProtoOf(const char* click) {
+  static const char* const kCommands[] = {"trainInSelectedByID(", "uiBuildMode("};
+  for (const char* command : kCommands) {
+    const std::size_t length = std::strlen(command);
+    if (std::strncmp(click, command, length) == 0) {
+      char* end = nullptr;
+      const long value = std::strtol(click + length, &end, 10);
+      return end != click + length ? static_cast<std::int32_t>(value) : -1;
+    }
+  }
+  return -1;
+}
+
+std::wstring KeyOf(std::int32_t proto) {
+  char* game = *reinterpret_cast<char**>(kGameGlobal);
+  char* database = game == nullptr ? nullptr : Field<char*>(game, 0x140);
+  if (database == nullptr || proto < 0) {
+    return {};
+  }
+  void** text = kKeyText(database, nullptr, proto);
+  const wchar_t* event = text == nullptr ? nullptr : static_cast<const wchar_t*>(*text);
+  return event == nullptr || *event == L'\0' ? std::wstring() : Format(event);
+}
+
+void Release(Button& button) {
+  void* manager = Manager();
+  if (button.drawable != nullptr && manager != nullptr) {
+    Virtual<ReleaseFn>(manager, 0x18)(manager, nullptr, button.drawable);
+  }
+  button.drawable = nullptr;
+  button.shown.clear();
+}
+
+void* Font() {
+  if (!g_fontLooked) {
+    g_fontLooked = true;
+    const char* fonts = *reinterpret_cast<const char* const*>(kFontGlobal);
+    if (fonts != nullptr) {
+      void* name = nullptr;
+      kStringNew(&name, nullptr, g_fontName.c_str());
+      g_font = kFont(const_cast<char*>(fonts) + 0x8DEC, nullptr, &name, g_fontSize);
+      kStringFree(&name);
+    }
+    uhc::Log(L"showButtonHotkeys: font %ls %d: %ls", g_fontName.c_str(), g_fontSize,
+             g_font != nullptr ? L"found" : L"not found, the drawable's own font");
+  }
+  return g_font;
+}
+
+void Show(char* gadget, Button& button) {
+  void* manager = Manager();
+  if (manager == nullptr) {
+    return;
+  }
+  if (button.drawable == nullptr) {
+    button.drawable = Virtual<MakeFn>(manager, 0x14)(manager, nullptr, 1);
+    if (button.drawable == nullptr) {
+      return;
+    }
+    void* font = Font();
+    if (font != nullptr) {
+      *reinterpret_cast<void**>(static_cast<char*>(button.drawable) + 0x6C) = font;
+    }
+    static const float kWhite[3] = {1.0f, 1.0f, 1.0f};
+    kSetColour(button.drawable, nullptr, kWhite);
+    for (const std::int32_t flag : {0x06, 0x07, 0x0C, 0x0D, 0x23, 0x24}) {
+      Virtual<FlagFn>(button.drawable, 0x2C)(button.drawable, nullptr, flag);  // no centring, no wrap
+    }
+  }
+  const std::int32_t x0 = Field<std::int32_t>(gadget, 0x30);
+  const std::int32_t y0 = Field<std::int32_t>(gadget, 0x34);
+  const std::int32_t width = Field<std::int32_t>(gadget, 0x40) - x0;
+  const std::int32_t height = Field<std::int32_t>(gadget, 0x44) - y0;
+  // The drawable centres its text in its size, so the size is the text's own box: on a 58 x 43 px button
+  // (1920 x 1080) about 10 px per character and 16 px high, placed 3 px from the left and 1 px from the top so that
+  // the letter sits where the approved mock-up has it (5 and 3 px in).
+  const std::int32_t boxWidth = (height * 10 * static_cast<std::int32_t>(button.key.size()) + height * 4 + 21) / 43;
+  const std::int32_t boxHeight = (height * 16 + 21) / 43;
+  if (button.shown != button.key) {
+    void* text = nullptr;
+    kStringNew(&text, nullptr, button.key.c_str());
+    kSetText(button.drawable, nullptr, &text);
+    kStringFree(&text);
+    button.shown = button.key;
+    const std::int32_t size[3] = {boxWidth, boxHeight, 0};
+    Virtual<SizeFn>(button.drawable, 0x10)(button.drawable, nullptr, size);
+  }
+  const std::int32_t point[3] = {x0 + (width * 3 + 29) / 58, y0 + (height + 21) / 43, 0};
+  Virtual<PlaceFn>(button.drawable, 0x18)(button.drawable, nullptr, point, Field<std::int32_t>(gadget, 0x110), 0);
+}
+
+}  // namespace
+
+extern "C" void __stdcall UhcHotkeyButton(const char* gadget, const char* click) {
+  if (gadget == nullptr || click == nullptr) {
+    return;
+  }
+  const std::int32_t proto = ProtoOf(click);
+  std::wstring key = proto >= 0 ? KeyOf(proto) : std::wstring();
+  auto found = g_buttons.find(gadget);
+  if (key.empty()) {
+    if (g_log && proto >= 0 && (found == g_buttons.end() || !found->second.key.empty())) {
+      uhc::Log(L"showButtonHotkeys: button %d, %hs: no key", Field<std::int32_t>(gadget, 0x0C), click);
+    }
+    if (found != g_buttons.end()) {
+      found->second.key.clear();
+    }
+    return;
+  }
+  Button& button = found != g_buttons.end() ? found->second : g_buttons[gadget];
+  const std::int32_t handle = Field<std::int32_t>(gadget, 0x0C);
+  if (button.handle != handle) {
+    button.handle = handle;
+    button.drawable = nullptr;  // a gadget of a rebuilt panel: the old drawable went with the old UI
+    button.shown.clear();
+  }
+  if (g_log && button.key != key) {
+    uhc::Log(L"showButtonHotkeys: button %d, %hs: %ls", handle, click, key.c_str());
+  }
+  if (!g_loggedKey) {
+    g_loggedKey = true;
+    uhc::Log(L"showButtonHotkeys: first key: %hs -> %ls", click, key.c_str());
+  }
+  button.key = std::move(key);
+}
+
+// The button vtable's slot +10h: thiscall(gadget), no arguments.
+extern "C" void __fastcall UhcHotkeyDraw(char* gadget, void* unusedEdx) {
+  kDraw(gadget, unusedEdx);
+  if (g_buttons.empty() || (Field<std::uint8_t>(gadget, 0xA4) & 2) == 0) {
+    return;
+  }
+  const auto found = g_buttons.find(gadget);
+  if (found == g_buttons.end() || found->second.key.empty() ||
+      found->second.handle != Field<std::int32_t>(gadget, 0x0C)) {
+    return;
+  }
+  if (!g_loggedDraw) {
+    g_loggedDraw = true;
+    uhc::Log(L"hook reached: showButtonHotkeys draw (vtable 0xB90A30 +10h)");
+  }
+  Show(gadget, found->second);
+}
+
+extern "C" void UhcHotkeyCmdHook();
+extern "C" void UhcHotkeyNativeHook();
+extern "C" void UhcHotkeyRouteHook();
+
+namespace uhc {
+
+Outcome ApplyShowButtonHotkeys(const Config& config) {
+  const Config::Args* args = config.First("showButtonHotkeys");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else if (arg != "1") {
+      Log(L"showButtonHotkeys: unexpected argument %hs (expected: [log]); feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll("showButtonHotkeys",
+                 {&sites::kHotkeyCmdButton, &sites::kHotkeyNativeButton, &sites::kHotkeyRouteButton,
+                  &sites::kHotkeyButtonDrawSlot, &sites::kHotkeyGadgetDraw, &sites::kHotkeyKeyText,
+                  &sites::kBStringFromWide, &sites::kBStringFree})) {
+    return Outcome::kFailed;
+  }
+  if (!AddTooltipKeyContext("showButtonHotkeys", L"game")) {
+    return Outcome::kFailed;
+  }
+  if (!WriteDword(sites::kHotkeyButtonDrawSlot.va,
+                  static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&UhcHotkeyDraw))) ||
+      !WriteJmp(sites::kHotkeyCmdButton.va + 0x0F, reinterpret_cast<const void*>(&UhcHotkeyCmdHook), 7) ||
+      !WriteJmp(sites::kHotkeyNativeButton.va + 0x0F, reinterpret_cast<const void*>(&UhcHotkeyNativeHook), 7) ||
+      !WriteJmp(sites::kHotkeyRouteButton.va + 0x0F, reinterpret_cast<const void*>(&UhcHotkeyRouteHook), 7)) {
+    return Outcome::kFailed;
+  }
+  Log(L"showButtonHotkeys: train and build buttons show their hotkey in the top-left corner%ls",
+      g_log ? L", every key logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/buttonhotkeys_hooks.asm
+
+```asm
+; showButtonHotkeys: the three command panels' per-button points (each right after the button's click command is
+; set on it, EDI the button gadget) and nothing else. Each hook re-executes the instruction it replaces and leaves
+; through an explicit jmp to the verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcHotkeyButton PROTO STDCALL gadget:DWORD, click:DWORD
+
+.data
+cmdNext    dd 004625DAh    ; push edx / mov ecx,edi / call 4C555Dh (the shift-click command)
+nativeNext dd 009AE084h    ; push ecx / mov ecx,edi / call 4C555Dh
+routeNext  dd 009B7EC6h    ; push eax / mov ecx,edi / call 4C555Dh
+
+.code
+
+; 0x4625D3 in the command panel refresh FUN_0046188E (normal and minimised UI): lea edx,[esp+3C0h] (7 B). The click
+; command is at [esp+1C0h], EDI the button.
+UhcHotkeyCmdHook PROC
+    TRACE_ONCE "showButtonHotkeys command panel (0x4625D3)"
+    pushad
+    lea eax, [esp+20h+1C0h]
+    push eax
+    push edi
+    call UhcHotkeyButton
+    popad
+    lea edx, [esp+3C0h]
+    jmp cmdNext
+UhcHotkeyCmdHook ENDP
+
+; 0x9AE07D in the native command panel FUN_009ACAF4 (a trading post on a native socket): lea ecx,[esp+348h] (7 B).
+; The click command is at [esp+148h], EDI the button.
+UhcHotkeyNativeHook PROC
+    TRACE_ONCE "showButtonHotkeys native panel (0x9AE07D)"
+    pushad
+    lea eax, [esp+20h+148h]
+    push eax
+    push edi
+    call UhcHotkeyButton
+    popad
+    lea ecx, [esp+348h]
+    jmp nativeNext
+UhcHotkeyNativeHook ENDP
+
+; 0x9B7EBF in the trade route panel FUN_009B687E (a trading post on a trade route): lea eax,[esp+330h] (7 B). The
+; click command is at [esp+130h], EDI the button.
+UhcHotkeyRouteHook PROC
+    TRACE_ONCE "showButtonHotkeys trade route panel (0x9B7EBF)"
+    pushad
+    lea eax, [esp+20h+130h]
+    push eax
+    push edi
+    call UhcHotkeyButton
+    popad
+    lea eax, [esp+330h]
+    jmp routeNext
+UhcHotkeyRouteHook ENDP
+
+END
+```
+
+## civSpecificTechText
+
+Contract: [civSpecificTechText](../porting-to-another-dll.md#civspecifictechtext).
+
+Sites: `BStringFromWide` `0x401A12` (40 B), `CivById` `0x405C2E` (24 B), `LocalPlayerObject` `0x407E8A` (19 B), `CivTextTableCall` `0x447727` (5 B), `CivOfPlayer` `0x4539D3` (16 B), `CivTextResolver` `0x470446` (39 B), `CivTextTableCall2` `0xA3F479` (5 B).
+
+### src/civtechtext.h
+
+```cpp
+// civSpecificTechText: the string IDs a tech's texts use. The key builds the set from the database's tech tree;
+// a key that points a tech at other string IDs during a game (techRenameEffect) adds them here.
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// Adds a string ID to the set whose culture blocks are resolved (no effect when the key is off or id < 0).
+void NoteTechTextId(std::int32_t id);
+
+}  // namespace uhc
+```
+
+### src/features/civtechtext.cpp
+
+```cpp
+// civSpecificTechText: the culture blocks {K^...^} of a string (the civ's <key> in civs.xml, default E) work in a
+// tech's name, rollover and long rollover, as they do in the texts of a proto with the flag CivSpecificText.
+//
+// The game resolves those blocks in 0x470446 (cdecl(BString* text, Proto* proto, int civ)), which each of its 12
+// callers runs on a proto's text after loading it, and only for a proto with flag A2h. No tech text ever reaches
+// it. Every reader of a text by ID goes through the string table getter 0x44767F, called at 0x447727 (inside
+// 0x447719, the BString load by ID, 752 call sites) and at 0xA3F479 (inside the cdecl getter 0xA3F46F). Both calls
+// come here: when the ID is one a tech uses and its text holds a block, the text is resolved by the game's own
+// 0x470446 for the current civ, with a stand-in proto that has the flag, and the result is kept per (ID, civ). The
+// caller then reads that copy instead of the table's entry.
+//
+// The civ: in a game, the local player's (what the game uses for a unit's text); outside a game (the home city, the
+// deck builder from the menu) the first civ whose key is E, so the E block shows. UI text only.
+#include <windows.h>
+
+#include <cstdint>
+#include <cwchar>
+#include <unordered_map>
+#include <vector>
+
+#include "../civtechtext.h"
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game: +13Ch world, +140h database
+constexpr std::uint32_t kStringTable = 0x00C66060;
+
+using TableGetFn = void*(__fastcall*)(void* table, void* unusedEdx, std::int32_t id);  // BString* (thiscall)
+using ResolveFn = void(__cdecl*)(void* text, const void* proto, std::int32_t civ);
+using StringNewFn = void*(__fastcall*)(void* text, void* unusedEdx, const wchar_t* wide);
+using LocalPlayerFn = char*(__fastcall*)(char* game, void* unusedEdx);
+using CivOfPlayerFn = std::int32_t(__fastcall*)(char* player, void* unusedEdx);
+using CivByIdFn = char*(__fastcall*)(char* database, void* unusedEdx, std::int32_t civ);
+
+const auto kTableGet = reinterpret_cast<TableGetFn>(0x0044767F);
+const auto kResolve = reinterpret_cast<ResolveFn>(0x00470446);
+const auto kStringNew = reinterpret_cast<StringNewFn>(0x00401A12);
+const auto kLocalPlayer = reinterpret_cast<LocalPlayerFn>(0x00407E8A);  // 0 without a world
+const auto kCivOfPlayer = reinterpret_cast<CivOfPlayerFn>(0x004539D3);
+const auto kCivById = reinterpret_cast<CivByIdFn>(0x00405C2E);          // 0 out of range
+
+// The database's tech tree TT0 [db+5D9Ch]: [TT0+0] the NodeData array (34h each: +8 DisplayNameID, +0Ch
+// RolloverTextID, +10h LongRolloverTextID), [TT0+4] their count.
+constexpr std::uint32_t kTechTree = 0x5D9C;
+constexpr std::uint32_t kNodeSize = 0x34;
+constexpr std::uint32_t kTextFields[] = {0x08, 0x0C, 0x10};
+constexpr std::int32_t kMaxId = 1 << 24;  // string IDs above this are not tracked
+
+template <typename T>
+T Field(const void* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+bool g_on = false;
+bool g_log = false;
+SRWLOCK g_lock = SRWLOCK_INIT;
+
+std::vector<std::uint8_t> g_ids;  // bit set of the tech string IDs
+const void* g_builtFrom = nullptr;  // the NodeData array the set was built from
+std::int32_t g_builtCount = 0;
+std::vector<std::int32_t> g_noted;  // IDs added by other keys (techRenameEffect), kept across rebuilds
+
+// The stand-in proto: [+50h] the flag bytes, [+54h] their count; flag A2h (byte 14h, bit 2) set.
+std::uint8_t g_flagBytes[0x20] = {};
+alignas(4) std::uint8_t g_standIn[0x60] = {};
+
+// Resolved texts by (ID, civ): each a game BString (a pointer to the text), never freed while the data lasts.
+std::unordered_map<std::uint64_t, void**> g_cache;
+std::int32_t g_eCiv = -2;  // the first civ whose key is E (-1 none), found once per database
+const void* g_eCivDatabase = nullptr;
+bool g_loggedFirst = false;
+
+void SetBit(std::int32_t id) {
+  if (id < 0 || id >= kMaxId) {
+    return;
+  }
+  const std::size_t byte = static_cast<std::size_t>(id) >> 3;
+  if (byte >= g_ids.size()) {
+    g_ids.resize(byte + 1024, 0);
+  }
+  g_ids[byte] |= static_cast<std::uint8_t>(1u << (id & 7));
+}
+
+bool HasBit(std::int32_t id) {
+  if (id < 0) {
+    return false;
+  }
+  const std::size_t byte = static_cast<std::size_t>(id) >> 3;
+  return byte < g_ids.size() && (g_ids[byte] & (1u << (id & 7))) != 0;
+}
+
+char* Database() {
+  char* game = *reinterpret_cast<char**>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<char*>(game, 0x140);
+}
+
+const wchar_t* Text(void* entry) {
+  return entry == nullptr ? nullptr : *static_cast<const wchar_t* const*>(entry);
+}
+
+bool HasBlock(const wchar_t* text) { return text != nullptr && std::wcsstr(text, L"^}") != nullptr; }
+
+// Rebuilds the set when the tech tree is not the one it was built from (a new database, or one still loading).
+void Refresh(void* table) {
+  char* database = Database();
+  const char* tree = database == nullptr ? nullptr : Field<const char*>(database, kTechTree);
+  const void* nodes = tree == nullptr ? nullptr : Field<const void*>(tree, 0);
+  const std::int32_t count = tree == nullptr ? 0 : Field<std::int32_t>(tree, 4);
+  if (nodes == g_builtFrom && count == g_builtCount) {
+    return;
+  }
+  g_builtFrom = nodes;
+  g_builtCount = count;
+  g_ids.assign(g_ids.size(), 0);
+  for (auto& entry : g_cache) {
+    delete entry.second;  // the BString's text is leaked: freeing it needs the game's allocator, and this is rare
+  }
+  g_cache.clear();
+  if (nodes == nullptr || count <= 0 || count > 100000) {
+    return;
+  }
+  std::int32_t blocks = 0;
+  for (std::int32_t i = 0; i < count; ++i) {
+    const char* node = static_cast<const char*>(nodes) + static_cast<std::size_t>(i) * kNodeSize;
+    for (const std::uint32_t field : kTextFields) {
+      const std::int32_t id = Field<std::int32_t>(node, field);
+      if (id >= 0 && !HasBit(id)) {
+        SetBit(id);
+        if (g_log && HasBlock(Text(kTableGet(table, nullptr, id)))) {
+          ++blocks;
+        }
+      }
+    }
+  }
+  for (const std::int32_t id : g_noted) {
+    SetBit(id);
+  }
+  if (g_log) {
+    uhc::Log(L"civSpecificTechText: %d techs; %d of their string IDs hold culture blocks", count, blocks);
+  }
+}
+
+std::int32_t FirstECiv(char* database) {
+  if (database == g_eCivDatabase) {
+    return g_eCiv;
+  }
+  g_eCivDatabase = database;
+  g_eCiv = -1;
+  const std::int32_t civs = Field<std::int32_t>(database, 0x28);
+  for (std::int32_t civ = 0; civ < civs && civ < 1000; ++civ) {
+    const char* data = kCivById(database, nullptr, civ);
+    const wchar_t* key = data == nullptr ? nullptr : Field<const wchar_t*>(data, 0x214);
+    if (key != nullptr && key[0] == L'E' && key[1] == L'\0') {
+      g_eCiv = civ;
+      break;
+    }
+  }
+  return g_eCiv;
+}
+
+// The civ whose block shows: the local player's in a game, else the first civ keyed E.
+std::int32_t CurrentCiv(char* database) {
+  char* game = *reinterpret_cast<char**>(kGameGlobal);
+  if (game != nullptr && Field<const void*>(game, 0x13C) != nullptr) {
+    char* player = kLocalPlayer(game, nullptr);
+    if (player != nullptr) {
+      const std::int32_t civ = kCivOfPlayer(player, nullptr);
+      if (civ >= 0) {
+        return civ;
+      }
+    }
+  }
+  return FirstECiv(database);
+}
+
+}  // namespace
+
+// Called instead of 0x44767F at 0x447727 and 0xA3F479: thiscall(table, id), ret 4.
+extern "C" void* __fastcall UhcCivTechText(void* table, void* unusedEdx, std::int32_t id) {
+  void* entry = kTableGet(table, unusedEdx, id);
+  if (!g_on || table != reinterpret_cast<void*>(kStringTable)) {
+    return entry;
+  }
+  if (!TryAcquireSRWLockExclusive(&g_lock)) {
+    return entry;  // another thread, or a load from inside this one: the stock text
+  }
+  Refresh(table);
+  void* result = entry;
+  if (HasBit(id) && HasBlock(Text(entry))) {
+    char* database = Database();
+    const std::int32_t civ = database == nullptr ? -1 : CurrentCiv(database);
+    if (civ >= 0) {
+      const std::uint64_t key = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(id)) << 32) |
+                                static_cast<std::uint32_t>(civ);
+      const auto found = g_cache.find(key);
+      if (found != g_cache.end()) {
+        result = found->second;
+      } else {
+        void** copy = new void*(nullptr);
+        kStringNew(copy, nullptr, Text(entry));
+        kResolve(copy, g_standIn, civ);
+        g_cache.emplace(key, copy);
+        result = copy;
+        if (g_log || !g_loggedFirst) {
+          g_loggedFirst = true;
+          uhc::Log(L"civSpecificTechText: string %d for civ %d: \"%.80ls\"", id, civ,
+                   Text(copy) == nullptr ? L"" : Text(copy));
+        }
+      }
+    }
+  }
+  ReleaseSRWLockExclusive(&g_lock);
+  return result;
+}
+
+namespace uhc {
+
+void NoteTechTextId(std::int32_t id) {
+  if (!g_on || id < 0) {
+    return;
+  }
+  AcquireSRWLockExclusive(&g_lock);
+  g_noted.push_back(id);
+  SetBit(id);
+  ReleaseSRWLockExclusive(&g_lock);
+}
+
+Outcome ApplyCivSpecificTechText(const Config& config) {
+  const Config::Args* args = config.First("civSpecificTechText");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  bool log = false;
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      log = true;
+    } else if (arg != "1") {
+      Log(L"civSpecificTechText: unexpected argument %hs (expected: [log]); feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll("civSpecificTechText", {&sites::kCivTextTableCall, &sites::kCivTextTableCall2,
+                                         &sites::kCivTextResolver, &sites::kBStringFromWide,
+                                         &sites::kLocalPlayerObject, &sites::kCivOfPlayer, &sites::kCivById})) {
+    return Outcome::kFailed;
+  }
+  g_flagBytes[0x14] = 4;
+  *reinterpret_cast<std::uint8_t**>(g_standIn + 0x50) = g_flagBytes;
+  *reinterpret_cast<std::uint32_t*>(g_standIn + 0x54) = 0xA3;
+  g_log = log;
+  g_on = true;
+  if (!WriteCall(sites::kCivTextTableCall.va, reinterpret_cast<const void*>(&UhcCivTechText)) ||
+      !WriteCall(sites::kCivTextTableCall2.va, reinterpret_cast<const void*>(&UhcCivTechText))) {
+    g_on = false;
+    return Outcome::kFailed;
+  }
+  Log(L"civSpecificTechText: culture blocks {K^...^} resolved in tech names and rollovers%ls",
+      log ? L", every text logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
 ## techRenameEffect
 
 Contract: [techRenameEffect](../porting-to-another-dll.md#techrenameeffect).
@@ -1108,6 +1812,7 @@ Sites: `TechRenameRegister` `0x524CAA` (28 B), `TechRenameTypeByName` `0x61FF1B`
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../civtechtext.h"
 #include "../techdefcopy.h"
 
 namespace {
@@ -1351,6 +2056,9 @@ void __fastcall EffectApply(TechRenameEffect* self, void*, char* player, std::in
   if (self->longRollover >= 0) {
     Field<std::int32_t>(copy, kLongRollover) = self->longRollover;
   }
+  uhc::NoteTechTextId(self->name);  // civSpecificTechText: the new IDs are a tech's texts too
+  uhc::NoteTechTextId(self->rollover);
+  uhc::NoteTechTextId(self->longRollover);
   uhc::CommitTechDefinition(node, shared);  // last, so a reader of the node sees a complete copy
   if (g_log) {
     uhc::Log(L"techRenameEffect: player %d: tech %d (%hs), from tech %d: name %d -> %d, rollover %d -> %d, long "

@@ -112,6 +112,8 @@ set(UHC_SOURCES
   src/features/gatherrate.cpp
   src/features/heal.cpp
   src/features/hotkeys.cpp
+  src/features/buttonhotkeys.cpp
+  src/features/civtechtext.cpp
   src/features/instances.cpp
   src/features/lanautostart.cpp
   src/features/editorsearch.cpp
@@ -244,6 +246,7 @@ set(UHC_SOURCES
   src/hooks/gatherrate_hooks.asm
   src/hooks/heal_hooks.asm
   src/hooks/hotkey_hooks.asm
+  src/hooks/buttonhotkeys_hooks.asm
   src/hooks/lifespan_hooks.asm
   src/hooks/limit_hooks.asm
   src/hooks/maintain_hooks.asm

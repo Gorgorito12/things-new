@@ -5004,6 +5004,34 @@ FUN_008F8F5E writes a proto's key by looking its `tis("X")` up in a list of 37 n
 cache `[db+5D28h]`). A jmp at 0x8F9696 adds the added contexts to that list after the stock names, and one at 0x8F90FC tries them when a
 building has no key in `BuildAccel`. **Why it is safe:** it is UI text, read on the UI thread, and the cache is reset with the keymap.
 
+
+### showButtonHotkeys
+
+The game keeps one key text per proto (FUN_007EF89E, the cache `[db+5D28h]`, read by 0x7F0224), built from the applied
+keymap and reset with it. Each of the three panels that lay out train and build buttons (the command panel
+FUN_0046188E, the native panel FUN_009ACAF4, the trade route panel FUN_009B687E) sets a button's click command and then
+its shift-click; a `jmp` over the shift-click's `lea` (0x4625D3, 0x9AE07D, 0x9B7EBF) reads the click
+(`trainInSelectedByID(<proto>, 1)` or `uiBuildMode(<proto>)`) with EDI the button, and records the proto's key for that
+gadget. The button class's vtable 0xB90A30, slot `+10h`, points at a function that runs the stock gadget draw 0x443036
+and then, for a recorded button, a text drawable of its own (made by the UI manager `[[0C66244h]+44h]` vtable `+14h(1)`,
+font `Arial Outlined 12` from the font manager 0x58EBA5, colour 0x5BF372, text 0x593DA0), sized to the letter's box
+(vtable `+10h`) and placed at the button's corner `[g+30h]`, `[g+34h]` (vtable `+18h`, the call the gadget draw uses
+for its own text). The tooltip lookup FUN_008F8F5E also searches the context `game` (the hook of customHotkeyContexts
+at 0x8F9696, written by either key). **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
+`[g+0Ch]`, whose generation changes when a panel is rebuilt, so a new gadget at an old address shows nothing until
+the panel lays it out.
+
+### civSpecificTechText
+
+The game resolves a text's culture blocks `{K^...^}` in 0x470446 (cdecl(text, proto, civ)) against the civ's `<key>`
+(`[civ+214h]`, default `E`), for a proto with the flag `CivSpecificText` only, at each of its 12 callers. Every reader of
+a string by ID goes through the table getter 0x44767F, called only at 0x447727 (in 0x447719) and 0xA3F479: both calls
+come to a function that runs the getter and, when the ID is one of a tech's texts (a bit set built from the database's
+tech tree `[db+5D9Ch]`, NodeData `+8`, `+0Ch`, `+10h`, rebuilt when the tree changes) and its text holds `^}`, returns a
+copy resolved by 0x470446 with a stand-in proto that has the flag. The civ is the local player's (0x407E8A, 0x4539D3), or
+outside a game the first civ keyed `E`; the copy is cached per (ID, civ). **Why it is safe:** display text only; the
+getter's other callers get the same entry as before, and a slim lock keeps the cache to one thread at a time (a
+second thread gets the stock text).
 ### linkedResource
 
 Three hooks and a tick. The head of the inventory recreate 0x9BFE5A adds a tagged unit to an ID-ordered map. The tick, four
