@@ -2495,6 +2495,63 @@ SITES = [
     ("GatherBothXpNotify", 0x9C02C0, 0x0C),
     ("GatherBothHerdRefresh", 0x487A21, 0x0C),
     ("GatherBothHerdFleeCheck", 0x6A8C50, 0x4C),
+    # trainqueue.* (shared, roundRobinTrain and increasingTrainBlocks): the Train enqueue FUN_009EAC35's tail after
+    # its entry loop, mov edx,[0C66234h] (6 B, replaced; EBX the player, [esp+14h] the action, [esp+34h] the entries
+    # added) + mov eax,[edx+3C0h] it continues at; the head of the one-entry cancel FUN_009EB363 (push ecx / mov
+    # eax,[ecx+10h] / push ebx, 5 B replaced) + mov ebx,[eax+44h]; the Train setState's refund of every entry (new
+    # state 13h from a queued or running action), cmp [esi+74h],edi / mov [esp+1Ch],edi (7 B replaced) + jle.
+    ("TrainEnqueueTail", 0x9EB2F6, 0x0C),
+    ("TrainEntryCancelHead", 0x9EB363, 0x08),
+    ("TrainCancelRefundLoop", 0x9EB56B, 0x0D),
+    # roundRobinTrain: head of the <multipleblocktrain> spawn FUN_009EA5F8, bool thiscall(action, proto, a5,
+    # IdArray* spawned, float* out), ret 10h (one caller 0x9EB931, for every finished Train entry): sub esp,40h /
+    # push ebx / push edi / mov edi,ecx (7 B, replaced) + mov ecx,[edi+10h] it continues at (0x9EA5FF). The caller's
+    # frame: the entry's byte offset in [esp+18h] (0x9EB848) and the four pushes before the call (0x9EB91C..0x9EB931).
+    ("RoundRobinSpawnHead", 0x9EA5F8, 0x0A),
+    ("RoundRobinSpawnEntryOffset", 0x9EB848, 0x04),
+    ("RoundRobinSpawnCall", 0x9EB91C, 0x1A),
+    # roundRobinTrain: heads of tech activation FUN_0094CF27 (bool thiscall(techNode, player, ...), ret 14h) and
+    # unresearch FUN_0094CDB3 (bool thiscall(techNode, player, unit), ret 8), each 10 B replaced + 2 B continuation,
+    # to track per-player research order ("last researched wins") and reset on tech loss.
+    ("RoundRobinTechActivateHead", 0x94CF27, 0x0C),
+    ("RoundRobinTechUnresearchHead", 0x94CDB3, 0x0C),
+    # roundRobinTrain: the two UI callers of the queue builder FUN_0045ECFF (5 B call each): the global training
+    # panel 0x69D6CE (unitTrainingPanel) and the selected building queue bar 0x4BC7A3 (unitselectionpanel-stackQueue,
+    # both normal and minimized UI). The other 9 callers of 0x45ECFF stay stock (simulation and right-click cancel).
+    ("RoundRobinQueueBarCall", 0x69D6CE, 5),
+    ("RoundRobinTrainPanelCall", 0x4BC7A3, 5),
+    # roundRobinTrain (verify only): queue builder 0x45ECFF, its 0x1C-byte array resize 0x408308, Train entry count
+    # 0x9EA23F, placement 0x9C65D8, destroy 0x4726B2, stance 0x4F0B81, birth 0x4BA7BB, order ID 0x9C8690, train
+    # notify 0x49DE8B, player tech-node lookup 0x4804B3 (called by TechActive 0x94AF27), the action list's item
+    # 0x44CCA7, and the AI knowledge base's queued-unit counts 0x86A932 (add) and 0x86A94C (remove).
+    ("RoundRobinQueueBuilderHead", 0x45ECFF, 0x0C),
+    ("RoundRobinQueueResize", 0x408308, 0x0A),
+    ("RoundRobinTrainCount", 0x9EA23F, 0x0C),
+    ("RoundRobinPlaceUnit", 0x9C65D8, 0x0C),
+    ("RoundRobinDestroyUnit", 0x4726B2, 0x0C),
+    ("RoundRobinUnitStance", 0x4F0B81, 0x0C),
+    ("RoundRobinUnitBirth", 0x4BA7BB, 0x0C),
+    ("RoundRobinActionOrderId", 0x9C8690, 0x0C),
+    ("RoundRobinTrainNotify", 0x49DE8B, 0x0C),
+    ("RoundRobinTechNodeGet", 0x4804B3, 0x0C),
+    ("ActionListAt", 0x44CCA7, 0x0C),
+    ("KbQueuedAdd", 0x86A932, 0x0C),
+    ("KbQueuedRemove", 0x86A94C, 0x0C),
+    # increasingTrainBlocks: head of the block count lookup FUN_008D175D, int thiscall(player, building, unit), ret 8
+    # (push ebx / mov ebx,[esp+8], 5 B replaced, continues at push ebp 0x8D1762); its callers whose frames the hook
+    # reads: the queue routine 0x9CE4F5..0x9CE50D (EBP the action manager, the free flag at [esp+40h] of the body),
+    # the command panel 0x695C96..0x695CAE (EBX the building), the native panel 0x9AD349..0x9AD362 and the trade route
+    # panel 0x9B720F..0x9B7228 (the building at [esp+14h] before their pushes), the AI 0x752DA7..0x752DBA (a building
+    # proto ID only). The subtype BlockTrainCount's call of the setter 0x8D5A0E at 0x8D9033 (5 B, redirected).
+    ("BlockCountHead", 0x8D175D, 0x08),
+    ("BlockCountQueueCall", 0x9CE4F5, 0x18),
+    ("BlockCountPanelCall", 0x695C96, 0x18),
+    ("BlockCountNativeCall", 0x9AD349, 0x19),
+    ("BlockCountTradeCall", 0x9B720F, 0x19),
+    ("BlockCountAiCall", 0x752DA7, 0x13),
+    ("BlockCountSetCall", 0x8D9033, 0x05),
+    ("BlockCountSetter", 0x8D5A0E, 0x0C),
+    ("ActionFlag", 0x485D2C, 0x0C),
 ]
 
 

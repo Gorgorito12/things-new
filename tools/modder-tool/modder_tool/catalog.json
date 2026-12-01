@@ -2365,6 +2365,48 @@
    "aliases": []
   },
   {
+   "key": "roundRobinTrain",
+   "group": "Buildings and training",
+   "summary": "In civs.xml, <RoundRobinBlockTrain tech=\"TechName\"> makes a building train a cycle of units in place of one unit: <building> is a proto name or an abstract type (e.g.",
+   "description": "In civs.xml, <RoundRobinBlockTrain tech=\"TechName\"> makes a building train a cycle of units in place of one unit: <building> is a proto name or an abstract type (e.g. AbstractTownCenter), <multipleblockunit> the unit the player queues (its cost and train time are kept), and <units> the cycle, <unit count=\"N\">Proto</unit> in order. The unit is decided when it is queued, so the queue shows it. One cycle per player, shared by his matching buildings; a cancel gives the place back and the later queued units move up. free=\"true\" units are free, take no place in the queue, and come out with the unit before them. Of several tags with active techs, the one researched last wins; a tech lost or another tag taking over restarts the cycle. Saved games keep the cycles and the queued places. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the queue and the cycles.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#roundrobintrain",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the <RoundRobinBlockTrain> tags in data\\civs.xml"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "increasingTrainBlocks",
+   "group": "Buildings and training",
+   "summary": "In civs.xml, <IncreasingBlockTrain step=\"1\" max=\"N\" timediscount=\"S\"> with <building> and <unit> (like the stock <blocktrain>) makes that building train the unit in...",
+   "description": "In civs.xml, <IncreasingBlockTrain step=\"1\" max=\"N\" timediscount=\"S\"> with <building> and <unit> (like the stock <blocktrain>) makes that building train the unit in blocks that grow by step each time one is queued: 1, 2, 3... A block of N costs N units, paid at once, and takes N times the unit's train time less S seconds per unit after the first (never less than one unit's). The block never holds more units than fit under the population cap; max is optional. One count per building; a cancelled block makes the next one a step smaller again. The stock tech effect <Effect type=\"Data\" subtype=\"BlockTrainCount\" amount=\"1\" relativity=\"Assign\" unittype=\"Unit\" unittype2=\"Building\"><Target type=\"Player\"/></Effect> sets the count of that player's buildings (a \"Demobilization\"). The train button shows the next block and its rollover the block's price. Saved games keep the counts. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the blocks.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#increasingtrainblocks",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount effect for a reset"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "freeUnitsPerBuilding",
    "group": "Techs and transforms",
    "summary": "The Data subtype FreeHomeCityUnitPerBuilding (on a Player target) sends amount units of unittype (a proto) for every `per` (default 1) finished, living units of building...",
@@ -2859,8 +2901,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 178,
-  "in_catalog": 172,
+  "handled_keys": 180,
+  "in_catalog": 174,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

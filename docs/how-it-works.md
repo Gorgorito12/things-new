@@ -6919,6 +6919,94 @@ itself, and a victim in debt gives nothing, with `resourceDebt` too.
   always add up to the 1000 of the start.
 - **Not tested:** shared resources, where the add takes its path 0x67993B: amount / teammates, to each.
 
+### The Train queue (shared by roundRobinTrain and increasingTrainBlocks)
+
+`trainqueue.*` holds three hooks in the Train action (vtable 0xB98388), each written the first time a key asks for it:
+
+- the enqueue FUN_009EAC35's tail, after its entry loop: `mov edx,[0C66234h]` at 0x9EB2F6. There EBX is the player,
+  `[esp+14h]` the action and `[esp+34h]` the number of entries the loop added, the last ones of `[action+70h]` (14h B
+  each: `+0` proto ID, `+4`, `+8` one unit's cost, `+10h` counted by the AI, `+11h` done). Every path that leaves the
+  loop (done, nothing to add, a resize that failed) reaches it with that count;
+- the head of the one-entry cancel FUN_009EB363 (one caller, 0x9CA58A: a queue item of a Train action that is not a
+  block), before the refund and the removal. The index is clamped as the function does: out of range means the last;
+- the Train setState's refund of every entry, at 0x9EB56B: the new state 13h from an action that is neither done (0Ah),
+  dropped (9) nor already cancelled. A block is cancelled that way, and so is a queue the update cancels.
+
+The action's points `[+64h]` are one unit's TrainPoints, written for the first entry only (0x9EB1A5). With
+`liveBuildingWorkRate`, its refresh writes them again on every tick from the first entry's proto; it now asks the
+points filters of the keys first, so a key that changes what an entry holds or what a block costs in time keeps its
+points.
+
+### roundRobinTrain
+
+The unit is chosen when it is queued. At the enqueue's tail, each new entry whose proto is a tag's
+`<multipleblockunit>`, at a building that matches the tag (the proto, its base proto or the abstract type, 0x44D7FA),
+for a player whose civ has the tag and the tag's tech active (0x94AF27 on `[world+7Ch]`), takes the next place of the
+cycle. The cycle is the tag's units expanded by their counts; a `free` unit hangs on the place before it. When the
+place's unit is another proto, the key writes it into the entry's `+0`:
+
+- the queued population `[player+78h]`, raised by the multipleblockunit's population at the enqueue (0x9EB2C8), moves
+  to the new unit's (`[proto+D8h]`), as the cancel (0x9EB429) and the spawn (0x852231 at 0x9EB917) take the entry's;
+- when the entry is counted by the AI (`+10h`), its count moves with 0x86A94C (remove) and 0x86A932 (add) on
+  `[player+80h]`, as the cancel and the spawn remove the entry's proto;
+- the cost record `+8` stays: a cancel refunds what was paid;
+- the points stay: the enqueue wrote the multipleblockunit's for the first entry before the tail, and the points filter
+  gives them back to `liveBuildingWorkRate`'s refresh.
+
+The queue panels then draw the new unit, and the stock spawn (0x4B58F3 at 0x9EB9D9) creates it. A Train action whose
+entries hold several units (a batch or a block across a step of the cycle) would be drawn as one item of its first
+unit: the two callers of the queue builder 0x45ECFF that draw it (0x4BC7A3, the selected building, in both interface
+modes, and 0x69D6CE, the training panel) go through a wrapper that splits such an item into one per run of the same
+unit. The other callers (cancel by right click, the simulation) keep the stock list.
+
+Cancels. Every tracked entry has its place: a sequence number in its cycle and the cycle's epoch. When one leaves its
+queue without being spawned (the one-entry cancel, the refund of a whole action, or its action or building gone, which
+the world tick finds), every queued entry of the same cycle with a later place moves up one place, its unit written
+again with the same population and AI bookkeeping, and the cursor steps back. So what was trained plus what is queued
+reads as the cycle from its start. An entry spawned leaves the tracking.
+
+Free units. FUN_009EA5F8 (the stock block list spawn) is called once per finished entry, at 0x9EB931; its caller keeps
+the entry's byte offset in `[esp+18h]` (0x9EB848). The hook at its head finds the entry's place and spawns the free
+units of that place as the stock list spawn does (0x498ACC, placement 0x9C65D8, stance 0x4F0B81, birth 0x4BA7BB, train
+notice 0x49DE8B), appends them to the spawned list, so the gather point order 0x9C9147 takes them, then runs the stock
+function.
+
+Last researched wins. The heads of the tech activation 0x94CF27 and of its undo 0x94CDB3 give each tech a tag names a
+research order per player. Of the matching tags with active techs, the one researched last wins (a tag without a tech
+loses to one with a tech); a lost tech or another winner starts the cycle again from its first place, with a new epoch.
+
+Saved games: the research order, the cursors and each queued entry's place (its building, the ordinal of its Train
+action in the building's action list, its index, its place and epoch) are saved markers (stat 6Eh) on one carrier
+unit, rewritten after a change and read back when a game loads. The game saves the queue itself, entries included.
+
+### increasingTrainBlocks
+
+The game already trains some units in blocks: the queue routine FUN_009CE2BE asks 0x8D175D(player, the building's proto
+ID, the unit) at 0x9CE508, and a count of 0 or more replaces the number queued, gives the new Train action flag 14h,
+which makes the enqueue test the population for the whole block and pay its cost for that number once (0x9EAF86), and
+makes a cancel refund the whole action. The answer comes from the player's rows `[player+41Ch]` (18h B: building,
+unit, count), set by the Data subtype 45h `BlockTrainCount`, else from the civ's `<blocktrain>` rows.
+
+The key hooks the head of 0x8D175D and answers for its own pairs, by the caller's return address:
+
+- the queue routine (0x9CE50D): EBP is its action manager, so `[EBP+4]` is the building itself. The answer is that
+  building's count, capped by `max` and by the room under the population cap (0x4581A1 minus 0x45805C and the queued
+  population `[player+78h]`, divided by the unit's population; at least 1). A free queue (the routine's last argument,
+  `[esp+4Ch]` at the head) keeps the stock answer;
+- the command panel (0x695CAE, EBX the building), the native panel (0x9AD362) and the trade route panel (0x9B7228; the
+  building at `[esp+20h]` at the head): they print the count on the train button and pass it to the button's rollover
+  0x70F25D as its count, whose cost getter then prices the block;
+- the AI's planning (0x752DBA), which divides the units it wants by the count: the smallest next block among the
+  player's buildings of that proto.
+
+At the enqueue's tail, a Train action with flag 14h (not free) of a tag's unit at a tag's building is one of the key's
+blocks: the building's count grows by `step`, and the action's points become `N x TrainPoints - timediscount x (N - 1)`,
+at least one unit's; the points filter gives the same to `liveBuildingWorkRate`. The refund of the whole action takes
+the count back one step. The subtype's call of the row setter (0x8D9033) is redirected first to the key, which sets the
+count of every building of that proto the player owns, then to the stock setter.
+
+Saved games: the counts are saved markers (stat 6Fh) on each building.
+
 ### costEscalationTechs
 
 `<CostEscalation>` is stored by the handler 0xA1119D in the proto's `+78h`, default 1 (the proto's cost container is at

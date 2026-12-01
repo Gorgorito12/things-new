@@ -439,3 +439,7 @@ civSpecificTechText-wol 0 6 1
 civSpecificTechText-wol-control 0 6 1
 gatherBoth-wol 0 36 3 800:60:0:0+800:520:480:300+800:110:500:965
 gatherBoth-wol-control 0 36 3 800:60:0:0+800:520:480:300+800:110:500:965
+roundRobinTrain-wol 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+roundRobinTrain-wol-control 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+increasingTrainBlocks-wol 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+increasingTrainBlocks-wol-control 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862

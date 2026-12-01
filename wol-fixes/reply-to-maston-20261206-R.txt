@@ -1,0 +1,152 @@
+Reply to JTMaston and Punchline, round of 2026-12-06: round robin training (#122), increasing train blocks (#127)
+and undeletable buildings (#128)
+=====================================================================================================================
+
+Thank you for the answers. Both keys are built with them; the tests are below.
+
+
+1. Round robin training (#122): new key roundRobinTrain
+-------------------------------------------------------
+
+In wol.cfg:
+
+    roundRobinTrain
+
+In civs.xml, inside a <civ>, your tag as you wrote it:
+
+    <roundrobinblocktrain tech="X">
+        <building>TownCenter</building>
+        <multipleblockunit>Settler</multipleblockunit>
+        <units>
+            <unit count="4">Settler</unit>
+            <unit>WoLLineInfantry</unit>
+        </units>
+    </roundrobinblocktrain>
+
+What it does, with your answers:
+- The unit is decided when it is queued, so the queue shows it: the 5th Settler you queue shows the Line
+  Infantry icon, and that is what comes out. It costs and trains as a Settler (the multipleblockunit).
+- One cycle per player, shared by all his Town Centers (your answer 1).
+- Several tags for the same building and unit: the one whose tech was researched last wins (answer 2).
+- A replacement with more population than a Settler comes out anyway, as the Asian armies do (answer 3).
+- A cancel gives its place back: the units queued after it move up one place, and their icons change if their
+  place changes. Example, queue S S S S L S S: cancel the L, and the next S becomes the L, so the queue reads
+  S S S S L S. What was trained plus what is queued always reads as the cycle from its start. The same when a whole
+  block is cancelled, or when a building with queued units is destroyed.
+- free="true": the free unit comes with the unit before it, for free, and goes to the gather point with it; then the
+  cycle starts again (answer 5). With <unit count="4">Settler</unit><unit free="true">WoLLineInfantry</unit>: 4
+  Settlers, a free Line Infantry with the 4th, then Settlers again.
+- A tech lost, or another tag taking over, restarts the cycle from its first unit (answer 6). Units already queued
+  keep what they show.
+- <building> takes a unit name or an abstract type, e.g. AbstractTownCenter (answer 7).
+- Saved games keep the queue, the places and the cycle.
+- The replacement comes out even if the player could not train it himself.
+
+Tested in WoL (Spanish against the German AI, single player):
+- 7 Settlers queued at a Town Center with <unit count="4">Settler</unit><unit>WOLLineInfantry</unit>: the queue read
+  S S S S L S S, the 5th with the Line Infantry icon; 700 food paid in all, and the Line Infantry came out for a
+  Settler's 100 food and train time.
+- A cancel from the middle: S S S L S S, the L cancelled: the next S became the L (S S S L S), 100 food back.
+- A save and a load in the middle of a queue: the queue and the places came back; a cancel after the load moved the
+  later units up as before.
+- Two Town Centers queued in turns share one cycle.
+- Three tags with different techs: the tag of the tech researched last took over and started from its first unit
+  (Settler, Settler, Pikeman, and the Pikeman came out); with free="true" the free Line Infantry came out with the 4th
+  Settler and cost nothing; when that tech was lost, the previous tag took over again from its first unit.
+- The German AI with a cycle on its Town Center: it queued its Settlers through the cycle and got its Line Infantry;
+  at 9 minutes it had 22 Settlers and 6 Freischarler, against 23 and 6 with the key off; no AI script error.
+- Beside your uhc.dll (our dinput8.dll): applied, and the game ran it.
+- A whole block cancelled (a block of 3 Settlers across the cycle): the later block moved up three places.
+- A Town Center destroyed with queued cycle units: its places were given back and the other Town Center's queued
+  units moved up; 15 Settlers and 3 free Line Infantry came out in all, one free unit per 4th place, none lost or
+  doubled.
+- No measurable cost: 287 fps with both keys on, 285 with both off, the same saved game.
+GIF and control: docs/media/roundRobinTrain-wol.gif and roundRobinTrain-wol-control.gif, picture of the queue:
+docs/media/roundRobinTrain-queue.png (modding guide, section "roundRobinTrain").
+
+
+2. Increasing train blocks (#127): new key increasingTrainBlocks
+----------------------------------------------------------------
+
+In wol.cfg:
+
+    increasingTrainBlocks
+
+In civs.xml, inside a <civ>, next to the stock <blocktrain>:
+
+    <increasingblocktrain step="1" timediscount="2">
+        <building>BurmaBarracks</building>
+        <unit>BurmaSoldier</unit>
+    </increasingblocktrain>
+
+What it does, with your answers:
+- The first block is 1 unit, then 2, then 3...: each time a block is queued at that building, the next one is one
+  bigger (step). It uses the game's own block training (the Russian Settlers in 3s), so a block of N is paid at
+  once for N units: N+1 units are never had for the price of N (answer 1).
+- A cancelled block makes the next one a step smaller again: N+1 goes back to N (answer 2), and the whole block is
+  refunded.
+- No fixed maximum. A block never holds more units than fit under the population cap: if 5 are due and there is room
+  for 3, the block is 3, so it is not refused. This is our reading of "At the pop cap"; tell us if you meant
+  something else. max="N" is optional, if you ever want a cap (answer 3).
+- One count per building (answer 4): two Barracks grow separately.
+- Demobilization (answer 5), with the game's own effect, on a Player target:
+      <Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign"
+              unittype="BurmaSoldier" unittype2="BurmaBarracks"><Target type="Player"/></Effect>
+  unittype is the unit, unittype2 the building. Every building of that kind the player owns goes back to blocks
+  of 1 (use relativity="Assign"). One effect per unit and building.
+- Train time (answer 6): a block of N takes N times the unit's train time, less timediscount seconds for each unit
+  after the first:
+      time(N) = N x T - timediscount x (N - 1), never less than T.
+  Example: T = 30 s, timediscount="2": 1 unit 30 s, 2 units 58 s, 3 units 86 s, 5 units 142 s. Without timediscount
+  it is N x T. We read "minus the attribute times the steps" as one discount for each step of growth, which is
+  N - 1 steps for a block of N.
+- The train button shows the size of the next block (the game already prints a block's size), and its rollover the
+  price of the whole block.
+- In civs.xml as you asked (answer 7).
+- The AI uses the same blocks and pays for them.
+
+Tested in WoL (British Town Centers with the tag on the Settler, single player):
+- Blocks of 1, 2 and 3: 100, 200 and 300 food; 25, 48 and 71 train points (timediscount="2"); the train button then
+  read 4.
+- The second Town Center started at 1 (one count per building).
+- The block of 3 cancelled: 300 food back, and the next block was 3 again.
+- At 28 of 40 population with a block of 5 due: the block was 3 and was queued; the count went on to 6.
+- Demobilization (the effect above in a test tech): after 1, 2, 3, the next block was 1.
+- Beside your uhc.dll (our dinput8.dll): blocks of 1 and 2 with their costs.
+- The German AI, with the tag on its Town Center's Settler: it queued blocks of 1, 2, 1 (the population room held 1
+  of the 3 due) and 4 by 4 minutes, and paid them; no AI script error.
+- The game's own blocks, for comparison (key off): a block of 3 Settlers trains in the time of one Settler. With the
+  key, a block of N takes N times the unit's time less the discount, as above.
+- The rollover of the train button shows the price and population of the whole next block (Cost 200, Pop 2 for a
+  block of 2).
+GIF and control: docs/media/increasingTrainBlocks-wol.gif and increasingTrainBlocks-wol-control.gif, picture of the
+button: docs/media/increasingTrainBlocks-button.png (modding guide, section "increasingTrainBlocks").
+
+
+3. Undeletable Barracks, Stable and Castle for a civ (#128): investigated, not built
+-----------------------------------------------------------------------------------
+
+What the game has today:
+- A stock flag, <Flag>NotDeleteable</Flag> in protoy.xml. It is per unit, not per civ: on the Barracks it would hold
+  for every civ that builds a Barracks. If Burma has its own Barracks, Stable and Castle, the flag alone does what
+  you ask, with no DLL.
+- The game keeps a copy of every unit for each player, flags included, so one player's Barracks can be undeletable
+  while another player's is not. Nothing in the data reaches that copy's flag today.
+- The only check of that flag we found is in the delete order: a finished building without it is skipped; a
+  foundation can still be deleted.
+
+Our proposal (not built yet):
+- In civs.xml, inside a <civ>:
+      <NotDeleteable>Barracks</NotDeleteable>
+      <NotDeleteable>Stable</NotDeleteable>
+      <NotDeleteable>Castle</NotDeleteable>
+  a unit name or an abstract type, as many as you want. Each player of that civ gets the flag on his own copy, so
+  his finished buildings of those kinds cannot be deleted (the Delete key and the button), and other civs are not
+  touched.
+- Optionally, a tech effect to turn it on or off later, if you want it by tech.
+
+Questions:
+1. Should triggers (scenarios) and the AI still be able to delete them? Our first reading is that the AI's and the
+   triggers' own delete might not use the same check; we will check that before building.
+2. Foundations: still deletable (as the game does), or also protected?
+3. Is it only these three, or should it be any list per civ (our proposal)?
