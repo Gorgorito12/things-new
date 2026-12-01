@@ -56,6 +56,10 @@ Tested in WoL (Spanish against the German AI, single player):
 - The German AI with a cycle on its Town Center: it queued its Settlers through the cycle and got its Line Infantry;
   at 9 minutes it had 22 Settlers and 6 Freischarler, against 23 and 6 with the key off; no AI script error.
 - Beside your uhc.dll (our dinput8.dll): applied, and the game ran it.
+- A whole block cancelled (a block of 3 Settlers across the cycle): the later block moved up three places.
+- A Town Center destroyed with queued cycle units: its places were given back and the other Town Center's queued
+  units moved up; 15 Settlers and 3 free Line Infantry came out in all, one free unit per 4th place, none lost or
+  doubled.
 - No measurable cost: 287 fps with both keys on, 285 with both off, the same saved game.
 GIF and control: docs/media/roundRobinTrain-wol.gif and roundRobinTrain-wol-control.gif, picture of the queue:
 docs/media/roundRobinTrain-queue.png (modding guide, section "roundRobinTrain").
@@ -109,8 +113,12 @@ Tested in WoL (British Town Centers with the tag on the Settler, single player):
 - At 28 of 40 population with a block of 5 due: the block was 3 and was queued; the count went on to 6.
 - Demobilization (the effect above in a test tech): after 1, 2, 3, the next block was 1.
 - Beside your uhc.dll (our dinput8.dll): blocks of 1 and 2 with their costs.
-- The German AI played as with the key off, but it trained nothing at a Barracks in 9 minutes, so its blocks were not
-  exercised yet.
+- The German AI, with the tag on its Town Center's Settler: it queued blocks of 1, 2, 1 (the population room held 1
+  of the 3 due) and 4 by 4 minutes, and paid them; no AI script error.
+- The game's own blocks, for comparison (key off): a block of 3 Settlers trains in the time of one Settler. With the
+  key, a block of N takes N times the unit's time less the discount, as above.
+- The rollover of the train button shows the price and population of the whole next block (Cost 200, Pop 2 for a
+  block of 2).
 GIF and control: docs/media/increasingTrainBlocks-wol.gif and increasingTrainBlocks-wol-control.gif, picture of the
 button: docs/media/increasingTrainBlocks-button.png (modding guide, section "increasingTrainBlocks").
 

@@ -8766,14 +8766,23 @@ roundRobinTrain [log]
   - The German AI (`wolOtto`) with an untech'd tag on its Town Center: its cycle ran (places 1 to 5 twice, two Line
     Infantry queued for Settlers); at 562 s it had 22 Settlers, 6 Freischarler and a Line Infantry, against 23
     Settlers and 6 Freischarler with both keys off on the same map; no XS error.
-  - Not tested: a whole block cancelled (the Town Center trains Settlers one per action; the same code as a lost
-    building), a building destroyed with queued units.
+  - A whole block cancelled (2026-11-30, the stock `<blocktrain>` of 3 on the Spanish Town Center, the tag with a free
+    Line Infantry after 4 Settlers): blocks at places 1-2-3, 4-1-2 and 3-4-1, the middle one cancelled: the last
+    moved up to 4-1-2, 300 food back, the next place 2.
+  - A Town Center deleted with two blocks queued (places 2-3-4 and 4-1-2) while the other one had 1-2-3 and 3-4-1:
+    both blocks were refunded (600 food), the six places given back, the other Town Center's units moved up to 2-3-4
+    and 1-2-3, the next place 4. Over the whole test, 15 Settlers came out and 3 free Line Infantry, one per 4th
+    place: none lost and none twice.
 - **Performance:** `perfprobe.py`, 60 s of the same saved game each (a skirmish at 8 min, the British Town Center selected, so its train button asks the block count every frame; a German AI with a cycle on its Town Center; two other games ran beside it): both keys on 287 fps, update 0.5 ms, main thread 71.6 %, 3 frames over 50 ms (the load); both off 285 fps, 0.5 ms, 72.7 %, 3 (the load). No difference.
-- **Screens (UI coverage rules):** the queue of the selected building in the normal interface (picture below) and the
-  training panel's queue (0x69D6CE, same wrapper); the minimised interface was not filmed: its queue goes through the same hooked call (0x4BC7A3). The home city,
-  the deck, "View All Cards", the tech tree and the observer never show a building's queue.
+- **Screens (UI coverage rules):** the queue of the selected building in the minimised interface (the videos and the
+  first picture: the test profile has `optionminimizedui` on) and in the normal one (the second picture: blocks of 3,
+  the middle one across the cycle's step, shown as Settler, Line Infantry, Settler). The training panel's queue goes
+  through the same wrapper (0x69D6CE). The home city, the deck, "View All Cards", the tech tree and the observer never
+  show a building's queue.
 
-![The 5th Settler queued is a Line Infantry](media/roundRobinTrain-queue.png)
+![The 5th Settler queued is a Line Infantry, minimised interface](media/roundRobinTrain-queue.png)
+
+![A block across the cycle's step, normal interface](media/roundRobinTrain-queue-normal.png)
 
 #### increasingTrainBlocks
 
@@ -8841,15 +8850,24 @@ increasingTrainBlocks [log]
     count went on to 6.
   - Demobilization (the effect above in a test tech, set by a trigger at 150 s) after blocks 1, 2, 3: the next block 1.
   - The German AI (`wolOtto`, tags on its Barracks' `WOLLineInfantry` and `Pikeman`): it played as with the keys off
-    (above), but trained no unit at a Barracks within 9 minutes, so its blocks were not exercised.
-  - Not seen on screen: the rollover (a posted hover did not raise the tooltip); its price is the stock rollover's,
-    given the block's size by the panel.
+    (above), but trained no unit at a Barracks within 9 minutes, so its blocks were not exercised there. With the tag
+    on its Town Center's Settler instead (2026-11-30): by 245 s it had queued blocks of 1, 2, 1 (3 were due; the
+    population room held 1) and 4, each paid, and had 11 Settlers; no XS error.
+  - The control for the time formula, keys off: the stock `<blocktrain>` of 3 Settlers on a Town Center had 25 train
+    points, one Settler's, and the three came out together after 25 s of game time.
+  - The rollover (normal interface, a posted move over the button and 2 s): after a block of 1, "Cost: 200, Pop: 2"
+    and the button reads 2 (picture below).
 - **Performance:** `perfprobe.py`, 60 s of the same saved game each (a skirmish at 8 min, the British Town Center selected, so its train button asks the block count every frame; a German AI with a cycle on its Town Center; two other games ran beside it): both keys on 287 fps, update 0.5 ms, main thread 71.6 %, 3 frames over 50 ms (the load); both off 285 fps, 0.5 ms, 72.7 %, 3 (the load). No difference.
-- **Screens (UI coverage rules):** the train button and the queue in the normal interface (picture below); the
-  minimised interface uses the same panel code. The home city, the deck, "View All Cards", the tech tree and the
-  observer never show a building's train button.
+- **Screens (UI coverage rules):** the train button and the queue in the minimised interface (the videos and the
+  first picture: the test profile has `optionminimizedui` on), the button and its rollover in the normal one (the
+  second picture). The native and trade route panels get the count by the same hook. The home city, the deck, "View
+  All Cards", the tech tree and the observer never show a building's train button.
+- **Test note:** a trigger's "Set Tech Status" does not activate a tech whose prerequisites are not active
+  (`CircularSaw` without `Fortressize` and `LogFlume`): with them set first, its `BlockTrainCount` applied.
 
-![Blocks of 1, 2 and 3 queued, the button shows 4](media/increasingTrainBlocks-button.png)
+![Blocks of 1, 2 and 3 queued, the button shows 4, minimised interface](media/increasingTrainBlocks-button.png)
+
+![The rollover of the next block, normal interface](media/increasingTrainBlocks-rollover.png)
 
 #### costEscalationTechs
 
