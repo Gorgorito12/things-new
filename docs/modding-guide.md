@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-11-30 19:10 | [`gatherBoth`](#gatherboth) | Added. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -6303,6 +6304,8 @@ buildingGather [log]
 #### gatherBoth
 
 *A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them.*
+
+**Added:** Monday 2026-11-30 19:10
 
 ```
 gatherBoth [UnitType] [log]

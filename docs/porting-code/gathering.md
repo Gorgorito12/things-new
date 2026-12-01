@@ -385,7 +385,7 @@ std::int32_t g_panelCount = 0;
 std::int32_t g_panelNext = 0;
 std::int32_t g_panelLastRow = -1;
 
-// Several rates in the minimized panel's one rate row. In WoL's layout (1024 x 768) its value gadget is narrow and cut
+// Several rates in the minimized panel's one rate row. In a mod's layout (1024 x 768) its value gadget is narrow and cut
 // "(icon) 0.15/s" after the icon, while a label with an empty value ran on to the panel's edge: so every rate goes in
 // the label, "(icon)0.35 (icon)0.15" with 24-pixel icons, without "/s", and the value stays empty; the row's help text
 // gives them in full (FormatRateString).
