@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-11-30 20:56 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
+| Tuesday 2026-12-01 08:06 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -4415,13 +4415,13 @@ numberOfShots [projectiles] [log]
 
 *A fort or any building with several cannons fires from each cannon on its own, each at the targets in front of it, so a fort surrounded on all sides uses all its cannons.*
 
-**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Monday 2026-11-30 20:56
+**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Tuesday 2026-12-01 08:06
 
 ![multiLaunchpoint in WoL](media/multiLaunchpoint-wol.gif)
 
 *In WoL, with `multiLaunchpoint log` (an Ethiopian `FortFrontier`, selected, the `east_fort` model with 6 launch points,
 `<MultiLaunchpoint>1</MultiLaunchpoint>` on its `CannonAttack` by `tools/mlp_testdata.py`; 2 enemy `Bank`s on each of
-its four sides; the log lines at the bottom; filmed on 2026-11-30):* cannonballs leave the fort's towers toward all four
+its four sides; the log lines at the bottom; filmed again on 2026-12-01, with no tooltip over the fort):* cannonballs leave the fort's towers toward all four
 sides, one every 0.5 to 1 s: the fort's own shot (`MAIN`) and its other cannons (`STAG`), each with its own target.
 [Full video (MP4)](media/multiLaunchpoint-wol.mp4).
 
@@ -4511,9 +4511,12 @@ multiLaunchpoint [log]
   - **the AI:** a skirmish against an Indian AI (the setup's default, not a European one), 285 s: no XS error, the AI
     built and trained as usual; 37 keys applied, 0 failed.
   - **performance** (`perfprobe.py`, 60 s each, 10 forts with 6 launch points each surrounded by 8 Banks, our
-    `UHC.dll`; two other agents' games ran on the PC): key on 320 fps, update 0.20 ms (max 0.4), render 3.0 ms, frames
-    over 50 ms 2; key off 513 fps, update 0.20 ms (max 0.2), render 1.8 ms, none over 50 ms. The simulation costs the
-    same; the frames cost the extra cannonballs, impacts and smoke on screen (up to 6 times as many shots).
+    `UHC.dll`, the load's first seconds left out; 2026-12-01, `rea\lock-heavy` held, but three other agents' games
+    ran the whole time, on and off alike; a first pair on 2026-11-30 beside two other games gave 320 / 513 fps):
+    key on 293 fps, update 0.26 ms (max 0.48), render 3.3 ms, longest frame 27 ms, none over 50 ms; key off 391
+    fps, update 0.21 ms (max 0.29), render 2.4 ms, longest 26 ms, none over 50 ms. The simulation costs about the
+    same; the frames cost the extra cannonballs, impacts and smoke on screen (up to 6 times as many shots). A run
+    with no other game on the PC is still to do.
 - How it works: [how-it-works.md](how-it-works.md#multilaunchpoint).
 
 #### retargetInAction

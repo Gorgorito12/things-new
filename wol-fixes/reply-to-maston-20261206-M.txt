@@ -63,9 +63,9 @@ release's art folder: art\ui\uhc\stat_icon_launchpoints.ddt, to copy to the game
 Video: a fort surrounded by banks, key on and off:
 - multiLaunchpoint-wol.gif and multiLaunchpoint-wol-control.gif (in docs/media of the release notes).
 
-Performance: 10 forts with 6 cannons each, all firing: the simulation costs the same as without the key (0.20 ms per
-update); the frame rate falls from 513 to 320 fps in that scene because of the extra cannonballs, impacts and smoke on
-screen.
+Performance: 10 forts with 6 cannons each, all firing: the simulation costs about the same as without the key (0.26
+against 0.21 ms per update); the frame rate falls from 391 to 293 fps in that scene because of the extra cannonballs,
+impacts and smoke on screen.
 
 Also fixed while testing beside your uhc.dll: turretArc (the gatling camel's and the zamburak's gun) did not aim beside
 your DLL, which gives the attack actions a table of its own; it does now.
