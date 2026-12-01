@@ -31,9 +31,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Tuesday 2026-12-01 08:07 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Monday 2026-11-30 21:06 | [`cardAge`](#cardage) | Added. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
 | Monday 2026-11-30 21:06 | [`techIcon`](#techicon) | Added. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
-| Monday 2026-11-30 20:56 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
 | Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
 | Monday 2026-11-30 20:25 | [`gatherBoth`](#gatherboth) | Filmed in WoL, with a control. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
@@ -4573,13 +4573,13 @@ numberOfShots [projectiles] [log]
 
 *A fort or any building with several cannons fires from each cannon on its own, each at the targets in front of it, so a fort surrounded on all sides uses all its cannons.*
 
-**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Monday 2026-11-30 20:56
+**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Tuesday 2026-12-01 08:07
 
 ![multiLaunchpoint in WoL](media/multiLaunchpoint-wol.gif)
 
 *In WoL, with `multiLaunchpoint log` (an Ethiopian `FortFrontier`, selected, the `east_fort` model with 6 launch points,
 `<MultiLaunchpoint>1</MultiLaunchpoint>` on its `CannonAttack` by `tools/mlp_testdata.py`; 2 enemy `Bank`s on each of
-its four sides; the log lines at the bottom; filmed on 2026-11-30):* cannonballs leave the fort's towers toward all four
+its four sides; the log lines at the bottom; filmed again on 2026-12-01, with no tooltip over the fort):* cannonballs leave the fort's towers toward all four
 sides, one every 0.5 to 1 s: the fort's own shot (`MAIN`) and its other cannons (`STAG`), each with its own target.
 [Full video (MP4)](media/multiLaunchpoint-wol.mp4).
 
@@ -4669,9 +4669,12 @@ multiLaunchpoint [log]
   - **the AI:** a skirmish against an Indian AI (the setup's default, not a European one), 285 s: no XS error, the AI
     built and trained as usual; 37 keys applied, 0 failed.
   - **performance** (`perfprobe.py`, 60 s each, 10 forts with 6 launch points each surrounded by 8 Banks, our
-    `UHC.dll`; two other agents' games ran on the PC): key on 320 fps, update 0.20 ms (max 0.4), render 3.0 ms, frames
-    over 50 ms 2; key off 513 fps, update 0.20 ms (max 0.2), render 1.8 ms, none over 50 ms. The simulation costs the
-    same; the frames cost the extra cannonballs, impacts and smoke on screen (up to 6 times as many shots).
+    `UHC.dll`, the load's first seconds left out; 2026-12-01, `rea\lock-heavy` held, but three other agents' games
+    ran the whole time, on and off alike; a first pair on 2026-11-30 beside two other games gave 320 / 513 fps):
+    key on 293 fps, update 0.26 ms (max 0.48), render 3.3 ms, longest frame 27 ms, none over 50 ms; key off 391
+    fps, update 0.21 ms (max 0.29), render 2.4 ms, longest 26 ms, none over 50 ms. The simulation costs about the
+    same; the frames cost the extra cannonballs, impacts and smoke on screen (up to 6 times as many shots). A run
+    with no other game on the PC is still to do.
 - How it works: [how-it-works.md](how-it-works.md#multilaunchpoint).
 
 #### retargetInAction
