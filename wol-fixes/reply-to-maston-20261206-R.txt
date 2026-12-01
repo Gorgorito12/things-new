@@ -42,7 +42,23 @@ What it does, with your answers:
 - Saved games keep the queue, the places and the cycle.
 - The replacement comes out even if the player could not train it himself.
 
-TESTS-RR
+Tested in WoL (Spanish against the German AI, single player):
+- 7 Settlers queued at a Town Center with <unit count="4">Settler</unit><unit>WOLLineInfantry</unit>: the queue read
+  S S S S L S S, the 5th with the Line Infantry icon; 700 food paid in all, and the Line Infantry came out for a
+  Settler's 100 food and train time.
+- A cancel from the middle: S S S L S S, the L cancelled: the next S became the L (S S S L S), 100 food back.
+- A save and a load in the middle of a queue: the queue and the places came back; a cancel after the load moved the
+  later units up as before.
+- Two Town Centers queued in turns share one cycle.
+- Three tags with different techs: the tag of the tech researched last took over and started from its first unit
+  (Settler, Settler, Pikeman, and the Pikeman came out); with free="true" the free Line Infantry came out with the 4th
+  Settler and cost nothing; when that tech was lost, the previous tag took over again from its first unit.
+- The German AI with a cycle on its Town Center: it queued its Settlers through the cycle and got its Line Infantry;
+  at 9 minutes it had 22 Settlers and 6 Freischarler, against 23 and 6 with the key off; no AI script error.
+- Beside your uhc.dll (our dinput8.dll): applied, and the game ran it.
+- No measurable cost: 287 fps with both keys on, 285 with both off, the same saved game.
+GIF and control: docs/media/roundRobinTrain-wol.gif and roundRobinTrain-wol-control.gif, picture of the queue:
+docs/media/roundRobinTrain-queue.png (modding guide, section "roundRobinTrain").
 
 
 2. Increasing train blocks (#127): new key increasingTrainBlocks
@@ -85,7 +101,18 @@ What it does, with your answers:
 - In civs.xml as you asked (answer 7).
 - The AI uses the same blocks and pays for them.
 
-TESTS-IB
+Tested in WoL (British Town Centers with the tag on the Settler, single player):
+- Blocks of 1, 2 and 3: 100, 200 and 300 food; 25, 48 and 71 train points (timediscount="2"); the train button then
+  read 4.
+- The second Town Center started at 1 (one count per building).
+- The block of 3 cancelled: 300 food back, and the next block was 3 again.
+- At 28 of 40 population with a block of 5 due: the block was 3 and was queued; the count went on to 6.
+- Demobilization (the effect above in a test tech): after 1, 2, 3, the next block was 1.
+- Beside your uhc.dll (our dinput8.dll): blocks of 1 and 2 with their costs.
+- The German AI played as with the key off, but it trained nothing at a Barracks in 9 minutes, so its blocks were not
+  exercised yet.
+GIF and control: docs/media/increasingTrainBlocks-wol.gif and increasingTrainBlocks-wol-control.gif, picture of the
+button: docs/media/increasingTrainBlocks-button.png (modding guide, section "increasingTrainBlocks").
 
 
 3. Undeletable Barracks, Stable and Castle for a civ (#128): investigated, not built

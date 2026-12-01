@@ -31,6 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
+| Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -8698,6 +8700,8 @@ trainBatchSize [log]
 
 *Makes a building train a cycle of units in place of one, such as every fifth Settler coming out as a Line Infantry.*
 
+**Added:** Monday 2026-11-30 20:43 · **Filmed in WoL:** Monday 2026-11-30 20:43
+
 ![roundRobinTrain in WoL](media/roundRobinTrain-wol.gif)
 
 *In WoL, with the key (Spanish, `<roundrobinblocktrain tech="HuntingDogs">` on the Town Center: 4 Settlers, then a
@@ -8774,6 +8778,8 @@ roundRobinTrain [log]
 #### increasingTrainBlocks
 
 *Makes a building train a unit in blocks that grow by one each time, each block paid and timed for its units.*
+
+**Added:** Monday 2026-11-30 20:43 · **Filmed in WoL:** Monday 2026-11-30 20:43
 
 ![increasingTrainBlocks in WoL](media/increasingTrainBlocks-wol.gif)
 
