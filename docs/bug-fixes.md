@@ -23,6 +23,7 @@ Grouped as in the modding guide.
 | [`compatMode`](#compatmode) | Offers every 32-bit display mode as a 16-bit mode too. | **in `wol.cfg`** | Nothing. | confirmed |
 | [`modelCacheLimit`](#modelcachelimit) | Stops the game from unloading 3D models that units still use, the cause of the Granny crashes in big games (WoL #78). | **new** (or a 4-byte patch of WoL's exe) | The two data fixes in `wol-fixes/art-dmg-bones-20261123/`. | confirmed (single player) |
 | [`dmgPartBoneFix`](#dmgpartbonefix) | Stops the game from reloading a 3D model in use when a damage template names a bone the model lacks, the other cause of the Granny crashes (WoL #78). | **new** (or a 1-byte patch of WoL's exe) | Nothing; `wol-fixes/art-dmg-bones-20261123/` fixes the data itself. | confirmed (single player) |
+| [`civlessPlayerGuard`](#civlessplayerguard) | At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. Every player needs it. | **new** | Nothing. | confirmed (single player, LAN hosted alone) |
 
 #### compatMode
 
@@ -154,6 +155,38 @@ dmgPartBoneFix [log]
 | [`handChargeRetarget`](#handchargeretarget) | Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | **new** | Nothing. | experimental (single player); no clear measured gain |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
+
+#### civlessPlayerGuard
+
+*Keeps a game from closing at its start when a player's civ cannot be set: that player gets a civ drawn by the game's own synced random numbers.*
+
+```
+civlessPlayerGuard
+```
+
+- **The bug:** at the start of a game, each player gets the civ its lobby slot names. The game refuses a civ that does
+  not exist or is not a main civ, and leaves that player with none; a moment later the game closes (the fault at
+  0x7C252C). Two cases reach it:
+  - a **Random Personality** AI whose possible civs (the civs of the AI personalities) other players already hold: WoL
+    has one personality per civ, so a Random Personality beside a human of the same civ, with that personality the
+    only one left, is enough (seen in our tests with `wolOscar` and a Swedish human);
+  - a human whose slot still holds the random civ, if [`randomCivLobby`](modding-guide.md#randomcivlobby) is off on
+    that machine (with the key, a Random slot cannot become Ready without a real civ).
+- **Effect:** in those two calls only, a civ the game would refuse is replaced by one drawn among the civs a player may
+  pick (visible, main) with the game's synced random numbers, the same numbers the game uses to draw a random AI's
+  civ. Every other player keeps its civ, and the line `civlessPlayerGuard: player N starts as <civ>` is logged for
+  each player.
+- **Every player of a game needs it.** It changes the game start: with the key on one machine only, that machine would
+  give the player a civ while the others close (as today) or go out of sync. It is off unless the line is in the cfg.
+- **The home city:** an AI gets its civ's default home city, as the game gives any AI. A human keeps the home city its
+  slot names, which may be another civ's (the case cannot happen with `randomCivLobby`).
+- **Log:** `civlessPlayerGuard: player 2 had civ -1, which no player can have; it gets <civ> (k of n, synced RNG)`.
+- **Tested in WoL:** in `C:\AoE3-UHC-WoLReal6` (2026-12-01), a LAN game hosted alone: a Swedish human (Stockholm)
+  and a Random Personality AI with one personality left, `wolOscar` (Swedish). Key on: `civlessPlayerGuard: player 2
+  had civ -1, which no player can have; it gets Uzbeks (39 of 51, synced RNG)`, and the game ran (69 s, the Uzbek
+  AI on the map). Key off, the same lobby: the game closed during the start (the fault address was not captured). In
+  the 20 normal starts of [`randomCivLobby`](modding-guide.md#randomcivlobby) the key only logged each player's civ and
+  changed nothing. Not tested: a game between two machines.
 
 #### handChargeRetarget
 
