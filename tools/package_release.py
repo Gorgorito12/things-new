@@ -304,6 +304,8 @@ quickArrivalCards [stringid N] [log]  <Flag>QuickArrival</Flag> on a card's tech
 shipmentCounts [log]          cards shipped per player and card age, kept in saved games; Data
                               subtype FreeHomeCityUnitByShipmentCount, XS
                               xsGetShipmentCount and xsGetShipmentCountRange
+freeUnitsPerBuilding [log]    Data subtype FreeHomeCityUnitPerBuilding: amount units per `per`
+                              finished buildings of a type, counted when the effect applies
 kothTimer [players|teams] N=s ...   King of the Hill time by the number of players or teams
 maintainWaitForPop [UnitType] [log]  marked buildings keep a finished auto-produced unit
                               (Maintain action) until there is population room

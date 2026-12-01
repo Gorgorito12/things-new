@@ -430,3 +430,5 @@ attackOrderApproach-wol 0 12 1
 attackOrderApproach-wol-control 1 12 1
 techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
 techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260
+freeUnitsPerBuilding-wol 6 30 2.5
+freeUnitsPerBuilding-wol-control 6 30 2.5

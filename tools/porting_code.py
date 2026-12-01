@@ -173,6 +173,7 @@ PAGES = {
         "techPrereqRecheck": ["src/features/techprereq.cpp", "src/hooks/techprereq_hooks.asm"],
         "orPrereqsQty": ["src/features/orprereqs.cpp", "src/hooks/orprereqs_hooks.asm"],
         "shipmentCounts": ["src/features/shipmentcounts.cpp", "src/hooks/shipmentcount_hooks.asm"],
+        "freeUnitsPerBuilding": ["src/features/freeunitsperbuilding.cpp"],
         "ageFiveShipments": ["src/features/agefiveshipments.cpp", "src/hooks/agefive_hooks.asm"],
         "Tech flags": ["src/techflags.h", "src/techflags.cpp", "src/hooks/techflags_hooks.asm"],
         "Card tags": ["src/cardtags.h", "src/cardtags.cpp", "src/hooks/cardtags_hooks.asm"],
