@@ -178,6 +178,12 @@ struct Rate {
   std::int32_t target;
 };
 
+constexpr std::int32_t kMaxActiveRates = 8;
+
+// All live rates of `unit`: from gatherBoth when gathering a marked target, else the single
+// stock rate from CurrentRate. Returns the number of entries written (0 if not gathering).
+std::int32_t CurrentRates(const char* world, const char* database, const char* unit, Rate* out, std::int32_t maxOut);
+
 // The unit's current gather rate from its record, or false. Valid while the unit's current
 // action ([[unit+58h]+24h]) is the recorded Gather action (or, on a tree, the action over it),
 // that action is in its gathering state and still belongs to the unit (actions come from a pool),
@@ -231,6 +237,35 @@ bool CurrentRate(const char* world, const char* database, const char* unit, Rate
   return true;
 }
 
+std::int32_t CurrentRates(const char* world, const char* database, const char* unit, Rate* out, std::int32_t maxOut) {
+  if (world == nullptr || database == nullptr || unit == nullptr || out == nullptr || maxOut <= 0) {
+    return 0;
+  }
+  std::int32_t res[kMaxActiveRates];
+  float rts[kMaxActiveRates];
+  std::int32_t n = 0;
+  std::int32_t target = -1;
+  const std::int32_t cap = maxOut < kMaxActiveRates ? maxOut : kMaxActiveRates;
+  if (uhc::GatherBothRates(world, unit, res, rts, cap, &n, &target) && n > 0) {
+    const std::int32_t maxRes = Field<std::int32_t>(database, 0x80);
+    std::int32_t written = 0;
+    for (std::int32_t i = 0; i < n; ++i) {
+      if (res[i] >= 0 && res[i] < maxRes && rts[i] > 0.0f) {
+        out[written++] = Rate{res[i], rts[i], target};
+      }
+    }
+    if (written > 0) {
+      return written;
+    }
+  }
+  Rate single{};
+  if (CurrentRate(world, database, unit, &single)) {
+    out[0] = single;
+    return 1;
+  }
+  return 0;
+}
+
 // What a unit counts for in a row: built, the proto flag, and the marker when one was given.
 bool ShowsRow(const char* unit) {
   const char* proto = Field<const char*>(unit, 0x5C);
@@ -246,11 +281,16 @@ bool GroupRates(const char* world, const char* database, const char* selection, 
   bool any = false;
   for (std::int32_t i = 0; ids != nullptr && i < count; ++i) {
     const char* unit = UnitById(world, ids[i]);
-    Rate rate{};
-    if (unit != nullptr && ShowsRow(unit) && CurrentRate(world, database, unit, &rate) && rate.resource < resources &&
-        rate.resource < kMaxResources) {
-      rates[rate.resource] += rate.perSecond;
-      any = true;
+    if (unit == nullptr || !ShowsRow(unit)) {
+      continue;
+    }
+    Rate list[kMaxActiveRates];
+    const std::int32_t n = CurrentRates(world, database, unit, list, kMaxActiveRates);
+    for (std::int32_t k = 0; k < n; ++k) {
+      if (list[k].resource < resources && list[k].resource < kMaxResources) {
+        rates[list[k].resource] += list[k].perSecond;
+        any = true;
+      }
     }
   }
   return any;
@@ -301,6 +341,53 @@ void LogShown(const char* world, const char* database, const char* unit, const R
            where == kStatPanel ? L"stat panel" : L"data ref currentUnitGatherRateString");
 }
 
+// Pending multi-resource stat panel rows for the current fill pass.
+Rate g_panelRates[kMaxActiveRates] = {};
+std::int32_t g_panelCount = 0;
+std::int32_t g_panelNext = 0;
+std::int32_t g_panelLastRow = -1;
+
+// Several rates in the minimized panel's one rate row. In a mod's layout (1024 x 768) its value gadget is narrow and cut
+// "(icon) 0.15/s" after the icon, while a label with an empty value ran on to the panel's edge: so every rate goes in
+// the label, "(icon)0.35 (icon)0.15" with 24-pixel icons, without "/s", and the value stays empty; the row's help text
+// gives them in full (FormatRateString).
+void SplitRateRow(const char* database, const Rate* list, std::int32_t count, std::wstring* label, std::wstring* value) {
+  label->clear();
+  value->clear();
+  for (std::int32_t i = 0; i < count; ++i) {
+    // 0x706EFB returns the narrow text 0x402733 makes of the icon's BString (the stock format prints it with %S).
+    const char* icon = reinterpret_cast<const char*>(kResourceIcon(database, list[i].resource));
+    const wchar_t* unit = count == 1 ? L"/s" : L"";
+    wchar_t text[160];
+    const float whole = std::floor(list[i].perSecond);
+    if (list[i].perSecond - whole <= kWholeEpsilon) {
+      swprintf_s(text, L"<icon=\"(24)(%hs)\">%d%ls", icon, static_cast<int>(whole), unit);
+    } else {
+      swprintf_s(text, L"<icon=\"(24)(%hs)\">%.2f%ls", icon, static_cast<double>(list[i].perSecond), unit);
+    }
+    if (!label->empty()) {
+      *label += L" ";
+    }
+    *label += text;
+  }
+}
+
+std::wstring FormatRateString(const char* database, const Rate* list, std::int32_t count) {
+  std::wstring result;
+  for (std::int32_t i = 0; i < count; ++i) {
+    const std::wstring name = ResourceName(database, list[i].resource);
+    wchar_t text[128];
+    const float whole = std::floor(list[i].perSecond);
+    if (list[i].perSecond - whole <= kWholeEpsilon) {
+      swprintf_s(text, L"%ls%ls %d/s", i == 0 ? L"" : L" + ", name.c_str(), static_cast<int>(whole));
+    } else {
+      swprintf_s(text, L"%ls%ls %.2f/s", i == 0 ? L"" : L" + ", name.c_str(), static_cast<double>(list[i].perSecond));
+    }
+    result += text;
+  }
+  return result;
+}
+
 }  // namespace
 
 extern "C" {
@@ -309,21 +396,41 @@ extern "C" {
 // with g_uhcGatherRowRes / g_uhcGatherRowRate set for the row hook. Mirrors the stock AutoGather
 // row's gate (0x4D7702..0x4D7809): a free row, one selected unit, byte [selection+21h] clear, a
 // built unit and proto flag 9Bh (so <Flag>DoNotShowAutoGatherRate</Flag> hides this row too).
+// Called again when the row writer returns to 0x4D7834 so multi-resource gatherers get one row
+// per resource (guarded by row > g_panelLastRow).
 bool __stdcall UhcGatherPanelRow(const char* unit, const char* selection, std::int32_t row) {
+  if (g_uhcGatherRowPending != 0) {
+    if (g_panelNext < g_panelCount && row > g_panelLastRow && row < kStatPanelRows) {
+      const Rate& next = g_panelRates[g_panelNext++];
+      g_panelLastRow = row;
+      g_uhcGatherRowRes = next.resource;
+      g_uhcGatherRowRate = next.perSecond;
+      if (g_log) {
+        LogShown(World(), Database(), unit, next, kStatPanel);
+      }
+      return true;
+    }
+    g_panelCount = 0;
+    g_panelNext = 0;
+    g_panelLastRow = -1;
+    return false;
+  }
   if (unit == nullptr || selection == nullptr || row < 0 || row >= kStatPanelRows ||
       Field<std::int32_t>(selection, 0x14) != 1 || Field<std::uint8_t>(selection, 0x21) != 0 || !ShowsRow(unit)) {
     return false;
   }
   const char* world = World();
   const char* database = Database();
-  Rate rate{};
-  if (!CurrentRate(world, database, unit, &rate)) {
+  g_panelCount = CurrentRates(world, database, unit, g_panelRates, kMaxActiveRates);
+  if (g_panelCount <= 0) {
     return false;
   }
-  g_uhcGatherRowRes = rate.resource;
-  g_uhcGatherRowRate = rate.perSecond;
+  g_panelNext = 1;
+  g_panelLastRow = row;
+  g_uhcGatherRowRes = g_panelRates[0].resource;
+  g_uhcGatherRowRate = g_panelRates[0].perSecond;
   if (g_log) {
-    LogShown(world, database, unit, rate, kStatPanel);
+    LogShown(world, database, unit, g_panelRates[0], kStatPanel);
   }
   return true;
 }
@@ -360,20 +467,21 @@ bool __stdcall UhcGatherGroupPanel(const char* panel, const char* selection) {
     kBStringFree(&name);
     return written;
   }
-  std::wstring row;
+  Rate list[kMaxResources];
+  std::int32_t count = 0;
   for (std::int32_t r = 0; r < kMaxResources; ++r) {
     if (rates[r] > 0.0f) {
-      BString label{nullptr};
-      kBStringFormat(&label, kRateLabelFormat, L"", kResourceIcon(database, r));
-      if (label.text != nullptr) {
-        row += label.text;
-      }
-      kBStringFree(&label);
-      swprintf_s(number, L" %.2f ", static_cast<double>(rates[r]));
-      row += number;
+      list[count++] = Rate{r, rates[r], -1};
     }
   }
-  return uhc::SetUnitPanelRow(panel, row.c_str(), L"");
+  std::wstring label;
+  std::wstring value;
+  SplitRateRow(database, list, count, &label, &value);
+  if (!uhc::SetUnitPanelRow(panel, label.c_str(), value.c_str())) {
+    return false;
+  }
+  uhc::SetUnitPanelRowTip(panel, FormatRateString(database, list, count).c_str());
+  return true;
 }
 
 // The minimized interface's row (unitpanel.cpp). Same gate as the stat panel row.
@@ -383,30 +491,47 @@ bool __stdcall UhcGatherUnitPanel(const char* panel, const char* unit) {
   }
   const char* world = World();
   const char* database = Database();
-  Rate rate{};
-  if (!CurrentRate(world, database, unit, &rate)) {
+  Rate list[kMaxActiveRates];
+  const std::int32_t count = CurrentRates(world, database, unit, list, kMaxActiveRates);
+  if (count <= 0) {
     return false;
   }
-  BString name{nullptr};
-  const std::int32_t stringId = kResourceNameId(database, rate.resource);
-  if (stringId >= 0) {
-    kBStringFromId(&name, stringId);
+  if (count == 1) {
+    const Rate& rate = list[0];
+    BString name{nullptr};
+    const std::int32_t stringId = kResourceNameId(database, rate.resource);
+    if (stringId >= 0) {
+      kBStringFromId(&name, stringId);
+    }
+    BString labelText{nullptr};
+    kBStringFormat(&labelText, kRateLabelFormat, name.text == nullptr ? L"?" : name.text,
+                   kResourceIcon(database, rate.resource));
+    wchar_t text[32];
+    const float whole = std::floor(rate.perSecond);
+    if (rate.perSecond - whole <= kWholeEpsilon) {
+      swprintf_s(text, L"%d/s", static_cast<int>(whole));
+    } else {
+      swprintf_s(text, L"%.2f/s", static_cast<double>(rate.perSecond));
+    }
+    const bool written = uhc::SetUnitPanelRow(panel, labelText.text == nullptr ? L"" : labelText.text, text);
+    kBStringFree(&labelText);
+    kBStringFree(&name);
+    if (written && g_log) {
+      LogShown(world, database, unit, rate, kStatPanel);
+    }
+    return written;
   }
-  BString labelText{nullptr};
-  kBStringFormat(&labelText, kRateLabelFormat, name.text == nullptr ? L"?" : name.text,
-                 kResourceIcon(database, rate.resource));
-  wchar_t text[32];
-  const float whole = std::floor(rate.perSecond);
-  if (rate.perSecond - whole <= kWholeEpsilon) {
-    swprintf_s(text, L"%d/s", static_cast<int>(whole));
-  } else {
-    swprintf_s(text, L"%.2f/s", static_cast<double>(rate.perSecond));
+  std::wstring label;
+  std::wstring value;
+  SplitRateRow(database, list, count, &label, &value);
+  const bool written = uhc::SetUnitPanelRow(panel, label.c_str(), value.c_str());
+  if (written) {
+    uhc::SetUnitPanelRowTip(panel, FormatRateString(database, list, count).c_str());
   }
-  const bool written = uhc::SetUnitPanelRow(panel, labelText.text == nullptr ? L"" : labelText.text, text);
-  kBStringFree(&labelText);
-  kBStringFree(&name);
   if (written && g_log) {
-    LogShown(world, database, unit, rate, kStatPanel);
+    for (std::int32_t i = 0; i < count; ++i) {
+      LogShown(world, database, unit, list[i], kStatPanel);
+    }
   }
   return written;
 }
@@ -429,22 +554,18 @@ bool __stdcall UhcGatherRateRef(DataRefValue* value) {
     return false;
   }
   const char* unit = UnitById(world, Field<std::int32_t>(view, 0x13C));
-  Rate rate{};
-  if (!CurrentRate(world, database, unit, &rate)) {
+  Rate list[kMaxActiveRates];
+  const std::int32_t count = CurrentRates(world, database, unit, list, kMaxActiveRates);
+  if (count <= 0) {
     return true;  // the value stays the empty string the evaluator made
   }
-  const std::wstring name = ResourceName(database, rate.resource);
-  wchar_t text[128];
-  const float whole = std::floor(rate.perSecond);
-  if (rate.perSecond - whole <= kWholeEpsilon) {
-    swprintf_s(text, L"%ls %d/s", name.c_str(), static_cast<int>(whole));
-  } else {
-    swprintf_s(text, L"%ls %.2f/s", name.c_str(), static_cast<double>(rate.perSecond));
-  }
-  const BString source{text};
+  std::wstring formatted = FormatRateString(database, list, count);
+  const BString source{const_cast<wchar_t*>(formatted.c_str())};
   kBStringAssign(&value->text, &source, -1, -1);
   if (g_log) {
-    LogShown(world, database, unit, rate, kDataRef);
+    for (std::int32_t i = 0; i < count; ++i) {
+      LogShown(world, database, unit, list[i], kDataRef);
+    }
   }
   return true;
 }
@@ -522,18 +643,12 @@ bool GatherRate(const char* unit, std::wstring* out) {
   if (!g_unitInfoOn) {
     return false;
   }
-  Rate rate{};
-  if (!CurrentRate(World(), Database(), unit, &rate)) {
+  Rate list[kMaxActiveRates];
+  const std::int32_t count = CurrentRates(World(), Database(), unit, list, kMaxActiveRates);
+  if (count <= 0) {
     return false;
   }
-  wchar_t text[128];
-  const float whole = std::floor(rate.perSecond);
-  if (rate.perSecond - whole <= kWholeEpsilon) {
-    swprintf_s(text, L"%ls %d/s", ResourceName(Database(), rate.resource).c_str(), static_cast<int>(whole));
-  } else {
-    swprintf_s(text, L"%ls %.2f/s", ResourceName(Database(), rate.resource).c_str(), static_cast<double>(rate.perSecond));
-  }
-  *out = text;
+  *out = FormatRateString(Database(), list, count);
   return true;
 }
 

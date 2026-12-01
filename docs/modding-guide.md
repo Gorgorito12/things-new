@@ -34,6 +34,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
 | Monday 2026-11-30 09:25 | [`showButtonHotkeys`](#showbuttonhotkeys) | Added. Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |
 | Monday 2026-11-30 09:25 | [`civSpecificTechText`](#civspecifictechtext) | Added. The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | The blocks in the tech strings of `stringtabley.xml`. |
+| Monday 2026-11-30 20:25 | [`gatherBoth`](#gatherboth) | Filmed in WoL, with a control. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -6130,6 +6131,7 @@ Resources, gatherers, and what pays for them.
 |---|---|---|---|---|
 | [`autoGatherFrom`](#autogatherfrom) | A unit idle for a few seconds gathers on its own from a unit of the type named in its gather action, if one is within the action's range. | **new** | `<AutogatherFrom>` in the gather action of the units that want it. | confirmed (single player) |
 | [`buildingGather`](#buildinggather) | A building with a Gather action gathers from a mine, a bush, a tree or a crate within the action's range, straight into its owner's stockpile. | **new** | A Gather action in the building's tactics and a `<CarryCapacity>` per resource; `<AutogatherFrom>` for it to start on its own. | confirmed (single player) |
+| [`gatherBoth`](#gatherboth) | A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | **new** | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. | confirmed (single player) |
 | [`linkedResource`](#linkedresource) | A resource building gathers the stock of a mine beside it. | **new** | The tags on a resource building of your own. | confirmed |
 | [`showGatherRate`](#showgatherrate) | Shows a gathering unit's rate per second in WoL's unit panel, and through the data ref `{currentUnitGatherRateString}`. | **new** | Nothing; for the data ref, a `formatText` gadget. | confirmed (single player, UI) |
 | [`autoGatherScaleByContained`](#autogatherscalebycontained) | `<ScaleByContainedUnits>` also works on AutoGather actions: the rate is multiplied by the units inside. | **new** | `<scalebycontainedunits>1</scalebycontainedunits>` on the action. | confirmed |
@@ -6301,6 +6303,148 @@ buildingGather [log]
   (`wolOtto`) with the key and the Market's data: the AI went from 16 to 18 units in 2.5 minutes with 12 settlers and a
   Manor, no XS error; 39 keys applied, 0 failed. Not tested: multiplayer, the AI's own use (it never orders a building
   to gather).
+
+#### gatherBoth
+
+*A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them.*
+
+**Added:** Monday 2026-11-30 19:10 · **Filmed in WoL:** Monday 2026-11-30 20:25
+
+![gatherBoth in WoL](media/gatherBoth-wol.gif)
+
+*In WoL, with `gatherBoth log` (a scenario, player 1 Ethiopian; test data `tools/gatherboth_testdata.py --video`: a
+finite Mill with 150 food and 150 gold, `<CarryCapacity>` 150 of each and `AbstractGatherBoth`; the Mill selected):*
+six Settlers gather it at the Settler's plain rate of 0.5, split in two: the log lines read `r0=0.250/s + r2=0.250/s`
+(gold and food) for each, the panel's Coin and Food rows fall together from 150 to 0 and the food and gold of the
+resource column rise together. [Full video (MP4)](media/gatherBoth-wol.mp4).
+
+![gatherBoth in WoL, key off](media/gatherBoth-wol-control.gif)
+
+*The same scene and data, key off:* the Settlers gather gold alone at the full 0.5, the panel shows only the Coin row,
+and it stays at 150/150: the game refuses to take anything from a unit that holds two resources, so the Mill never
+runs out. [Full video (MP4)](media/gatherBoth-wol-control.mp4).
+
+```
+gatherBoth [UnitType] [log]
+```
+
+- **What a modder writes:** the building keeps a stock `<InitialResource>` and a `<CarryCapacity>` for each resource, and
+  gets the marker type (`AbstractGatherBoth`, or the unit type named in the cfg line):
+
+  ```xml
+  <Unit name="SomeEstate">
+      <InitialResource resourcetype="Food">999.0000</InitialResource>   <!-- 999 with <Flag>UnlimitedSupply</Flag>: infinite, as a Mill -->
+      <InitialResource resourcetype="Gold">999.0000</InitialResource>
+      <CarryCapacity resourcetype="Food">100.0000</CarryCapacity>
+      <CarryCapacity resourcetype="Gold">100.0000</CarryCapacity>
+      <UnitType>AbstractGatherBoth</UnitType>
+  </Unit>
+  ```
+
+  Finite works the same way (no `UnlimitedSupply`, the amounts you want). An infinite resource needs an amount above
+  0, as the Mill's 999: a resource at 0 is not gathered.
+- **Who gathers it:** every unit whose gather action has a rate for it, as for any target.
+- **The rate is split:** each resource gets its own rate divided by the number of resources being gathered, so the
+  total is never more than one resource's rate. A resource's own rate is the gatherer's `<Rate resource="X"
+  type="SomeEstate">` line when its action has such lines for the target (the format the stock rice paddy uses; a
+  resource with no line is then not gathered), else its plain `<Rate type="SomeEstate">` line. With one plain line of
+  0.5, each resource comes at 0.25 a second; with `<Rate resource="Gold" ...>0.70` and `<Rate resource="Food" ...>0.30`,
+  0.35 gold and 0.15 food. Techs, the Gathering dance, the handicap and `resourceGatherAuras` scale each resource as
+  they scale a stock gather.
+- **Techs per resource:** a `Data2` effect of subtype `WorkRateSpecific` with `resource=` changes one resource's line,
+  as for the stock rice paddy: `<Effect type ='Data2' action ='Gather' amount ='2.00' subtype ='WorkRateSpecific'
+  resource ='Gold' unittype ='SomeEstate' relativity ='BasePercent'><Target type ='ProtoUnit'>Settler</Target></Effect>`
+  doubled only the gold. **The same effect with `type ='Data'` does nothing** (the game's `Data` effect has no
+  `WorkRateSpecific` case, subtype 90 goes to its default, 0x8FAEF4: tested, the line stayed at 0.70). WoL's
+  `techtreey.xml` has 208 such `Data` effects (for example `SelectiveBreeding`'s on `LivestockPen`, and others on
+  `Ranch`, `NABarn`, `ypVillage`, `HuntingLodge`), against 812 with `Data2`: by the code they change nothing today.
+- **When one runs out:** the other gets the whole rate and the gatherers stay; when both are gone they look for another
+  target as stock, and a `DieAtZeroResources` unit dies.
+- **Herdables at a pen:** a herdable fattens on every resource the pen holds that it has a rate and a `<CarryCapacity>`
+  for, at the same time, so food and coin herdables fatten together at one pen, with no tactic switch. The change for
+  WoL's `LivestockPen` (the same for `YPLivestockPenAsian`, `Ranch`, ...):
+
+  ```xml
+  <InitialResource resourcetype="Gold">999.0000</InitialResource>   <!-- was 0.0000 -->
+  <UnitType>AbstractGatherBoth</UnitType>                            <!-- added -->
+  <!-- removed: <Command ...>FazendaCoin</Command>, <Command ...>FazendaFood</Command>,
+       and the <ProtoAction>s ModifyGatherCoin and ModifyGatherFood -->
+  ```
+
+  The `ModifyGather` actions must go: with them the pen's gold stays at 0 (seen in a test with only the commands
+  removed). A herdable that should fatten both gets a `<CarryCapacity>` and a `resource=` rate line for each, e.g. on
+  `Cow`: `<CarryCapacity resourcetype="Gold">200.0000</CarryCapacity>` and, in its Gather action,
+  `<Rate resource="Gold" type="LivestockPen">0.600000</Rate>`. Such a herdable holds two resources, and the key gathers
+  it for both when villagers harvest it (a unit that holds two resources is always gathered this way: without the key
+  the game could not take from it).
+- **The panels:** one row per resource in the stat panel and in the minimized panel ("Food (icon): 76/500", "Coin (icon):
+  15/200", or `Infinite`); with `showGatherRate`, a gatherer's rate shows each resource: a row each in the big UI, and
+  "(icon)0.35 (icon)0.15" in the minimized panel's one rate row, whose help text says "Coin 0.35/s + Food 0.15/s". In
+  WoL (scenario, test data), at 1920 x 1080: a Plantation with gold and food and a Settler gathering it, big and
+  minimized UI:
+
+  ![A Plantation with both, big UI](media/gatherBoth-big-plantation.png)
+  ![A Settler's two rates, big UI](media/gatherBoth-big-settler.png)
+  ![A Plantation with both, minimized UI](media/gatherBoth-min-plantation.png)
+  ![A Settler's two rates, minimized UI](media/gatherBoth-min-settler.png)
+
+  Gaia's bushes and hunts (the common case) show both amounts too, without a CarryCapacity (as stock shows Gaia's
+  amounts): a berry bush with 150 food and 150 gold being gathered, a Tapir with 500 food and 100 gold, and a Settler
+  gathering the bush, big and minimized UI at 1920 x 1080:
+
+  ![A Gaia bush and hunt, big UI](media/gatherBoth-gaia-big.png)
+  ![A Gaia bush, a hunt and a gatherer, minimized UI](media/gatherBoth-gaia-min.png)
+
+  WoL's big stat panel shows four rows: a Cow that holds and fattens two resources fills them with its two held amounts
+  and its first rate, and its second rate row (written, as the log shows) is below them:
+
+  ![A Cow, big UI](media/gatherBoth-big-cow.png)
+
+  At 1024 x 768, minimized UI: a Cow, the Mill, the pen without its tactic buttons, and the rate row's help text:
+
+  ![A Cow fattening both, minimized UI](media/gatherBoth-min-cow.png)
+  ![The Mill with food and gold, both infinite](media/gatherBoth-min-mill.png)
+  ![The pen with both, without its tactic buttons](media/gatherBoth-min-pen.png)
+  ![The rate row's help text](media/gatherBoth-min-settler-tip.png)
+
+  Where else a unit's resources show: `{currentUnitInvList}` in a `formatText` gadget already lists every resource
+  (stock); `inventoryBars`' bar fills with the total of all resources and takes the colour of the largest (unchanged);
+  the observer's minimized files (`uiunitselectionminobserver*.xml`) have the same rate and resource gadgets, so the
+  same rows (observer mode is multiplayer only: not seen). The home city, the deck builder, "View All Cards" and the tech
+  tree show protos and cards, not a unit's inventory: nothing to change there. Sites checked: every reader of the
+  main resource 0x4DBEC1 (16 calls; the two panels' rows, the order, the next-target search, the AI's knowledge base)
+  and of the held amount 0x4E5979.
+- **The AI:** no script change. The AI counts such a unit as a source of its larger resource and gets the other with it.
+- **Simulation:** yes. Everyone needs the key and the data. Not tested in multiplayer.
+- **Saved games:** nothing of its own; a game saved while herdables fattened both and villagers gathered kept doing so
+  after the load (tested).
+- **Cost:** one unit type test per gather tick, about one a second per gatherer. A/B with `perfprobe.py` (60 s each,
+  1920 x 1080, two Mills and two Plantations with both resources and 48 Settlers ordered to them, counted in game: 40
+  gathering, 10 per building by `<GathererLimit>`, 8 waiting; a pen with 5 Sheep and 4 Wool Sheep fattening), two pairs
+  in opposite order: key on 587.7 and 643.2 fps, key off 600.3 and 584.6 fps (the run-to-run spread is larger than the
+  difference); main thread 87.0 / 86.4 % on, 86.8 / 87.6 % off; update 0.2 ms all four; no frame over 50 ms in any.
+- **Log:** `gatherBoth: units of unittype AbstractGatherBoth let gatherers collect all held resources at once`; with
+  `log`, the first 200 gather ticks: `unit 1 (Settler) -> unit 0 (Mill) [split, stockpile]: r0=0.250/s + r2=0.250/s`
+  (`per-res` with `resource=` lines, `herd` for a herdable; r0 gold, r2 food).
+- **Status:** confirmed (2026-11-30, single player, WoL copy, scenario route with three players and a skirmish against a
+  German AI, test data of `tools/gatherboth_testdata.py`; measured from memory over 30 to 40 s of game time):
+  - a Mill with Gold 999 (infinite, plain Settler line 0.5): 3 Settlers gave 0.734 food and 0.734 gold a second (0.25
+    each per Settler); key off, the same Settlers gave 1.465 of one resource (0.49 each), the single-resource rate;
+  - a Plantation with Food 999 and the lines `Gold` 0.70 / `Food` 0.30: 1.028 gold and 0.440 food (0.35 and 0.15 per
+    Settler); after a `Data2` `WorkRateSpecific` tech x2 on gold, 2.04 gold and 0.44 food (the gold line read 1.40 for
+    that player only); the same tech as `Data` changed nothing;
+  - a berry bush with 40 food and 120 gold: both fell 0.671 a second (2 Settlers); when the food was gone the Settlers
+    stayed and took 1.331 gold a second; at 0 the bush died and they went idle; key off, the bush never lost anything
+    (the take is refused) while its gatherers were paid 1.343 gold a second;
+  - a `LivestockPen` changed as above: Sheep fattened food (0.50 a second plus their own fattening trickle), Wool
+    Sheep gold (1.0 plus it), a Cow with a gold line both (0.498 food and 0.299 gold); key off, the Cow fattened only
+    its trickle and the Sheep did not use the pen;
+  - Settlers sent to harvest such a Cow took both its food and its gold, and it died empty (by the stockpiles);
+  - a game saved while gathering and loaded: the same rates afterwards;
+  - beside WoL's own `uhc.dll` (our `dinput8.dll`): the same numbers;
+  - the AI (`wolOtto`, Yucatan, the hunts given Gold 100 and the marker): its Settlers hunted Capybaras for 0.273 food
+    and 0.273 gold each, its gold rose to 179 in 3 minutes, no XS error;
+  - the panels: screenshots of the minimized and big UI below. Not tested: multiplayer.
 
 #### showGatherRate
 

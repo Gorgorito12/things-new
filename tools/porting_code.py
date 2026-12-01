@@ -143,6 +143,7 @@ PAGES = {
         "truckAttackResourceFix": ["src/features/truckattack.cpp", "src/hooks/truckattack_hooks.asm"],
         "autoGatherFrom": ["src/features/autogatherfrom.cpp"],
         "buildingGather": ["src/features/buildinggather.cpp", "src/hooks/buildgather_hooks.asm"],
+        "gatherBoth": ["src/features/gatherboth.cpp", "src/hooks/gatherboth_hooks.asm"],
         "herdWalkAwayFix": ["src/features/herdwalkaway.cpp"],
         "faithResource": ["src/features/faith.cpp", "src/hooks/faith_hooks.asm"],
         "deadReplacementAtZeroInventory": ["src/features/deadreplacement.cpp", "src/hooks/deadrepl_hooks.asm"],

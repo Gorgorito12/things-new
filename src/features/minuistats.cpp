@@ -738,6 +738,9 @@ bool ItemInventory(const char* unit, std::wstring* out) {
   if (database == nullptr || !kHoldsResource(unit) || kProtoFlag(Field<const char*>(unit, 0x5C), kInfiniteFlag)) {
     return false;
   }
+  if (uhc::unitinfo::GatherBothInventory(unit, IconSize(), out)) {
+    return true;
+  }
   const std::int32_t resource = kHeldResource(unit);
   if (resource < 0) {
     return false;

@@ -6545,6 +6545,66 @@ the world update on every machine; nothing reads the local player or a clock. No
 setting them, and both are the ones the stolen `je` had. Cost: a byte compare in every Gather update. A/B (60 s, 30 settlers and two Markets gathering): 576 / 551 fps, main
 thread 83.6 / 79.3 %, update 0.19 / 0.18 ms, no frame over 50 ms either way (other games ran beside it).
 
+### gatherBoth
+
+**Stock: one resource per gather, one kind per inventory.** A unit's inventory `[[unit+B4h]+94h]` is a list with an
+entry per resource, and each `<InitialResource resourcetype="X">` sets one, so data can start a unit with two. The
+gather tick FUN_004ECD87 works on one of them: the target inventory's forced type `[inv+10h]` (the rice paddy's
+`ModifyGather` switch) or `[action+70h]`, set at the order to the resource the target holds most of (0x4DBEC1). Its
+rate is 0x487C45, the first `<Rate>` entry for the target's proto or a type it has whatever its `resource=`, or, with a
+forced type, 0x8EF4E9, the entry whose `+8` is that resource (the `resource="Gold"` of `<Rate resource="Gold"
+type="ypRicePaddy">`). The amount (rate x the animation loop's length) comes off the target through the inventory add
+0x49A5E6 and goes straight to the stockpile (0x49A98A), or into the gatherer's own inventory for a herdable (proto
+action flag 4). The add has a rule: while the world byte `[world+6923h]` is 1 (the world's constructor sets it,
+0xA0704E; saved games keep it, 0xA0C00D), 0x49A577 sums the unit's other resources and the add changes nothing when
+that sum is above 0. A unit holds one kind at a time: the paddy's switch moves its 999 between food and gold. So a
+target that starts with two resources pays its gatherers and never loses anything: in a test, two Settlers took 1.34
+gold a second from a bush with 40 food and 120 gold for minutes, and the bush stayed at 40 and 120. When the resource
+the action works on runs out, the next-target search (0x4DBFD5, FUN_004DC1B0) takes a candidate whose largest resource
+is the same one, so the gatherers leave a building that still holds the other.
+
+**The tick.** At 0x4ECE9A (`mov ebp,[ecx+10h] / cmp ebp,-1 / jne 6A8AABh`, 12 bytes: the read of the forced type)
+`UhcGatherBothTickHook` calls `UhcGatherBothTick(action, target, invUnit, inv, elapsed)`. It returns 0 at once unless
+the target or the unit of `[action+64h]` has the marker type, or the inventory holds more than one resource above 0;
+then the hook re-executes the three instructions and goes on at 0x4ECEA6 or 0x6A8AAB. Otherwise the function does the
+whole tick and the hook leaves through the epilogue 0x4ED224:
+- **Active resources:** every resource the target holds above 1e-6 for which the gatherer has a rate. If the gather
+  action has `<Rate resource=...>` entries for the target, a resource's rate is its own entry (0x8EF4E9, for the
+  current and the base proto); else every resource takes the plain rate (0x487C45). A herdable (proto action flag 4)
+  skips a resource it has no `CarryCapacity` for or is full of.
+- **The split:** each active resource gets its rate divided by the number of active resources, then the stock formula,
+  ((cur - base) + k x base) x `[world+318h]` x the Gathering dance (0x4ECD39) x the `resourceGatherAuras` factor for
+  that resource. The total is the mean of the rates, never more than the largest one, and the plain-rate case pays
+  what the stock tick pays for one resource.
+- **Take and pay:** amount = rate x elapsed, at most what the target holds; the take through 0x49A5E6 (divided by the
+  action's `[+50h]`, as stock; nothing for `UnlimitedSupply`), then 0x482152 on the target; x the handicap
+  `[player+37Ch]`; 0 for a shrine; into the gatherer's inventory (herdable) or the stockpile (0x49A98A, skipped for a
+  player with `[player+338h]` or an unbuilt gatherer, XP also to 0x9C02C0), counted for `incomeRates`. Around these
+  adds `[world+6923h]` is set to 0 and put back.
+- **Run-out:** a resource used up stops; `[action+70h]` moves to one that remains, so the gatherers stay. When none
+  remains, setState(7) as stock (the next-target search), and `DieAtZeroResources` kills the target at a total of 0. A
+  herdable full of everything it gathers walks away (the stock flee 0x6A8C9C, or `herdWalkAwayFix`'s) or ends.
+
+**Next target.** The `call 4DBEC1h` at 0x4EDF59 in the next-target filter goes to a wrapper: for a marked candidate (or
+one that holds more than one resource) that holds the wanted resource, it answers that resource, so the filter's `cmp
+eax,edi` accepts it.
+
+**The panels.** The stat panel's resource row (0x69AB0F..0x69AE1D) shows only the largest resource. At its end, 0x69AE0F
+(`add dword [esp+2Ch],1 / lea ecx,[esp+30h]`, 9 bytes), the hook re-executes the add and writes one more row per other
+resource held, in the stock format (name and icon, held / CarryCapacity or `Infinite`), within the 9 rows. The minimized
+panel gets the same row through the shared `AddUnitPanelRow`. `showGatherRate` reads the tick's per-resource rates
+(`GatherBothRates`) and shows one rate row per resource in the stat panel, both in the minimized panel's row and in
+`{currentUnitGatherRateString}`. `{currentUnitInvList}` (FUN_006F6216) already lists every resource held.
+
+**Why it is safe.** Simulation code in the world update, reading only simulation state, so every machine computes the
+same; the per-gatherer rate table for the panels is display only. No branch lands inside the 12 or 9 stolen bytes
+(`.text` scanned). The flag `[world+6923h]` is changed only for the length of the adds, on the same thread. Saved games
+need nothing: the inventories and `[action+70h]` are the game's own (a game saved and loaded kept gathering both).
+Cost: one type test per gather tick (about one a second per gatherer); the loop over the resources only for a marked
+target. A/B (60 s, two pairs, two Mills and two Plantations with both resources, 48 Settlers of which 40 gathering, a pen with
+nine herdables fattening): 587.7 and 643.2 fps on, 600.3 and 584.6 off (within the run-to-run spread), main thread 86 to
+88 % and update 0.2 ms either way, no frame over 50 ms.
+
 ### herdWalkAwayFix
 
 **The walk-away.** In the gather tick's cold path, a herdable gathering into its own inventory that is full and whose

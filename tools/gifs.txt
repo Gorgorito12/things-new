@@ -437,3 +437,5 @@ showButtonHotkeys-wol-control 0 14 1.2
 showButtonHotkeys-wol-min 0 12 1
 civSpecificTechText-wol 0 6 1
 civSpecificTechText-wol-control 0 6 1
+gatherBoth-wol 0 36 3 800:60:0:0+800:520:480:300+800:110:500:965
+gatherBoth-wol-control 0 36 3 800:60:0:0+800:520:480:300+800:110:500:965

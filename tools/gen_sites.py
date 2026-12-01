@@ -2473,6 +2473,28 @@ SITES = [
     ("CivTextResolver", 0x470446, 0x27),
     ("LocalPlayerObject", 0x407E8A, 0x13),
 
+    # gatherBoth (FUN_004ECD87, the gather tick): mov ebp,[ecx+10h] / cmp ebp,-1 / jne 6A8AABh (12 B at 0x4ECE9A,
+    # replaced; no branch lands inside), then mov eax,[esi+70h] / push eax / add ecx,4 / call 44EFFFh at 0x4ECEA6
+    # (stock continuation for unmarked targets), and the epilogue pop ebx/ebp/edi/esi / add esp,1Ch / ret 4 at 0x4ED224.
+    ("GatherBothTick", 0x4ECE9A, 0x16),
+    ("GatherBothTickExit", 0x4ED224, 0x08),
+    # gatherBoth (stat panel resource row end, FUN_004D70ED cold): add dword [esp+2Ch],1 / lea ecx,[esp+30h]
+    # (9 B at 0x69AE0F, replaced; no branch lands inside), then call 4010CAh / jmp 4D771Dh at 0x69AE18.
+    ("GatherBothStatRow", 0x69AE0F, 0x13),
+    # gatherBoth (next-target search FUN_004DC1B0): mov ecx,esi / call 4DBEC1h (call at +2, 0x4EDF59, redirected) /
+    # cmp eax,edi / je 4DC3C4h.
+    ("GatherBothNextTargetCall", 0x4EDF57, 0x10),
+    # gatherBoth, verify only: rate lookups 0x487C45 / 0x8EF4E9, Gathering dance 0x4ECD39, CarryCapacity 0x494503,
+    # held amount 0x4E5979, XP notification 0x9C02C0, herdable fatness refresh 0x487A21, and the herdable flee gate
+    # 0x6A8C50..0x6A8C9B (stops before 0x6A8C9C, which herdWalkAwayFix may redirect).
+    ("GatherBothRateLookup", 0x487C45, 0x14),
+    ("GatherBothRateByRes", 0x8EF4E9, 0x18),
+    ("GatherBothDance", 0x4ECD39, 0x10),
+    ("GatherBothCarryCap", 0x494503, 0x10),
+    ("GatherBothHeldAmt", 0x4E5979, 0x10),
+    ("GatherBothXpNotify", 0x9C02C0, 0x0C),
+    ("GatherBothHerdRefresh", 0x487A21, 0x0C),
+    ("GatherBothHerdFleeCheck", 0x6A8C50, 0x4C),
 ]
 
 
