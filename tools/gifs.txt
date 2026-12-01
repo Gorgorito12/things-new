@@ -434,3 +434,5 @@ roundRobinTrain-wol 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
 roundRobinTrain-wol-control 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
 increasingTrainBlocks-wol 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
 increasingTrainBlocks-wol-control 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+freeUnitsPerBuilding-wol 6 30 2.5
+freeUnitsPerBuilding-wol-control 6 30 2.5

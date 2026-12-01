@@ -154,6 +154,7 @@ set(UHC_SOURCES
   src/features/techprereq.cpp
   src/features/orprereqs.cpp
   src/features/shipmentcounts.cpp
+  src/features/freeunitsperbuilding.cpp
   src/features/agefiveshipments.cpp
   src/features/shiptechlimit.cpp
   src/features/hctechsinunits.cpp
