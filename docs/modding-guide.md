@@ -2484,7 +2484,8 @@ of `civs.xml`:
   that is not made of letters, digits and `_`; XML that is not well formed. No file: nothing happens.
 - **Scenarios store civs as numbers.** A scenario that uses a scenario civ needs the key and the same files. Without the key its
   players get IDs past the end of the list: the scenario still loads, and the game knows no civ for them. When `civs.xml` gets a
-  new civ, every scenario civ moves up by one, as a civ appended to `civs.xml` would. `tools/scnfix.py player:NAME=CIV` counts the
+  new civ, every scenario civ moves up by one, as a civ appended to `civs.xml` would ([`tools/scnremap.py`](#fixing-scenarios-after-civsxml-changes)
+  puts a folder of scenarios right). `tools/scnfix.py player:NAME=CIV` counts the
   civs of this file after those of `civs.xml`.
 
 ![scenarioCivs in WoL: the editor's list](media/scenarioCivs-wol-editor.jpg)
@@ -12586,6 +12587,74 @@ Governor. [Full video (MP4)](media/fivePoliticians-wol.mp4). With WoL's four-pla
 - **Status:** confirmed (2026-11-13, single player): the Dutch with six obtainable age-I politicians showed five in
   the Town Center's dialog, with this file; with WoL's four-place file the same data crashed at 0x81A80C, and
   showed four with `politicianPlacesFix`. Accepting the fifth was not tried (800 food was not at hand).
+
+### Fixing scenarios after civs.xml changes
+
+*After a civ is added, removed or moved in `civs.xml`, one command gives every player of every scenario its civ back.*
+
+**Why it is needed.** A scenario re-maps its units and techs by name when it loads, so new or moved units and techs do no
+harm. A player's civ is different: the scenario stores it as a **number**, the civ's place in `civs.xml` on the day it was
+saved (0 is Mother Nature, the first `<civ>` is 1), and the game does not re-map it. Move Egyptians from the 2nd `<civ>`
+to the 38th and the 36 civs between move down by one: a player saved as the United States (4) loads as the Australians.
+The civs of `data\scenariocivs.xml` ([`scenarioCivs`](#scenariocivs)) are numbered after those of `civs.xml`, so they move
+whenever `civs.xml` gets a civ.
+
+**The tool:** `tools\scnremap.py`. It needs the `civs.xml` the scenarios were saved with: the scenario's own civ table is no
+substitute (it lists the home cities the game offered, not the civs by number; [wol-campaign.md](wol-campaign.md),
+"Player civs are not re-mapped"). With git, `git show HEAD~1:data/civs.xml > old-civs.xml` gives the previous one.
+
+```
+python -I tools\scnremap.py <scenario folder> <new data folder> <output folder> --old-civs old-civs.xml --dry-run
+python -I tools\scnremap.py <scenario folder> <new data folder> <output folder> --old-civs old-civs.xml
+```
+
+- **What it reads:** every `.age3Yscn` under the scenario folder (other files are skipped and listed); the new data folder's
+  `civs.xml`, its `scenariocivs.xml` when there is one, and its `protoy.xml` and `techtreey.xml` for the checks. With
+  scenario civs, give the old one too: `--old-scenariocivs`.
+- **What it writes:** the output folder (never the scenario folder, nor a folder inside it) gets every scenario at the same
+  path: the changed ones rewritten, the others copied byte for byte. `--dry-run` writes nothing; `--json` prints the report
+  for tools.
+- **The report,** per scenario: each player's civ before and after, number and name, and `CHANGED` or `same`; a note when the
+  player's home city is not its civ's (a scenario often does that on purpose), and when the scenario's civ table does not
+  follow the old `civs.xml` (a sign that `--old-civs` is not the file the scenario was saved with).
+- **Problems,** which leave that part as it was and give exit code 1:
+  - a player's civ is not in the new files: `--civ-rename OLD=NEW` names the civ to use;
+  - a name of the scenario's civ table is not in the new `civs.xml`: the game refuses the whole scenario ("failed to load").
+    The same `--civ-rename OLD=NEW` renames it, any length (WoL's own missions list `Habsburgs` and `XPAztec`);
+  - placed units, trigger units or trigger techs whose proto or tech the new `protoy.xml` / `techtreey.xml` lacks:
+    `--proto-rename OLD=NEW` and `--tech-rename OLD=NEW` (the same edits as `tools\scnfix.py`; a saved table entry is
+    renamed only to a name of the same length, else the units point at a name the table already has).
+- **What it does not fix:** names inside trigger texts or XS, a home city file that no longer exists, a scenario whose
+  players were edited by hand for the new `civs.xml` already (it trusts the numbers), and a scenario saved
+  with yet another `civs.xml` (run the tool once per `civs.xml` the scenarios were saved with).
+
+**Tested (2026-12-01, WoL 1.2.0e in `C:\AoE3-UHC-WoLReal2`):** JTMaston's `civs.xml` (Egyptians moved to the 38th place,
+Cubans added at the 31st) against the bed's. On the 46 scenarios of `Campaign\Wonders` and the three missions of the
+campaign fix, 276 players: 275 got a new number, and an independent check found every one with its old civ's name; the
+files differ only in those numbers. The same run with the same `civs.xml` on both sides copied all 49 files byte for
+byte. In game, Barbary Coast (the campaign fix's copy), player 1 "United States Navy":
+
+![scnremap: before the change](media/scnremap-wol-1-before.jpg)
+
+*The bed's own `civs.xml`: the United States flag.*
+
+![scnremap: the moved civs.xml, the scenario as it was](media/scnremap-wol-2-moved-original.jpg)
+
+*JTMaston's `civs.xml`, the scenario as it was: the Eureka flag of the Australians, the new civ 4.*
+
+![scnremap: the moved civs.xml, the fixed scenario](media/scnremap-wol-3-moved-fixed.jpg)
+
+*The same `civs.xml`, the scenario from `scnremap.py`: the United States again (civ 3).*
+
+![scnremap: a civ table name that is gone](media/scnremap-wol-4-hakodate-original.jpg)
+
+*Hakodate as WoL ships it: "failed to load" (its civ table names `Habsburgs` and `XPAztec`).*
+
+![scnremap: the civ table renamed](media/scnremap-wol-5-hakodate-fixed.jpg)
+
+*After `--civ-rename Habsburgs=Austrohungarians --civ-rename XPAztec=Afghans` (a longer name, so the chunk sizes change): it
+loads and plays. Its players keep their 2022 numbers here (that run gave the same file as old and new), so player 1 flies
+Colombia's flag.*
 
 ## 7. Multiplayer, saved games and replays
 

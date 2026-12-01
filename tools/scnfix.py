@@ -37,7 +37,8 @@ whole load ("Scenario: ... failed to load.") when one is missing (FUN_0085BA5E, 
 by FUN_00831F90; docs/wol-campaign.md). Renaming such a record to a civ that civs.xml has, and
 that the table does not already list, lets the scenario load.
 
-NEW must have as many characters as OLD: the record keeps its size, so no chunk size changes.
+A civ record's NEW may have any length: the record's, the table's and the root's sizes follow.
+proto:OLD=NEW must keep OLD's length (the proto table's enclosing chunks are not all known).
 The output is a new file as the game writes it ("l33t", the decompressed size, the zlib stream,
 then the CRC-32 the game checks); the input is never written. Refuses a name that is not in exactly one civ record, and an output path equal to the input.
 """
@@ -60,22 +61,80 @@ def civ_records(raw):
     return out
 
 
-def rename_proto(raw, old, new):
-    """Renames one entry of the saved proto table ("PT", size, 0, count, then length-prefixed
-    ASCII names); the placed units keep their table index, so they become NEW when loaded."""
-    m = re.search(rb"PT(....)\x00\x00\x00\x00(....)", raw, flags=re.S)
-    if not m:
-        sys.exit("scnfix: no proto table")
-    p, count, hits = m.end(), struct.unpack_from("<I", m.group(2))[0], []
-    for _ in range(count):
+TABLE_NAMES = {0: "proto", 1: "unit type", 2: "tech", 3: "power"}
+
+
+def rename_table_entry(raw, which, old, new):
+    """Renames one entry of a saved name table (which: 0 the protos "PT", 1 the unit types, 2 the
+    techs, 3 the powers; campaigncheck.name_tables): tag, size, 0, count, then length-prefixed ASCII
+    names. What refers to the entry keeps its table index, so it becomes NEW when the game re-maps
+    the table by name at load. NEW must have OLD's length (no chunk size changes)."""
+    if len(old) != len(new):
+        sys.exit(f"scnfix: {old} and {new} differ in length")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import campaigncheck
+    tables = campaigncheck.name_tables(bytes(raw))
+    kind = TABLE_NAMES[which]
+    if len(tables) <= which:
+        sys.exit(f"scnfix: no {kind} table")
+    p = tables[which][1] + 14  # tag, size, 0, count
+    hits = []
+    for _ in tables[which][2]:
         n = struct.unpack_from("<I", raw, p)[0]
         if raw[p + 4:p + 3 + n] == old.encode("latin-1"):
             hits.append(p + 4)
         p += 4 + n
     if len(hits) != 1:
-        sys.exit(f"scnfix: proto {old} is in the proto table {len(hits)} times")
+        sys.exit(f"scnfix: {kind} {old} is in the {kind} table {len(hits)} times")
     raw[hits[0]:hits[0] + len(new)] = new.encode("latin-1")
-    print(f"proto {old} -> {new} at 0x{hits[0]:x}")
+    print(f"{kind} {old} -> {new} at 0x{hits[0]:x}")
+
+
+def rename_proto(raw, old, new):
+    """Renames one entry of the saved proto table; the placed units keep their table index, so they
+    become NEW when loaded."""
+    rename_table_entry(raw, 0, old, new)
+
+
+def rename_civ_record(raw, old, new, allow_duplicate=False):
+    """Renames the civ record OLD of the civ table to NEW, of any length. The table is an "SH" chunk
+    (size, 0, version, count) holding one "SH" record per civ; nothing else encloses it but the root
+    "BG" chunk (observed in TAD's campaign and in modded scenarios), so a name of another length changes the
+    record's, the table's and the root's sizes. Returns the new bytearray."""
+    records = civ_records(raw)
+    names = [n for _, n in records]
+    hits = [off for off, n in records if n == old]
+    if len(hits) != 1:
+        sys.exit(f"scnfix: {old} is in {len(hits)} civ records (table: {', '.join(names)})")
+    if new in names and not allow_duplicate:
+        sys.exit(f"scnfix: {new} is already in the civ table")
+    table = records[0][0] - 14 - 18
+    last = records[-1][0] - 14
+    last_end = last + 6 + struct.unpack_from("<I", raw, last + 2)[0]
+    if raw[table:table + 2] != b"SH" or struct.unpack_from("<I", raw, table + 14)[0] != len(records) \
+            or table + 6 + struct.unpack_from("<I", raw, table + 2)[0] != last_end or raw[:2] != b"BG":
+        sys.exit("scnfix: the civ table is not laid out as expected")
+    name_at = hits[0]
+    record = name_at - 14
+    n = struct.unpack_from("<I", raw, name_at - 4)[0]
+    delta = 2 * (len(new) - n)
+    raw[name_at - 4:name_at + 2 * n] = struct.pack("<I", len(new)) + new.encode("utf-16le")
+    for at in (record, table, 0):
+        struct.pack_into("<I", raw, at + 2, struct.unpack_from("<I", raw, at + 2)[0] + delta)
+    print(f"{old} -> {new} at 0x{name_at:x}")
+    return raw
+
+
+def civ_ids(civs_xml, scenariocivs_xml=None):
+    """The civ names by ID - 1: the <civ> entries of civs_xml in file order (ID 1 is the first; 0 is
+    Mother Nature), then those of scenariocivs_xml when given and present (the key scenarioCivs
+    appends them after civs.xml's)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import campaigncheck
+    names = [c["name"] for c in campaigncheck.read_civs(Path(civs_xml))]
+    if scenariocivs_xml and Path(scenariocivs_xml).exists():
+        names += [c["name"] for c in campaigncheck.read_civs(Path(scenariocivs_xml))]
+    return names
 
 
 def set_player_civ(raw, player, civ, root):
@@ -83,14 +142,7 @@ def set_player_civ(raw, player, civ, root):
     then the <civ> entries of <root>\\data\\civs.xml from 1 in file order, then those of
     data\\scenariocivs.xml when it exists (the key scenarioCivs appends them). The game stores the ID
     as a number 17 bytes after the record's name and does not re-map it at load."""
-    names = []
-    for file in ("civs.xml", "scenariocivs.xml"):
-        path = Path(root) / "data" / file
-        if file != "civs.xml" and not path.exists():
-            continue
-        text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8", errors="replace"), flags=re.S)
-        names += [re.search(r"<name>([^<]+)</name>", b).group(1).strip()
-                  for b in re.findall(r"<civ>(.*?)</civ>", text, flags=re.S | re.I)]
+    names = civ_ids(Path(root) / "data" / "civs.xml", Path(root) / "data" / "scenariocivs.xml")
     if civ not in names:
         sys.exit(f"scnfix: {civ} is not a civ of {root}\\data\\civs.xml")
     civ_id = names.index(civ) + 1
@@ -334,8 +386,8 @@ def edit_texts(raw, old, new):
 
 
 def set_player_units(raw, player, old, new):
-    """Gives every placed unit of PLAYER (a number) whose proto is OLD the proto NEW, both of the
-    scenario's saved proto table."""
+    """Gives every placed unit of PLAYER (a number; None: every player) whose proto is OLD the proto
+    NEW, both of the scenario's saved proto table."""
     protos = name_table(raw, 0)
     for p in (old, new):
         if p not in protos:
@@ -344,7 +396,7 @@ def set_player_units(raw, player, old, new):
     n = 0
     for m in re.finditer(rb"H1(....)ENP\x00\x00\x00", raw, flags=re.S):
         uid, _, owner = struct.unpack_from("<iii", raw, m.end())
-        if owner != player:
+        if player is not None and owner != player:
             continue
         end = m.start() + 6 + struct.unpack_from("<I", m.group(1))[0]
         u = raw.find(b"UN", m.end(), end)
@@ -355,9 +407,10 @@ def set_player_units(raw, player, old, new):
         if struct.unpack_from("<II", raw, q) == (a, a):
             struct.pack_into("<II", raw, q, b, b)
             n += 1
+    who = "every player" if player is None else f"player {player}"
     if not n:
-        sys.exit(f"scnfix: player {player} has no placed {old}")
-    print(f"player {player}: {n} placed {old} -> {new}")
+        sys.exit(f"scnfix: {who} has no placed {old}")
+    print(f"{who}: {n} placed {old} -> {new}")
 
 
 # ---------------------------------------------------------------- adding an effect (copyeffect:)
@@ -456,18 +509,31 @@ def effect_end_quiet(raw, off):
     return q + 5 if raw[q:q + 5] == bytes(5) else None
 
 
+def read_scenario(src):
+    """The decompressed scenario: "l33t", the decompressed size, then the zlib stream (and the
+    CRC-32 after it, which zlib ignores)."""
+    blob = Path(src).read_bytes()
+    if blob[:4] != b"l33t":
+        sys.exit(f"scnfix: {src} is not an l33t scenario")
+    return bytearray(zlib.decompress(blob[8:]))
+
+
+def write_scenario(raw, dst):
+    """Writes the scenario as the game writes it. The file ends with a CRC-32 (zlib's) of the whole
+    file with those last 4 bytes zeroed; the game refuses the scenario when it does not match
+    (FUN_0082EAFD)."""
+    body = b"l33t" + struct.pack("<I", len(raw)) + zlib.compress(bytes(raw), 9)
+    crc = zlib.crc32(body + b"\0\0\0\0") & 0xFFFFFFFF
+    Path(dst).write_bytes(body + struct.pack("<I", crc))
+
+
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
     src, dst = Path(argv[0]), Path(argv[1])
     if src.resolve() == dst.resolve():
         sys.exit("scnfix: the output must be another file")
-    blob = src.read_bytes()
-    if blob[:4] != b"l33t":
-        sys.exit(f"scnfix: {src} is not an l33t scenario")
-    raw = bytearray(zlib.decompress(blob[8:]))
-    records = civ_records(raw)
-    names = [n for _, n in records]
+    raw = read_scenario(src)
     root = None
     param_edits = []
     text_edits = []
@@ -511,21 +577,10 @@ def main(argv):
                 sys.exit("scnfix: player:NAME=CIV needs --data=<game folder> before it")
             set_player_civ(raw, old[7:], new, root)
             continue
-        is_proto = old.startswith("proto:")
-        old = old[6:] if is_proto else old
-        if len(old) != len(new):
-            sys.exit(f"scnfix: {old} and {new} differ in length")
-        if is_proto:
-            rename_proto(raw, old, new)
+        if old.startswith("proto:"):
+            rename_proto(raw, old[6:], new)
             continue
-        hits = [off for off, n in records if n == old]
-        if len(hits) != 1:
-            sys.exit(f"scnfix: {old} is in {len(hits)} civ records (table: {', '.join(names)})")
-        if new in names:
-            sys.exit(f"scnfix: {new} is already in the civ table")
-        raw[hits[0]:hits[0] + 2 * len(new)] = new.encode("utf-16le")
-        names[names.index(old)] = new
-        print(f"{old} -> {new} at 0x{hits[0]:x}")
+        raw = rename_civ_record(raw, old, new)
     if param_edits:  # last: they may move the rest of the file
         raw = edit_trigger_params(raw, param_edits)
     for ename, pname, vold, vnew in copy_edits:  # each one parses the file again
@@ -537,11 +592,7 @@ def main(argv):
             set_player_homecity(raw, old, new)
         else:
             edit_texts(raw, old, new)
-    # The file ends with a CRC-32 (zlib's) of the whole file with those last 4 bytes zeroed; the
-    # game refuses the scenario when it does not match (FUN_0082EAFD).
-    body = b"l33t" + struct.pack("<I", len(raw)) + zlib.compress(bytes(raw), 9)
-    crc = zlib.crc32(body + b"\0\0\0\0") & 0xFFFFFFFF
-    dst.write_bytes(body + struct.pack("<I", crc))
+    write_scenario(raw, dst)
     print(f"wrote {dst} ({len(raw)} bytes decompressed)")
 
 
