@@ -31,8 +31,10 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Tuesday 2026-12-01 08:31 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
-| Tuesday 2026-12-01 08:31 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
+| Tuesday 2026-12-01 14:44 | [`randomCivLobby`](#randomcivlobby) | Added. A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | Nothing; civs added later are included on their own. |
+| Tuesday 2026-12-01 14:44 | [`civlessPlayerGuard`](bug-fixes.md#civlessplayerguard) | Added. At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. | Nothing. |
+| Tuesday 2026-12-01 08:30 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:30 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
 | Tuesday 2026-12-01 08:20 | [`civNotDeleteable`](#civnotdeleteable) | Added. `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. |
 | Tuesday 2026-12-01 08:06 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
@@ -1645,7 +1647,7 @@ techAgeRequirement [log]
 
 *A tech can change the age in which a home city card can be sent, for the player who gets it: a card can come one age earlier.*
 
-**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:31
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:30
 
 ![cardAge in WoL](media/cardAge-wol.gif)
 
@@ -1748,7 +1750,7 @@ cardAge [log]
 
 *A tech can change the icon of another tech or of a card, for the player who gets it; other players see it in that player's home city.*
 
-**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:31
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:30
 
 ![techIcon in WoL](media/techIcon-wol.gif)
 
@@ -11799,6 +11801,8 @@ playerIcon <avatarId>
 #### randomCivLobby
 
 *In a LAN lobby, a player can pick "Random" instead of a home city; when they are Ready, a civ is drawn for them and their own home city of it is chosen.*
+
+**Added:** Tuesday 2026-12-01 14:44
 
 ![The Home Cities dialog with Random](media/randomCivLobby-picker-wol.jpg)
 

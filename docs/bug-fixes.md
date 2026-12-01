@@ -160,6 +160,8 @@ dmgPartBoneFix [log]
 
 *Keeps a game from closing at its start when a player's civ cannot be set: that player gets a civ drawn by the game's own synced random numbers.*
 
+**Added:** Tuesday 2026-12-01 14:44
+
 ```
 civlessPlayerGuard
 ```
