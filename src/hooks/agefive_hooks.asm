@@ -1,13 +1,17 @@
-; Hooks for ageFiveShipments: the row and the column of a card in the in-game shipment panel, the deck builder and
-; the deck editor. A card of the fifth age (age 4) takes the row of age 3; its own age [card+18h] is left alone.
-; In that row the Age IV cards stay at the left and the Age V cards go to the right (UhcAgeFiveColumn). Each hook
-; leaves through an explicit jmp to its verified continuation.
+; Shared hooks for ageFiveShipments and cardAge: the row and the column of a card in the in-game shipment panel, the
+; deck builder and the deck editor. When ageFiveShipments is on (g_uhcAgeFiveEnabled != 0), a card of the fifth age
+; (age 4) takes the row of age 3, with Age IV cards at the left and Age V cards at the right. When cardAge is on
+; (g_uhcCardPlacementEnabled != 0), a card whose age changed mid-game moves to its own age's row (regardless of list
+; order) and takes its rank among that row's cards. Each hook leaves through an explicit jmp to its verified
+; continuation.
 .686
 .model flat, c
 option casemap :none
 
 include common.inc
 
+EXTERN g_uhcAgeFiveEnabled:DWORD
+EXTERN g_uhcCardPlacementEnabled:DWORD
 UhcAgeFiveColumn PROTO STDCALL list:DWORD, card:DWORD, column:DWORD, counter:DWORD, where:DWORD
 
 .data
@@ -24,26 +28,45 @@ deckColSkip        dd 009A7A73h ; FUN_009A7670: the next card
 .code
 
 ; Replaces mov eax,[esi+18h] / cmp eax,edi (5 bytes) at 0x9A5A22 in the panel fill FUN_009A5658: ESI = the card,
-; EDI = 0; EAX becomes the card's row (its age, 4 -> 3); the cmp is re-run for the jl at 0x9A5A27.
+; EDI = 0; EAX becomes the card's row (its age; 4 -> 3 when ageFiveShipments is on). When cardAge is on, EBX is set
+; to -1 so stock's `cmp ebx,eax` at 0x9A5A4D always adopts EAX as the row and resets the column before our column hook
+; computes the true column. The cmp is re-run for the jl at 0x9A5A27.
 UhcAgeFivePanelHook PROC
-    TRACE_ONCE "ageFiveShipments panel (0x9A5A22)"
+    TRACE_ONCE "card panel row (0x9A5A22)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je panelNoAgeFive
     cmp eax, 4
-    jne panelRow
+    jne panelNoAgeFive
     mov eax, 3
+panelNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je panelRow
+    mov ebx, -1
 panelRow:
     cmp eax, edi
     jmp panelContinue
 UhcAgeFivePanelHook ENDP
 
 ; Replaces mov eax,[esi+18h] / cmp ebx,eax (5 bytes) at 0x9A77BE in the deck editor fill FUN_009A7670: ESI = the
-; card, EBX = the current row; EAX becomes the card's row (4 -> 3); the cmp is re-run for the jge at 0x9A77C3.
+; card, EBX = the current row; EAX becomes the card's row (4 -> 3 when ageFiveShipments is on); the cmp is re-run
+; for the jge at 0x9A77C3.
 UhcAgeFiveDeckHook PROC
-    TRACE_ONCE "ageFiveShipments deck editor (0x9A77BE)"
+    TRACE_ONCE "card deck editor row (0x9A77BE)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je deckNoAgeFive
     cmp eax, 4
-    jne deckRow
+    jne deckNoAgeFive
     mov eax, 3
+deckNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je deckRow
+    cmp eax, 0
+    jl deckRow
+    cmp eax, 3
+    jg deckRow
+    mov ebx, -1
 deckRow:
     cmp ebx, eax
     jmp deckContinue
@@ -51,13 +74,23 @@ UhcAgeFiveDeckHook ENDP
 
 ; Replaces mov eax,[esi+18h] / cmp edi,eax (5 bytes) at 0x9A0489 in the deck builder's fill (the home city screen's
 ; "Build a Deck", uihcdeckbuilder.xml, buttons hcDeck-button<row><column>): ESI = the card, EDI = the current row;
-; EAX becomes the card's row (4 -> 3); the cmp is re-run for the jge at 0x9A048E.
+; EAX becomes the card's row (4 -> 3 when ageFiveShipments is on); the cmp is re-run for the jge at 0x9A048E.
 UhcAgeFiveBuilderHook PROC
-    TRACE_ONCE "ageFiveShipments deck builder (0x9A0489)"
+    TRACE_ONCE "card deck builder row (0x9A0489)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je builderNoAgeFive
     cmp eax, 4
-    jne builderRow
+    jne builderNoAgeFive
     mov eax, 3
+builderNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je builderRow
+    cmp eax, 0
+    jl builderRow
+    cmp eax, 3
+    jg builderRow
+    mov edi, -1
 builderRow:
     cmp edi, eax
     jmp builderContinue
@@ -69,7 +102,7 @@ UhcAgeFiveBuilderHook ENDP
 ; count in the row's counter [panel+4D0h+4*row] is taken back. EAX and the flags are free (the code after it sets
 ; them); the other registers are kept.
 UhcAgeFivePanelColumnHook PROC
-    TRACE_ONCE "ageFiveShipments panel column (0x9A5A7C)"
+    TRACE_ONCE "card panel column (0x9A5A7C)"
     pushad
     mov eax, dword ptr [esp+20h+14h]        ; the panel
     lea eax, [eax+ebx*4+4D0h]               ; the row's counter
@@ -95,7 +128,7 @@ UhcAgeFivePanelColumnHook ENDP
 ; EBP = the deck's card list, [esp+14h] = the column, [esp+28h] = the builder. -1 leaves the card out. ECX and the
 ; flags are free (lea ecx follows); EAX and EDX get the replaced loads.
 UhcAgeFiveBuilderColumnHook PROC
-    TRACE_ONCE "ageFiveShipments deck builder column (0x9A04B0)"
+    TRACE_ONCE "card deck builder column (0x9A04B0)"
     pushad
     push 1                                  ; where: the deck builder
     push 0                                  ; no row counter
@@ -119,7 +152,7 @@ UhcAgeFiveBuilderColumnHook ENDP
 ; ESI = the card, EBP = the deck's card list, EBX = the row, [esp+1Ch] = the column (added at 0x9A77F2). -1 leaves
 ; the card out. EAX, ECX and the flags get the replaced instructions' values.
 UhcAgeFiveDeckColumnHook PROC
-    TRACE_ONCE "ageFiveShipments deck editor column (0x9A77E5)"
+    TRACE_ONCE "card deck editor column (0x9A77E5)"
     pushad
     push 2                                  ; where: the deck editor
     push 0                                  ; no row counter

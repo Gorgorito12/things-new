@@ -166,6 +166,8 @@ set(UHC_SOURCES
   src/features/teams.cpp
   src/features/techrename.cpp
   src/features/techagereq.cpp
+  src/features/cardage.cpp
+  src/features/techicon.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
   src/features/aurastacking.cpp

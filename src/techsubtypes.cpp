@@ -19,6 +19,7 @@ void UhcTechTechUnapplyHook();
 void UhcTechTechLoadPassHook();
 char* g_uhcSubtypeEffect = nullptr;       // the effect whose subtype is being read, and its XML node
 const char* g_uhcSubtypeNode = nullptr;
+std::uint32_t g_uhcTechLoadPass = 0;      // 1 while the post-load replay pass is running a kind 4 effect
 }
 
 namespace {
@@ -74,6 +75,8 @@ struct Subtype {
   uhc::TechProtoSubtypeParse protoParse;        // or on a proto, with the key's own parse
   uhc::TechProtoSubtypeHandler protoHandler;
   uhc::TechTechSubtypeHandler techHandler;      // or on a tech
+  uhc::TechTechSubtypeParse techParse;          // optional parse callback for a tech subtype
+  uhc::TechTechSubtypeExHandler techExHandler;  // or on a tech, with field and loadPass
   const char* stockAlias;                       // with techHandler: a stock subtype it also takes on a Tech target
   std::int32_t stockAliasId;                    // its ID, -2 until looked up
 };
@@ -202,11 +205,13 @@ bool InstallTech() {
 const Subtype* TechSubtype(std::int32_t id) {
   if (id >= kFirstId) {
     const std::size_t index = static_cast<std::size_t>(id - kFirstId);
-    return index < g_count && g_subtypes[index].techHandler != nullptr ? &g_subtypes[index] : nullptr;
+    return index < g_count && (g_subtypes[index].techHandler != nullptr || g_subtypes[index].techExHandler != nullptr)
+               ? &g_subtypes[index]
+               : nullptr;
   }
   for (std::size_t i = 0; i < g_count; ++i) {
     Subtype& subtype = g_subtypes[i];
-    if (subtype.techHandler == nullptr || subtype.stockAlias == nullptr) {
+    if ((subtype.techHandler == nullptr && subtype.techExHandler == nullptr) || subtype.stockAlias == nullptr) {
       continue;
     }
     if (subtype.stockAliasId == -2) {
@@ -266,6 +271,10 @@ extern "C" std::int32_t __stdcall UhcTechSubtypeLookup(void* db, const char* nam
         !g_subtypes[i].protoParse(db, g_uhcSubtypeEffect, g_uhcSubtypeNode)) {
       return -1;
     }
+    if (g_subtypes[i].techParse != nullptr &&
+        !g_subtypes[i].techParse(db, g_uhcSubtypeEffect, g_uhcSubtypeNode)) {
+      return -1;
+    }
     return kFirstId + static_cast<std::int32_t>(i);
   }
   if (g_unknown != nullptr) {
@@ -304,13 +313,20 @@ extern "C" bool __stdcall UhcTechSubtypeRun(std::int32_t id, char* proto, const 
 
 // From the hooks on the defaults of the tech node's Data switches, called by the Data effect's tech apply and unapply
 // (the hooks check the return address). False: stock's result for a subtype it does not know.
-extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, float amount,
-                                                std::uint32_t relativity, std::uint32_t unapply) {
+extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, std::int32_t field,
+                                                float amount, std::uint32_t relativity, std::uint32_t unapply,
+                                                std::uint32_t loadPass) {
+  g_uhcTechLoadPass = 0;  // read once: the load pass hook sets it again before each effect of the pass
   const Subtype* subtype = TechSubtype(id);
   if (subtype == nullptr || player == nullptr || node == nullptr) {
     return false;
   }
-  subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  if (subtype->techExHandler != nullptr) {
+    subtype->techExHandler(player, node, field, amount, static_cast<std::uint8_t>(relativity), unapply != 0,
+                           loadPass != 0);
+  } else {
+    subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  }
   return true;
 }
 
@@ -369,6 +385,19 @@ bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const 
   }
   Subtype subtype{name, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
   subtype.techHandler = handler;
+  subtype.stockAlias = stockAlias;
+  subtype.stockAliasId = -2;
+  return Add(subtype);
+}
+
+bool AddTechTechSubtype(const char* name, TechTechSubtypeParse parse, TechTechSubtypeExHandler handler,
+                        const char* stockAlias) {
+  if (!InstallTech()) {
+    return false;
+  }
+  Subtype subtype{name, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+  subtype.techParse = parse;
+  subtype.techExHandler = handler;
   subtype.stockAlias = stockAlias;
   subtype.stockAliasId = -2;
   return Add(subtype);

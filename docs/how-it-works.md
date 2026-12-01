@@ -3167,6 +3167,63 @@ again (a new generation) and the key drops its list of that older game.
   arrays live in the DLL, never moved (`std::map`, and the array swapped only after the copy points at the new one).
 - The apply depends only on the effect, the player and its tech tree, never on the local player.
 
+### cardAge
+
+**Where a card's age lives.** Each player has a home city object of their own, `hc = [player+84h]` (its owner at
+`[hc+8]`, null outside a game). A card (28h bytes: the tech ID at `+0`, the maximum sends at `+4`, the age at `+18h`,
+the sends left at `+20h`) is in three per-player copies: the home city's cards `hc+204h`, the game list `hc+228h` (data
+`+1Ch`, count `+20h`), which the game sends from, and each deck's list (`[hc+210h]`, count `+214h`). The list builder
+0x6301DE fills a list from `hc+204h`, so a rebuild (the AI's deck, made after the game starts) takes the ages from
+there. The readers: the send 0x85A724 (0x85A90A, against the player's age `[player+50h]`); the home city panel's fill
+0x9A5658 (the row 0x9A5A22, the grey and its line 36774 at 0x9A5D54); the card rollover 0x7103CE ("This Card cannot be
+sent until Age %d"); the AI's `aiHCDeckCanPlayCard`, `aiHCDeckGetCardAgePrereq`, `aiHCCardsGetCardAgePrereq` and
+`aiHCCardsFindBestCard`; "View All Cards", its By Age tabs and the deck screens (outside a game).
+
+**The effect.** `CardAge` is a tech subtype on a Tech target (`AddTechTechSubtype`, the same entry as
+`techAgeRequirement`): the handler gets the player and the player's node of the card's tech, and writes the new age
+into every card of that tech in the three copies of that player's home city. The value is the age the card had when the
+key first saw it, then each effect in the order applied (`Absolute` adds, `Assign` sets), each step kept in 0..3, or
+0..4 with `ageFiveShipments`. A removal takes its entry off and the value is computed again. Nothing runs per frame.
+
+**The panel.** The panel's fill assumes the game list in age order: its row is the running maximum of the ages met and
+its column restarts when a higher age begins. The list cannot be sorted again during a game (the queue and the panel
+keep card indexes), so the key shares `ageFiveShipments`' hooks at 0x9A5A22 (row) and 0x9A5A7C (column)
+(`InstallCardPanelPlacement`): with `cardAge` on, the row is the card's own age and the column its rank among the
+cards of that age before it in the list. The fill's return value (the last row) is not used by its only caller
+(0x9A652C).
+
+**Saved games.** Both card arrays are saved with their ages (the card save 0x85FC08, the load 0x85FD2E), and the world
+load restores the players' home cities (0xA09FF4) before the pass that replays the tech effects (0xA0A0A3). In that
+pass (the shared load-pass hook 0x7F7FE0 sets a flag the handler reads) the handler only records the effect and keeps
+the saved age; at the next change it recovers the base age that, with the recorded effects, gives the saved one.
+
+**Why it is safe.** Only the target player's own home city is written; the database and the profile's saved home city
+(names only) are not. The apply depends on the effect, the player and its home city, never on the local player.
+
+### techIcon
+
+**What an icon is.** `<Icon>` (handler 0x62117E → 0x621143) stores at `def+14h` an ID of the texture manager's name
+table, from 0x58E3EB(`[0xC66044]+6A8h`, path, loadNow 0, 0, -1): a known path gives its ID, a new path one more entry,
+and the picture loads when it is first drawn.
+
+**The effect.** `TechIcon` is a tech subtype on a Tech target with its own parse: while the techs load, the shared name
+lookup calls the key's parse with the effect and its XML node, which reads `icon='...'`, asks 0x58E3EB for the ID the
+same way and keeps it in the effect's field `+10h`. The Data effect's tech apply 0x7F87AF passes that field to the
+node's Data switch (its second argument), and the shared hook hands it to the handler. The handler gives the player a
+private copy of the tech's definition (`src/techdefcopy.*`, shared with `techRenameEffect` and `techAgeRequirement`),
+writes the ID at `copy+14h` and marks the player's tree dirty (0x506A41). The last effect applied wins; a removal
+falls back to the one before, or to the database's icon. A saved game rebuilds the copies in the pass after the load.
+
+**Who sees it.** Every in-game screen draws a tech icon from `[[entry]+14h]` through the node of the player who owns
+the tech: the command panel 0x46188E (normal and minimised), the native panel 0x9ACAF4, the trade route panel 0x9B687E,
+the selection panel 0x69C1E0 (the home city shipment queue and a research in a building's queue, whose node comes from
+the queue item's player), "trains and contains" 0x9B85C7, and the home city panel 0x9A5658. That panel is given the
+viewed player (0x9A5786) and takes that player's node (0x511924 at 0x9A5A0F), so another player viewing the owner's
+home city (the player summary's "View HC") sees the owner's icon. The help dialog (0x70D128, the base node) and the
+home city screens outside a game ("View All Cards" 0x9A21A0, "Build a Deck" 0x9A0264 and the deck editor 0x9A7670,
+which read the database's base node `[[db+5D9Ch]+0Ch]`) keep the database's icon: no player's tech effect exists
+there. Nothing runs per frame.
+
 ### noCorpseDopples
 
 **Stock dopples.** FUN_0048679A (`void thiscall(unit, int forced)`) is the per-unit visibility

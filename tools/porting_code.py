@@ -79,6 +79,8 @@ PAGES = {
         "civSpecificTechText": ["src/civtechtext.h", "src/features/civtechtext.cpp"],
         "techRenameEffect": ["src/features/techrename.cpp", "src/hooks/techrename_hooks.asm"],
         "techAgeRequirement": ["src/features/techagereq.cpp"],
+        "cardAge": ["src/features/cardage.cpp"],
+        "techIcon": ["src/features/techicon.cpp"],
     }),
     "civs": ("Civs", {
         "danceBonusCivs": ["src/features/dance.cpp", "src/hooks/dance_hooks.asm"],

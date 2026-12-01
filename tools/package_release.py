@@ -340,6 +340,10 @@ techRenameEffect [log]        tech effect SetTechName: rename a tech per player 
                               enableTechRenameEffect)
 techAgeRequirement [log]      Data subtype AgeRequirement on a Tech target: change the age
                               a tech requires, per player
+cardAge [log]                 Data subtype CardAge on a Tech target: change a home city card's
+                              sending age and panel row, per player
+techIcon [log]                Data subtype TechIcon (icon='...') on a Tech target: change a
+                              tech or card's icon per player (others see it in their home city)
 noCorpseDopples [UnitType] [expire=S] [log]   dead marked units (hunt carcasses) leave no dopple
 danceBonusCivs Civ ... [log]  fire pit train/XP/gather/regen dances for more civs
 startingTC [UnitType] [log]   marked buildings count as a player's first town center

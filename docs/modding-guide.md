@@ -38,6 +38,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
 | Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
 | Monday 2026-11-30 20:56 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
+| Monday 2026-11-30 21:06 | [`cardAge`](#cardage) | Added. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
+| Monday 2026-11-30 21:06 | [`techIcon`](#techicon) | Added. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -872,8 +874,9 @@ ageFiveShipments
 - **Multiplayer:** every player needs the same setting (it changes which cards a deck holds in the game).
 - **Log:** `ageFiveShipments: cards of the fifth age (<age>4</age>) are in the game's deck, shown at the right of the
   fourth age's row of the shipment panel and the deck panels (the Age IV cards at the left), and sendable in the fifth
-  age`; `hook reached: ageFiveShipments panel (0x9A5A22)`, `... panel column (0x9A5A7C)`, `... deck builder (0x9A0489)`,
-  `... deck builder column (0x9A04B0)`, `... deck editor (0x9A77BE)`, `... deck editor column (0x9A77E5)`. Once per
+  age`; `hook reached: card panel row (0x9A5A22)`, `... card panel column (0x9A5A7C)`, `... card deck builder row
+  (0x9A0489)`, `... card deck builder column (0x9A04B0)`, `... card deck editor row (0x9A77BE)`, `... card deck editor
+  column (0x9A77E5)` (the hooks it shares with [`cardAge`](#cardage) since 2026-11-30). Once per
   change of a panel's counts: `ageFiveShipments: the in-game shipment panel's Age IV row: 6 Age IV card(s) at the left,
   3 Age V card(s) at the right (columns 9 to 11)` (also `the deck builder's`, `the deck editor's`); a full row: `... Age
   IV row gets 9 Age IV and 3 Age V cards, more than its 11 buttons: the Age V cards keep the right side, and 1 Age IV
@@ -1207,6 +1210,8 @@ New names the game's data and scripts can use.
 | [`customHotkeyContexts`](#customhotkeycontexts) | Makes keymap contexts named `<ProtoName>Accel` work, such as WoL's `WOLBarracksGreekAccel`. Today the exe drops them. | **new** | Those contexts in `data\DefaultKeyMapY.xml`; WoL's file already has three. | confirmed (single player) |
 | [`techRenameEffect`](#techrenameeffect) | The tech effect `SetTechName`: a tech gives another tech a new name, rollover and help text, for the players it reaches only. | **in `wol.cfg`**, but WoL's renames for all players | `<Effect type='SetTechName' …/>` in a tech, and the string IDs in `stringtabley.xml`. | confirmed (single player) |
 | [`techAgeRequirement`](#techagerequirement) | A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | **new** | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. | confirmed (single player) |
+| [`cardAge`](#cardage) | A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | **new** | The effects in techs or cards. | confirmed (single player) |
+| [`techIcon`](#techicon) | A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | **new** | The effects in techs or cards. | confirmed (single player) |
 | [`customSyscalls`](#customsyscalls) | Loads `wolPlugin.upl` and `wolai.upl` and adds the XS syscalls they register. WoL's AI needs it. | **in `wol.cfg`** | The plugins. | confirmed |
 | [`customCheats`](#customcheats) | The cheats of WoL's plugins work in the chat. | **in `wol.cfg`** | `customSyscalls`, and plugins that register cheats. | confirmed |
 | [`kbUnitSyscalls`](#kbunitsyscalls) | Five KB syscalls for AI scripts: a unit's inventory, its workers and its targeters. | always on | AI scripts that call them. | confirmed |
@@ -1589,6 +1594,153 @@ techAgeRequirement [log]
   `ypTradeRouteUpgrade2` (its age prerequisite removed); player 2 kept the database's prerequisites; a save and load
   kept every change; a research of Placer Mines under way when its age rose finished; with WoL's own DLL (the
   `dinput8.dll` build) the same results. Not seen: an effect removed (no test path removed a tech's effects).
+
+#### cardAge
+
+*A tech can change the age in which a home city card can be sent, for the player who gets it: a card can come one age earlier.*
+
+**Added:** Monday 2026-11-30 21:06
+
+![cardAge and techIcon in the home city panel](media/cardAge-hc-panel-after.jpg)
+
+*In WoL, with `cardAge log` and `techIcon log` (Swedes, Discovery Age, the home city panel; a test tech turns on by
+trigger at 0:45; the panel before it is below):* "3 Hussars" and "2 Steel Guns" moved from rows II and IV into row I,
+"Chests of 700 coin" from row II into row I (sendable, yellow), and "Advanced Torp" from row I into row II, greyed. The
+Hussars card also has a new icon ([`techIcon`](#techicon)); it is grey only for lack of population. Videos: pending (the
+test PC was in quiet mode, 2026-11-30).
+
+![The same panel before the tech](media/cardAge-hc-panel-before.jpg)
+
+![Advanced Torp after the tech](media/cardAge-torp-rollover.jpg)
+
+*The Discovery card "Advanced Torp" after `Absolute 1`:* greyed in row II, with the game's red line *This Card cannot be
+sent until Age 2*. A click on it sends nothing.
+
+```
+cardAge [log]
+```
+
+- **In WoL today:** a card's `<age>` in the home city file is fixed; no tech can change when it can be sent. JTMaston's
+  #121 (question 6 of the tech age thread, 2026-11-30).
+- **Effect:** a `Data` effect with the subtype `CardAge` on a `Tech` target, the card's tech, changes the age of that
+  card for the players the carrier tech reaches (the whole team for a team tech). Other players keep their own age.
+
+  ```xml
+  <Effect type='Data' subtype='CardAge' amount='-1' relativity='Absolute'>
+      <Target type='Tech'>HCShipCoinCrates3</Target></Effect>
+  ```
+
+  | `relativity` | `amount` |
+  |---|---|
+  | `Absolute` | Shifts the age by that many ages: -1 one age earlier, 1 one age later. |
+  | `Assign` | Sets the age: 0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial (with `ageFiveShipments`). |
+
+  The same 0-based scale as [`techAgeRequirement`](#techagerequirement). Each step is kept between Discovery and
+  Industrial, or Imperial with [`ageFiveShipments`](#agefiveshipments) on: without that key an Imperial card would stay
+  out of the panel, so the age stops at Industrial. Other relativities are logged and ignored. Several effects on one
+  card apply in the order they were applied.
+- **What follows:** the card moves to its new age's row of the home city panel at once, also while the panel is open,
+  in the order of the deck; the send, the grey button and its red line *This Card cannot be sent until Age N* follow the
+  new age; the AI's card functions (`aiHCDeckCanPlayCard`, `aiHCDeckGetCardAgePrereq`, `aiHCCardsGetCardAgePrereq`) see
+  it, so the AI plays the card in its new age. Another player viewing this player's home city (the player summary's
+  flag, "View HC") sees the card in its new row: the ages live in the owner's own home city.
+- **Not changed:** a card still needs what it needs besides its age: population room for its units (the game's "That
+  Card requires that you have population available": the Hussars above), its sends left, a drop-off point. A unit card
+  sent before its units' `AllowedAge` still arrives (seen: "3 Hussars", Hussar `AllowedAge` 1, sent and arrived in the
+  Discovery Age). The home city screens outside a game ("View All Cards", "Build a Deck") and the saved home city keep
+  the data's age: a game's changes end with the game (seen: after a game, "Build a Deck" showed every card in its data
+  row, and the next game started with the data's ages).
+- **Saved games:** the changed ages are saved in the game and kept at the load (seen).
+- **With `ageFiveShipments`:** the two keys share its panel hooks; a card that becomes Imperial goes to the right of the
+  Industrial row, as that key places Imperial cards.
+- **Off:** the game does not know `CardAge` and drops each such effect.
+- **`log`:** one line per change, `cardAge: player 1: HCShipCoinCrates3 (tech 719) applied -1 Absolute: age 1 -> 0
+  (base 1, clamp 0..3, 3 copies, 1 effect(s))` (up to 400 lines), and after a load `... replayed after load (-1
+  Absolute): kept saved age 0`.
+- **Log:** at startup `cardAge: the Data subtype CardAge on a Tech target changes that home city card's sending age for
+  the player it reaches (clamped to 0..3) (multiplayer unverified)` and `cardAge: applied`; in a game `hook reached:
+  tech subtype on a tech, apply (0x94BC7A)`, `... load pass (0x7F7FE0)`, `... card panel row (0x9A5A22)`, `... card
+  panel column (0x9A5A7C)`.
+- **Simulation:** the effect changes what a player can send, so give every player the same setting.
+- **Screens checked** (the coverage rules; [how-it-works](how-it-works.md#cardage) lists every reader):
+  - the home city panel in a game, own (the minimised and the normal UI) and another player's ("View HC"): rows,
+    grey, red line;
+  - the send (a click) and the AI's sends (read from memory);
+  - the home city, "Build a Deck" and "View All Cards" outside a game: not changed, as above;
+  - the tech tree: not applicable (cards are not in it, and the game's interface never opens its tech tree screen);
+  - the observer: not tested (single player only); its home city view is the same panel, given the viewed player.
+- **Status:** confirmed in single player (2026-11-30, `C:\AoE3-UHC-WoLReal6`, Swedes against a British AI, `wolVictoria`;
+  test techs by trigger, the card records read from memory). Player 1: `Absolute -1` on "Chests of 700 coin" (sent in
+  the Discovery Age: 0 sends left, the crates arrived) and on "3 Hussars" (sent and arrived in Discovery), `Absolute 1`
+  on "Advanced Torp" (greyed, its red line; a click did not send it), `Assign 0` on "2 Steel Guns" (Industrial to row
+  I). Player 2, the AI: `Assign 0` on six Colonial crate cards; it sent "600 food" and "700 coin" in the Discovery Age
+  (0 left, its age 0), and player 1 saw them in row I of its home city. A save and load kept every age and send; after
+  leaving the game the home city screens and the next game had the data's ages. The AI played on (12 settlers, houses,
+  an outpost at 4 min 19 s; no XS error). With WoL's own `uhc.dll` (our `dinput8.dll`, the keys in `engine-ext\engine-ext.cfg`) the same
+  log lines and panel, and the AI played (10 settlers, 2 houses at 3 min 50 s); with the keys off there, the tech
+  changed nothing and the data loaded as before. Not measured yet: perfprobe A/B (no per-frame code; pending, the test
+  PC was in quiet mode).
+
+#### techIcon
+
+*A tech can change the icon of another tech or of a card, for the player who gets it; other players see it in that player's home city.*
+
+**Added:** Monday 2026-11-30 21:06
+
+![techIcon on a Market tech](media/techIcon-command-panel.jpg)
+
+*In WoL, with `techIcon log` (Swedes, the Market selected; a test tech turns on at 0:45 while the panel is open):* Hunting
+Dogs, the first Improve button, takes the new icon at once (before: the dog). The research queue shows it too. Videos:
+pending (the test PC was in quiet mode, 2026-11-30).
+
+![An enemy's cards with techIcon and cardAge](media/techIcon-enemy-view.jpg)
+
+*Player 1 views the British AI's home city (the player summary's flag):* the AI's two crate cards, moved to row I by
+[`cardAge`](#cardage) and already sent, show the icon the AI's tech gave them. Player 1's own crate cards keep theirs.
+
+```
+techIcon [log]
+```
+
+- **In WoL today:** a tech's `<Icon>` is fixed. JTMaston's #124 (2026-11-30) asked for a tech effect or several
+  `<Icon techActive="">` tags, whichever costs less; this is the effect, which costs nothing per frame.
+- **Effect:** a `Data` effect with the subtype `TechIcon` and the attribute `icon` (a texture path, as in `<Icon>`) on a
+  `Tech` target changes that tech's icon for the players the carrier tech reaches:
+
+  ```xml
+  <Effect type='Data' subtype='TechIcon' icon='WoL\ui\techs\euros\steel_traps' amount='0' relativity='Assign'>
+      <Target type='Tech'>HuntingDogs</Target></Effect>
+  ```
+
+  `amount` and `relativity` are not used. The path is read once, while the techs load; a missing or empty `icon` drops
+  the effect with a log line. Several effects on one tech: the last applied wins; when it is removed, the one before (or
+  the data's icon) comes back.
+- **Where it shows:** every button and queue of that tech in a game: the command panel (at once, also while the building
+  is selected), a research in the building's queue, the home city panel (the card), the shipment on its way ("Queued
+  Pop" in the home city view), and that player's home city panel when another player views it (the player summary's
+  flag, "View HC": JTMaston's requirement, seen). Every in-game screen takes the icon of the player who owns the tech,
+  never the viewer's.
+- **Not changed:** the help screen (the "?" of a tech: the data's icon, as agreed), and the home city screens outside a
+  game ("View All Cards", "Build a Deck", the deck editor), where no player's tech effect exists.
+- **Saved games:** the icon is set again when the game loads (seen).
+- **With `techRenameEffect` and `techAgeRequirement`:** all three change the same per-player copy of the tech, in any
+  order.
+- **Off:** the game does not know `TechIcon` and drops each such effect.
+- **`log`:** `techIcon: read TechIcon icon='ui\post_game\time_line_age_5' -> texture ID 5021` per effect as the techs
+  load, and one line per change, `techIcon: player 1: HuntingDogs (tech 297) applied icon 5021
+  (ui\post_game\time_line_age_5): 4931 -> 5021 (base 4931, 1 effect(s))` (up to 400 lines).
+- **Log:** at startup `techIcon: the Data subtype TechIcon (icon='...') on a Tech target changes that tech's icon for
+  the player it reaches (the owner and every player viewing the owner's home city see it) (multiplayer unverified)` and
+  `techIcon: applied`; in a game `hook reached: tech subtype on a tech, apply (0x94BC7A)`.
+- **Simulation:** display only, but give every player the same setting.
+- **Screens checked** (the coverage rules; [how-it-works](how-it-works.md#techicon) lists every site):
+  - the command panel (the minimised and the normal UI), the research queue, the home city panel, the shipment on its
+    way, another player's home city: the new icon;
+  - the help screen, "View All Cards", "Build a Deck": the data's icon (the last two seen after a game);
+  - the native and trade route panels, "trains and contains": the same reader through the owner's tech; not seen;
+  - the tech tree: the game's interface never opens it; the observer: not tested (single player only).
+- **Status:** confirmed in single player (2026-11-30, `C:\AoE3-UHC-WoLReal6`, Swedes against a British AI): Hunting Dogs
+  and "3 Hussars" for player 1; nine crate cards for the AI, seen by player 1 in the AI's home city; a save and load. Beside WoL's own `uhc.dll` (our `dinput8.dll`): the same log lines.
 
 #### customSyscalls
 

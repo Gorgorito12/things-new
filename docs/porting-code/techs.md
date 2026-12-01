@@ -2318,9 +2318,13 @@ void UhcAgeFiveBuilderHook();
 void UhcAgeFivePanelColumnHook();
 void UhcAgeFiveBuilderColumnHook();
 void UhcAgeFiveDeckColumnHook();
+std::uint32_t g_uhcAgeFiveEnabled = 0;
+std::uint32_t g_uhcCardPlacementEnabled = 0;
 }
 
 namespace {
+
+bool g_panelHooksInstalled = false;
 
 constexpr int kColumns = 11;              // buttons in a row of every deck panel
 constexpr std::uint32_t kCardAge = 0x18;  // [card+18h], the card's <age>, 0 = Age I
@@ -2341,15 +2345,17 @@ T Field(const char* base, std::uint32_t offset) {
 
 // Called by the three column hooks once a fill has set the card's row and column, before it uses them. Returns the
 // column of the card, or -1 to leave the card out (the fill then goes on to the next card, as for a twelfth card of
-// a row). Only the row of Age IV changes, and only when the list holds an Age V card: an Age IV card keeps its
-// column (its rank among the Age IV cards) if it is left of the Age V cards, and an Age V card takes column
-// 11 - (Age V cards) + its rank among them. `counter` is the panel's count of the row's cards, or null.
+// a row). When ageFiveShipments is on and the list holds an Age V card, row 3 packs Age IV cards at the left and
+// Age V cards at the right. When cardAge is on (out-of-order ages), every other row takes the card's rank among
+// cards of that row in the list. `counter` is the panel's count of the row's cards, or null.
 extern "C" int __stdcall UhcAgeFiveColumn(const char* list, const char* card, int column, int* counter, int where) {
   if (list == nullptr || card == nullptr) {
     return column;
   }
   const std::int32_t age = Field<std::int32_t>(card, kCardAge);
-  if (age != 3 && age != 4) {
+  const bool ageFiveOn = g_uhcAgeFiveEnabled != 0;
+  const bool placementOn = g_uhcCardPlacementEnabled != 0;
+  if (!placementOn && (!ageFiveOn || (age != 3 && age != 4))) {
     return column;
   }
   const char* data = Field<const char*>(list, kListData);
@@ -2359,53 +2365,104 @@ extern "C" int __stdcall UhcAgeFiveColumn(const char* list, const char* card, in
     return column;
   }
   const auto index = static_cast<std::int32_t>((card - data) / kCardSize);
-  int ageFour = 0;
-  int ageFive = 0;
-  int rank = 0;  // the card's rank among the cards of its age in the list
-  for (std::int32_t i = 0; i < count; ++i) {
-    const std::int32_t a = Field<std::int32_t>(data + i * kCardSize, kCardAge);
-    if (a == 3) {
-      ++ageFour;
-    } else if (a == 4) {
-      ++ageFive;
+  if (ageFiveOn && (age == 3 || age == 4)) {
+    int ageFour = 0;
+    int ageFive = 0;
+    int rank = 0;  // the card's rank among the cards of its age in the list
+    for (std::int32_t i = 0; i < count; ++i) {
+      const std::int32_t a = Field<std::int32_t>(data + i * kCardSize, kCardAge);
+      if (a == 3) {
+        ++ageFour;
+      } else if (a == 4) {
+        ++ageFive;
+      }
+      if (i < index && a == age) {
+        ++rank;
+      }
     }
-    if (i < index && a == age) {
+    if (ageFive == 0) {
+      if (!placementOn) {
+        return column;  // as before: no Age V card, the stock layout
+      }
+      if (rank >= kColumns) {
+        if (counter != nullptr && *counter > 0) {
+          --*counter;
+        }
+        return -1;
+      }
+      return rank;
+    }
+    const int shown = ageFive < kColumns ? ageFive : kColumns;
+    const int first = kColumns - shown;  // the first column of the Age V cards
+    if (where >= 0 && where < 3 && (ageFour != g_lastAgeFour[where] || ageFive != g_lastAgeFive[where])) {
+      g_lastAgeFour[where] = ageFour;
+      g_lastAgeFive[where] = ageFive;
+      if (ageFour + ageFive > kColumns) {
+        uhc::Log(
+            L"ageFiveShipments: the %ls's Age IV row gets %d Age IV and %d Age V cards, more than its %d buttons: "
+            L"the Age V cards keep the right side, and %d Age IV card(s)%ls are not shown",
+            kWhere[where], ageFour, ageFive, kColumns, ageFour - first > 0 ? ageFour - first : 0,
+            ageFive > kColumns ? L" and the Age V cards after the eleventh" : L"");
+      } else {
+        uhc::Log(L"ageFiveShipments: the %ls's Age IV row: %d Age IV card(s) at the left, %d Age V card(s) at the "
+                 L"right (columns %d to %d)",
+                 kWhere[where], ageFour, ageFive, first + 1, kColumns);
+      }
+    }
+    int result = age == 4 ? first + rank : rank;
+    if (age == 3 && result >= first) {
+      result = -1;  // its slot is the Age V cards'
+    }
+    if (result >= kColumns) {
+      result = -1;
+    }
+    if (result < 0 && counter != nullptr && *counter > 0) {
+      --*counter;  // the panel counted it in the row before the hook
+    }
+    return result;
+  }
+  // Out-of-order placement for ages 0..2 (or 0..3 when ageFiveShipments is off): rank among earlier cards of this age.
+  int rank = 0;
+  for (std::int32_t i = 0; i < index; ++i) {
+    if (Field<std::int32_t>(data + i * kCardSize, kCardAge) == age) {
       ++rank;
     }
   }
-  if (ageFive == 0) {
-    return column;  // as before: no Age V card, the stock layout
-  }
-  const int shown = ageFive < kColumns ? ageFive : kColumns;
-  const int first = kColumns - shown;  // the first column of the Age V cards
-  if (where >= 0 && where < 3 && (ageFour != g_lastAgeFour[where] || ageFive != g_lastAgeFive[where])) {
-    g_lastAgeFour[where] = ageFour;
-    g_lastAgeFive[where] = ageFive;
-    if (ageFour + ageFive > kColumns) {
-      uhc::Log(L"ageFiveShipments: the %ls's Age IV row gets %d Age IV and %d Age V cards, more than its %d buttons: "
-               L"the Age V cards keep the right side, and %d Age IV card(s)%ls are not shown",
-               kWhere[where], ageFour, ageFive, kColumns, ageFour - first > 0 ? ageFour - first : 0,
-               ageFive > kColumns ? L" and the Age V cards after the eleventh" : L"");
-    } else {
-      uhc::Log(L"ageFiveShipments: the %ls's Age IV row: %d Age IV card(s) at the left, %d Age V card(s) at the "
-               L"right (columns %d to %d)",
-               kWhere[where], ageFour, ageFive, first + 1, kColumns);
+  if (rank >= kColumns) {
+    if (counter != nullptr && *counter > 0) {
+      --*counter;
     }
+    return -1;
   }
-  int result = age == 4 ? first + rank : rank;
-  if (age == 3 && result >= first) {
-    result = -1;  // its slot is the Age V cards'
-  }
-  if (result >= kColumns) {
-    result = -1;
-  }
-  if (result < 0 && counter != nullptr && *counter > 0) {
-    --*counter;  // the panel counted it in the row before the hook
-  }
-  return result;
+  return rank;
 }
 
 namespace uhc {
+
+bool AgeFiveShipmentsActive() { return g_uhcAgeFiveEnabled != 0; }
+
+bool InstallCardPanelPlacement(const char* feature, bool ageFive, bool outOfOrder) {
+  if (!g_panelHooksInstalled) {
+    if (!VerifyAll(feature, {&sites::kCardPanelAgeRow, &sites::kDeckEditorAgeRow, &sites::kDeckBuilderAgeRow,
+                             &sites::kCardPanelColumn, &sites::kDeckBuilderColumn, &sites::kDeckEditorColumn}) ||
+        !WriteJmp(sites::kCardPanelAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFivePanelHook), 5) ||
+        !WriteJmp(sites::kDeckEditorAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckHook), 5) ||
+        !WriteJmp(sites::kDeckBuilderAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderHook), 5) ||
+        !WriteJmp(sites::kCardPanelColumn.va, reinterpret_cast<const void*>(&UhcAgeFivePanelColumnHook), 8) ||
+        !WriteJmp(sites::kDeckBuilderColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderColumnHook), 8) ||
+        !WriteJmp(sites::kDeckEditorColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckColumnHook), 7)) {
+      return false;
+    }
+    g_panelHooksInstalled = true;
+  }
+  if (ageFive) {
+    g_uhcAgeFiveEnabled = 1;
+  }
+  if (outOfOrder) {
+    g_uhcCardPlacementEnabled = 1;
+  }
+  return true;
+}
 
 Outcome ApplyAgeFiveShipments(const Config& config) {
   const Config::Args* args = config.First("ageFiveShipments");
@@ -2416,21 +2473,15 @@ Outcome ApplyAgeFiveShipments(const Config& config) {
     Log(L"ageFiveShipments: unexpected argument %hs (it takes none); feature not applied", (*args)[0].c_str());
     return Outcome::kFailed;
   }
-  if (!VerifyAll("ageFiveShipments", {&sites::kCardListAgePasses, &sites::kCardPanelAgeRow,
-                                      &sites::kDeckEditorAgeRow, &sites::kDeckBuilderAgeRow,
-                                      &sites::kCardPanelColumn, &sites::kDeckBuilderColumn,
-                                      &sites::kDeckEditorColumn})) {
+  if (!VerifyAll("ageFiveShipments", {&sites::kCardListAgePasses})) {
+    return Outcome::kFailed;
+  }
+  if (!InstallCardPanelPlacement("ageFiveShipments", true, false)) {
     return Outcome::kFailed;
   }
   const std::uint8_t five = 5;
   // The immediate of `cmp eax,4` (83 F8 04) at 0x63022E.
-  if (!WriteBytes(sites::kCardListAgePasses.va + 2, &five, 1) ||
-      !WriteJmp(sites::kCardPanelAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFivePanelHook), 5) ||
-      !WriteJmp(sites::kDeckEditorAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckHook), 5) ||
-      !WriteJmp(sites::kDeckBuilderAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderHook), 5) ||
-      !WriteJmp(sites::kCardPanelColumn.va, reinterpret_cast<const void*>(&UhcAgeFivePanelColumnHook), 8) ||
-      !WriteJmp(sites::kDeckBuilderColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderColumnHook), 8) ||
-      !WriteJmp(sites::kDeckEditorColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckColumnHook), 7)) {
+  if (!WriteBytes(sites::kCardListAgePasses.va + 2, &five, 1)) {
     return Outcome::kFailed;
   }
   Log(L"ageFiveShipments: cards of the fifth age (<age>4</age>) are in the game's deck, shown at the right of the "
@@ -2445,16 +2496,20 @@ Outcome ApplyAgeFiveShipments(const Config& config) {
 ### src/hooks/agefive_hooks.asm
 
 ```asm
-; Hooks for ageFiveShipments: the row and the column of a card in the in-game shipment panel, the deck builder and
-; the deck editor. A card of the fifth age (age 4) takes the row of age 3; its own age [card+18h] is left alone.
-; In that row the Age IV cards stay at the left and the Age V cards go to the right (UhcAgeFiveColumn). Each hook
-; leaves through an explicit jmp to its verified continuation.
+; Shared hooks for ageFiveShipments and cardAge: the row and the column of a card in the in-game shipment panel, the
+; deck builder and the deck editor. When ageFiveShipments is on (g_uhcAgeFiveEnabled != 0), a card of the fifth age
+; (age 4) takes the row of age 3, with Age IV cards at the left and Age V cards at the right. When cardAge is on
+; (g_uhcCardPlacementEnabled != 0), a card whose age changed mid-game moves to its own age's row (regardless of list
+; order) and takes its rank among that row's cards. Each hook leaves through an explicit jmp to its verified
+; continuation.
 .686
 .model flat, c
 option casemap :none
 
 include common.inc
 
+EXTERN g_uhcAgeFiveEnabled:DWORD
+EXTERN g_uhcCardPlacementEnabled:DWORD
 UhcAgeFiveColumn PROTO STDCALL list:DWORD, card:DWORD, column:DWORD, counter:DWORD, where:DWORD
 
 .data
@@ -2471,26 +2526,45 @@ deckColSkip        dd 009A7A73h ; FUN_009A7670: the next card
 .code
 
 ; Replaces mov eax,[esi+18h] / cmp eax,edi (5 bytes) at 0x9A5A22 in the panel fill FUN_009A5658: ESI = the card,
-; EDI = 0; EAX becomes the card's row (its age, 4 -> 3); the cmp is re-run for the jl at 0x9A5A27.
+; EDI = 0; EAX becomes the card's row (its age; 4 -> 3 when ageFiveShipments is on). When cardAge is on, EBX is set
+; to -1 so stock's `cmp ebx,eax` at 0x9A5A4D always adopts EAX as the row and resets the column before our column hook
+; computes the true column. The cmp is re-run for the jl at 0x9A5A27.
 UhcAgeFivePanelHook PROC
-    TRACE_ONCE "ageFiveShipments panel (0x9A5A22)"
+    TRACE_ONCE "card panel row (0x9A5A22)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je panelNoAgeFive
     cmp eax, 4
-    jne panelRow
+    jne panelNoAgeFive
     mov eax, 3
+panelNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je panelRow
+    mov ebx, -1
 panelRow:
     cmp eax, edi
     jmp panelContinue
 UhcAgeFivePanelHook ENDP
 
 ; Replaces mov eax,[esi+18h] / cmp ebx,eax (5 bytes) at 0x9A77BE in the deck editor fill FUN_009A7670: ESI = the
-; card, EBX = the current row; EAX becomes the card's row (4 -> 3); the cmp is re-run for the jge at 0x9A77C3.
+; card, EBX = the current row; EAX becomes the card's row (4 -> 3 when ageFiveShipments is on); the cmp is re-run
+; for the jge at 0x9A77C3.
 UhcAgeFiveDeckHook PROC
-    TRACE_ONCE "ageFiveShipments deck editor (0x9A77BE)"
+    TRACE_ONCE "card deck editor row (0x9A77BE)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je deckNoAgeFive
     cmp eax, 4
-    jne deckRow
+    jne deckNoAgeFive
     mov eax, 3
+deckNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je deckRow
+    cmp eax, 0
+    jl deckRow
+    cmp eax, 3
+    jg deckRow
+    mov ebx, -1
 deckRow:
     cmp ebx, eax
     jmp deckContinue
@@ -2498,13 +2572,23 @@ UhcAgeFiveDeckHook ENDP
 
 ; Replaces mov eax,[esi+18h] / cmp edi,eax (5 bytes) at 0x9A0489 in the deck builder's fill (the home city screen's
 ; "Build a Deck", uihcdeckbuilder.xml, buttons hcDeck-button<row><column>): ESI = the card, EDI = the current row;
-; EAX becomes the card's row (4 -> 3); the cmp is re-run for the jge at 0x9A048E.
+; EAX becomes the card's row (4 -> 3 when ageFiveShipments is on); the cmp is re-run for the jge at 0x9A048E.
 UhcAgeFiveBuilderHook PROC
-    TRACE_ONCE "ageFiveShipments deck builder (0x9A0489)"
+    TRACE_ONCE "card deck builder row (0x9A0489)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je builderNoAgeFive
     cmp eax, 4
-    jne builderRow
+    jne builderNoAgeFive
     mov eax, 3
+builderNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je builderRow
+    cmp eax, 0
+    jl builderRow
+    cmp eax, 3
+    jg builderRow
+    mov edi, -1
 builderRow:
     cmp edi, eax
     jmp builderContinue
@@ -2516,7 +2600,7 @@ UhcAgeFiveBuilderHook ENDP
 ; count in the row's counter [panel+4D0h+4*row] is taken back. EAX and the flags are free (the code after it sets
 ; them); the other registers are kept.
 UhcAgeFivePanelColumnHook PROC
-    TRACE_ONCE "ageFiveShipments panel column (0x9A5A7C)"
+    TRACE_ONCE "card panel column (0x9A5A7C)"
     pushad
     mov eax, dword ptr [esp+20h+14h]        ; the panel
     lea eax, [eax+ebx*4+4D0h]               ; the row's counter
@@ -2542,7 +2626,7 @@ UhcAgeFivePanelColumnHook ENDP
 ; EBP = the deck's card list, [esp+14h] = the column, [esp+28h] = the builder. -1 leaves the card out. ECX and the
 ; flags are free (lea ecx follows); EAX and EDX get the replaced loads.
 UhcAgeFiveBuilderColumnHook PROC
-    TRACE_ONCE "ageFiveShipments deck builder column (0x9A04B0)"
+    TRACE_ONCE "card deck builder column (0x9A04B0)"
     pushad
     push 1                                  ; where: the deck builder
     push 0                                  ; no row counter
@@ -2566,7 +2650,7 @@ UhcAgeFiveBuilderColumnHook ENDP
 ; ESI = the card, EBP = the deck's card list, EBX = the row, [esp+1Ch] = the column (added at 0x9A77F2). -1 leaves
 ; the card out. EAX, ECX and the flags get the replaced instructions' values.
 UhcAgeFiveDeckColumnHook PROC
-    TRACE_ONCE "ageFiveShipments deck editor column (0x9A77E5)"
+    TRACE_ONCE "card deck editor column (0x9A77E5)"
     pushad
     push 2                                  ; where: the deck editor
     push 0                                  ; no row counter
