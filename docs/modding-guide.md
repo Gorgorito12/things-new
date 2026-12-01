@@ -6385,6 +6385,13 @@ gatherBoth [UnitType] [log]
   ![A Plantation with both, minimized UI](media/gatherBoth-min-plantation.png)
   ![A Settler's two rates, minimized UI](media/gatherBoth-min-settler.png)
 
+  Gaia's bushes and hunts (the common case) show both amounts too, without a CarryCapacity (as stock shows Gaia's
+  amounts): a berry bush with 150 food and 150 gold being gathered, a Tapir with 500 food and 100 gold, and a Settler
+  gathering the bush, big and minimized UI at 1920 x 1080:
+
+  ![A Gaia bush and hunt, big UI](media/gatherBoth-gaia-big.png)
+  ![A Gaia bush, a hunt and a gatherer, minimized UI](media/gatherBoth-gaia-min.png)
+
   WoL's big stat panel shows four rows: a Cow that holds and fattens two resources fills them with its two held amounts
   and its first rate, and its second rate row (written, as the log shows) is below them:
 
@@ -6408,10 +6415,11 @@ gatherBoth [UnitType] [log]
 - **Simulation:** yes. Everyone needs the key and the data. Not tested in multiplayer.
 - **Saved games:** nothing of its own; a game saved while herdables fattened both and villagers gathered kept doing so
   after the load (tested).
-- **Cost:** one unit type test per gather tick, about one a second per gatherer. A/B with `perfprobe.py` (60 s, 1920 x
-  1080, two Mills and two Plantations with both resources, a group of 12 Settlers ordered to each, a pen with 5 Sheep and 4 Wool
-  Sheep): key on 622 fps, main thread 89.8 %, update 0.2 ms, no frame over 50 ms; key off 622 fps, 89.0 %, 0.2 ms, none
-  over 50 ms.
+- **Cost:** one unit type test per gather tick, about one a second per gatherer. A/B with `perfprobe.py` (60 s each,
+  1920 x 1080, two Mills and two Plantations with both resources and 48 Settlers ordered to them, counted in game: 40
+  gathering, 10 per building by `<GathererLimit>`, 8 waiting; a pen with 5 Sheep and 4 Wool Sheep fattening), two pairs
+  in opposite order: key on 587.7 and 643.2 fps, key off 600.3 and 584.6 fps (the run-to-run spread is larger than the
+  difference); main thread 87.0 / 86.4 % on, 86.8 / 87.6 % off; update 0.2 ms all four; no frame over 50 ms in any.
 - **Log:** `gatherBoth: units of unittype AbstractGatherBoth let gatherers collect all held resources at once`; with
   `log`, the first 200 gather ticks: `unit 1 (Settler) -> unit 0 (Mill) [split, stockpile]: r0=0.250/s + r2=0.250/s`
   (`per-res` with `resource=` lines, `herd` for a herdable; r0 gold, r2 food).

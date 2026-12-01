@@ -8,7 +8,8 @@ Built as a new key, gatherBoth, following your answers. Tested in single player 
 also beside your own uhc.dll (with our dinput8.dll). Not tested in multiplayer. The full description is in the modding
 guide, section "gatherBoth", with a short video (GIF): six Settlers on a finite Mill with 150 food and 150 gold take
 0.25 of each a second and both fall together; with the key off they take gold alone and the Mill never runs out. The
-cost measured nothing (622 fps with and without the key, Settlers on two Mills and two Plantations and a pen working).
+cost measured nothing (48 Settlers on two Mills and two Plantations, 40 of them gathering, and a pen working: the same frame rate and
+update time with and without the key).
 
 How to use it
 -------------
