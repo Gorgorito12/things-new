@@ -3149,6 +3149,18 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kHomeCityCardByTechBytes[] = {0x8B, 0x91, 0x08, 0x02, 0x00, 0x00, 0x56, 0x33, 0xC0, 0x85, 0xD2, 0x57, 0x7E, 0x1C, 0x8B, 0xB1, 0x04, 0x02, 0x00, 0x00, 0x8B, 0x7C, 0x24, 0x0C, 0x8B, 0xCE, 0x8D, 0x1B, 0x39, 0x39, 0x74, 0x11, 0x83, 0xC0, 0x01, 0x83, 0xC1, 0x28};
+inline constexpr Site kHomeCityCardByTech{"HomeCityCardByTech", 0x008563EA, kHomeCityCardByTechBytes, sizeof(kHomeCityCardByTechBytes)};
+
+inline constexpr std::uint8_t kHomeCityDeckByIndexBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x14, 0x3B, 0x81, 0x14, 0x02, 0x00, 0x00, 0x7D, 0x0C, 0x8B, 0x89, 0x10, 0x02, 0x00, 0x00, 0x8B, 0x04, 0x81, 0xC2, 0x04, 0x00, 0x33, 0xC0};
+inline constexpr Site kHomeCityDeckByIndex{"HomeCityDeckByIndex", 0x0085674B, kHomeCityDeckByIndexBytes, sizeof(kHomeCityDeckByIndexBytes)};
+
+inline constexpr std::uint8_t kCardSendAgeCheckBytes[] = {0x8B, 0x5F, 0x18, 0x85, 0xDB, 0x0F, 0x8C, 0xA4, 0x00, 0x00, 0x00, 0x8B, 0x46, 0x08, 0x3B, 0x58, 0x50, 0x0F, 0x8E};
+inline constexpr Site kCardSendAgeCheck{"CardSendAgeCheck", 0x0085A90A, kCardSendAgeCheckBytes, sizeof(kCardSendAgeCheckBytes)};
+
+inline constexpr std::uint8_t kTechIconTagApplyBytes[] = {0x56, 0x57, 0x8B, 0x3D, 0x44, 0x60, 0xC6, 0x00, 0x6A, 0xFF, 0x6A, 0x00, 0x8B, 0xF1, 0x8B, 0x4C, 0x24, 0x14, 0x6A, 0x00, 0x81, 0xC7, 0xA8, 0x06, 0x00, 0x00, 0x8B, 0x01, 0x85, 0xC0, 0x74, 0x02, 0xEB, 0x07, 0xA1, 0xB8, 0x65, 0xC6, 0x00, 0xEB, 0xF7, 0x50, 0x8B, 0xCF, 0xE8, 0x77, 0xD2, 0xF6, 0xFF, 0x89, 0x46, 0x14, 0x5F, 0xB0};
+inline constexpr Site kTechIconTagApply{"TechIconTagApply", 0x00621143, kTechIconTagApplyBytes, sizeof(kTechIconTagApplyBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -3626,6 +3638,10 @@ Outcome ApplyTechPrereqRecheck(const Config& config);
 Outcome ApplyOrPrereqsQty(const Config& config);
 Outcome ApplyShipmentCounts(const Config& config);
 Outcome ApplyAgeFiveShipments(const Config& config);
+// agefiveshipments.cpp: the shared card-panel row/column placement hooks at 0x9A5A22/0x9A5A7C, 0x9A0489/0x9A04B0,
+// 0x9A77BE/0x9A77E5, shared by ageFiveShipments and cardAge.
+bool AgeFiveShipmentsActive();
+bool InstallCardPanelPlacement(const char* feature, bool ageFive, bool outOfOrder);
 Outcome ApplyKothTimer(const Config& config);
 Outcome ApplyMaintainWaitForPop(const Config& config);
 Outcome ApplyTransformUpdatesLos(const Config& config);
@@ -3640,6 +3656,8 @@ Outcome ApplyCustomHotkeyContexts(const Config& config);
 Outcome ApplySnareOnlyHitUnit(const Config& config);
 Outcome ApplyTechRenameEffect(const Config& config);
 Outcome ApplyTechAgeRequirement(const Config& config);
+Outcome ApplyCardAge(const Config& config);
+Outcome ApplyTechIcon(const Config& config);
 Outcome ApplyNoCorpseDopples(const Config& config);
 Outcome ApplyDanceBonusCivs(const Config& config);
 Outcome ApplyStartingTc(const Config& config);
@@ -3841,6 +3859,12 @@ inline constexpr Feature kFeatures[] = {
     // Its sites are its own (the shared AddTechTechSubtype hooks 0x94BC7A, 0x94BD53, 0x7F7FE0); it shares the
     // per-player tech definitions of src/techdefcopy.h with techRenameEffect, in either order.
     {"techAgeRequirement", ApplyTechAgeRequirement},
+    // After ageFiveShipments: shares the card-panel row/column hooks (InstallCardPanelPlacement) and clamps to 0..4
+    // when ageFiveShipments is active, else 0..3.
+    {"cardAge", ApplyCardAge},
+    // Shares AddTechTechSubtype and src/techdefcopy.h with techAgeRequirement / techRenameEffect, in either order; it
+    // has no hook of its own.
+    {"techIcon", ApplyTechIcon},
     // After techRenameEffect, which verifies the effect parse 0x6205C7..0x6205F3 as stock bytes; this key writes its
     // tail 0x6205EF. Its apply and removal heads (0x7F7E97, 0x7F8168) are called by hcTargetTechs' routines,
     // which it only filters, so its order with that key does not matter.
@@ -3978,7 +4002,7 @@ inline constexpr const char* kHandledKeys[] = {
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
-    "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement",
+    "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
@@ -5275,6 +5299,15 @@ bool AddTechPlayerSubtype(const char* name, TechPlayerSubtypeParse parse, TechPl
 using TechTechSubtypeHandler = void (*)(char* player, char* node, float amount, std::uint8_t relativity, bool unapply);
 bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const char* stockAlias = nullptr);
 
+// The same with an optional XML parse callback (runs while the techs are read and may store a DWORD in effect+10h,
+// returning false to drop the effect), the stored field, and a flag telling the handler it is running in the
+// post-load replay pass (so a key whose state is saved in the game, such as card ages, records without re-applying).
+using TechTechSubtypeParse = bool (*)(void* db, char* effect, const char* node);
+using TechTechSubtypeExHandler = void (*)(char* player, char* node, std::int32_t field, float amount,
+                                          std::uint8_t relativity, bool unapply, bool loadPass);
+bool AddTechTechSubtype(const char* name, TechTechSubtypeParse parse, TechTechSubtypeExHandler handler,
+                        const char* stockAlias = nullptr);
+
 // Called for a Data subtype that neither stock nor a key knows, while the data loads, for dataLint. Writes the hooks too.
 using UnknownTechSubtype = void (*)(const char* name);
 bool OnUnknownTechSubtype(UnknownTechSubtype callback);
@@ -5306,6 +5339,7 @@ void UhcTechTechUnapplyHook();
 void UhcTechTechLoadPassHook();
 char* g_uhcSubtypeEffect = nullptr;       // the effect whose subtype is being read, and its XML node
 const char* g_uhcSubtypeNode = nullptr;
+std::uint32_t g_uhcTechLoadPass = 0;      // 1 while the post-load replay pass is running a kind 4 effect
 }
 
 namespace {
@@ -5361,6 +5395,8 @@ struct Subtype {
   uhc::TechProtoSubtypeParse protoParse;        // or on a proto, with the key's own parse
   uhc::TechProtoSubtypeHandler protoHandler;
   uhc::TechTechSubtypeHandler techHandler;      // or on a tech
+  uhc::TechTechSubtypeParse techParse;          // optional parse callback for a tech subtype
+  uhc::TechTechSubtypeExHandler techExHandler;  // or on a tech, with field and loadPass
   const char* stockAlias;                       // with techHandler: a stock subtype it also takes on a Tech target
   std::int32_t stockAliasId;                    // its ID, -2 until looked up
 };
@@ -5489,11 +5525,13 @@ bool InstallTech() {
 const Subtype* TechSubtype(std::int32_t id) {
   if (id >= kFirstId) {
     const std::size_t index = static_cast<std::size_t>(id - kFirstId);
-    return index < g_count && g_subtypes[index].techHandler != nullptr ? &g_subtypes[index] : nullptr;
+    return index < g_count && (g_subtypes[index].techHandler != nullptr || g_subtypes[index].techExHandler != nullptr)
+               ? &g_subtypes[index]
+               : nullptr;
   }
   for (std::size_t i = 0; i < g_count; ++i) {
     Subtype& subtype = g_subtypes[i];
-    if (subtype.techHandler == nullptr || subtype.stockAlias == nullptr) {
+    if ((subtype.techHandler == nullptr && subtype.techExHandler == nullptr) || subtype.stockAlias == nullptr) {
       continue;
     }
     if (subtype.stockAliasId == -2) {
@@ -5553,6 +5591,10 @@ extern "C" std::int32_t __stdcall UhcTechSubtypeLookup(void* db, const char* nam
         !g_subtypes[i].protoParse(db, g_uhcSubtypeEffect, g_uhcSubtypeNode)) {
       return -1;
     }
+    if (g_subtypes[i].techParse != nullptr &&
+        !g_subtypes[i].techParse(db, g_uhcSubtypeEffect, g_uhcSubtypeNode)) {
+      return -1;
+    }
     return kFirstId + static_cast<std::int32_t>(i);
   }
   if (g_unknown != nullptr) {
@@ -5591,13 +5633,20 @@ extern "C" bool __stdcall UhcTechSubtypeRun(std::int32_t id, char* proto, const 
 
 // From the hooks on the defaults of the tech node's Data switches, called by the Data effect's tech apply and unapply
 // (the hooks check the return address). False: stock's result for a subtype it does not know.
-extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, float amount,
-                                                std::uint32_t relativity, std::uint32_t unapply) {
+extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, std::int32_t field,
+                                                float amount, std::uint32_t relativity, std::uint32_t unapply,
+                                                std::uint32_t loadPass) {
+  g_uhcTechLoadPass = 0;  // read once: the load pass hook sets it again before each effect of the pass
   const Subtype* subtype = TechSubtype(id);
   if (subtype == nullptr || player == nullptr || node == nullptr) {
     return false;
   }
-  subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  if (subtype->techExHandler != nullptr) {
+    subtype->techExHandler(player, node, field, amount, static_cast<std::uint8_t>(relativity), unapply != 0,
+                           loadPass != 0);
+  } else {
+    subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  }
   return true;
 }
 
@@ -5661,6 +5710,19 @@ bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const 
   return Add(subtype);
 }
 
+bool AddTechTechSubtype(const char* name, TechTechSubtypeParse parse, TechTechSubtypeExHandler handler,
+                        const char* stockAlias) {
+  if (!InstallTech()) {
+    return false;
+  }
+  Subtype subtype{name, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+  subtype.techParse = parse;
+  subtype.techExHandler = handler;
+  subtype.stockAlias = stockAlias;
+  subtype.stockAliasId = -2;
+  return Add(subtype);
+}
+
 bool OnUnknownTechSubtype(UnknownTechSubtype callback) {
   if (!Install()) {
     return false;
@@ -5686,9 +5748,10 @@ include common.inc
 UhcTechSubtypeLookup PROTO STDCALL db_:DWORD, subtypeName:DWORD, returnAddress:DWORD
 EXTERN g_uhcSubtypeEffect:DWORD
 EXTERN g_uhcSubtypeNode:DWORD
+EXTERN g_uhcTechLoadPass:DWORD
 UhcTechPlayerSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, field:DWORD, amount:DWORD
 UhcTechSubtypeRun PROTO STDCALL subtype:DWORD, target:DWORD, base:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, actionId:DWORD, allActions:DWORD
-UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD
+UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, field:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, loadPass:DWORD
 UhcTechTechSubtypeReplay PROTO STDCALL effect:DWORD
 
 .data
@@ -5827,20 +5890,22 @@ UhcTechPlayerSubtypeHook ENDP
 
 ; Replaces 0x94BC7A..0x94BC7F (xor al,al / pop esi / ret 14h), the default of the tech node's Data apply 0x94BC69,
 ; thiscall(node, subtype, a, b, amount, relativity), ret 14h, after push esi: [esp+4] the return address, [esp+8]
-; the subtype, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data effect's tech apply 0x7F87AF
-; (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the player, ESI the node. Its other
-; callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
+; the subtype, [esp+0Ch] the effect's field +10h, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data
+; effect's tech apply 0x7F87AF (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the
+; player, ESI the node. Its other callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
 UhcTechTechApplyHook PROC
     TRACE_ONCE "tech subtype on a tech, apply (0x94BC7A)"
     cmp dword ptr [esp+4], 007F87D2h
     jne stockResult
-    push 0                          ; unapply
-    movzx eax, byte ptr [esp+1Ch]   ; relativity, 18h + the push
+    push g_uhcTechLoadPass          ; loadPass (+4)
+    push 0                          ; unapply (+8)
+    movzx eax, byte ptr [esp+20h]   ; relativity, 18h + 2 pushes
     push eax
-    push dword ptr [esp+1Ch]        ; amount, 14h + 2 pushes
+    push dword ptr [esp+20h]        ; amount, 14h + 3 pushes
+    push dword ptr [esp+1Ch]        ; field ([effect+10h]), 0Ch + 4 pushes
     push esi                        ; node
-    push dword ptr [esp+30h]        ; player, 20h + 4 pushes
-    push dword ptr [esp+1Ch]        ; subtype, 8 + 5 pushes
+    push dword ptr [esp+38h]        ; player, 20h + 6 pushes
+    push dword ptr [esp+24h]        ; subtype, 8 + 7 pushes
     call UhcTechTechSubtypeRun
     pop esi
     ret 14h
@@ -5857,13 +5922,15 @@ UhcTechTechUnapplyHook PROC
     TRACE_ONCE "tech subtype on a tech, unapply (0x94BD53)"
     cmp dword ptr [esp+4], 007F87F8h
     jne stockResult
+    push 0                          ; loadPass
     push 1                          ; unapply
-    movzx eax, byte ptr [esp+1Ch]
+    movzx eax, byte ptr [esp+20h]
     push eax
+    push dword ptr [esp+20h]
     push dword ptr [esp+1Ch]
     push esi
-    push dword ptr [esp+30h]
-    push dword ptr [esp+1Ch]
+    push dword ptr [esp+38h]
+    push dword ptr [esp+24h]
     call UhcTechTechSubtypeRun
     pop esi
     ret 14h
@@ -5876,9 +5943,10 @@ UhcTechTechUnapplyHook ENDP
 ; Replaces 0x7F7FE0..0x7F7FEA (cmp byte ptr [esp+2Ch],1 / je 7F8114h), the kind 4 ("tech level") case of the effect
 ; dispatcher 0x7F7E97: the pass after a load (argument `a`, [esp+2Ch], = 1) skips it. ESI = the effect; ECX (CL the
 ; effect's flags, tested at 0x7F7FF3) and EDX (the game, read at 0x7F7FF8) are kept. A Data effect of a key's tech
-; subtype goes on in the pass too; anything else is skipped as in stock.
+; subtype goes on in the pass too (with g_uhcTechLoadPass = 1); anything else is skipped as in stock.
 UhcTechTechLoadPassHook PROC
     TRACE_ONCE "tech subtype on a tech, load pass (0x7F7FE0)"
+    mov g_uhcTechLoadPass, 0
     cmp byte ptr [esp+2Ch], 1
     jne goOn
     push eax
@@ -5891,6 +5959,7 @@ UhcTechTechLoadPassHook PROC
     pop ecx
     pop eax
     je skip
+    mov g_uhcTechLoadPass, 1
 goOn:
     jmp techKindFourNext
 skip:

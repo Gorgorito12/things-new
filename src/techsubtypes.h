@@ -59,6 +59,15 @@ bool AddTechPlayerSubtype(const char* name, TechPlayerSubtypeParse parse, TechPl
 using TechTechSubtypeHandler = void (*)(char* player, char* node, float amount, std::uint8_t relativity, bool unapply);
 bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const char* stockAlias = nullptr);
 
+// The same with an optional XML parse callback (runs while the techs are read and may store a DWORD in effect+10h,
+// returning false to drop the effect), the stored field, and a flag telling the handler it is running in the
+// post-load replay pass (so a key whose state is saved in the game, such as card ages, records without re-applying).
+using TechTechSubtypeParse = bool (*)(void* db, char* effect, const char* node);
+using TechTechSubtypeExHandler = void (*)(char* player, char* node, std::int32_t field, float amount,
+                                          std::uint8_t relativity, bool unapply, bool loadPass);
+bool AddTechTechSubtype(const char* name, TechTechSubtypeParse parse, TechTechSubtypeExHandler handler,
+                        const char* stockAlias = nullptr);
+
 // Called for a Data subtype that neither stock nor a key knows, while the data loads, for dataLint. Writes the hooks too.
 using UnknownTechSubtype = void (*)(const char* name);
 bool OnUnknownTechSubtype(UnknownTechSubtype callback);

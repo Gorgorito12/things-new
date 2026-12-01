@@ -2446,6 +2446,16 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # cardAge, verify only: the three home city card layouts whose [card+18h] age field the key updates — master
+    # cards hc+204h / count +208h (28h records, +0 tech ID, FUN_008563EA), decks hc+210h / count +214h (FUN_0085674B),
+    # and the send's age check [card+18h] against [player+50h] (0x85A90A). The game card list hc+228h and the panel
+    # row/column hooks are verified by InstallCardPanelPlacement (agefiveshipments.cpp).
+    ("HomeCityCardByTech", 0x8563EA, 0x26),
+    ("HomeCityDeckByIndex", 0x85674B, 0x1E),
+    ("CardSendAgeCheck", 0x85A90A, 0x13),
+    # techIcon, verify only: the <Icon> tag's apply 0x621143 ([0xC66044]+6A8h, call 0x58E3EB, mov [esi+14h],eax), whose
+    # texture name lookup the key's parse calls the same way.
+    ("TechIconTagApply", 0x621143, 0x36),
 ]
 
 

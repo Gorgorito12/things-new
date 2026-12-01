@@ -9,9 +9,10 @@ include common.inc
 UhcTechSubtypeLookup PROTO STDCALL db_:DWORD, subtypeName:DWORD, returnAddress:DWORD
 EXTERN g_uhcSubtypeEffect:DWORD
 EXTERN g_uhcSubtypeNode:DWORD
+EXTERN g_uhcTechLoadPass:DWORD
 UhcTechPlayerSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, field:DWORD, amount:DWORD
 UhcTechSubtypeRun PROTO STDCALL subtype:DWORD, target:DWORD, base:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, actionId:DWORD, allActions:DWORD
-UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD
+UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, field:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, loadPass:DWORD
 UhcTechTechSubtypeReplay PROTO STDCALL effect:DWORD
 
 .data
@@ -150,20 +151,22 @@ UhcTechPlayerSubtypeHook ENDP
 
 ; Replaces 0x94BC7A..0x94BC7F (xor al,al / pop esi / ret 14h), the default of the tech node's Data apply 0x94BC69,
 ; thiscall(node, subtype, a, b, amount, relativity), ret 14h, after push esi: [esp+4] the return address, [esp+8]
-; the subtype, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data effect's tech apply 0x7F87AF
-; (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the player, ESI the node. Its other
-; callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
+; the subtype, [esp+0Ch] the effect's field +10h, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data
+; effect's tech apply 0x7F87AF (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the
+; player, ESI the node. Its other callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
 UhcTechTechApplyHook PROC
     TRACE_ONCE "tech subtype on a tech, apply (0x94BC7A)"
     cmp dword ptr [esp+4], 007F87D2h
     jne stockResult
-    push 0                          ; unapply
-    movzx eax, byte ptr [esp+1Ch]   ; relativity, 18h + the push
+    push g_uhcTechLoadPass          ; loadPass (+4)
+    push 0                          ; unapply (+8)
+    movzx eax, byte ptr [esp+20h]   ; relativity, 18h + 2 pushes
     push eax
-    push dword ptr [esp+1Ch]        ; amount, 14h + 2 pushes
+    push dword ptr [esp+20h]        ; amount, 14h + 3 pushes
+    push dword ptr [esp+1Ch]        ; field ([effect+10h]), 0Ch + 4 pushes
     push esi                        ; node
-    push dword ptr [esp+30h]        ; player, 20h + 4 pushes
-    push dword ptr [esp+1Ch]        ; subtype, 8 + 5 pushes
+    push dword ptr [esp+38h]        ; player, 20h + 6 pushes
+    push dword ptr [esp+24h]        ; subtype, 8 + 7 pushes
     call UhcTechTechSubtypeRun
     pop esi
     ret 14h
@@ -180,13 +183,15 @@ UhcTechTechUnapplyHook PROC
     TRACE_ONCE "tech subtype on a tech, unapply (0x94BD53)"
     cmp dword ptr [esp+4], 007F87F8h
     jne stockResult
+    push 0                          ; loadPass
     push 1                          ; unapply
-    movzx eax, byte ptr [esp+1Ch]
+    movzx eax, byte ptr [esp+20h]
     push eax
+    push dword ptr [esp+20h]
     push dword ptr [esp+1Ch]
     push esi
-    push dword ptr [esp+30h]
-    push dword ptr [esp+1Ch]
+    push dword ptr [esp+38h]
+    push dword ptr [esp+24h]
     call UhcTechTechSubtypeRun
     pop esi
     ret 14h
@@ -199,9 +204,10 @@ UhcTechTechUnapplyHook ENDP
 ; Replaces 0x7F7FE0..0x7F7FEA (cmp byte ptr [esp+2Ch],1 / je 7F8114h), the kind 4 ("tech level") case of the effect
 ; dispatcher 0x7F7E97: the pass after a load (argument `a`, [esp+2Ch], = 1) skips it. ESI = the effect; ECX (CL the
 ; effect's flags, tested at 0x7F7FF3) and EDX (the game, read at 0x7F7FF8) are kept. A Data effect of a key's tech
-; subtype goes on in the pass too; anything else is skipped as in stock.
+; subtype goes on in the pass too (with g_uhcTechLoadPass = 1); anything else is skipped as in stock.
 UhcTechTechLoadPassHook PROC
     TRACE_ONCE "tech subtype on a tech, load pass (0x7F7FE0)"
+    mov g_uhcTechLoadPass, 0
     cmp byte ptr [esp+2Ch], 1
     jne goOn
     push eax
@@ -214,6 +220,7 @@ UhcTechTechLoadPassHook PROC
     pop ecx
     pop eax
     je skip
+    mov g_uhcTechLoadPass, 1
 goOn:
     jmp techKindFourNext
 skip:
