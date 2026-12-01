@@ -3149,6 +3149,18 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kMultiLpStartChoiceBytes[] = {0x33, 0xF6, 0x85, 0xC0, 0x89, 0x44, 0x24, 0x40, 0x0F, 0x8F, 0x23, 0x1F, 0x01, 0x00};
+inline constexpr Site kMultiLpStartChoice{"MultiLpStartChoice", 0x004995C7, kMultiLpStartChoiceBytes, sizeof(kMultiLpStartChoiceBytes)};
+
+inline constexpr std::uint8_t kMultiLpAttachCountBytes[] = {0x8B, 0xC1, 0x8B, 0x08, 0x85, 0xC9, 0x0F, 0x84, 0x9F, 0xDD};
+inline constexpr Site kMultiLpAttachCount{"MultiLpAttachCount", 0x00484304, kMultiLpAttachCountBytes, sizeof(kMultiLpAttachCountBytes)};
+
+inline constexpr std::uint8_t kMultiLpFinderResetBytes[] = {0x83, 0x79, 0x08, 0x00, 0x7C, 0x0B, 0x90, 0x90, 0x90, 0x90};
+inline constexpr Site kMultiLpFinderReset{"MultiLpFinderReset", 0x00492716, kMultiLpFinderResetBytes, sizeof(kMultiLpFinderResetBytes)};
+
+inline constexpr std::uint8_t kMultiLpFinderRunBytes[] = {0x56, 0x8B, 0x74, 0x24, 0x0C, 0x85, 0xF6, 0x57, 0x8B, 0xF9, 0x74, 0x6A, 0x83, 0x7E, 0x58, 0x00};
+inline constexpr Site kMultiLpFinderRun{"MultiLpFinderRun", 0x0049A098, kMultiLpFinderRunBytes, sizeof(kMultiLpFinderRunBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -3573,6 +3585,7 @@ Outcome ApplyWorkRateByAbstractType(const Config& config);
 Outcome ApplyAutoGatherScaleByContained(const Config& config);
 Outcome ApplyContainedUnitsROF(const Config& config);
 Outcome ApplyNumberOfShots(const Config& config);
+Outcome ApplyMultiLaunchpoint(const Config& config);
 Outcome ApplyRetargetInAction(const Config& config);
 Outcome ApplyHandReachCharge(const Config& config);
 Outcome ApplyHandChargeRetarget(const Config& config);
@@ -3760,6 +3773,8 @@ inline constexpr Feature kFeatures[] = {
     {"containedUnitsROF", ApplyContainedUnitsROF},
     // After containedUnitsROF: its filter on the shared ROF reads (rofreads.h) runs on that key's result.
     {"numberOfShots", ApplyNumberOfShots},
+    // After numberOfShots: shares the launch hook at 0x48F88D (launchhook.h) and reads its projectile count.
+    {"multiLaunchpoint", ApplyMultiLaunchpoint},
     // After numberOfShots: it asks that key whether a burst has shots left, and its "log" ROF filter runs after it.
     {"retargetInAction", ApplyRetargetInAction},
     // No order constraint: the only keys that write 0x4B2B89 and 0x48D8A6 (inside the attack update's state 0, apart from
@@ -3976,7 +3991,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -8541,6 +8556,9 @@ bool AddRofFilter(RofFilter filter, const char* feature);
 // Each key keeps one gate: true when its data has something to change (a table entry, a tag).
 void SetRofGate(RofFilter filter, bool on);
 
+// Runs all active ROF filters on `rof` for `read` (e.g. kNoShotA for base/contained ROF without burst intervals).
+std::int32_t FilterRof(const char* unitAction, std::int32_t rof, RofRead read);
+
 }  // namespace uhc
 ```
 
@@ -8633,6 +8651,10 @@ bool AddRofFilter(RofFilter filter, const char* feature) {
   }
   g_filters[g_count++] = Slot{filter, false};
   return true;
+}
+
+std::int32_t FilterRof(const char* unitAction, std::int32_t rof, RofRead read) {
+  return UhcRofRead(unitAction, rof, static_cast<std::int32_t>(read));
 }
 
 }  // namespace uhc

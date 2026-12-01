@@ -391,6 +391,9 @@ containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fire
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
+multiLaunchpoint [log]        <MultiLaunchpoint>1 in a building's attack action (or the Data
+                              subtype MultiLaunchpoint by card): each launch point fires on its
+                              own, staggered, at the building's ROF, in its own cone
 retargetInAction [log]        an attack with <RetargetInAction>1 whose target dies during its
                               attack animation fires the rest of its shots at a new target
 handReachCharge [threshold] [approach] [log]   a hand attack with more reach than threshold

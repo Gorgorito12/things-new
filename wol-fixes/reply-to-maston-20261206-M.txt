@@ -1,12 +1,12 @@
 Reply to JTMaston, round of 2026-12-06: every launch point of a building firing on its own (#120)
 =============================================================================================
 
-Status: researched, not built yet. A few questions before we build it.
+Built with your answers, as the new key multiLaunchpoint (in wol.cfg, or in engine-ext\engine-ext.cfg beside
+your own uhc.dll):
 
-What the game does today: a building fires each shot from the one launch point nearest its target, at one target,
-with one rate of fire. So a fort surrounded on all sides still fires one cannon per ROF.
+    multiLaunchpoint
 
-What we plan: a tag in the building's attack action,
+In the building's attack action (its tactics <action> or its <ProtoAction>):
 
     <action>
         <name>CannonAttack</name>
@@ -14,35 +14,49 @@ What we plan: a tag in the building's attack action,
         <MultiLaunchpoint>1</MultiLaunchpoint>
     </action>
 
-(0 means off until a card turns it on), and a card switch on the same action:
+0 keeps it off until a card turns it on; minarc="60" on the tag changes the smallest cone (degrees). A card or tech
+turns it on or off for its player:
 
-    <effect type="Data" action="CannonAttack" amount="1.00" subtype="MultiLaunchpoint" relativity="Assign">
-        <target type="ProtoUnit">FortFrontier</target>
-    </effect>
+    <Effect type='Data' action='CannonAttack' amount='1.00' subtype='MultiLaunchpoint' relativity='Assign'>
+        <Target type='ProtoUnit'>FortFrontier</Target></Effect>
 
-(amount 0 turns it off). At every shot of the building, each launch point that has an enemy inside its cone fires too,
-at the nearest such enemy, from its own cannon (with its own muzzle flash). The cone of each launch point is measured
-from the centre of the building, so it turns with the building. No blind spots: each cone reaches halfway to the
-neighbouring launch points, and is at least 60 degrees wide (cones overlap when they would be narrower).
+(amount 0.00 turns it off).
 
-Questions:
+What it does, as you answered:
 
-1. WoL's western fort (FortFrontier) has its four cannons on two walls, two per wall, not one per side. If the 360
-   degrees were split evenly (90 degrees around each cannon), the front and the back of the fort would be blind. We
-   propose that each cannon covers up to halfway to its neighbours: on this fort two cannons get about 126 degrees and
-   two about 83. Is that fine, or would you rather move the bones in the model so that each side has its own cannon?
+1. Cones: each launch point covers the directions, seen from the building's centre, up to halfway to the next
+   launch point on each side, and at least 60 degrees, so there is no blind spot; narrow cones overlap. The cones
+   turn with the building.
+2. ROF: each cannon fires at the building's ROF, so a building with N launch points does up to N times its damage
+   when it has targets on every side. That is yours to balance in the data.
+3. Staggered: the building's own shot leaves from the cannon whose cone holds its target; the other cannons fire
+   ROF / N, 2 x ROF / N ... after it, then each every ROF. A surrounded fort with 6 cannons fires a cannon every
+   0.5 s instead of one every 3 s.
+4. Fewer than 2 launch points in the model (your castles and the star fort have none): the building fires as
+   today.
+5. Targets: the building's own target is chosen as today; each other cannon takes, inside its cone, the target the
+   game's own target choice ranks first (the action's target types, then the stock priorities: distance first,
+   then hit points), in range and seen.
 
-2. "Assigning the ROF individually to each launchpoint": we read it as each cannon firing at the building's ROF, so a
-   fort surrounded on all sides does up to 4 times the damage (WoL's fort: from 50 to 200 damage a second). Is that
-   right? Should the damage of each shot be divided by the number of cannons instead, or should each cannon have its
-   own ROF value?
+Tested in WoL (single player), an Ethiopian fort (the east_fort model, 6 launch points) with enemies on four sides:
+- 73 shots in the first minute (19 of the fort's own and 54 from its other cannons), each cannon with a target
+  firing every 3.000 s, the cannons 0.5 s apart;
+- a test card switching it off at 45 s and on again at 90 s: 57 shots in the first 45 s, 16 (one cannon, as today)
+  in the next 45 s, 40 after it came back on;
+- in one cone 2 Halberdiers, a Falconet and 2 Houses: that cannon fired at the Halberdiers first, then the Falconet,
+  then the Houses, in the order the game ranks them;
+- with numberOfShots "projectiles" on at the same time (Escopeteros firing 4 projectiles a shot): both work;
+- beside your own uhc.dll (with our dinput8.dll): 19 shots of the fort and 57 of its other cannons in 50 s;
+- an AI skirmish: no script error, the AI played as usual.
 
-3. The cannons would fire together, a volley every ROF. Is that fine, or should their shots be staggered?
+Notes:
+- Saved games: the timing of the extra cannons is not saved; after a load they start again from the building's next
+  shot (at most one ROF lost).
+- The AI does not know about it: it judges a fort by its damage and ROF in protoy.
+- From the game's code (not seen on screen yet): the flash of each shot (building_cannon_shot) plays at its own
+  cannon; the fort's firing sound is a tag of its attack animation, so it plays once per ROF, not once per cannon.
 
-4. Buildings whose model has no launch points (WoL's castles, the star fort) would keep firing as today. Should they
-   get virtual launch points (for example one per corner)?
-
-5. Each cannon would shoot the nearest valid enemy in its cone; the building's own target is chosen as today. Should
-   the cannons follow the action's target priorities (its rate per unit type) instead?
-
-6. Should the unit panel say how many launch points a building fires from?
+Still to come:
+- The unit panel: an attack with the switch on will show a cannon icon and "x6" after its range, in both
+  interfaces. The icon is ready for your approval (image attached: M1-icon-for-approval.png).
+- A video of a surrounded fort, with a control.

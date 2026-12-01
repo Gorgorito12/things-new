@@ -4548,6 +4548,58 @@ before reading them. The broadside fire step (0x4CEA43) and melee (0x4DCFE2) are
 - Cost: one map lookup per ROF read of an action with a burst while some action has one, one per shot with projectiles;
   with no tag in the data, the gates are closed and the hooks only compare. `hold` adds a call of 0x4939BD per quick shot.
 
+### multiLaunchpoint
+
+**Stock.** A building's attack holds one target (`[ua+14h]`) and the unit one attack wait (`[[unit+58h]+0B8h]`/`+0BCh`,
+0x48FA69). Each shot is one call of the launch FUN_00499422, whose second half FUN_004995C7 picks the start: the
+model's launch points (attach type `[0xD6F680]`, counted by 0x484304, each placed in the world by 0x45F22D, which turns
+it by the unit's frame) and keeps the one nearest the target (loop 0x4AB4F8..0x4AB5D4). So a fort fires one cannon per
+ROF, the one nearest its target. The damage record comes from the launch's target argument, and a building's shot
+plays the muzzle effect `building_cannon_shot` at its start (engine-symbols.md, "Launch points of a building's attack").
+
+**The cones.** For a unit whose attack action has the switch on and whose model has at least 2 launch points, each
+point's direction is the flat angle from the unit's centre `[unit+14h]` to the point's world position, so the cones
+turn with the building. Sorted by angle, a point's cone reaches halfway to its neighbour on each side and at least
+`minarc` / 2 (default 30 degrees) on each side of its own direction: the union of the two, so the 360 degrees are
+covered with no gap, and narrow cones overlap. A point within 0.5 m of the centre covers 360 degrees.
+
+**The building's own shot** (the shared launch hook at 0x48F88D, `launchhook.*`, shared with numberOfShots
+`projectiles`): before the stock launch, the point whose cone holds the target (the nearest direction when two do)
+is chosen, and the hook at 0x4995C7 (`hooks/multilaunchpoint_hooks.asm`, the 8 bytes before the `jg` into the stock
+loop) puts that point's world position as the start and goes on at 0x4995D5, where turretArc's own hook sits. The
+stock "nearest point" rule is replaced only for such a unit.
+
+**The other points** (the shared world tick, `worldtick.h`): each building that fired is kept in a table by unit ID,
+with each point's next shot time. At the building's first shot the other points are scheduled at ROF × k / N after
+it (k = 1..N − 1, in the order of their angles from the main point); then each fires every ROF after its own last
+shot. The ROF is the tactics action's `[+34h]` through the shared ROF filters (containedUnitsROF) and times the unit's
+ROF modifier, as the stock wait. When a point is due, the stock target finder `[world+184h]` is set up as the
+auto-attack does (reset FUN_00492716: weights 95 on distance and 5 on hit points; reach test, all enemies, leash
+test) and run once (0x49A098) on the units near the building (0x4A1C55, radius range + building size + 12 m). Its
+entries come sorted best first (FUN_004A873B), and the point takes the first one that this same attack would hit (the
+finder's attack choice equals `[tacticsAction+0]`, as the attack update checks at 0x48A585), alive, in its cone, in
+range (the unit's own range test, vtable `+0CCh`) and seen by the player (0x48A9EF). It fires through the stock launch
+with that target and its own start (`<NumberProjectiles>` times with numberOfShots `projectiles`). A point with no
+target in its cone tries again a little later. At most one point fires per building per tick. A point fires
+only while the attack unit action of the building's last shot is still the unit's current action (`[[unit+58h]+24h]`),
+compared by address: another `UHC.dll` may give the attack actions a vtable of its own (0x52B69F34 in one run), so a
+test of the stock vtable 0xB96278 never matched beside it. A building whose own
+attack stops firing (no target) is dropped after ROF + 1.5 s, so its points stop with it.
+
+**Per frame.** A tick does nothing while no building with the switch has fired; then one map lookup per such building,
+and the finder only when one of its points is due (about N − 1 times per ROF per building).
+
+**Switch.** The tag (`<MultiLaunchpoint>1</MultiLaunchpoint>`, empty, `0`, `minarc="..."`) is read on the shared
+action tag hook (0x5FA11E, `actiontags.h`), keyed by proto and action name. The Data subtype `MultiLaunchpoint`, on
+the shared tech subtype hooks (`AddTechActionSubtype`), keeps a value per player's copy of the action, which overrides
+the tag. While no action has it on, the launch hook goes straight to the stock call.
+
+**In game (2026-11-30, a 6-cannon fort surrounded):** 73 shots in 60 s (19 of the fort's own, 54 of the other
+cannons, each every 3.000 s, 0.5 s apart).
+
+**Saved games.** The schedule is not saved: after a load the points start again from the building's next shot, so a
+point can lose at most one ROF.
+
 ### retargetInAction
 
 **What the attack does when its target dies (2026-11-23, capstone on the stock exe, REA `ev_c3f18d0017…` for the unit
