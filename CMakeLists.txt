@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 # The version is shown in UHC.log and in the file's properties; bump it for every release
 # (docs/developer-guide.md, "Making a release").
-project(UHC VERSION 0.12.0 LANGUAGES CXX ASM_MASM)
+project(UHC VERSION 0.12.1 LANGUAGES CXX ASM_MASM)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "age3y.exe is 32-bit: configure with -A Win32")
@@ -121,6 +121,7 @@ set(UHC_SOURCES
   src/features/editorsearch.cpp
   src/features/editorautosave.cpp
   src/features/playericon.cpp
+  src/features/randomciv.cpp
   src/features/lifespan.cpp
   src/features/limits.cpp
   src/features/civdecksize.cpp
@@ -320,6 +321,7 @@ set(UHC_SOURCES
   src/hooks/annexfacing_hooks.asm
   src/hooks/ghostobservers_hooks.asm
   src/hooks/playericon_hooks.asm
+  src/hooks/randomciv_hooks.asm
   src/hooks/detonation_hooks.asm
   src/hooks/xslog_hooks.asm
   src/hooks/prototag_hooks.asm

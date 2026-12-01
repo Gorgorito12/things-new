@@ -4264,6 +4264,105 @@ then `UhcPlayerIconAfterPortrait(slot)`:
 - The verified bytes: both calls, the heads of FUN_00774D56, the handler and its AvatarID case, the getter, the setter
   and the string functions (sites `PlayerIcon*`).
 
+### randomCivLobby
+
+**Stock: how a LAN player gets a civ.** Read with REA and capstone (2026-12-01; bundles `random-civ-a0-20261201.json`
+and `random-civ-a1-20261201.json` in `rea/evidence/age3y-b1a1dab7/`), then in game. <!-- private -->
+- The lobby page has no civ list in its layout: the slot's Civ dropdown that FUN_00777B20 would fill (gadget
+  `mpsetup-PlayerN-Civ`) is in neither the stock nor the mod's `uiMPGameSetupPage.xml`. A human picks a **home city**
+  in the Home Cities dialog, opened from the slot's flag (a `BMPESOHCPickerDlg` the page creates at 0x8B8C29, its
+  observer the page's sub-object `page+5A8h`).
+- `BMPGameSetupPage::homeCitySelected` 0x8B9752 (`thiscall(page+5A8h, record&)`, `ret 4`) writes the local slot's Civ
+  (`getCivilizationID` of the record's civ name), HCFilename, HCLevel, HomeCityName and ExplorerName through the
+  lobby's network setters; the dialog's Submit button calls it (0x7126F5: observer slot 0).
+- The picker (AHomeCityPicker): records of 40h bytes at `[picker+208h]`, count `+20Ch` (BHomeCityInfo: `+4` name,
+  `+18h` civ name, `+24h` level, `+3Ch` file); its list `+248h` (selected row 0x8118F1, select 0x811DFC, refresh
+  0x811BF0); five row gadgets from `+174h`, their flags from `+188h`, levels from `+1B0h`. The LAN lobby's picker is
+  filled by the answer to its home city query (a method of its interface `+13Ch` that ends at 0x71314A: sort, list
+  count 0x711571, selection 0x7125D6); FUN_00712DD4 is a second loader. The rows are drawn by slot 0 of its list
+  interface's vtable 0xBF5C30 (0x7117BF, `thiscall(picker+140h, ?, ?, top row)`, `ret 0Ch`): name `+4`, level `+24h`,
+  the flag `[civ+0A4h]` of the civ found by name, and a tooltip in the row button's text `+68h`. Its OK action
+  0x712764 (a double click on a row, Enter) loads the chosen file before it passes it on.
+- The random civ: `[db+5D74h]` = 539h (set at 0x52B4C1), with its "?" portrait `[db+5D78h]` and its flag texture
+  `[db+5D8Ch]` (`ui\ingame\ingame_ui_postgame_flag_random`, 0x52B528). Stock offers it only to AI slots (the AI list's
+  Random Personality); the slot display already shows "?" for it (FUN_00774D56 and 0x7759AA).
+- Ready: the slot's click handler writes Ready itself (0x776A7C: `push 1 / push 61h+18h·slot / call 0A26341h`), through
+  the lobby's network bool setter 0xA26341 (`thiscall(settings, id, value)`, `ret 8`).
+- At the game start every machine reads these settings (the player setup FUN_0070904B; FUN_0070A488 for a restored
+  game): a human's civ and home city file come from the same pick. GameRandomSeed (setting 13h) is the host's, drawn
+  for the lobby at 0x704BB6; the game seeds its synced RNG from it at 0x7052A8 before the player setup (seen in a
+  trace of a LAN start, 2026-12-01).
+
+**The hooks.**
+- **The Random row** (`UhcRandomCivPickerLoaded`, from the query answer's epilogue 0x71314A and from 0x712F4D in
+  FUN_00712DD4): only for the lobby's picker (its observer `obs` is a page whose `[obs-5A8h+638h]` is the picker's
+  container `[picker+200h]`), and only when some record has a civ the draw can use. It grows the record array by one
+  (0x711421, which constructs the new record), moves that record to the front as raw bytes (as the game's own resize
+  moves them), copies record 1 into it (0x8608F4), then sets its name and its civ name to string 19269 (`cStringCPPersonality4`, the game's own "Random",
+  in the game's language) and its level to -1337, the mark the other hooks test. The list's count is set again (0x711571)
+  and the selection kept on the same home city, one row down, or on Random when Random was the selected row (the
+  list's selection callback, vtable slot 0xBF5C34, records it: the answer to the picker's query can arrive after the
+  player clicked a row) or when the slot's civ is the random civ.
+- **Its row** (the vtable slot 0xBF5C30 points to `UhcRandomCivRowFillHook`, which runs 0x7117BF, then
+  `UhcRandomCivRowsFilled`): when record 0 is visible (top row 0), its flag gets `[db+5D8Ch]` (0x593D42), its level
+  text "?" (gadget vtable +80h), and its tooltip's "-1337" becomes "?".
+- **Choosing it** (the head of 0x8B9752): the marked record never reaches the stock body; the helper writes the random
+  civ into the slot's Civ and 0 into its HCLevel with the int setter 0xA26321, the path every pick takes. The other
+  slots and every other machine then show "?" through the stock slot code. A double click or Enter on the row (the
+  head of the OK action 0x712764) passes the record to the observer at once and hides the dialog, as Submit does.
+- **Ready** (the head of 0xA26341): for a Ready = true of the local slot (`[page+544h]`, the page the picker hooks
+  saw, its settings `[page+538h]` the setter's) whose Civ is the random civ, the helper draws:
+  - the pool: the civs of the picker's records (Random's excepted) that exist and have flag bits 0 (Visible) and 2,
+    the test of the stock civ list and of the civ setter 0x8D53EE; each civ once, with its first record in the list;
+  - the index: a 32-bit mix of GameRandomSeed, the slot and the number of draws this session, modulo the pool's size.
+    No clock and no local RNG; the result goes out as settings, so it never has to be reproduced elsewhere;
+  - then it calls 0x8B9752 with that record (the hook passes it to the stock body), so Civ, HCFilename, HCLevel,
+    HomeCityName and ExplorerName go out together. If the civ did not change, or the pool is empty, the setter
+    returns false without writing and the Ready checkbox is unchecked (0xAB8006, 0xAB7FB6), as the slot handler does
+    when it refuses Ready.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x8B9752 | `push ebp / push esi / mov esi,ecx / or ebp,-1` | `jmp UhcRandomCivHcSelectedHook`: the helper; for the Random record `ret 4`, else the stolen bytes | 0x8B9759 |
+| 0xA26341 | `mov ecx,[ecx+8] / test ecx,ecx / je` | `jmp UhcRandomCivBoolSetHook`: the helper; refused: `xor al,al / ret 8`, else the stolen bytes | 0xA26348 (or 0xA2635C) |
+| 0x71314A | `pop edi / pop esi / pop ebp / pop ecx / ret 0Ch` | `jmp UhcRandomCivPickerQueriedHook`: the helper with ESI, then the stolen epilogue | (returns) |
+| 0x712F4D | `cmp byte [esp+60h],0 / je 712FB8h` | `jmp UhcRandomCivPickerLoadedHook`: the helper with EBP, then the stolen test | 0x712F54 / 0x712FB8 |
+| 0x712764 | `sub esp,48h / push esi / mov esi,ecx` | `jmp UhcRandomCivOkActionHook`: for the Random row the helper, then `ret`, else the stolen bytes | 0x71276A |
+| 0xBF5C30 (vtable slot) | 0x7117BF | `UhcRandomCivRowFillHook`: 0x7117BF, then the helper | (returns, `ret 0Ch`) |
+| 0xBF5C34 (vtable slot) | 0x711C06 | `UhcRandomCivRowSelectHook`: 0x711C06, then the helper notes whether Random is the selected row, so a late reload of the list keeps it selected | (returns, `ret 8`) |
+
+**Why it is safe.**
+- Lobby only: the simulation reads the same settings a manual pick writes. A machine without the key sees a normal
+  civ change; it only needs the key to offer Random.
+- Each head hook runs the bytes it stole and leaves through an explicit jump; no instruction is relocated. EDX is not
+  an argument of 0x8B9752, 0xA26341 or 0x712764 (each loads it before use), and the helpers keep EBX, ESI, EDI and EBP.
+- The record array: the resize constructs every record up to its capacity and the game moves records as raw bytes
+  when it grows the array, so the rotation leaves no record half-built; the Random record is a full copy (0x8608F4),
+  freed with the others.
+- A Random slot can only become Ready with a real civ; the start-time guard is [`civlessPlayerGuard`](#civlessplayerguard).
+- The bool setter's hook returns at once for any setting but a Ready of the local slot.
+- The verified bytes: every site above and the functions the helpers call (sites `RandomCiv*`).
+
+### civlessPlayerGuard
+
+**Stock.** At the game start, the player setup gives each player its civ with FUN_008D53EE
+(`bool thiscall(player, civ)`, `ret 4`; the calls 0x7092DC in FUN_0070904B and 0x70A63B in FUN_0070A488). It refuses a
+civ that does not exist or lacks flag bit 2 and leaves the player with none; the colony spawn then faults at 0x7C252C
+(FUN_007C238E). That happens with a Random Personality AI whose candidate civs (FUN_008D7F30: the personalities'
+civs minus the other players') are all taken (it returns -1), and with a human whose Civ is still the random civ 539h.
+
+**The hook.** The head of 0x8D53EE (`sub esp,0Ch / mov eax,[0C66234h]`) jumps to `UhcCivlessGuardHook`. For the two
+calls above only (return address 0x7092E1 or 0x70A640) `UhcCivlessGuard` logs the player's civ, or, when the civ cannot
+be set, replaces the argument with a civ drawn from the civs with flag bits 0 and 2 by `getRandRange(stream 2)` of the
+synced RNG 0xC66588 (0x4228DF), the stream stock draws the random AI's civ from. Then the stolen bytes run and the
+setter goes on at 0x8D53F6.
+
+**Why it is safe.** Every machine runs the same setup from the same settings with the same RNG state (seeded from
+GameRandomSeed before the setup), so with the key everywhere each machine draws the same civ. The draw advances the
+synced RNG only when stock would have left a player without a civ. A machine without the key falls as stock does,
+so every player needs it. The home city of such a player is the one its settings name (a computer's default one for
+an AI); a human's may be another civ's.
+
 ### workRateByAbstractType
 
 An action's rates are a list of `{unittype ID, rate, -1}` (`[action+0Ch]`, count `[action+10h]`, 0Ch bytes

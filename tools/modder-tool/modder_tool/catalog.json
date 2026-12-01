@@ -1,5 +1,5 @@
 {
- "version": "0.12.0",
+ "version": "0.12.1",
  "groups": [
   "Performance",
   "Vulkan",
@@ -359,6 +359,21 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#multiplierdecimals",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "civlessPlayerGuard",
+   "group": "Bug fixes",
+   "summary": "At the start of a game, a player whose civ cannot be set (a Random Personality AI whose civs the other players already have, or a human still on Random) gets a civ the...",
+   "description": "At the start of a game, a player whose civ cannot be set (a Random Personality AI whose civs the other players already have, or a human still on Random) gets a civ the game draws with its synced random numbers, instead of the game closing. It changes the game start: every player needs it, or the game goes out of sync.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "bug-fixes.md#civlessplayerguard",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -2818,6 +2833,21 @@
    "aliases": []
   },
   {
+   "key": "randomCivLobby",
+   "group": "Interface",
+   "summary": "In a LAN lobby, the Home Cities dialog starts with \"Random\".",
+   "description": "In a LAN lobby, the Home Cities dialog starts with \"Random\". When you are Ready, a civ is drawn among the civs of your own home cities that a player may pick, one chance each, from the game's seed, and your home city of it is chosen as if you had clicked it; everyone sees the result. Only the player who picks Random needs this key. Lobby only: it does not change the simulation. Add \"log\" to log the civs each draw chooses from.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#randomcivlobby",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "editorSearch",
    "group": "Interface",
    "summary": "Search fields in the scenario editor: a textField named EditorProtoPaletteSearch inside EditorProtoPalette (uieditorpalettes.xml) filters the Objects palette, one named...",
@@ -2988,8 +3018,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 185,
-  "in_catalog": 179,
+  "handled_keys": 187,
+  "in_catalog": 181,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
