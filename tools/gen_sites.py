@@ -2508,6 +2508,13 @@ SITES = [
     ("BlockCountSetCall", 0x8D9033, 0x05),
     ("BlockCountSetter", 0x8D5A0E, 0x0C),
     ("ActionFlag", 0x485D2C, 0x0C),
+    # civNotDeleteable: the delete order's per-unit step FUN_007CCF7F (vtable 0xB87E30 slot 21): cmp [edi+5Ch],10h
+    # (EDI the order) .. the flag 2Fh test push 2Fh / mov ecx,esi / call 44D063h (9 B, replaced) + test al,al; the
+    # interface's delete test FUN_0082D4BC: mov ecx,[eax+50h] / mov dl,[ecx+5] / and edx,80h (12 B, replaced) +
+    # mov [esp+0Ch],edx / ja 82D518h it continues at.
+    ("NotDeleteableSimCmd", 0x7CD002, 0x15),
+    ("NotDeleteableSimTest", 0x7CD017, 0x0B),
+    ("NotDeleteableUiTest", 0x82D4FB, 0x12),
 ]
 
 

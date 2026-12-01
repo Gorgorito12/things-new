@@ -2239,3 +2239,20 @@ inferred, [U] unknown. The earlier rows "Train points", "Train enqueue" and "Tra
 | Database proto cache `ypConsulate` | `[db+5E6Ch]`, written at 0x5EEB45 | confirmed (`cs`) | [O] The Train update's per-entry age test (0x9EA2D4..0x9EA31F: 0x8F7AA5(entry proto, `[player+50h]`), cancel 13h when false) runs only for a trainer of that proto (0x44D7FA). A Town Center does not re-test its entries. |
 | Proto flag `NotDeleteable` (WoL #128, survey) | name 0xBC9D10 (`<Flag>`, parser 0x5F6889); at 0x5F827E `and byte [[proto+50h]+5],7Fh` | confirmed (`cs`) | [O] It clears flag 2Fh (byte 5, bit 7 of the flag bits), which is set by default ([I] "deleteable"). Flags are in each proto, and each player has his own copy of every proto (`[player+E0h]`). 307 protos of WoL have it; none of Barracks, Stable, Fort, FortFrontier, TownCenter, House. |
 | Readers of flag 2Fh | 0x7CD017 (`push 2Fh / call 44D063h` on the unit) | `cs` (byte scan of `push 2Fh` before a call of 0x45EE02 or 0x44D063) | [O] The one hit: code outside a known function (a command handler, [I] the delete order): a unit without the flag that 0x44DDB4 calls finished (a completed building) is skipped (jump to 0x7CD11E); bit 0 of byte 2 of `[cmd+58h]` skips the test. [U] Which delete routes reach it: the Delete key and button, `uiDeleteSelectedUnit` (handler 0x7E5197), the AI's `aiTaskUnitDelete`, triggers `trUnitDelete` / `trUnitDestroy`; a direct read of the bit (`test byte [x+5],80h`) was not searched. |
+
+## The delete routes (2026-12-01, WoL #128, `civNotDeleteable`)
+
+Evidence: REA 7.0.0 (Ghidra 12.2), bundle `rea/evidence/age3y-b1a1dab7-r1206-R128.json`: `ev_6acf01ea…` (FUN_007CCF7F),
+`ev_d59be404…` (xrefs of the order's vtable), `ev_4a6c56a4…` (the constructor's caller 0x568D7D), `ev_16446ed4…` (the
+AI, trigger and `uiDeleteSelectedUnit` handlers), `ev_ec54b985…` (0x82F923 and 0x82F1E3), `ev_17ca99a6…` (xrefs of
+0x82F923), `ev_053b3bcd…` (0x73E547), `ev_f6a48fdb…` (`kbIsPlayerHuman`), `ev_854c3c80…` (0x82D4BC) and
+`ev_5e16c2f6…` (its xrefs); capstone (`cs`) on the stock exe; in game (WoL, 2026-12-01). [O] observed, [I] inferred.
+
+| Name | Address / layout | Status | Notes |
+|---|---|---|---|
+| Delete order (command type 7) | constructor 0x7D5949, vtable 0xB87E30; per-unit step FUN_007CCF7F (slot 21) | confirmed (REA, in game) | [O] At 0x7CD002 `cmp [edi+5Ch],10h` (EDI the order); bit 0 of byte 2 of `[cmd+58h]` (the force bit) skips the flag test at 0x7CD017 (`push 2Fh / mov ecx,esi / call 44D063h`, then `test al,al` 0x7CD020); a unit that 0x44DDB4 calls unfinished (a foundation) never reaches the test. `[cmd+20h]` is the player who gave the order, `[cmd+8Ch]` the destroy byte. |
+| Order builder | 0x82F923(player, ids, count, byte, flag5, flag6) | confirmed (REA) | [O] flag5 sets bit 8 of byte 0, flag6 the force bit. Callers: 0x724FC2 in the `aiTaskUnitDelete` handler 0x724F9E (no force), 0x73E668 in the AI's foundation cleanup 0x73E547 (no force), 0x982823 in the `trUnitDelete` handler 0x982771 (force 1). |
+| Direct interface delete | 0x82F1E3 | confirmed (REA) | [O] Builds the order with no force; calls the interface test at 0x82F2E4. |
+| Interface "can delete" test | FUN_0082D4BC; the bit read at 0x82D4FB (`mov ecx,[eax+50h] / mov dl,[ecx+5] / and edx,80h`), then 0x82D507 `mov [esp+0Ch],edx / ja 82D518h` | confirmed (`cs`, in game) | [O] Callers 0x7E52AE (the `uiDeleteSelectedUnit` handler 0x7E5197, which shows the question, strings 0xA2A7 / 0x8CB4) and 0x82F2E4. Answering 0 there: no question, no order; the delete button stays. |
+| `kbIsPlayerHuman` | 0x883AEC: `[player+4FCh] != 1` | confirmed (REA, in game) | [O] 1 for a computer player. The key reads it for the order's issuer. |
+| Foundation | `[unit+68h]` the build data, `[bd+8]` the build fraction; 0x44DDB4 is true when there is no build data or the fraction is 1 or more | confirmed (`cs`, in game) | [O] A placed House foundation read 0.000 (its builder deleted) and was deleted with its cost back. |

@@ -6919,6 +6919,33 @@ count of every building of that proto the player owns, then to the stock setter.
 
 Saved games: the counts are saved markers (stat 6Fh) on each building.
 
+### civNotDeleteable
+
+The stock `<Flag>NotDeleteable</Flag>` clears proto flag 2Fh (bit 7 of byte 5 of the flag bits `[proto+50h]`). Two
+places read it, and every delete goes through one or both:
+
+- the interface's test FUN_0082D4BC, at 0x82D4FB, asked by the Delete key and the delete button (`uiDeleteSelectedUnit`,
+  handler 0x7E5197) before the question, and by the direct delete 0x82F1E3: a unit without the bit gets no question and
+  no order;
+- the delete order (command type 7), per unit, at 0x7CD017 in FUN_007CCF7F: a finished unit without the flag is
+  skipped, unless the order has the force bit (bit 0 of byte 2 of `[cmd+58h]`). A foundation (0x44DDB4 false) never
+  reaches the test. The AI's `aiTaskUnitDelete` and its foundation cleanup build the order with 0x82F923 and no force;
+  `trUnitDelete` builds it with force 1.
+
+The key keeps both tests and changes only their answer. The interface hook takes the place of the three instructions
+that read the bit (12 bytes at 0x82D4FB): the bit stays as stock unless the unit is finished and protected, then it is
+0; `and edx,80h` is run again for the flags of the `ja` at 0x82D507. The order hook takes the place of the flag call
+(9 bytes at 0x7CD017): AL is the stock answer, or 0 when the unit is finished, protected, and the order's player
+(`[cmd+20h]`) is human (`[player+4FCh] != 1`, as `kbIsPlayerHuman` 0x883AEC). So the AI's orders and the triggers'
+(forced) are not touched, and neither is a foundation.
+
+Protected: the owner's tech switches first (the last switched that matches the proto, by name, ID or abstract type,
+0x44D7FA), then the owner's civ list. The lists are read by the civs.xml unknown-tag path (`AddCivTagHandler`), the
+names resolved to unit or type IDs at each data load. The switch is a Player Data subtype (`AddTechPlayerSubtype`):
+its parse keeps the `unittype` in the effect, its run records (type, on, order) for the player. The player path does
+not run again on a load, so the switches are saved markers (stat 70h) on a carrier unit, read back when the key first sees
+a loaded world (at a world tick, `AddWorldTick`, or at a delete or a switch).
+
 ### costEscalationTechs
 
 `<CostEscalation>` is stored by the handler 0xA1119D in the proto's `+78h`, default 1 (the proto's cost container is at

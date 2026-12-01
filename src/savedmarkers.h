@@ -13,7 +13,8 @@
 // robin cursor and population pause, word 0 'GCRR'), 6Dh partisans (on a building: the game time it last gave a
 // guerrilla in the nearby mode, word 0 'PCDN'), 6Eh roundRobinTrain (per player: the research order of its techs, the
 // cycle cursors and every queued cycle entry, on one carrier unit, word 0 'RR' << 16 | player << 8 | kind), 6Fh
-// increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1).
+// increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
+// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1).
 #pragma once
 
 #include <cstdint>

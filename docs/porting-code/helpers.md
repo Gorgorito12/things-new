@@ -3248,6 +3248,15 @@ inline constexpr Site kBlockCountSetter{"BlockCountSetter", 0x008D5A0E, kBlockCo
 inline constexpr std::uint8_t kActionFlagBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0xD1, 0x3B, 0x42, 0x34, 0x73, 0x20, 0x56};
 inline constexpr Site kActionFlag{"ActionFlag", 0x00485D2C, kActionFlagBytes, sizeof(kActionFlagBytes)};
 
+inline constexpr std::uint8_t kNotDeleteableSimCmdBytes[] = {0x83, 0x7F, 0x5C, 0x10, 0x76, 0x0F, 0x8B, 0x57, 0x58, 0x8A, 0x42, 0x02, 0x83, 0xE0, 0x01, 0x89, 0x44, 0x24, 0x20, 0x75, 0x1C};
+inline constexpr Site kNotDeleteableSimCmd{"NotDeleteableSimCmd", 0x007CD002, kNotDeleteableSimCmdBytes, sizeof(kNotDeleteableSimCmdBytes)};
+
+inline constexpr std::uint8_t kNotDeleteableSimTestBytes[] = {0x6A, 0x2F, 0x8B, 0xCE, 0xE8, 0x43, 0x00, 0xC8, 0xFF, 0x84, 0xC0};
+inline constexpr Site kNotDeleteableSimTest{"NotDeleteableSimTest", 0x007CD017, kNotDeleteableSimTestBytes, sizeof(kNotDeleteableSimTestBytes)};
+
+inline constexpr std::uint8_t kNotDeleteableUiTestBytes[] = {0x8B, 0x48, 0x50, 0x8A, 0x51, 0x05, 0x81, 0xE2, 0x80, 0x00, 0x00, 0x00, 0x89, 0x54, 0x24, 0x0C, 0x77, 0x0B};
+inline constexpr Site kNotDeleteableUiTest{"NotDeleteableUiTest", 0x0082D4FB, kNotDeleteableUiTestBytes, sizeof(kNotDeleteableUiTestBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -3686,6 +3695,7 @@ Outcome ApplyRandomCost(const Config& config);
 Outcome ApplyTrainBatchSize(const Config& config);
 Outcome ApplyRoundRobinTrain(const Config& config);
 Outcome ApplyIncreasingTrainBlocks(const Config& config);
+Outcome ApplyCivNotDeleteable(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
 Outcome ApplyVeterancyBonus(const Config& config);
 Outcome ApplyKillSpawn(const Config& config);
@@ -3894,6 +3904,7 @@ inline constexpr Feature kFeatures[] = {
     {"trainBatchSize", ApplyTrainBatchSize},
     {"roundRobinTrain", ApplyRoundRobinTrain},
     {"increasingTrainBlocks", ApplyIncreasingTrainBlocks},
+    {"civNotDeleteable", ApplyCivNotDeleteable},
     {"pillageGold", ApplyPillageGold},
     {"veterancyBonus", ApplyVeterancyBonus},
     // After veterancyBonus: both observe the killing blows (killobservers.h), in this order.
@@ -4090,7 +4101,7 @@ inline constexpr const char* kHandledKeys[] = {
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
-    "garrisonconvert", "cultureui", "roundrobintrain", "increasingtrainblocks",
+    "garrisonconvert", "cultureui", "roundrobintrain", "increasingtrainblocks", "civnotdeleteable",
 };
 
 }  // namespace uhc
@@ -7721,7 +7732,8 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // robin cursor and population pause, word 0 'GCRR'), 6Dh partisans (on a building: the game time it last gave a
 // guerrilla in the nearby mode, word 0 'PCDN'), 6Eh roundRobinTrain (per player: the research order of its techs, the
 // cycle cursors and every queued cycle entry, on one carrier unit, word 0 'RR' << 16 | player << 8 | kind), 6Fh
-// increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1).
+// increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
+// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1).
 #pragma once
 
 #include <cstdint>
