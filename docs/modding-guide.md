@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Tuesday 2026-12-01 08:29 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
-| Tuesday 2026-12-01 08:29 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:30 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:30 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -1592,7 +1592,7 @@ techAgeRequirement [log]
 
 *A tech can change the age in which a home city card can be sent, for the player who gets it: a card can come one age earlier.*
 
-**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:29
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:30
 
 ![cardAge in WoL](media/cardAge-wol.gif)
 
@@ -1695,7 +1695,7 @@ cardAge [log]
 
 *A tech can change the icon of another tech or of a card, for the player who gets it; other players see it in that player's home city.*
 
-**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:29
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:30
 
 ![techIcon in WoL](media/techIcon-wol.gif)
 
