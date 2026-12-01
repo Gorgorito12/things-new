@@ -49,6 +49,9 @@ Notation: `[x]` is the 32-bit value at address x, `NNh` is hexadecimal, `B` mean
    parses it (`src/config.cpp`). The parser accepts both `key value …` and the older
    `key=value` syntax with `//` comments.
    That older syntax is the original DLL's, which its patcher writes. <!-- private -->
+   A mod's exe may name another file there. When it does and a `Startup\uhc.cfg` sits next to the exe as well,
+   both builds log `note: …\Startup\uhc.cfg is not read: this exe's loader gives its UHC.dll <path>`: no UHC.dll
+   reads that file, so its keys do nothing (2026-11-30).
    `ApplyFeatures` (`src/startup.cpp`) first applies `menuOptions`, which keeps, adds or removes the lines of the
    keys it names by the player's stored choice, then runs every feature in the order of `kFeatures` in
    `src/features.h`. Each returns *not configured*, *applied* or *failed*.
