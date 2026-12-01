@@ -247,6 +247,44 @@ JTMaston's request: keep WoL's `uhc.dll`, `Startup\wol.cfg` and `data\uhc` as th
 
 **Not shown:** multiplayer, saved games, and any key's effect beyond the table's first rows. WoL may patch more in a game than at the menu; only the menu was diffed.
 
+### JTMaston's patch folder: empty civ picker and a crash at the start (2026-11-30)
+
+His patch repo (`Wol-Update`, HEAD `347d5d36` plus uncommitted data and AI) laid over `C:\AoE3-UHC-WoLReal7`, with
+its own exe `b50e685b…` (WoL's `0a277f14` with 8 bytes changed: two loops of 8 player colours made 12, at 0x777D8C
+and 0x7A01B5) and three DLLs. Observed:
+- **Its `uhc.dll` is our `UHC.dll 0.7.0`**, copied over WoL's own (`d2521b92…`, his until 2026-11-28). Its `WoL.dll`
+  (`f60343a3…`, banner `v1.22x GP-FIX`) is **not loaded**: nothing loads it (no proxy, no `preloadDll`; module list).
+- **The WoL keys sit in `Startup\uhc.cfg`, which nothing reads.** Both WoL's `uhc.dll` (it reads the exe's string
+  0xC65083 when it is not empty, else `startup\` + `uhc.cfg`; `lstrlenW` / `lstrcpyW` at 0x10010670 of `c070d138`
+  and `d2521b92`) and ours read the file the exe names, `Startup\wol.cfg`. His `wol.cfg` holds only `WoL.dll`'s keys,
+  so `UHC.log` said `7 keys`, `0 applied` (6 "not implemented yet").
+- **Without `noAILimitV2`, no personality loads:** the stock table (0x603B0B..0x603C4E: `akbar`, `tokugawa`,
+  `kangxi`, `ivan`, `napoleon`, …, `cuauhtemoc`) names files `AI4` does not have (`wol*.personality`). Then:
+  - "Create Your Home City", "Select a civilization" is empty. The picker lists the civs of the loaded personalities:
+    with one personality left (`wolOtto`) it showed exactly one row, Germans;
+  - a skirmish with a random-personality AI falls at 0x7C252C (Windows log: `c0000005` at offset `0x3C252C`), the
+    null civ of the baseline of 2026-11-02 ([wol-migration.md](wol-migration.md)).
+
+| Run (one change each) | Civ picker | Skirmish |
+|---|---|---|
+| As he has it (`ignoreRegistryPath` added for the bed's registry) | empty | crash 0x7C252C |
+| No `dinput8.dll` | empty (with our current `UHC.dll` as `uhc.dll`) | crash 0x7C252C (with his `UHC.dll 0.7.0`) |
+| No `dinput8.dll`, his `uhc.cfg` keys in `wol.cfg` | civs | runs; `XS: Error 0003` |
+| As he has it, `noAILimitV2` alone added to `wol.cfg` (all 19 `engine-ext` keys on, 0 failed) | civs | runs 60 s |
+| WoL's `uhc.dll` `d2521b92`, `wol.cfg` = his `uhc.cfg` + his `wol.cfg`, `preloadDll WoL.dll` | civs; a home city created | runs 3–4 min, `engine-ext` 19 applied, 0 failed, `WoL.dll` loaded (`wol_hc.log`) |
+
+**The AI** then stops at `cTechChurchCorsolet` (trace_xs: `Error 0172` in the Spanish Royal Decree rule of
+`AI4\aiWoLMain.xs`): commit `3ee60e94` ("cards", 2026-11-01) removed the techs `ChurchCorsolet`,
+`ChurchQuatrefage` and `ChurchWildGeeseSpanish` from `techtreey.xml`, and the AI still names them (also
+`aiwottamain.xs`). With the three replaced by `-1` in the bed only: no XS error, `wolOtto` (Germans) built a Manor and
+trained Settlers. With our `UHC.dll 0.7.0` as `uhc.dll` and the keys in `wol.cfg` the AI also lacks
+`cUnitTypeAbstractWoLHandCavalry`: our DLL needs `customAbstractTypes` (and the rest of the always-on set, above),
+and with it beside our `dinput8.dll` six `engine-ext` keys FAILED (`AbstractTypesEnd` 0x51BA2F already ours).
+
+**Our code was not at fault.** Since then both builds log `note: …\Startup\uhc.cfg is not read: this exe's loader
+gives its UHC.dll Startup\wol.cfg` when that file sits beside an exe that names another (`src/startup.cpp`; seen in
+`engine-ext.log` and, with our `UHC.dll` alone, in `UHC.log`). The reply: `_share/maston-patch-20261130/reply.txt`.
+
 ## `WoL.dll` (the WoL team's second DLL)
 
 A separate DLL of the WoL team, with its own keys in `Startup\wol.cfg` (case-sensitive) and its log in

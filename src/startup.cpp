@@ -2,6 +2,10 @@
 
 #include <windows.h>
 
+#include <cstddef>
+#include <cwchar>
+#include <string>
+
 #include "config.h"
 #include "features.h"
 #include "log.h"
@@ -34,6 +38,29 @@ void UseExeFolderAsWorkingDirectory() {
   }
 }
 
+// The loader's UHC.dll reads the cfg the exe names at 0xC65083 (dllmain.cpp): Startup\uhc.cfg in the patcher's exe,
+// another file in a mod whose exe names its own. A Startup\uhc.cfg left beside such an exe is read by no UHC.dll,
+// and its keys silently do nothing, so both builds say so. The stock exe (dinput8.dll with no loader) holds no
+// name there.
+void NoteUnreadUhcCfg() {
+  constexpr std::size_t kMax = 21;  // the loader's field, as in dllmain.cpp
+  const auto* named = reinterpret_cast<const wchar_t*>(0x00C65083);
+  const std::size_t len = wcsnlen_s(named, kMax);
+  if (len < 5 || len >= kMax) {
+    return;
+  }
+  const std::wstring loaderCfg(named, len);
+  if (_wcsicmp(loaderCfg.c_str() + len - 4, L".cfg") != 0 || _wcsicmp(loaderCfg.c_str(), L"Startup\\uhc.cfg") == 0) {
+    return;
+  }
+  const std::wstring unread = ExeFolder() + L"Startup\\uhc.cfg";
+  if (GetFileAttributesW(unread.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    return;
+  }
+  Log(L"note: %ls is not read: this exe's loader gives its UHC.dll %ls, so that DLL's keys go there", unread.c_str(),
+      loaderCfg.c_str());
+}
+
 }  // namespace
 
 void ApplyFeatures(const std::wstring& path) {
@@ -44,6 +71,7 @@ void ApplyFeatures(const std::wstring& path) {
     return;
   }
   Log(L"UHCMain: %ls, %zu keys", path.c_str(), config.entries().size());
+  NoteUnreadUhcCfg();
   // menuOptions: the keys that follow the options menu are kept, added or removed by the stored choice first, so
   // every key below sees only the cfg it applies with.
   ApplyMenuSwitches(config);
