@@ -56,7 +56,16 @@ Notes:
 - From the game's code (not seen on screen yet): the flash of each shot (building_cannon_shot) plays at its own
   cannon; the fort's firing sound is a tag of its attack animation, so it plays once per ROF, not once per cannon.
 
-Still to come:
-- The unit panel: an attack with the switch on will show a cannon icon and "x6" after its range, in both
-  interfaces. The icon is ready for your approval (image attached: M1-icon-for-approval.png).
-- A video of a surrounded fort, with a control.
+The unit panel: an attack with the switch on shows a cannon icon and "x6" (its number of launch points) after its
+range, in both interfaces, and its help text a line "6 launch points, each firing on its own". The icon ships in the
+release's art folder: art\ui\uhc\stat_icon_launchpoints.ddt, to copy to the game's art\ui\uhc.
+
+Video: a fort surrounded by banks, key on and off:
+- multiLaunchpoint-wol.gif and multiLaunchpoint-wol-control.gif (in docs/media of the release notes).
+
+Performance: 10 forts with 6 cannons each, all firing: the simulation costs the same as without the key (0.20 ms per
+update); the frame rate falls from 513 to 320 fps in that scene because of the extra cannonballs, impacts and smoke on
+screen.
+
+Also fixed while testing beside your uhc.dll: turretArc (the gatling camel's and the zamburak's gun) did not aim beside
+your DLL, which gives the attack actions a table of its own; it does now.

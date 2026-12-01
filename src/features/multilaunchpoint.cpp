@@ -41,6 +41,9 @@
 
 extern "C" {
 void UhcMultiLpStartHook();  // hooks/multilaunchpoint_hooks.asm
+void UhcMlpRowFillHook();
+void UhcMlpRowMinHook();
+std::int32_t g_uhcMultiLpRows = 0;  // the panel row hooks call in only while it is 1
 std::int32_t g_uhcMultiLpOverride = 0;
 float g_uhcMultiLpStart[3] = {0.0f, 0.0f, 0.0f};
 }
@@ -921,7 +924,88 @@ void OnWorldTick(char* world, std::int32_t) {
   }
 }
 
+// ----- The unit panel row ---------------------------------------------------------------------------------------
+//
+// An attack row of a unit whose action has the switch on and whose model has N >= 2 launch points gets "<icon> xN"
+// after its range, before the multipliers, and its help text a line "N launch points": the stat panel fill (0x4D7E12,
+// icons "(16)") and the minimized block (0x699A29, icons "(10)"), as the game writes those rows. The row's BStrings on
+// the stack at each site, found in game (2026-11-30, a fort selected in both interfaces): the value at +14h and the
+// help text at +54h with the unit at +38h (stat panel); the value at +28h and the help text at +48h (minimized
+// block, whose unit is [esp+54h], engine-symbols.md, "Minimized interface").
+
+struct BString {
+  wchar_t* text;
+};
+using BStringFormatFn = void(__cdecl*)(BString* out, const wchar_t* format, ...);
+const auto kBStringFormat = reinterpret_cast<BStringFormatFn>(0x00444EFB);
+constexpr const wchar_t* kRowIcon = L"ui\\uhc\\stat_icon_launchpoints";
+unsigned g_rowLines = 0;
+constexpr int kFillValue = 0x14;
+constexpr int kFillTip = 0x54;
+constexpr int kFillUnit = 0x38;
+constexpr int kMinValue = 0x28;
+constexpr int kMinTip = 0x48;
+
+int LaunchPointCount(const char* unit) {
+  const char* visual = unit == nullptr ? nullptr : Field<const char*>(unit, 0x60);
+  const std::int32_t lpType = LaunchPointAttachType();
+  if (visual == nullptr || lpType < 0) {
+    return 0;
+  }
+  const std::int32_t count = kAttachCount(visual, lpType);
+  return count > 0 ? count : 0;
+}
+
+void AppendRow(const char* unit, const char* action, BString* value, BString* tip, int iconSize, const wchar_t* where) {
+  if (unit == nullptr || action == nullptr || value == nullptr || !IsEnabled(unit, action, nullptr)) {
+    return;
+  }
+  const int count = LaunchPointCount(unit);
+  if (count < 2) {
+    return;
+  }
+  const std::wstring before = value->text != nullptr ? value->text : L"";
+  kBStringFormat(value, L"%s <icon=\"(%d)(%s)\"> x%d", before.c_str(), iconSize, kRowIcon, count);
+  if (tip != nullptr && tip->text != nullptr) {
+    const std::wstring tipBefore = tip->text;
+    kBStringFormat(tip, L"%s<ttf><ttb>%d launch points, each firing on its own <icon=\"(%d)(%s)\">", tipBefore.c_str(),
+                   count, iconSize, kRowIcon);
+  }
+  if (g_log && g_rowLines < 6) {
+    ++g_rowLines;
+    uhc::Log(L"multiLaunchpoint: %ls row of unit %d (%hs/%ls): \"%ls\" -> \"%ls\"", where, Field<std::int32_t>(unit, 0x10),
+             ProtoName(Field<const char*>(unit, 0x5C)), ActionName(Field<std::int32_t>(action, 0x04)), before.c_str(),
+             value->text != nullptr ? value->text : L"");
+  }
+}
+
+// The unit a stack slot holds, checked against the world (read under SEH: a slot that holds something else only
+// skips the row).
+const char* UnitAt(const char* slot) {
+  __try {
+    const char* unit = *reinterpret_cast<const char* const*>(slot);
+    if (unit == nullptr || reinterpret_cast<std::uintptr_t>(unit) < 0x10000) {
+      return nullptr;
+    }
+    return UnitById(World(), Field<std::int32_t>(unit, 0x10)) == unit ? unit : nullptr;
+  } __except (EXCEPTION_EXECUTE_HANDLER) {
+    return nullptr;
+  }
+}
+
 }  // namespace
+
+extern "C" void __stdcall UhcMlpRowFill(const char*, const char* action, const char* stack) {
+  char* s = const_cast<char*>(stack);
+  AppendRow(UnitAt(stack + kFillUnit), action, reinterpret_cast<BString*>(s + kFillValue),
+            reinterpret_cast<BString*>(s + kFillTip), 16, L"stat panel");
+}
+
+extern "C" void __stdcall UhcMlpRowMin(const char* unit, const char* action, const char* stack) {
+  char* s = const_cast<char*>(stack);
+  AppendRow(UnitAt(reinterpret_cast<const char*>(&unit)), action, reinterpret_cast<BString*>(s + kMinValue),
+            reinterpret_cast<BString*>(s + kMinTip), 10, L"minimized panel");
+}
 
 namespace uhc {
 
@@ -950,6 +1034,17 @@ Outcome ApplyMultiLaunchpoint(const Config& config) {
   // xor esi,esi / test eax,eax / mov [esp+40h],eax (8 B) at 0x4995C7, right before jg 0x4AB4F8 (0x4995CF).
   if (!WriteJmp(sites::kMultiLpStartChoice.va, reinterpret_cast<const void*>(&UhcMultiLpStartHook), 8)) {
     return Outcome::kFailed;
+  }
+  // The panel row: xor ebx,ebx / cmp [edi+2Ch],ebx (5 B) at 0x4D7E12 and cmp [ebx+2Ch],0 / mov [esp+18h],0 (12 B) at
+  // 0x699A29, each before its row's multipliers.
+  if (VerifyAll("multiLaunchpoint panel row", {&sites::kMultiLpRowFill, &sites::kMultiLpRowMin, &sites::kBStringFormat})) {
+    if (!WriteJmp(sites::kMultiLpRowFill.va, reinterpret_cast<const void*>(&UhcMlpRowFillHook), 5) ||
+        !WriteJmp(sites::kMultiLpRowMin.va, reinterpret_cast<const void*>(&UhcMlpRowMinHook), 12)) {
+      return Outcome::kFailed;
+    }
+    g_uhcMultiLpRows = 1;
+  } else {
+    Log(L"multiLaunchpoint: the panel rows' sites are not stock (another DLL); the attack rows show no launch points");
   }
   Log(L"multiLaunchpoint: actions with <MultiLaunchpoint>1 (or Data subtype MultiLaunchpoint) fire each launch point "
       L"staggered at full ROF in its own cone using stock target priorities%ls (multiplayer unverified)",

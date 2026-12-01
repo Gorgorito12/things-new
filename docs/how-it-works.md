@@ -4597,6 +4597,16 @@ the tag. While no action has it on, the launch hook goes straight to the stock c
 **In game (2026-11-30, a 6-cannon fort surrounded):** 73 shots in 60 s (19 of the fort's own, 54 of the other
 cannons, each every 3.000 s, 0.5 s apart).
 
+**The unit panel row.** Two hooks, each just before an attack row's bonus multipliers: 0x4D7E12 in the stat panel fill
+FUN_004D70ED (`xor ebx,ebx / cmp [edi+2Ch],ebx`, EDI the tactics action) and 0x699A29 in the minimized block of the
+selection panel fill (`cmp [ebx+2Ch],0 / mov [esp+18h],0`, EBX the action). The row's BStrings sit on the stack: at
+0x4D7E12 the value at +14h, the help text at +54h and the unit at +38h; at 0x699A29 the value at +28h and the help text
+at +48h, the unit at +54h (found in game by a scan of the stack with a fort selected in each interface). For an action
+with the switch on and a unit with N >= 2 launch points, the value gets ` <icon="(16)(ui\uhc\stat_icon_launchpoints)"> xN`
+(`(10)` in the minimized block, the game's own icon sizes there) through the game's BString format 0x444EFB, and the
+help text a line `N launch points, each firing on its own`. Other attacks, and every row with the key off, are the
+game's. The minUIStats `bigPanelRows` run the same fill, so they get the row too.
+
 **Saved games.** The schedule is not saved: after a load the points start again from the building's next shot, so a
 point can lose at most one ROF.
 

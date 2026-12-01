@@ -2453,6 +2453,11 @@ SITES = [
     ("MultiLpAttachCount", 0x484304, 10),
     ("MultiLpFinderReset", 0x492716, 10),
     ("MultiLpFinderRun", 0x49A098, 16),
+    # multiLaunchpoint's panel row: the stat panel fill's attack row after its range, before the multipliers: xor ebx,ebx /
+    # cmp [edi+2Ch],ebx (5 B, replaced) / jle 4D8017h; the minimized block's: cmp dword [ebx+2Ch],0 / mov dword
+    # [esp+18h],0 (12 B, replaced) / jle 699F57h.
+    ("MultiLpRowFill", 0x4D7E12, 11),
+    ("MultiLpRowMin", 0x699A29, 18),
 ]
 
 

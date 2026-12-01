@@ -4648,7 +4648,7 @@ Contract: [multiLaunchpoint](../porting-to-another-dll.md#multilaunchpoint).
 
 Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`rofreads.h`](helpers.md#rof-reads), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `BoneLocalPosition` `0x45F22D` (95 B), `MultiLpAttachCount` `0x484304` (10 B), `AttackUnitSeeable` `0x48A9EF` (8 B), `MultiLpFinderReset` `0x492716` (10 B), `MultiLpStartChoice` `0x4995C7` (14 B), `MultiLpFinderRun` `0x49A098` (16 B), `AttackUnitsNear` `0x4A1C55` (8 B).
+Sites: `BStringFormat` `0x444EFB` (20 B), `BoneLocalPosition` `0x45F22D` (95 B), `MultiLpAttachCount` `0x484304` (10 B), `AttackUnitSeeable` `0x48A9EF` (8 B), `MultiLpFinderReset` `0x492716` (10 B), `MultiLpStartChoice` `0x4995C7` (14 B), `MultiLpFinderRun` `0x49A098` (16 B), `AttackUnitsNear` `0x4A1C55` (8 B), `MultiLpRowFill` `0x4D7E12` (11 B), `MultiLpRowMin` `0x699A29` (18 B).
 
 ### src/features/multilaunchpoint.cpp
 
@@ -4696,6 +4696,9 @@ Sites: `BoneLocalPosition` `0x45F22D` (95 B), `MultiLpAttachCount` `0x484304` (1
 
 extern "C" {
 void UhcMultiLpStartHook();  // hooks/multilaunchpoint_hooks.asm
+void UhcMlpRowFillHook();
+void UhcMlpRowMinHook();
+std::int32_t g_uhcMultiLpRows = 0;  // the panel row hooks call in only while it is 1
 std::int32_t g_uhcMultiLpOverride = 0;
 float g_uhcMultiLpStart[3] = {0.0f, 0.0f, 0.0f};
 }
@@ -5576,7 +5579,88 @@ void OnWorldTick(char* world, std::int32_t) {
   }
 }
 
+// ----- The unit panel row ---------------------------------------------------------------------------------------
+//
+// An attack row of a unit whose action has the switch on and whose model has N >= 2 launch points gets "<icon> xN"
+// after its range, before the multipliers, and its help text a line "N launch points": the stat panel fill (0x4D7E12,
+// icons "(16)") and the minimized block (0x699A29, icons "(10)"), as the game writes those rows. The row's BStrings on
+// the stack at each site, found in game (2026-11-30, a fort selected in both interfaces): the value at +14h and the
+// help text at +54h with the unit at +38h (stat panel); the value at +28h and the help text at +48h (minimized
+// block, whose unit is [esp+54h], engine-symbols.md, "Minimized interface").
+
+struct BString {
+  wchar_t* text;
+};
+using BStringFormatFn = void(__cdecl*)(BString* out, const wchar_t* format, ...);
+const auto kBStringFormat = reinterpret_cast<BStringFormatFn>(0x00444EFB);
+constexpr const wchar_t* kRowIcon = L"ui\\uhc\\stat_icon_launchpoints";
+unsigned g_rowLines = 0;
+constexpr int kFillValue = 0x14;
+constexpr int kFillTip = 0x54;
+constexpr int kFillUnit = 0x38;
+constexpr int kMinValue = 0x28;
+constexpr int kMinTip = 0x48;
+
+int LaunchPointCount(const char* unit) {
+  const char* visual = unit == nullptr ? nullptr : Field<const char*>(unit, 0x60);
+  const std::int32_t lpType = LaunchPointAttachType();
+  if (visual == nullptr || lpType < 0) {
+    return 0;
+  }
+  const std::int32_t count = kAttachCount(visual, lpType);
+  return count > 0 ? count : 0;
+}
+
+void AppendRow(const char* unit, const char* action, BString* value, BString* tip, int iconSize, const wchar_t* where) {
+  if (unit == nullptr || action == nullptr || value == nullptr || !IsEnabled(unit, action, nullptr)) {
+    return;
+  }
+  const int count = LaunchPointCount(unit);
+  if (count < 2) {
+    return;
+  }
+  const std::wstring before = value->text != nullptr ? value->text : L"";
+  kBStringFormat(value, L"%s <icon=\"(%d)(%s)\"> x%d", before.c_str(), iconSize, kRowIcon, count);
+  if (tip != nullptr && tip->text != nullptr) {
+    const std::wstring tipBefore = tip->text;
+    kBStringFormat(tip, L"%s<ttf><ttb>%d launch points, each firing on its own <icon=\"(%d)(%s)\">", tipBefore.c_str(),
+                   count, iconSize, kRowIcon);
+  }
+  if (g_log && g_rowLines < 6) {
+    ++g_rowLines;
+    uhc::Log(L"multiLaunchpoint: %ls row of unit %d (%hs/%ls): \"%ls\" -> \"%ls\"", where, Field<std::int32_t>(unit, 0x10),
+             ProtoName(Field<const char*>(unit, 0x5C)), ActionName(Field<std::int32_t>(action, 0x04)), before.c_str(),
+             value->text != nullptr ? value->text : L"");
+  }
+}
+
+// The unit a stack slot holds, checked against the world (read under SEH: a slot that holds something else only
+// skips the row).
+const char* UnitAt(const char* slot) {
+  __try {
+    const char* unit = *reinterpret_cast<const char* const*>(slot);
+    if (unit == nullptr || reinterpret_cast<std::uintptr_t>(unit) < 0x10000) {
+      return nullptr;
+    }
+    return UnitById(World(), Field<std::int32_t>(unit, 0x10)) == unit ? unit : nullptr;
+  } __except (EXCEPTION_EXECUTE_HANDLER) {
+    return nullptr;
+  }
+}
+
 }  // namespace
+
+extern "C" void __stdcall UhcMlpRowFill(const char*, const char* action, const char* stack) {
+  char* s = const_cast<char*>(stack);
+  AppendRow(UnitAt(stack + kFillUnit), action, reinterpret_cast<BString*>(s + kFillValue),
+            reinterpret_cast<BString*>(s + kFillTip), 16, L"stat panel");
+}
+
+extern "C" void __stdcall UhcMlpRowMin(const char* unit, const char* action, const char* stack) {
+  char* s = const_cast<char*>(stack);
+  AppendRow(UnitAt(reinterpret_cast<const char*>(&unit)), action, reinterpret_cast<BString*>(s + kMinValue),
+            reinterpret_cast<BString*>(s + kMinTip), 10, L"minimized panel");
+}
 
 namespace uhc {
 
@@ -5606,6 +5690,17 @@ Outcome ApplyMultiLaunchpoint(const Config& config) {
   if (!WriteJmp(sites::kMultiLpStartChoice.va, reinterpret_cast<const void*>(&UhcMultiLpStartHook), 8)) {
     return Outcome::kFailed;
   }
+  // The panel row: xor ebx,ebx / cmp [edi+2Ch],ebx (5 B) at 0x4D7E12 and cmp [ebx+2Ch],0 / mov [esp+18h],0 (12 B) at
+  // 0x699A29, each before its row's multipliers.
+  if (VerifyAll("multiLaunchpoint panel row", {&sites::kMultiLpRowFill, &sites::kMultiLpRowMin, &sites::kBStringFormat})) {
+    if (!WriteJmp(sites::kMultiLpRowFill.va, reinterpret_cast<const void*>(&UhcMlpRowFillHook), 5) ||
+        !WriteJmp(sites::kMultiLpRowMin.va, reinterpret_cast<const void*>(&UhcMlpRowMinHook), 12)) {
+      return Outcome::kFailed;
+    }
+    g_uhcMultiLpRows = 1;
+  } else {
+    Log(L"multiLaunchpoint: the panel rows' sites are not stock (another DLL); the attack rows show no launch points");
+  }
   Log(L"multiLaunchpoint: actions with <MultiLaunchpoint>1 (or Data subtype MultiLaunchpoint) fire each launch point "
       L"staggered at full ROF in its own cone using stock target priorities%ls (multiplayer unverified)",
       g_log ? L"; tags, cones and shots logged" : L"");
@@ -5629,10 +5724,16 @@ include common.inc
 
 EXTERNDEF g_uhcMultiLpOverride:DWORD    ; 1 while multiLaunchpoint forces the shot's start position
 EXTERNDEF g_uhcMultiLpStart:DWORD       ; float[3]: forced world start position (x, y, z)
+EXTERNDEF g_uhcMultiLpRows:DWORD        ; 1 while the panel row is on (the key is applied and some action has it)
+
+UhcMlpRowFill PROTO STDCALL :DWORD, :DWORD, :DWORD
+UhcMlpRowMin PROTO STDCALL :DWORD, :DWORD, :DWORD
 
 .data
 stockJg         dd 004995CFh            ; jg 4AB4F8h: the stock nearest-launchpoint loop branch
 afterLoop       dd 004995D5h            ; fld dword ptr [esp+28h]: where every start choice meets (turretArc's site)
+fillRowNext     dd 004D7E17h            ; jle 4D8017h: the stat panel fill's multiplier loop
+minRowNext      dd 00699A35h            ; jle 699F57h: the minimized block's multiplier loop
 
 .code
 
@@ -5659,6 +5760,51 @@ stock:
     mov dword ptr [esp+40h], eax
     jmp stockJg
 UhcMultiLpStartHook ENDP
+
+
+; Replaces xor ebx,ebx / cmp [edi+2Ch],ebx (5 bytes) at 0x4D7E12 in the stat panel fill FUN_004D70ED (frame EBP: [ebp+8]
+; the selection group), the attack row of the tactics action EDI after its damage and range, before the multipliers
+; ([edi+28h], count [edi+2Ch]); on the stack the row's value BString at +14h, its help text at +54h, the unit at +38h.
+; UhcMlpRowFill appends "<icon> xN" (and a help line) for an action with the switch on and a unit with N >= 2 launch
+; points. Then the two instructions run as they were (the jle at
+; 0x4D7E17 reads the cmp's flags).
+UhcMlpRowFillHook PROC
+    TRACE_ONCE "multiLaunchpoint panel row, stat panel (0x4D7E12)"
+    cmp g_uhcMultiLpRows, 0
+    je fillStock
+    pushad
+    lea eax, [esp+20h]                  ; the stack at the site (pushad moved esp by 20h): the row's BStrings
+    push eax
+    push edi                            ; the tactics action
+    push ebp                            ; unused
+    call UhcMlpRowFill
+    popad
+fillStock:
+    xor ebx, ebx
+    cmp dword ptr [edi+2Ch], ebx
+    jmp fillRowNext
+UhcMlpRowFillHook ENDP
+
+; Replaces cmp dword ptr [ebx+2Ch],0 / mov dword ptr [esp+18h],0 (12 bytes) at 0x699A29 in the minimized block of the
+; selection panel fill FUN_004C7E52 ([esp+54h] the unit), the attack row of the tactics action EBX after its damage and
+; range, before the multipliers; the row's value BString at [esp+28h], its help text at [esp+48h]. The mov is redone first, then the cmp, whose
+; flags the jle at 0x699A35 reads.
+UhcMlpRowMinHook PROC
+    TRACE_ONCE "multiLaunchpoint panel row, minimized panel (0x699A29)"
+    cmp g_uhcMultiLpRows, 0
+    je minStock
+    pushad
+    lea eax, [esp+20h]                  ; the stack at the site: the row's BStrings
+    push eax
+    push ebx                            ; the tactics action
+    push dword ptr [esp+20h+54h+8]      ; the unit (two pushes above)
+    call UhcMlpRowMin
+    popad
+minStock:
+    mov dword ptr [esp+18h], 0
+    cmp dword ptr [ebx+2Ch], 0
+    jmp minRowNext
+UhcMlpRowMinHook ENDP
 
 END
 ```
@@ -7142,6 +7288,32 @@ Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-un
 
 Sites: `TurretAttackState` `0x48A65A` (13 B), `TurretFaceHead` `0x48AA9F` (14 B), `TurretAttackWait` `0x48BFC7` (21 B), `TurretLaunchStart` `0x4995D5` (13 B).
 
+### src/attackactions.h
+
+```cpp
+// Recognising an attack unit action without its vtable.
+//
+// The game's attack unit actions (factory types 4 HandAttack, 0Ah, 0Fh RangedAttack and 28h: one class, stock vtable
+// 0xB96278) carry their factory type in the byte [action+60h], as every unit action does. Another UHC.dll may give
+// them a vtable of its own: beside another UHC.dll a fort's attack had the vtable 0x52B69F34, in that DLL
+// (2026-11-30), so a test of 0xB96278 misses every attack there. Test the type byte instead.
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+inline bool IsAttackAction(const void* action) {
+  if (action == nullptr) {
+    return false;
+  }
+  const std::uint8_t type = static_cast<const std::uint8_t*>(action)[0x60];
+  return type == 0x04 || type == 0x0A || type == 0x0F || type == 0x28;
+}
+
+}  // namespace uhc
+```
+
 ### src/grannyhooks.h
 
 ```cpp
@@ -7293,6 +7465,7 @@ bool AddGrannySampleObserver(GrannySampleObserver observer, const char* who) {
 #include <unordered_map>
 #include <vector>
 
+#include "../attackactions.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../grannyhooks.h"
@@ -7312,7 +7485,6 @@ std::int32_t g_uhcTurnCount = 0;  // turns beyond the arc under way: the attack 
 namespace {
 
 constexpr std::uint32_t kGameGlobal = 0x00C66234;
-constexpr std::uint32_t kAttackActionVtable = 0x00B96278;
 constexpr float kPi = 3.14159265358979f;
 constexpr std::int32_t kAimHoldMs = 500;      // game time a shown yaw is kept after the last aim, then it goes home
 constexpr float kDefaultRate = 240.0f;        // degrees a second, when the tag gives none
@@ -7717,7 +7889,7 @@ const char* FindAttack(const char* list, int depth) {
     if (a == nullptr) {
       continue;
     }
-    if (Field<std::uint32_t>(a, 0) == kAttackActionVtable) {
+    if (uhc::IsAttackAction(a)) {  // by its type byte: another UHC.dll gives attacks a vtable of its own
       return a;
     }
     if (const char* inner = FindAttack(a + 0x40, depth + 1)) {
