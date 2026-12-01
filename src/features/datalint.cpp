@@ -119,6 +119,7 @@ constexpr KnownTag kKnownTags[] = {
     {L"NumberOfShots", "numberOfShots"},
     {L"ShotInterval", "numberOfShots"},
     {L"BurstPose", "numberOfShots"},
+    {L"MultiLaunchpoint", "multiLaunchpoint"},
     {L"RetargetInAction", "retargetInAction"},
     {L"BroadsideSoundSet", "broadsideSoundSet"},
     {L"DetonationHitpointThreshold", "detonationDeath"},

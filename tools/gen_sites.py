@@ -2552,6 +2552,18 @@ SITES = [
     ("BlockCountSetCall", 0x8D9033, 0x05),
     ("BlockCountSetter", 0x8D5A0E, 0x0C),
     ("ActionFlag", 0x485D2C, 0x0C),
+    # multiLaunchpoint: FUN_004995C7's launch point choice, xor esi,esi / test eax,eax / mov [esp+40h],eax (8 B,
+    # replaced) / jg 4AB4F8h (6 B, up to turretArc's 0x4995D5). Verify only: attach point count 0x484304, target
+    # finder reset 0x492716 and run 0x49A098.
+    ("MultiLpStartChoice", 0x4995C7, 14),
+    ("MultiLpAttachCount", 0x484304, 10),
+    ("MultiLpFinderReset", 0x492716, 10),
+    ("MultiLpFinderRun", 0x49A098, 16),
+    # multiLaunchpoint's panel row: the stat panel fill's attack row after its range, before the multipliers: xor ebx,ebx /
+    # cmp [edi+2Ch],ebx (5 B, replaced) / jle 4D8017h; the minimized block's: cmp dword [ebx+2Ch],0 / mov dword
+    # [esp+18h],0 (12 B, replaced) / jle 699F57h.
+    ("MultiLpRowFill", 0x4D7E12, 11),
+    ("MultiLpRowMin", 0x699A29, 18),
 ]
 
 

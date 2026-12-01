@@ -223,6 +223,30 @@ JTMaston's request: keep WoL's `uhc.dll`, `Startup\wol.cfg` and `data\uhc` as th
 | `shipmentCounts` | **works** (2026-11-30; FAILED before) | It verified the whole FreeHomeCityUnit case (`FreeHomeCityUnitCase`, 0x8D8C62, C1h), whose middle 0x8D8C6F..0x8D8CBC WoL rewrites (its dynamic count): now only `FreeHomeCityUnitHcTest` and `FreeHomeCityUnitCall`, as `freeUnitsPerBuilding`; and the shared `PlayerDataCaller` ends at the call's opcode. Its XS syscalls need `SyscallAi` 0x7294F4, WoL's: beside it they are not added (logged), the counts and the Data subtype are. In `C:\AoE3-UHC-WoLReal5`: applied; a card sent with `homeCityTrain2(1, 0)` (`HCShipSettlers3`) counted `1, 0, 0, 0, 0`, a test tech with `FreeHomeCityUnitByShipmentCount` Hussar brought 1 Hussar |
 | The keys of the `wol-fixes` packs (2026-11-27): `ageFiveShipments`, `autoScout`, `editorSearch`, `faithResource`, `turretArc`, `retargetInAction`, `powerShots`, `shipTechLimit`, `homeCityTechsInUnits`, `herdWalkAwayFix`, `minUIStats`, `truckAttackResourceFix`, `menuOptions`/`displayedRange`, `politicianEnablesTech`, `researchOnTheMove`, `transformChecks`, `cultureUI`, `partisans`, `techGadgets`, `incomeRates`, `veterancyBonus`, `dmgPartBoneFix` | applied, at the main menu; in a scenario hooks reached: `turretArc` facing 0x48AA9F, attack state 0x48A65A, launch 0x4995D5, `retargetInAction` 0x487838, `autoScout` 0x7C8E49, `incomeRates` 0x49A98A, `partisans` 0x4B532F | `C:\AoE3-UHC-WoLReal7` with WoL's `uhc.dll` `c070d138`, `preloadDll WoL.dll`, our `dinput8.dll` 0.6.0, every pack applied by its `apply_fix.py` (each picked `engine-ext\` itself): 24 applied, 1 failed (`selectFattened`). `minUIStats` without building armor (0x698BFC is WoL's, as above). The bed was restored byte for byte |
 
+**WoL's DLL gives the attack unit actions a vtable of its own (2026-11-30, WoL #120 follow-up).** [O] Beside WoL's
+`uhc.dll` `c070d138` (our `dinput8.dll`, `C:\AoE3-UHC-WoLReal4`), the attack unit actions of a fort, Grenzers and
+Nowkars had the vtable 0x51D99F34 / 0x52B69F34 (the DLL's base moves), not the stock 0xB96278; their type byte `[+60h]`
+stayed 0Fh. Read from memory: of its 28 slots, setState `+34h`, update `+3Ch`, the event handler `+44h`, `+48h`, the
+reload update `+68h` and five more are thunks (`jmp [IAT]`) to the stock functions, the others WoL's own code or
+delay-load stubs. So our hooks inside the stock attack code still run beside it; only a key that recognises an attack by
+its vtable pointer misses it. Each attack key tested on both setups (scenario `uhcvt5`, 60 s, the same data:
+`tools/attack_testdata.py`, the gatling camel pack, 4 settlers in a fort), before and after the fix:
+
+| Key | Our `UHC.dll` alone | Beside WoL's DLL, before | Beside WoL's DLL, after |
+|---|---|---|---|
+| `containedUnitsROF` | ROF 3000 -> 750 ms (4 inside) | the same | the same |
+| `numberOfShots projectiles` | 14 burst shots, 4 projectile lines | the same | the same |
+| `retargetInAction` | 21 shots logged, 3 new targets | 18, 2 | 21, 3 |
+| `handReachCharge` | 24 to 28 approaches | 32 | 27 |
+| `handChargeRetarget` | 0 switches (none blocked; hook 0x48D8A6 reached) | 1 | 0 |
+| `turretArc` | 31 to 35 aims, 73 shots | **3 aims, 1 shot**: `faces a point with no turret attack in its action list` | 34 aims, 61 shots |
+| `multiLaunchpoint` | 27 + 82 shots | the same | the same |
+
+Only `turretArc` missed attacks: its search of the unit's action list compared the vtable with 0xB96278. It now asks
+`uhc::IsAttackAction` (`src/attackactions.h`: the type byte `[+60h]` is 4, 0Ah, 0Fh or 28h, the factory types of the
+attack class), the shared helper for any key that must recognise an attack. `multiLaunchpoint` follows the attack of
+its last shot by address. The other keys named 0xB96278 only in comments.
+
 **What had to change so the new keys run beside WoL's DLL.** Each one also ran through the plain `UHC.dll` flow on WoL's data (42 applied, 0 failed, same log lines).
 - `hcTargetTechs`: WoL wraps the flag reader's only call, 0x620C23. The key now hooks the reader's head, 0x620C2F, which WoL's wrapper still calls for flags it does not know.
 - Tech subtypes: WoL replaces 0x6206BF..0x6206CF, so the call 0x6206D7 is applied and never runs. The hook moved to the head of the lookup, 0x61FF5D, plus the read of the attribute at 0x6206B2 for the effect and its node. Without this, `accuracyTechs`, `costEscalationTechs`, `nextResearchFree` and `killBountyTechs` said `applied` and did nothing.

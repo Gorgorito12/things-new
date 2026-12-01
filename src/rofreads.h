@@ -27,4 +27,7 @@ bool AddRofFilter(RofFilter filter, const char* feature);
 // Each key keeps one gate: true when its data has something to change (a table entry, a tag).
 void SetRofGate(RofFilter filter, bool on);
 
+// Runs all active ROF filters on `rof` for `read` (e.g. kNoShotA for base/contained ROF without burst intervals).
+std::int32_t FilterRof(const char* unitAction, std::int32_t rof, RofRead read);
+
 }  // namespace uhc

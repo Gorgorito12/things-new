@@ -1531,6 +1531,25 @@
    "aliases": []
   },
   {
+   "key": "multiLaunchpoint",
+   "group": "Combat",
+   "summary": "A building with several launch points in its model (a fort's cannons, the model's bone_launchpoint bones) and <MultiLaunchpoint>1</MultiLaunchpoint> in its attack action...",
+   "description": "A building with several launch points in its model (a fort's cannons, the model's bone_launchpoint bones) and <MultiLaunchpoint>1</MultiLaunchpoint> in its attack action (tactics <action> or <ProtoAction>) fires from every launch point on its own: each at the attack's ROF, the extra ones staggered by ROF / N after the building's own shot, each at the target the stock target finder ranks best inside its cone. The cones share out the 360 degrees from the building's centre (each reaches halfway to its neighbours, at least minarc=\"60\" degrees, overlapping then), so a fort surrounded on all sides fires all its cannons: up to N times the damage. <MultiLaunchpoint>0</MultiLaunchpoint> keeps it off until a card turns it on: a Data effect subtype=\"MultiLaunchpoint\" action=\"CannonAttack\" amount 1 (0 turns it off), per player. Fewer than 2 launch points: as before. Changes the simulation: every player needs the same setting. The unit panels' attack row of such an action shows \"<cannon> x6\" (the release's art\\ui\\uhc\\stat_icon_launchpoints.ddt, copied to the game's art\\ui\\uhc). Add \"log\" to log the tags, the cones of each model and the shots of each launch point.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#multilaunchpoint",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "art"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "pillageGold",
    "group": "Combat",
    "summary": "A unit of the abstract type AbstractCanPillage steals <PillageAmount> gold from the owner of the building it hits, with each hit of the action that has that tag...",
@@ -2901,8 +2920,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 180,
-  "in_catalog": 174,
+  "handled_keys": 181,
+  "in_catalog": 175,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

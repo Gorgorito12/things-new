@@ -48,6 +48,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../attackactions.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../grannyhooks.h"
@@ -67,7 +68,6 @@ std::int32_t g_uhcTurnCount = 0;  // turns beyond the arc under way: the attack 
 namespace {
 
 constexpr std::uint32_t kGameGlobal = 0x00C66234;
-constexpr std::uint32_t kAttackActionVtable = 0x00B96278;
 constexpr float kPi = 3.14159265358979f;
 constexpr std::int32_t kAimHoldMs = 500;      // game time a shown yaw is kept after the last aim, then it goes home
 constexpr float kDefaultRate = 240.0f;        // degrees a second, when the tag gives none
@@ -472,7 +472,7 @@ const char* FindAttack(const char* list, int depth) {
     if (a == nullptr) {
       continue;
     }
-    if (Field<std::uint32_t>(a, 0) == kAttackActionVtable) {
+    if (uhc::IsAttackAction(a)) {  // by its type byte: another UHC.dll gives attacks a vtable of its own
       return a;
     }
     if (const char* inner = FindAttack(a + 0x40, depth + 1)) {

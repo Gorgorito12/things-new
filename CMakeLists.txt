@@ -52,6 +52,7 @@ set(UHC_SOURCES
   src/grannyhooks.cpp
   src/menuoptions.cpp
   src/rofreads.cpp
+  src/launchhook.cpp
   src/floatingbars.cpp
   src/uigadgets.cpp
   src/progresspie.cpp
@@ -195,6 +196,7 @@ set(UHC_SOURCES
   src/features/gatherscale.cpp
   src/features/containedrof.cpp
   src/features/shots.cpp
+  src/features/multilaunchpoint.cpp
   src/features/inventorybars.cpp
   src/features/retarget.cpp
   src/features/handcharge.cpp
@@ -289,6 +291,8 @@ set(UHC_SOURCES
   src/hooks/powershots_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/shots_hooks.asm
+  src/hooks/launchhook_hooks.asm
+  src/hooks/multilaunchpoint_hooks.asm
   src/hooks/unitresource_hooks.asm
   src/hooks/gatherauras_hooks.asm
   src/hooks/resourcedebt_hooks.asm

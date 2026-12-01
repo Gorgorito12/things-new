@@ -29,6 +29,8 @@ capstone for `re/pe64.py`'s listings). Run them with `python -I`
 | `ring_testdata.py` | `<bed> [--restore]`: display-only auras (Damage x1.0) on the Explorer in a WoL bed, one aura ring per proto (gold, rof, work, damage, heal, speed and the damage and HP anti-rings) on Settlers, Skirmishers, Grenzers, Jaegers, Hussars, a Town Center, a Barracks and a House, to see every ring and size. |
 | `gatherboth_testdata.py` | `<bed> [--video | --restore]`: two-resource units in a WoL bed for `gatherBoth`: a Mill with gold, a Plantation with food and per-resource Settler lines, a berry bush with 40 food and 120 gold, a `LivestockPen` with gold and without its tactic switch, a Cow that fattens both, the Yucatan hunts with gold, and a `Data2` `WorkRateSpecific` test tech. |
 | `grant_testdata.py` | `<bed> [--restore]`: grant tags on the `Market` in a WoL bed (interval 20, cap 3, cost 0, scope `self`) and four test techs of 300 wood on its buttons, for `researchGrants`. |
+| `mlp_testdata.py` | `<bed> [--tag 1\|0\|none] [--minarc DEG] [--restore]`: `<MultiLaunchpoint>` on the `FortFrontier`'s `CannonAttack` in a WoL bed and two test techs, `UhcMlpOn` and `UhcMlpOff` (the `Data` subtype `MultiLaunchpoint` at 1 and 0), for `multiLaunchpoint`. |
+| `attack_testdata.py` | `<bed> [--restore]`: tags for the attack keys in a WoL bed, to run them in one scenario: `<ScaleByContainedUnits target="ROF">` and `<MultiLaunchpoint>` on the Fort's `CannonAttack`, `<NumberOfShots>3` and `<ShotInterval>0.4` on the Escopetero's `VolleyRangedAttack`, `<RetargetInAction>1` on the Maxim's (`organGun.tactics`) `CannonAttack`. |
 | [`testbed.py`](#testbedpy) | Plays a feature test in a test copy with no clicks: test map, timed trigger effects, console commands, units, log, screenshots, videos. |
 | [`re/trace_writes.py`](#retrace_writespy) | Logs the code that writes or reads a field in the running game. |
 | [`re/trace_exec.py`](#retrace_execpy) | Logs who runs a code address in the running game. |
@@ -57,8 +59,8 @@ Never point a tool that writes at the Steam install. The data tools write only t
 you name, and `gen_sites.py` only reads the exe. These write into the test copy you name, keeping what they
 replace (`*-orig`, `AI4\_uhc-aside`) for their `--restore` / `reset` / `restore`: `dot_testdata.py`,
 `pop_testdata.py`, `protoy_testdata.py`, `sharedlimit_testdata.py`, `monastery_testdata.py`, `torp_testdata.py`,
-`ring_testdata.py`, `grant_testdata.py` and `ai_personality.py`; `testbed.py` writes there too (`deploy`, `map`, `lang` (it keeps `*.lang-orig`),
-`profile hc`/`isolate`/`video restore`). `dot_testdata.py`, `pop_testdata.py`, `protoy_testdata.py`, `grant_testdata.py`,
+`ring_testdata.py`, `grant_testdata.py`, `mlp_testdata.py`, `attack_testdata.py` and `ai_personality.py`; `testbed.py` writes there too (`deploy`, `map`, `lang` (it keeps `*.lang-orig`),
+`profile hc`/`isolate`/`video restore`). `dot_testdata.py`, `pop_testdata.py`, `protoy_testdata.py`, `grant_testdata.py`, `mlp_testdata.py`, `attack_testdata.py`,
 `ai_personality.py` and `testbed.py` refuse a folder in a Steam library; the other test data tools do not check, so
 give them a test copy only. `make_avatar_table.py` writes one file into the WoL folder you name (a test copy, never
 Steam's).

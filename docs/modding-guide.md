@@ -37,6 +37,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-11-30 20:25 | [`gatherBoth`](#gatherboth) | Filmed in WoL, with a control. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
 | Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
+| Monday 2026-11-30 20:56 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -3234,6 +3235,7 @@ Attacks, armor, and what a hit does.
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
+| [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
@@ -4415,6 +4417,111 @@ numberOfShots [projectiles] [log]
   on the machine): with the key 426 / 437 fps, update 0.18 / 0.17 ms, render 2.2 ms, no frame over 50 ms; key off 361 /
   427 fps, update 0.22 / 0.21 ms, render 2.6 / 2.2 ms, one frame over 50 ms. Not tested: multiplayer.
 
+#### multiLaunchpoint
+
+*A fort or any building with several cannons fires from each cannon on its own, each at the targets in front of it, so a fort surrounded on all sides uses all its cannons.*
+
+**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Monday 2026-11-30 20:56
+
+![multiLaunchpoint in WoL](media/multiLaunchpoint-wol.gif)
+
+*In WoL, with `multiLaunchpoint log` (an Ethiopian `FortFrontier`, selected, the `east_fort` model with 6 launch points,
+`<MultiLaunchpoint>1</MultiLaunchpoint>` on its `CannonAttack` by `tools/mlp_testdata.py`; 2 enemy `Bank`s on each of
+its four sides; the log lines at the bottom; filmed on 2026-11-30):* cannonballs leave the fort's towers toward all four
+sides, one every 0.5 to 1 s: the fort's own shot (`MAIN`) and its other cannons (`STAG`), each with its own target.
+[Full video (MP4)](media/multiLaunchpoint-wol.mp4).
+
+![multiLaunchpoint in WoL, key off](media/multiLaunchpoint-wol-control.gif)
+
+*In WoL, key off (the same scene and data):* one cannonball every 3 s, at one bank at a time.
+[Full video (MP4)](media/multiLaunchpoint-wol-control.mp4).
+
+```
+multiLaunchpoint [log]
+```
+
+- **Today:** a building fires each shot from the one launch point of its model nearest its target (the
+  `bone_launchpoint` bones), one target and one ROF for the whole building. A fort surrounded on four sides fires one
+  cannon every 3 s.
+- **With the key:** an attack action with `<MultiLaunchpoint>1</MultiLaunchpoint>` (in the tactics `<action>` or the
+  `<ProtoAction>`) makes each launch point fire on its own, each at the attack's ROF:
+  - **its own cone:** each launch point covers the directions from the building's centre that are nearer to it than to
+    the next launch point on each side, and at least 60 degrees (`minarc="60"` on the tag changes that), so the 360
+    degrees are covered with no blind spot; narrow cones overlap. The cones turn with the building;
+  - **its own target:** the building's own target is chosen as today, and its shot leaves from the launch point whose
+    cone holds it; each other launch point takes, inside its cone, the target the game's own target choice ranks first
+    (the action's target types and the stock priorities: distance first, then hit points), in range and seen;
+  - **staggered:** with N launch points, the others fire ROF / N, 2 × ROF / N ... after the building's own shot, then
+    each every ROF: a fort with four cannons surrounded on all sides fires a cannon every 0.75 s instead of every 3 s;
+  - a launch point with no target in its cone waits; the points fire only while the building's own attack fires;
+  - **damage:** each shot is a full stock shot (its own accuracy, damage and projectile), so a building with N launch
+    points does up to N times its damage when it has targets in every cone. Balance it in the data.
+- **Cards:** the Data subtype `MultiLaunchpoint` on the action turns it on (amount 1) or off (amount 0) for the
+  player, as a card or a tech:
+
+  ```xml
+  <Effect type='Data' action='CannonAttack' amount='1.00' subtype='MultiLaunchpoint' relativity='Assign'>
+      <Target type='ProtoUnit'>FortFrontier</Target></Effect>
+  ```
+
+  With `<MultiLaunchpoint>0</MultiLaunchpoint>` in the action it starts off, so only the card turns it on.
+- **Fewer than 2 launch points** in the building's model (WoL's castles and the star fort have none): the building
+  fires as today.
+- **With other keys:** `numberOfShots`' bursts and `<NumberProjectiles>` apply to every launch point; `containedUnitsROF`
+  sets the ROF of all of them. The game's AI does not know about it: it judges a fort by its proto's damage and ROF.
+- **Saved games:** the timing of the launch points is not saved; after a load they start again from the building's
+  next shot.
+- **Unit panel:** an attack row of a building whose action has the switch on and whose model has N >= 2 launch points
+  shows a cannon and `x6` after its range, and its help text a line `6 launch points, each firing on its own`, in both
+  interfaces. The icon is `art\ui\uhc\stat_icon_launchpoints.ddt` of the release (copy it to the game's `art\ui\uhc`;
+  made by aoe3-blender-tools' `make_stat_icon.py --glyph launchpoints`). Without the switch, or below 2 launch points,
+  the row is the game's.
+
+  ![The normal interface's stat panel](media/multiLaunchpoint-panel-normal.png)
+
+  *The normal interface (unit information), the help text of the row shown, key on.*
+
+  ![The same, key off](media/multiLaunchpoint-panel-normal-off.png)
+
+  *Key off: the game's row and help text.*
+
+  ![The minimized interface](media/multiLaunchpoint-panel-min.png)
+
+  *The minimized interface, key on.*
+
+  ![The same, key off](media/multiLaunchpoint-panel-min-off.png)
+
+  *Key off.*
+
+  Where the datum shows: the stat panel's attack rows (the fill FUN_004D70ED, which minUIStats' `bigPanelRows` also
+  run) and the minimized block's (both written, in game above); the observer sees the same panels (not run). The home
+  city, the deck builder, "View All Cards" and the tech tree show no building's attack rows (a card's rollover is the
+  card's text), so nothing to write there.
+- Changes the simulation: every player needs the same setting. `log` writes the tags, the cones of each model once,
+  and each shot (the building's own as `MAIN`, the others as `STAG`, with the launch point, target, angle and score).
+- **Tested in WoL (2026-11-30, single player, `C:\AoE3-UHC-WoLReal4`, test data from `tools/mlp_testdata.py`):** an
+  Ethiopian `FortFrontier` (the `east_fort` model, 6 launch points; its cones logged as 68, 69, 60, 97, 97 and 77
+  degrees, covering the 360), enemies on four sides (Banks, Houses, Cuirassiers, Halberdiers, a Falconet):
+  - **shots:** in the first 60 s, 73 shots: 19 of the fort's own and 54 from the other cannons; each cannon with a
+    target fired 19 times, one every 3.000 s. With the switch off it fires one cannon every 3 s (16 shots in 45 s below);
+  - **staggered:** the fort's shot at 2.798 s, the others at +0.50, +1.50 and +2.00 s (ROF / 6 = 0.5 s slots; the cones
+    without a target were skipped), and so on every 3 s;
+  - **cards:** `UhcMlpOff` (amount 0) at 45 s and `UhcMlpOn` (amount 1) at 90 s: 57 shots in the first 45 s, 16 (the
+    stock fort, one cannon) in the next 45 s, 40 after it came back on (fewer targets were left);
+  - **target priorities:** in one cone 2 Halberdiers, a Falconet and 2 Houses; the finder ranked them Halberdier 95.7,
+    Halberdier 91.6, Falconet 66.3, House −29943, and that cannon fired at the first, then the next as they fell;
+  - **with `numberOfShots projectiles`:** both on the shared launch hook, Escopeteros firing 4 projectiles a shot beside
+    the fort's cannons; 38 keys applied, 0 failed;
+  - **beside WoL's DLL** (WoL's `uhc.dll` with our `dinput8.dll`): 19 shots of the fort and 57 of the other cannons in
+    50 s. (WoL's DLL gives the attack actions a vtable of its own; the key now follows the attack by its address.)
+  - **the AI:** a skirmish against an Indian AI (the setup's default, not a European one), 285 s: no XS error, the AI
+    built and trained as usual; 37 keys applied, 0 failed.
+  - **performance** (`perfprobe.py`, 60 s each, 10 forts with 6 launch points each surrounded by 8 Banks, our
+    `UHC.dll`; two other agents' games ran on the PC): key on 320 fps, update 0.20 ms (max 0.4), render 3.0 ms, frames
+    over 50 ms 2; key off 513 fps, update 0.20 ms (max 0.2), render 1.8 ms, none over 50 ms. The simulation costs the
+    same; the frames cost the extra cannonballs, impacts and smoke on screen (up to 6 times as many shots).
+- How it works: [how-it-works.md](how-it-works.md#multilaunchpoint).
+
 #### retargetInAction
 
 *A machine gun whose target falls in the middle of its burst keeps shooting at the next enemy instead of wasting the rest.*
@@ -4766,6 +4873,7 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
   player needs the same line and data. What a unit faces, where its shots start and how long a turn holds its attack
   come from game state only (the unit, its target, its tactics, the aim file's pace, game time); the turning on
   screen is display only.
+- **Beside WoL's own `uhc.dll` (fixed 2026-11-30):** that DLL gives the attack actions a vtable of its own, and the key looked for the attack by the stock one: beside it the gun never aimed (3 aims and 1 shot in 60 s, against 34 and 61 now) and the unit turned whole. It now recognises the attack by its type ([`wol-uhc-map.md`](wol-uhc-map.md#running-beside-wols-dll-dinput8dll-2026-11-05)).
 - **Saved games:** nothing to keep: after a load, the next aim turns the gun again. A turn under way when the game
   was saved is not resumed: the unit fires at once after the load.
 - **Log:** `turretArc: applied`, one line per aim file (its bones, pivot, clips, yaws and rest), `hook reached:
