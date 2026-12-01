@@ -139,6 +139,7 @@ set(UHC_SOURCES
   src/features/techgadgets.cpp
   src/features/cultureui.cpp
   src/features/incomerates.cpp
+  src/features/gatherboth.cpp
   src/features/nurseryfactor.cpp
   src/features/garrisonconvert.cpp
   src/features/partisans.cpp
@@ -211,6 +212,7 @@ set(UHC_SOURCES
   src/hooks/dmgpartbone_hooks.asm
   src/hooks/faith_hooks.asm
   src/hooks/incomerates_hooks.asm
+  src/hooks/gatherboth_hooks.asm
   src/hooks/impacttype_hooks.asm
   src/hooks/syscall_hooks.asm
   src/hooks/team_hooks.asm

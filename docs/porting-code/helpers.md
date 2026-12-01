@@ -3149,6 +3149,42 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kGatherBothTickBytes[] = {0x8B, 0x69, 0x10, 0x83, 0xFD, 0xFF, 0x0F, 0x85, 0x05, 0xBC, 0x1B, 0x00, 0x8B, 0x46, 0x70, 0x50, 0x83, 0xC1, 0x04, 0xE8, 0x4D, 0x21};
+inline constexpr Site kGatherBothTick{"GatherBothTick", 0x004ECE9A, kGatherBothTickBytes, sizeof(kGatherBothTickBytes)};
+
+inline constexpr std::uint8_t kGatherBothTickExitBytes[] = {0x5B, 0x5D, 0x5F, 0x5E, 0x83, 0xC4, 0x1C, 0xC2};
+inline constexpr Site kGatherBothTickExit{"GatherBothTickExit", 0x004ED224, kGatherBothTickExitBytes, sizeof(kGatherBothTickExitBytes)};
+
+inline constexpr std::uint8_t kGatherBothStatRowBytes[] = {0x83, 0x44, 0x24, 0x2C, 0x01, 0x8D, 0x4C, 0x24, 0x30, 0xE8, 0xAD, 0x62, 0xD6, 0xFF, 0xE9, 0xFB, 0xC8, 0xE3, 0xFF};
+inline constexpr Site kGatherBothStatRow{"GatherBothStatRow", 0x0069AE0F, kGatherBothStatRowBytes, sizeof(kGatherBothStatRowBytes)};
+
+inline constexpr std::uint8_t kGatherBothNextTargetCallBytes[] = {0x8B, 0xCE, 0xE8, 0x63, 0xDF, 0xFE, 0xFF, 0x3B, 0xC7, 0x0F, 0x84, 0x5E, 0xE4, 0xFE, 0xFF, 0x8B};
+inline constexpr Site kGatherBothNextTargetCall{"GatherBothNextTargetCall", 0x004EDF57, kGatherBothNextTargetCallBytes, sizeof(kGatherBothNextTargetCallBytes)};
+
+inline constexpr std::uint8_t kGatherBothRateLookupBytes[] = {0x83, 0xEC, 0x08, 0x83, 0x7C, 0x24, 0x0C, 0x00, 0x56, 0x8B, 0xF1, 0x0F, 0x84, 0xD7, 0x4C, 0x1F, 0x00, 0x53, 0x33, 0xDB};
+inline constexpr Site kGatherBothRateLookup{"GatherBothRateLookup", 0x00487C45, kGatherBothRateLookupBytes, sizeof(kGatherBothRateLookupBytes)};
+
+inline constexpr std::uint8_t kGatherBothRateByResBytes[] = {0x83, 0xEC, 0x08, 0x83, 0x7C, 0x24, 0x0C, 0x00, 0x56, 0x8B, 0xF1, 0x75, 0x0D, 0xD9, 0x05, 0xE4, 0x4B, 0xB8, 0x00, 0x5E, 0x83, 0xC4, 0x08, 0xC2};
+inline constexpr Site kGatherBothRateByRes{"GatherBothRateByRes", 0x008EF4E9, kGatherBothRateByResBytes, sizeof(kGatherBothRateByResBytes)};
+
+inline constexpr std::uint8_t kGatherBothDanceBytes[] = {0x83, 0xEC, 0x08, 0x83, 0x79, 0x24, 0x00, 0xC7, 0x44, 0x24, 0x04, 0x00, 0x00, 0x80, 0x3F, 0x0F};
+inline constexpr Site kGatherBothDance{"GatherBothDance", 0x004ECD39, kGatherBothDanceBytes, sizeof(kGatherBothDanceBytes)};
+
+inline constexpr std::uint8_t kGatherBothCarryCapBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0x49, 0x5C, 0x50, 0xE8, 0xD5, 0xFF, 0xFF, 0xFF, 0xC2, 0x04, 0x00};
+inline constexpr Site kGatherBothCarryCap{"GatherBothCarryCap", 0x00494503, kGatherBothCarryCapBytes, sizeof(kGatherBothCarryCapBytes)};
+
+inline constexpr std::uint8_t kGatherBothHeldAmtBytes[] = {0x8B, 0x81, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x80, 0x94, 0x00, 0x00, 0x00, 0x85, 0xC0, 0x74, 0x14};
+inline constexpr Site kGatherBothHeldAmt{"GatherBothHeldAmt", 0x004E5979, kGatherBothHeldAmtBytes, sizeof(kGatherBothHeldAmtBytes)};
+
+inline constexpr std::uint8_t kGatherBothXpNotifyBytes[] = {0x83, 0xEC, 0x10, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x44, 0x83, 0x38, 0x00};
+inline constexpr Site kGatherBothXpNotify{"GatherBothXpNotify", 0x009C02C0, kGatherBothXpNotifyBytes, sizeof(kGatherBothXpNotifyBytes)};
+
+inline constexpr std::uint8_t kGatherBothHerdRefreshBytes[] = {0x83, 0xEC, 0x3C, 0x53, 0x8B, 0x5C, 0x24, 0x44, 0x56, 0x8B, 0xF1, 0x8B};
+inline constexpr Site kGatherBothHerdRefresh{"GatherBothHerdRefresh", 0x00487A21, kGatherBothHerdRefreshBytes, sizeof(kGatherBothHerdRefreshBytes)};
+
+inline constexpr std::uint8_t kGatherBothHerdFleeCheckBytes[] = {0x8B, 0x46, 0x10, 0x83, 0x78, 0x58, 0x00, 0x74, 0x52, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x81, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x4C, 0x24, 0x1C, 0x3B, 0x88, 0x30, 0x60, 0x00, 0x00, 0x74, 0x1A, 0x3B, 0x88, 0x7C, 0x60, 0x00, 0x00, 0x74, 0x12, 0x8B, 0x4D, 0x5C, 0x85, 0xC9, 0x74, 0x2B, 0x6A, 0x5B, 0xE8, 0x3D, 0x3E, 0xDA, 0xFF, 0x84, 0xC0, 0x74, 0x20, 0x8B, 0x55, 0x10, 0x8B, 0x46, 0x10, 0x8B, 0x48, 0x58, 0x6A, 0x00, 0x68, 0x00, 0x00, 0xC0, 0x40, 0x52};
+inline constexpr Site kGatherBothHerdFleeCheck{"GatherBothHerdFleeCheck", 0x006A8C50, kGatherBothHerdFleeCheckBytes, sizeof(kGatherBothHerdFleeCheckBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -3721,6 +3757,12 @@ Outcome ApplyEnableAllTeams(const Config& config);
 Outcome ApplyTechGadgets(const Config& config);
 Outcome ApplyCultureUi(const Config& config);
 Outcome ApplyIncomeRates(const Config& config);
+Outcome ApplyGatherBoth(const Config& config);
+// gatherauras.cpp: the resourceGatherAuras multiplier for a gatherer on targetProto for one resource (1.0 when off).
+float GatherAuraFactorFor(const char* unit, const char* targetProto, std::int32_t resource);
+// gatherboth.cpp: the live per-resource rates of a gatherer working a gatherBoth target; false when off or inactive.
+bool GatherBothRates(const char* world, const char* unit, std::int32_t* resources, float* rates, std::int32_t maxCount,
+                     std::int32_t* outCount, std::int32_t* outTarget = nullptr);
 Outcome ApplySelectFattened(const Config& config);
 Outcome ApplyProgressPieDemo(const Config& config);
 Outcome ApplyNurseryFactor(const Config& config);
@@ -3926,6 +3968,9 @@ inline constexpr Feature kFeatures[] = {
     // After resourceDebt, linkedResource, unitResourceAuras and pillageGold, which verify the stock bytes of the add
     // 0x49A98A whose head this key writes.
     {"incomeRates", ApplyIncomeRates},
+    // After showGatherRate, resourceGatherAuras, resourceDebt, linkedResource and incomeRates: calls CountIncome,
+    // GatherAuraFactorFor, and through 0x49A5E6 / 0x49A98A without verifying their hooked heads.
+    {"gatherBoth", ApplyGatherBoth},
     // After autoGatherScaleByContained: its filter of the shared AutoGather rate getter (autogatherrate.h) is asked
     // after that key's; the owner's trickle it multiplies reaches incomeRates through the add that key counts.
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
@@ -3983,7 +4028,7 @@ inline constexpr const char* kHandledKeys[] = {
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
     "garrisonconvert", "cultureui",
 };
 
@@ -7226,6 +7271,7 @@ bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
+bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
 bool OverhealOn(const char* proto);                         // overheal.cpp: the key is on and marks this proto
 // overheal.cpp: the minimized panel's hit points text as that key makes it ("%d/%d" with its max, coloured above
 // 100 %); false when the key is off.

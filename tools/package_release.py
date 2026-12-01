@@ -452,6 +452,8 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range
+gatherBoth [UnitType] [log]   a unit that holds several resources is gathered for all of them at
+                              once, the rate split between them (herdables at a pen too)
 herdWalkAwayFix [log]         a fattened herdable that walks away from its pen or nomad stays there
 faithResource [log]           optional: resource 4 (SkillPoints) a plain resource, cut from the home city;
                               a Gather of it plays the action's own <anim>

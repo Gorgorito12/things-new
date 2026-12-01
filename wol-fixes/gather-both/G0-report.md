@@ -3,6 +3,8 @@
 JTMaston: "We would like to have a way to allow a building to have two resource inventories of different resource types,
 and have a flag that would allow gatherers to collect from both at the same time."
 
+**Built after JTMaston's answers (G1, 2026-11-30): see the modding guide, section `gatherBoth`, and `wol-fixes/reply-to-maston-20261206-G.txt`. The split rate, the pens and the `Data` / `Data2` finding replaced parts of the proposal below.**
+
 Stage 0 only: REA and reading, no game run, no code. The findings with their evidence are in
 [`docs/engine-symbols.md`, "Two resources in one inventory, and what a gatherer takes"](../../docs/engine-symbols.md#two-resources-in-one-inventory-and-what-a-gatherer-takes-for-wol-125-double-gathering-survey-g0-2026-11-30)
 (REA bundle `rea/evidence/age3y-b1a1dab7/r1206-g-double-gather.json`). Nothing below was seen in game: [O] is observed in

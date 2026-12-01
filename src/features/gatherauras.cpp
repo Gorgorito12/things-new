@@ -163,7 +163,56 @@ bool GetsTheEffect(const char* auraAction, const char* unit) {
       Field<std::uint8_t>(current, 0x61) != kGatheringState) {
     return false;
   }
-  return StatFits(Field<std::int8_t>(Field<const char*>(auraAction, 0x04), 0xB8), WhatItGathers(current));
+  const std::int32_t stat = Field<std::int8_t>(Field<const char*>(auraAction, 0x04), 0xB8);
+  const Gathers what = WhatItGathers(current);
+  if (StatFits(stat, what)) {
+    return true;
+  }
+  const char* game = *reinterpret_cast<char* const*>(kGameGlobal);
+  const char* world = game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+  std::int32_t resources[8];
+  float rates[8];
+  std::int32_t count = 0;
+  if (uhc::GatherBothRates(world, unit, resources, rates, 8, &count)) {
+    for (std::int32_t i = 0; i < count; ++i) {
+      if (StatFits(stat, {what.proto, resources[i]})) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+float ComputeGatherAuraFactor(const char* unit, const char* proto, std::int32_t resource) {
+  const char* list = unit == nullptr ? nullptr : uhc::modifiers::ModifierList(unit);
+  if (list == nullptr) {
+    return 1.0f;
+  }
+  float factor = 1.0f;
+  if (proto != nullptr) {
+    if (kProtoIsType(proto, g_mineType)) {
+      factor *= StatFactor(list, kStatMine);
+    } else if (kProtoIsType(proto, g_treeType)) {
+      factor *= StatFactor(list, kStatTree);
+    } else if (kProtoIsType(proto, g_farmType)) {
+      factor *= StatFactor(list, kStatFarming);
+    } else if (resource == kResourceFood) {
+      factor *= StatFactor(list, kStatNaturalFood);
+    }
+  }
+  if (resource == kResourceFood) {
+    factor *= StatFactor(list, kStatFood);
+  } else if (resource == kResourceWood) {
+    factor *= StatFactor(list, kStatWood);
+  } else if (resource == kResourceGold) {
+    factor *= StatFactor(list, kStatGold);
+  }
+  if (g_log && factor != 1.0f && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"resourceGatherAuras: unit %d, resource %d, target %hs: x%.3f", Field<std::int32_t>(unit, 0x10), resource,
+             proto == nullptr ? "?" : Field<const char*>(proto, 0x10), static_cast<double>(factor));
+  }
+  return factor;
 }
 
 }  // namespace
@@ -194,38 +243,11 @@ extern "C" bool __stdcall UhcGatherAuraHangRing(const char* auraAction, char* un
 // [+10h] the gatherer, [+14h] the target's ID, [+70h] the resource.
 extern "C" float __stdcall UhcGatherAuraFactor(const char* action) {
   const char* unit = Field<const char*>(action, 0x10);
-  const char* list = unit == nullptr ? nullptr : uhc::modifiers::ModifierList(unit);
-  if (list == nullptr) {
+  if (unit == nullptr || uhc::modifiers::ModifierList(unit) == nullptr) {
     return 1.0f;
   }
   const Gathers what = WhatItGathers(action);
-  const char* proto = what.proto;
-  const std::int32_t resource = what.resource;
-  float factor = 1.0f;
-  if (proto != nullptr) {
-    if (kProtoIsType(proto, g_mineType)) {
-      factor *= StatFactor(list, kStatMine);
-    } else if (kProtoIsType(proto, g_treeType)) {
-      factor *= StatFactor(list, kStatTree);
-    } else if (kProtoIsType(proto, g_farmType)) {
-      factor *= StatFactor(list, kStatFarming);
-    } else if (resource == kResourceFood) {
-      factor *= StatFactor(list, kStatNaturalFood);
-    }
-  }
-  if (resource == kResourceFood) {
-    factor *= StatFactor(list, kStatFood);
-  } else if (resource == kResourceWood) {
-    factor *= StatFactor(list, kStatWood);
-  } else if (resource == kResourceGold) {
-    factor *= StatFactor(list, kStatGold);
-  }
-  if (g_log && factor != 1.0f && g_logLines < kMaxLogLines) {
-    ++g_logLines;
-    uhc::Log(L"resourceGatherAuras: unit %d, resource %d, target %hs: x%.3f", Field<std::int32_t>(unit, 0x10), resource,
-             proto == nullptr ? "?" : Field<const char*>(proto, 0x10), static_cast<double>(factor));
-  }
-  return factor;
+  return ComputeGatherAuraFactor(unit, what.proto, what.resource);
 }
 
 namespace {
@@ -233,6 +255,13 @@ bool g_unitInfoOn = false;  // the key applied: unitinfo.h answers
 }  // namespace
 
 namespace uhc {
+
+float GatherAuraFactorFor(const char* unit, const char* targetProto, std::int32_t resource) {
+  if (!g_unitInfoOn) {
+    return 1.0f;
+  }
+  return ComputeGatherAuraFactor(unit, targetProto, resource);
+}
 
 Outcome ApplyResourceGatherAuras(const Config& config) {
   const Config::Args* args = config.First("resourceGatherAuras");
