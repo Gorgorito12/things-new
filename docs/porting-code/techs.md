@@ -12,6 +12,7 @@ Contents:
 - [techPrereqRecheck](#techprereqrecheck)
 - [orPrereqsQty](#orprereqsqty)
 - [shipmentCounts](#shipmentcounts)
+- [freeUnitsPerBuilding](#freeunitsperbuilding)
 - [ageFiveShipments](#agefiveshipments)
 - [Tech flags](#tech-flags)
 - [Card tags](#card-tags)
@@ -1257,7 +1258,7 @@ Contract: [shipmentCounts](../porting-to-another-dll.md#shipmentcounts).
 
 Besides the core helpers, it needs: [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `ShipQueueCaller` `0x66AEA0` (5 B), `ShipActivateCall` `0x8584E7` (36 B), `ShipEntryArg` `0x85856A` (10 B), `ShipCardLookup` `0x85FFCE` (30 B), `FreeHomeCityUnitCase` `0x8D8C62` (193 B).
+Sites: `ShipQueueCaller` `0x66AEA0` (5 B), `ShipActivateCall` `0x8584E7` (36 B), `ShipEntryArg` `0x85856A` (10 B), `ShipCardLookup` `0x85FFCE` (30 B), `FreeHomeCityUnitHcTest` `0x8D8C62` (13 B), `FreeHomeCityUnitCall` `0x8D8CBD` (112 B).
 
 ### src/features/shipmentcounts.cpp
 
@@ -1860,50 +1861,56 @@ Outcome ApplyShipmentCounts(const Config& config) {
   }
   if (!VerifyAll("shipmentCounts", {&sites::kShipActivateCall, &sites::kShipQueueCaller,
                                     &sites::kShipEntryArg, &sites::kShipCardLookup,
-                                    &sites::kFreeHomeCityUnitCase})) {
+                                    &sites::kFreeHomeCityUnitHcTest, &sites::kFreeHomeCityUnitCall})) {
     return Outcome::kFailed;
   }
   g_log = log;
-  if (!AddTechPlayerSubtype("FreeHomeCityUnitByShipmentCount", &ParseEffect, &RunEffect) ||
-      !InstallSyscallHooks("shipmentCounts") || !AddWorldTick(&Tick)) {
+  if (!AddTechPlayerSubtype("FreeHomeCityUnitByShipmentCount", &ParseEffect, &RunEffect) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  SyscallParam player;
-  player.type = kSyscallInt;
-  player.intValue = -1;
-  SyscallParam age;
-  age.type = kSyscallInt;
-  age.intValue = -1;
+  // Beside another DLL that holds the syscall sites, the counts and the Data subtype still work, without the syscalls.
+  const bool syscalls = InstallSyscallHooks("shipmentCounts");
+  if (!syscalls) {
+    Log(L"shipmentCounts: the XS syscalls xsGetShipmentCount and xsGetShipmentCountRange are not added (their sites "
+        L"are not the stock bytes: another DLL holds them); the counts and FreeHomeCityUnitByShipmentCount work");
+  } else {
+    SyscallParam player;
+    player.type = kSyscallInt;
+    player.intValue = -1;
+    SyscallParam age;
+    age.type = kSyscallInt;
+    age.intValue = -1;
 
-  SyscallDef def;
-  def.group = SyscallGroup::kXs;
-  def.retType = kSyscallInt;
-  def.name = "xsGetShipmentCount";
-  def.fn = reinterpret_cast<const void*>(&XsGetShipmentCount);
-  def.comment = "int xsGetShipmentCount(int playerID, int age): the home city shipments of cards of that age "
-                "(cAge1..cAge5; a card with no age is cAge1) that arrived for the player, or of every age with -1, "
-                "in this game.";
-  def.params = {player, age};
-  def.source = "shipmentCounts";
-  AddSyscall(std::move(def));
+    SyscallDef def;
+    def.group = SyscallGroup::kXs;
+    def.retType = kSyscallInt;
+    def.name = "xsGetShipmentCount";
+    def.fn = reinterpret_cast<const void*>(&XsGetShipmentCount);
+    def.comment = "int xsGetShipmentCount(int playerID, int age): the home city shipments of cards of that age "
+                  "(cAge1..cAge5; a card with no age is cAge1) that arrived for the player, or of every age with -1, "
+                  "in this game.";
+    def.params = {player, age};
+    def.source = "shipmentCounts";
+    AddSyscall(std::move(def));
 
-  SyscallDef range;
-  range.group = SyscallGroup::kXs;
-  range.retType = kSyscallInt;
-  range.name = "xsGetShipmentCountRange";
-  range.fn = reinterpret_cast<const void*>(&XsGetShipmentCountRange);
-  range.comment = "int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge): the home city shipments of "
-                  "cards of ages firstAge to lastAge (cAge1..cAge5) that arrived for the player, in this game.";
-  range.params = {player, age, age};
-  range.source = "shipmentCounts";
-  AddSyscall(std::move(range));
+    SyscallDef range;
+    range.group = SyscallGroup::kXs;
+    range.retType = kSyscallInt;
+    range.name = "xsGetShipmentCountRange";
+    range.fn = reinterpret_cast<const void*>(&XsGetShipmentCountRange);
+    range.comment = "int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge): the home city shipments of "
+                    "cards of ages firstAge to lastAge (cAge1..cAge5) that arrived for the player, in this game.";
+    range.params = {player, age, age};
+    range.source = "shipmentCounts";
+    AddSyscall(std::move(range));
+  }
 
   if (!WriteCall(kShipActivateCall, reinterpret_cast<const void*>(&UhcShipActivateHook))) {
     return Outcome::kFailed;
   }
   Log(L"shipmentCounts: shipments are counted per player and the age of each card (its <age>; none: Age I), and "
-      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount and the XS syscalls xsGetShipmentCount "
-      L"and xsGetShipmentCountRange read them%ls (multiplayer unverified)",
+      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount%ls reads them%ls (multiplayer unverified)",
+      syscalls ? L" and the XS syscalls xsGetShipmentCount and xsGetShipmentCountRange" : L"",
       log ? L"; each shipment and effect is logged" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;
@@ -1980,6 +1987,287 @@ UhcShipActivateHook ENDP
 END
 ```
 
+## freeUnitsPerBuilding
+
+Contract: [freeUnitsPerBuilding](../porting-to-another-dll.md#freeunitsperbuilding).
+
+Besides the core helpers, it needs: [`techsubtypes.h`](helpers.md#tech-subtypes).
+
+Sites: `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `FreeHomeCityUnitHcTest` `0x8D8C62` (13 B), `FreeHomeCityUnitCall` `0x8D8CBD` (112 B), `UnitAliveSlot` `0xB9355C` (4 B).
+
+### src/features/freeunitsperbuilding.cpp
+
+```cpp
+// freeUnitsPerBuilding [log]: the Data subtype FreeHomeCityUnitPerBuilding on a Player target sends `amount` units of
+// `unittype` for every `per` built, living units of `building` (a proto or an abstract type) the player has when the
+// effect applies: floor(count / per) x amount, the fraction cut as the stock FreeHomeCityUnit cuts it, at most `max`.
+//
+// The subtype is a Player target (techsubtypes.h, AddTechPlayerSubtype), as shipmentCounts' FreeHomeCityUnitByShipmentCount.
+// Its attributes are read when the techtree is read and kept in a table, whose index goes in the effect's field +10h.
+// When it applies, the handler walks the world's unit table once (the player's units, alive, not dying, fully built,
+// of the proto or type), then answers the stock FreeHomeCityUnit (subtype 37h) with the proto and the number of units:
+// the stock case 0x8D8C62 and FUN_00857E77 deliver them (the home city gather point, the water point for a naval
+// proto, no population cap; nothing without a home city or a drop point).
+//
+// Saved games: nothing is kept. The pass after a load (0x94DF10) does not run Player effects (the dispatcher returns at
+// 0x7F7FAA), so a loaded game never sends the units again.
+//
+// Beside another DLL that rewrites the middle of the stock case (0x8D8C6F..0x8D8CBC, its dynamic count), the key
+// verifies only the parts it relies on: the home city test 0x8D8C62 and the call block 0x8D8CBD.
+#include <windows.h>
+
+#include <cstdarg>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../techsubtypes.h"
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world, +140h database
+constexpr std::int32_t kFreeHomeCityUnit = 0x37;
+constexpr std::size_t kTypeNames = 0x190;       // in the database: the unit type name table
+constexpr std::size_t kFirstAbstract = 0x19B0;  // in the database: the first abstract type's ID
+constexpr std::int32_t kMaxWhole = 1000000;
+constexpr int kMaxLines = 200;
+
+using XmlAttributeFn = bool(__thiscall*)(const void* node, const char* name, const void** out);
+const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(0x00598F37);
+using XmlTextFn = const char*(__thiscall*)(const void* text);
+const auto kXmlText = reinterpret_cast<XmlTextFn>(0x00402733);
+using NameBucketFn = std::int32_t(__thiscall*)(const void* table, const char* name);
+const auto kNameBucket = reinterpret_cast<NameBucketFn>(0x0058E685);
+using NameFindFn = bool(__thiscall*)(const void* table, const char* name, std::int32_t bucket, std::int32_t* id);
+const auto kNameFind = reinterpret_cast<NameFindFn>(0x0040295B);
+using IsBuiltFn = bool(__thiscall*)(const char* unit);
+const auto kIsBuilt = reinterpret_cast<IsBuiltFn>(0x0044DDB4);
+using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t type);
+const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
+using UnitTestFn = bool(__thiscall*)(const char* unit);
+
+template <typename T>
+T Field(const char* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+struct Rule {
+  std::int32_t unit = -1;      // the proto sent
+  std::int32_t building = -1;  // the proto or abstract type counted
+  std::int32_t per = 1;
+  std::int32_t max = 0;        // 0: no cap
+  std::string unitName;
+  std::string buildingName;
+};
+
+std::vector<Rule> g_rules;  // indexed by the effect's field +10h; only grows (one entry per effect read)
+bool g_log = false;
+int g_lines = 0;
+
+void Line(const wchar_t* format, ...) {
+  if (g_lines >= kMaxLines) {
+    return;
+  }
+  wchar_t text[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(text, _TRUNCATE, format, args);
+  va_end(args);
+  ++g_lines;
+  uhc::Log(L"%ls%ls", text, g_lines == kMaxLines ? L" (no more lines are logged)" : L"");
+}
+
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+bool IsAlive(const char* unit) { return (*reinterpret_cast<UnitTestFn const* const*>(unit))[0xA4 / 4](unit); }
+
+bool IsDead(const char* unit) {  // state bit 11: the kill handler returns at once
+  const auto* bits = Field<const std::uint8_t*>(unit, 4);
+  return bits != nullptr && Field<std::uint32_t>(unit, 8) > 11 && (bits[1] & 0x08) != 0;
+}
+
+std::int32_t OwnerOf(const char* unit) {
+  const char* owner = Field<const char*>(unit, 0x44);
+  return owner == nullptr ? -1 : Field<std::int32_t>(owner, 0);
+}
+
+std::string Attribute(const char* node, const char* name, bool* present) {
+  const void* value = nullptr;
+  *present = node != nullptr && kXmlAttribute(node, name, &value) && value != nullptr;
+  if (!*present) {
+    return {};
+  }
+  const char* text = kXmlText(value);
+  return text == nullptr ? std::string() : std::string(text);
+}
+
+std::int32_t TypeId(const void* db, const std::string& name) {
+  const char* table = static_cast<const char*>(db) + kTypeNames;
+  std::int32_t id = -1;
+  if (name.empty() || !kNameFind(table, name.c_str(), kNameBucket(table, name.c_str()), &id)) {
+    return -1;
+  }
+  return id;
+}
+
+// A whole number low..kMaxWhole, nothing else on the text.
+bool ParseWhole(const std::string& text, std::int32_t low, std::int32_t* out) {
+  if (text.empty()) {
+    return false;
+  }
+  char* end = nullptr;
+  const long value = std::strtol(text.c_str(), &end, 10);
+  if (end == nullptr || *end != '\0' || value < low || value > kMaxWhole) {
+    return false;
+  }
+  *out = static_cast<std::int32_t>(value);
+  return true;
+}
+
+void Drop(const char* why, const std::string& value) {
+  Line(L"freeUnitsPerBuilding: a FreeHomeCityUnitPerBuilding effect has %hs \"%hs\"; effect dropped", why,
+       value.c_str());
+}
+
+// While the techtree is read: unittype (a proto), building (a proto or abstract type), per (default 1), max, and a
+// check that amount is above 0 (below -1e-6 the stock case would read it as its dynamic count).
+bool ParseEffect(void* db, char* effect, const char* node) {
+  const char* database = static_cast<const char*>(db);
+  const std::int32_t firstAbstract = Field<std::int32_t>(database, kFirstAbstract);
+  Rule rule;
+  bool present = false;
+  rule.unitName = Attribute(node, "unittype", &present);
+  rule.unit = TypeId(db, rule.unitName);
+  if (rule.unit < 0 || rule.unit >= firstAbstract) {
+    Drop("unittype (it must be a proto)", rule.unitName.empty() ? "nothing" : rule.unitName);
+    return false;
+  }
+  rule.buildingName = Attribute(node, "building", &present);
+  rule.building = TypeId(db, rule.buildingName);
+  if (rule.building < 0) {
+    Drop("building (it must be a proto or an abstract type)", rule.buildingName.empty() ? "nothing" : rule.buildingName);
+    return false;
+  }
+  const std::string per = Attribute(node, "per", &present);
+  if (present && !ParseWhole(per, 1, &rule.per)) {
+    Drop("per (a whole number from 1)", per);
+    return false;
+  }
+  const std::string max = Attribute(node, "max", &present);
+  if (present && !ParseWhole(max, 1, &rule.max)) {
+    Drop("max (a whole number from 1)", max);
+    return false;
+  }
+  const std::string amount = Attribute(node, "amount", &present);
+  if (!present || !(std::strtod(amount.c_str(), nullptr) > 0.0)) {
+    Drop("amount (above 0)", present ? amount : "nothing");
+    return false;
+  }
+  *reinterpret_cast<std::int32_t*>(effect + 0x10) = static_cast<std::int32_t>(g_rules.size());
+  if (g_log) {
+    Line(L"freeUnitsPerBuilding: FreeHomeCityUnitPerBuilding read: %hs %hs per %d %hs%ls", amount.c_str(),
+         rule.unitName.c_str(), rule.per, rule.buildingName.c_str(),
+         rule.max > 0 ? (L", max " + std::to_wstring(rule.max)).c_str() : L"");
+  }
+  g_rules.push_back(std::move(rule));
+  return true;
+}
+
+// The player's units of the proto or type, alive, not dying and fully built (a foundation or a building under
+// construction is not).
+std::int32_t CountBuilt(const char* world, std::int32_t player, std::int32_t type) {
+  const std::int32_t count = Field<std::int32_t>(world, 0x10);
+  char* const* table = Field<char* const*>(world, 0x0C);
+  std::int32_t built = 0;
+  for (std::int32_t i = 0; table != nullptr && i < count; ++i) {
+    const char* unit = table[i];
+    if (unit == nullptr || OwnerOf(unit) != player || !IsAlive(unit) || IsDead(unit) || !kIsBuilt(unit)) {
+      continue;
+    }
+    const char* proto = Field<const char*>(unit, 0x5C);
+    if (proto != nullptr && kProtoIsType(proto, type)) {
+      ++built;
+    }
+  }
+  return built;
+}
+
+// When the effect applies: the stock FreeHomeCityUnit with the number of units.
+std::int32_t RunEffect(char* player, std::int32_t* field, float* amount) {
+  if (*field < 0 || static_cast<std::size_t>(*field) >= g_rules.size()) {
+    return uhc::kPlayerSubtypeFail;
+  }
+  const Rule& rule = g_rules[static_cast<std::size_t>(*field)];
+  const char* world = World();
+  if (world == nullptr) {
+    return uhc::kPlayerSubtypeFail;
+  }
+  const std::int32_t playerId = Field<std::int32_t>(player, 0x00);
+  const std::int32_t built = CountBuilt(world, playerId, rule.building);
+  const std::int32_t groups = built / rule.per;
+  const double exact = static_cast<double>(groups) * static_cast<double>(*amount);
+  std::int32_t units = exact >= static_cast<double>(kMaxWhole) ? kMaxWhole : static_cast<std::int32_t>(exact);
+  const bool capped = rule.max > 0 && units > rule.max;
+  if (capped) {
+    units = rule.max;
+  }
+  if (g_log) {
+    Line(L"freeUnitsPerBuilding: player %d, %d built %hs, per %d: %d group(s) x %.2f = %d %hs%ls", playerId, built,
+         rule.buildingName.c_str(), rule.per, groups, static_cast<double>(*amount), units, rule.unitName.c_str(),
+         capped ? (L" (max " + std::to_wstring(rule.max) + L")").c_str() : L"");
+  }
+  if (units < 1) {
+    return uhc::kPlayerSubtypeDone;  // nothing to send
+  }
+  *field = rule.unit;
+  *amount = static_cast<float>(units);
+  return kFreeHomeCityUnit;
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyFreeUnitsPerBuilding(const Config& config) {
+  const Config::Args* args = config.First("freeUnitsPerBuilding");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  bool log = false;
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      log = true;
+    } else {
+      Log(L"freeUnitsPerBuilding: unexpected argument %hs (expected: [log]); feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll("freeUnitsPerBuilding", {&sites::kFreeHomeCityUnitHcTest, &sites::kFreeHomeCityUnitCall,
+                                          &sites::kIsBuilt, &sites::kIsA, &sites::kUnitAliveSlot})) {
+    return Outcome::kFailed;
+  }
+  g_log = log;
+  if (!AddTechPlayerSubtype("FreeHomeCityUnitPerBuilding", &ParseEffect, &RunEffect)) {
+    return Outcome::kFailed;
+  }
+  Log(L"freeUnitsPerBuilding: the Data subtype FreeHomeCityUnitPerBuilding sends amount units of unittype per `per` "
+      L"built units of building, counted when the effect applies%ls",
+      log ? L"; each effect is logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
 ## ageFiveShipments
 
 Contract: [ageFiveShipments](../porting-to-another-dll.md#agefiveshipments).
@@ -2030,9 +2318,13 @@ void UhcAgeFiveBuilderHook();
 void UhcAgeFivePanelColumnHook();
 void UhcAgeFiveBuilderColumnHook();
 void UhcAgeFiveDeckColumnHook();
+std::uint32_t g_uhcAgeFiveEnabled = 0;
+std::uint32_t g_uhcCardPlacementEnabled = 0;
 }
 
 namespace {
+
+bool g_panelHooksInstalled = false;
 
 constexpr int kColumns = 11;              // buttons in a row of every deck panel
 constexpr std::uint32_t kCardAge = 0x18;  // [card+18h], the card's <age>, 0 = Age I
@@ -2053,15 +2345,17 @@ T Field(const char* base, std::uint32_t offset) {
 
 // Called by the three column hooks once a fill has set the card's row and column, before it uses them. Returns the
 // column of the card, or -1 to leave the card out (the fill then goes on to the next card, as for a twelfth card of
-// a row). Only the row of Age IV changes, and only when the list holds an Age V card: an Age IV card keeps its
-// column (its rank among the Age IV cards) if it is left of the Age V cards, and an Age V card takes column
-// 11 - (Age V cards) + its rank among them. `counter` is the panel's count of the row's cards, or null.
+// a row). When ageFiveShipments is on and the list holds an Age V card, row 3 packs Age IV cards at the left and
+// Age V cards at the right. When cardAge is on (out-of-order ages), every other row takes the card's rank among
+// cards of that row in the list. `counter` is the panel's count of the row's cards, or null.
 extern "C" int __stdcall UhcAgeFiveColumn(const char* list, const char* card, int column, int* counter, int where) {
   if (list == nullptr || card == nullptr) {
     return column;
   }
   const std::int32_t age = Field<std::int32_t>(card, kCardAge);
-  if (age != 3 && age != 4) {
+  const bool ageFiveOn = g_uhcAgeFiveEnabled != 0;
+  const bool placementOn = g_uhcCardPlacementEnabled != 0;
+  if (!placementOn && (!ageFiveOn || (age != 3 && age != 4))) {
     return column;
   }
   const char* data = Field<const char*>(list, kListData);
@@ -2071,53 +2365,104 @@ extern "C" int __stdcall UhcAgeFiveColumn(const char* list, const char* card, in
     return column;
   }
   const auto index = static_cast<std::int32_t>((card - data) / kCardSize);
-  int ageFour = 0;
-  int ageFive = 0;
-  int rank = 0;  // the card's rank among the cards of its age in the list
-  for (std::int32_t i = 0; i < count; ++i) {
-    const std::int32_t a = Field<std::int32_t>(data + i * kCardSize, kCardAge);
-    if (a == 3) {
-      ++ageFour;
-    } else if (a == 4) {
-      ++ageFive;
+  if (ageFiveOn && (age == 3 || age == 4)) {
+    int ageFour = 0;
+    int ageFive = 0;
+    int rank = 0;  // the card's rank among the cards of its age in the list
+    for (std::int32_t i = 0; i < count; ++i) {
+      const std::int32_t a = Field<std::int32_t>(data + i * kCardSize, kCardAge);
+      if (a == 3) {
+        ++ageFour;
+      } else if (a == 4) {
+        ++ageFive;
+      }
+      if (i < index && a == age) {
+        ++rank;
+      }
     }
-    if (i < index && a == age) {
+    if (ageFive == 0) {
+      if (!placementOn) {
+        return column;  // as before: no Age V card, the stock layout
+      }
+      if (rank >= kColumns) {
+        if (counter != nullptr && *counter > 0) {
+          --*counter;
+        }
+        return -1;
+      }
+      return rank;
+    }
+    const int shown = ageFive < kColumns ? ageFive : kColumns;
+    const int first = kColumns - shown;  // the first column of the Age V cards
+    if (where >= 0 && where < 3 && (ageFour != g_lastAgeFour[where] || ageFive != g_lastAgeFive[where])) {
+      g_lastAgeFour[where] = ageFour;
+      g_lastAgeFive[where] = ageFive;
+      if (ageFour + ageFive > kColumns) {
+        uhc::Log(
+            L"ageFiveShipments: the %ls's Age IV row gets %d Age IV and %d Age V cards, more than its %d buttons: "
+            L"the Age V cards keep the right side, and %d Age IV card(s)%ls are not shown",
+            kWhere[where], ageFour, ageFive, kColumns, ageFour - first > 0 ? ageFour - first : 0,
+            ageFive > kColumns ? L" and the Age V cards after the eleventh" : L"");
+      } else {
+        uhc::Log(L"ageFiveShipments: the %ls's Age IV row: %d Age IV card(s) at the left, %d Age V card(s) at the "
+                 L"right (columns %d to %d)",
+                 kWhere[where], ageFour, ageFive, first + 1, kColumns);
+      }
+    }
+    int result = age == 4 ? first + rank : rank;
+    if (age == 3 && result >= first) {
+      result = -1;  // its slot is the Age V cards'
+    }
+    if (result >= kColumns) {
+      result = -1;
+    }
+    if (result < 0 && counter != nullptr && *counter > 0) {
+      --*counter;  // the panel counted it in the row before the hook
+    }
+    return result;
+  }
+  // Out-of-order placement for ages 0..2 (or 0..3 when ageFiveShipments is off): rank among earlier cards of this age.
+  int rank = 0;
+  for (std::int32_t i = 0; i < index; ++i) {
+    if (Field<std::int32_t>(data + i * kCardSize, kCardAge) == age) {
       ++rank;
     }
   }
-  if (ageFive == 0) {
-    return column;  // as before: no Age V card, the stock layout
-  }
-  const int shown = ageFive < kColumns ? ageFive : kColumns;
-  const int first = kColumns - shown;  // the first column of the Age V cards
-  if (where >= 0 && where < 3 && (ageFour != g_lastAgeFour[where] || ageFive != g_lastAgeFive[where])) {
-    g_lastAgeFour[where] = ageFour;
-    g_lastAgeFive[where] = ageFive;
-    if (ageFour + ageFive > kColumns) {
-      uhc::Log(L"ageFiveShipments: the %ls's Age IV row gets %d Age IV and %d Age V cards, more than its %d buttons: "
-               L"the Age V cards keep the right side, and %d Age IV card(s)%ls are not shown",
-               kWhere[where], ageFour, ageFive, kColumns, ageFour - first > 0 ? ageFour - first : 0,
-               ageFive > kColumns ? L" and the Age V cards after the eleventh" : L"");
-    } else {
-      uhc::Log(L"ageFiveShipments: the %ls's Age IV row: %d Age IV card(s) at the left, %d Age V card(s) at the "
-               L"right (columns %d to %d)",
-               kWhere[where], ageFour, ageFive, first + 1, kColumns);
+  if (rank >= kColumns) {
+    if (counter != nullptr && *counter > 0) {
+      --*counter;
     }
+    return -1;
   }
-  int result = age == 4 ? first + rank : rank;
-  if (age == 3 && result >= first) {
-    result = -1;  // its slot is the Age V cards'
-  }
-  if (result >= kColumns) {
-    result = -1;
-  }
-  if (result < 0 && counter != nullptr && *counter > 0) {
-    --*counter;  // the panel counted it in the row before the hook
-  }
-  return result;
+  return rank;
 }
 
 namespace uhc {
+
+bool AgeFiveShipmentsActive() { return g_uhcAgeFiveEnabled != 0; }
+
+bool InstallCardPanelPlacement(const char* feature, bool ageFive, bool outOfOrder) {
+  if (!g_panelHooksInstalled) {
+    if (!VerifyAll(feature, {&sites::kCardPanelAgeRow, &sites::kDeckEditorAgeRow, &sites::kDeckBuilderAgeRow,
+                             &sites::kCardPanelColumn, &sites::kDeckBuilderColumn, &sites::kDeckEditorColumn}) ||
+        !WriteJmp(sites::kCardPanelAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFivePanelHook), 5) ||
+        !WriteJmp(sites::kDeckEditorAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckHook), 5) ||
+        !WriteJmp(sites::kDeckBuilderAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderHook), 5) ||
+        !WriteJmp(sites::kCardPanelColumn.va, reinterpret_cast<const void*>(&UhcAgeFivePanelColumnHook), 8) ||
+        !WriteJmp(sites::kDeckBuilderColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderColumnHook), 8) ||
+        !WriteJmp(sites::kDeckEditorColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckColumnHook), 7)) {
+      return false;
+    }
+    g_panelHooksInstalled = true;
+  }
+  if (ageFive) {
+    g_uhcAgeFiveEnabled = 1;
+  }
+  if (outOfOrder) {
+    g_uhcCardPlacementEnabled = 1;
+  }
+  return true;
+}
 
 Outcome ApplyAgeFiveShipments(const Config& config) {
   const Config::Args* args = config.First("ageFiveShipments");
@@ -2128,21 +2473,15 @@ Outcome ApplyAgeFiveShipments(const Config& config) {
     Log(L"ageFiveShipments: unexpected argument %hs (it takes none); feature not applied", (*args)[0].c_str());
     return Outcome::kFailed;
   }
-  if (!VerifyAll("ageFiveShipments", {&sites::kCardListAgePasses, &sites::kCardPanelAgeRow,
-                                      &sites::kDeckEditorAgeRow, &sites::kDeckBuilderAgeRow,
-                                      &sites::kCardPanelColumn, &sites::kDeckBuilderColumn,
-                                      &sites::kDeckEditorColumn})) {
+  if (!VerifyAll("ageFiveShipments", {&sites::kCardListAgePasses})) {
+    return Outcome::kFailed;
+  }
+  if (!InstallCardPanelPlacement("ageFiveShipments", true, false)) {
     return Outcome::kFailed;
   }
   const std::uint8_t five = 5;
   // The immediate of `cmp eax,4` (83 F8 04) at 0x63022E.
-  if (!WriteBytes(sites::kCardListAgePasses.va + 2, &five, 1) ||
-      !WriteJmp(sites::kCardPanelAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFivePanelHook), 5) ||
-      !WriteJmp(sites::kDeckEditorAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckHook), 5) ||
-      !WriteJmp(sites::kDeckBuilderAgeRow.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderHook), 5) ||
-      !WriteJmp(sites::kCardPanelColumn.va, reinterpret_cast<const void*>(&UhcAgeFivePanelColumnHook), 8) ||
-      !WriteJmp(sites::kDeckBuilderColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveBuilderColumnHook), 8) ||
-      !WriteJmp(sites::kDeckEditorColumn.va, reinterpret_cast<const void*>(&UhcAgeFiveDeckColumnHook), 7)) {
+  if (!WriteBytes(sites::kCardListAgePasses.va + 2, &five, 1)) {
     return Outcome::kFailed;
   }
   Log(L"ageFiveShipments: cards of the fifth age (<age>4</age>) are in the game's deck, shown at the right of the "
@@ -2157,16 +2496,20 @@ Outcome ApplyAgeFiveShipments(const Config& config) {
 ### src/hooks/agefive_hooks.asm
 
 ```asm
-; Hooks for ageFiveShipments: the row and the column of a card in the in-game shipment panel, the deck builder and
-; the deck editor. A card of the fifth age (age 4) takes the row of age 3; its own age [card+18h] is left alone.
-; In that row the Age IV cards stay at the left and the Age V cards go to the right (UhcAgeFiveColumn). Each hook
-; leaves through an explicit jmp to its verified continuation.
+; Shared hooks for ageFiveShipments and cardAge: the row and the column of a card in the in-game shipment panel, the
+; deck builder and the deck editor. When ageFiveShipments is on (g_uhcAgeFiveEnabled != 0), a card of the fifth age
+; (age 4) takes the row of age 3, with Age IV cards at the left and Age V cards at the right. When cardAge is on
+; (g_uhcCardPlacementEnabled != 0), a card whose age changed mid-game moves to its own age's row (regardless of list
+; order) and takes its rank among that row's cards. Each hook leaves through an explicit jmp to its verified
+; continuation.
 .686
 .model flat, c
 option casemap :none
 
 include common.inc
 
+EXTERN g_uhcAgeFiveEnabled:DWORD
+EXTERN g_uhcCardPlacementEnabled:DWORD
 UhcAgeFiveColumn PROTO STDCALL list:DWORD, card:DWORD, column:DWORD, counter:DWORD, where:DWORD
 
 .data
@@ -2183,26 +2526,45 @@ deckColSkip        dd 009A7A73h ; FUN_009A7670: the next card
 .code
 
 ; Replaces mov eax,[esi+18h] / cmp eax,edi (5 bytes) at 0x9A5A22 in the panel fill FUN_009A5658: ESI = the card,
-; EDI = 0; EAX becomes the card's row (its age, 4 -> 3); the cmp is re-run for the jl at 0x9A5A27.
+; EDI = 0; EAX becomes the card's row (its age; 4 -> 3 when ageFiveShipments is on). When cardAge is on, EBX is set
+; to -1 so stock's `cmp ebx,eax` at 0x9A5A4D always adopts EAX as the row and resets the column before our column hook
+; computes the true column. The cmp is re-run for the jl at 0x9A5A27.
 UhcAgeFivePanelHook PROC
-    TRACE_ONCE "ageFiveShipments panel (0x9A5A22)"
+    TRACE_ONCE "card panel row (0x9A5A22)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je panelNoAgeFive
     cmp eax, 4
-    jne panelRow
+    jne panelNoAgeFive
     mov eax, 3
+panelNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je panelRow
+    mov ebx, -1
 panelRow:
     cmp eax, edi
     jmp panelContinue
 UhcAgeFivePanelHook ENDP
 
 ; Replaces mov eax,[esi+18h] / cmp ebx,eax (5 bytes) at 0x9A77BE in the deck editor fill FUN_009A7670: ESI = the
-; card, EBX = the current row; EAX becomes the card's row (4 -> 3); the cmp is re-run for the jge at 0x9A77C3.
+; card, EBX = the current row; EAX becomes the card's row (4 -> 3 when ageFiveShipments is on); the cmp is re-run
+; for the jge at 0x9A77C3.
 UhcAgeFiveDeckHook PROC
-    TRACE_ONCE "ageFiveShipments deck editor (0x9A77BE)"
+    TRACE_ONCE "card deck editor row (0x9A77BE)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je deckNoAgeFive
     cmp eax, 4
-    jne deckRow
+    jne deckNoAgeFive
     mov eax, 3
+deckNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je deckRow
+    cmp eax, 0
+    jl deckRow
+    cmp eax, 3
+    jg deckRow
+    mov ebx, -1
 deckRow:
     cmp ebx, eax
     jmp deckContinue
@@ -2210,13 +2572,23 @@ UhcAgeFiveDeckHook ENDP
 
 ; Replaces mov eax,[esi+18h] / cmp edi,eax (5 bytes) at 0x9A0489 in the deck builder's fill (the home city screen's
 ; "Build a Deck", uihcdeckbuilder.xml, buttons hcDeck-button<row><column>): ESI = the card, EDI = the current row;
-; EAX becomes the card's row (4 -> 3); the cmp is re-run for the jge at 0x9A048E.
+; EAX becomes the card's row (4 -> 3 when ageFiveShipments is on); the cmp is re-run for the jge at 0x9A048E.
 UhcAgeFiveBuilderHook PROC
-    TRACE_ONCE "ageFiveShipments deck builder (0x9A0489)"
+    TRACE_ONCE "card deck builder row (0x9A0489)"
     mov eax, dword ptr [esi+18h]
+    cmp g_uhcAgeFiveEnabled, 0
+    je builderNoAgeFive
     cmp eax, 4
-    jne builderRow
+    jne builderNoAgeFive
     mov eax, 3
+builderNoAgeFive:
+    cmp g_uhcCardPlacementEnabled, 0
+    je builderRow
+    cmp eax, 0
+    jl builderRow
+    cmp eax, 3
+    jg builderRow
+    mov edi, -1
 builderRow:
     cmp edi, eax
     jmp builderContinue
@@ -2228,7 +2600,7 @@ UhcAgeFiveBuilderHook ENDP
 ; count in the row's counter [panel+4D0h+4*row] is taken back. EAX and the flags are free (the code after it sets
 ; them); the other registers are kept.
 UhcAgeFivePanelColumnHook PROC
-    TRACE_ONCE "ageFiveShipments panel column (0x9A5A7C)"
+    TRACE_ONCE "card panel column (0x9A5A7C)"
     pushad
     mov eax, dword ptr [esp+20h+14h]        ; the panel
     lea eax, [eax+ebx*4+4D0h]               ; the row's counter
@@ -2254,7 +2626,7 @@ UhcAgeFivePanelColumnHook ENDP
 ; EBP = the deck's card list, [esp+14h] = the column, [esp+28h] = the builder. -1 leaves the card out. ECX and the
 ; flags are free (lea ecx follows); EAX and EDX get the replaced loads.
 UhcAgeFiveBuilderColumnHook PROC
-    TRACE_ONCE "ageFiveShipments deck builder column (0x9A04B0)"
+    TRACE_ONCE "card deck builder column (0x9A04B0)"
     pushad
     push 1                                  ; where: the deck builder
     push 0                                  ; no row counter
@@ -2278,7 +2650,7 @@ UhcAgeFiveBuilderColumnHook ENDP
 ; ESI = the card, EBP = the deck's card list, EBX = the row, [esp+1Ch] = the column (added at 0x9A77F2). -1 leaves
 ; the card out. EAX, ECX and the flags get the replaced instructions' values.
 UhcAgeFiveDeckColumnHook PROC
-    TRACE_ONCE "ageFiveShipments deck editor column (0x9A77E5)"
+    TRACE_ONCE "card deck editor column (0x9A77E5)"
     pushad
     push 2                                  ; where: the deck editor
     push 0                                  ; no row counter

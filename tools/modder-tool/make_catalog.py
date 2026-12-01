@@ -121,6 +121,7 @@ NEEDS = {
     "veterancyBonus": [{"kind": "art"}],
     "overhealHitpointBars": [{"kind": "art"}],
     "nurseryFactor": [{"kind": "art"}],
+    "multiLaunchpoint": [{"kind": "art"}],
     "faithResource": [_pack("faith", refuse=True)],
     "minUIStats": [_pack("min-ui")],
     "editorSearch": [_pack("editor")],
@@ -139,6 +140,12 @@ NEEDS = {
     "techGadgets": [_pack("oil-panel")],
     "incomeRates": [_pack("oil-panel", values={"rates": True})],
     "herdWalkAwayFix": [_pack("me-herdables", optional=True, why="for the nomads' herds")],
+    "gatherBoth": [{"kind": "manual", "link": "docs", "why": "AbstractGatherBoth and an <InitialResource> per resource on the building in protoy.xml; for a pen, its tactic switch removed"}],
+    "roundRobinTrain": [{"kind": "manual", "link": "docs", "why": "the <RoundRobinBlockTrain> tags in data\\civs.xml"}],
+    "increasingTrainBlocks": [{"kind": "manual", "link": "docs",
+                               "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount "
+                                      "effect for a reset"}],
+    "civNotDeleteable": [{"kind": "manual", "link": "docs", "why": "the <NotDeleteable> tags in data\\civs.xml"}],
     "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
                                                             "tools/make_avatar_table.py lists WoL's own"}],
 }

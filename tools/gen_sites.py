@@ -24,6 +24,20 @@ SITES = [
     # out-of-table path's mov eax,19h
     ("DeckLimit", 0x7EF026, 13),
     ("DeckOutOfRange", 0x7EF005, 5),
+    # civDeckSize: the head of the max deck size 0x7EEFF7, mov edx,[esp+4] / test edx,edx (6 bytes, replaced; the
+    # jl at 0x7EEFFD goes on with the flags), and its eight calls (verify only), each from the load of the level
+    # [hc+54h] (or, at 0x669270, the push of EBP = [esi+54h]) to the end of the call: the home city is ESI after
+    # 0x669276, 0x852E4A and 0x85681C, EDI after 0x852F77, EBP after 0x85E5D1 and 0x85E5F2, EBX after 0x865D1F
+    # and 0x865E9C
+    ("CivDeckHead", 0x7EEFF7, 6),
+    ("CivDeckCall669271", 0x669270, 6),
+    ("CivDeckCall852E45", 0x852E3B, 0x0F),
+    ("CivDeckCall852F72", 0x852F68, 0x0F),
+    ("CivDeckCall856817", 0x856807, 0x15),
+    ("CivDeckCall85E5CC", 0x85E5C2, 0x0F),
+    ("CivDeckCall85E5ED", 0x85E5E3, 0x0F),
+    ("CivDeckCall865D1A", 0x865D06, 0x19),
+    ("CivDeckCall865E97", 0x865E83, 0x19),
     # basePop / extraPop: the clamp sequence plus pop esi / add esp,8 it continues at
     ("PopLimit", 0x4581F3, 0x50),
     # noAILimit: the hard-coded personality table setup plus the xor eax,eax it continues at
@@ -1214,7 +1228,9 @@ SITES = [
     # 0x7F874A that pushes the effect's fields; the failure exit and a success exit (pop edi/esi/ebp/ebx,
     # add esp,0Ch, ret 1Ch, AL as left)
     ("PlayerDataSwitch", 0x8D8435, 0x1D),
-    ("PlayerDataCaller", 0x7F874A, 0x32),
+    # The caller up to the opcode of its call: the call's rel32 (0x7F8778) is left out, since another DLL may point it
+    # at a wrapper that first calls this function with the same arguments (how-it-works.md, freeUnitsPerBuilding)
+    ("PlayerDataCaller", 0x7F874A, 0x2E),
     ("PlayerDataFail", 0x8D878F, 0x0C),
     ("PlayerDataDone", 0x8D8D23, 0x0A),
     # tech subtypes on a Tech target (AddTechTechSubtype; techAgeRequirement): a Data effect on <Target type="Tech">
@@ -1237,9 +1253,12 @@ SITES = [
     ("TechTreeSetDirty", 0x506A41, 0x1E),
     ("TechTreeSetLastInLineDirty", 0x94AE8C, 0x1E),
     ("TechAgeTableRead", 0x4C5E6A, 0x3D),
-    # shipmentCounts: the stock FreeHomeCityUnit case (subtype 37h) of the player Data apply: amount [esp+34h],
-    # proto [esp+2Ch], up to its call of the shipment spawn 0x857E77
-    ("FreeHomeCityUnitCase", 0x8D8C62, 0xC1),
+    # shipmentCounts and freeUnitsPerBuilding: the parts of the stock FreeHomeCityUnit case (subtype 37h; amount
+    # [esp+34h], proto [esp+2Ch]) they rely on, without its middle 0x8D8C6F..0x8D8CBC (the dynamic count, which another
+    # DLL may rewrite): the home city test [player+84h] (cmp / je 8D926Fh) and the block from the tech flag 28h test to
+    # the call of 0x857E77 and the case's return
+    ("FreeHomeCityUnitHcTest", 0x8D8C62, 0x0D),
+    ("FreeHomeCityUnitCall", 0x8D8CBD, 0x70),
     # shipmentCounts: the shipment of a card, FUN_00858299: the activation of the card's tech,
     # call 94CF27h (thiscall(entry = EDI, player = [esi+8], unit, 0, &ok, flags), ret 14h; redirected),
     # with the pushes before it and the use of EDI after it
@@ -2446,6 +2465,136 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # showButtonHotkeys: each panel sets a button's click command, then its shift-click (EDI the button). The hook is
+    # the shift-click's lea at +0Fh (7 B); the range before it ties the click buffer to the frame: the command panel
+    # FUN_0046188E (lea ecx,[esp+1C0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+3C0h]), the native panel
+    # FUN_009ACAF4 ([esp+148h], call 9960AEh / lea ecx,[esp+348h]) and the trade route panel FUN_009B687E
+    # ([esp+130h], call 9960AEh / lea eax,[esp+330h]).
+    ("HotkeyCmdButton", 0x4625C4, 0x16),
+    ("HotkeyNativeButton", 0x9AE06E, 0x16),
+    ("HotkeyRouteButton", 0x9B7EB0, 0x16),
+    # showButtonHotkeys: the button gadget's vtable 0xB90A30 slot +10h (the gadget draw 0x443036: sub esp,30h / push
+    # esi / mov esi,ecx / test byte [esi+0A4h],2), and the proto key cache getter 0x7F0224 (push esi / mov esi,ecx /
+    # cmp byte [esi+61D8h],0).
+    ("HotkeyButtonDrawSlot", 0xB90A40, 4),
+    ("HotkeyGadgetDraw", 0x443036, 0x0D),
+    ("HotkeyKeyText", 0x7F0224, 0x0A),
+    # civSpecificTechText: the two calls of the string table getter 0x44767F (call rel32) at 0x447727 (in 0x447719,
+    # the BString load by ID) and 0xA3F479 (in the cdecl getter 0xA3F46F); the culture resolver 0x470446 up to its
+    # flag test (ja 63EFB4h); the local player 0x407E8A (mov eax,ecx / mov ecx,[eax+13Ch] / ... / ret).
+    ("CivTextTableCall", 0x447727, 5),
+    ("CivTextTableCall2", 0xA3F479, 5),
+    ("CivTextResolver", 0x470446, 0x27),
+    ("LocalPlayerObject", 0x407E8A, 0x13),
+
+    # gatherBoth (FUN_004ECD87, the gather tick): mov ebp,[ecx+10h] / cmp ebp,-1 / jne 6A8AABh (12 B at 0x4ECE9A,
+    # replaced; no branch lands inside), then mov eax,[esi+70h] / push eax / add ecx,4 / call 44EFFFh at 0x4ECEA6
+    # (stock continuation for unmarked targets), and the epilogue pop ebx/ebp/edi/esi / add esp,1Ch / ret 4 at 0x4ED224.
+    ("GatherBothTick", 0x4ECE9A, 0x16),
+    ("GatherBothTickExit", 0x4ED224, 0x08),
+    # gatherBoth (stat panel resource row end, FUN_004D70ED cold): add dword [esp+2Ch],1 / lea ecx,[esp+30h]
+    # (9 B at 0x69AE0F, replaced; no branch lands inside), then call 4010CAh / jmp 4D771Dh at 0x69AE18.
+    ("GatherBothStatRow", 0x69AE0F, 0x13),
+    # gatherBoth (next-target search FUN_004DC1B0): mov ecx,esi / call 4DBEC1h (call at +2, 0x4EDF59, redirected) /
+    # cmp eax,edi / je 4DC3C4h.
+    ("GatherBothNextTargetCall", 0x4EDF57, 0x10),
+    # gatherBoth, verify only: rate lookups 0x487C45 / 0x8EF4E9, Gathering dance 0x4ECD39, CarryCapacity 0x494503,
+    # held amount 0x4E5979, XP notification 0x9C02C0, herdable fatness refresh 0x487A21, and the herdable flee gate
+    # 0x6A8C50..0x6A8C9B (stops before 0x6A8C9C, which herdWalkAwayFix may redirect).
+    ("GatherBothRateLookup", 0x487C45, 0x14),
+    ("GatherBothRateByRes", 0x8EF4E9, 0x18),
+    ("GatherBothDance", 0x4ECD39, 0x10),
+    ("GatherBothCarryCap", 0x494503, 0x10),
+    ("GatherBothHeldAmt", 0x4E5979, 0x10),
+    ("GatherBothXpNotify", 0x9C02C0, 0x0C),
+    ("GatherBothHerdRefresh", 0x487A21, 0x0C),
+    ("GatherBothHerdFleeCheck", 0x6A8C50, 0x4C),
+    # trainqueue.* (shared, roundRobinTrain and increasingTrainBlocks): the Train enqueue FUN_009EAC35's tail after
+    # its entry loop, mov edx,[0C66234h] (6 B, replaced; EBX the player, [esp+14h] the action, [esp+34h] the entries
+    # added) + mov eax,[edx+3C0h] it continues at; the head of the one-entry cancel FUN_009EB363 (push ecx / mov
+    # eax,[ecx+10h] / push ebx, 5 B replaced) + mov ebx,[eax+44h]; the Train setState's refund of every entry (new
+    # state 13h from a queued or running action), cmp [esi+74h],edi / mov [esp+1Ch],edi (7 B replaced) + jle.
+    ("TrainEnqueueTail", 0x9EB2F6, 0x0C),
+    ("TrainEntryCancelHead", 0x9EB363, 0x08),
+    ("TrainCancelRefundLoop", 0x9EB56B, 0x0D),
+    # roundRobinTrain: head of the <multipleblocktrain> spawn FUN_009EA5F8, bool thiscall(action, proto, a5,
+    # IdArray* spawned, float* out), ret 10h (one caller 0x9EB931, for every finished Train entry): sub esp,40h /
+    # push ebx / push edi / mov edi,ecx (7 B, replaced) + mov ecx,[edi+10h] it continues at (0x9EA5FF). The caller's
+    # frame: the entry's byte offset in [esp+18h] (0x9EB848) and the four pushes before the call (0x9EB91C..0x9EB931).
+    ("RoundRobinSpawnHead", 0x9EA5F8, 0x0A),
+    ("RoundRobinSpawnEntryOffset", 0x9EB848, 0x04),
+    ("RoundRobinSpawnCall", 0x9EB91C, 0x1A),
+    # roundRobinTrain: heads of tech activation FUN_0094CF27 (bool thiscall(techNode, player, ...), ret 14h) and
+    # unresearch FUN_0094CDB3 (bool thiscall(techNode, player, unit), ret 8), each 10 B replaced + 2 B continuation,
+    # to track per-player research order ("last researched wins") and reset on tech loss.
+    ("RoundRobinTechActivateHead", 0x94CF27, 0x0C),
+    ("RoundRobinTechUnresearchHead", 0x94CDB3, 0x0C),
+    # roundRobinTrain: the two UI callers of the queue builder FUN_0045ECFF (5 B call each): the global training
+    # panel 0x69D6CE (unitTrainingPanel) and the selected building queue bar 0x4BC7A3 (unitselectionpanel-stackQueue,
+    # both normal and minimized UI). The other 9 callers of 0x45ECFF stay stock (simulation and right-click cancel).
+    ("RoundRobinQueueBarCall", 0x69D6CE, 5),
+    ("RoundRobinTrainPanelCall", 0x4BC7A3, 5),
+    # roundRobinTrain (verify only): queue builder 0x45ECFF, its 0x1C-byte array resize 0x408308, Train entry count
+    # 0x9EA23F, placement 0x9C65D8, destroy 0x4726B2, stance 0x4F0B81, birth 0x4BA7BB, order ID 0x9C8690, train
+    # notify 0x49DE8B, player tech-node lookup 0x4804B3 (called by TechActive 0x94AF27), the action list's item
+    # 0x44CCA7, and the AI knowledge base's queued-unit counts 0x86A932 (add) and 0x86A94C (remove).
+    ("RoundRobinQueueBuilderHead", 0x45ECFF, 0x0C),
+    ("RoundRobinQueueResize", 0x408308, 0x0A),
+    ("RoundRobinTrainCount", 0x9EA23F, 0x0C),
+    ("RoundRobinPlaceUnit", 0x9C65D8, 0x0C),
+    ("RoundRobinDestroyUnit", 0x4726B2, 0x0C),
+    ("RoundRobinUnitStance", 0x4F0B81, 0x0C),
+    ("RoundRobinUnitBirth", 0x4BA7BB, 0x0C),
+    ("RoundRobinActionOrderId", 0x9C8690, 0x0C),
+    ("RoundRobinTrainNotify", 0x49DE8B, 0x0C),
+    ("RoundRobinTechNodeGet", 0x4804B3, 0x0C),
+    ("ActionListAt", 0x44CCA7, 0x0C),
+    ("KbQueuedAdd", 0x86A932, 0x0C),
+    ("KbQueuedRemove", 0x86A94C, 0x0C),
+    # increasingTrainBlocks: head of the block count lookup FUN_008D175D, int thiscall(player, building, unit), ret 8
+    # (push ebx / mov ebx,[esp+8], 5 B replaced, continues at push ebp 0x8D1762); its callers whose frames the hook
+    # reads: the queue routine 0x9CE4F5..0x9CE50D (EBP the action manager, the free flag at [esp+40h] of the body),
+    # the command panel 0x695C96..0x695CAE (EBX the building), the native panel 0x9AD349..0x9AD362 and the trade route
+    # panel 0x9B720F..0x9B7228 (the building at [esp+14h] before their pushes), the AI 0x752DA7..0x752DBA (a building
+    # proto ID only). The subtype BlockTrainCount's call of the setter 0x8D5A0E at 0x8D9033 (5 B, redirected).
+    ("BlockCountHead", 0x8D175D, 0x08),
+    ("BlockCountQueueCall", 0x9CE4F5, 0x18),
+    ("BlockCountPanelCall", 0x695C96, 0x18),
+    ("BlockCountNativeCall", 0x9AD349, 0x19),
+    ("BlockCountTradeCall", 0x9B720F, 0x19),
+    ("BlockCountAiCall", 0x752DA7, 0x13),
+    ("BlockCountSetCall", 0x8D9033, 0x05),
+    ("BlockCountSetter", 0x8D5A0E, 0x0C),
+    ("ActionFlag", 0x485D2C, 0x0C),
+    # multiLaunchpoint: FUN_004995C7's launch point choice, xor esi,esi / test eax,eax / mov [esp+40h],eax (8 B,
+    # replaced) / jg 4AB4F8h (6 B, up to turretArc's 0x4995D5). Verify only: attach point count 0x484304, target
+    # finder reset 0x492716 and run 0x49A098.
+    ("MultiLpStartChoice", 0x4995C7, 14),
+    ("MultiLpAttachCount", 0x484304, 10),
+    ("MultiLpFinderReset", 0x492716, 10),
+    ("MultiLpFinderRun", 0x49A098, 16),
+    # multiLaunchpoint's panel row: the stat panel fill's attack row after its range, before the multipliers: xor ebx,ebx /
+    # cmp [edi+2Ch],ebx (5 B, replaced) / jle 4D8017h; the minimized block's: cmp dword [ebx+2Ch],0 / mov dword
+    # [esp+18h],0 (12 B, replaced) / jle 699F57h.
+    ("MultiLpRowFill", 0x4D7E12, 11),
+    ("MultiLpRowMin", 0x699A29, 18),
+    # cardAge, verify only: the three home city card layouts whose [card+18h] age field the key updates — master
+    # cards hc+204h / count +208h (28h records, +0 tech ID, FUN_008563EA), decks hc+210h / count +214h (FUN_0085674B),
+    # and the send's age check [card+18h] against [player+50h] (0x85A90A). The game card list hc+228h and the panel
+    # row/column hooks are verified by InstallCardPanelPlacement (agefiveshipments.cpp).
+    ("HomeCityCardByTech", 0x8563EA, 0x26),
+    ("HomeCityDeckByIndex", 0x85674B, 0x1E),
+    ("CardSendAgeCheck", 0x85A90A, 0x13),
+    # techIcon, verify only: the <Icon> tag's apply 0x621143 ([0xC66044]+6A8h, call 0x58E3EB, mov [esi+14h],eax), whose
+    # texture name lookup the key's parse calls the same way.
+    ("TechIconTagApply", 0x621143, 0x36),
+    # civNotDeleteable: the delete order's per-unit step FUN_007CCF7F (vtable 0xB87E30 slot 21): cmp [edi+5Ch],10h
+    # (EDI the order) .. the flag 2Fh test push 2Fh / mov ecx,esi / call 44D063h (9 B, replaced) + test al,al; the
+    # interface's delete test FUN_0082D4BC: mov ecx,[eax+50h] / mov dl,[ecx+5] / and edx,80h (12 B, replaced) +
+    # mov [esp+0Ch],edx / ja 82D518h it continues at.
+    ("NotDeleteableSimCmd", 0x7CD002, 0x15),
+    ("NotDeleteableSimTest", 0x7CD017, 0x0B),
+    ("NotDeleteableUiTest", 0x82D4FB, 0x12),
 ]
 
 

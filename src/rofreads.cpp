@@ -86,4 +86,8 @@ bool AddRofFilter(RofFilter filter, const char* feature) {
   return true;
 }
 
+std::int32_t FilterRof(const char* unitAction, std::int32_t rof, RofRead read) {
+  return UhcRofRead(unitAction, rof, static_cast<std::int32_t>(read));
+}
+
 }  // namespace uhc

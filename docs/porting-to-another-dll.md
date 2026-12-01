@@ -16,7 +16,7 @@ This page covers every key the modding guide marks **new**, 73 keys in all:
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
 | Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
-| Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
+| Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
 | Interface | `abilitySlots`, `wonderPanelSkipAuras`, `nativePreview`, `noCorpseDopples`, `steadyHitpointBars`, `inventoryBars`, `minUIStats`, `playerIcon`, `autoScout` | [interface](porting-code/interface.md) |
@@ -1244,6 +1244,28 @@ Code: [techs](porting-code/techs.md#shipmentcounts). It needs the Player target 
   `age='0'`: two units; `age='2-4'` (the old form): dropped, logged; a card of Age II (`<age>1</age>`) sent in Age III counts in Age II; save, load in a new process:
   the same counts.
 
+### freeUnitsPerBuilding
+
+Code: [techs](porting-code/techs.md#freeunitsperbuilding). It needs only the Player target of the shared tech subtypes
+(`AddTechPlayerSubtype`, in the [helpers](porting-code/helpers.md)), as `shipmentCounts`. In WoL's DLL, its own
+ExtendedDataSubtypes wrapper of the call 0x7F8777 (handler 0x10079360) already calls 0x8D842B first with the same
+arguments, so the subtype can be added in that wrapper's fallback or in the stock function, as ours does.
+
+- **The parse:** while the effect is read (the `call` at `0x6206B2`: EBP the node, ESI the effect), read `unittype` (a
+  proto), `building` (a proto or an abstract type: any ID of the unit type table), `per` (default 1), `max` (optional)
+  and check `amount` > 0; keep them in a table and put its index into the effect's `+10h`.
+- **The subtype:** in the player Data apply FUN_008D842B (the `ja 8D878Fh` at `0x8D843E`, as for `shipmentCounts`): walk
+  the world's units (`[world+0Ch]`, count `[world+10h]`), counting those of the player (`[[unit+44h]]`), alive (vtable
+  `+A4h`), not dying (state bit 11), fully built (`0x44DDB4`) and of the type (`0x44D7FA` on `[unit+5Ch]`). Units =
+  `floor(count / per) x amount`, then `max`. Write the proto into `[esp+2Ch]` and the units into `[esp+34h]`, set EBP and
+  `[esp+28h]` to 37h, EAX to 37h - 0Ah, and jump to `0x8D8444`: the stock `FreeHomeCityUnit` delivers them. None:
+  `mov al,1 / jmp 8D8D23h`.
+- **Saved games:** nothing to keep: the pass after a load skips Player effects (0x7F7FAA).
+- **WoL's dynamic count:** WoL's DLL rewrites 0x8D8C6F..0x8D8CBC; a positive amount passes through it (tested).
+- **Test:** 7 `SpanishHouse`, `per='3'`, `amount='2'`: 4 units at the Town Center; `AbstractHouse`, `amount='3'`,
+  `max='4'`: 4; save and load: no new units; `per='0'`, an abstract `unittype`, no `building`, `amount='-1'`: dropped,
+  logged.
+
 ### ageFiveShipments
 
 Code: [techs](porting-code/techs.md#agefiveshipments). No shared hook.
@@ -1603,6 +1625,31 @@ Code: [gathering](porting-code/gathering.md#buildinggather).
 - **Test:** a Market with a Gather action (`<maxrange>15`, `<rate type="AbstractMine">1`) and `<CarryCapacity>` 1 of
   gold, ordered by a trigger's `Unit Work` to a Mine 12 m from its centre: its player's gold rises 1 a second; without
   the key nothing happens.
+
+### gatherBoth
+
+Code: [gathering](porting-code/gathering.md#gatherboth). It also changes `gatherrate.cpp` (`showGatherRate`, one row
+per resource) and `gatherauras.cpp` (`resourceGatherAuras`, the factor per resource).
+
+- **Sites:**
+  - `0x4ECE9A`, `8B 69 10 83 FD FF 0F 85 05 BC 1B 00` (`mov ebp,[ecx+10h] / cmp ebp,-1 / jne 6A8AABh`, 12 bytes, in the
+    gather tick `0x4ECD87`), a jump to the hook. For a marked target, or one whose inventory holds more than one
+    resource, the hook's C function does the whole tick and leaves through the epilogue `0x4ED224`; for any other it
+    re-executes the three instructions and goes on at `0x4ECEA6` or `0x6A8AAB`. On entry ESI = the action, EBX = the
+    target, EBP = the unit of `[action+64h]`, ECX = its inventory, `[esp+30h]` = the elapsed time.
+  - `0x69AE0F`, `83 44 24 2C 01 8D 4C 24 30` (the end of the stat panel's resource row), a jump to the row hook, which
+    re-executes them and continues at `0x69AE18`.
+  - the `call 4DBEC1h` at `0x4EDF59` in the next-target search: redirected to a wrapper that answers the wanted resource
+    for a marked candidate that holds it.
+  - the shared `AddUnitPanelRow` (`0x699456`) for the minimized panel.
+  - verified only: the rate lookups `0x487C45` / `0x8EF4E9`, the dance `0x4ECD39`, `0x494503`, `0x4E5979`, `0x9C02C0`,
+    `0x487A21`, and the herdable walk-away gate `0x6A8C50..0x6A8C9B`.
+- **What it writes:** the target's and the gatherer's inventories (through `0x49A5E6`, with `[world+6923h]` cleared
+  around the call and put back), the stockpile (`0x49A98A`), and `[action+70h]` when the resource it works on runs out.
+  Check that your DLL does not hook the gather tick at `0x4ECE9A` and the stat panel at `0x69AE0F`.
+- **Test:** a Mill with `<InitialResource resourcetype="Gold">999` and `AbstractGatherBoth`: three Settlers give 0.25
+  food and 0.25 gold a second each (0.5 food without the key); a berry bush with 40 food and 120 gold is used up food
+  and gold at once, then gold alone, and dies (without the key the take is refused and the bush never runs out).
 
 ### herdWalkAwayFix
 

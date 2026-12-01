@@ -218,8 +218,34 @@ JTMaston's request: keep WoL's `uhc.dll`, `Startup\wol.cfg` and `data\uhc` as th
 | `kbUnitSyscalls` | FAILED | `AddSyscall` needs `SyscallAi` 0x7294F4 and the other group sites, all WoL's. WoL has these syscalls itself |
 | `customProtoUnitCommands` | FAILED | `CmdTypeRegLast` 0x5269FB and `CmdRecordReserve` 0x52711D are WoL's. New command types go in WoL's `data\uhc` file |
 | `selectFattened` | FAILED (2026-11-27) | Its UI syscall `uhcSelectFattened` goes through `AddSyscall`, and `SyscallAi` 0x7294F4 is WoL's (log: `site SyscallAi at 0x007294F4 does not hold the stock bytes`), as for `kbUnitSyscalls`. The `wol-fixes/select-fattened` pack needs our `UHC.dll` in place of WoL's |
-| `nurseryFactor` | FAILED (2026-11-28) | Its player Data subtype goes through `AddTechPlayerSubtype`, whose caller site `PlayerDataCaller` 0x7F874A is WoL's (log: `tech subtypes: site PlayerDataCaller at 0x007F874A does not hold the stock bytes`). Seen in the joint check of 2026-12-02 (`wol-fixes/final-check-20261202/`). It works with our UHC.dll. |
+| `nurseryFactor` | **works** (2026-11-30; FAILED 2026-11-28 to 2026-11-30) | Its player Data subtype goes through `AddTechPlayerSubtype`, whose caller site `PlayerDataCaller` 0x7F874A held WoL's redirected call 0x7F8777 (log then: `tech subtypes: site PlayerDataCaller at 0x007F874A does not hold the stock bytes`). Since 2026-11-30 the site ends at the call's opcode (2Eh; see `freeUnitsPerBuilding` below). In `C:\AoE3-UHC-WoLReal5` with WoL's `uhc.dll` and `wol.cfg`, our `dinput8.dll`: applied; `FreeHomeCityUnitByNurseryFactor` (7 `SpanishHouse` with `<NurseryFactorInitial>1`, `consume='none'`) brought 7 Hussars. `<NurseryFactorCommand>` stays off beside it (`SyscallAi` 0x7294F4 is WoL's), as the key already logged. |
+| `freeUnitsPerBuilding` | **works** (2026-11-30) | Its Player Data subtype goes through `AddTechPlayerSubtype`. WoL's ExtendedDataSubtypes feature (installer 0x10079850) redirects the call 0x7F8777 to a wrapper (handler 0x10079360, capstone on `uhc.dll` `c070d138`) that calls the stock 0x8D842B first with the same arguments and tries its own subtypes only when that returns 0 (index = subtype - `[ecx+14h]` - 1, bounded by its list). So the site `PlayerDataCaller` now ends at the call's opcode (0x7F874A, 2Eh). WoL also rewrites 0x8D8C6F..0x8D8CBC of the FreeHomeCityUnit case (its dynamic count); the key verifies only 0x8D8C62 (0Dh) and 0x8D8CBD (70h). In `C:\AoE3-UHC-WoLReal5` with WoL's `uhc.dll` and `wol.cfg`, our `dinput8.dll`: applied, 7 SpanishHouse per 3 x 2 gave 4 Hussars, as with our `UHC.dll` |
+| `shipmentCounts` | **works** (2026-11-30; FAILED before) | It verified the whole FreeHomeCityUnit case (`FreeHomeCityUnitCase`, 0x8D8C62, C1h), whose middle 0x8D8C6F..0x8D8CBC WoL rewrites (its dynamic count): now only `FreeHomeCityUnitHcTest` and `FreeHomeCityUnitCall`, as `freeUnitsPerBuilding`; and the shared `PlayerDataCaller` ends at the call's opcode. Its XS syscalls need `SyscallAi` 0x7294F4, WoL's: beside it they are not added (logged), the counts and the Data subtype are. In `C:\AoE3-UHC-WoLReal5`: applied; a card sent with `homeCityTrain2(1, 0)` (`HCShipSettlers3`) counted `1, 0, 0, 0, 0`, a test tech with `FreeHomeCityUnitByShipmentCount` Hussar brought 1 Hussar |
 | The keys of the `wol-fixes` packs (2026-11-27): `ageFiveShipments`, `autoScout`, `editorSearch`, `faithResource`, `turretArc`, `retargetInAction`, `powerShots`, `shipTechLimit`, `homeCityTechsInUnits`, `herdWalkAwayFix`, `minUIStats`, `truckAttackResourceFix`, `menuOptions`/`displayedRange`, `politicianEnablesTech`, `researchOnTheMove`, `transformChecks`, `cultureUI`, `partisans`, `techGadgets`, `incomeRates`, `veterancyBonus`, `dmgPartBoneFix` | applied, at the main menu; in a scenario hooks reached: `turretArc` facing 0x48AA9F, attack state 0x48A65A, launch 0x4995D5, `retargetInAction` 0x487838, `autoScout` 0x7C8E49, `incomeRates` 0x49A98A, `partisans` 0x4B532F | `C:\AoE3-UHC-WoLReal7` with WoL's `uhc.dll` `c070d138`, `preloadDll WoL.dll`, our `dinput8.dll` 0.6.0, every pack applied by its `apply_fix.py` (each picked `engine-ext\` itself): 24 applied, 1 failed (`selectFattened`). `minUIStats` without building armor (0x698BFC is WoL's, as above). The bed was restored byte for byte |
+
+**WoL's DLL gives the attack unit actions a vtable of its own (2026-11-30, WoL #120 follow-up).** [O] Beside WoL's
+`uhc.dll` `c070d138` (our `dinput8.dll`, `C:\AoE3-UHC-WoLReal4`), the attack unit actions of a fort, Grenzers and
+Nowkars had the vtable 0x51D99F34 / 0x52B69F34 (the DLL's base moves), not the stock 0xB96278; their type byte `[+60h]`
+stayed 0Fh. Read from memory: of its 28 slots, setState `+34h`, update `+3Ch`, the event handler `+44h`, `+48h`, the
+reload update `+68h` and five more are thunks (`jmp [IAT]`) to the stock functions, the others WoL's own code or
+delay-load stubs. So our hooks inside the stock attack code still run beside it; only a key that recognises an attack by
+its vtable pointer misses it. Each attack key tested on both setups (scenario `uhcvt5`, 60 s, the same data:
+`tools/attack_testdata.py`, the gatling camel pack, 4 settlers in a fort), before and after the fix:
+
+| Key | Our `UHC.dll` alone | Beside WoL's DLL, before | Beside WoL's DLL, after |
+|---|---|---|---|
+| `containedUnitsROF` | ROF 3000 -> 750 ms (4 inside) | the same | the same |
+| `numberOfShots projectiles` | 14 burst shots, 4 projectile lines | the same | the same |
+| `retargetInAction` | 21 shots logged, 3 new targets | 18, 2 | 21, 3 |
+| `handReachCharge` | 24 to 28 approaches | 32 | 27 |
+| `handChargeRetarget` | 0 switches (none blocked; hook 0x48D8A6 reached) | 1 | 0 |
+| `turretArc` | 31 to 35 aims, 73 shots | **3 aims, 1 shot**: `faces a point with no turret attack in its action list` | 34 aims, 61 shots |
+| `multiLaunchpoint` | 27 + 82 shots | the same | the same |
+
+Only `turretArc` missed attacks: its search of the unit's action list compared the vtable with 0xB96278. It now asks
+`uhc::IsAttackAction` (`src/attackactions.h`: the type byte `[+60h]` is 4, 0Ah, 0Fh or 28h, the factory types of the
+attack class), the shared helper for any key that must recognise an attack. `multiLaunchpoint` follows the attack of
+its last shot by address. The other keys named 0xB96278 only in comments.
 
 **What had to change so the new keys run beside WoL's DLL.** Each one also ran through the plain `UHC.dll` flow on WoL's data (42 applied, 0 failed, same log lines).
 - `hcTargetTechs`: WoL wraps the flag reader's only call, 0x620C23. The key now hooks the reader's head, 0x620C2F, which WoL's wrapper still calls for flags it does not know.
@@ -246,6 +272,44 @@ JTMaston's request: keep WoL's `uhc.dll`, `Startup\wol.cfg` and `data\uhc` as th
 `Error 0003`: none in `Age3Log.txt`, but that file is shared with other games and was rewritten by a later start, so the proof that the AI compiled is its XS calls and its base.
 
 **Not shown:** multiplayer, saved games, and any key's effect beyond the table's first rows. WoL may patch more in a game than at the menu; only the menu was diffed.
+
+### JTMaston's patch folder: empty civ picker and a crash at the start (2026-11-30)
+
+His patch repo (`Wol-Update`, HEAD `347d5d36` plus uncommitted data and AI) laid over `C:\AoE3-UHC-WoLReal7`, with
+its own exe `b50e685b…` (WoL's `0a277f14` with 8 bytes changed: two loops of 8 player colours made 12, at 0x777D8C
+and 0x7A01B5) and three DLLs. Observed:
+- **Its `uhc.dll` is our `UHC.dll 0.7.0`**, copied over WoL's own (`d2521b92…`, his until 2026-11-28). Its `WoL.dll`
+  (`f60343a3…`, banner `v1.22x GP-FIX`) is **not loaded**: nothing loads it (no proxy, no `preloadDll`; module list).
+- **The WoL keys sit in `Startup\uhc.cfg`, which nothing reads.** Both WoL's `uhc.dll` (it reads the exe's string
+  0xC65083 when it is not empty, else `startup\` + `uhc.cfg`; `lstrlenW` / `lstrcpyW` at 0x10010670 of `c070d138`
+  and `d2521b92`) and ours read the file the exe names, `Startup\wol.cfg`. His `wol.cfg` holds only `WoL.dll`'s keys,
+  so `UHC.log` said `7 keys`, `0 applied` (6 "not implemented yet").
+- **Without `noAILimitV2`, no personality loads:** the stock table (0x603B0B..0x603C4E: `akbar`, `tokugawa`,
+  `kangxi`, `ivan`, `napoleon`, …, `cuauhtemoc`) names files `AI4` does not have (`wol*.personality`). Then:
+  - "Create Your Home City", "Select a civilization" is empty. The picker lists the civs of the loaded personalities:
+    with one personality left (`wolOtto`) it showed exactly one row, Germans;
+  - a skirmish with a random-personality AI falls at 0x7C252C (Windows log: `c0000005` at offset `0x3C252C`), the
+    null civ of the baseline of 2026-11-02 ([wol-migration.md](wol-migration.md)).
+
+| Run (one change each) | Civ picker | Skirmish |
+|---|---|---|
+| As he has it (`ignoreRegistryPath` added for the bed's registry) | empty | crash 0x7C252C |
+| No `dinput8.dll` | empty (with our current `UHC.dll` as `uhc.dll`) | crash 0x7C252C (with his `UHC.dll 0.7.0`) |
+| No `dinput8.dll`, his `uhc.cfg` keys in `wol.cfg` | civs | runs; `XS: Error 0003` |
+| As he has it, `noAILimitV2` alone added to `wol.cfg` (all 19 `engine-ext` keys on, 0 failed) | civs | runs 60 s |
+| WoL's `uhc.dll` `d2521b92`, `wol.cfg` = his `uhc.cfg` + his `wol.cfg`, `preloadDll WoL.dll` | civs; a home city created | runs 3–4 min, `engine-ext` 19 applied, 0 failed, `WoL.dll` loaded (`wol_hc.log`) |
+
+**The AI** then stops at `cTechChurchCorsolet` (trace_xs: `Error 0172` in the Spanish Royal Decree rule of
+`AI4\aiWoLMain.xs`): commit `3ee60e94` ("cards", 2026-11-01) removed the techs `ChurchCorsolet`,
+`ChurchQuatrefage` and `ChurchWildGeeseSpanish` from `techtreey.xml`, and the AI still names them (also
+`aiwottamain.xs`). With the three replaced by `-1` in the bed only: no XS error, `wolOtto` (Germans) built a Manor and
+trained Settlers. With our `UHC.dll 0.7.0` as `uhc.dll` and the keys in `wol.cfg` the AI also lacks
+`cUnitTypeAbstractWoLHandCavalry`: our DLL needs `customAbstractTypes` (and the rest of the always-on set, above),
+and with it beside our `dinput8.dll` six `engine-ext` keys FAILED (`AbstractTypesEnd` 0x51BA2F already ours).
+
+**Our code was not at fault.** Since then both builds log `note: …\Startup\uhc.cfg is not read: this exe's loader
+gives its UHC.dll Startup\wol.cfg` when that file sits beside an exe that names another (`src/startup.cpp`; seen in
+`engine-ext.log` and, with our `UHC.dll` alone, in `UHC.log`). The reply: `_share/maston-patch-20261130/reply.txt`.
 
 ## `WoL.dll` (the WoL team's second DLL)
 

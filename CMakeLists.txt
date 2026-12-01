@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 # The version is shown in UHC.log and in the file's properties; bump it for every release
 # (docs/developer-guide.md, "Making a release").
-project(UHC VERSION 0.11.10 LANGUAGES CXX ASM_MASM)
+project(UHC VERSION 0.12.0 LANGUAGES CXX ASM_MASM)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "age3y.exe is 32-bit: configure with -A Win32")
@@ -27,6 +27,7 @@ set(UHC_SOURCES
   src/autogatherrate.cpp
   src/panelbuttons.cpp
   src/researchpay.cpp
+  src/trainqueue.cpp
   src/canresearch.cpp
   src/techrollover.cpp
   src/deathobservers.cpp
@@ -51,6 +52,7 @@ set(UHC_SOURCES
   src/grannyhooks.cpp
   src/menuoptions.cpp
   src/rofreads.cpp
+  src/launchhook.cpp
   src/floatingbars.cpp
   src/uigadgets.cpp
   src/progresspie.cpp
@@ -112,6 +114,8 @@ set(UHC_SOURCES
   src/features/gatherrate.cpp
   src/features/heal.cpp
   src/features/hotkeys.cpp
+  src/features/buttonhotkeys.cpp
+  src/features/civtechtext.cpp
   src/features/instances.cpp
   src/features/lanautostart.cpp
   src/features/editorsearch.cpp
@@ -119,6 +123,7 @@ set(UHC_SOURCES
   src/features/playericon.cpp
   src/features/lifespan.cpp
   src/features/limits.cpp
+  src/features/civdecksize.cpp
   src/features/maintain.cpp
   src/features/misc.cpp
   src/features/notrainneartc.cpp
@@ -139,6 +144,7 @@ set(UHC_SOURCES
   src/features/techgadgets.cpp
   src/features/cultureui.cpp
   src/features/incomerates.cpp
+  src/features/gatherboth.cpp
   src/features/nurseryfactor.cpp
   src/features/garrisonconvert.cpp
   src/features/partisans.cpp
@@ -153,6 +159,7 @@ set(UHC_SOURCES
   src/features/techprereq.cpp
   src/features/orprereqs.cpp
   src/features/shipmentcounts.cpp
+  src/features/freeunitsperbuilding.cpp
   src/features/agefiveshipments.cpp
   src/features/shiptechlimit.cpp
   src/features/hctechsinunits.cpp
@@ -160,10 +167,15 @@ set(UHC_SOURCES
   src/features/teams.cpp
   src/features/techrename.cpp
   src/features/techagereq.cpp
+  src/features/cardage.cpp
+  src/features/techicon.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
   src/features/aurastacking.cpp
   src/features/trainbatch.cpp
+  src/features/roundrobintrain.cpp
+  src/features/increasingblocks.cpp
+  src/features/civnotdeleteable.cpp
   src/features/transform.cpp
   src/features/transformspan.cpp
   src/features/transforminv.cpp
@@ -188,6 +200,7 @@ set(UHC_SOURCES
   src/features/gatherscale.cpp
   src/features/containedrof.cpp
   src/features/shots.cpp
+  src/features/multilaunchpoint.cpp
   src/features/inventorybars.cpp
   src/features/retarget.cpp
   src/features/handcharge.cpp
@@ -211,6 +224,7 @@ set(UHC_SOURCES
   src/hooks/dmgpartbone_hooks.asm
   src/hooks/faith_hooks.asm
   src/hooks/incomerates_hooks.asm
+  src/hooks/gatherboth_hooks.asm
   src/hooks/impacttype_hooks.asm
   src/hooks/syscall_hooks.asm
   src/hooks/team_hooks.asm
@@ -243,8 +257,10 @@ set(UHC_SOURCES
   src/hooks/gatherrate_hooks.asm
   src/hooks/heal_hooks.asm
   src/hooks/hotkey_hooks.asm
+  src/hooks/buttonhotkeys_hooks.asm
   src/hooks/lifespan_hooks.asm
   src/hooks/limit_hooks.asm
+  src/hooks/civdeck_hooks.asm
   src/hooks/maintain_hooks.asm
   src/hooks/misc_hooks.asm
   src/hooks/notrainneartc_hooks.asm
@@ -280,6 +296,8 @@ set(UHC_SOURCES
   src/hooks/powershots_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/shots_hooks.asm
+  src/hooks/launchhook_hooks.asm
+  src/hooks/multilaunchpoint_hooks.asm
   src/hooks/unitresource_hooks.asm
   src/hooks/gatherauras_hooks.asm
   src/hooks/resourcedebt_hooks.asm
@@ -311,6 +329,10 @@ set(UHC_SOURCES
   src/hooks/aurastacking_hooks.asm
   src/hooks/displayrange_hooks.asm
   src/hooks/trainbatch_hooks.asm
+  src/hooks/roundrobintrain_hooks.asm
+  src/hooks/increasingblocks_hooks.asm
+  src/hooks/civnotdeleteable_hooks.asm
+  src/hooks/trainqueue_hooks.asm
   src/hooks/killobservers_hooks.asm
   src/hooks/garrisonobs_hooks.asm
   src/hooks/researchpay_hooks.asm

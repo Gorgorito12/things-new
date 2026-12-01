@@ -1,5 +1,5 @@
 {
- "version": "0.11.10",
+ "version": "0.12.0",
  "groups": [
   "Performance",
   "Vulkan",
@@ -707,6 +707,23 @@
    "aliases": []
   },
   {
+   "key": "civDeckSize",
+   "group": "Population, decks and limits",
+   "summary": "A smaller maximum deck for some civs: at most N cards for the listed civs (their home city file's <Civ>), the others keep their level's limit.",
+   "description": "A smaller maximum deck for some civs: at most N cards for the listed civs (their home city file's <Civ>), the others keep their level's limit. One line per limit; it can only lower the limit.",
+   "example": [
+    "21 Mexicans Peruvians"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#civdecksize",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "basePop",
    "group": "Population, decks and limits",
    "summary": "Population: buildings provide at most basePop (stock 200) and techs and cards add at most extraPop on top (stock 50).",
@@ -877,6 +894,36 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#techagerequirement",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "cardAge",
+   "group": "New data and scripting",
+   "summary": "The Data subtype CardAge on a Tech target changes the sending age of a home city card for the players the effect reaches: <Effect type='Data' subtype='CardAge'...",
+   "description": "The Data subtype CardAge on a Tech target changes the sending age of a home city card for the players the effect reaches: <Effect type='Data' subtype='CardAge' amount='-1' relativity='Absolute'><Target type='Tech'>HCxxx</Target></Effect> moves the card one age earlier; relativity='Assign' sets the age (0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial with ageFiveShipments; kept in that range). The card moves to that age's row of the home city panel, and the send, its grey state and red line, and the AI's card choices follow. Changes the simulation: every player needs the same line. Add \"log\" to log every change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#cardage",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "techIcon",
+   "group": "New data and scripting",
+   "summary": "The Data subtype TechIcon on a Tech target changes the icon of a tech or of a home city card for the players the effect reaches: <Effect type='Data' subtype='TechIcon'...",
+   "description": "The Data subtype TechIcon on a Tech target changes the icon of a tech or of a home city card for the players the effect reaches: <Effect type='Data' subtype='TechIcon' icon='path\\to\\icon' amount='0' relativity='Assign'><Target type='Tech'>T</Target></Effect>. Every in-game button and panel of that tech shows it, and so does that player's home city panel when another player views it. Add \"log\" to log every change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#techicon",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -1531,6 +1578,25 @@
    "aliases": []
   },
   {
+   "key": "multiLaunchpoint",
+   "group": "Combat",
+   "summary": "A building with several launch points in its model (a fort's cannons, the model's bone_launchpoint bones) and <MultiLaunchpoint>1</MultiLaunchpoint> in its attack action...",
+   "description": "A building with several launch points in its model (a fort's cannons, the model's bone_launchpoint bones) and <MultiLaunchpoint>1</MultiLaunchpoint> in its attack action (tactics <action> or <ProtoAction>) fires from every launch point on its own: each at the attack's ROF, the extra ones staggered by ROF / N after the building's own shot, each at the target the stock target finder ranks best inside its cone. The cones share out the 360 degrees from the building's centre (each reaches halfway to its neighbours, at least minarc=\"60\" degrees, overlapping then), so a fort surrounded on all sides fires all its cannons: up to N times the damage. <MultiLaunchpoint>0</MultiLaunchpoint> keeps it off until a card turns it on: a Data effect subtype=\"MultiLaunchpoint\" action=\"CannonAttack\" amount 1 (0 turns it off), per player. Fewer than 2 launch points: as before. Changes the simulation: every player needs the same setting. The unit panels' attack row of such an action shows \"<cannon> x6\" (the release's art\\ui\\uhc\\stat_icon_launchpoints.ddt, copied to the game's art\\ui\\uhc). Add \"log\" to log the tags, the cones of each model and the shots of each launch point.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#multilaunchpoint",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "art"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "pillageGold",
    "group": "Combat",
    "summary": "A unit of the abstract type AbstractCanPillage steals <PillageAmount> gold from the owner of the building it hits, with each hit of the action that has that tag...",
@@ -2027,6 +2093,27 @@
    "aliases": []
   },
   {
+   "key": "gatherBoth",
+   "group": "Gathering and farms",
+   "summary": "A unit of the unit type AbstractGatherBoth (or the one named) that holds several resources (several <InitialResource resourcetype=\"X\"> tags, finite or UnlimitedSupply)...",
+   "description": "A unit of the unit type AbstractGatherBoth (or the one named) that holds several resources (several <InitialResource resourcetype=\"X\"> tags, finite or UnlimitedSupply) is gathered for all of them at once: the gatherer's rate is split, each resource getting its own rate (its <Rate resource=\"X\" type=\"...\"> line, else the plain <Rate>) divided by the number being gathered, so the total never exceeds one resource's rate. When one runs out the gatherers stay on the other. Works for villagers (to the stockpile) and for herdables fattening at a pen (each fattens what it has a rate and a CarryCapacity for). A unit that holds two resources is always gathered this way. The panels show one row per resource. Changes the simulation. Add \"log\" to log the first gather ticks.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#gatherboth",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "AbstractGatherBoth and an <InitialResource> per resource on the building in protoy.xml; for a pen, its tactic switch removed"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "nurseryFactor",
    "group": "Gathering and farms",
    "summary": "A building or unit keeps its own whole number, its \"factor\" (the minks of a mink nursery), from 0 to a cap (<NurseryFactorMax>, default 10).",
@@ -2339,6 +2426,84 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#repairwallglobal",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "roundRobinTrain",
+   "group": "Buildings and training",
+   "summary": "In civs.xml, <RoundRobinBlockTrain tech=\"TechName\"> makes a building train a cycle of units in place of one unit: <building> is a proto name or an abstract type (e.g.",
+   "description": "In civs.xml, <RoundRobinBlockTrain tech=\"TechName\"> makes a building train a cycle of units in place of one unit: <building> is a proto name or an abstract type (e.g. AbstractTownCenter), <multipleblockunit> the unit the player queues (its cost and train time are kept), and <units> the cycle, <unit count=\"N\">Proto</unit> in order. The unit is decided when it is queued, so the queue shows it. One cycle per player, shared by his matching buildings; a cancel gives the place back and the later queued units move up. free=\"true\" units are free, take no place in the queue, and come out with the unit before them. Of several tags with active techs, the one researched last wins; a tech lost or another tag taking over restarts the cycle. Saved games keep the cycles and the queued places. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the queue and the cycles.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#roundrobintrain",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the <RoundRobinBlockTrain> tags in data\\civs.xml"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "increasingTrainBlocks",
+   "group": "Buildings and training",
+   "summary": "In civs.xml, <IncreasingBlockTrain step=\"1\" max=\"N\" timediscount=\"S\"> with <building> and <unit> (like the stock <blocktrain>) makes that building train the unit in...",
+   "description": "In civs.xml, <IncreasingBlockTrain step=\"1\" max=\"N\" timediscount=\"S\"> with <building> and <unit> (like the stock <blocktrain>) makes that building train the unit in blocks that grow by step each time one is queued: 1, 2, 3... A block of N costs N units, paid at once, and takes N times the unit's train time less S seconds per unit after the first (never less than one unit's). The block never holds more units than fit under the population cap; max is optional. One count per building; a cancelled block makes the next one a step smaller again. The stock tech effect <Effect type=\"Data\" subtype=\"BlockTrainCount\" amount=\"1\" relativity=\"Assign\" unittype=\"Unit\" unittype2=\"Building\"><Target type=\"Player\"/></Effect> sets the count of that player's buildings (a \"Demobilization\"). The train button shows the next block and its rollover the block's price. Saved games keep the counts. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the blocks.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#increasingtrainblocks",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount effect for a reset"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "civNotDeleteable",
+   "group": "Buildings and training",
+   "summary": "In civs.xml, <NotDeleteable>Name</NotDeleteable> in a civ (a unit or an abstract type, as many as wanted): its human player cannot delete those buildings once finished...",
+   "description": "In civs.xml, <NotDeleteable>Name</NotDeleteable> in a civ (a unit or an abstract type, as many as wanted): its human player cannot delete those buildings once finished, by the Delete key, the delete button or a delete command. A foundation can still be deleted, and the AI and triggers delete as before. A tech switches it per player: <Effect type=\"Data\" subtype=\"NotDeleteable\" unittype=\"Barracks\" amount=\"1\" relativity=\"Assign\"> <Target type=\"Player\"/></Effect>, amount 1 on and 0 off, for that unit or type, civ list or not; the last researched wins. Saved games keep the switches. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the lists and the switches.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#civnotdeleteable",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the <NotDeleteable> tags in data\\civs.xml"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "freeUnitsPerBuilding",
+   "group": "Techs and transforms",
+   "summary": "The Data subtype FreeHomeCityUnitPerBuilding (on a Player target) sends amount units of unittype (a proto) for every `per` (default 1) finished, living units of building...",
+   "description": "The Data subtype FreeHomeCityUnitPerBuilding (on a Player target) sends amount units of unittype (a proto) for every `per` (default 1) finished, living units of building (a proto or an abstract type such as AbstractHouse) the player has when the effect applies: floor(count / per) x amount, the fraction cut, at most max (optional). Foundations and buildings under construction do not count. The units arrive as FreeHomeCityUnit's do (the home city gather point). Example: amount='2' unittype='Hussar' building='House' per='3' with 7 Houses sends 4 Hussars. Add \"log\" to log each effect.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#freeunitsperbuilding",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -2790,11 +2955,41 @@
     }
    ],
    "aliases": []
+  },
+  {
+   "key": "showButtonHotkeys",
+   "group": "Interface",
+   "summary": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner...",
+   "description": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner: the key the button's tooltip names, from the applied keymap (DefaultKeyMapY.xml and the player's own changes), in white with a black outline. The context \"game\" is searched for a unit's key too, so its tooltip names a key bound only there. Interface only. Add \"log\" to log each button's key.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#showbuttonhotkeys",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "civSpecificTechText",
+   "group": "Interface",
+   "summary": "The culture blocks of a string, {E^...^}{J^...^}, work in tech names, rollovers and long rollovers: each civ sees the block of its <key> in civs.xml (no key: E), as the...",
+   "description": "The culture blocks of a string, {E^...^}{J^...^}, work in tech names, rollovers and long rollovers: each civ sees the block of its <key> in civs.xml (no key: E), as the texts of a proto with the flag CivSpecificText already do. Outside a game the E block shows. Interface only. Add \"log\" to log each resolved string.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#civspecifictechtext",
+   "perf": "",
+   "needs": [],
+   "aliases": []
   }
  ],
  "stats": {
-  "handled_keys": 174,
-  "in_catalog": 168,
+  "handled_keys": 185,
+  "in_catalog": 179,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

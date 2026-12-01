@@ -94,8 +94,6 @@ UhcGatherRecordHook ENDP
 ; continuation reloads them.
 UhcGatherPanelHook PROC
     TRACE_ONCE "showGatherRate panel (0x4D7834)"
-    cmp g_uhcGatherRowPending, 0
-    jne written
     push eax
     push ecx
     push edx
@@ -108,13 +106,10 @@ UhcGatherPanelHook PROC
     pop ecx
     pop eax
     jne addRow
-stock:
+    mov g_uhcGatherRowPending, 0
     mov esi, dword ptr [esp+38h]        ; stolen 0x4D7834
     mov ecx, dword ptr [esi+5Ch]        ; stolen 0x4D7838
     jmp panelNext
-written:
-    mov g_uhcGatherRowPending, 0        ; back from the row writer (row written or skipped)
-    jmp stock
 addRow:
     mov g_uhcGatherRowPending, 1
     mov ebx, dword ptr [esp+2Ch]        ; the row, as the stock path sets EBX for the writer

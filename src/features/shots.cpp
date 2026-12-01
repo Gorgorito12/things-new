@@ -45,6 +45,7 @@
 #include "../actiontags.h"
 #include "../features.h"
 #include "../generated/sites.h"
+#include "../launchhook.h"
 #include "../log.h"
 #include "../patch.h"
 #include "../rofreads.h"
@@ -52,10 +53,8 @@
 #include "../unittypes.h"
 
 extern "C" {
-void UhcShotsLaunchHook();  // hooks/shots_hooks.asm
 void UhcShotsReloadHook();
-// Above 0 while some action has more than one projectile: the launch hook asks UhcShotsProjectiles only then.
-std::int32_t g_uhcShotsProjectiles = 0;
+std::int32_t __stdcall UhcShotsProjectiles(const char* unitAction);
 // Above 0 while some action has a burst: the reload hook asks UhcShotsSkipReload only then.
 std::int32_t g_uhcShotsBurst = 0;
 }
@@ -144,7 +143,7 @@ void SyncGates() {
   }
   uhc::SetRofGate(&ShotsRof, burst);
   g_uhcShotsBurst = burst ? 1 : 0;
-  g_uhcShotsProjectiles = g_projectiles && projectiles ? 1 : 0;
+  uhc::SetLaunchHookGate(&UhcShotsProjectiles, g_projectiles && projectiles);
 }
 
 void ResetForDataLoad(char*) {
@@ -507,8 +506,7 @@ Outcome ApplyNumberOfShots(const Config& config) {
       return Outcome::kFailed;
     }
   }
-  if (!VerifyAll("numberOfShots", {&sites::kShotsLaunchCall, &sites::kShotsLaunch, &sites::kShotsLaunchRet,
-                                     &sites::kShotsReloadAnim, &sites::kShotsAnimVariant}) ||
+  if (!VerifyAll("numberOfShots", {&sites::kShotsReloadAnim, &sites::kShotsAnimVariant}) ||
       !EnsureReader() || !AddRofFilter(&ShotsRof, "numberOfShots")) {
     return Outcome::kFailed;
   }
@@ -516,9 +514,12 @@ Outcome ApplyNumberOfShots(const Config& config) {
   if (!WriteJmp(sites::kShotsReloadAnim.va, reinterpret_cast<const void*>(&UhcShotsReloadHook), 6)) {
     return Outcome::kFailed;
   }
-  // call 499422h (5 B) at 0x48F88D, the launch of the attack step's shot.
-  if (g_projectiles && !WriteJmp(0x0048F88D, reinterpret_cast<const void*>(&UhcShotsLaunchHook), 5)) {
-    return Outcome::kFailed;
+  // Shared launch hook at 0x48F88D for <NumberProjectiles> projectiles per shot.
+  if (g_projectiles) {
+    if (!InstallLaunchHook("numberOfShots")) {
+      return Outcome::kFailed;
+    }
+    SetLaunchProjectileCountProvider(&UhcShotsProjectiles);
   }
   g_combat = true;  // before the data loads, which runs after every key is applied
   Log(L"numberOfShots: attacks read <NumberOfShots>, <ShotInterval> (default %.2f s) and <BurstPose> (default hold: "

@@ -95,6 +95,33 @@ inline constexpr Site kDeckLimit{"DeckLimit", 0x007EF026, kDeckLimitBytes, sizeo
 inline constexpr std::uint8_t kDeckOutOfRangeBytes[] = {0xB8, 0x19, 0x00, 0x00, 0x00};
 inline constexpr Site kDeckOutOfRange{"DeckOutOfRange", 0x007EF005, kDeckOutOfRangeBytes, sizeof(kDeckOutOfRangeBytes)};
 
+inline constexpr std::uint8_t kCivDeckHeadBytes[] = {0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2};
+inline constexpr Site kCivDeckHead{"CivDeckHead", 0x007EEFF7, kCivDeckHeadBytes, sizeof(kCivDeckHeadBytes)};
+
+inline constexpr std::uint8_t kCivDeckCall669271Bytes[] = {0x55, 0xE8, 0x81, 0x5D, 0x18, 0x00};
+inline constexpr Site kCivDeckCall669271{"CivDeckCall669271", 0x00669270, kCivDeckCall669271Bytes, sizeof(kCivDeckCall669271Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall852E45Bytes[] = {0x8B, 0x56, 0x54, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0xAD, 0xC1, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall852E45{"CivDeckCall852E45", 0x00852E3B, kCivDeckCall852E45Bytes, sizeof(kCivDeckCall852E45Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall852F72Bytes[] = {0x8B, 0x57, 0x54, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0x80, 0xC0, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall852F72{"CivDeckCall852F72", 0x00852F68, kCivDeckCall852F72Bytes, sizeof(kCivDeckCall852F72Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall856817Bytes[] = {0x89, 0x46, 0x54, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x50, 0xE8, 0xDB, 0x87, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall856817{"CivDeckCall856817", 0x00856807, kCivDeckCall856817Bytes, sizeof(kCivDeckCall856817Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall85E5CCBytes[] = {0x8B, 0x55, 0x54, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0x26, 0x0A, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall85E5CC{"CivDeckCall85E5CC", 0x0085E5C2, kCivDeckCall85E5CCBytes, sizeof(kCivDeckCall85E5CCBytes)};
+
+inline constexpr std::uint8_t kCivDeckCall85E5EDBytes[] = {0x8B, 0x55, 0x54, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0x05, 0x0A, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall85E5ED{"CivDeckCall85E5ED", 0x0085E5E3, kCivDeckCall85E5EDBytes, sizeof(kCivDeckCall85E5EDBytes)};
+
+inline constexpr std::uint8_t kCivDeckCall865D1ABytes[] = {0x8B, 0x43, 0x54, 0x8B, 0x15, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x8A, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x7C, 0x24, 0x38, 0x50, 0xE8, 0xD8, 0x92, 0xF8, 0xFF};
+inline constexpr Site kCivDeckCall865D1A{"CivDeckCall865D1A", 0x00865D06, kCivDeckCall865D1ABytes, sizeof(kCivDeckCall865D1ABytes)};
+
+inline constexpr std::uint8_t kCivDeckCall865E97Bytes[] = {0x8B, 0x43, 0x54, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x7C, 0x24, 0x44, 0x50, 0xE8, 0x5B, 0x91, 0xF8, 0xFF};
+inline constexpr Site kCivDeckCall865E97{"CivDeckCall865E97", 0x00865E83, kCivDeckCall865E97Bytes, sizeof(kCivDeckCall865E97Bytes)};
+
 inline constexpr std::uint8_t kPopLimitBytes[] = {0x83, 0xF9, 0x32, 0x0F, 0x8F, 0x1C, 0x14, 0x22, 0x00, 0x8D, 0xB1, 0xC8, 0x00, 0x00, 0x00, 0x3B, 0xC6, 0x0F, 0x8F, 0x18, 0x14, 0x22, 0x00, 0x8B, 0x35, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0xB6, 0x3C, 0x01, 0x00, 0x00, 0x8B, 0xB6, 0x1C, 0x03, 0x00, 0x00, 0x03, 0xCE, 0x3B, 0xC1, 0x0F, 0x8F, 0x03, 0x14, 0x22, 0x00, 0x8B, 0x92, 0xF4, 0x04, 0x00, 0x00, 0x85, 0xD2, 0x0F, 0x8F, 0xFC, 0x13, 0x22, 0x00, 0x3D, 0xFA, 0x00, 0x00, 0x00, 0x0F, 0x8F, 0xF8, 0x13, 0x22, 0x00, 0x5E, 0x83, 0xC4, 0x08};
 inline constexpr Site kPopLimit{"PopLimit", 0x004581F3, kPopLimitBytes, sizeof(kPopLimitBytes)};
 
@@ -1589,7 +1616,7 @@ inline constexpr Site kDataAllActionsUnapply{"DataAllActionsUnapply", 0x007F870F
 inline constexpr std::uint8_t kPlayerDataSwitchBytes[] = {0x8D, 0x45, 0xF6, 0x83, 0xF8, 0x5A, 0x57, 0x8B, 0xF1, 0x0F, 0x87, 0x4B, 0x03, 0x00, 0x00, 0x0F, 0xB6, 0x80, 0xD8, 0x93, 0x8D, 0x00, 0xFF, 0x24, 0x85, 0x30, 0x93, 0x8D, 0x00};
 inline constexpr Site kPlayerDataSwitch{"PlayerDataSwitch", 0x008D8435, kPlayerDataSwitchBytes, sizeof(kPlayerDataSwitchBytes)};
 
-inline constexpr std::uint8_t kPlayerDataCallerBytes[] = {0x8B, 0xC1, 0x8B, 0x4C, 0x24, 0x04, 0x85, 0xC9, 0x75, 0x05, 0x32, 0xC0, 0xC2, 0x0C, 0x00, 0x8A, 0x50, 0x1C, 0x52, 0x8B, 0x50, 0x18, 0x52, 0x8B, 0x50, 0x14, 0x52, 0x8B, 0x50, 0x10, 0x8B, 0x40, 0x0C, 0x52, 0x8B, 0x54, 0x24, 0x1C, 0x50, 0x8B, 0x44, 0x24, 0x1C, 0x52, 0x50, 0xE8, 0xAF, 0xFC, 0x0D, 0x00};
+inline constexpr std::uint8_t kPlayerDataCallerBytes[] = {0x8B, 0xC1, 0x8B, 0x4C, 0x24, 0x04, 0x85, 0xC9, 0x75, 0x05, 0x32, 0xC0, 0xC2, 0x0C, 0x00, 0x8A, 0x50, 0x1C, 0x52, 0x8B, 0x50, 0x18, 0x52, 0x8B, 0x50, 0x14, 0x52, 0x8B, 0x50, 0x10, 0x8B, 0x40, 0x0C, 0x52, 0x8B, 0x54, 0x24, 0x1C, 0x50, 0x8B, 0x44, 0x24, 0x1C, 0x52, 0x50, 0xE8};
 inline constexpr Site kPlayerDataCaller{"PlayerDataCaller", 0x007F874A, kPlayerDataCallerBytes, sizeof(kPlayerDataCallerBytes)};
 
 inline constexpr std::uint8_t kPlayerDataFailBytes[] = {0x5F, 0x5E, 0x5D, 0x32, 0xC0, 0x5B, 0x83, 0xC4, 0x0C, 0xC2, 0x1C, 0x00};
@@ -1631,8 +1658,11 @@ inline constexpr Site kTechTreeSetLastInLineDirty{"TechTreeSetLastInLineDirty", 
 inline constexpr std::uint8_t kTechAgeTableReadBytes[] = {0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x7E, 0x08, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x33, 0xF6, 0x39, 0x71, 0x04, 0x7E, 0x3D, 0x56, 0x83, 0xEC, 0x04, 0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x0F, 0x3B, 0x41, 0x04, 0x7D, 0x0A, 0x8B, 0x09, 0x8B, 0x04, 0x81, 0x83, 0xC4, 0x08, 0xEB, 0x05, 0x33, 0xC0, 0x83, 0xC4, 0x08, 0x85, 0xC0, 0x74, 0x05, 0x39, 0x78, 0x20};
 inline constexpr Site kTechAgeTableRead{"TechAgeTableRead", 0x004C5E6A, kTechAgeTableReadBytes, sizeof(kTechAgeTableReadBytes)};
 
-inline constexpr std::uint8_t kFreeHomeCityUnitCaseBytes[] = {0x83, 0xBE, 0x84, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x00, 0x06, 0x00, 0x00, 0xD9, 0x44, 0x24, 0x34, 0x8B, 0x4C, 0x24, 0x34, 0xD8, 0x1D, 0x60, 0xFB, 0xB9, 0x00, 0x89, 0x4C, 0x24, 0x38, 0xDF, 0xE0, 0xF6, 0xC4, 0x05, 0x7A, 0x35, 0x8B, 0x15, 0x34, 0x62, 0xC6, 0x00, 0xD9, 0x44, 0x24, 0x34, 0x8B, 0x82, 0x3C, 0x01, 0x00, 0x00, 0xD9, 0xE0, 0x8B, 0x80, 0x34, 0x01, 0x00, 0x00, 0x83, 0xF8, 0x0F, 0x89, 0x44, 0x24, 0x34, 0x7E, 0x08, 0xC7, 0x44, 0x24, 0x34, 0x0F, 0x00, 0x00, 0x00, 0xDB, 0x44, 0x24, 0x34, 0xD8, 0xC9, 0xD9, 0x5C, 0x24, 0x38, 0xDD, 0xD8, 0x8B, 0x4C, 0x24, 0x24, 0x51, 0x8B, 0xCE, 0xC6, 0x44, 0x24, 0x38, 0x00, 0xE8, 0x56, 0x8C, 0xC3, 0xFF, 0x85, 0xC0, 0x74, 0x11, 0x6A, 0x28, 0x8B, 0xC8, 0xE8, 0x88, 0x4B, 0xB7, 0xFF, 0x3C, 0x01, 0x75, 0x04, 0x88, 0x44, 0x24, 0x34, 0x8B, 0x54, 0x24, 0x34, 0xD9, 0x44, 0x24, 0x38, 0x8B, 0x4C, 0x24, 0x2C, 0xD9, 0x7C, 0x24, 0x34, 0x0F, 0xB7, 0x44, 0x24, 0x34, 0x80, 0xCC, 0x0C, 0x52, 0x6A, 0x00, 0x6A, 0xFF, 0x6A, 0x00, 0x89, 0x44, 0x24, 0x48, 0xD9, 0x6C, 0x24, 0x48, 0xDB, 0x5C, 0x24, 0x48, 0x8B, 0x44, 0x24, 0x48, 0x50, 0x51, 0x8B, 0x8E, 0x84, 0x00, 0x00, 0x00, 0xD9, 0x6C, 0x24, 0x4C, 0xE8, 0x54, 0xF1, 0xF7, 0xFF};
-inline constexpr Site kFreeHomeCityUnitCase{"FreeHomeCityUnitCase", 0x008D8C62, kFreeHomeCityUnitCaseBytes, sizeof(kFreeHomeCityUnitCaseBytes)};
+inline constexpr std::uint8_t kFreeHomeCityUnitHcTestBytes[] = {0x83, 0xBE, 0x84, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x00, 0x06, 0x00, 0x00};
+inline constexpr Site kFreeHomeCityUnitHcTest{"FreeHomeCityUnitHcTest", 0x008D8C62, kFreeHomeCityUnitHcTestBytes, sizeof(kFreeHomeCityUnitHcTestBytes)};
+
+inline constexpr std::uint8_t kFreeHomeCityUnitCallBytes[] = {0x8B, 0x4C, 0x24, 0x24, 0x51, 0x8B, 0xCE, 0xC6, 0x44, 0x24, 0x38, 0x00, 0xE8, 0x56, 0x8C, 0xC3, 0xFF, 0x85, 0xC0, 0x74, 0x11, 0x6A, 0x28, 0x8B, 0xC8, 0xE8, 0x88, 0x4B, 0xB7, 0xFF, 0x3C, 0x01, 0x75, 0x04, 0x88, 0x44, 0x24, 0x34, 0x8B, 0x54, 0x24, 0x34, 0xD9, 0x44, 0x24, 0x38, 0x8B, 0x4C, 0x24, 0x2C, 0xD9, 0x7C, 0x24, 0x34, 0x0F, 0xB7, 0x44, 0x24, 0x34, 0x80, 0xCC, 0x0C, 0x52, 0x6A, 0x00, 0x6A, 0xFF, 0x6A, 0x00, 0x89, 0x44, 0x24, 0x48, 0xD9, 0x6C, 0x24, 0x48, 0xDB, 0x5C, 0x24, 0x48, 0x8B, 0x44, 0x24, 0x48, 0x50, 0x51, 0x8B, 0x8E, 0x84, 0x00, 0x00, 0x00, 0xD9, 0x6C, 0x24, 0x4C, 0xE8, 0x54, 0xF1, 0xF7, 0xFF, 0x5F, 0x5E, 0x5D, 0x5B, 0x83, 0xC4, 0x0C, 0xC2, 0x1C, 0x00};
+inline constexpr Site kFreeHomeCityUnitCall{"FreeHomeCityUnitCall", 0x008D8CBD, kFreeHomeCityUnitCallBytes, sizeof(kFreeHomeCityUnitCallBytes)};
 
 inline constexpr std::uint8_t kShipActivateCallBytes[] = {0x8B, 0x44, 0x24, 0x14, 0x8B, 0x56, 0x08, 0x50, 0x8D, 0x4C, 0x24, 0x17, 0x51, 0x6A, 0x00, 0x55, 0x52, 0x8B, 0xCF, 0xC6, 0x44, 0x24, 0x27, 0x01, 0xE8, 0x23, 0x4A, 0x0F, 0x00, 0x6A, 0x39, 0x8B, 0xCF, 0xE8, 0x56, 0x53};
 inline constexpr Site kShipActivateCall{"ShipActivateCall", 0x008584E7, kShipActivateCallBytes, sizeof(kShipActivateCallBytes)};
@@ -3149,6 +3179,207 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kHotkeyCmdButtonBytes[] = {0x8D, 0x8C, 0x24, 0xC0, 0x01, 0x00, 0x00, 0x51, 0x8B, 0xCF, 0xE8, 0x70, 0x2B, 0x06, 0x00, 0x8D, 0x94, 0x24, 0xC0, 0x03, 0x00, 0x00};
+inline constexpr Site kHotkeyCmdButton{"HotkeyCmdButton", 0x004625C4, kHotkeyCmdButtonBytes, sizeof(kHotkeyCmdButtonBytes)};
+
+inline constexpr std::uint8_t kHotkeyNativeButtonBytes[] = {0x8D, 0x84, 0x24, 0x48, 0x01, 0x00, 0x00, 0x50, 0x8B, 0xCF, 0xE8, 0x31, 0x80, 0xFE, 0xFF, 0x8D, 0x8C, 0x24, 0x48, 0x03, 0x00, 0x00};
+inline constexpr Site kHotkeyNativeButton{"HotkeyNativeButton", 0x009AE06E, kHotkeyNativeButtonBytes, sizeof(kHotkeyNativeButtonBytes)};
+
+inline constexpr std::uint8_t kHotkeyRouteButtonBytes[] = {0x8D, 0x94, 0x24, 0x30, 0x01, 0x00, 0x00, 0x52, 0x8B, 0xCF, 0xE8, 0xEF, 0xE1, 0xFD, 0xFF, 0x8D, 0x84, 0x24, 0x30, 0x03, 0x00, 0x00};
+inline constexpr Site kHotkeyRouteButton{"HotkeyRouteButton", 0x009B7EB0, kHotkeyRouteButtonBytes, sizeof(kHotkeyRouteButtonBytes)};
+
+inline constexpr std::uint8_t kHotkeyButtonDrawSlotBytes[] = {0x36, 0x30, 0x44, 0x00};
+inline constexpr Site kHotkeyButtonDrawSlot{"HotkeyButtonDrawSlot", 0x00B90A40, kHotkeyButtonDrawSlotBytes, sizeof(kHotkeyButtonDrawSlotBytes)};
+
+inline constexpr std::uint8_t kHotkeyGadgetDrawBytes[] = {0x83, 0xEC, 0x30, 0x56, 0x8B, 0xF1, 0xF6, 0x86, 0xA4, 0x00, 0x00, 0x00, 0x02};
+inline constexpr Site kHotkeyGadgetDraw{"HotkeyGadgetDraw", 0x00443036, kHotkeyGadgetDrawBytes, sizeof(kHotkeyGadgetDrawBytes)};
+
+inline constexpr std::uint8_t kHotkeyKeyTextBytes[] = {0x56, 0x8B, 0xF1, 0x80, 0xBE, 0xD8, 0x61, 0x00, 0x00, 0x00};
+inline constexpr Site kHotkeyKeyText{"HotkeyKeyText", 0x007F0224, kHotkeyKeyTextBytes, sizeof(kHotkeyKeyTextBytes)};
+
+inline constexpr std::uint8_t kCivTextTableCallBytes[] = {0xE8, 0x53, 0xFF, 0xFF, 0xFF};
+inline constexpr Site kCivTextTableCall{"CivTextTableCall", 0x00447727, kCivTextTableCallBytes, sizeof(kCivTextTableCallBytes)};
+
+inline constexpr std::uint8_t kCivTextTableCall2Bytes[] = {0xE8, 0x01, 0x82, 0xA0, 0xFF};
+inline constexpr Site kCivTextTableCall2{"CivTextTableCall2", 0x00A3F479, kCivTextTableCall2Bytes, sizeof(kCivTextTableCall2Bytes)};
+
+inline constexpr std::uint8_t kCivTextResolverBytes[] = {0x8B, 0x44, 0x24, 0x08, 0x83, 0xEC, 0x10, 0x85, 0xC0, 0x74, 0x1C, 0x81, 0x78, 0x54, 0xA2, 0x00, 0x00, 0x00, 0x76, 0x13, 0x8B, 0x40, 0x50, 0x8A, 0x48, 0x14, 0x83, 0xE1, 0x04, 0x89, 0x4C, 0x24, 0x18, 0x0F, 0x87, 0x47, 0xEB, 0x1C, 0x00};
+inline constexpr Site kCivTextResolver{"CivTextResolver", 0x00470446, kCivTextResolverBytes, sizeof(kCivTextResolverBytes)};
+
+inline constexpr std::uint8_t kLocalPlayerObjectBytes[] = {0x8B, 0xC1, 0x8B, 0x88, 0x3C, 0x01, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x85, 0xA5, 0x4C, 0x04, 0x00, 0x33, 0xC0, 0xC3};
+inline constexpr Site kLocalPlayerObject{"LocalPlayerObject", 0x00407E8A, kLocalPlayerObjectBytes, sizeof(kLocalPlayerObjectBytes)};
+
+inline constexpr std::uint8_t kGatherBothTickBytes[] = {0x8B, 0x69, 0x10, 0x83, 0xFD, 0xFF, 0x0F, 0x85, 0x05, 0xBC, 0x1B, 0x00, 0x8B, 0x46, 0x70, 0x50, 0x83, 0xC1, 0x04, 0xE8, 0x4D, 0x21};
+inline constexpr Site kGatherBothTick{"GatherBothTick", 0x004ECE9A, kGatherBothTickBytes, sizeof(kGatherBothTickBytes)};
+
+inline constexpr std::uint8_t kGatherBothTickExitBytes[] = {0x5B, 0x5D, 0x5F, 0x5E, 0x83, 0xC4, 0x1C, 0xC2};
+inline constexpr Site kGatherBothTickExit{"GatherBothTickExit", 0x004ED224, kGatherBothTickExitBytes, sizeof(kGatherBothTickExitBytes)};
+
+inline constexpr std::uint8_t kGatherBothStatRowBytes[] = {0x83, 0x44, 0x24, 0x2C, 0x01, 0x8D, 0x4C, 0x24, 0x30, 0xE8, 0xAD, 0x62, 0xD6, 0xFF, 0xE9, 0xFB, 0xC8, 0xE3, 0xFF};
+inline constexpr Site kGatherBothStatRow{"GatherBothStatRow", 0x0069AE0F, kGatherBothStatRowBytes, sizeof(kGatherBothStatRowBytes)};
+
+inline constexpr std::uint8_t kGatherBothNextTargetCallBytes[] = {0x8B, 0xCE, 0xE8, 0x63, 0xDF, 0xFE, 0xFF, 0x3B, 0xC7, 0x0F, 0x84, 0x5E, 0xE4, 0xFE, 0xFF, 0x8B};
+inline constexpr Site kGatherBothNextTargetCall{"GatherBothNextTargetCall", 0x004EDF57, kGatherBothNextTargetCallBytes, sizeof(kGatherBothNextTargetCallBytes)};
+
+inline constexpr std::uint8_t kGatherBothRateLookupBytes[] = {0x83, 0xEC, 0x08, 0x83, 0x7C, 0x24, 0x0C, 0x00, 0x56, 0x8B, 0xF1, 0x0F, 0x84, 0xD7, 0x4C, 0x1F, 0x00, 0x53, 0x33, 0xDB};
+inline constexpr Site kGatherBothRateLookup{"GatherBothRateLookup", 0x00487C45, kGatherBothRateLookupBytes, sizeof(kGatherBothRateLookupBytes)};
+
+inline constexpr std::uint8_t kGatherBothRateByResBytes[] = {0x83, 0xEC, 0x08, 0x83, 0x7C, 0x24, 0x0C, 0x00, 0x56, 0x8B, 0xF1, 0x75, 0x0D, 0xD9, 0x05, 0xE4, 0x4B, 0xB8, 0x00, 0x5E, 0x83, 0xC4, 0x08, 0xC2};
+inline constexpr Site kGatherBothRateByRes{"GatherBothRateByRes", 0x008EF4E9, kGatherBothRateByResBytes, sizeof(kGatherBothRateByResBytes)};
+
+inline constexpr std::uint8_t kGatherBothDanceBytes[] = {0x83, 0xEC, 0x08, 0x83, 0x79, 0x24, 0x00, 0xC7, 0x44, 0x24, 0x04, 0x00, 0x00, 0x80, 0x3F, 0x0F};
+inline constexpr Site kGatherBothDance{"GatherBothDance", 0x004ECD39, kGatherBothDanceBytes, sizeof(kGatherBothDanceBytes)};
+
+inline constexpr std::uint8_t kGatherBothCarryCapBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0x49, 0x5C, 0x50, 0xE8, 0xD5, 0xFF, 0xFF, 0xFF, 0xC2, 0x04, 0x00};
+inline constexpr Site kGatherBothCarryCap{"GatherBothCarryCap", 0x00494503, kGatherBothCarryCapBytes, sizeof(kGatherBothCarryCapBytes)};
+
+inline constexpr std::uint8_t kGatherBothHeldAmtBytes[] = {0x8B, 0x81, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x80, 0x94, 0x00, 0x00, 0x00, 0x85, 0xC0, 0x74, 0x14};
+inline constexpr Site kGatherBothHeldAmt{"GatherBothHeldAmt", 0x004E5979, kGatherBothHeldAmtBytes, sizeof(kGatherBothHeldAmtBytes)};
+
+inline constexpr std::uint8_t kGatherBothXpNotifyBytes[] = {0x83, 0xEC, 0x10, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x44, 0x83, 0x38, 0x00};
+inline constexpr Site kGatherBothXpNotify{"GatherBothXpNotify", 0x009C02C0, kGatherBothXpNotifyBytes, sizeof(kGatherBothXpNotifyBytes)};
+
+inline constexpr std::uint8_t kGatherBothHerdRefreshBytes[] = {0x83, 0xEC, 0x3C, 0x53, 0x8B, 0x5C, 0x24, 0x44, 0x56, 0x8B, 0xF1, 0x8B};
+inline constexpr Site kGatherBothHerdRefresh{"GatherBothHerdRefresh", 0x00487A21, kGatherBothHerdRefreshBytes, sizeof(kGatherBothHerdRefreshBytes)};
+
+inline constexpr std::uint8_t kGatherBothHerdFleeCheckBytes[] = {0x8B, 0x46, 0x10, 0x83, 0x78, 0x58, 0x00, 0x74, 0x52, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x81, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x4C, 0x24, 0x1C, 0x3B, 0x88, 0x30, 0x60, 0x00, 0x00, 0x74, 0x1A, 0x3B, 0x88, 0x7C, 0x60, 0x00, 0x00, 0x74, 0x12, 0x8B, 0x4D, 0x5C, 0x85, 0xC9, 0x74, 0x2B, 0x6A, 0x5B, 0xE8, 0x3D, 0x3E, 0xDA, 0xFF, 0x84, 0xC0, 0x74, 0x20, 0x8B, 0x55, 0x10, 0x8B, 0x46, 0x10, 0x8B, 0x48, 0x58, 0x6A, 0x00, 0x68, 0x00, 0x00, 0xC0, 0x40, 0x52};
+inline constexpr Site kGatherBothHerdFleeCheck{"GatherBothHerdFleeCheck", 0x006A8C50, kGatherBothHerdFleeCheckBytes, sizeof(kGatherBothHerdFleeCheckBytes)};
+
+inline constexpr std::uint8_t kTrainEnqueueTailBytes[] = {0x8B, 0x15, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x82, 0xC0, 0x03, 0x00, 0x00};
+inline constexpr Site kTrainEnqueueTail{"TrainEnqueueTail", 0x009EB2F6, kTrainEnqueueTailBytes, sizeof(kTrainEnqueueTailBytes)};
+
+inline constexpr std::uint8_t kTrainEntryCancelHeadBytes[] = {0x51, 0x8B, 0x41, 0x10, 0x53, 0x8B, 0x58, 0x44};
+inline constexpr Site kTrainEntryCancelHead{"TrainEntryCancelHead", 0x009EB363, kTrainEntryCancelHeadBytes, sizeof(kTrainEntryCancelHeadBytes)};
+
+inline constexpr std::uint8_t kTrainCancelRefundLoopBytes[] = {0x39, 0x7E, 0x74, 0x89, 0x7C, 0x24, 0x1C, 0x0F, 0x8E, 0xB7, 0x00, 0x00, 0x00};
+inline constexpr Site kTrainCancelRefundLoop{"TrainCancelRefundLoop", 0x009EB56B, kTrainCancelRefundLoopBytes, sizeof(kTrainCancelRefundLoopBytes)};
+
+inline constexpr std::uint8_t kRoundRobinSpawnHeadBytes[] = {0x83, 0xEC, 0x40, 0x53, 0x57, 0x8B, 0xF9, 0x8B, 0x4F, 0x10};
+inline constexpr Site kRoundRobinSpawnHead{"RoundRobinSpawnHead", 0x009EA5F8, kRoundRobinSpawnHeadBytes, sizeof(kRoundRobinSpawnHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinSpawnEntryOffsetBytes[] = {0x8B, 0x7C, 0x24, 0x18};
+inline constexpr Site kRoundRobinSpawnEntryOffset{"RoundRobinSpawnEntryOffset", 0x009EB848, kRoundRobinSpawnEntryOffsetBytes, sizeof(kRoundRobinSpawnEntryOffsetBytes)};
+
+inline constexpr std::uint8_t kRoundRobinSpawnCallBytes[] = {0x8B, 0x56, 0x70, 0x8B, 0x7C, 0x3A, 0x04, 0x8D, 0x44, 0x24, 0x1C, 0x50, 0x68, 0xF0, 0x00, 0xDD, 0x00, 0x57, 0x53, 0x8B, 0xCE, 0xE8, 0xC2, 0xEC, 0xFF, 0xFF};
+inline constexpr Site kRoundRobinSpawnCall{"RoundRobinSpawnCall", 0x009EB91C, kRoundRobinSpawnCallBytes, sizeof(kRoundRobinSpawnCallBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTechActivateHeadBytes[] = {0x55, 0x8B, 0x6C, 0x24, 0x08, 0x85, 0xED, 0x56, 0x8B, 0xF1, 0x75, 0x07};
+inline constexpr Site kRoundRobinTechActivateHead{"RoundRobinTechActivateHead", 0x0094CF27, kRoundRobinTechActivateHeadBytes, sizeof(kRoundRobinTechActivateHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTechUnresearchHeadBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x56, 0x8B, 0xF1, 0x75, 0x07};
+inline constexpr Site kRoundRobinTechUnresearchHead{"RoundRobinTechUnresearchHead", 0x0094CDB3, kRoundRobinTechUnresearchHeadBytes, sizeof(kRoundRobinTechUnresearchHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinQueueBarCallBytes[] = {0xE8, 0x2C, 0x16, 0xDC, 0xFF};
+inline constexpr Site kRoundRobinQueueBarCall{"RoundRobinQueueBarCall", 0x0069D6CE, kRoundRobinQueueBarCallBytes, sizeof(kRoundRobinQueueBarCallBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTrainPanelCallBytes[] = {0xE8, 0x57, 0x25, 0xFA, 0xFF};
+inline constexpr Site kRoundRobinTrainPanelCall{"RoundRobinTrainPanelCall", 0x004BC7A3, kRoundRobinTrainPanelCallBytes, sizeof(kRoundRobinTrainPanelCallBytes)};
+
+inline constexpr std::uint8_t kRoundRobinQueueBuilderHeadBytes[] = {0x83, 0xEC, 0x24, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x30, 0x33, 0xC0, 0x39};
+inline constexpr Site kRoundRobinQueueBuilderHead{"RoundRobinQueueBuilderHead", 0x0045ECFF, kRoundRobinQueueBuilderHeadBytes, sizeof(kRoundRobinQueueBuilderHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinQueueResizeBytes[] = {0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x56, 0x57, 0x8B, 0x7C, 0x24};
+inline constexpr Site kRoundRobinQueueResize{"RoundRobinQueueResize", 0x00408308, kRoundRobinQueueResizeBytes, sizeof(kRoundRobinQueueResizeBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTrainCountBytes[] = {0x8B, 0x51, 0x74, 0x33, 0xC0, 0x85, 0xD2, 0x7E, 0x17, 0x8B, 0x49, 0x70};
+inline constexpr Site kRoundRobinTrainCount{"RoundRobinTrainCount", 0x009EA23F, kRoundRobinTrainCountBytes, sizeof(kRoundRobinTrainCountBytes)};
+
+inline constexpr std::uint8_t kRoundRobinPlaceUnitBytes[] = {0x83, 0xEC, 0x74, 0x55, 0x8B, 0x6C, 0x24, 0x7C, 0x85, 0xED, 0x56, 0x8B};
+inline constexpr Site kRoundRobinPlaceUnit{"RoundRobinPlaceUnit", 0x009C65D8, kRoundRobinPlaceUnitBytes, sizeof(kRoundRobinPlaceUnitBytes)};
+
+inline constexpr std::uint8_t kRoundRobinDestroyUnitBytes[] = {0x83, 0xEC, 0x18, 0x53, 0x55, 0x56, 0x8B, 0x74, 0x24, 0x28, 0x85, 0xF6};
+inline constexpr Site kRoundRobinDestroyUnit{"RoundRobinDestroyUnit", 0x004726B2, kRoundRobinDestroyUnitBytes, sizeof(kRoundRobinDestroyUnitBytes)};
+
+inline constexpr std::uint8_t kRoundRobinUnitStanceBytes[] = {0x8A, 0x44, 0x24, 0x04, 0x8B, 0x51, 0x04, 0x88, 0x81, 0xC9, 0x00, 0x00};
+inline constexpr Site kRoundRobinUnitStance{"RoundRobinUnitStance", 0x004F0B81, kRoundRobinUnitStanceBytes, sizeof(kRoundRobinUnitStanceBytes)};
+
+inline constexpr std::uint8_t kRoundRobinUnitBirthBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x58, 0x55, 0x57, 0x8B, 0xB8};
+inline constexpr Site kRoundRobinUnitBirth{"RoundRobinUnitBirth", 0x004BA7BB, kRoundRobinUnitBirthBytes, sizeof(kRoundRobinUnitBirthBytes)};
+
+inline constexpr std::uint8_t kRoundRobinActionOrderIdBytes[] = {0x8B, 0x41, 0x0C, 0x83, 0xF8, 0xFF, 0x74, 0x19, 0x8B, 0x0D, 0x34, 0x62};
+inline constexpr Site kRoundRobinActionOrderId{"RoundRobinActionOrderId", 0x009C8690, kRoundRobinActionOrderIdBytes, sizeof(kRoundRobinActionOrderIdBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTrainNotifyBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x81, 0x34};
+inline constexpr Site kRoundRobinTrainNotify{"RoundRobinTrainNotify", 0x0049DE8B, kRoundRobinTrainNotifyBytes, sizeof(kRoundRobinTrainNotifyBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTechNodeGetBytes[] = {0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2, 0x7C, 0xF4, 0x3B, 0x51, 0x08, 0x7D};
+inline constexpr Site kRoundRobinTechNodeGet{"RoundRobinTechNodeGet", 0x004804B3, kRoundRobinTechNodeGetBytes, sizeof(kRoundRobinTechNodeGetBytes)};
+
+inline constexpr std::uint8_t kActionListAtBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x0D, 0x3B, 0x01, 0x7D, 0x09};
+inline constexpr Site kActionListAt{"ActionListAt", 0x0044CCA7, kActionListAtBytes, sizeof(kActionListAtBytes)};
+
+inline constexpr std::uint8_t kKbQueuedAddBytes[] = {0x8B, 0x41, 0x10, 0x85, 0xC0, 0x7C, 0x0E, 0x3B, 0x41, 0x3C, 0x7D, 0x09};
+inline constexpr Site kKbQueuedAdd{"KbQueuedAdd", 0x0086A932, kKbQueuedAddBytes, sizeof(kKbQueuedAddBytes)};
+
+inline constexpr std::uint8_t kKbQueuedRemoveBytes[] = {0x8B, 0x41, 0x10, 0x85, 0xC0, 0x7C, 0x0E, 0x3B, 0x41, 0x3C, 0x7D, 0x09};
+inline constexpr Site kKbQueuedRemove{"KbQueuedRemove", 0x0086A94C, kKbQueuedRemoveBytes, sizeof(kKbQueuedRemoveBytes)};
+
+inline constexpr std::uint8_t kBlockCountHeadBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x57};
+inline constexpr Site kBlockCountHead{"BlockCountHead", 0x008D175D, kBlockCountHeadBytes, sizeof(kBlockCountHeadBytes)};
+
+inline constexpr std::uint8_t kBlockCountQueueCallBytes[] = {0x8B, 0x54, 0x24, 0x30, 0x8B, 0x4D, 0x04, 0x8B, 0x71, 0x44, 0x52, 0xE8, 0x05, 0xE6, 0xA7, 0xFF, 0x50, 0x8B, 0xCE, 0xE8, 0x50, 0x32, 0xF0, 0xFF};
+inline constexpr Site kBlockCountQueueCall{"BlockCountQueueCall", 0x009CE4F5, kBlockCountQueueCallBytes, sizeof(kBlockCountQueueCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountPanelCallBytes[] = {0x8B, 0x5C, 0x24, 0x28, 0x50, 0x8B, 0xCB, 0xE8, 0x68, 0x6E, 0xDB, 0xFF, 0x8B, 0x7C, 0x24, 0x24, 0x50, 0x8B, 0xCF, 0xE8, 0xAF, 0xBA, 0x23, 0x00};
+inline constexpr Site kBlockCountPanelCall{"BlockCountPanelCall", 0x00695C96, kBlockCountPanelCallBytes, sizeof(kBlockCountPanelCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountNativeCallBytes[] = {0x8B, 0x46, 0x08, 0x8B, 0x4C, 0x24, 0x14, 0x50, 0xE8, 0xB4, 0xF7, 0xA9, 0xFF, 0x8B, 0x7C, 0x24, 0x14, 0x50, 0x8B, 0xCF, 0xE8, 0xFB, 0x43, 0xF2, 0xFF};
+inline constexpr Site kBlockCountNativeCall{"BlockCountNativeCall", 0x009AD349, kBlockCountNativeCallBytes, sizeof(kBlockCountNativeCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountTradeCallBytes[] = {0x8B, 0x46, 0x08, 0x8B, 0x4C, 0x24, 0x14, 0x50, 0xE8, 0xEE, 0x58, 0xA9, 0xFF, 0x8B, 0x7C, 0x24, 0x14, 0x50, 0x8B, 0xCF, 0xE8, 0x35, 0xA5, 0xF1, 0xFF};
+inline constexpr Site kBlockCountTradeCall{"BlockCountTradeCall", 0x009B720F, kBlockCountTradeCallBytes, sizeof(kBlockCountTradeCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountAiCallBytes[] = {0x8B, 0x54, 0x24, 0x14, 0x8B, 0x45, 0x04, 0x8B, 0x4E, 0x08, 0x8B, 0x09, 0x52, 0x50, 0xE8, 0xA3, 0xE9, 0x17, 0x00};
+inline constexpr Site kBlockCountAiCall{"BlockCountAiCall", 0x00752DA7, kBlockCountAiCallBytes, sizeof(kBlockCountAiCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountSetCallBytes[] = {0xE8, 0xD6, 0xC9, 0xFF, 0xFF};
+inline constexpr Site kBlockCountSetCall{"BlockCountSetCall", 0x008D9033, kBlockCountSetCallBytes, sizeof(kBlockCountSetCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountSetterBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x8B, 0xB1, 0x20, 0x04, 0x00};
+inline constexpr Site kBlockCountSetter{"BlockCountSetter", 0x008D5A0E, kBlockCountSetterBytes, sizeof(kBlockCountSetterBytes)};
+
+inline constexpr std::uint8_t kActionFlagBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0xD1, 0x3B, 0x42, 0x34, 0x73, 0x20, 0x56};
+inline constexpr Site kActionFlag{"ActionFlag", 0x00485D2C, kActionFlagBytes, sizeof(kActionFlagBytes)};
+
+inline constexpr std::uint8_t kMultiLpStartChoiceBytes[] = {0x33, 0xF6, 0x85, 0xC0, 0x89, 0x44, 0x24, 0x40, 0x0F, 0x8F, 0x23, 0x1F, 0x01, 0x00};
+inline constexpr Site kMultiLpStartChoice{"MultiLpStartChoice", 0x004995C7, kMultiLpStartChoiceBytes, sizeof(kMultiLpStartChoiceBytes)};
+
+inline constexpr std::uint8_t kMultiLpAttachCountBytes[] = {0x8B, 0xC1, 0x8B, 0x08, 0x85, 0xC9, 0x0F, 0x84, 0x9F, 0xDD};
+inline constexpr Site kMultiLpAttachCount{"MultiLpAttachCount", 0x00484304, kMultiLpAttachCountBytes, sizeof(kMultiLpAttachCountBytes)};
+
+inline constexpr std::uint8_t kMultiLpFinderResetBytes[] = {0x83, 0x79, 0x08, 0x00, 0x7C, 0x0B, 0x90, 0x90, 0x90, 0x90};
+inline constexpr Site kMultiLpFinderReset{"MultiLpFinderReset", 0x00492716, kMultiLpFinderResetBytes, sizeof(kMultiLpFinderResetBytes)};
+
+inline constexpr std::uint8_t kMultiLpFinderRunBytes[] = {0x56, 0x8B, 0x74, 0x24, 0x0C, 0x85, 0xF6, 0x57, 0x8B, 0xF9, 0x74, 0x6A, 0x83, 0x7E, 0x58, 0x00};
+inline constexpr Site kMultiLpFinderRun{"MultiLpFinderRun", 0x0049A098, kMultiLpFinderRunBytes, sizeof(kMultiLpFinderRunBytes)};
+
+inline constexpr std::uint8_t kMultiLpRowFillBytes[] = {0x33, 0xDB, 0x39, 0x5F, 0x2C, 0x0F, 0x8E, 0xFA, 0x01, 0x00, 0x00};
+inline constexpr Site kMultiLpRowFill{"MultiLpRowFill", 0x004D7E12, kMultiLpRowFillBytes, sizeof(kMultiLpRowFillBytes)};
+
+inline constexpr std::uint8_t kMultiLpRowMinBytes[] = {0x83, 0x7B, 0x2C, 0x00, 0xC7, 0x44, 0x24, 0x18, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x8E, 0x1C, 0x05, 0x00, 0x00};
+inline constexpr Site kMultiLpRowMin{"MultiLpRowMin", 0x00699A29, kMultiLpRowMinBytes, sizeof(kMultiLpRowMinBytes)};
+
+inline constexpr std::uint8_t kHomeCityCardByTechBytes[] = {0x8B, 0x91, 0x08, 0x02, 0x00, 0x00, 0x56, 0x33, 0xC0, 0x85, 0xD2, 0x57, 0x7E, 0x1C, 0x8B, 0xB1, 0x04, 0x02, 0x00, 0x00, 0x8B, 0x7C, 0x24, 0x0C, 0x8B, 0xCE, 0x8D, 0x1B, 0x39, 0x39, 0x74, 0x11, 0x83, 0xC0, 0x01, 0x83, 0xC1, 0x28};
+inline constexpr Site kHomeCityCardByTech{"HomeCityCardByTech", 0x008563EA, kHomeCityCardByTechBytes, sizeof(kHomeCityCardByTechBytes)};
+
+inline constexpr std::uint8_t kHomeCityDeckByIndexBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x14, 0x3B, 0x81, 0x14, 0x02, 0x00, 0x00, 0x7D, 0x0C, 0x8B, 0x89, 0x10, 0x02, 0x00, 0x00, 0x8B, 0x04, 0x81, 0xC2, 0x04, 0x00, 0x33, 0xC0};
+inline constexpr Site kHomeCityDeckByIndex{"HomeCityDeckByIndex", 0x0085674B, kHomeCityDeckByIndexBytes, sizeof(kHomeCityDeckByIndexBytes)};
+
+inline constexpr std::uint8_t kCardSendAgeCheckBytes[] = {0x8B, 0x5F, 0x18, 0x85, 0xDB, 0x0F, 0x8C, 0xA4, 0x00, 0x00, 0x00, 0x8B, 0x46, 0x08, 0x3B, 0x58, 0x50, 0x0F, 0x8E};
+inline constexpr Site kCardSendAgeCheck{"CardSendAgeCheck", 0x0085A90A, kCardSendAgeCheckBytes, sizeof(kCardSendAgeCheckBytes)};
+
+inline constexpr std::uint8_t kTechIconTagApplyBytes[] = {0x56, 0x57, 0x8B, 0x3D, 0x44, 0x60, 0xC6, 0x00, 0x6A, 0xFF, 0x6A, 0x00, 0x8B, 0xF1, 0x8B, 0x4C, 0x24, 0x14, 0x6A, 0x00, 0x81, 0xC7, 0xA8, 0x06, 0x00, 0x00, 0x8B, 0x01, 0x85, 0xC0, 0x74, 0x02, 0xEB, 0x07, 0xA1, 0xB8, 0x65, 0xC6, 0x00, 0xEB, 0xF7, 0x50, 0x8B, 0xCF, 0xE8, 0x77, 0xD2, 0xF6, 0xFF, 0x89, 0x46, 0x14, 0x5F, 0xB0};
+inline constexpr Site kTechIconTagApply{"TechIconTagApply", 0x00621143, kTechIconTagApplyBytes, sizeof(kTechIconTagApplyBytes)};
+
+inline constexpr std::uint8_t kNotDeleteableSimCmdBytes[] = {0x83, 0x7F, 0x5C, 0x10, 0x76, 0x0F, 0x8B, 0x57, 0x58, 0x8A, 0x42, 0x02, 0x83, 0xE0, 0x01, 0x89, 0x44, 0x24, 0x20, 0x75, 0x1C};
+inline constexpr Site kNotDeleteableSimCmd{"NotDeleteableSimCmd", 0x007CD002, kNotDeleteableSimCmdBytes, sizeof(kNotDeleteableSimCmdBytes)};
+
+inline constexpr std::uint8_t kNotDeleteableSimTestBytes[] = {0x6A, 0x2F, 0x8B, 0xCE, 0xE8, 0x43, 0x00, 0xC8, 0xFF, 0x84, 0xC0};
+inline constexpr Site kNotDeleteableSimTest{"NotDeleteableSimTest", 0x007CD017, kNotDeleteableSimTestBytes, sizeof(kNotDeleteableSimTestBytes)};
+
+inline constexpr std::uint8_t kNotDeleteableUiTestBytes[] = {0x8B, 0x48, 0x50, 0x8A, 0x51, 0x05, 0x81, 0xE2, 0x80, 0x00, 0x00, 0x00, 0x89, 0x54, 0x24, 0x0C, 0x77, 0x0B};
+inline constexpr Site kNotDeleteableUiTest{"NotDeleteableUiTest", 0x0082D4FB, kNotDeleteableUiTestBytes, sizeof(kNotDeleteableUiTestBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -3556,6 +3787,7 @@ Outcome ApplyCustomAbstractTypes(const Config& config);
 Outcome ApplyRemoveConversionRestriction(const Config& config);
 Outcome ApplyIgnoreRegistryPath(const Config& config);
 Outcome ApplyDeckCardCount(const Config& config);
+Outcome ApplyCivDeckSize(const Config& config);
 Outcome ApplyPopLimit(const Config& config);
 Outcome ApplyDecimalPopulation(const Config& config);
 Outcome ApplyNoAiLimit(const Config& config);
@@ -3573,6 +3805,7 @@ Outcome ApplyWorkRateByAbstractType(const Config& config);
 Outcome ApplyAutoGatherScaleByContained(const Config& config);
 Outcome ApplyContainedUnitsROF(const Config& config);
 Outcome ApplyNumberOfShots(const Config& config);
+Outcome ApplyMultiLaunchpoint(const Config& config);
 Outcome ApplyRetargetInAction(const Config& config);
 Outcome ApplyHandReachCharge(const Config& config);
 Outcome ApplyHandChargeRetarget(const Config& config);
@@ -3585,6 +3818,9 @@ Outcome ApplyResourceDebt(const Config& config);
 Outcome ApplyCostEscalationTechs(const Config& config);
 Outcome ApplyRandomCost(const Config& config);
 Outcome ApplyTrainBatchSize(const Config& config);
+Outcome ApplyRoundRobinTrain(const Config& config);
+Outcome ApplyIncreasingTrainBlocks(const Config& config);
+Outcome ApplyCivNotDeleteable(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
 Outcome ApplyVeterancyBonus(const Config& config);
 Outcome ApplyKillSpawn(const Config& config);
@@ -3625,7 +3861,12 @@ Outcome ApplySnareValues(const Config& config);
 Outcome ApplyTechPrereqRecheck(const Config& config);
 Outcome ApplyOrPrereqsQty(const Config& config);
 Outcome ApplyShipmentCounts(const Config& config);
+Outcome ApplyFreeUnitsPerBuilding(const Config& config);
 Outcome ApplyAgeFiveShipments(const Config& config);
+// agefiveshipments.cpp: the shared card-panel row/column placement hooks at 0x9A5A22/0x9A5A7C, 0x9A0489/0x9A04B0,
+// 0x9A77BE/0x9A77E5, shared by ageFiveShipments and cardAge.
+bool AgeFiveShipmentsActive();
+bool InstallCardPanelPlacement(const char* feature, bool ageFive, bool outOfOrder);
 Outcome ApplyKothTimer(const Config& config);
 Outcome ApplyMaintainWaitForPop(const Config& config);
 Outcome ApplyTransformUpdatesLos(const Config& config);
@@ -3637,9 +3878,17 @@ Outcome ApplyNativePreview(const Config& config);
 Outcome ApplyLifespanAfterConstruction(const Config& config);
 Outcome ApplyGaiaSocketsOnly(const Config& config);
 Outcome ApplyCustomHotkeyContexts(const Config& config);
+Outcome ApplyShowButtonHotkeys(const Config& config);
+Outcome ApplyCivSpecificTechText(const Config& config);
+
+// hotkeys.cpp: a context name the tooltip key lookup FUN_008F8F5E also searches, after the stock ones and
+// customHotkeyContexts' (writes that key's hook at 0x8F9696 if it is not on).
+bool AddTooltipKeyContext(const char* feature, const wchar_t* name);
 Outcome ApplySnareOnlyHitUnit(const Config& config);
 Outcome ApplyTechRenameEffect(const Config& config);
 Outcome ApplyTechAgeRequirement(const Config& config);
+Outcome ApplyCardAge(const Config& config);
+Outcome ApplyTechIcon(const Config& config);
 Outcome ApplyNoCorpseDopples(const Config& config);
 Outcome ApplyDanceBonusCivs(const Config& config);
 Outcome ApplyStartingTc(const Config& config);
@@ -3721,6 +3970,12 @@ Outcome ApplyEnableAllTeams(const Config& config);
 Outcome ApplyTechGadgets(const Config& config);
 Outcome ApplyCultureUi(const Config& config);
 Outcome ApplyIncomeRates(const Config& config);
+Outcome ApplyGatherBoth(const Config& config);
+// gatherauras.cpp: the resourceGatherAuras multiplier for a gatherer on targetProto for one resource (1.0 when off).
+float GatherAuraFactorFor(const char* unit, const char* targetProto, std::int32_t resource);
+// gatherboth.cpp: the live per-resource rates of a gatherer working a gatherBoth target; false when off or inactive.
+bool GatherBothRates(const char* world, const char* unit, std::int32_t* resources, float* rates, std::int32_t maxCount,
+                     std::int32_t* outCount, std::int32_t* outTarget = nullptr);
 Outcome ApplySelectFattened(const Config& config);
 Outcome ApplyProgressPieDemo(const Config& config);
 Outcome ApplyNurseryFactor(const Config& config);
@@ -3738,6 +3993,8 @@ inline constexpr Feature kFeatures[] = {
     {"removeConversionRestriction", ApplyRemoveConversionRestriction},
     {"ignoreRegistryPath", ApplyIgnoreRegistryPath},
     {"deckCardCount", ApplyDeckCardCount},
+    // Runs the stock body, so any order with deckCardCount works; the hook is on the head, outside its bytes.
+    {"civDeckSize", ApplyCivDeckSize},
     {"basePop/extraPop", ApplyPopLimit},
     // After basePop/extraPop: it scales their cap hook, and installs it when they did not.
     {"decimalPopulation", ApplyDecimalPopulation},
@@ -3760,6 +4017,8 @@ inline constexpr Feature kFeatures[] = {
     {"containedUnitsROF", ApplyContainedUnitsROF},
     // After containedUnitsROF: its filter on the shared ROF reads (rofreads.h) runs on that key's result.
     {"numberOfShots", ApplyNumberOfShots},
+    // After numberOfShots: shares the launch hook at 0x48F88D (launchhook.h) and reads its projectile count.
+    {"multiLaunchpoint", ApplyMultiLaunchpoint},
     // After numberOfShots: it asks that key whether a burst has shots left, and its "log" ROF filter runs after it.
     {"retargetInAction", ApplyRetargetInAction},
     // No order constraint: the only keys that write 0x4B2B89 and 0x48D8A6 (inside the attack update's state 0, apart from
@@ -3779,6 +4038,8 @@ inline constexpr Feature kFeatures[] = {
     {"costEscalationTechs", ApplyCostEscalationTechs},
     {"randomCost", ApplyRandomCost},
     {"shipmentCounts", ApplyShipmentCounts},
+    // No order constraint: a Player subtype on the shared hook (techsubtypes.h); no write of its own.
+    {"freeUnitsPerBuilding", ApplyFreeUnitsPerBuilding},
     {"ageFiveShipments", ApplyAgeFiveShipments},
     // No order constraint: the only keys that write 0x630017 (the shared card tag hook), 0x8D502F, 0x710804 and
     // 0x710909. quickArrivalCards reads its flag through the shared flag hook (0x620C2F); each handler there takes
@@ -3788,6 +4049,9 @@ inline constexpr Feature kFeatures[] = {
     {"kothTimer", ApplyKothTimer},
     {"unitTypeTechs", ApplyUnitTypeTechs},
     {"trainBatchSize", ApplyTrainBatchSize},
+    {"roundRobinTrain", ApplyRoundRobinTrain},
+    {"increasingTrainBlocks", ApplyIncreasingTrainBlocks},
+    {"civNotDeleteable", ApplyCivNotDeleteable},
     {"pillageGold", ApplyPillageGold},
     {"veterancyBonus", ApplyVeterancyBonus},
     // After veterancyBonus: both observe the killing blows (killobservers.h), in this order.
@@ -3820,6 +4084,11 @@ inline constexpr Feature kFeatures[] = {
     {"lifespanAfterConstruction", ApplyLifespanAfterConstruction},
     {"gaiaSocketsOnly", ApplyGaiaSocketsOnly},
     {"customHotkeyContexts", ApplyCustomHotkeyContexts},
+    // After customHotkeyContexts, which verifies 0x8F9696 as stock bytes: this key adds the context "game" through
+    // that key's hook there (AddTooltipKeyContext), writing it when that key is off.
+    {"showButtonHotkeys", ApplyShowButtonHotkeys},
+    // Its own sites: the two calls of the string table getter 0x44767F.
+    {"civSpecificTechText", ApplyCivSpecificTechText},
     {"snareOnlyHitUnit", ApplySnareOnlyHitUnit},
     // After damageOverTime and snareOnlyHitUnit: both verify the stock bytes of the site it writes.
     {"cantBeSlowed", ApplyCantBeSlowed},
@@ -3841,6 +4110,12 @@ inline constexpr Feature kFeatures[] = {
     // Its sites are its own (the shared AddTechTechSubtype hooks 0x94BC7A, 0x94BD53, 0x7F7FE0); it shares the
     // per-player tech definitions of src/techdefcopy.h with techRenameEffect, in either order.
     {"techAgeRequirement", ApplyTechAgeRequirement},
+    // After ageFiveShipments: shares the card-panel row/column hooks (InstallCardPanelPlacement) and clamps to 0..4
+    // when ageFiveShipments is active, else 0..3.
+    {"cardAge", ApplyCardAge},
+    // Shares AddTechTechSubtype and src/techdefcopy.h with techAgeRequirement / techRenameEffect, in either order; it
+    // has no hook of its own.
+    {"techIcon", ApplyTechIcon},
     // After techRenameEffect, which verifies the effect parse 0x6205C7..0x6205F3 as stock bytes; this key writes its
     // tail 0x6205EF. Its apply and removal heads (0x7F7E97, 0x7F8168) are called by hcTargetTechs' routines,
     // which it only filters, so its order with that key does not matter.
@@ -3926,6 +4201,9 @@ inline constexpr Feature kFeatures[] = {
     // After resourceDebt, linkedResource, unitResourceAuras and pillageGold, which verify the stock bytes of the add
     // 0x49A98A whose head this key writes.
     {"incomeRates", ApplyIncomeRates},
+    // After showGatherRate, resourceGatherAuras, resourceDebt, linkedResource and incomeRates: calls CountIncome,
+    // GatherAuraFactorFor, and through 0x49A5E6 / 0x49A98A without verifying their hooked heads.
+    {"gatherBoth", ApplyGatherBoth},
     // After autoGatherScaleByContained: its filter of the shared AutoGather rate getter (autogatherrate.h) is asked
     // after that key's; the owner's trickle it multiplies reaches incomeRates through the add that key counts.
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
@@ -3968,23 +4246,24 @@ inline constexpr Feature kFeatures[] = {
 // Lowercase cfg keys read by the features above; any other key is logged as not implemented.
 inline constexpr const char* kHandledKeys[] = {
     "customabstracttypes",
-    "agefiveshipments", "resendablecards", "quickarrivalcards",
-    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "basepop", "extrapop",
+    "agefiveshipments", "resendablecards", "quickarrivalcards", "freeunitsperbuilding",
+    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
-    "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement",
+    "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
-    "garrisonconvert", "cultureui",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
+    "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
+    "increasingtrainblocks", "civnotdeleteable",
 };
 
 }  // namespace uhc
@@ -5023,7 +5302,7 @@ extern "C" void UhcCivTagsHook();  // hooks/civfirsttc_hooks.asm
 
 namespace {
 
-constexpr std::size_t kMaxTags = 12;
+constexpr std::size_t kMaxTags = 24;
 constexpr std::uint32_t kUnknownTag = 0x0052BB07;  // xor edi,edi / cmp dword ptr [ebx+80h],edi (8 B)
 
 struct Tag {
@@ -5275,6 +5554,15 @@ bool AddTechPlayerSubtype(const char* name, TechPlayerSubtypeParse parse, TechPl
 using TechTechSubtypeHandler = void (*)(char* player, char* node, float amount, std::uint8_t relativity, bool unapply);
 bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const char* stockAlias = nullptr);
 
+// The same with an optional XML parse callback (runs while the techs are read and may store a DWORD in effect+10h,
+// returning false to drop the effect), the stored field, and a flag telling the handler it is running in the
+// post-load replay pass (so a key whose state is saved in the game, such as card ages, records without re-applying).
+using TechTechSubtypeParse = bool (*)(void* db, char* effect, const char* node);
+using TechTechSubtypeExHandler = void (*)(char* player, char* node, std::int32_t field, float amount,
+                                          std::uint8_t relativity, bool unapply, bool loadPass);
+bool AddTechTechSubtype(const char* name, TechTechSubtypeParse parse, TechTechSubtypeExHandler handler,
+                        const char* stockAlias = nullptr);
+
 // Called for a Data subtype that neither stock nor a key knows, while the data loads, for dataLint. Writes the hooks too.
 using UnknownTechSubtype = void (*)(const char* name);
 bool OnUnknownTechSubtype(UnknownTechSubtype callback);
@@ -5306,6 +5594,7 @@ void UhcTechTechUnapplyHook();
 void UhcTechTechLoadPassHook();
 char* g_uhcSubtypeEffect = nullptr;       // the effect whose subtype is being read, and its XML node
 const char* g_uhcSubtypeNode = nullptr;
+std::uint32_t g_uhcTechLoadPass = 0;      // 1 while the post-load replay pass is running a kind 4 effect
 }
 
 namespace {
@@ -5361,6 +5650,8 @@ struct Subtype {
   uhc::TechProtoSubtypeParse protoParse;        // or on a proto, with the key's own parse
   uhc::TechProtoSubtypeHandler protoHandler;
   uhc::TechTechSubtypeHandler techHandler;      // or on a tech
+  uhc::TechTechSubtypeParse techParse;          // optional parse callback for a tech subtype
+  uhc::TechTechSubtypeExHandler techExHandler;  // or on a tech, with field and loadPass
   const char* stockAlias;                       // with techHandler: a stock subtype it also takes on a Tech target
   std::int32_t stockAliasId;                    // its ID, -2 until looked up
 };
@@ -5489,11 +5780,13 @@ bool InstallTech() {
 const Subtype* TechSubtype(std::int32_t id) {
   if (id >= kFirstId) {
     const std::size_t index = static_cast<std::size_t>(id - kFirstId);
-    return index < g_count && g_subtypes[index].techHandler != nullptr ? &g_subtypes[index] : nullptr;
+    return index < g_count && (g_subtypes[index].techHandler != nullptr || g_subtypes[index].techExHandler != nullptr)
+               ? &g_subtypes[index]
+               : nullptr;
   }
   for (std::size_t i = 0; i < g_count; ++i) {
     Subtype& subtype = g_subtypes[i];
-    if (subtype.techHandler == nullptr || subtype.stockAlias == nullptr) {
+    if ((subtype.techHandler == nullptr && subtype.techExHandler == nullptr) || subtype.stockAlias == nullptr) {
       continue;
     }
     if (subtype.stockAliasId == -2) {
@@ -5553,6 +5846,10 @@ extern "C" std::int32_t __stdcall UhcTechSubtypeLookup(void* db, const char* nam
         !g_subtypes[i].protoParse(db, g_uhcSubtypeEffect, g_uhcSubtypeNode)) {
       return -1;
     }
+    if (g_subtypes[i].techParse != nullptr &&
+        !g_subtypes[i].techParse(db, g_uhcSubtypeEffect, g_uhcSubtypeNode)) {
+      return -1;
+    }
     return kFirstId + static_cast<std::int32_t>(i);
   }
   if (g_unknown != nullptr) {
@@ -5591,13 +5888,20 @@ extern "C" bool __stdcall UhcTechSubtypeRun(std::int32_t id, char* proto, const 
 
 // From the hooks on the defaults of the tech node's Data switches, called by the Data effect's tech apply and unapply
 // (the hooks check the return address). False: stock's result for a subtype it does not know.
-extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, float amount,
-                                                std::uint32_t relativity, std::uint32_t unapply) {
+extern "C" bool __stdcall UhcTechTechSubtypeRun(std::int32_t id, char* player, char* node, std::int32_t field,
+                                                float amount, std::uint32_t relativity, std::uint32_t unapply,
+                                                std::uint32_t loadPass) {
+  g_uhcTechLoadPass = 0;  // read once: the load pass hook sets it again before each effect of the pass
   const Subtype* subtype = TechSubtype(id);
   if (subtype == nullptr || player == nullptr || node == nullptr) {
     return false;
   }
-  subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  if (subtype->techExHandler != nullptr) {
+    subtype->techExHandler(player, node, field, amount, static_cast<std::uint8_t>(relativity), unapply != 0,
+                           loadPass != 0);
+  } else {
+    subtype->techHandler(player, node, amount, static_cast<std::uint8_t>(relativity), unapply != 0);
+  }
   return true;
 }
 
@@ -5661,6 +5965,19 @@ bool AddTechTechSubtype(const char* name, TechTechSubtypeHandler handler, const 
   return Add(subtype);
 }
 
+bool AddTechTechSubtype(const char* name, TechTechSubtypeParse parse, TechTechSubtypeExHandler handler,
+                        const char* stockAlias) {
+  if (!InstallTech()) {
+    return false;
+  }
+  Subtype subtype{name, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+  subtype.techParse = parse;
+  subtype.techExHandler = handler;
+  subtype.stockAlias = stockAlias;
+  subtype.stockAliasId = -2;
+  return Add(subtype);
+}
+
 bool OnUnknownTechSubtype(UnknownTechSubtype callback) {
   if (!Install()) {
     return false;
@@ -5686,9 +6003,10 @@ include common.inc
 UhcTechSubtypeLookup PROTO STDCALL db_:DWORD, subtypeName:DWORD, returnAddress:DWORD
 EXTERN g_uhcSubtypeEffect:DWORD
 EXTERN g_uhcSubtypeNode:DWORD
+EXTERN g_uhcTechLoadPass:DWORD
 UhcTechPlayerSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, field:DWORD, amount:DWORD
 UhcTechSubtypeRun PROTO STDCALL subtype:DWORD, target:DWORD, base:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, actionId:DWORD, allActions:DWORD
-UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD
+UhcTechTechSubtypeRun PROTO STDCALL subtype:DWORD, player:DWORD, node:DWORD, field:DWORD, amount:DWORD, relativity:DWORD, unapply:DWORD, loadPass:DWORD
 UhcTechTechSubtypeReplay PROTO STDCALL effect:DWORD
 
 .data
@@ -5827,20 +6145,22 @@ UhcTechPlayerSubtypeHook ENDP
 
 ; Replaces 0x94BC7A..0x94BC7F (xor al,al / pop esi / ret 14h), the default of the tech node's Data apply 0x94BC69,
 ; thiscall(node, subtype, a, b, amount, relativity), ret 14h, after push esi: [esp+4] the return address, [esp+8]
-; the subtype, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data effect's tech apply 0x7F87AF
-; (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the player, ESI the node. Its other
-; callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
+; the subtype, [esp+0Ch] the effect's field +10h, [esp+14h] the amount, [esp+18h] the relativity. Called by the Data
+; effect's tech apply 0x7F87AF (return 0x7F87D2), thiscall(effect, player, node), ret 8: then [esp+20h] is the
+; player, ESI the node. Its other callers (in applyData, 0x8F9A3E and 0x8F9B3E) keep stock's result.
 UhcTechTechApplyHook PROC
     TRACE_ONCE "tech subtype on a tech, apply (0x94BC7A)"
     cmp dword ptr [esp+4], 007F87D2h
     jne stockResult
-    push 0                          ; unapply
-    movzx eax, byte ptr [esp+1Ch]   ; relativity, 18h + the push
+    push g_uhcTechLoadPass          ; loadPass (+4)
+    push 0                          ; unapply (+8)
+    movzx eax, byte ptr [esp+20h]   ; relativity, 18h + 2 pushes
     push eax
-    push dword ptr [esp+1Ch]        ; amount, 14h + 2 pushes
+    push dword ptr [esp+20h]        ; amount, 14h + 3 pushes
+    push dword ptr [esp+1Ch]        ; field ([effect+10h]), 0Ch + 4 pushes
     push esi                        ; node
-    push dword ptr [esp+30h]        ; player, 20h + 4 pushes
-    push dword ptr [esp+1Ch]        ; subtype, 8 + 5 pushes
+    push dword ptr [esp+38h]        ; player, 20h + 6 pushes
+    push dword ptr [esp+24h]        ; subtype, 8 + 7 pushes
     call UhcTechTechSubtypeRun
     pop esi
     ret 14h
@@ -5857,13 +6177,15 @@ UhcTechTechUnapplyHook PROC
     TRACE_ONCE "tech subtype on a tech, unapply (0x94BD53)"
     cmp dword ptr [esp+4], 007F87F8h
     jne stockResult
+    push 0                          ; loadPass
     push 1                          ; unapply
-    movzx eax, byte ptr [esp+1Ch]
+    movzx eax, byte ptr [esp+20h]
     push eax
+    push dword ptr [esp+20h]
     push dword ptr [esp+1Ch]
     push esi
-    push dword ptr [esp+30h]
-    push dword ptr [esp+1Ch]
+    push dword ptr [esp+38h]
+    push dword ptr [esp+24h]
     call UhcTechTechSubtypeRun
     pop esi
     ret 14h
@@ -5876,9 +6198,10 @@ UhcTechTechUnapplyHook ENDP
 ; Replaces 0x7F7FE0..0x7F7FEA (cmp byte ptr [esp+2Ch],1 / je 7F8114h), the kind 4 ("tech level") case of the effect
 ; dispatcher 0x7F7E97: the pass after a load (argument `a`, [esp+2Ch], = 1) skips it. ESI = the effect; ECX (CL the
 ; effect's flags, tested at 0x7F7FF3) and EDX (the game, read at 0x7F7FF8) are kept. A Data effect of a key's tech
-; subtype goes on in the pass too; anything else is skipped as in stock.
+; subtype goes on in the pass too (with g_uhcTechLoadPass = 1); anything else is skipped as in stock.
 UhcTechTechLoadPassHook PROC
     TRACE_ONCE "tech subtype on a tech, load pass (0x7F7FE0)"
+    mov g_uhcTechLoadPass, 0
     cmp byte ptr [esp+2Ch], 1
     jne goOn
     push eax
@@ -5891,6 +6214,7 @@ UhcTechTechLoadPassHook PROC
     pop ecx
     pop eax
     je skip
+    mov g_uhcTechLoadPass, 1
 goOn:
     jmp techKindFourNext
 skip:
@@ -7226,6 +7550,7 @@ bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
+bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
 bool OverhealOn(const char* proto);                         // overheal.cpp: the key is on and marks this proto
 // overheal.cpp: the minimized panel's hit points text as that key makes it ("%d/%d" with its max, coloured above
 // 100 %); false when the key is off.
@@ -7613,7 +7938,10 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // one of his units), 6Ah veterancyBonus (the rows a unit was given, when its rows name techs), 6Bh nurseryFactor (a
 // unit's factor and its growth timer), 6Ch garrisonConvert (on a building: its progress, word 0 'GCNV', and its round
 // robin cursor and population pause, word 0 'GCRR'), 6Dh partisans (on a building: the game time it last gave a
-// guerrilla in the nearby mode, word 0 'PCDN').
+// guerrilla in the nearby mode, word 0 'PCDN'), 6Eh roundRobinTrain (per player: the research order of its techs, the
+// cycle cursors and every queued cycle entry, on one carrier unit, word 0 'RR' << 16 | player << 8 | kind), 6Fh
+// increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
+// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1).
 #pragma once
 
 #include <cstdint>
@@ -8541,6 +8869,9 @@ bool AddRofFilter(RofFilter filter, const char* feature);
 // Each key keeps one gate: true when its data has something to change (a table entry, a tag).
 void SetRofGate(RofFilter filter, bool on);
 
+// Runs all active ROF filters on `rof` for `read` (e.g. kNoShotA for base/contained ROF without burst intervals).
+std::int32_t FilterRof(const char* unitAction, std::int32_t rof, RofRead read);
+
 }  // namespace uhc
 ```
 
@@ -8633,6 +8964,10 @@ bool AddRofFilter(RofFilter filter, const char* feature) {
   }
   g_filters[g_count++] = Slot{filter, false};
   return true;
+}
+
+std::int32_t FilterRof(const char* unitAction, std::int32_t rof, RofRead read) {
+  return UhcRofRead(unitAction, rof, static_cast<std::int32_t>(read));
 }
 
 }  // namespace uhc

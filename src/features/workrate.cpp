@@ -29,6 +29,7 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../trainqueue.h"
 
 namespace {
 
@@ -143,6 +144,8 @@ void __stdcall UhcTrainPointsRefresh(char* action) {
   if (!CurrentPoints(trainer, entries[0], 0, &current, &name)) {
     return;
   }
+  // Keys that change a queued unit or a block's time (trainqueue.h) adjust what the stock rule gives.
+  current = std::bit_cast<std::uint32_t>(uhc::FilterTrainPoints(action, std::bit_cast<float>(current)));
   const std::uint32_t cached = Field<std::uint32_t>(action, 0x64);
   if (cached == current) {
     return;

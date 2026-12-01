@@ -49,6 +49,9 @@ Notation: `[x]` is the 32-bit value at address x, `NNh` is hexadecimal, `B` mean
    parses it (`src/config.cpp`). The parser accepts both `key value …` and the older
    `key=value` syntax with `//` comments.
    That older syntax is the original DLL's, which its patcher writes. <!-- private -->
+   A mod's exe may name another file there. When it does and a `Startup\uhc.cfg` sits next to the exe as well,
+   both builds log `note: …\Startup\uhc.cfg is not read: this exe's loader gives its UHC.dll <path>`: no UHC.dll
+   reads that file, so its keys do nothing (2026-11-30).
    `ApplyFeatures` (`src/startup.cpp`) first applies `menuOptions`, which keeps, adds or removes the lines of the
    keys it names by the player's stored choice, then runs every feature in the order of `kFeatures` in
    `src/features.h`. Each returns *not configured*, *applied* or *failed*.
@@ -2117,6 +2120,53 @@ int lastAge)` in the XS group (every script: the AI, triggers), through `AddSysc
 - The counts read only simulation events (shipments) and data (the cards' ages), the same on every machine; the table is
   ordered by player ID and age, and the carrier is picked in unit order, so the markers are the same on every machine.
 - A marker is a modifier of a stat no code reads; a game loaded without the key ignores it.
+- Of the stock `FreeHomeCityUnit` case it verifies only the home city test and the call block, as `freeUnitsPerBuilding`
+  (since 2026-11-30): another DLL may rewrite the dynamic count in its middle. When the syscall sites are another DLL's,
+  the key applies without `xsGetShipmentCount` and `xsGetShipmentCountRange` (a log line says so).
+
+### freeUnitsPerBuilding
+
+`src/features/freeunitsperbuilding.cpp`. No hook of its own: the Player target of the shared tech subtypes
+(`AddTechPlayerSubtype`, the `ja` 0x8D843E of the player Data apply FUN_008D842B), as `shipmentCounts`.
+
+**Stock delivery** (capstone, `docs/engine-symbols.md`, "FreeHomeCityUnit delivery"). The case 37h (0x8D8C62) skips a
+player with no home city (`[player+84h]`), cuts the amount toward zero (`fistp` at 0x8D8D0A) and
+calls FUN_00857E77(hc, proto, count, 0, -1, 0, consulate). That function takes the player's copy of the proto (0x45311B),
+finds the drop point with FUN_004C6B9E (store 1: the stored gather point, else the TC and the nine fallbacks), the
+water point 0x855D71 for a naval proto (`[proto+1D2h]` == 2) or the consulate's point 0x855EC0 for a tech with flag
+28h, and creates `count` units there. With its 4th argument at 0 it tests no build limit and no population cap; with no
+drop point it creates nothing (0x857F3F).
+
+**The key.**
+- **Parse** (while the techtree is read, with the effect and its XML node): `unittype` must be a proto (an ID below
+  `[db+19B0h]`), `building` any name of the unit type table (a proto or an abstract type), `per` a whole number from 1
+  (default 1), `max` a whole number from 1 (no cap without it), `amount` above 0 (below -1e-6 the stock case would read
+  it as its dynamic count). A bad one drops the effect with a log line (the lookup answers -1, as for an unknown name).
+  The values go into a table of the DLL; the effect's field `+10h` holds the index.
+- **Apply:** one walk over the world's unit table (`[world+0Ch]`, `[world+10h]` entries): units whose owner
+  `[[unit+44h]]` is the player, alive (vtable `+A4h`), not dying (state bit 11), fully built (0x44DDB4: a foundation
+  or a building under construction is not) and of the proto or type (the is-a test 0x44D7FA on `[unit+5Ch]`). Units =
+  `floor(count / per) x amount`, the fraction cut, then `max`. Under 1: done, nothing sent. Else the proto goes into the
+  field, the number into the amount, and the handler answers 37h: the stock case delivers them.
+- **Saved games:** nothing is kept. The pass after a load (0x94DF10) calls the dispatcher with `a` = 1, and it returns
+  for a Player effect at 0x7F7FAA (`cmp byte [esp+2Ch],1 / je 7F8114h`), so a loaded game never sends the units again
+  (seen in game, below).
+
+**Beside another DLL that wraps the player Data apply.** A mod's own `uhc.dll` can point the call 0x7F8777 at a
+wrapper that calls the stock function first with the same arguments, and tries its own subtypes only when that returns
+0; it can also rewrite the middle of the case 37h, 0x8D8C6F..0x8D8CBC (its dynamic count). So the key verifies the
+caller only up to the call's opcode (site `PlayerDataCaller`, 0x7F874A, 2Eh bytes) and, of the case, only the home city
+test (`FreeHomeCityUnitHcTest`, 0x8D8C62, 0Dh) and the block from the flag test to the call of 0x857E77 and the return
+(`FreeHomeCityUnitCall`, 0x8D8CBD, 70h). A positive amount reaches the call through that DLL's code: the units came
+beside it as with ours (the modding guide's tests).
+
+**Why it is safe.**
+- No write of its own: the shared player hook re-executes the stolen `ja`; stock subtypes run as before.
+- The count reads only simulation state (owners, the build state, the protos), the same on every machine, in unit
+  table order.
+- Cost: one walk over the units per effect applied; nothing per frame.
+
+**Observed in game:** see the tests in the modding guide.
 
 ### ageFiveShipments
 
@@ -3116,6 +3166,63 @@ again (a new generation) and the key drops its list of that older game.
 - The engine never frees `[node+0]` or a definition's prerequisites outside a data reload; the copies and their
   arrays live in the DLL, never moved (`std::map`, and the array swapped only after the copy points at the new one).
 - The apply depends only on the effect, the player and its tech tree, never on the local player.
+
+### cardAge
+
+**Where a card's age lives.** Each player has a home city object of their own, `hc = [player+84h]` (its owner at
+`[hc+8]`, null outside a game). A card (28h bytes: the tech ID at `+0`, the maximum sends at `+4`, the age at `+18h`,
+the sends left at `+20h`) is in three per-player copies: the home city's cards `hc+204h`, the game list `hc+228h` (data
+`+1Ch`, count `+20h`), which the game sends from, and each deck's list (`[hc+210h]`, count `+214h`). The list builder
+0x6301DE fills a list from `hc+204h`, so a rebuild (the AI's deck, made after the game starts) takes the ages from
+there. The readers: the send 0x85A724 (0x85A90A, against the player's age `[player+50h]`); the home city panel's fill
+0x9A5658 (the row 0x9A5A22, the grey and its line 36774 at 0x9A5D54); the card rollover 0x7103CE ("This Card cannot be
+sent until Age %d"); the AI's `aiHCDeckCanPlayCard`, `aiHCDeckGetCardAgePrereq`, `aiHCCardsGetCardAgePrereq` and
+`aiHCCardsFindBestCard`; "View All Cards", its By Age tabs and the deck screens (outside a game).
+
+**The effect.** `CardAge` is a tech subtype on a Tech target (`AddTechTechSubtype`, the same entry as
+`techAgeRequirement`): the handler gets the player and the player's node of the card's tech, and writes the new age
+into every card of that tech in the three copies of that player's home city. The value is the age the card had when the
+key first saw it, then each effect in the order applied (`Absolute` adds, `Assign` sets), each step kept in 0..3, or
+0..4 with `ageFiveShipments`. A removal takes its entry off and the value is computed again. Nothing runs per frame.
+
+**The panel.** The panel's fill assumes the game list in age order: its row is the running maximum of the ages met and
+its column restarts when a higher age begins. The list cannot be sorted again during a game (the queue and the panel
+keep card indexes), so the key shares `ageFiveShipments`' hooks at 0x9A5A22 (row) and 0x9A5A7C (column)
+(`InstallCardPanelPlacement`): with `cardAge` on, the row is the card's own age and the column its rank among the
+cards of that age before it in the list. The fill's return value (the last row) is not used by its only caller
+(0x9A652C).
+
+**Saved games.** Both card arrays are saved with their ages (the card save 0x85FC08, the load 0x85FD2E), and the world
+load restores the players' home cities (0xA09FF4) before the pass that replays the tech effects (0xA0A0A3). In that
+pass (the shared load-pass hook 0x7F7FE0 sets a flag the handler reads) the handler only records the effect and keeps
+the saved age; at the next change it recovers the base age that, with the recorded effects, gives the saved one.
+
+**Why it is safe.** Only the target player's own home city is written; the database and the profile's saved home city
+(names only) are not. The apply depends on the effect, the player and its home city, never on the local player.
+
+### techIcon
+
+**What an icon is.** `<Icon>` (handler 0x62117E → 0x621143) stores at `def+14h` an ID of the texture manager's name
+table, from 0x58E3EB(`[0xC66044]+6A8h`, path, loadNow 0, 0, -1): a known path gives its ID, a new path one more entry,
+and the picture loads when it is first drawn.
+
+**The effect.** `TechIcon` is a tech subtype on a Tech target with its own parse: while the techs load, the shared name
+lookup calls the key's parse with the effect and its XML node, which reads `icon='...'`, asks 0x58E3EB for the ID the
+same way and keeps it in the effect's field `+10h`. The Data effect's tech apply 0x7F87AF passes that field to the
+node's Data switch (its second argument), and the shared hook hands it to the handler. The handler gives the player a
+private copy of the tech's definition (`src/techdefcopy.*`, shared with `techRenameEffect` and `techAgeRequirement`),
+writes the ID at `copy+14h` and marks the player's tree dirty (0x506A41). The last effect applied wins; a removal
+falls back to the one before, or to the database's icon. A saved game rebuilds the copies in the pass after the load.
+
+**Who sees it.** Every in-game screen draws a tech icon from `[[entry]+14h]` through the node of the player who owns
+the tech: the command panel 0x46188E (normal and minimised), the native panel 0x9ACAF4, the trade route panel 0x9B687E,
+the selection panel 0x69C1E0 (the home city shipment queue and a research in a building's queue, whose node comes from
+the queue item's player), "trains and contains" 0x9B85C7, and the home city panel 0x9A5658. That panel is given the
+viewed player (0x9A5786) and takes that player's node (0x511924 at 0x9A5A0F), so another player viewing the owner's
+home city (the player summary's "View HC") sees the owner's icon. The help dialog (0x70D128, the base node) and the
+home city screens outside a game ("View All Cards" 0x9A21A0, "Build a Deck" 0x9A0264 and the deck editor 0x9A7670,
+which read the database's base node `[[db+5D9Ch]+0Ch]`) keep the database's icon: no player's tech effect exists
+there. Nothing runs per frame.
 
 ### noCorpseDopples
 
@@ -4548,6 +4655,68 @@ before reading them. The broadside fire step (0x4CEA43) and melee (0x4DCFE2) are
 - Cost: one map lookup per ROF read of an action with a burst while some action has one, one per shot with projectiles;
   with no tag in the data, the gates are closed and the hooks only compare. `hold` adds a call of 0x4939BD per quick shot.
 
+### multiLaunchpoint
+
+**Stock.** A building's attack holds one target (`[ua+14h]`) and the unit one attack wait (`[[unit+58h]+0B8h]`/`+0BCh`,
+0x48FA69). Each shot is one call of the launch FUN_00499422, whose second half FUN_004995C7 picks the start: the
+model's launch points (attach type `[0xD6F680]`, counted by 0x484304, each placed in the world by 0x45F22D, which turns
+it by the unit's frame) and keeps the one nearest the target (loop 0x4AB4F8..0x4AB5D4). So a fort fires one cannon per
+ROF, the one nearest its target. The damage record comes from the launch's target argument, and a building's shot
+plays the muzzle effect `building_cannon_shot` at its start (engine-symbols.md, "Launch points of a building's attack").
+
+**The cones.** For a unit whose attack action has the switch on and whose model has at least 2 launch points, each
+point's direction is the flat angle from the unit's centre `[unit+14h]` to the point's world position, so the cones
+turn with the building. Sorted by angle, a point's cone reaches halfway to its neighbour on each side and at least
+`minarc` / 2 (default 30 degrees) on each side of its own direction: the union of the two, so the 360 degrees are
+covered with no gap, and narrow cones overlap. A point within 0.5 m of the centre covers 360 degrees.
+
+**The building's own shot** (the shared launch hook at 0x48F88D, `launchhook.*`, shared with numberOfShots
+`projectiles`): before the stock launch, the point whose cone holds the target (the nearest direction when two do)
+is chosen, and the hook at 0x4995C7 (`hooks/multilaunchpoint_hooks.asm`, the 8 bytes before the `jg` into the stock
+loop) puts that point's world position as the start and goes on at 0x4995D5, where turretArc's own hook sits. The
+stock "nearest point" rule is replaced only for such a unit.
+
+**The other points** (the shared world tick, `worldtick.h`): each building that fired is kept in a table by unit ID,
+with each point's next shot time. At the building's first shot the other points are scheduled at ROF × k / N after
+it (k = 1..N − 1, in the order of their angles from the main point); then each fires every ROF after its own last
+shot. The ROF is the tactics action's `[+34h]` through the shared ROF filters (containedUnitsROF) and times the unit's
+ROF modifier, as the stock wait. When a point is due, the stock target finder `[world+184h]` is set up as the
+auto-attack does (reset FUN_00492716: weights 95 on distance and 5 on hit points; reach test, all enemies, leash
+test) and run once (0x49A098) on the units near the building (0x4A1C55, radius range + building size + 12 m). Its
+entries come sorted best first (FUN_004A873B), and the point takes the first one that this same attack would hit (the
+finder's attack choice equals `[tacticsAction+0]`, as the attack update checks at 0x48A585), alive, in its cone, in
+range (the unit's own range test, vtable `+0CCh`) and seen by the player (0x48A9EF). It fires through the stock launch
+with that target and its own start (`<NumberProjectiles>` times with numberOfShots `projectiles`). A point with no
+target in its cone tries again a little later. At most one point fires per building per tick. A point fires
+only while the attack unit action of the building's last shot is still the unit's current action (`[[unit+58h]+24h]`),
+compared by address: another `UHC.dll` may give the attack actions a vtable of its own (0x52B69F34 in one run), so a
+test of the stock vtable 0xB96278 never matched beside it. A building whose own
+attack stops firing (no target) is dropped after ROF + 1.5 s, so its points stop with it.
+
+**Per frame.** A tick does nothing while no building with the switch has fired; then one map lookup per such building,
+and the finder only when one of its points is due (about N − 1 times per ROF per building).
+
+**Switch.** The tag (`<MultiLaunchpoint>1</MultiLaunchpoint>`, empty, `0`, `minarc="..."`) is read on the shared
+action tag hook (0x5FA11E, `actiontags.h`), keyed by proto and action name. The Data subtype `MultiLaunchpoint`, on
+the shared tech subtype hooks (`AddTechActionSubtype`), keeps a value per player's copy of the action, which overrides
+the tag. While no action has it on, the launch hook goes straight to the stock call.
+
+**In game (2026-11-30, a 6-cannon fort surrounded):** 73 shots in 60 s (19 of the fort's own, 54 of the other
+cannons, each every 3.000 s, 0.5 s apart).
+
+**The unit panel row.** Two hooks, each just before an attack row's bonus multipliers: 0x4D7E12 in the stat panel fill
+FUN_004D70ED (`xor ebx,ebx / cmp [edi+2Ch],ebx`, EDI the tactics action) and 0x699A29 in the minimized block of the
+selection panel fill (`cmp [ebx+2Ch],0 / mov [esp+18h],0`, EBX the action). The row's BStrings sit on the stack: at
+0x4D7E12 the value at +14h, the help text at +54h and the unit at +38h; at 0x699A29 the value at +28h and the help text
+at +48h, the unit at +54h (found in game by a scan of the stack with a fort selected in each interface). For an action
+with the switch on and a unit with N >= 2 launch points, the value gets ` <icon="(16)(ui\uhc\stat_icon_launchpoints)"> xN`
+(`(10)` in the minimized block, the game's own icon sizes there) through the game's BString format 0x444EFB, and the
+help text a line `N launch points, each firing on its own`. Other attacks, and every row with the key off, are the
+game's. The minUIStats `bigPanelRows` run the same fill, so they get the row too.
+
+**Saved games.** The schedule is not saved: after a load the points start again from the building's next shot, so a
+point can lose at most one ROF.
+
 ### retargetInAction
 
 **What the attack does when its target dies (2026-11-23, capstone on the stock exe, REA `ev_c3f18d0017…` for the unit
@@ -4957,6 +5126,34 @@ FUN_008F8F5E writes a proto's key by looking its `tis("X")` up in a list of 37 n
 cache `[db+5D28h]`). A jmp at 0x8F9696 adds the added contexts to that list after the stock names, and one at 0x8F90FC tries them when a
 building has no key in `BuildAccel`. **Why it is safe:** it is UI text, read on the UI thread, and the cache is reset with the keymap.
 
+
+### showButtonHotkeys
+
+The game keeps one key text per proto (FUN_007EF89E, the cache `[db+5D28h]`, read by 0x7F0224), built from the applied
+keymap and reset with it. Each of the three panels that lay out train and build buttons (the command panel
+FUN_0046188E, the native panel FUN_009ACAF4, the trade route panel FUN_009B687E) sets a button's click command and then
+its shift-click; a `jmp` over the shift-click's `lea` (0x4625D3, 0x9AE07D, 0x9B7EBF) reads the click
+(`trainInSelectedByID(<proto>, 1)` or `uiBuildMode(<proto>)`) with EDI the button, and records the proto's key for that
+gadget. The button class's vtable 0xB90A30, slot `+10h`, points at a function that runs the stock gadget draw 0x443036
+and then, for a recorded button, a text drawable of its own (made by the UI manager `[[0C66244h]+44h]` vtable `+14h(1)`,
+font `Arial Outlined 12` from the font manager 0x58EBA5, colour 0x5BF372, text 0x593DA0), sized to the letter's box
+(vtable `+10h`) and placed at the button's corner `[g+30h]`, `[g+34h]` (vtable `+18h`, the call the gadget draw uses
+for its own text). The tooltip lookup FUN_008F8F5E also searches the context `game` (the hook of customHotkeyContexts
+at 0x8F9696, written by either key). **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
+`[g+0Ch]`, whose generation changes when a panel is rebuilt, so a new gadget at an old address shows nothing until
+the panel lays it out.
+
+### civSpecificTechText
+
+The game resolves a text's culture blocks `{K^...^}` in 0x470446 (cdecl(text, proto, civ)) against the civ's `<key>`
+(`[civ+214h]`, default `E`), for a proto with the flag `CivSpecificText` only, at each of its 12 callers. Every reader of
+a string by ID goes through the table getter 0x44767F, called only at 0x447727 (in 0x447719) and 0xA3F479: both calls
+come to a function that runs the getter and, when the ID is one of a tech's texts (a bit set built from the database's
+tech tree `[db+5D9Ch]`, NodeData `+8`, `+0Ch`, `+10h`, rebuilt when the tree changes) and its text holds `^}`, returns a
+copy resolved by 0x470446 with a stand-in proto that has the flag. The civ is the local player's (0x407E8A, 0x4539D3), or
+outside a game the first civ keyed `E`; the copy is cached per (ID, civ). **Why it is safe:** display text only; the
+getter's other callers get the same entry as before, and a slim lock keeps the cache to one thread at a time (a
+second thread gets the stock text).
 ### linkedResource
 
 Three hooks and a tick. The head of the inventory recreate 0x9BFE5A adds a tagged unit to an ID-ordered map. The tick, four
@@ -6470,6 +6667,66 @@ the world update on every machine; nothing reads the local player or a clock. No
 setting them, and both are the ones the stolen `je` had. Cost: a byte compare in every Gather update. A/B (60 s, 30 settlers and two Markets gathering): 576 / 551 fps, main
 thread 83.6 / 79.3 %, update 0.19 / 0.18 ms, no frame over 50 ms either way (other games ran beside it).
 
+### gatherBoth
+
+**Stock: one resource per gather, one kind per inventory.** A unit's inventory `[[unit+B4h]+94h]` is a list with an
+entry per resource, and each `<InitialResource resourcetype="X">` sets one, so data can start a unit with two. The
+gather tick FUN_004ECD87 works on one of them: the target inventory's forced type `[inv+10h]` (the rice paddy's
+`ModifyGather` switch) or `[action+70h]`, set at the order to the resource the target holds most of (0x4DBEC1). Its
+rate is 0x487C45, the first `<Rate>` entry for the target's proto or a type it has whatever its `resource=`, or, with a
+forced type, 0x8EF4E9, the entry whose `+8` is that resource (the `resource="Gold"` of `<Rate resource="Gold"
+type="ypRicePaddy">`). The amount (rate x the animation loop's length) comes off the target through the inventory add
+0x49A5E6 and goes straight to the stockpile (0x49A98A), or into the gatherer's own inventory for a herdable (proto
+action flag 4). The add has a rule: while the world byte `[world+6923h]` is 1 (the world's constructor sets it,
+0xA0704E; saved games keep it, 0xA0C00D), 0x49A577 sums the unit's other resources and the add changes nothing when
+that sum is above 0. A unit holds one kind at a time: the paddy's switch moves its 999 between food and gold. So a
+target that starts with two resources pays its gatherers and never loses anything: in a test, two Settlers took 1.34
+gold a second from a bush with 40 food and 120 gold for minutes, and the bush stayed at 40 and 120. When the resource
+the action works on runs out, the next-target search (0x4DBFD5, FUN_004DC1B0) takes a candidate whose largest resource
+is the same one, so the gatherers leave a building that still holds the other.
+
+**The tick.** At 0x4ECE9A (`mov ebp,[ecx+10h] / cmp ebp,-1 / jne 6A8AABh`, 12 bytes: the read of the forced type)
+`UhcGatherBothTickHook` calls `UhcGatherBothTick(action, target, invUnit, inv, elapsed)`. It returns 0 at once unless
+the target or the unit of `[action+64h]` has the marker type, or the inventory holds more than one resource above 0;
+then the hook re-executes the three instructions and goes on at 0x4ECEA6 or 0x6A8AAB. Otherwise the function does the
+whole tick and the hook leaves through the epilogue 0x4ED224:
+- **Active resources:** every resource the target holds above 1e-6 for which the gatherer has a rate. If the gather
+  action has `<Rate resource=...>` entries for the target, a resource's rate is its own entry (0x8EF4E9, for the
+  current and the base proto); else every resource takes the plain rate (0x487C45). A herdable (proto action flag 4)
+  skips a resource it has no `CarryCapacity` for or is full of.
+- **The split:** each active resource gets its rate divided by the number of active resources, then the stock formula,
+  ((cur - base) + k x base) x `[world+318h]` x the Gathering dance (0x4ECD39) x the `resourceGatherAuras` factor for
+  that resource. The total is the mean of the rates, never more than the largest one, and the plain-rate case pays
+  what the stock tick pays for one resource.
+- **Take and pay:** amount = rate x elapsed, at most what the target holds; the take through 0x49A5E6 (divided by the
+  action's `[+50h]`, as stock; nothing for `UnlimitedSupply`), then 0x482152 on the target; x the handicap
+  `[player+37Ch]`; 0 for a shrine; into the gatherer's inventory (herdable) or the stockpile (0x49A98A, skipped for a
+  player with `[player+338h]` or an unbuilt gatherer, XP also to 0x9C02C0), counted for `incomeRates`. Around these
+  adds `[world+6923h]` is set to 0 and put back.
+- **Run-out:** a resource used up stops; `[action+70h]` moves to one that remains, so the gatherers stay. When none
+  remains, setState(7) as stock (the next-target search), and `DieAtZeroResources` kills the target at a total of 0. A
+  herdable full of everything it gathers walks away (the stock flee 0x6A8C9C, or `herdWalkAwayFix`'s) or ends.
+
+**Next target.** The `call 4DBEC1h` at 0x4EDF59 in the next-target filter goes to a wrapper: for a marked candidate (or
+one that holds more than one resource) that holds the wanted resource, it answers that resource, so the filter's `cmp
+eax,edi` accepts it.
+
+**The panels.** The stat panel's resource row (0x69AB0F..0x69AE1D) shows only the largest resource. At its end, 0x69AE0F
+(`add dword [esp+2Ch],1 / lea ecx,[esp+30h]`, 9 bytes), the hook re-executes the add and writes one more row per other
+resource held, in the stock format (name and icon, held / CarryCapacity or `Infinite`), within the 9 rows. The minimized
+panel gets the same row through the shared `AddUnitPanelRow`. `showGatherRate` reads the tick's per-resource rates
+(`GatherBothRates`) and shows one rate row per resource in the stat panel, both in the minimized panel's row and in
+`{currentUnitGatherRateString}`. `{currentUnitInvList}` (FUN_006F6216) already lists every resource held.
+
+**Why it is safe.** Simulation code in the world update, reading only simulation state, so every machine computes the
+same; the per-gatherer rate table for the panels is display only. No branch lands inside the 12 or 9 stolen bytes
+(`.text` scanned). The flag `[world+6923h]` is changed only for the length of the adds, on the same thread. Saved games
+need nothing: the inventories and `[action+70h]` are the game's own (a game saved and loaded kept gathering both).
+Cost: one type test per gather tick (about one a second per gatherer); the loop over the resources only for a marked
+target. A/B (60 s, two pairs, two Mills and two Plantations with both resources, 48 Settlers of which 40 gathering, a pen with
+nine herdables fattening): 587.7 and 643.2 fps on, 600.3 and 584.6 off (within the run-to-run spread), main thread 86 to
+88 % and update 0.2 ms either way, no frame over 50 ms.
+
 ### herdWalkAwayFix
 
 **The walk-away.** In the gather tick's cold path, a herdable gathering into its own inventory that is full and whose
@@ -6783,6 +7040,121 @@ itself, and a victim in debt gives nothing, with `resourceDebt` too.
 - **Observed in game:** 66 hits of 5 from 3 Pikemen. Each line's before and after chain exactly, and the two stockpiles
   always add up to the 1000 of the start.
 - **Not tested:** shared resources, where the add takes its path 0x67993B: amount / teammates, to each.
+
+### The Train queue (shared by roundRobinTrain and increasingTrainBlocks)
+
+`trainqueue.*` holds three hooks in the Train action (vtable 0xB98388), each written the first time a key asks for it:
+
+- the enqueue FUN_009EAC35's tail, after its entry loop: `mov edx,[0C66234h]` at 0x9EB2F6. There EBX is the player,
+  `[esp+14h]` the action and `[esp+34h]` the number of entries the loop added, the last ones of `[action+70h]` (14h B
+  each: `+0` proto ID, `+4`, `+8` one unit's cost, `+10h` counted by the AI, `+11h` done). Every path that leaves the
+  loop (done, nothing to add, a resize that failed) reaches it with that count;
+- the head of the one-entry cancel FUN_009EB363 (one caller, 0x9CA58A: a queue item of a Train action that is not a
+  block), before the refund and the removal. The index is clamped as the function does: out of range means the last;
+- the Train setState's refund of every entry, at 0x9EB56B: the new state 13h from an action that is neither done (0Ah),
+  dropped (9) nor already cancelled. A block is cancelled that way, and so is a queue the update cancels.
+
+The action's points `[+64h]` are one unit's TrainPoints, written for the first entry only (0x9EB1A5). With
+`liveBuildingWorkRate`, its refresh writes them again on every tick from the first entry's proto; it now asks the
+points filters of the keys first, so a key that changes what an entry holds or what a block costs in time keeps its
+points.
+
+### roundRobinTrain
+
+The unit is chosen when it is queued. At the enqueue's tail, each new entry whose proto is a tag's
+`<multipleblockunit>`, at a building that matches the tag (the proto, its base proto or the abstract type, 0x44D7FA),
+for a player whose civ has the tag and the tag's tech active (0x94AF27 on `[world+7Ch]`), takes the next place of the
+cycle. The cycle is the tag's units expanded by their counts; a `free` unit hangs on the place before it. When the
+place's unit is another proto, the key writes it into the entry's `+0`:
+
+- the queued population `[player+78h]`, raised by the multipleblockunit's population at the enqueue (0x9EB2C8), moves
+  to the new unit's (`[proto+D8h]`), as the cancel (0x9EB429) and the spawn (0x852231 at 0x9EB917) take the entry's;
+- when the entry is counted by the AI (`+10h`), its count moves with 0x86A94C (remove) and 0x86A932 (add) on
+  `[player+80h]`, as the cancel and the spawn remove the entry's proto;
+- the cost record `+8` stays: a cancel refunds what was paid;
+- the points stay: the enqueue wrote the multipleblockunit's for the first entry before the tail, and the points filter
+  gives them back to `liveBuildingWorkRate`'s refresh.
+
+The queue panels then draw the new unit, and the stock spawn (0x4B58F3 at 0x9EB9D9) creates it. A Train action whose
+entries hold several units (a batch or a block across a step of the cycle) would be drawn as one item of its first
+unit: the two callers of the queue builder 0x45ECFF that draw it (0x4BC7A3, the selected building, in both interface
+modes, and 0x69D6CE, the training panel) go through a wrapper that splits such an item into one per run of the same
+unit. The other callers (cancel by right click, the simulation) keep the stock list.
+
+Cancels. Every tracked entry has its place: a sequence number in its cycle and the cycle's epoch. When one leaves its
+queue without being spawned (the one-entry cancel, the refund of a whole action, or its action or building gone, which
+the world tick finds), every queued entry of the same cycle with a later place moves up one place, its unit written
+again with the same population and AI bookkeeping, and the cursor steps back. So what was trained plus what is queued
+reads as the cycle from its start. An entry spawned leaves the tracking.
+
+Free units. FUN_009EA5F8 (the stock block list spawn) is called once per finished entry, at 0x9EB931; its caller keeps
+the entry's byte offset in `[esp+18h]` (0x9EB848). The hook at its head finds the entry's place and spawns the free
+units of that place as the stock list spawn does (0x498ACC, placement 0x9C65D8, stance 0x4F0B81, birth 0x4BA7BB, train
+notice 0x49DE8B), appends them to the spawned list, so the gather point order 0x9C9147 takes them, then runs the stock
+function.
+
+Last researched wins. The heads of the tech activation 0x94CF27 and of its undo 0x94CDB3 give each tech a tag names a
+research order per player. Of the matching tags with active techs, the one researched last wins (a tag without a tech
+loses to one with a tech); a lost tech or another winner starts the cycle again from its first place, with a new epoch.
+
+Saved games: the research order, the cursors and each queued entry's place (its building, the ordinal of its Train
+action in the building's action list, its index, its place and epoch) are saved markers (stat 6Eh) on one carrier
+unit, rewritten after a change and read back when a game loads. The game saves the queue itself, entries included.
+
+### increasingTrainBlocks
+
+The game already trains some units in blocks: the queue routine FUN_009CE2BE asks 0x8D175D(player, the building's proto
+ID, the unit) at 0x9CE508, and a count of 0 or more replaces the number queued, gives the new Train action flag 14h,
+which makes the enqueue test the population for the whole block and pay its cost for that number once (0x9EAF86), and
+makes a cancel refund the whole action. The answer comes from the player's rows `[player+41Ch]` (18h B: building,
+unit, count), set by the Data subtype 45h `BlockTrainCount`, else from the civ's `<blocktrain>` rows.
+
+The key hooks the head of 0x8D175D and answers for its own pairs, by the caller's return address:
+
+- the queue routine (0x9CE50D): EBP is its action manager, so `[EBP+4]` is the building itself. The answer is that
+  building's count, capped by `max` and by the room under the population cap (0x4581A1 minus 0x45805C and the queued
+  population `[player+78h]`, divided by the unit's population; at least 1). A free queue (the routine's last argument,
+  `[esp+4Ch]` at the head) keeps the stock answer;
+- the command panel (0x695CAE, EBX the building), the native panel (0x9AD362) and the trade route panel (0x9B7228; the
+  building at `[esp+20h]` at the head): they print the count on the train button and pass it to the button's rollover
+  0x70F25D as its count, whose cost getter then prices the block;
+- the AI's planning (0x752DBA), which divides the units it wants by the count: the smallest next block among the
+  player's buildings of that proto.
+
+At the enqueue's tail, a Train action with flag 14h (not free) of a tag's unit at a tag's building is one of the key's
+blocks: the building's count grows by `step`, and the action's points become `N x TrainPoints - timediscount x (N - 1)`,
+at least one unit's; the points filter gives the same to `liveBuildingWorkRate`. The refund of the whole action takes
+the count back one step. The subtype's call of the row setter (0x8D9033) is redirected first to the key, which sets the
+count of every building of that proto the player owns, then to the stock setter.
+
+Saved games: the counts are saved markers (stat 6Fh) on each building.
+
+### civNotDeleteable
+
+The stock `<Flag>NotDeleteable</Flag>` clears proto flag 2Fh (bit 7 of byte 5 of the flag bits `[proto+50h]`). Two
+places read it, and every delete goes through one or both:
+
+- the interface's test FUN_0082D4BC, at 0x82D4FB, asked by the Delete key and the delete button (`uiDeleteSelectedUnit`,
+  handler 0x7E5197) before the question, and by the direct delete 0x82F1E3: a unit without the bit gets no question and
+  no order;
+- the delete order (command type 7), per unit, at 0x7CD017 in FUN_007CCF7F: a finished unit without the flag is
+  skipped, unless the order has the force bit (bit 0 of byte 2 of `[cmd+58h]`). A foundation (0x44DDB4 false) never
+  reaches the test. The AI's `aiTaskUnitDelete` and its foundation cleanup build the order with 0x82F923 and no force;
+  `trUnitDelete` builds it with force 1.
+
+The key keeps both tests and changes only their answer. The interface hook takes the place of the three instructions
+that read the bit (12 bytes at 0x82D4FB): the bit stays as stock unless the unit is finished and protected, then it is
+0; `and edx,80h` is run again for the flags of the `ja` at 0x82D507. The order hook takes the place of the flag call
+(9 bytes at 0x7CD017): AL is the stock answer, or 0 when the unit is finished, protected, and the order's player
+(`[cmd+20h]`) is human (`[player+4FCh] != 1`, as `kbIsPlayerHuman` 0x883AEC). So the AI's orders and the triggers'
+(forced) are not touched, and neither is a foundation.
+
+Protected: the owner's tech switches first (the last switched that matches the proto, by name, ID or abstract type,
+0x44D7FA), then the owner's civ list. The lists are read by the civs.xml unknown-tag path (`AddCivTagHandler`), the
+names resolved to unit or type IDs at each data load. The switch is a Player Data subtype (`AddTechPlayerSubtype`):
+its parse keeps the `unittype` in the effect, its run records (type, on, order) for the player. The player path does
+not run again on a load, so the switches are saved markers (stat 70h) on a carrier unit, read back when the key first sees
+a loaded world (at a world tick, `AddWorldTick`, or at a delete or a switch).
 
 ### costEscalationTechs
 

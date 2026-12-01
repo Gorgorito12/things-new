@@ -3,7 +3,7 @@
  "name": "special-transforms",
  "title": "Transform buttons",
  "description": "The Zulu youth's four kraal maturings and the Greek fireship become command buttons.",
- "version": "0.11.10",
+ "version": "0.12.0",
  "files": [
   "apply_fix.py",
   "pack.json",

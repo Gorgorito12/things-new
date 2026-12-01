@@ -31,6 +31,17 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Tuesday 2026-12-01 08:31 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:31 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:20 | [`civNotDeleteable`](#civnotdeleteable) | Added. `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. |
+| Tuesday 2026-12-01 08:06 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
+| Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
+| Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
+| Monday 2026-11-30 20:25 | [`gatherBoth`](#gatherboth) | Filmed in WoL, with a control. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
+| Monday 2026-11-30 09:25 | [`showButtonHotkeys`](#showbuttonhotkeys) | Added. Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |
+| Monday 2026-11-30 09:25 | [`civSpecificTechText`](#civspecifictechtext) | Added. The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | The blocks in the tech strings of `stringtabley.xml`. |
+| Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
+| Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -625,6 +636,7 @@ Caps that are fixed in the exe.
 | [`basePop`, `extraPop`](#basepop-and-extrapop) | Raises the population caps (200 and 50 in the exe) and removes the 250 hard cap. | in WoL's DLL | Enough population buildings: 20 houses of 10 give 200 today. | confirmed |
 | [`decimalPopulation`](#decimalpopulation) | Population with decimals: `<PopulationCount>0.5`, `<PopulationCapAddition>7.5` and decimal amounts in their tech effects; the counter and the tooltips show them. | **new** | The decimals in `protoy` and `techtreey`. | confirmed (single player, also a skirmish vs AI) |
 | [`deckCardCount`](#deckcardcount) | Raises the 25-card deck cap. | in WoL's DLL | A higher `<maxdecksize>` in `data\homecitylevels.xml` (25 at all 132 levels today). | confirmed above the level table; see the section |
+| [`civDeckSize`](#civdecksize) | A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | **new** | Nothing. | confirmed in WoL (single player, deck builder) |
 | [`ageFiveShipments`](#agefiveshipments) | Home city cards of the Imperial Age (`<age>4</age>`) are in the deck, shown at the right end of the Age IV row (the Age IV cards stay at the left), greyed until the Imperial Age, then sent like the others. | **new** | `<age>4</age>` on the cards that want it. | confirmed (single player) |
 | [`resendableCards`](#resendablecards) | `<resendeveryage>1</resendeveryage>` in a home city card: the card can be sent again each time its player reaches a new age (its `<maxcount>` back, no stacking across ages). | **new** | The tag on the cards that want it. | confirmed (single player) |
 | [`quickArrivalCards`](#quickarrivalcards) | `<Flag>QuickArrival</Flag>` on a card's tech adds the bullet line *This is a QUICK-ARRIVAL card.* to the card's rollover, after its *may be sent ... times* line. | **new** | The flag on the cards' techs; a string in the string table to translate the line. | confirmed (single player) |
@@ -808,6 +820,49 @@ deckCardCount <N>        N from 20 to 10000
     building a 40-card deck at a normal level has not been tried in game yet;
   - not filmed in WoL yet.
 
+#### civDeckSize
+
+*Some civs get a smaller home city deck than the others.*
+
+**Added:** Sunday 2026-11-29 21:49
+
+```
+civDeckSize <N> <Civ> [<Civ> ...]        N from 1 to 10000; one line per limit
+```
+
+- **In WoL today:** the maximum deck size of a home city depends only on its level
+  ([`deckCardCount`](#deckcardcount)): 25 cards for every civ. The game asks for it with the level
+  alone, so no data file can give one civ another limit.
+- **Effect:** a home city of a listed civ (its file's `<Civ>`) holds at most N cards: in the deck
+  builder of the home city screen, in the game setup's decks and in the game. The other civs keep the
+  stock limit. N only lowers it: a civ cannot get more cards than its level allows, so a larger
+  deck for one civ needs `deckCardCount` and `<maxdecksize>` for all and this key for the others.
+  The key works with `deckCardCount` on or off, from this DLL or WoL's: the stock limit, with its
+  patch, is computed first.
+- **Example** (WoL's Latin American civs, 21 cards):
+
+  ```
+  civDeckSize 21 Argentineans Bolivians Brazilians Centralamericans Chileans Colombians Cubans Haitians Mexicans Paraguayans Peruvians Uruguayans
+  ```
+
+- **WoL needs:** nothing. An AI deck (`<deck>` in the home city file) longer than N is cut by the game
+  like any deck over its limit; give those civs AI decks of N cards to choose which cards stay.
+- **Check:**
+  - the deck builder of a listed civ stops at N cards, another civ's at 25;
+  - `engine-ext.log` must show `civDeckSize: 1 limit line(s), 8 of 8 calls`,
+    `hook reached: civDeckSize (0x7EEFF7)` and, the first time a listed civ's limit is lowered,
+    `civDeckSize: Mexicans home city (call 0x852E45): deck limit 25 -> 21`.
+- **Log:** `civDeckSize: <Civ> (civ <ID>) at most N cards`, once per civ each time `civs.xml` is read;
+  `civDeckSize: <Civ> is not a civ in civs.xml; ignored`;
+  `civDeckSize: expected civDeckSize <N from 1 to 10000> <Civ> ...`;
+  `civDeckSize: the call 0x... is not the stock code; its home city keeps the stock limit` when another
+  DLL changed one of the eight calls.
+- **Simulation:** decks are part of the game setup; give every player the same lines.
+- **Status:** confirmed in WoL on 2026-11-29, beside WoL's `uhc.dll`: the deck builder of a Latin
+  American home city stops at 21 cards, another civ's at 25. The log showed all 8 calls verified,
+  the 12 civs resolved (IDs 25 to 36) and `Brazilians home city (call 0x852E45): deck limit 25 -> 21`.
+  Not run: multiplayer, an AI with a 25-card `<deck>`; not filmed.
+
 #### ageFiveShipments
 
 *Home city cards of the Imperial Age (`<age>4</age>`) can be in a deck and be sent once the player reaches that age.*
@@ -865,8 +920,9 @@ ageFiveShipments
 - **Multiplayer:** every player needs the same setting (it changes which cards a deck holds in the game).
 - **Log:** `ageFiveShipments: cards of the fifth age (<age>4</age>) are in the game's deck, shown at the right of the
   fourth age's row of the shipment panel and the deck panels (the Age IV cards at the left), and sendable in the fifth
-  age`; `hook reached: ageFiveShipments panel (0x9A5A22)`, `... panel column (0x9A5A7C)`, `... deck builder (0x9A0489)`,
-  `... deck builder column (0x9A04B0)`, `... deck editor (0x9A77BE)`, `... deck editor column (0x9A77E5)`. Once per
+  age`; `hook reached: card panel row (0x9A5A22)`, `... card panel column (0x9A5A7C)`, `... card deck builder row
+  (0x9A0489)`, `... card deck builder column (0x9A04B0)`, `... card deck editor row (0x9A77BE)`, `... card deck editor
+  column (0x9A77E5)` (the hooks it shares with [`cardAge`](#cardage) since 2026-11-30). Once per
   change of a panel's counts: `ageFiveShipments: the in-game shipment panel's Age IV row: 6 Age IV card(s) at the left,
   3 Age V card(s) at the right (columns 9 to 11)` (also `the deck builder's`, `the deck editor's`); a full row: `... Age
   IV row gets 9 Age IV and 3 Age V cards, more than its 11 buttons: the Age V cards keep the right side, and 1 Age IV
@@ -1200,6 +1256,8 @@ New names the game's data and scripts can use.
 | [`customHotkeyContexts`](#customhotkeycontexts) | Makes keymap contexts named `<ProtoName>Accel` work, such as WoL's `WOLBarracksGreekAccel`. Today the exe drops them. | **new** | Those contexts in `data\DefaultKeyMapY.xml`; WoL's file already has three. | confirmed (single player) |
 | [`techRenameEffect`](#techrenameeffect) | The tech effect `SetTechName`: a tech gives another tech a new name, rollover and help text, for the players it reaches only. | **in `wol.cfg`**, but WoL's renames for all players | `<Effect type='SetTechName' …/>` in a tech, and the string IDs in `stringtabley.xml`. | confirmed (single player) |
 | [`techAgeRequirement`](#techagerequirement) | A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | **new** | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. | confirmed (single player) |
+| [`cardAge`](#cardage) | A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | **new** | The effects in techs or cards. | confirmed (single player) |
+| [`techIcon`](#techicon) | A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | **new** | The effects in techs or cards. | confirmed (single player) |
 | [`customSyscalls`](#customsyscalls) | Loads `wolPlugin.upl` and `wolai.upl` and adds the XS syscalls they register. WoL's AI needs it. | **in `wol.cfg`** | The plugins. | confirmed |
 | [`customCheats`](#customcheats) | The cheats of WoL's plugins work in the chat. | **in `wol.cfg`** | `customSyscalls`, and plugins that register cheats. | confirmed |
 | [`kbUnitSyscalls`](#kbunitsyscalls) | Five KB syscalls for AI scripts: a unit's inventory, its workers and its targeters. | always on | AI scripts that call them. | confirmed |
@@ -1582,6 +1640,183 @@ techAgeRequirement [log]
   `ypTradeRouteUpgrade2` (its age prerequisite removed); player 2 kept the database's prerequisites; a save and load
   kept every change; a research of Placer Mines under way when its age rose finished; with WoL's own DLL (the
   `dinput8.dll` build) the same results. Not seen: an effect removed (no test path removed a tech's effects).
+
+#### cardAge
+
+*A tech can change the age in which a home city card can be sent, for the player who gets it: a card can come one age earlier.*
+
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:31
+
+![cardAge in WoL](media/cardAge-wol.gif)
+
+*In WoL, with `cardAge log` and `techIcon log` (Swedes against a British AI, Discovery Age, the home city panel; a test
+tech turns on by trigger at 0:45, game time at the top left):* "Chests of 700 coin", "3 Hussars" and "2 Steel Guns" move
+up into row I and "Advanced Torp" down into row II; the Hussars card also takes a new icon
+([`techIcon`](#techicon)). The coin card is then sent in the Discovery Age (it darkens, a shipment is used), and the
+posted cursor rests on Advanced Torp: greyed, with the game's red line *This Card cannot be sent until Age 2*.
+[Full video (MP4)](media/cardAge-wol.mp4).
+
+![cardAge in WoL, keys off](media/cardAge-wol-control.gif)
+
+*In WoL, keys off (the same scene, test tech and clicks):* the game drops the unknown subtypes and no card moves; the same
+click lands on the fourth card of the unchanged row I, "Colbertism", which is sent, and the cursor rests on "Chests of
+600 coin", a Colonial card with its normal red line. [Full video (MP4)](media/cardAge-wol-control.mp4).
+
+![cardAge and techIcon in the home city panel](media/cardAge-hc-panel-after.jpg)
+
+*The normal interface after the tech (the panel before it is below):* "3 Hussars" and "2 Steel Guns" moved from rows II
+and IV into row I, "Chests of 700 coin" from row II into row I (sendable, yellow), and "Advanced Torp" from row I into
+row II, greyed. The Hussars card is grey only for lack of population.
+
+![The same panel before the tech](media/cardAge-hc-panel-before.jpg)
+
+![Advanced Torp after the tech](media/cardAge-torp-rollover.jpg)
+
+*The Discovery card "Advanced Torp" after `Absolute 1`:* greyed in row II, with the game's red line *This Card cannot be
+sent until Age 2*. A click on it sends nothing.
+
+```
+cardAge [log]
+```
+
+- **In WoL today:** a card's `<age>` in the home city file is fixed; no tech can change when it can be sent. JTMaston's
+  #121 (question 6 of the tech age thread, 2026-11-30).
+- **Effect:** a `Data` effect with the subtype `CardAge` on a `Tech` target, the card's tech, changes the age of that
+  card for the players the carrier tech reaches (the whole team for a team tech). Other players keep their own age.
+
+  ```xml
+  <Effect type='Data' subtype='CardAge' amount='-1' relativity='Absolute'>
+      <Target type='Tech'>HCShipCoinCrates3</Target></Effect>
+  ```
+
+  | `relativity` | `amount` |
+  |---|---|
+  | `Absolute` | Shifts the age by that many ages: -1 one age earlier, 1 one age later. |
+  | `Assign` | Sets the age: 0 Discovery, 1 Colonial, 2 Fortress, 3 Industrial, 4 Imperial (with `ageFiveShipments`). |
+
+  The same 0-based scale as [`techAgeRequirement`](#techagerequirement). Each step is kept between Discovery and
+  Industrial, or Imperial with [`ageFiveShipments`](#agefiveshipments) on: without that key an Imperial card would stay
+  out of the panel, so the age stops at Industrial. Other relativities are logged and ignored. Several effects on one
+  card apply in the order they were applied.
+- **What follows:** the card moves to its new age's row of the home city panel at once, also while the panel is open,
+  in the order of the deck; the send, the grey button and its red line *This Card cannot be sent until Age N* follow the
+  new age; the AI's card functions (`aiHCDeckCanPlayCard`, `aiHCDeckGetCardAgePrereq`, `aiHCCardsGetCardAgePrereq`) see
+  it, so the AI plays the card in its new age. Another player viewing this player's home city (the player summary's
+  flag, "View HC") sees the card in its new row: the ages live in the owner's own home city.
+- **Not changed:** a card still needs what it needs besides its age: population room for its units (the game's "That
+  Card requires that you have population available": the Hussars above), its sends left, a drop-off point. A unit card
+  sent before its units' `AllowedAge` still arrives (seen: "3 Hussars", Hussar `AllowedAge` 1, sent and arrived in the
+  Discovery Age). The home city screens outside a game ("View All Cards", "Build a Deck") and the saved home city keep
+  the data's age: a game's changes end with the game (seen: after a game, "Build a Deck" showed every card in its data
+  row, and the next game started with the data's ages).
+- **Saved games:** the changed ages are saved in the game and kept at the load (seen).
+- **With `ageFiveShipments`:** the two keys share its panel hooks; a card that becomes Imperial goes to the right of the
+  Industrial row, as that key places Imperial cards.
+- **Off:** the game does not know `CardAge` and drops each such effect.
+- **`log`:** one line per change, `cardAge: player 1: HCShipCoinCrates3 (tech 719) applied -1 Absolute: age 1 -> 0
+  (base 1, clamp 0..3, 3 copies, 1 effect(s))` (up to 400 lines), and after a load `... replayed after load (-1
+  Absolute): kept saved age 0`.
+- **Log:** at startup `cardAge: the Data subtype CardAge on a Tech target changes that home city card's sending age for
+  the player it reaches (clamped to 0..3) (multiplayer unverified)` and `cardAge: applied`; in a game `hook reached:
+  tech subtype on a tech, apply (0x94BC7A)`, `... load pass (0x7F7FE0)`, `... card panel row (0x9A5A22)`, `... card
+  panel column (0x9A5A7C)`.
+- **Simulation:** the effect changes what a player can send, so give every player the same setting.
+- **Screens checked** (the coverage rules; [how-it-works](how-it-works.md#cardage) lists every reader):
+  - the home city panel in a game, own (the minimised and the normal UI) and another player's ("View HC"): rows,
+    grey, red line;
+  - the send (a click) and the AI's sends (read from memory);
+  - the home city, "Build a Deck" and "View All Cards" outside a game: not changed, as above;
+  - the tech tree: not applicable (cards are not in it, and the game's interface never opens its tech tree screen);
+  - the observer: not tested (single player only); its home city view is the same panel, given the viewed player.
+- **Status:** confirmed in single player (2026-11-30, `C:\AoE3-UHC-WoLReal6`, Swedes against a British AI, `wolVictoria`;
+  test techs by trigger, the card records read from memory). Player 1: `Absolute -1` on "Chests of 700 coin" (sent in
+  the Discovery Age: 0 sends left, the crates arrived) and on "3 Hussars" (sent and arrived in Discovery), `Absolute 1`
+  on "Advanced Torp" (greyed, its red line; a click did not send it), `Assign 0` on "2 Steel Guns" (Industrial to row
+  I). Player 2, the AI: `Assign 0` on six Colonial crate cards; it sent "600 food" and "700 coin" in the Discovery Age
+  (0 left, its age 0), and player 1 saw them in row I of its home city. A save and load kept every age and send; after
+  leaving the game the home city screens and the next game had the data's ages. The AI played on (12 settlers, houses,
+  an outpost at 4 min 19 s; no XS error). With WoL's own `uhc.dll` (our `dinput8.dll`, the keys in `engine-ext\engine-ext.cfg`) the same
+  log lines and panel, and the AI played (10 settlers, 2 houses at 3 min 50 s); with the keys off there, the tech
+  changed nothing and the data loaded as before. perfprobe, 60 s per run in the same scene (the
+  Market selected at 2:35, both test techs on, four other games running on the PC), in pairs of opposite order:
+  keys on 706.8 / off 667.5 fps, then off 711.1 / on 665.3 fps (a third on run: 679.7), update 0.2 ms and render
+  1.2-1.3 ms in every run. Frames over 50 ms: 3 in each keys-on run, 0 with the keys off; they fall when the AI's
+  own shipment arrives and it places a House and an Outpost (seen by polling its units in the third run): with the test
+  data the AI gets its Colonial crates in Discovery and builds earlier. Neither key runs anything per frame.
+
+#### techIcon
+
+*A tech can change the icon of another tech or of a card, for the player who gets it; other players see it in that player's home city.*
+
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:31
+
+![techIcon in WoL](media/techIcon-wol.gif)
+
+*In WoL, with `techIcon log` (Swedes against a British AI; the Market selected, its first Improve button is Hunting Dogs;
+a test tech turns on at 1:40, game time at the top left):* the dog icon becomes the new one at once, then Hunting Dogs is
+researched and the queue shows the new icon; then the player summary's British flag opens the AI's home city ("View
+HC"): its four crate cards, moved to row I by [`cardAge`](#cardage) and sent, carry the icon the AI's own tech gave them.
+[Full video (MP4)](media/techIcon-wol.mp4).
+
+![techIcon in WoL, keys off](media/techIcon-wol-control.gif)
+
+*In WoL, keys off (the same scene and clicks):* Hunting Dogs keeps its dog icon in the panel and the queue, and the AI's
+crate cards keep their own icons in their own rows. [Full video (MP4)](media/techIcon-wol-control.mp4).
+
+![techIcon on a Market tech](media/techIcon-command-panel.jpg)
+
+*The normal interface (the Market selected; the test tech turned on while the panel was open):* Hunting Dogs, the first
+Improve button, with the new icon (before: the dog).
+
+![An enemy's cards with techIcon and cardAge](media/techIcon-enemy-view.jpg)
+
+*Player 1 views the British AI's home city (the player summary's flag):* the AI's two crate cards, moved to row I by
+[`cardAge`](#cardage) and already sent, show the icon the AI's tech gave them. Player 1's own crate cards keep theirs.
+
+```
+techIcon [log]
+```
+
+- **In WoL today:** a tech's `<Icon>` is fixed. JTMaston's #124 (2026-11-30) asked for a tech effect or several
+  `<Icon techActive="">` tags, whichever costs less; this is the effect, which costs nothing per frame.
+- **Effect:** a `Data` effect with the subtype `TechIcon` and the attribute `icon` (a texture path, as in `<Icon>`) on a
+  `Tech` target changes that tech's icon for the players the carrier tech reaches:
+
+  ```xml
+  <Effect type='Data' subtype='TechIcon' icon='WoL\ui\techs\euros\steel_traps' amount='0' relativity='Assign'>
+      <Target type='Tech'>HuntingDogs</Target></Effect>
+  ```
+
+  `amount` and `relativity` are not used. The path is read once, while the techs load; a missing or empty `icon` drops
+  the effect with a log line. Several effects on one tech: the last applied wins; when it is removed, the one before (or
+  the data's icon) comes back.
+- **Where it shows:** every button and queue of that tech in a game: the command panel (at once, also while the building
+  is selected), a research in the building's queue, the home city panel (the card), the shipment on its way ("Queued
+  Pop" in the home city view), and that player's home city panel when another player views it (the player summary's
+  flag, "View HC": JTMaston's requirement, seen). Every in-game screen takes the icon of the player who owns the tech,
+  never the viewer's.
+- **Not changed:** the help screen (the "?" of a tech: the data's icon, as agreed), and the home city screens outside a
+  game ("View All Cards", "Build a Deck", the deck editor), where no player's tech effect exists.
+- **Saved games:** the icon is set again when the game loads (seen).
+- **With `techRenameEffect` and `techAgeRequirement`:** all three change the same per-player copy of the tech, in any
+  order.
+- **Off:** the game does not know `TechIcon` and drops each such effect.
+- **`log`:** `techIcon: read TechIcon icon='ui\post_game\time_line_age_5' -> texture ID 5021` per effect as the techs
+  load, and one line per change, `techIcon: player 1: HuntingDogs (tech 297) applied icon 5021
+  (ui\post_game\time_line_age_5): 4931 -> 5021 (base 4931, 1 effect(s))` (up to 400 lines).
+- **Log:** at startup `techIcon: the Data subtype TechIcon (icon='...') on a Tech target changes that tech's icon for
+  the player it reaches (the owner and every player viewing the owner's home city see it) (multiplayer unverified)` and
+  `techIcon: applied`; in a game `hook reached: tech subtype on a tech, apply (0x94BC7A)`.
+- **Simulation:** display only, but give every player the same setting.
+- **Screens checked** (the coverage rules; [how-it-works](how-it-works.md#techicon) lists every site):
+  - the command panel (the minimised and the normal UI), the research queue, the home city panel, the shipment on its
+    way, another player's home city: the new icon;
+  - the help screen, "View All Cards", "Build a Deck": the data's icon (the last two seen after a game);
+  - the native and trade route panels, "trains and contains": the same reader through the owner's tech; not seen;
+  - the tech tree: the game's interface never opens it; the observer: not tested (single player only).
+- **Status:** confirmed in single player (2026-11-30, `C:\AoE3-UHC-WoLReal6`, Swedes against a British AI): Hunting Dogs
+  and "3 Hussars" for player 1; nine crate cards for the AI, seen by player 1 in the AI's home city; a save and load;
+  filmed with a control (2026-12-01); perfprobe in [`cardAge`](#cardage). Beside WoL's own `uhc.dll` (our `dinput8.dll`): the same log lines.
 
 #### customSyscalls
 
@@ -3228,6 +3463,7 @@ Attacks, armor, and what a hit does.
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
+| [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
@@ -4409,6 +4645,114 @@ numberOfShots [projectiles] [log]
   on the machine): with the key 426 / 437 fps, update 0.18 / 0.17 ms, render 2.2 ms, no frame over 50 ms; key off 361 /
   427 fps, update 0.22 / 0.21 ms, render 2.6 / 2.2 ms, one frame over 50 ms. Not tested: multiplayer.
 
+#### multiLaunchpoint
+
+*A fort or any building with several cannons fires from each cannon on its own, each at the targets in front of it, so a fort surrounded on all sides uses all its cannons.*
+
+**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Tuesday 2026-12-01 08:06
+
+![multiLaunchpoint in WoL](media/multiLaunchpoint-wol.gif)
+
+*In WoL, with `multiLaunchpoint log` (an Ethiopian `FortFrontier`, selected, the `east_fort` model with 6 launch points,
+`<MultiLaunchpoint>1</MultiLaunchpoint>` on its `CannonAttack` by `tools/mlp_testdata.py`; 2 enemy `Bank`s on each of
+its four sides; the log lines at the bottom; filmed again on 2026-12-01, with no tooltip over the fort):* cannonballs leave the fort's towers toward all four
+sides, one every 0.5 to 1 s: the fort's own shot (`MAIN`) and its other cannons (`STAG`), each with its own target.
+[Full video (MP4)](media/multiLaunchpoint-wol.mp4).
+
+![multiLaunchpoint in WoL, key off](media/multiLaunchpoint-wol-control.gif)
+
+*In WoL, key off (the same scene and data):* one cannonball every 3 s, at one bank at a time.
+[Full video (MP4)](media/multiLaunchpoint-wol-control.mp4).
+
+```
+multiLaunchpoint [log]
+```
+
+- **Today:** a building fires each shot from the one launch point of its model nearest its target (the
+  `bone_launchpoint` bones), one target and one ROF for the whole building. A fort surrounded on four sides fires one
+  cannon every 3 s.
+- **With the key:** an attack action with `<MultiLaunchpoint>1</MultiLaunchpoint>` (in the tactics `<action>` or the
+  `<ProtoAction>`) makes each launch point fire on its own, each at the attack's ROF:
+  - **its own cone:** each launch point covers the directions from the building's centre that are nearer to it than to
+    the next launch point on each side, and at least 60 degrees (`minarc="60"` on the tag changes that), so the 360
+    degrees are covered with no blind spot; narrow cones overlap. The cones turn with the building;
+  - **its own target:** the building's own target is chosen as today, and its shot leaves from the launch point whose
+    cone holds it; each other launch point takes, inside its cone, the target the game's own target choice ranks first
+    (the action's target types and the stock priorities: distance first, then hit points), in range and seen;
+  - **staggered:** with N launch points, the others fire ROF / N, 2 × ROF / N ... after the building's own shot, then
+    each every ROF: a fort with four cannons surrounded on all sides fires a cannon every 0.75 s instead of every 3 s;
+  - a launch point with no target in its cone waits; the points fire only while the building's own attack fires;
+  - **damage:** each shot is a full stock shot (its own accuracy, damage and projectile), so a building with N launch
+    points does up to N times its damage when it has targets in every cone. Balance it in the data.
+- **Cards:** the Data subtype `MultiLaunchpoint` on the action turns it on (amount 1) or off (amount 0) for the
+  player, as a card or a tech:
+
+  ```xml
+  <Effect type='Data' action='CannonAttack' amount='1.00' subtype='MultiLaunchpoint' relativity='Assign'>
+      <Target type='ProtoUnit'>FortFrontier</Target></Effect>
+  ```
+
+  With `<MultiLaunchpoint>0</MultiLaunchpoint>` in the action it starts off, so only the card turns it on.
+- **Fewer than 2 launch points** in the building's model (WoL's castles and the star fort have none): the building
+  fires as today.
+- **With other keys:** `numberOfShots`' bursts and `<NumberProjectiles>` apply to every launch point; `containedUnitsROF`
+  sets the ROF of all of them. The game's AI does not know about it: it judges a fort by its proto's damage and ROF.
+- **Saved games:** the timing of the launch points is not saved; after a load they start again from the building's
+  next shot.
+- **Unit panel:** an attack row of a building whose action has the switch on and whose model has N >= 2 launch points
+  shows a cannon and `x6` after its range, and its help text a line `6 launch points, each firing on its own`, in both
+  interfaces. The icon is `art\ui\uhc\stat_icon_launchpoints.ddt` of the release (copy it to the game's `art\ui\uhc`;
+  made by aoe3-blender-tools' `make_stat_icon.py --glyph launchpoints`). Without the switch, or below 2 launch points,
+  the row is the game's.
+
+  ![The normal interface's stat panel](media/multiLaunchpoint-panel-normal.png)
+
+  *The normal interface (unit information), the help text of the row shown, key on.*
+
+  ![The same, key off](media/multiLaunchpoint-panel-normal-off.png)
+
+  *Key off: the game's row and help text.*
+
+  ![The minimized interface](media/multiLaunchpoint-panel-min.png)
+
+  *The minimized interface, key on.*
+
+  ![The same, key off](media/multiLaunchpoint-panel-min-off.png)
+
+  *Key off.*
+
+  Where the datum shows: the stat panel's attack rows (the fill FUN_004D70ED, which minUIStats' `bigPanelRows` also
+  run) and the minimized block's (both written, in game above); the observer sees the same panels (not run). The home
+  city, the deck builder, "View All Cards" and the tech tree show no building's attack rows (a card's rollover is the
+  card's text), so nothing to write there.
+- Changes the simulation: every player needs the same setting. `log` writes the tags, the cones of each model once,
+  and each shot (the building's own as `MAIN`, the others as `STAG`, with the launch point, target, angle and score).
+- **Tested in WoL (2026-11-30, single player, `C:\AoE3-UHC-WoLReal4`, test data from `tools/mlp_testdata.py`):** an
+  Ethiopian `FortFrontier` (the `east_fort` model, 6 launch points; its cones logged as 68, 69, 60, 97, 97 and 77
+  degrees, covering the 360), enemies on four sides (Banks, Houses, Cuirassiers, Halberdiers, a Falconet):
+  - **shots:** in the first 60 s, 73 shots: 19 of the fort's own and 54 from the other cannons; each cannon with a
+    target fired 19 times, one every 3.000 s. With the switch off it fires one cannon every 3 s (16 shots in 45 s below);
+  - **staggered:** the fort's shot at 2.798 s, the others at +0.50, +1.50 and +2.00 s (ROF / 6 = 0.5 s slots; the cones
+    without a target were skipped), and so on every 3 s;
+  - **cards:** `UhcMlpOff` (amount 0) at 45 s and `UhcMlpOn` (amount 1) at 90 s: 57 shots in the first 45 s, 16 (the
+    stock fort, one cannon) in the next 45 s, 40 after it came back on (fewer targets were left);
+  - **target priorities:** in one cone 2 Halberdiers, a Falconet and 2 Houses; the finder ranked them Halberdier 95.7,
+    Halberdier 91.6, Falconet 66.3, House −29943, and that cannon fired at the first, then the next as they fell;
+  - **with `numberOfShots projectiles`:** both on the shared launch hook, Escopeteros firing 4 projectiles a shot beside
+    the fort's cannons; 38 keys applied, 0 failed;
+  - **beside WoL's DLL** (WoL's `uhc.dll` with our `dinput8.dll`): 19 shots of the fort and 57 of the other cannons in
+    50 s. (WoL's DLL gives the attack actions a vtable of its own; the key now follows the attack by its address.)
+  - **the AI:** a skirmish against an Indian AI (the setup's default, not a European one), 285 s: no XS error, the AI
+    built and trained as usual; 37 keys applied, 0 failed.
+  - **performance** (`perfprobe.py`, 60 s each, 10 forts with 6 launch points each surrounded by 8 Banks, our
+    `UHC.dll`, the load's first seconds left out; 2026-12-01, `rea\lock-heavy` held, but three other agents' games
+    ran the whole time, on and off alike; a first pair on 2026-11-30 beside two other games gave 320 / 513 fps):
+    key on 293 fps, update 0.26 ms (max 0.48), render 3.3 ms, longest frame 27 ms, none over 50 ms; key off 391
+    fps, update 0.21 ms (max 0.29), render 2.4 ms, longest 26 ms, none over 50 ms. The simulation costs about the
+    same; the frames cost the extra cannonballs, impacts and smoke on screen (up to 6 times as many shots). A run
+    with no other game on the PC is still to do.
+- How it works: [how-it-works.md](how-it-works.md#multilaunchpoint).
+
 #### retargetInAction
 
 *A machine gun whose target falls in the middle of its burst keeps shooting at the next enemy instead of wasting the rest.*
@@ -4760,6 +5104,7 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
   player needs the same line and data. What a unit faces, where its shots start and how long a turn holds its attack
   come from game state only (the unit, its target, its tactics, the aim file's pace, game time); the turning on
   screen is display only.
+- **Beside WoL's own `uhc.dll` (fixed 2026-11-30):** that DLL gives the attack actions a vtable of its own, and the key looked for the attack by the stock one: beside it the gun never aimed (3 aims and 1 shot in 60 s, against 34 and 61 now) and the unit turned whole. It now recognises the attack by its type ([`wol-uhc-map.md`](wol-uhc-map.md#running-beside-wols-dll-dinput8dll-2026-11-05)).
 - **Saved games:** nothing to keep: after a load, the next aim turns the gun again. A turn under way when the game
   was saved is not resumed: the unit fires at once after the load.
 - **Log:** `turretArc: applied`, one line per aim file (its bones, pivot, clips, yaws and rest), `hook reached:
@@ -6127,6 +6472,7 @@ Resources, gatherers, and what pays for them.
 |---|---|---|---|---|
 | [`autoGatherFrom`](#autogatherfrom) | A unit idle for a few seconds gathers on its own from a unit of the type named in its gather action, if one is within the action's range. | **new** | `<AutogatherFrom>` in the gather action of the units that want it. | confirmed (single player) |
 | [`buildingGather`](#buildinggather) | A building with a Gather action gathers from a mine, a bush, a tree or a crate within the action's range, straight into its owner's stockpile. | **new** | A Gather action in the building's tactics and a `<CarryCapacity>` per resource; `<AutogatherFrom>` for it to start on its own. | confirmed (single player) |
+| [`gatherBoth`](#gatherboth) | A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | **new** | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. | confirmed (single player) |
 | [`linkedResource`](#linkedresource) | A resource building gathers the stock of a mine beside it. | **new** | The tags on a resource building of your own. | confirmed |
 | [`showGatherRate`](#showgatherrate) | Shows a gathering unit's rate per second in WoL's unit panel, and through the data ref `{currentUnitGatherRateString}`. | **new** | Nothing; for the data ref, a `formatText` gadget. | confirmed (single player, UI) |
 | [`autoGatherScaleByContained`](#autogatherscalebycontained) | `<ScaleByContainedUnits>` also works on AutoGather actions: the rate is multiplied by the units inside. | **new** | `<scalebycontainedunits>1</scalebycontainedunits>` on the action. | confirmed |
@@ -6298,6 +6644,148 @@ buildingGather [log]
   (`wolOtto`) with the key and the Market's data: the AI went from 16 to 18 units in 2.5 minutes with 12 settlers and a
   Manor, no XS error; 39 keys applied, 0 failed. Not tested: multiplayer, the AI's own use (it never orders a building
   to gather).
+
+#### gatherBoth
+
+*A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them.*
+
+**Added:** Monday 2026-11-30 19:10 · **Filmed in WoL:** Monday 2026-11-30 20:25
+
+![gatherBoth in WoL](media/gatherBoth-wol.gif)
+
+*In WoL, with `gatherBoth log` (a scenario, player 1 Ethiopian; test data `tools/gatherboth_testdata.py --video`: a
+finite Mill with 150 food and 150 gold, `<CarryCapacity>` 150 of each and `AbstractGatherBoth`; the Mill selected):*
+six Settlers gather it at the Settler's plain rate of 0.5, split in two: the log lines read `r0=0.250/s + r2=0.250/s`
+(gold and food) for each, the panel's Coin and Food rows fall together from 150 to 0 and the food and gold of the
+resource column rise together. [Full video (MP4)](media/gatherBoth-wol.mp4).
+
+![gatherBoth in WoL, key off](media/gatherBoth-wol-control.gif)
+
+*The same scene and data, key off:* the Settlers gather gold alone at the full 0.5, the panel shows only the Coin row,
+and it stays at 150/150: the game refuses to take anything from a unit that holds two resources, so the Mill never
+runs out. [Full video (MP4)](media/gatherBoth-wol-control.mp4).
+
+```
+gatherBoth [UnitType] [log]
+```
+
+- **What a modder writes:** the building keeps a stock `<InitialResource>` and a `<CarryCapacity>` for each resource, and
+  gets the marker type (`AbstractGatherBoth`, or the unit type named in the cfg line):
+
+  ```xml
+  <Unit name="SomeEstate">
+      <InitialResource resourcetype="Food">999.0000</InitialResource>   <!-- 999 with <Flag>UnlimitedSupply</Flag>: infinite, as a Mill -->
+      <InitialResource resourcetype="Gold">999.0000</InitialResource>
+      <CarryCapacity resourcetype="Food">100.0000</CarryCapacity>
+      <CarryCapacity resourcetype="Gold">100.0000</CarryCapacity>
+      <UnitType>AbstractGatherBoth</UnitType>
+  </Unit>
+  ```
+
+  Finite works the same way (no `UnlimitedSupply`, the amounts you want). An infinite resource needs an amount above
+  0, as the Mill's 999: a resource at 0 is not gathered.
+- **Who gathers it:** every unit whose gather action has a rate for it, as for any target.
+- **The rate is split:** each resource gets its own rate divided by the number of resources being gathered, so the
+  total is never more than one resource's rate. A resource's own rate is the gatherer's `<Rate resource="X"
+  type="SomeEstate">` line when its action has such lines for the target (the format the stock rice paddy uses; a
+  resource with no line is then not gathered), else its plain `<Rate type="SomeEstate">` line. With one plain line of
+  0.5, each resource comes at 0.25 a second; with `<Rate resource="Gold" ...>0.70` and `<Rate resource="Food" ...>0.30`,
+  0.35 gold and 0.15 food. Techs, the Gathering dance, the handicap and `resourceGatherAuras` scale each resource as
+  they scale a stock gather.
+- **Techs per resource:** a `Data2` effect of subtype `WorkRateSpecific` with `resource=` changes one resource's line,
+  as for the stock rice paddy: `<Effect type ='Data2' action ='Gather' amount ='2.00' subtype ='WorkRateSpecific'
+  resource ='Gold' unittype ='SomeEstate' relativity ='BasePercent'><Target type ='ProtoUnit'>Settler</Target></Effect>`
+  doubled only the gold. **The same effect with `type ='Data'` does nothing** (the game's `Data` effect has no
+  `WorkRateSpecific` case, subtype 90 goes to its default, 0x8FAEF4: tested, the line stayed at 0.70). WoL's
+  `techtreey.xml` has 208 such `Data` effects (for example `SelectiveBreeding`'s on `LivestockPen`, and others on
+  `Ranch`, `NABarn`, `ypVillage`, `HuntingLodge`), against 812 with `Data2`: by the code they change nothing today.
+- **When one runs out:** the other gets the whole rate and the gatherers stay; when both are gone they look for another
+  target as stock, and a `DieAtZeroResources` unit dies.
+- **Herdables at a pen:** a herdable fattens on every resource the pen holds that it has a rate and a `<CarryCapacity>`
+  for, at the same time, so food and coin herdables fatten together at one pen, with no tactic switch. The change for
+  WoL's `LivestockPen` (the same for `YPLivestockPenAsian`, `Ranch`, ...):
+
+  ```xml
+  <InitialResource resourcetype="Gold">999.0000</InitialResource>   <!-- was 0.0000 -->
+  <UnitType>AbstractGatherBoth</UnitType>                            <!-- added -->
+  <!-- removed: <Command ...>FazendaCoin</Command>, <Command ...>FazendaFood</Command>,
+       and the <ProtoAction>s ModifyGatherCoin and ModifyGatherFood -->
+  ```
+
+  The `ModifyGather` actions must go: with them the pen's gold stays at 0 (seen in a test with only the commands
+  removed). A herdable that should fatten both gets a `<CarryCapacity>` and a `resource=` rate line for each, e.g. on
+  `Cow`: `<CarryCapacity resourcetype="Gold">200.0000</CarryCapacity>` and, in its Gather action,
+  `<Rate resource="Gold" type="LivestockPen">0.600000</Rate>`. Such a herdable holds two resources, and the key gathers
+  it for both when villagers harvest it (a unit that holds two resources is always gathered this way: without the key
+  the game could not take from it).
+- **The panels:** one row per resource in the stat panel and in the minimized panel ("Food (icon): 76/500", "Coin (icon):
+  15/200", or `Infinite`); with `showGatherRate`, a gatherer's rate shows each resource: a row each in the big UI, and
+  "(icon)0.35 (icon)0.15" in the minimized panel's one rate row, whose help text says "Coin 0.35/s + Food 0.15/s". In
+  WoL (scenario, test data), at 1920 x 1080: a Plantation with gold and food and a Settler gathering it, big and
+  minimized UI:
+
+  ![A Plantation with both, big UI](media/gatherBoth-big-plantation.png)
+  ![A Settler's two rates, big UI](media/gatherBoth-big-settler.png)
+  ![A Plantation with both, minimized UI](media/gatherBoth-min-plantation.png)
+  ![A Settler's two rates, minimized UI](media/gatherBoth-min-settler.png)
+
+  Gaia's bushes and hunts (the common case) show both amounts too, without a CarryCapacity (as stock shows Gaia's
+  amounts): a berry bush with 150 food and 150 gold being gathered, a Tapir with 500 food and 100 gold, and a Settler
+  gathering the bush, big and minimized UI at 1920 x 1080:
+
+  ![A Gaia bush and hunt, big UI](media/gatherBoth-gaia-big.png)
+  ![A Gaia bush, a hunt and a gatherer, minimized UI](media/gatherBoth-gaia-min.png)
+
+  WoL's big stat panel shows four rows: a Cow that holds and fattens two resources fills them with its two held amounts
+  and its first rate, and its second rate row (written, as the log shows) is below them:
+
+  ![A Cow, big UI](media/gatherBoth-big-cow.png)
+
+  At 1024 x 768, minimized UI: a Cow, the Mill, the pen without its tactic buttons, and the rate row's help text:
+
+  ![A Cow fattening both, minimized UI](media/gatherBoth-min-cow.png)
+  ![The Mill with food and gold, both infinite](media/gatherBoth-min-mill.png)
+  ![The pen with both, without its tactic buttons](media/gatherBoth-min-pen.png)
+  ![The rate row's help text](media/gatherBoth-min-settler-tip.png)
+
+  Where else a unit's resources show: `{currentUnitInvList}` in a `formatText` gadget already lists every resource
+  (stock); `inventoryBars`' bar fills with the total of all resources and takes the colour of the largest (unchanged);
+  the observer's minimized files (`uiunitselectionminobserver*.xml`) have the same rate and resource gadgets, so the
+  same rows (observer mode is multiplayer only: not seen). The home city, the deck builder, "View All Cards" and the tech
+  tree show protos and cards, not a unit's inventory: nothing to change there. Sites checked: every reader of the
+  main resource 0x4DBEC1 (16 calls; the two panels' rows, the order, the next-target search, the AI's knowledge base)
+  and of the held amount 0x4E5979.
+- **The AI:** no script change. The AI counts such a unit as a source of its larger resource and gets the other with it.
+- **Simulation:** yes. Everyone needs the key and the data. Not tested in multiplayer.
+- **Saved games:** nothing of its own; a game saved while herdables fattened both and villagers gathered kept doing so
+  after the load (tested).
+- **Cost:** one unit type test per gather tick, about one a second per gatherer. A/B with `perfprobe.py` (60 s each,
+  1920 x 1080, two Mills and two Plantations with both resources and 48 Settlers ordered to them, counted in game: 40
+  gathering, 10 per building by `<GathererLimit>`, 8 waiting; a pen with 5 Sheep and 4 Wool Sheep fattening), two pairs
+  in opposite order: key on 587.7 and 643.2 fps, key off 600.3 and 584.6 fps (the run-to-run spread is larger than the
+  difference); main thread 87.0 / 86.4 % on, 86.8 / 87.6 % off; update 0.2 ms all four; no frame over 50 ms in any.
+- **Log:** `gatherBoth: units of unittype AbstractGatherBoth let gatherers collect all held resources at once`; with
+  `log`, the first 200 gather ticks: `unit 1 (Settler) -> unit 0 (Mill) [split, stockpile]: r0=0.250/s + r2=0.250/s`
+  (`per-res` with `resource=` lines, `herd` for a herdable; r0 gold, r2 food).
+- **Status:** confirmed (2026-11-30, single player, WoL copy, scenario route with three players and a skirmish against a
+  German AI, test data of `tools/gatherboth_testdata.py`; measured from memory over 30 to 40 s of game time):
+  - a Mill with Gold 999 (infinite, plain Settler line 0.5): 3 Settlers gave 0.734 food and 0.734 gold a second (0.25
+    each per Settler); key off, the same Settlers gave 1.465 of one resource (0.49 each), the single-resource rate;
+  - a Plantation with Food 999 and the lines `Gold` 0.70 / `Food` 0.30: 1.028 gold and 0.440 food (0.35 and 0.15 per
+    Settler); after a `Data2` `WorkRateSpecific` tech x2 on gold, 2.04 gold and 0.44 food (the gold line read 1.40 for
+    that player only); the same tech as `Data` changed nothing;
+  - a berry bush with 40 food and 120 gold: both fell 0.671 a second (2 Settlers); when the food was gone the Settlers
+    stayed and took 1.331 gold a second; at 0 the bush died and they went idle; key off, the bush never lost anything
+    (the take is refused) while its gatherers were paid 1.343 gold a second;
+  - a `LivestockPen` changed as above: Sheep fattened food (0.50 a second plus their own fattening trickle), Wool
+    Sheep gold (1.0 plus it), a Cow with a gold line both (0.498 food and 0.299 gold); key off, the Cow fattened only
+    its trickle and the Sheep did not use the pen;
+  - Settlers sent to harvest such a Cow took both its food and its gold, and it died empty (by the stockpiles);
+  - a game saved while gathering and loaded: the same rates afterwards;
+  - beside WoL's own `uhc.dll` (our `dinput8.dll`): the same numbers;
+  - the AI (`wolOtto`, Yucatan, the hunts given Gold 100 and the marker): its Settlers hunted Capybaras for 0.273 food
+    and 0.273 gold each, its gold rose to 179 in 3 minutes, no XS error;
+  - the panels: screenshots of the minimized and big UI below. Not tested: multiplayer.
 
 #### showGatherRate
 
@@ -6644,6 +7132,13 @@ nurseryFactor [log]
   way). A `NurseryFactor` effect is not applied again. A `FreeHomeCityUnitByNurseryFactor` effect researched after
   a load works as before it (fixed on 2026-11-27: until then the load forgot what the techtree had read for it, and
   such a shipment after a load shipped nothing and took no factor).
+- **Beside WoL's DLL** (our `dinput8.dll`, since 2026-11-30): applied, `FreeHomeCityUnitByNurseryFactor` too. Until then
+  the key was not applied there: the shared Player subtype checked the whole caller of the player Data apply, whose call
+  WoL's DLL points at its own wrapper (that wrapper runs the stock function first, so the subtype still arrives). As
+  before, `<NurseryFactorCommand>` buttons need the UI syscall sites, which WoL's DLL holds: there are none beside it.
+  Tested in `C:\AoE3-UHC-WoLReal5` (WoL's `uhc.dll` `c070d138`, a Spanish skirmish on a test map, 7 `SpanishHouse` given
+  `<NurseryFactorInitial>1`): a tech with `FreeHomeCityUnitByNurseryFactor` Hussar, `consume='none'`, brought 7 Hussars
+  (`7 factor(s) from 7 unit(s)`).
 - **Performance:** the third version, 16 Banks growing (exponential, b 2), a scenario, 60 s of `tools/perfprobe.py`
   each (other test games running on the machine): update 0.2 ms per frame with the key and without, render 1.6 /
   1.7 ms, main thread 85.3 / 85.2 %, fps 558 / 529 (uncapped), no frame over 50 ms in either. `t` is worked out only
@@ -7287,6 +7782,9 @@ How buildings train, spawn, live and get replaced.
 | [`shipTechLimit`](#shiptechlimit) | `<ShipTechLimit>N</ShipTechLimit>` in a civ caps the techs that cost Ships (WoL's Mapuche council techs) a player of that civ researches per game, repeatable techs excepted. | **new** | The tag on the civ in `civs.xml`. | confirmed (single player, scenario route) |
 | [`homeCityTechsInUnits`](#homecitytechsinunits) | A home city card's tech listed in a proto's `<Tech>` rows is researched there like a normal tech. | **new** | The card's tech in the `<Tech>` rows, made obtainable for the civ. | confirmed (single player, scenario route; the deck card not tested) |
 | [`trainBatchSize`](#trainbatchsize) | `<TrainBatchSize>N</TrainBatchSize>` in a proto limits how many of it share one Train action. | **new** | The tag on the protos that want it. | confirmed |
+| [`roundRobinTrain`](#roundrobintrain) | `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. every fifth Settler a Line Infantry, decided when it is queued. | **new** | The tags in `civs.xml`. | confirmed (single player) |
+| [`increasingTrainBlocks`](#increasingtrainblocks) | `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | **new** | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. | confirmed (single player) |
+| [`civNotDeleteable`](#civnotdeleteable) | `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | **new** | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. | confirmed (single player) |
 | [`costEscalationTechs`](#costescalationtechs) | A tech can change a proto's `<CostEscalation>`, with a `Data` effect of subtype `CostEscalation`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`randomCost`](#randomcost) | `<RandomCost resourcetype="Gold" min="80" max="120"/>` in a proto gives each unit trained a price rolled in that range, a new one after each purchase, and the button shows the exact price. | **new** | The tag on the protos that want it. | confirmed (single player, also a skirmish vs AI) |
 | [`buildingWorkRateAuras`](#buildingworkrateauras) | Lets auras and other stat modifiers use the `ModifyType` `BuildingWorkRate`, which scales train, research and `Maintain` speed. | **new** | An `AutoRangedModify` action (or a power) with that `ModifyType`. | confirmed (single player, `Maintain`) |
@@ -8692,6 +9190,265 @@ trainBatchSize [log]
   - A skirmish with a European AI (`wolOtto`) with the key on: it trained through the hook and had 16 units at 120 s.
   - Not tested: multiplayer.
 
+#### roundRobinTrain
+
+*Makes a building train a cycle of units in place of one, such as every fifth Settler coming out as a Line Infantry.*
+
+**Added:** Monday 2026-11-30 20:43 · **Filmed in WoL:** Monday 2026-11-30 20:43
+
+![roundRobinTrain in WoL](media/roundRobinTrain-wol.gif)
+
+*In WoL, with the key (Spanish, `<roundrobinblocktrain tech="HuntingDogs">` on the Town Center: 4 Settlers, then a
+`WOLLineInfantry`):* six Settlers were queued; the queue shows the Line Infantry in the 5th place, and it comes out
+after the 4th Settler, for a Settler's price. [Full video (MP4)](media/roundRobinTrain-wol.mp4).
+
+![roundRobinTrain in WoL, key off](media/roundRobinTrain-wol-control.gif)
+
+*In WoL, key off (the same data):* the same six clicks queue six Settlers, and six Settlers come out. The game skips
+the tag it does not know. [Full video (MP4)](media/roundRobinTrain-wol-control.mp4).
+
+```
+roundRobinTrain [log]
+```
+
+```xml
+<civ>
+    ...
+    <roundrobinblocktrain tech="HuntingDogs">
+        <building>AbstractTownCenter</building>
+        <multipleblockunit>Settler</multipleblockunit>
+        <units>
+            <unit count="4">Settler</unit>
+            <unit>WOLLineInfantry</unit>
+        </units>
+    </roundrobinblocktrain>
+</civ>
+```
+
+- **In WoL today:** a building trains what the player clicks. The stock `<multipleblocktrain>` (the Asian armies)
+  turns one trained unit into a fixed list, every time. JTMaston's #122.
+- **Effect:** the `<multipleblockunit>` the player queues at a `<building>` (a proto or an abstract type) becomes the
+  next unit of the cycle: `count` of each `<unit>` in order, then again from the start. With the example, the 5th
+  Settler queued is a Line Infantry. It keeps the Settler's cost and train time, already paid.
+- **Decided when queued:** the queue shows the unit that will come out (the Line Infantry icon in the 5th place).
+- **One cycle per player,** shared by all his matching buildings, and it advances when a unit is queued.
+- **A cancel gives the place back:** every unit of the cycle queued after it moves up one place (its icon changes when
+  its place does), and the next unit queued takes the last place. So what was trained plus what is queued always reads
+  as the cycle from its start. The same for a whole block cancelled, or units lost with their building.
+- **`tech="X"`:** the tag acts only while the player has the tech. Of several tags for the same building and unit, the
+  one whose tech was researched last wins (a tag with a tech beats one without). A tech lost, or another tag taking
+  over, starts the cycle again from its first unit; units already queued keep their units.
+- **`free="true"`:** that unit takes no place in the queue: it comes out, free, with the unit of the place before it,
+  and goes to the gather point with it.
+- **Population:** a replacement with more population than the multipleblockunit comes out anyway, as the stock army
+  blocks. It comes out even if the player could not train it himself (its age is not checked).
+- **Saved games** keep the queue, every queued unit's place and the cycles.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `roundRobinTrain: applied`, `hook reached: train enqueue tail (0x9EB2F6)`, and with `log` one line per
+  queued unit (`p1 TownCenter 0 queued place 5/5 of tag #1: WOLLineInfantry (replaces the multipleblockunit)`), per
+  cancel (`1 place(s) given back, 2 queued unit(s) moved up`), per free spawn and per research of a tag's tech.
+- **Tested in WoL (2026-11-30, Spanish against the German AI, single player):**
+  - 7 Settlers queued at a Town Center: the queue read S S S S L S S, the 5th with the Line Infantry icon; 700 food
+    paid, the Line Infantry for a Settler's 100 food and 25 train points; it came out.
+  - A cancel from the middle: S S S L S S queued, the L cancelled: the next S became the L (S S S L S), 100 food back.
+  - A save at that point and a load: `restored saved markers from unit 0 (7 queued cycle entries)`; then the running
+    Line Infantry cancelled: the five units after it moved up (S → L, ..., L → S), as before the save.
+  - Two Town Centers queued in turns: one cycle (places 5 and 1 at the second, 2 at the first, 3 at the second).
+  - Last researched wins: `PlacerMines` researched after `HuntingDogs`: its tag took over at place 1 (S, S, Pikeman);
+    the Pikeman came out. `SteelTraps` next (4 Settlers and a free Line Infantry): the free unit came out with the 4th
+    Settler, and the food did not move for it. `SteelTraps` lost: `PlacerMines`' tag again, from place 1.
+  - The German AI (`wolOtto`) with an untech'd tag on its Town Center: its cycle ran (places 1 to 5 twice, two Line
+    Infantry queued for Settlers); at 562 s it had 22 Settlers, 6 Freischarler and a Line Infantry, against 23
+    Settlers and 6 Freischarler with both keys off on the same map; no XS error.
+  - A whole block cancelled (2026-11-30, the stock `<blocktrain>` of 3 on the Spanish Town Center, the tag with a free
+    Line Infantry after 4 Settlers): blocks at places 1-2-3, 4-1-2 and 3-4-1, the middle one cancelled: the last
+    moved up to 4-1-2, 300 food back, the next place 2.
+  - A Town Center deleted with two blocks queued (places 2-3-4 and 4-1-2) while the other one had 1-2-3 and 3-4-1:
+    both blocks were refunded (600 food), the six places given back, the other Town Center's units moved up to 2-3-4
+    and 1-2-3, the next place 4. Over the whole test, 15 Settlers came out and 3 free Line Infantry, one per 4th
+    place: none lost and none twice.
+- **Performance:** `perfprobe.py`, 60 s of the same saved game each (a skirmish at 8 min, the British Town Center selected, so its train button asks the block count every frame; a German AI with a cycle on its Town Center; two other games ran beside it): both keys on 287 fps, update 0.5 ms, main thread 71.6 %, 3 frames over 50 ms (the load); both off 285 fps, 0.5 ms, 72.7 %, 3 (the load). No difference.
+- **Screens (UI coverage rules):** the queue of the selected building in the minimised interface (the videos and the
+  first picture: the test profile has `optionminimizedui` on) and in the normal one (the second picture: blocks of 3,
+  the middle one across the cycle's step, shown as Settler, Line Infantry, Settler). The training panel's queue goes
+  through the same wrapper (0x69D6CE). The home city, the deck, "View All Cards", the tech tree and the observer never
+  show a building's queue.
+
+![The 5th Settler queued is a Line Infantry, minimised interface](media/roundRobinTrain-queue.png)
+
+![A block across the cycle's step, normal interface](media/roundRobinTrain-queue-normal.png)
+
+#### increasingTrainBlocks
+
+*Makes a building train a unit in blocks that grow by one each time, each block paid and timed for its units.*
+
+**Added:** Monday 2026-11-30 20:43 · **Filmed in WoL:** Monday 2026-11-30 20:43
+
+![increasingTrainBlocks in WoL](media/increasingTrainBlocks-wol.gif)
+
+*In WoL, with the key (British, `<increasingblocktrain step="1" timediscount="2">` on the Town Center's Settler):*
+three clicks queue blocks of 1, 2 and 3 (the train button then reads 4), and they come out as blocks.
+[Full video (MP4)](media/increasingTrainBlocks-wol.mp4).
+
+![increasingTrainBlocks in WoL, key off](media/increasingTrainBlocks-wol-control.gif)
+
+*In WoL, key off (the same data):* the three clicks queue three single Settlers. The GIF holds 60 % of the cut to
+stay under 4 MB. [Full video (MP4)](media/increasingTrainBlocks-wol-control.mp4).
+
+```
+increasingTrainBlocks [log]
+```
+
+```xml
+<civ>
+    ...
+    <increasingblocktrain step="1" timediscount="2">
+        <building>Barracks</building>
+        <unit>Pikeman</unit>
+    </increasingblocktrain>
+</civ>
+```
+
+- **In WoL today:** the stock `<blocktrain>` (the Russian Town Center's Settlers in 3s) trains a unit in blocks of a
+  fixed size, paid at once, and a block takes the time of one unit. Punchline's #127, for Burma.
+- **Effect:** the unit trains at that `<building>` (a proto or an abstract type) in blocks of 1, then 2, then 3...: each
+  block queued makes the next one `step` bigger. A block of N costs N units, paid at once (the game's own block
+  payment, so N+1 units are never had for the price of N), and takes `time(N) = N × T − timediscount × (N − 1)`
+  seconds (at a work rate of 1), never less than one unit's T. Example, T = 25, `timediscount="2"`: 25, 48, 71, 94.
+- **One count per building:** two buildings of the same kind grow separately.
+- **Cancel:** a block is refunded whole, and the next block is a step smaller again (N+1 back to N).
+- **Population:** a block never holds more units than fit under the population cap: with room for 3 when 5 are due,
+  the block is 3, so it is not refused. The count still grows from 5. `max="N"` (optional) caps the size. The game's
+  own limit of queued units per building still applies: a block that does not fit in the queue is refused, and then
+  nothing grows.
+- **Demobilization:** the stock effect resets it, on a Player target, for every building of that proto the player owns:
+  `<Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign" unittype="Pikeman"
+  unittype2="Barracks"><Target type="Player"/></Effect>` (`unittype` the unit, `unittype2` the building's proto; use
+  `Assign`).
+- **The button and its rollover:** the train button prints the size of the selected building's next block (the game
+  prints a block's size), and its rollover prices the whole block (the panels pass that size to it). In the command
+  panel, the native panel and the trade route panel.
+- **The AI** asks the same count (the smallest next block among its buildings of that kind) and pays its blocks.
+- **Saved games** keep the counts (on each building) and the queue.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `increasingTrainBlocks: applied`, `hook reached: increasingTrainBlocks block count (0x8D175D)`, and with
+  `log`: `p1 TownCenter 0 queued a block of 3 Settler: 71.0 train points (25.0 each), next block 4`, `a block of 5
+  Settler does not fit (room 3): 3`, `a block of 3 Settler is cancelled: next block 3 (was 4)`, `BlockTrainCount 1 for
+  Settler at 1 building(s) of TownCenter`.
+- **Tested in WoL (2026-11-30, British Town Centers with `<increasingblocktrain step="1" timediscount="2">` on the
+  Settler, single player):**
+  - Blocks 1, 2, 3: 100, 200 and 300 food; 25, 48 and 71 train points; the button then read 4.
+  - The second Town Center started at 1: one count per building.
+  - The block of 3 cancelled: 300 food back, the next block 3.
+  - At 28 of 40 population, a block of 5 due: `does not fit (room 3)`, queued as 3 (1200 food for 2+3+4+3); the
+    count went on to 6.
+  - Demobilization (the effect above in a test tech, set by a trigger at 150 s) after blocks 1, 2, 3: the next block 1.
+  - The German AI (`wolOtto`, tags on its Barracks' `WOLLineInfantry` and `Pikeman`): it played as with the keys off
+    (above), but trained no unit at a Barracks within 9 minutes, so its blocks were not exercised there. With the tag
+    on its Town Center's Settler instead (2026-11-30): by 245 s it had queued blocks of 1, 2, 1 (3 were due; the
+    population room held 1) and 4, each paid, and had 11 Settlers; no XS error.
+  - The control for the time formula, keys off: the stock `<blocktrain>` of 3 Settlers on a Town Center had 25 train
+    points, one Settler's, and the three came out together after 25 s of game time.
+  - The rollover (normal interface, a posted move over the button and 2 s): after a block of 1, "Cost: 200, Pop: 2"
+    and the button reads 2 (picture below).
+- **Performance:** `perfprobe.py`, 60 s of the same saved game each (a skirmish at 8 min, the British Town Center selected, so its train button asks the block count every frame; a German AI with a cycle on its Town Center; two other games ran beside it): both keys on 287 fps, update 0.5 ms, main thread 71.6 %, 3 frames over 50 ms (the load); both off 285 fps, 0.5 ms, 72.7 %, 3 (the load). No difference.
+- **Screens (UI coverage rules):** the train button and the queue in the minimised interface (the videos and the
+  first picture: the test profile has `optionminimizedui` on), the button and its rollover in the normal one (the
+  second picture). The native and trade route panels get the count by the same hook. The home city, the deck, "View
+  All Cards", the tech tree and the observer never show a building's train button.
+- **Test note:** a trigger's "Set Tech Status" does not activate a tech whose prerequisites are not active
+  (`CircularSaw` without `Fortressize` and `LogFlume`): with them set first, its `BlockTrainCount` applied.
+
+![Blocks of 1, 2 and 3 queued, the button shows 4, minimised interface](media/increasingTrainBlocks-button.png)
+
+![The rollover of the next block, normal interface](media/increasingTrainBlocks-rollover.png)
+
+#### civNotDeleteable
+
+*Stops a civ's player from deleting the buildings its civ lists, once they are finished.*
+
+**Added:** Tuesday 2026-12-01 08:20 · **Filmed in WoL:** Tuesday 2026-12-01 08:20
+
+![civNotDeleteable in WoL](media/civNotDeleteable-wol.gif)
+
+*In WoL, with the key (Spanish, `<NotDeleteable>Barracks</NotDeleteable>` in the civ):* the selected Barracks' delete
+button is clicked, then the Delete key's command runs: no question, and the Barracks stays.
+[Full video (MP4)](media/civNotDeleteable-wol.mp4).
+
+![civNotDeleteable in WoL, key off](media/civNotDeleteable-wol-control.gif)
+
+*In WoL, key off (the same data):* the same click asks "Are you sure you want to delete this unit?", and Yes destroys
+the Barracks. [Full video (MP4)](media/civNotDeleteable-wol-control.mp4).
+
+```
+civNotDeleteable [log]
+```
+
+```xml
+<civ>
+    ...
+    <NotDeleteable>Barracks</NotDeleteable>
+    <NotDeleteable>Stable</NotDeleteable>
+    <NotDeleteable>AbstractHouse</NotDeleteable>
+</civ>
+```
+
+- **In WoL today:** the stock `<Flag>NotDeleteable</Flag>` on a proto works for every civ and every player, the AI's
+  included. Punchline's #128: Barracks, Stable and Castle that a civ cannot delete.
+- **Effect:** each `<NotDeleteable>` names a unit or an abstract type, as many as wanted. A finished building of a
+  listed kind that belongs to a human player of that civ cannot be deleted by that player: the Delete key and the
+  delete button do nothing (no question is asked), and a delete command sent anyway is refused by the simulation. The
+  button stays in the command panel.
+- **Still deleted:** a foundation (a building not finished yet; its cost comes back as stock), the AI's own deletes
+  (`aiTaskUnitDelete`, the AI's foundation cleanup), and triggers (`trUnitDelete`, the trigger "Kill" effect). A unit
+  is still killed by damage as usual.
+- **Tech switch:** a `Data` effect on a Player target turns it on or off for that player, for a unit or a type, listed
+  by the civ or not (another civ's player too):
+
+  ```xml
+  <Effect type="Data" amount="0.00" subtype="NotDeleteable" unittype="Barracks" relativity="Assign">
+      <Target type="Player"/>
+  </Effect>
+  ```
+
+  `amount` 1 makes the buildings undeletable, 0 deletable again. Of several switches that match a building, the one
+  researched last wins; a building with no switch follows its civ's list.
+- **Saved games** keep the switches (the lists come from the data).
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `civNotDeleteable: applied`, `hook reached: civNotDeleteable interface test (0x82D4FB)`, `hook reached:
+  civNotDeleteable delete order (0x7CD017)`, `civNotDeleteable: civ 22: Barracks (306) cannot be deleted by its human
+  owner` (one line per tag when the data loads), and with `log`: `p1: Barracks cannot be deleted by a tech`, `p1:
+  Barracks can be deleted again by a tech`, `1 tech switch(es) restored from saved markers`, `p1's order to delete
+  Barracks 3 refused`. An unknown name logs `is no unit or unit type; ignored`.
+- **Tested in WoL (2026-12-01, single player, a skirmish map with 4 Spanish Barracks against the German AI `wolOtto`;
+  `<NotDeleteable>Barracks</NotDeleteable>` and `Stable` in the Spanish and the German civ):**
+  - The Delete key's commands (`uiDeleteSelectedUnit()`, `uiDeleteAllSelectedUnits()` by console) and a click on the
+    delete button: no question, the Barracks stayed (4 Barracks). Minimised and normal interface (pictures below).
+  - A trigger "Kill" (`trUnitDelete`) at 40 s on another Barracks: gone.
+  - The German AI with a test rule calling `aiTaskUnitDelete` on its own Barracks at 60 s: gone, in the three games checked; the AI
+    went on (6 to 16 Settlers by 344 s, a House built), no XS error.
+  - The switch: a test tech with amount 0 (set by a trigger at 60 s) and one with amount 1 (at 170 s). Off: the
+    Delete key asked the question, Yes destroyed a Barracks. Saved and loaded while off: another one deleted. On again:
+    the next delete did nothing. Another game, saved and loaded while on: still refused, `1 tech switch(es) restored
+    from saved markers`.
+  - Another civ (British, no list, the key on): its Barracks deleted as stock.
+  - Beside WoL's DLL (WoL's `uhc.dll`, ours as `dinput8.dll` with `engine-ext.cfg`), `AbstractHouse` added to the
+    Spanish list: the Barracks and a House refused, by key and by button; a House foundation placed by a Settler (its
+    builder deleted so that it stayed at 0 %): the question, Yes, the foundation gone and its 100 wood back.
+  - The control, key off with the same data: the button asks, Yes destroys the Barracks.
+- **Performance:** the two hooks run only when a delete is asked (the interface's test before the question, the order's
+  test per unit it deletes), never per frame, so there was no `perfprobe` A/B. The recordings: 578 fps with the key,
+  591 without, no frame over 50 ms in the key's.
+- **Screens (UI coverage rules):** the refused delete in the minimised interface (the test profile has
+  `optionminimizedui` on) and in the normal one, the foundation's question in the normal one. The home city, the deck,
+  "View All Cards", the tech tree and the observer have no delete.
+
+![A refused delete, minimised interface](media/civNotDeleteable-refused-minimised.png)
+
+![A refused delete, normal interface](media/civNotDeleteable-refused-normal.png)
+
+![A listed House's foundation: the delete still asks and goes through (beside WoL's DLL)](media/civNotDeleteable-foundation.png)
+
 #### costEscalationTechs
 
 *Techs can change how fast a unit's cost rises as more are trained.*
@@ -8939,6 +9696,7 @@ What happens when a tech activates or a unit changes proto.
 | [`transformSpan`](#transformspan) | `transformspan='<seconds>'` on a `TransformUnit` effect turns the units back when the time ends. | **new** | The attribute on the effects that want it. | confirmed (single player) |
 | [`orPrereqsQty`](#orprereqsqty) | `<Flag qty="N">OrPrereqs</Flag>` makes a tech available when N of its prerequisites are met, not one. | **new** | The attribute on the techs that want it. | confirmed (single player) |
 | [`shipmentCounts`](#shipmentcounts) | Counts the home city cards each player ships of each age, the age that enables the card (each once it arrives, kept in saved games), for the `Data` effect `FreeHomeCityUnitByShipmentCount` (one unit per card, one age or a range) and the XS calls `xsGetShipmentCount` and `xsGetShipmentCountRange`. | **new** | The effect in the cards or techs that want it. | confirmed (single player) |
+| [`freeUnitsPerBuilding`](#freeunitsperbuilding) | The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | **new** | The effect in the cards or techs that want it. | confirmed (single player) |
 | [`kothTimer`](#kothtimer) | The King of the Hill time comes from a table by the number of players, or of teams. | **new** | Nothing. | confirmed (single player) |
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
@@ -9293,6 +10051,13 @@ int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge)  // cAge1..
   game (a hidden marker that nothing reads); when that unit dies they move to another one. A new game starts at zero. A
   game saved without the key loads with every count at zero. A game saved by a build before 2026-11-21 loads with its
   counts (made by the old rule) and a line in the log; what it also kept for the cards on their way is no longer used.
+- **Beside WoL's DLL** (our `dinput8.dll`, since 2026-11-30): applied. WoL's DLL holds the syscall sites, so
+  `xsGetShipmentCount` and `xsGetShipmentCountRange` are not added there (a log line says so); the counts, saved games and
+  `FreeHomeCityUnitByShipmentCount` work. Tested in `C:\AoE3-UHC-WoLReal5` (WoL's `uhc.dll` `c070d138` and its
+  `wol.cfg`, the key in `engine-ext.cfg`, a Spanish skirmish on a test map): a card sent with `homeCityTrain2(1, 0)`
+  (`HCShipSettlers3`) counted `1, 0, 0, 0, 0`, then a test tech with the subtype (Hussar, every age) brought 1 Hussar.
+  Until then the key was not applied beside it (the site of the whole `FreeHomeCityUnit` case, which WoL's DLL
+  rewrites in the middle; the key now checks only the parts it uses).
 - **Off:** the game deletes an effect with this subtype and the syscalls do not exist: a script that calls them does not
   compile. Test it with the key on.
 - **Multiplayer:** it changes the simulation: every player needs the same setting.
@@ -9376,6 +10141,87 @@ int xsGetShipmentCountRange(int playerID, int firstAge, int lastAge)  // cAge1..
   without any key: that command first reads the in-game interface, which a console call does not set up (a null
   pointer at 0x7E51C8, `engine-symbols.md`), and only then the selection. So the test deleted the unit with an AI rule
   instead.
+
+#### freeUnitsPerBuilding
+
+*A card or tech sends X units of a unit for every A finished, living buildings of a type the player has when it applies, for example 2 Hussars for every 3 Houses.*
+
+**Added:** Monday 2026-11-30 08:47 · **Filmed in WoL:** Monday 2026-11-30 08:47
+
+![freeUnitsPerBuilding in WoL](media/freeUnitsPerBuilding-wol.gif)
+
+*In WoL, with `freeUnitsPerBuilding log` (2026-11-30; a skirmish on a test map, Spanish, a Town Center and 7
+`SpanishHouse`; the video runs at 2.5x speed):* at 70 s a test tech with `amount='2'` `unittype='Hussar'`
+`building='SpanishHouse'` `per='3'` sends 4 Hussars to the Town Center (7 / 3 = 2 groups, x 2); at 100 s a second one
+with `building='AbstractHouse'` `amount='3'` `max='4'` sends 4 more (2 groups x 3 = 6, cut to 4). The Hussars are kept
+selected; the log line of each effect is at the bottom. [Full video (MP4)](media/freeUnitsPerBuilding-wol.mp4).
+
+![freeUnitsPerBuilding in WoL, key off](media/freeUnitsPerBuilding-wol-control.gif)
+
+*In WoL, key off (the same map and techs):* the game deletes the effects as an unknown subtype; nothing arrives at 70 s
+or 100 s. [Full video (MP4)](media/freeUnitsPerBuilding-wol-control.mp4).
+
+```
+freeUnitsPerBuilding [log]
+```
+
+```xml
+<Effect type ='Data' subtype ='FreeHomeCityUnitPerBuilding' amount ='2' unittype ='Hussar' building ='House' per ='3'
+        relativity ='Absolute'>
+    <Target type ='Player' /></Effect>
+<Effect type ='Data' subtype ='FreeHomeCityUnitPerBuilding' amount ='1' unittype ='Settler' building ='AbstractHouse'
+        per ='2' max ='5' relativity ='Absolute'>
+    <Target type ='Player' /></Effect>
+```
+
+- **In WoL today:** no effect sends units by a count of buildings. JTMaston's #119.
+- **Effect:**
+  - `unittype`: a proto, delivered as the stock `FreeHomeCityUnit` delivers: at the home city gather point (the Town
+    Center, else the stock fallbacks), a ship at the water gather point, with the player's upgrades, and over the
+    population cap if need be, as any shipment; with no home city or no gather point nothing arrives;
+  - `building`: a proto (`House`) or an abstract type (`AbstractHouse`: every kind of house); any unit type is taken;
+  - `per`: a whole number from 1, default 1; `amount`: the units per group, above 0;
+  - `max` (optional): at most that many units from the effect;
+  - units = (buildings / `per`, rounded down) x `amount`, a fraction cut: 7 Houses, `per='3'`, `amount='2'` give 4;
+    8 Houses give 4 too, 9 give 6; 0 sends nothing (a log line with `log`);
+  - Target: `<Target type='Player'/>`, as `FreeHomeCityUnit`.
+- **What counts:** the player's own units of `building` that are finished and alive when the effect applies (a
+  research ends, a card arrives, a trigger makes the tech active). Foundations and buildings under construction do not
+  count; damaged ones do; a destroyed one does not; a building the player captured counts, an ally's does not. The
+  count is taken **once**: nothing more comes for buildings finished later, or at an age-up.
+- **Team techs and cards:** each teammate counts his own buildings and gets his own units (the game applies a team
+  effect once per member).
+- **Saved games:** nothing is kept, and a loaded game does not send the units again (the game does not run Player
+  effects again after a load). A tech made active again, or a card sent again, sends again, as `FreeHomeCityUnit`.
+- **AI:** the AI gets the units when it researches the tech or ships the card. Its deck code chooses unit cards by the
+  card's `<unittype>` and `<unitcount>` in the home city file, so fill those as for any unit card.
+- **Bad data:** a `unittype` that is no proto, a `building` that is no unit or type, `per` or `max` that is not a whole
+  number from 1, `amount` 0 or below: the effect is dropped, with a log line; `dataLint` then lists it among the
+  effects the game deletes.
+- **Off:** the game deletes an effect with this subtype.
+- **Beside WoL's DLL** (our `dinput8.dll`): applied and working (below). WoL's DLL wraps the player Data apply and
+  rewrites the middle of the stock `FreeHomeCityUnit` case; the key checks only the parts it uses.
+- **Multiplayer:** it changes the simulation: every player needs the same setting.
+- **Performance:** one walk over the units each time the effect applies; nothing per frame.
+- **Log:** `freeUnitsPerBuilding: the Data subtype FreeHomeCityUnitPerBuilding sends amount units of unittype per
+  `per` built units of building, counted when the effect applies`, `hook reached: tech subtype on a player (0x8D843E)`.
+  With `log`: `freeUnitsPerBuilding: FreeHomeCityUnitPerBuilding read: 2.00 Hussar per 3 SpanishHouse` (when the
+  techtree is read), `freeUnitsPerBuilding: player 1, 7 built SpanishHouse, per 3: 2 group(s) x 2.00 = 4 Hussar` (`(max
+  4)` when cut). Errors: `freeUnitsPerBuilding: a FreeHomeCityUnitPerBuilding effect has per (a whole number from 1)
+  "0"; effect dropped`, and the same for `unittype`, `building`, `max` and `amount`.
+- **Tested in WoL (2026-11-30),** `C:\AoE3-UHC-WoLReal5`, skirmishes on a test map, Spanish against a German AI, the
+  techs set by triggers:
+  - 7 `SpanishHouse`, `per='3'`, `amount='2'`: 4 Hussars at the Town Center (log `7 built SpanishHouse, per 3: 2
+    group(s) x 2.00 = 4 Hussar`); `AbstractHouse`, `amount='3'`, `max='4'`: 4 more (`(max 4)`);
+  - only 2 houses placed (a first map): `0 group(s)`, nothing sent;
+  - saved after the 8 Hussars (`saveGame`), loaded in a new process, 60 s played: still 8 Hussars, no effect line;
+  - key off: the effects deleted, 0 Hussars;
+  - `per='0'`, `unittype='AbstractHouse'`, no `building`, `amount='-1.00'`: each dropped with its log line;
+  - beside WoL's DLL (WoL's `uhc.dll` `c070d138` and its `wol.cfg`, our `dinput8.dll` with the key in
+    `engine-ext.cfg`): applied, the same 4 Hussars;
+  - the AI, a normal skirmish with the key on: from 15 to 23 units in 200 s, a Manor built.
+  - Not tested: a foundation in the count (a building cannot be placed without the real mouse; the count uses the
+    game's own "fully built" test, `0x44DDB4`), a card with the effect, a team card, multiplayer.
 
 #### orPrereqsQty
 
@@ -9735,6 +10581,8 @@ What the panels and the fog of war show.
 | [`incomeRates`](#incomerates) | A text for the resource panel, `{uhcIncome(food)}`: what the player's gatherers, AutoGather units and trickles bring in per second, as DE's panel shows its gather rates. | **new** | The text in the panel's layout (the oil panel pack, `wol-fixes/oil-panel/` with `--rates`, has it under each amount and in the tooltips). | confirmed (single player, UI) |
 | [`selectFattened`](#selectfattened) | A button and a hotkey select the player's livestock that has reached its maximum food, on the whole map; the button shows how many there are and hides at none. | **new** | The button and the hotkey: `wol-fixes/select-fattened`. | confirmed (single player, UI); hotkey not tested in game |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
+| [`showButtonHotkeys`](#showbuttonhotkeys) | Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
+| [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 
 #### nativePreview
 
@@ -11591,6 +12439,160 @@ the main layout). Details: [engine-symbols.md](engine-symbols.md#culture-ui-the-
 980 MB. In the sampled main thread UHC.dll as a whole is 0.2 % with the key and 0.1 % without (of about 10,900
 samples), the bind 0x407D27 itself 0.3 % and 0.4 %: no cost that shows.
 
+
+#### showButtonHotkeys
+
+*Every button that trains a unit or places a building shows its hotkey, a small letter in its top-left corner.*
+
+**Added:** Monday 2026-11-30 09:25 · **Filmed in WoL:** Monday 2026-11-30 09:25
+
+![showButtonHotkeys in WoL](media/showButtonHotkeys-wol.gif)
+
+*In WoL, British, the normal interface, a skirmish (the player's profile moves the Market from `M` to `Z`):* a Town
+Center (the Settler's `V`), a Settler's build buttons (`Z` for the remapped Market, `-` for walls), then a Trading Post
+on a Tupinamba socket (the native panel: `B` on its archer). [Full video (MP4)](media/showButtonHotkeys-wol.mp4).
+
+![showButtonHotkeys in WoL, minimised interface](media/showButtonHotkeys-wol-min.gif)
+
+*The same in the minimised interface (another skirmish, British).* [Full video (MP4)](media/showButtonHotkeys-wol-min.mp4).
+
+![showButtonHotkeys in WoL, key off](media/showButtonHotkeys-wol-control.gif)
+
+*Key off (Ethiopians, a test scenario):* the stock buttons, no letters. [Full video (MP4)](media/showButtonHotkeys-wol-control.mp4).
+
+```
+showButtonHotkeys [log]
+```
+
+- **The request:** JTMaston's "Unit train keys display" (#123): "Just like 3DE does, we would like unit train hotkeys
+  and buildings build hotkeys to be displayed in a corner over their icons." The look (a white letter with a black
+  outline, top left) was approved on 2026-11-30 from the mock-ups.
+- **Effect:** a button whose click trains a unit (`trainInSelectedByID`) or places a building (`uiBuildMode`) shows
+  that proto's key in its top-left corner, in the game's font `Arial Outlined 12` (white, a black outline; about 9 px
+  high at 1920 x 1080, it follows the screen like every game font). The corner is free on every button: the age mark
+  is bottom right, a price or "Free" in the middle. Upper case; `shift-`, `control-` and `alt-` become `S-`, `C-`
+  and `A-` (`S-A`); a named key keeps its first three letters (`Spa`); no key, no letter.
+- **Which key:** the one the button's tooltip already names, `Settler (V)`: the game looks each proto's key up once,
+  in the applied keymap (WoL's `DefaultKeyMapY.xml`, then the player's changes from the hotkey menu, saved in the
+  profile), and reads it again when the keymap is applied again. So a changed key shows at once, with no setting:
+  in the test the profile moved Build Market to `Z` and the button showed `Z`.
+- **The `game` context:** the game searches a proto's key only in the 35 unit contexts, `BuildAccel` and
+  `MonasteryAccel`. WoL binds the Settler's `V` in the `game` context, so the stock tooltip had no key for it. With
+  this key the `game` context is searched too, after the others: the Settler's button shows `V`, and its tooltip
+  reads `Settler (V)` (picture below).
+- **Panels:** the command panel (normal and minimised interface), the native panel of a Trading Post on a native
+  socket and the trade route panel. Not on techs, the Commands row or the big buttons (out of scope).
+- **Simulation:** none. Interface only: players may set it differently.
+- **Log** (with `log`): `showButtonHotkeys: button 2074, uiBuildMode(444): Z`, one line per button whose key changes,
+  and `: no key` for a train or build button without one.
+- **Status:** see the tests below.
+
+Tests (2026-11-30, a copy of WoL, single player, posted input only):
+
+| Test | Result |
+|---|---|
+| British, normal interface, skirmish: a Town Center, a Settler | pass: the Settler's `V`; 17 build letters (`G E M V D P C X - O B S A R Y I L`) |
+| The profile's hotkey change Build Market `M` → `Z` | pass: the button showed `Z` (log `uiBuildMode(444): Z`) |
+| A Trading Post built on a Tupinamba socket (native panel) | pass: `B` on the archer (hook 0x9AE07D reached); a Guarani post of another map: its rifleman has no key in WoL's keymap, no letter |
+| Minimised interface, British: Town Center, Settler | pass |
+| Ethiopians, a test scenario: Settler | pass: `G M D P C -`; the Town Center's villager has no key (as in its tooltip) |
+| Japanese, minimised interface, skirmish | pass: the Town Center's `V` (an earlier build, with the letter still centred), no key on the two soldiers it trains |
+| Trade route panel | not seen: no trade route on the test maps; the hook (0x9B7EBF) is the same code as the native panel's |
+| Key off | pass: no letters |
+| Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`), Ethiopians | pass: applied, hooks reached, the letters in place |
+| The AI (an AI in the British skirmishes) | pass: no XS error; 31 units at 450 s |
+
+**Where the player sees it** (the screens of the interface rules):
+
+| Screen | |
+|---|---|
+| The game, normal interface | ![](media/showButtonHotkeys-normal-towncenter.png) ![](media/showButtonHotkeys-normal-build-remapped.png) ![](media/showButtonHotkeys-normal-native.png) |
+| The game, minimised interface | ![](media/showButtonHotkeys-min-towncenter.png) ![](media/showButtonHotkeys-min-build.png) |
+| The tooltip | ![](media/showButtonHotkeys-tooltip-game-context.png) |
+| Key off | ![](media/showButtonHotkeys-control-build.png) |
+| Beside WoL's DLL | ![](media/showButtonHotkeys-beside-wol-dll.png) |
+| Home city, deck builder, "View All Cards", tech tree | not applicable: cards and techs have no train or build hotkey |
+| Observer | not applicable: the panel lays out buttons only for the player's own units (0x46193E) |
+
+**Sites checked:** the key lookup FUN_008F8F5E (its cache 0x7F0224, read by the train and build rollovers 0x70F52A
+and 0x70FD0E only); the three panels that write the train and build commands (`trainInSelectedByID(%d, 1)` and
+`uiBuildMode(%d)` are formatted only by FUN_0046188E, FUN_009ACAF4 and FUN_009B687E); the button gadget's draw
+(vtable 0xB90A30 `+10h`, 0x443036). Details: [engine-symbols.md](engine-symbols.md#hotkeys-on-buttons-and-culture-text-2026-11-30-wol-123-and-126-u0).
+
+**Performance:** `perfprobe.py`, 40 s each, a Settler of the test scenario selected (6 letters drawn): key on 633 fps,
+render 1.4 ms; key off 673 fps, 1.35 ms. Other same-view pairs went the other way (the Town Center with a tooltip:
+719 fps on, 625 off), so the difference is the launch-to-launch spread. UHC.dll as a whole was 0.1 % of 7,500
+main-thread samples.
+
+#### civSpecificTechText
+
+*Tech names and descriptions can change with the player's civ, with the same `{E^...^}{J^...^}` text the Japanese huntables and the Trading Post already use.*
+
+**Added:** Monday 2026-11-30 09:25 · **Filmed in WoL:** Monday 2026-11-30 09:25
+
+![civSpecificTechText in WoL](media/civSpecificTechText-wol.gif)
+
+*In WoL, test data (the Ethiopians' `National Age` with an `E` and a `J` block, and the Ethiopians given the key `J`
+in `civs.xml`), the normal interface:* the rollover shows the `J` block. [Full video (MP4)](media/civSpecificTechText-wol.mp4).
+
+![civSpecificTechText in WoL, key off](media/civSpecificTechText-wol-control.gif)
+
+*Key off, the same data:* the stock rollover prints the blocks as they are. [Full video (MP4)](media/civSpecificTechText-wol-control.mp4).
+
+```
+civSpecificTechText [log]
+```
+
+- **The request:** JTMaston's "Culture char on techs" (#126): "use the culture character (the one that the japanese
+  and other civs use to change the rollovers of units such as huntables or the trading post) on tech descriptions
+  and names."
+- **What the culture character is:** each civ of `civs.xml` has a `<key>` (WoL: `C`, `I`, `J`, `K`, `A`, `M` on 15
+  civs; any other civ is `E`). A text holds one block per key, `{E^Large bovine. Harvest for food.^}{J^Large bovine.
+  Attracted to nearby Shrines.^}`: the block of the player's key shows, else the `E` block. The game does this only
+  for the texts of a proto with the flag `CivSpecificText`, never for a tech.
+- **Effect:** with the key, the same blocks work in a tech's name (`DisplayNameID`), rollover (`RolloverTextID`)
+  and long rollover (`LongRolloverTextID`), on every screen that shows them, through the game's own rules. Nothing new
+  in the data: write the blocks in the tech's strings. A string with no block is untouched.
+- **Whose civ:** in a game, the player's own civ (as for a unit's text). Outside a game (the home city, the deck
+  builder from the menu) the game has no player: the `E` block shows there.
+- **Beside WoL's DLL:** its `CivSpecificTextTechRollover` resolves a tech's rollover in the command panel and the
+  European age-up; with this key the name and every other screen follow too, and a text resolved twice stays the same.
+- **Simulation:** none. Display only.
+- **Log** (with `log`): `civSpecificTechText: 10542 techs; 6 of their string IDs hold culture blocks` at the first text,
+  then `civSpecificTechText: string 82413 for civ 1: "National Age (J block)"` per string and civ (cached after).
+- **Status:** see the tests below.
+
+Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/culturetext_testdata.py`):
+
+| Test | Result |
+|---|---|
+| Ethiopians (no `<key>`: `E`), the National Age's name and rollover | pass: `National Age (E block)` and the `E` rollover |
+| The Ethiopians given `<key>J</key>` | pass: `National Age (J block)` and the `J` rollover |
+| British, the Market's Hunting Dogs, normal interface | pass: `Hunting Dogs (E block)` |
+| Key off | pass: the raw blocks, as today |
+| Our `dinput8.dll` beside WoL's own `UHC.dll` | pass: applied, the `J` block |
+| The AI | pass: no XS error in the skirmishes |
+| Home city, deck builder, "View All Cards", tech tree | not run: the same string loader serves them (no test card had a block); outside a game the `E` block |
+
+**Where the player sees it:**
+
+| Screen | |
+|---|---|
+| The game, normal interface | ![](media/civSpecificTechText-normal-E.png) |
+| The game, minimised interface | ![](media/civSpecificTechText-min-E.png) ![](media/civSpecificTechText-min-J.png) |
+| Key off | ![](media/civSpecificTechText-control.png) |
+| Beside WoL's DLL | ![](media/civSpecificTechText-beside-wol-dll.png) |
+| Home city, deck builder, "View All Cards", tech tree | the same loader; not filmed |
+| Observer | the observer's own civ slot, as for unit texts; not run (multiplayer) |
+
+**Sites checked:** the game resolves blocks in 0x470446, which only its 12 proto-text callers run. Every reader of a
+text by ID goes through the string table getter 0x44767F, called only at 0x447727 (the BString load 0x447719, 752
+call sites) and 0xA3F479 (the getter 0xA3F46F, 3 callers): the key hooks both calls, for the string IDs that a tech
+uses (and those `techRenameEffect` gives it). Details:
+[engine-symbols.md](engine-symbols.md#hotkeys-on-buttons-and-culture-text-2026-11-30-wol-123-and-126-u0).
+
+**Performance:** one bit test per loaded string; a resolved text is kept per string and civ. Measured together with
+`showButtonHotkeys` above (no measurable difference).
 
 ## 6. Editing the game data
 

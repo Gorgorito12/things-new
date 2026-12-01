@@ -20,6 +20,7 @@ The zip holds one folder, UHC-<version>/, with:
   art/effects/uhc_rings/  the aura rings of tools/rings, for a game's art folder
   art/ui/uhc/health_overheal.ddt  the orange end of the portrait HP bar (tools/bars, overhealHitpointBars)
   art/ui/uhc/pie/pie_00.ddt ... pie_31.ddt  the small progress pie after a panel row (tools/pie, nurseryFactor)
+  art/ui/uhc/stat_icon_launchpoints.ddt  the cannon of an attack row's "x6" (tools/icons, multiLaunchpoint)
   dxvk/d3d9.dll, dxvk/LICENSE.txt   DXVK 3.1.1 (32-bit) and its zlib license, for rendererOption
   LICENSE.txt
   README.txt         the quick start for modders
@@ -218,6 +219,8 @@ overhealHitpointBars segment shows for units above their 100 %: copy it to the g
 art\\ui\\uhc\\pie holds the 32 frames of the small progress pie nurseryFactor puts after its
 "3/10 minks" row while a nursery grows: copy the folder to the game's art\\ui\\uhc (every player).
 Without it the pie is drawn over the unit's portrait instead.
+art\\ui\\uhc\\stat_icon_launchpoints.ddt is the cannon multiLaunchpoint shows before "x6" in a
+building's attack row (its launch points): copy it to the game's art\\ui\\uhc (every player).
 
 A uhc.cfg written by the patcher is read as it is (basePop=500 and // comments are
 accepted). Keys that this DLL does not implement are logged in UHC.log and ignored.
@@ -227,6 +230,7 @@ Keys
 ----
 ignoreRegistryPath            read the game data from the mod folder
 deckCardCount N               decks of more than 25 cards
+civDeckSize N Civ ...         at most N cards in those civs' decks
 basePop N, extraPop N         higher population limits (no 250 cap)
 decimalPopulation [K] [log]   population with decimals (PopulationCount 0.5), steps of 1/K
 noAILimit                     every AI3\\*.personality file in game setup
@@ -304,6 +308,8 @@ quickArrivalCards [stringid N] [log]  <Flag>QuickArrival</Flag> on a card's tech
 shipmentCounts [log]          cards shipped per player and card age, kept in saved games; Data
                               subtype FreeHomeCityUnitByShipmentCount, XS
                               xsGetShipmentCount and xsGetShipmentCountRange
+freeUnitsPerBuilding [log]    Data subtype FreeHomeCityUnitPerBuilding: amount units per `per`
+                              finished buildings of a type, counted when the effect applies
 kothTimer [players|teams] N=s ...   King of the Hill time by the number of players or teams
 maintainWaitForPop [UnitType] [log]  marked buildings keep a finished auto-produced unit
                               (Maintain action) until there is population room
@@ -335,6 +341,10 @@ techRenameEffect [log]        tech effect SetTechName: rename a tech per player 
                               enableTechRenameEffect)
 techAgeRequirement [log]      Data subtype AgeRequirement on a Tech target: change the age
                               a tech requires, per player
+cardAge [log]                 Data subtype CardAge on a Tech target: change a home city card's
+                              sending age and panel row, per player
+techIcon [log]                Data subtype TechIcon (icon='...') on a Tech target: change a
+                              tech or card's icon per player (others see it in their home city)
 noCorpseDopples [UnitType] [expire=S] [log]   dead marked units (hunt carcasses) leave no dopple
 danceBonusCivs Civ ... [log]  fire pit train/XP/gather/regen dances for more civs
 startingTC [UnitType] [log]   marked buildings count as a player's first town center
@@ -374,6 +384,8 @@ techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
                               and by tech stages (data\\uhc\\cultureui.xml); a texture X is drawn
                               as X_<suffix> where art\\ui\\ingame\\X_<suffix>.ddt exists
+showButtonHotkeys [log]       train and build buttons show their hotkey in the top-left corner
+civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
 incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in a formatText
                               gadget: what the shown player gathered and trickled over the
                               last seconds (default 20), per second or per minute
@@ -391,6 +403,9 @@ containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fire
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
+multiLaunchpoint [log]        <MultiLaunchpoint>1 in a building's attack action (or the Data
+                              subtype MultiLaunchpoint by card): each launch point fires on its
+                              own, staggered, at the building's ROF, in its own cone
 retargetInAction [log]        an attack with <RetargetInAction>1 whose target dies during its
                               attack animation fires the rest of its shots at a new target
 handReachCharge [threshold] [approach] [log]   a hand attack with more reach than threshold
@@ -420,6 +435,12 @@ damagePropagation [log]       <DamagePropagation> on touching buildings (walls, 
 partisans [log]               the guerrilla per civ (<CivPartisan>), by tech, and from the nearby buildings of a civ with <PartisanNearby>,
                               each at most once per cooldown="S" seconds (a tech can change it)
 trainBatchSize [log]          <TrainBatchSize> limits a proto's units per Train action
+roundRobinTrain [log]         civs.xml <RoundRobinBlockTrain>: a building trains a cycle of units in place of one,
+                              decided when queued (tech gate, last researched wins, free="true")
+increasingTrainBlocks [log]   civs.xml <IncreasingBlockTrain>: blocks of a unit that grow by a step each time one
+                              is queued, paid and timed per unit, capped by the population room
+civNotDeleteable [log]        civs.xml <NotDeleteable>: finished buildings its human player cannot delete
+                              (foundations, AI and triggers still can); a Data tech effect switches it
 pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gold from buildings' owners
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
@@ -452,6 +473,8 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range
+gatherBoth [UnitType] [log]   a unit that holds several resources is gathered for all of them at
+                              once, the rate split between them (herdables at a pen too)
 herdWalkAwayFix [log]         a fattened herdable that walks away from its pen or nomad stays there
 faithResource [log]           optional: resource 4 (SkillPoints) a plain resource, cut from the home city;
                               a Gather of it plays the action's own <anim>
@@ -564,6 +587,8 @@ def main_dinput8(argv, force):
             z.write(bar, f"{top}/art/ui/uhc/{bar.name}")
         for frame in sorted((ROOT / "tools" / "pie").glob("*.ddt")):
             z.write(frame, f"{top}/art/ui/uhc/pie/{frame.name}")
+        for icon in sorted((ROOT / "tools" / "icons").glob("*.ddt")):
+            z.write(icon, f"{top}/art/ui/uhc/{icon.name}")
         z.writestr(f"{top}/dxvk/d3d9.dll", dxvk_dll)
         z.writestr(f"{top}/dxvk/LICENSE.txt", dxvk_license)
         z.writestr(f"{top}/LICENSE.txt", license_text)
@@ -603,6 +628,8 @@ def main(argv):
             z.write(bar, f"{top}/art/ui/uhc/{bar.name}")
         for frame in sorted((ROOT / "tools" / "pie").glob("*.ddt")):
             z.write(frame, f"{top}/art/ui/uhc/pie/{frame.name}")
+        for icon in sorted((ROOT / "tools" / "icons").glob("*.ddt")):
+            z.write(icon, f"{top}/art/ui/uhc/{icon.name}")
         z.writestr(f"{top}/dxvk/d3d9.dll", dxvk_dll)
         z.writestr(f"{top}/dxvk/LICENSE.txt", dxvk_license)
         z.writestr(f"{top}/LICENSE.txt", license_text)
