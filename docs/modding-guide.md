@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-11-30 21:06 | [`cardAge`](#cardage) | Added. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
-| Monday 2026-11-30 21:06 | [`techIcon`](#techicon) | Added. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:29 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:29 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -1592,15 +1592,28 @@ techAgeRequirement [log]
 
 *A tech can change the age in which a home city card can be sent, for the player who gets it: a card can come one age earlier.*
 
-**Added:** Monday 2026-11-30 21:06
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:29
+
+![cardAge in WoL](media/cardAge-wol.gif)
+
+*In WoL, with `cardAge log` and `techIcon log` (Swedes against a British AI, Discovery Age, the home city panel; a test
+tech turns on by trigger at 0:45, game time at the top left):* "Chests of 700 coin", "3 Hussars" and "2 Steel Guns" move
+up into row I and "Advanced Torp" down into row II; the Hussars card also takes a new icon
+([`techIcon`](#techicon)). The coin card is then sent in the Discovery Age (it darkens, a shipment is used), and the
+posted cursor rests on Advanced Torp: greyed, with the game's red line *This Card cannot be sent until Age 2*.
+[Full video (MP4)](media/cardAge-wol.mp4).
+
+![cardAge in WoL, keys off](media/cardAge-wol-control.gif)
+
+*In WoL, keys off (the same scene, test tech and clicks):* the game drops the unknown subtypes and no card moves; the same
+click lands on the fourth card of the unchanged row I, "Colbertism", which is sent, and the cursor rests on "Chests of
+600 coin", a Colonial card with its normal red line. [Full video (MP4)](media/cardAge-wol-control.mp4).
 
 ![cardAge and techIcon in the home city panel](media/cardAge-hc-panel-after.jpg)
 
-*In WoL, with `cardAge log` and `techIcon log` (Swedes, Discovery Age, the home city panel; a test tech turns on by
-trigger at 0:45; the panel before it is below):* "3 Hussars" and "2 Steel Guns" moved from rows II and IV into row I,
-"Chests of 700 coin" from row II into row I (sendable, yellow), and "Advanced Torp" from row I into row II, greyed. The
-Hussars card also has a new icon ([`techIcon`](#techicon)); it is grey only for lack of population. Videos: pending (the
-test PC was in quiet mode, 2026-11-30).
+*The normal interface after the tech (the panel before it is below):* "3 Hussars" and "2 Steel Guns" moved from rows II
+and IV into row I, "Chests of 700 coin" from row II into row I (sendable, yellow), and "Advanced Torp" from row I into
+row II, greyed. The Hussars card is grey only for lack of population.
 
 ![The same panel before the tech](media/cardAge-hc-panel-before.jpg)
 
@@ -1671,20 +1684,36 @@ cardAge [log]
   leaving the game the home city screens and the next game had the data's ages. The AI played on (12 settlers, houses,
   an outpost at 4 min 19 s; no XS error). With WoL's own `uhc.dll` (our `dinput8.dll`, the keys in `engine-ext\engine-ext.cfg`) the same
   log lines and panel, and the AI played (10 settlers, 2 houses at 3 min 50 s); with the keys off there, the tech
-  changed nothing and the data loaded as before. Not measured yet: perfprobe A/B (no per-frame code; pending, the test
-  PC was in quiet mode).
+  changed nothing and the data loaded as before. perfprobe, 60 s per run in the same scene (the
+  Market selected at 2:35, both test techs on, four other games running on the PC), in pairs of opposite order:
+  keys on 706.8 / off 667.5 fps, then off 711.1 / on 665.3 fps (a third on run: 679.7), update 0.2 ms and render
+  1.2-1.3 ms in every run. Frames over 50 ms: 3 in each keys-on run, 0 with the keys off; they fall when the AI's
+  own shipment arrives and it places a House and an Outpost (seen by polling its units in the third run): with the test
+  data the AI gets its Colonial crates in Discovery and builds earlier. Neither key runs anything per frame.
 
 #### techIcon
 
 *A tech can change the icon of another tech or of a card, for the player who gets it; other players see it in that player's home city.*
 
-**Added:** Monday 2026-11-30 21:06
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:29
+
+![techIcon in WoL](media/techIcon-wol.gif)
+
+*In WoL, with `techIcon log` (Swedes against a British AI; the Market selected, its first Improve button is Hunting Dogs;
+a test tech turns on at 1:40, game time at the top left):* the dog icon becomes the new one at once, then Hunting Dogs is
+researched and the queue shows the new icon; then the player summary's British flag opens the AI's home city ("View
+HC"): its four crate cards, moved to row I by [`cardAge`](#cardage) and sent, carry the icon the AI's own tech gave them.
+[Full video (MP4)](media/techIcon-wol.mp4).
+
+![techIcon in WoL, keys off](media/techIcon-wol-control.gif)
+
+*In WoL, keys off (the same scene and clicks):* Hunting Dogs keeps its dog icon in the panel and the queue, and the AI's
+crate cards keep their own icons in their own rows. [Full video (MP4)](media/techIcon-wol-control.mp4).
 
 ![techIcon on a Market tech](media/techIcon-command-panel.jpg)
 
-*In WoL, with `techIcon log` (Swedes, the Market selected; a test tech turns on at 0:45 while the panel is open):* Hunting
-Dogs, the first Improve button, takes the new icon at once (before: the dog). The research queue shows it too. Videos:
-pending (the test PC was in quiet mode, 2026-11-30).
+*The normal interface (the Market selected; the test tech turned on while the panel was open):* Hunting Dogs, the first
+Improve button, with the new icon (before: the dog).
 
 ![An enemy's cards with techIcon and cardAge](media/techIcon-enemy-view.jpg)
 
@@ -1733,7 +1762,8 @@ techIcon [log]
   - the native and trade route panels, "trains and contains": the same reader through the owner's tech; not seen;
   - the tech tree: the game's interface never opens it; the observer: not tested (single player only).
 - **Status:** confirmed in single player (2026-11-30, `C:\AoE3-UHC-WoLReal6`, Swedes against a British AI): Hunting Dogs
-  and "3 Hussars" for player 1; nine crate cards for the AI, seen by player 1 in the AI's home city; a save and load. Beside WoL's own `uhc.dll` (our `dinput8.dll`): the same log lines.
+  and "3 Hussars" for player 1; nine crate cards for the AI, seen by player 1 in the AI's home city; a save and load;
+  filmed with a control (2026-12-01); perfprobe in [`cardAge`](#cardage). Beside WoL's own `uhc.dll` (our `dinput8.dll`): the same log lines.
 
 #### customSyscalls
 

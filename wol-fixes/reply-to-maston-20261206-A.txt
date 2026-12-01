@@ -55,5 +55,14 @@ with "log" if you want a log line per change.
    - Every case above, plus: save and load (ages, sends and icons kept), a second game in the same session (clean),
      the keys with your own uhc.dll (the engine extension's dinput8.dll beside it: same results), and the keys off
      (the test tech changes nothing, the data loads as before). The AI played in every run, with no script error.
-   - Still to do when the test PC is free: the short videos (with a control) and the performance comparison. Neither
-     key runs anything per frame.
+   - Performance: 60 s measurements with the keys on and off, twice in opposite order: about 670-710 fps either way,
+     the same update and render times. Neither key runs anything per frame.
+
+4. Videos (GIFs, each with a control with the keys off)
+
+   - cardAge-wol.gif: the home city panel as the test tech turns on: 700 coin, 3 Hussars and 2 Steel Guns move up to
+     the first row, Advanced Torp down to the second; the 700 coin is then sent in the Discovery Age, and Advanced
+     Torp shows "This Card cannot be sent until Age 2". Control: cardAge-wol-control.gif.
+   - techIcon-wol.gif: Hunting Dogs at the Market takes its new icon, is researched (the queue shows the new icon),
+     then player 1 opens the British AI's home city: the AI's crate cards, moved to the first row, with the AI's new
+     icon. Control: techIcon-wol-control.gif.

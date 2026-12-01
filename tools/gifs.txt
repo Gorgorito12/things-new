@@ -430,3 +430,7 @@ attackOrderApproach-wol 0 12 1
 attackOrderApproach-wol-control 1 12 1
 techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
 techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260
+cardAge-wol 3 24 2 800:52:0:0+800:170:250:95+800:105:0:250
+cardAge-wol-control 3 24 2 800:52:0:0+800:170:250:95+800:105:0:250
+techIcon-wol 2 24 2 800:52:0:0+800:200:1120:850+800:170:700:770
+techIcon-wol-control 2 24 2 800:52:0:0+800:200:1120:850+800:170:700:770
