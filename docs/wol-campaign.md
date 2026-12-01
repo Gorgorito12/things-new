@@ -383,6 +383,17 @@ Observed in game:
   civs since 2022, so every player has the wrong civ now: Barbary Coast's US Navy is `SPCCompany`,
   Laguna's Garibaldi `Austrohungarians`, Hakodate's Imperial Army `Chileans`, its Ezo Republic
   `Argentineans`. The player plays with that civ's techs, age names and cards.
+- **The civ table is not the civ list by ID** (2026-12-01, observed on 46 scenarios; no REA). Its
+  `SH` records are home cities (name, home city file, city, explorer, decks), one per civ the game
+  offered when the scenario was saved, in `civs.xml` order, each named after its home city file's
+  civ. TAD's 40 campaign scenarios hold 15 records (Spanish … Indians, then `British` again: that
+  is `SPCCompany`, on `homecitybritish.xml`) while TAD's `civs.xml` has 60 civs; their players
+  store IDs 2–25, and all 210 of them have the home city of the civ at that place in TAD's
+  `civs.xml` (civ 12 `Pirate` on `homecitybritish.xml`, where the table's 12th record is
+  `Japanese`). The 15 records follow TAD's `civs.xml` order in all 40. WoL's six 2022 scenarios
+  hold 44 records, yet store IDs up to 56. So a player's number cannot be read back from the
+  table: `tools/scnremap.py` needs the old `civs.xml`, and uses the table only to warn when its
+  order does not fit that file.
 
 ## The fix in `wol-fixes/campaign/`
 
@@ -1155,8 +1166,51 @@ units, the janissary drawn in the cinematic).
   (one parameter name only), `name:OLD=NEW` (a player and its team), `homecity:PLAYER=FILE`,
   `text:OLD=NEW` (a substring of the objectives, the scenario's name and description, and the
   trigger texts: chat, overlays, unit and army names; any length, the enclosing chunks follow)
-  and `@FILE` (edits one per line).
+  and `@FILE` (edits one per line). Since 2026-12-01 a civ-table rename may change the name's
+  length (the record's, the table's and `BG`'s sizes follow).
+- `tools/scnremap.py`: a whole folder of scenarios after a `civs.xml` change (below).
 - `tools/re/trace_exec.py` also logs a breakpoint's first three stack arguments.
+
+## Fixing scenarios after civs.xml changes
+
+Asked by JTMaston (2026-12-01, "option 1"): WoL moved Egyptians from the 2nd `<civ>` to the 38th
+(and added Cubans at the 31st), which renumbers the civs between in every saved scenario.
+
+`tools/scnremap.py <scenario folder> <new data folder> <output folder> --old-civs <old civs.xml>`
+maps each player's stored number to the civ's name in the old `civs.xml` (plus
+`--old-scenariocivs`), and writes that name's number in the new `civs.xml` (plus its
+`scenariocivs.xml`, numbered after it as the key `scenarioCivs` does). The input is never written;
+unchanged scenarios are copied byte for byte. It also reports, and with `--civ-rename`,
+`--proto-rename`, `--tech-rename` fixes, civ-table names the new `civs.xml` lacks (they fail the
+load) and saved protos and techs the new data lacks, through `scnfix.py`'s edits. `--dry-run`,
+`--json`. The modding guide, section 6, has the user-facing text.
+
+The old `civs.xml` is required: the scenario's civ table does not give the ID order (above, "The
+civ table is not the civ list by ID").
+
+Tests (2026-12-01; old: `C:\AoE3-UHC-WoLReal2\data\civs.xml`, 168 civs; new: the HEAD of
+JTMaston's patch repo, 169 civs, with its `protoy.xml` and `techtreey.xml`):
+- the 46 scenarios of `Campaign\Wonders` and the campaign fix's three missions (49 files, copies):
+  276 players, 275 with a new number; 39 files rewritten, 10 copied unchanged (Mother Nature
+  only). An independent script re-read every output: each player's
+  new civ has its old civ's name, the CRC and sizes are right, and without renames the
+  decompressed files differ only in the players' civ bytes;
+- with `--civ-rename Habsburgs=Austrohungarians --civ-rename XPAztec=Afghans`, all 49 rewritten,
+  the same mapping;
+- round trip, old = new = the bed's `civs.xml` and data: 0 rewritten, all 49 outputs byte-identical
+  to the inputs;
+- TAD's `civs.xml` as old and new on the same 46: 0 changes, the civ table check 15 of 15 in order
+  on the 40 TAD scenarios;
+- in game (`C:\AoE3-UHC-WoLReal2`, restored after, hash-checked): Barbary Coast from the campaign
+  fix, `loadScenario`, then `uiShowPlayerSummaryDialog()`: with the bed's `civs.xml` player 1 flies
+  the US flag; with JTMaston's `civs.xml` the unfixed file shows the Australians' Eureka flag (civ
+  4), the fixed one the US flag (civ 3). WoL's own Hakodate fails to load; after the two
+  different-length civ-table renames (old = new = JTMaston's `civs.xml`) it loads and runs.
+  Pictures: `docs/media/scnremap-wol-*.jpg` (the guide shows them).
+- on file only: a copy of Barbary Coast with players on two civs of a test `scenariocivs.xml`
+  (169, 170 after the bed's 168) came out as 170 and 171 after JTMaston's 169 civs.
+- Not seen: players other than the human in the summary (it lists only the players met), and a
+  scenario on `scenariocivs.xml` civs in game.
 
 ## Open
 

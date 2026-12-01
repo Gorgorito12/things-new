@@ -68,35 +68,52 @@ def strip_comments(text):
     return re.sub(r"<!--.*?-->", "", text, flags=re.S)
 
 
+def read_protos(path):
+    """(proto names, unit type names) of a protoy.xml, both lowercase sets."""
+    proto = strip_comments(read_text(path))
+    protos = {n.lower() for n in re.findall(r"<Unit\b[^>]*\bname\s*=\s*['\"]([^'\"]+)['\"]", proto)}
+    unittypes = {t.strip().lower() for t in re.findall(r"<UnitType>([^<]+)</UnitType>", proto)}
+    return protos, unittypes
+
+
+def read_techs(path):
+    """The tech names of a techtreey.xml in file order (a tech's index is its place)."""
+    return re.findall(r"<Tech\s+name\s*=\s*['\"]([^'\"]+)['\"]", strip_comments(read_text(path)))
+
+
+def read_civs(path):
+    """The <civ> entries of a civs.xml (or scenariocivs.xml) in file order, comments skipped: one
+    dict each with name, homecity, flag and culture (None when the entry lacks that tag)."""
+    out = []
+    for block in re.findall(r"<civ>(.*?)</civ>", strip_comments(read_text(path)), flags=re.S | re.I):
+        def tag(t):
+            m = re.search(rf"<{t}>([^<]+)</{t}>", block, flags=re.I)
+            return m.group(1).strip() if m else None
+        out.append({"name": tag("name") or "?", "homecity": tag("homecityfilename"),
+                    "flag": tag("homecityflagtexture"), "culture": tag("culture")})
+    return out
+
+
 class GameData:
     def __init__(self, root):
         self.root = root
         data = root / "data"
-        proto = strip_comments(read_text(data / "protoy.xml"))
-        self.protos = {n.lower() for n in re.findall(r"<Unit\b[^>]*\bname\s*=\s*['\"]([^'\"]+)['\"]", proto)}
-        self.unittypes = {t.strip().lower() for t in re.findall(r"<UnitType>([^<]+)</UnitType>", proto)}
-        tech = strip_comments(read_text(data / "techtreey.xml"))
-        names = re.findall(r"<Tech\s+name\s*=\s*['\"]([^'\"]+)['\"]", tech)
+        self.protos, self.unittypes = read_protos(data / "protoy.xml")
+        names = read_techs(data / "techtreey.xml")
         self.tech_index = {}
         for i, n in enumerate(names):
             self.tech_index.setdefault(n.lower(), i)
         self.tech_names = names
-        civs = strip_comments(read_text(data / "civs.xml"))
         # Civ IDs: 0 is Mother Nature's, then the <civ> entries in file order from 1 (seen in game:
         # a player stored as civ 30 shows the flag of the 30th entry).
         self.civ_list = []
         self.civ_homecity = {}
         self.civ_look = {}  # civ -> (flag texture, culture)
-        for block in re.findall(r"<civ>(.*?)</civ>", civs, flags=re.S | re.I):
-            n = re.search(r"<name>([^<]+)</name>", block, flags=re.I)
-            hc = re.search(r"<homecityfilename>([^<]+)</homecityfilename>", block, flags=re.I)
-            name = n.group(1).strip() if n else "?"
-            self.civ_list.append(name)
-            if hc:
-                self.civ_homecity[name] = hc.group(1).strip()
-            flag = re.search(r"<homecityflagtexture>([^<]+)</homecityflagtexture>", block, flags=re.I)
-            cul = re.search(r"<culture>([^<]+)</culture>", block, flags=re.I)
-            self.civ_look[name] = (flag.group(1).strip() if flag else "-", cul.group(1).strip() if cul else "-")
+        for c in read_civs(data / "civs.xml"):
+            self.civ_list.append(c["name"])
+            if c["homecity"]:
+                self.civ_homecity[c["name"]] = c["homecity"]
+            self.civ_look[c["name"]] = (c["flag"] or "-", c["culture"] or "-")
         self.civs = {n.lower() for n in self.civ_list}
         strings = read_text(data / "stringtabley.xml")
         self.strings = {int(i) for i in re.findall(r"_locID\s*=\s*['\"](\d+)['\"]", strings)}
@@ -193,9 +210,18 @@ def civ_records(raw):
 
 
 def player_records(raw, strs):
-    """(name, civ ID, home city file) of each player: a BP record (tag, size, version, player
-    number, UTF-16 name), whose civ ID sits 17 bytes after the name; the home city file is the next
-    homecity*.xml string. Seen in the WoL scenarios saved in 2022; older layouts give no players."""
+    """(name, civ ID, home city file) of each player (player_slots)."""
+    return [(p["name"], p["civ"], p["homecity"]) for p in player_slots(raw, strs)]
+
+
+def player_slots(raw, strs=None):
+    """Each player record, a dict: at (the BP chunk's offset), player (its number), name, civ (the
+    civ ID), civ_at (where the civ ID is stored) and homecity. A BP record is the tag, size,
+    version, player number and UTF-16 name; the civ ID sits 17 bytes after the name; the home city
+    file is the next homecity*.xml string. Seen in the WoL scenarios saved in 2022 and in TAD's
+    campaign; older layouts give no players."""
+    if strs is None:
+        strs = utf16_strings(raw)
     out = []
     for m in re.finditer(rb"BP(....)(....)(....)(....)", raw, flags=re.S):
         ver = struct.unpack_from("<I", m.group(2))[0]
@@ -209,7 +235,8 @@ def player_records(raw, strs):
         name = raw[m.end():end].decode("utf-16le", errors="replace")
         civ_id = struct.unpack_from("<i", raw, end + 17)[0]
         hc = next((s for off, s in strs if off > end and re.fullmatch(r"(?i)homecity\w*\.xml", s)), None)
-        out.append((name, civ_id, hc))
+        out.append({"at": m.start(), "player": player, "name": name, "civ": civ_id, "civ_at": end + 17,
+                    "homecity": hc})
     return out
 
 
