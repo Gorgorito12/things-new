@@ -2364,3 +2364,20 @@ atan2(z, x) from the model's origin; [I] the origin is the unit's position `[uni
 
 [O] The four cannons of the western fort sit on two walls (two points per side, 32° and 28° apart as seen from the
 centre), not one per side. `Andean_fort` (compressed, the runtime refused to rewrite it) was not read.
+
+## The delete routes (2026-12-01, WoL #128, `civNotDeleteable`)
+
+Evidence: REA 7.0.0 (Ghidra 12.2), bundle `rea/evidence/age3y-b1a1dab7-r1206-R128.json`: `ev_6acf01ea…` (FUN_007CCF7F),
+`ev_d59be404…` (xrefs of the order's vtable), `ev_4a6c56a4…` (the constructor's caller 0x568D7D), `ev_16446ed4…` (the
+AI, trigger and `uiDeleteSelectedUnit` handlers), `ev_ec54b985…` (0x82F923 and 0x82F1E3), `ev_17ca99a6…` (xrefs of
+0x82F923), `ev_053b3bcd…` (0x73E547), `ev_f6a48fdb…` (`kbIsPlayerHuman`), `ev_854c3c80…` (0x82D4BC) and
+`ev_5e16c2f6…` (its xrefs); capstone (`cs`) on the stock exe; in game (WoL, 2026-12-01). [O] observed, [I] inferred.
+
+| Name | Address / layout | Status | Notes |
+|---|---|---|---|
+| Delete order (command type 7) | constructor 0x7D5949, vtable 0xB87E30; per-unit step FUN_007CCF7F (slot 21) | confirmed (REA, in game) | [O] At 0x7CD002 `cmp [edi+5Ch],10h` (EDI the order); bit 0 of byte 2 of `[cmd+58h]` (the force bit) skips the flag test at 0x7CD017 (`push 2Fh / mov ecx,esi / call 44D063h`, then `test al,al` 0x7CD020); a unit that 0x44DDB4 calls unfinished (a foundation) never reaches the test. `[cmd+20h]` is the player who gave the order, `[cmd+8Ch]` the destroy byte. |
+| Order builder | 0x82F923(player, ids, count, byte, flag5, flag6) | confirmed (REA) | [O] flag5 sets bit 8 of byte 0, flag6 the force bit. Callers: 0x724FC2 in the `aiTaskUnitDelete` handler 0x724F9E (no force), 0x73E668 in the AI's foundation cleanup 0x73E547 (no force), 0x982823 in the `trUnitDelete` handler 0x982771 (force 1). |
+| Direct interface delete | 0x82F1E3 | confirmed (REA) | [O] Builds the order with no force; calls the interface test at 0x82F2E4. |
+| Interface "can delete" test | FUN_0082D4BC; the bit read at 0x82D4FB (`mov ecx,[eax+50h] / mov dl,[ecx+5] / and edx,80h`), then 0x82D507 `mov [esp+0Ch],edx / ja 82D518h` | confirmed (`cs`, in game) | [O] Callers 0x7E52AE (the `uiDeleteSelectedUnit` handler 0x7E5197, which shows the question, strings 0xA2A7 / 0x8CB4) and 0x82F2E4. Answering 0 there: no question, no order; the delete button stays. |
+| `kbIsPlayerHuman` | 0x883AEC: `[player+4FCh] != 1` | confirmed (REA, in game) | [O] 1 for a computer player. The key reads it for the order's issuer. |
+| Foundation | `[unit+68h]` the build data, `[bd+8]` the build fraction; 0x44DDB4 is true when there is no build data or the fraction is 1 or more | confirmed (`cs`, in game) | [O] A placed House foundation read 0.000 (its builder deleted) and was deleted with its cost back. |

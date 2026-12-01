@@ -41,6 +41,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-11-30 09:25 | [`civSpecificTechText`](#civspecifictechtext) | Added. The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | The blocks in the tech strings of `stringtabley.xml`. |
 | Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
 | Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
+| Tuesday 2026-12-01 08:20 | [`civNotDeleteable`](#civnotdeleteable) | Added. `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -7753,6 +7754,7 @@ How buildings train, spawn, live and get replaced.
 | [`trainBatchSize`](#trainbatchsize) | `<TrainBatchSize>N</TrainBatchSize>` in a proto limits how many of it share one Train action. | **new** | The tag on the protos that want it. | confirmed |
 | [`roundRobinTrain`](#roundrobintrain) | `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. every fifth Settler a Line Infantry, decided when it is queued. | **new** | The tags in `civs.xml`. | confirmed (single player) |
 | [`increasingTrainBlocks`](#increasingtrainblocks) | `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | **new** | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. | confirmed (single player) |
+| [`civNotDeleteable`](#civnotdeleteable) | `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | **new** | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. | confirmed (single player) |
 | [`costEscalationTechs`](#costescalationtechs) | A tech can change a proto's `<CostEscalation>`, with a `Data` effect of subtype `CostEscalation`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`randomCost`](#randomcost) | `<RandomCost resourcetype="Gold" min="80" max="120"/>` in a proto gives each unit trained a price rolled in that range, a new one after each purchase, and the button shows the exact price. | **new** | The tag on the protos that want it. | confirmed (single player, also a skirmish vs AI) |
 | [`buildingWorkRateAuras`](#buildingworkrateauras) | Lets auras and other stat modifiers use the `ModifyType` `BuildingWorkRate`, which scales train, research and `Maintain` speed. | **new** | An `AutoRangedModify` action (or a power) with that `ModifyType`. | confirmed (single player, `Maintain`) |
@@ -9330,6 +9332,92 @@ increasingTrainBlocks [log]
 ![Blocks of 1, 2 and 3 queued, the button shows 4, minimised interface](media/increasingTrainBlocks-button.png)
 
 ![The rollover of the next block, normal interface](media/increasingTrainBlocks-rollover.png)
+
+#### civNotDeleteable
+
+*Stops a civ's player from deleting the buildings its civ lists, once they are finished.*
+
+**Added:** Tuesday 2026-12-01 08:20 · **Filmed in WoL:** Tuesday 2026-12-01 08:20
+
+![civNotDeleteable in WoL](media/civNotDeleteable-wol.gif)
+
+*In WoL, with the key (Spanish, `<NotDeleteable>Barracks</NotDeleteable>` in the civ):* the selected Barracks' delete
+button is clicked, then the Delete key's command runs: no question, and the Barracks stays.
+[Full video (MP4)](media/civNotDeleteable-wol.mp4).
+
+![civNotDeleteable in WoL, key off](media/civNotDeleteable-wol-control.gif)
+
+*In WoL, key off (the same data):* the same click asks "Are you sure you want to delete this unit?", and Yes destroys
+the Barracks. [Full video (MP4)](media/civNotDeleteable-wol-control.mp4).
+
+```
+civNotDeleteable [log]
+```
+
+```xml
+<civ>
+    ...
+    <NotDeleteable>Barracks</NotDeleteable>
+    <NotDeleteable>Stable</NotDeleteable>
+    <NotDeleteable>AbstractHouse</NotDeleteable>
+</civ>
+```
+
+- **In WoL today:** the stock `<Flag>NotDeleteable</Flag>` on a proto works for every civ and every player, the AI's
+  included. Punchline's #128: Barracks, Stable and Castle that a civ cannot delete.
+- **Effect:** each `<NotDeleteable>` names a unit or an abstract type, as many as wanted. A finished building of a
+  listed kind that belongs to a human player of that civ cannot be deleted by that player: the Delete key and the
+  delete button do nothing (no question is asked), and a delete command sent anyway is refused by the simulation. The
+  button stays in the command panel.
+- **Still deleted:** a foundation (a building not finished yet; its cost comes back as stock), the AI's own deletes
+  (`aiTaskUnitDelete`, the AI's foundation cleanup), and triggers (`trUnitDelete`, the trigger "Kill" effect). A unit
+  is still killed by damage as usual.
+- **Tech switch:** a `Data` effect on a Player target turns it on or off for that player, for a unit or a type, listed
+  by the civ or not (another civ's player too):
+
+  ```xml
+  <Effect type="Data" amount="0.00" subtype="NotDeleteable" unittype="Barracks" relativity="Assign">
+      <Target type="Player"/>
+  </Effect>
+  ```
+
+  `amount` 1 makes the buildings undeletable, 0 deletable again. Of several switches that match a building, the one
+  researched last wins; a building with no switch follows its civ's list.
+- **Saved games** keep the switches (the lists come from the data).
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `civNotDeleteable: applied`, `hook reached: civNotDeleteable interface test (0x82D4FB)`, `hook reached:
+  civNotDeleteable delete order (0x7CD017)`, `civNotDeleteable: civ 22: Barracks (306) cannot be deleted by its human
+  owner` (one line per tag when the data loads), and with `log`: `p1: Barracks cannot be deleted by a tech`, `p1:
+  Barracks can be deleted again by a tech`, `1 tech switch(es) restored from saved markers`, `p1's order to delete
+  Barracks 3 refused`. An unknown name logs `is no unit or unit type; ignored`.
+- **Tested in WoL (2026-12-01, single player, a skirmish map with 4 Spanish Barracks against the German AI `wolOtto`;
+  `<NotDeleteable>Barracks</NotDeleteable>` and `Stable` in the Spanish and the German civ):**
+  - The Delete key's commands (`uiDeleteSelectedUnit()`, `uiDeleteAllSelectedUnits()` by console) and a click on the
+    delete button: no question, the Barracks stayed (4 Barracks). Minimised and normal interface (pictures below).
+  - A trigger "Kill" (`trUnitDelete`) at 40 s on another Barracks: gone.
+  - The German AI with a test rule calling `aiTaskUnitDelete` on its own Barracks at 60 s: gone, in the three games checked; the AI
+    went on (6 to 16 Settlers by 344 s, a House built), no XS error.
+  - The switch: a test tech with amount 0 (set by a trigger at 60 s) and one with amount 1 (at 170 s). Off: the
+    Delete key asked the question, Yes destroyed a Barracks. Saved and loaded while off: another one deleted. On again:
+    the next delete did nothing. Another game, saved and loaded while on: still refused, `1 tech switch(es) restored
+    from saved markers`.
+  - Another civ (British, no list, the key on): its Barracks deleted as stock.
+  - Beside WoL's DLL (WoL's `uhc.dll`, ours as `dinput8.dll` with `engine-ext.cfg`), `AbstractHouse` added to the
+    Spanish list: the Barracks and a House refused, by key and by button; a House foundation placed by a Settler (its
+    builder deleted so that it stayed at 0 %): the question, Yes, the foundation gone and its 100 wood back.
+  - The control, key off with the same data: the button asks, Yes destroys the Barracks.
+- **Performance:** the two hooks run only when a delete is asked (the interface's test before the question, the order's
+  test per unit it deletes), never per frame, so there was no `perfprobe` A/B. The recordings: 578 fps with the key,
+  591 without, no frame over 50 ms in the key's.
+- **Screens (UI coverage rules):** the refused delete in the minimised interface (the test profile has
+  `optionminimizedui` on) and in the normal one, the foundation's question in the normal one. The home city, the deck,
+  "View All Cards", the tech tree and the observer have no delete.
+
+![A refused delete, minimised interface](media/civNotDeleteable-refused-minimised.png)
+
+![A refused delete, normal interface](media/civNotDeleteable-refused-normal.png)
+
+![A listed House's foundation: the delete still asks and goes through (beside WoL's DLL)](media/civNotDeleteable-foundation.png)
 
 #### costEscalationTechs
 

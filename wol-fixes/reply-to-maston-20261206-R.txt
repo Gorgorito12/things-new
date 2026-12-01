@@ -2,7 +2,7 @@ Reply to JTMaston and Punchline, round of 2026-12-06: round robin training (#122
 and undeletable buildings (#128)
 =====================================================================================================================
 
-Thank you for the answers. Both keys are built with them; the tests are below.
+Thank you for the answers. The three keys are built with them; the tests are below.
 
 
 1. Round robin training (#122): new key roundRobinTrain
@@ -123,30 +123,48 @@ GIF and control: docs/media/increasingTrainBlocks-wol.gif and increasingTrainBlo
 button: docs/media/increasingTrainBlocks-button.png (modding guide, section "increasingTrainBlocks").
 
 
-3. Undeletable Barracks, Stable and Castle for a civ (#128): investigated, not built
------------------------------------------------------------------------------------
+3. Undeletable buildings for a civ (#128): new key civNotDeleteable
+--------------------------------------------------------------------
 
-What the game has today:
-- A stock flag, <Flag>NotDeleteable</Flag> in protoy.xml. It is per unit, not per civ: on the Barracks it would hold
-  for every civ that builds a Barracks. If Burma has its own Barracks, Stable and Castle, the flag alone does what
-  you ask, with no DLL.
-- The game keeps a copy of every unit for each player, flags included, so one player's Barracks can be undeletable
-  while another player's is not. Nothing in the data reaches that copy's flag today.
-- The only check of that flag we found is in the delete order: a finished building without it is skipped; a
-  foundation can still be deleted.
+Built with Punchline's answers: any list per civ, foundations still deletable, the AI and triggers still delete.
 
-Our proposal (not built yet):
-- In civs.xml, inside a <civ>:
-      <NotDeleteable>Barracks</NotDeleteable>
-      <NotDeleteable>Stable</NotDeleteable>
-      <NotDeleteable>Castle</NotDeleteable>
-  a unit name or an abstract type, as many as you want. Each player of that civ gets the flag on his own copy, so
-  his finished buildings of those kinds cannot be deleted (the Delete key and the button), and other civs are not
-  touched.
-- Optionally, a tech effect to turn it on or off later, if you want it by tech.
+In engine-ext.cfg (or uhc.cfg):
+    civNotDeleteable
+(add "log" to log the lists and the tech switches)
 
-Questions:
-1. Should triggers (scenarios) and the AI still be able to delete them? Our first reading is that the AI's and the
-   triggers' own delete might not use the same check; we will check that before building.
-2. Foundations: still deletable (as the game does), or also protected?
-3. Is it only these three, or should it be any list per civ (our proposal)?
+In civs.xml, inside a <civ>, as many as you want, a unit name or an abstract type:
+    <NotDeleteable>Barracks</NotDeleteable>
+    <NotDeleteable>Stable</NotDeleteable>
+    <NotDeleteable>Castle</NotDeleteable>
+
+What it does:
+- A finished building of a listed kind that belongs to a human player of that civ cannot be deleted by him: the Delete
+  key and the delete button do nothing (no "Are you sure" question), and a delete command sent anyway is refused.
+  The button stays in the panel.
+- A foundation (not finished yet) can still be deleted, and its cost comes back as usual.
+- The AI's own deletes and triggers (trUnitDelete, the trigger "Kill" effect) still delete them. We checked with REA
+  which delete routes read the game's flag: the AI's orders and the triggers' go through the same order, the triggers'
+  with a "force" mark; the key only refuses an order given by a human player, so neither is touched.
+- Other civs are not touched. Killing the building by damage works as always.
+- A tech can turn it on or off per player, for a unit or a type, listed by the civ or not:
+      <Effect type="Data" amount="0.00" subtype="NotDeleteable" unittype="Barracks" relativity="Assign">
+          <Target type="Player"/>
+      </Effect>
+  amount 1 = cannot be deleted, 0 = can be deleted again. The tech researched last wins. Saved games keep it.
+- It changes the simulation: every player needs the same setting and data.
+
+Tested in WoL (2026-12-01, single player, Spanish against the German AI, Barracks and Stable listed for both):
+- The Delete key and the delete button on a finished Barracks: nothing happened, in the minimised and the normal
+  interface.
+- A trigger "Kill" on a Barracks: destroyed. The German AI deleting its own listed Barracks (a test AI rule with
+  aiTaskUnitDelete): deleted, and the AI went on playing with no XS error.
+- A test tech turning it off: the Barracks could be deleted (question, Yes); a save and load while off: still
+  deletable; another tech turning it on: refused again; a save and load while on: still refused.
+- British (no list), the key on: their Barracks deleted as usual.
+- Beside WoL's own DLL (our DLL as dinput8.dll, AbstractHouse added to the list): Barracks and Houses refused by key
+  and button; a House foundation still deleted, its 100 wood back.
+- Control, key off, same data: the delete asks the question and Yes destroys the Barracks.
+
+GIF and control: docs/media/civNotDeleteable-wol.gif and civNotDeleteable-wol-control.gif; pictures of the refused
+delete in both interfaces and of the foundation: docs/media/civNotDeleteable-refused-minimised.png,
+civNotDeleteable-refused-normal.png, civNotDeleteable-foundation.png (modding guide, section "civNotDeleteable").
