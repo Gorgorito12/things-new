@@ -2525,6 +2525,96 @@ inline constexpr Site kPlayerIconStringCtor{"PlayerIconStringCtor", 0x00401A12, 
 inline constexpr std::uint8_t kPlayerIconStringDtorBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x85, 0xC0};
 inline constexpr Site kPlayerIconStringDtor{"PlayerIconStringDtor", 0x004010CA, kPlayerIconStringDtorBytes, sizeof(kPlayerIconStringDtorBytes)};
 
+inline constexpr std::uint8_t kRandomCivHcSelectedBytes[] = {0x55, 0x56, 0x8B, 0xF1, 0x83, 0xCD, 0xFF};
+inline constexpr Site kRandomCivHcSelected{"RandomCivHcSelected", 0x008B9752, kRandomCivHcSelectedBytes, sizeof(kRandomCivHcSelectedBytes)};
+
+inline constexpr std::uint8_t kRandomCivBoolSetBytes[] = {0x8B, 0x49, 0x08, 0x85, 0xC9, 0x74, 0x14, 0x8B, 0x54, 0x24, 0x04, 0x6A, 0x01, 0x8D};
+inline constexpr Site kRandomCivBoolSet{"RandomCivBoolSet", 0x00A26341, kRandomCivBoolSetBytes, sizeof(kRandomCivBoolSetBytes)};
+
+inline constexpr std::uint8_t kRandomCivCheckFromHandleBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x8B, 0x54, 0x24, 0x04, 0x8B, 0x48, 0x44, 0x56};
+inline constexpr Site kRandomCivCheckFromHandle{"RandomCivCheckFromHandle", 0x00AB8006, kRandomCivCheckFromHandleBytes, sizeof(kRandomCivCheckFromHandleBytes)};
+
+inline constexpr std::uint8_t kRandomCivCheckSetBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x0E, 0x3B, 0x81, 0x98, 0x01, 0x00, 0x00};
+inline constexpr Site kRandomCivCheckSet{"RandomCivCheckSet", 0x00AB7FB6, kRandomCivCheckSetBytes, sizeof(kRandomCivCheckSetBytes)};
+
+inline constexpr std::uint8_t kRandomCivPickerLoadedBytes[] = {0x80, 0x7C, 0x24, 0x60, 0x00, 0x74, 0x64, 0x8D, 0x4C, 0x24, 0x10};
+inline constexpr Site kRandomCivPickerLoaded{"RandomCivPickerLoaded", 0x00712F4D, kRandomCivPickerLoadedBytes, sizeof(kRandomCivPickerLoadedBytes)};
+
+inline constexpr std::uint8_t kRandomCivPickerQueriedBytes[] = {0x8B, 0xCE, 0xE8, 0x2E, 0xE4, 0xFF, 0xFF, 0x8B, 0xCE, 0xE8, 0x8C, 0xF4, 0xFF, 0xFF, 0x5F, 0x5E, 0x5D, 0x59, 0xC2, 0x0C, 0x00};
+inline constexpr Site kRandomCivPickerQueried{"RandomCivPickerQueried", 0x0071313C, kRandomCivPickerQueriedBytes, sizeof(kRandomCivPickerQueriedBytes)};
+
+inline constexpr std::uint8_t kRandomCivRowFillSlotBytes[] = {0xBF, 0x17, 0x71, 0x00};
+inline constexpr Site kRandomCivRowFillSlot{"RandomCivRowFillSlot", 0x00BF5C30, kRandomCivRowFillSlotBytes, sizeof(kRandomCivRowFillSlotBytes)};
+
+inline constexpr std::uint8_t kRandomCivRowSelectSlotBytes[] = {0x06, 0x1C, 0x71, 0x00};
+inline constexpr Site kRandomCivRowSelectSlot{"RandomCivRowSelectSlot", 0x00BF5C34, kRandomCivRowSelectSlotBytes, sizeof(kRandomCivRowSelectSlotBytes)};
+
+inline constexpr std::uint8_t kRandomCivOkActionBytes[] = {0x83, 0xEC, 0x48, 0x56, 0x8B, 0xF1, 0x8D, 0x4C, 0x24, 0x0C};
+inline constexpr Site kRandomCivOkAction{"RandomCivOkAction", 0x00712764, kRandomCivOkActionBytes, sizeof(kRandomCivOkActionBytes)};
+
+inline constexpr std::uint8_t kRandomCivArrayResizeBytes[] = {0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x55, 0x56};
+inline constexpr Site kRandomCivArrayResize{"RandomCivArrayResize", 0x00711421, kRandomCivArrayResizeBytes, sizeof(kRandomCivArrayResizeBytes)};
+
+inline constexpr std::uint8_t kRandomCivRecordCopyBytes[] = {0x51, 0x55, 0x56, 0x8B, 0x74, 0x24, 0x10};
+inline constexpr Site kRandomCivRecordCopy{"RandomCivRecordCopy", 0x008608F4, kRandomCivRecordCopyBytes, sizeof(kRandomCivRecordCopyBytes)};
+
+inline constexpr std::uint8_t kRandomCivPickerCountBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x08, 0x83, 0xB8, 0x40, 0x01, 0x00};
+inline constexpr Site kRandomCivPickerCount{"RandomCivPickerCount", 0x00711571, kRandomCivPickerCountBytes, sizeof(kRandomCivPickerCountBytes)};
+
+inline constexpr std::uint8_t kRandomCivListSelectedBytes[] = {0x83, 0x79, 0x18, 0x01, 0x74, 0x04};
+inline constexpr Site kRandomCivListSelected{"RandomCivListSelected", 0x008118F1, kRandomCivListSelectedBytes, sizeof(kRandomCivListSelectedBytes)};
+
+inline constexpr std::uint8_t kRandomCivListSelectBytes[] = {0x53, 0x55, 0x8B, 0xD9, 0x83, 0x7B, 0x1C, 0x00};
+inline constexpr Site kRandomCivListSelect{"RandomCivListSelect", 0x00811DFC, kRandomCivListSelectBytes, sizeof(kRandomCivListSelectBytes)};
+
+inline constexpr std::uint8_t kRandomCivListRefreshBytes[] = {0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF1};
+inline constexpr Site kRandomCivListRefresh{"RandomCivListRefresh", 0x00811BF0, kRandomCivListRefreshBytes, sizeof(kRandomCivListRefreshBytes)};
+
+inline constexpr std::uint8_t kRandomCivStringFromIdBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x56, 0x8B, 0xF1, 0x50, 0xC7, 0x06, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kRandomCivStringFromId{"RandomCivStringFromId", 0x0058EA52, kRandomCivStringFromIdBytes, sizeof(kRandomCivStringFromIdBytes)};
+
+inline constexpr std::uint8_t kRandomCivStringAssignBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x53, 0x56};
+inline constexpr Site kRandomCivStringAssign{"RandomCivStringAssign", 0x0040196F, kRandomCivStringAssignBytes, sizeof(kRandomCivStringAssignBytes)};
+
+inline constexpr std::uint8_t kRandomCivCivIdByNameBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x57};
+inline constexpr Site kRandomCivCivIdByName{"RandomCivCivIdByName", 0x0058E71F, kRandomCivCivIdByNameBytes, sizeof(kRandomCivCivIdByNameBytes)};
+
+inline constexpr std::uint8_t kRandomCivCivByIdBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x0E, 0x3B, 0x41, 0x28, 0x7D, 0x09, 0x8B, 0x49, 0x24, 0x8B, 0x04, 0x81};
+inline constexpr Site kRandomCivCivById{"RandomCivCivById", 0x00405C2E, kRandomCivCivByIdBytes, sizeof(kRandomCivCivByIdBytes)};
+
+inline constexpr std::uint8_t kRandomCivGadgetTextureBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x56, 0x57};
+inline constexpr Site kRandomCivGadgetTexture{"RandomCivGadgetTexture", 0x00593D42, kRandomCivGadgetTextureBytes, sizeof(kRandomCivGadgetTextureBytes)};
+
+inline constexpr std::uint8_t kRandomCivGadgetFromHandleBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x8B, 0x54, 0x24, 0x04, 0x8B, 0x48, 0x44, 0x56, 0x6A, 0x00, 0x52};
+inline constexpr Site kRandomCivGadgetFromHandle{"RandomCivGadgetFromHandle", 0x00404296, kRandomCivGadgetFromHandleBytes, sizeof(kRandomCivGadgetFromHandleBytes)};
+
+inline constexpr std::uint8_t kRandomCivDialogFromHandleBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x8B, 0x54, 0x24, 0x04, 0x8B, 0x48, 0x44, 0x56, 0x6A, 0x00, 0x52};
+inline constexpr Site kRandomCivDialogFromHandle{"RandomCivDialogFromHandle", 0x00449057, kRandomCivDialogFromHandleBytes, sizeof(kRandomCivDialogFromHandleBytes)};
+
+inline constexpr std::uint8_t kRandomCivGadgetReleaseBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x8B, 0x54, 0x24, 0x04, 0x8B, 0x48, 0x44, 0x6A, 0x00, 0x52};
+inline constexpr Site kRandomCivGadgetRelease{"RandomCivGadgetRelease", 0x0040431B, kRandomCivGadgetReleaseBytes, sizeof(kRandomCivGadgetReleaseBytes)};
+
+inline constexpr std::uint8_t kRandomCivSettingGetIntBytes[] = {0x8B, 0x41, 0x08, 0x85, 0xC0, 0x74, 0x08, 0x8B, 0x49, 0x20, 0xE9, 0xBC, 0xCA, 0x9D, 0xFF, 0x32, 0xC0, 0xC2, 0x08, 0x00};
+inline constexpr Site kRandomCivSettingGetInt{"RandomCivSettingGetInt", 0x00A2639F, kRandomCivSettingGetIntBytes, sizeof(kRandomCivSettingGetIntBytes)};
+
+inline constexpr std::uint8_t kRandomCivRandomIdBytes[] = {0xC7, 0x87, 0x74, 0x5D, 0x00, 0x00, 0x39, 0x05, 0x00, 0x00};
+inline constexpr Site kRandomCivRandomId{"RandomCivRandomId", 0x0052B4C1, kRandomCivRandomIdBytes, sizeof(kRandomCivRandomIdBytes)};
+
+inline constexpr std::uint8_t kRandomCivRandomFlagBytes[] = {0x89, 0x87, 0x8C, 0x5D, 0x00, 0x00};
+inline constexpr Site kRandomCivRandomFlag{"RandomCivRandomFlag", 0x0052B528, kRandomCivRandomFlagBytes, sizeof(kRandomCivRandomFlagBytes)};
+
+inline constexpr std::uint8_t kCivlessGuardHeadBytes[] = {0x83, 0xEC, 0x0C, 0xA1, 0x34, 0x62, 0xC6, 0x00};
+inline constexpr Site kCivlessGuardHead{"CivlessGuardHead", 0x008D53EE, kCivlessGuardHeadBytes, sizeof(kCivlessGuardHeadBytes)};
+
+inline constexpr std::uint8_t kCivlessGuardCallABytes[] = {0x50, 0x8B, 0xCE, 0xE8, 0x0D, 0xC1, 0x1C, 0x00};
+inline constexpr Site kCivlessGuardCallA{"CivlessGuardCallA", 0x007092D9, kCivlessGuardCallABytes, sizeof(kCivlessGuardCallABytes)};
+
+inline constexpr std::uint8_t kCivlessGuardCallBBytes[] = {0x50, 0x8B, 0xCE, 0xE8, 0xAE, 0xAD, 0x1C, 0x00};
+inline constexpr Site kCivlessGuardCallB{"CivlessGuardCallB", 0x0070A638, kCivlessGuardCallBBytes, sizeof(kCivlessGuardCallBBytes)};
+
+inline constexpr std::uint8_t kCivlessGuardRandRangeBytes[] = {0x8B, 0x54, 0x24, 0x0C, 0x56, 0x8B, 0x74, 0x24, 0x0C, 0x2B, 0xD6};
+inline constexpr Site kCivlessGuardRandRange{"CivlessGuardRandRange", 0x004228DF, kCivlessGuardRandRangeBytes, sizeof(kCivlessGuardRandRangeBytes)};
+
 inline constexpr std::uint8_t kRandomCostGetterCopyBytes[] = {0x8D, 0x4F, 0x70, 0x51, 0x8B, 0xCD, 0xE8, 0x13, 0xFF, 0xFF, 0xFF};
 inline constexpr Site kRandomCostGetterCopy{"RandomCostGetterCopy", 0x00480B55, kRandomCostGetterCopyBytes, sizeof(kRandomCostGetterCopyBytes)};
 
@@ -3921,6 +4011,8 @@ Outcome ApplyLanAutoStart(const Config& config);
 Outcome ApplyEditorSearch(const Config& config);
 Outcome ApplyEditorAutosave(const Config& config);
 Outcome ApplyPlayerIcon(const Config& config);
+Outcome ApplyRandomCivLobby(const Config& config);
+Outcome ApplyCivlessPlayerGuard(const Config& config);
 Outcome ApplyPlugins(const Config& config);
 Outcome ApplyAsianCivs(const Config& config);
 Outcome ApplyTwoScoutCivs(const Config& config);
@@ -4227,6 +4319,11 @@ inline constexpr Feature kFeatures[] = {
     // After rendererOption: it observes the Present of whichever Direct3DCreate9 the game gets (d3d9hooks.h).
     {"lanAutoStart", ApplyLanAutoStart},
     {"playerIcon", ApplyPlayerIcon},
+    // Its own hooks: the head of homeCitySelected 0x8B9752, the Ready setter 0x7736F0, the picker loader 0x712F4D and
+    // the picker's row fill vtable slot 0xBF5C30.
+    {"randomCivLobby", ApplyRandomCivLobby},
+    // Its own hook: the head of the player civ setter 0x8D53EE (the game start's two calls only).
+    {"civlessPlayerGuard", ApplyCivlessPlayerGuard},
     // After rendererOption: it reads its search fields from the Present of whichever Direct3DCreate9 the game gets.
     {"editorSearch", ApplyEditorSearch},
     // After rendererOption: its clock runs in the Present of whichever Direct3DCreate9 the game gets.
@@ -4260,7 +4357,7 @@ inline constexpr const char* kHandledKeys[] = {
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable",

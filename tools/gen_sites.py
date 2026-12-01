@@ -1942,6 +1942,67 @@ SITES = [
     ("PlayerIconSettingSet", 0xA26361, 0x0B),
     ("PlayerIconStringCtor", 0x401A12, 8),
     ("PlayerIconStringDtor", 0x4010CA, 7),
+    # randomCivLobby: the head of BMPGameSetupPage::homeCitySelected 0x8B9752 (thiscall(page+5A8h, record&), ret 4:
+    # push ebp / push esi / mov esi,ecx / or ebp,-1), where every home city pick of the lobby passes (the mod's own page keeps
+    # it); the head of the lobby's network bool setter 0xA26341 (thiscall(settings, id, bool), ret 8: mov ecx,[ecx+8] /
+    # test ecx,ecx / je A2635Ch, then mov edx,[esp+4]), through which the slot's Ready click (0x776A8F) writes Ready;
+    # in the home city picker's loader FUN_00712DD4, after the
+    # sort, the list count and the selection, the test of its notify flag (cmp byte [esp+60h],0 / je 712FB8h, then
+    # lea ecx,[esp+10h]); the picker's row fill, slot 0 of its list interface vtable 0xBF5C30 (0x7117BF,
+    # thiscall(picker+140h, ?, ?, top row), ret 0Ch)
+    ("RandomCivHcSelected", 0x8B9752, 7),
+    ("RandomCivBoolSet", 0xA26341, 0x0E),
+    # randomCivLobby: the slot's Ready checkbox gadget, resolved by 0xAB8006 (cdecl(handle)) and unchecked by
+    # 0xAB7FB6 (thiscall(checkbox, state), ret 4), as the slot handler does when it refuses Ready
+    ("RandomCivCheckFromHandle", 0xAB8006, 0x0D),
+    ("RandomCivCheckSet", 0xAB7FB6, 0x0E),
+    ("RandomCivPickerLoaded", 0x712F4D, 0x0B),
+    # randomCivLobby: the picker's other loader, the answer to its query of the profile's home cities (a method of
+    # its interface at +13Ch, ESI = the picker after the sort, the list count 0x711571 and the selection 0x7125D6):
+    # its epilogue pop edi / pop esi / pop ebp / pop ecx / ret 0Ch, which the hook runs itself. The LAN lobby's
+    # picker is filled here (seen in game); FUN_00712DD4 is the other path
+    ("RandomCivPickerQueried", 0x71313C, 0x15),
+    ("RandomCivRowFillSlot", 0xBF5C30, 4),
+    # randomCivLobby: slot 1 of the same vtable, 0x711C06 (add ecx,-140h / call 711679h / ret 8), run when the
+    # list's selection changes: it moves the rows' highlight
+    ("RandomCivRowSelectSlot", 0xBF5C34, 4),
+    # randomCivLobby: the head of the picker's OK action 0x712764 (thiscall(picker), plain ret: sub esp,48h /
+    # push esi / mov esi,ecx, then lea ecx,[esp+0Ch]), reached by a double click on a row and by Enter; in a LAN
+    # lobby it loads the chosen home city's file before passing it on
+    ("RandomCivOkAction", 0x712764, 0x0A),
+    # randomCivLobby: what its helpers call. The record array's resize 0x711421 (thiscall(array, count, exact),
+    # ret 8); the record copy 0x8608F4 (thiscall(dst, src*), ret 4); the picker's list count 0x711571 (thiscall);
+    # the list's selected row 0x8118F1, select 0x811DFC (ret 4) and refresh 0x811BF0; a string from a string ID
+    # 0x58EA52 (thiscall(out, id), ret 4) and the string assignment 0x40196F (ret 4); the civ by name 0x58E71F
+    # (thiscall(db, const char*), ret 4) and by ID 0x405C2E (ret 4); a gadget's texture 0x593D42 (ret 4); the
+    # gadget and dialog handle resolvers 0x404296 / 0x449057 and the release 0x40431B (cdecl); the lobby's int
+    # getter 0xA2639F (mov eax,[ecx+8] / test eax,eax / je / mov ecx,[ecx+20h] / jmp 402E6Ah); the random civ ID
+    # 539h written to [db+5D74h] (0x52B4C1) and its flag texture to [db+5D8Ch] (0x52B528)
+    ("RandomCivArrayResize", 0x711421, 7),
+    ("RandomCivRecordCopy", 0x8608F4, 7),
+    ("RandomCivPickerCount", 0x711571, 0x0D),
+    ("RandomCivListSelected", 0x8118F1, 6),
+    ("RandomCivListSelect", 0x811DFC, 8),
+    ("RandomCivListRefresh", 0x811BF0, 6),
+    ("RandomCivStringFromId", 0x58EA52, 0x0E),
+    ("RandomCivStringAssign", 0x40196F, 6),
+    ("RandomCivCivIdByName", 0x58E71F, 8),
+    ("RandomCivCivById", 0x405C2E, 0x13),
+    ("RandomCivGadgetTexture", 0x593D42, 7),
+    ("RandomCivGadgetFromHandle", 0x404296, 0x10),
+    ("RandomCivDialogFromHandle", 0x449057, 0x10),
+    ("RandomCivGadgetRelease", 0x40431B, 0x0F),
+    ("RandomCivSettingGetInt", 0xA2639F, 0x14),
+    ("RandomCivRandomId", 0x52B4C1, 0x0A),
+    ("RandomCivRandomFlag", 0x52B528, 6),
+    # civlessPlayerGuard: the head of the player civ setter FUN_008D53EE (bool thiscall(player, civ), ret 4:
+    # sub esp,0Ch / mov eax,[0C66234h]); its two calls in the game start's player setup, 0x7092DC (FUN_0070904B)
+    # and 0x70A63B (FUN_0070A488), whose return addresses the hook tests; the synced RNG's getRandRange 0x4228DF
+    # (thiscall(rng 0xC66588, stream, lo, hi), ret 0Ch)
+    ("CivlessGuardHead", 0x8D53EE, 8),
+    ("CivlessGuardCallA", 0x7092D9, 8),
+    ("CivlessGuardCallB", 0x70A638, 8),
+    ("CivlessGuardRandRange", 0x4228DF, 0x0B),
     # randomCost: in the cost getter 0x480B1E (bool thiscall(player, protoId, cost*, count), ret 0Ch), the copy of
     # the player's proto's cost [edi+70h] into the result (lea ecx,[edi+70h] / push ecx / mov ecx,ebp /
     # call 480A73h), before CostEscalation and the count scale it; EBX = the player, EDI = the player's proto. The

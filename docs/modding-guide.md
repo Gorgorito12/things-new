@@ -31,8 +31,10 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Tuesday 2026-12-01 08:31 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
-| Tuesday 2026-12-01 08:31 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
+| Tuesday 2026-12-01 14:44 | [`randomCivLobby`](#randomcivlobby) | Added. A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | Nothing; civs added later are included on their own. |
+| Tuesday 2026-12-01 14:44 | [`civlessPlayerGuard`](bug-fixes.md#civlessplayerguard) | Added. At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. | Nothing. |
+| Tuesday 2026-12-01 08:30 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
+| Tuesday 2026-12-01 08:30 | [`techIcon`](#techicon) | Filmed in WoL, with a control. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
 | Tuesday 2026-12-01 08:20 | [`civNotDeleteable`](#civnotdeleteable) | Added. `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. |
 | Tuesday 2026-12-01 08:06 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
@@ -1645,7 +1647,7 @@ techAgeRequirement [log]
 
 *A tech can change the age in which a home city card can be sent, for the player who gets it: a card can come one age earlier.*
 
-**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:31
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:30
 
 ![cardAge in WoL](media/cardAge-wol.gif)
 
@@ -1748,7 +1750,7 @@ cardAge [log]
 
 *A tech can change the icon of another tech or of a card, for the player who gets it; other players see it in that player's home city.*
 
-**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:31
+**Added:** Monday 2026-11-30 21:06 · **Filmed in WoL:** Tuesday 2026-12-01 08:30
 
 ![techIcon in WoL](media/techIcon-wol.gif)
 
@@ -10574,6 +10576,7 @@ What the panels and the fog of war show.
 | [`attackTypeIcons`](#attacktypeicons) | A bonus multiplier against an abstract type the attack rows have no icon for (WoL's Maneuver, Assault, Standing units...) shows in both panels, with the icon and name the line gives it. | **in `wol.cfg`** | Nothing: the line of `wol.cfg`. | confirmed (single player, UI) |
 | [`minUIStats`](#minuistats) | The minimized interface shows what the big one shows, and more: building armor, live speed, LOS, garrison, every attack, in rows a data file lists, and `{uhc...}` texts. | **new** | A `uiunitselectionmin.xml` with the rows: `wol-fixes/min-ui` has one from the stock panel. | confirmed (single player, UI) |
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
+| [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`editorSearch`](#editorsearch) | The scenario editor's Objects palette, its Forbidden Units/Techs dialog and its trigger editor (the Type list and the unit, unit type and tech lists, and the list of triggers) get a search field: typing part of a name keeps only the entries that match. | **new** | The search fields in `uieditorpalettes.xml`, `uiforbiddenunitstechs.xml` and `uitriggereditor.xml`: `wol-fixes/editor` has the three. | confirmed (editor, UI) |
 | [`editorAutosave`](#editorautosave) | The scenario editor saves the open scenario every few minutes to `autosave-1` ... `autosave-3`, the oldest overwritten, and the scenario keeps its own name. | **new** | Nothing. | confirmed (editor) |
@@ -11794,6 +11797,86 @@ playerIcon <avatarId>
   logged, not applied. The profile does not keep the value (its `gameplayer0avatarid` stayed empty). With the table of
   `tools/make_avatar_table.py` (63 IDs): `kaiserklein` (a player avatar) and `civ_ethiopians` (a civ portrait, the
   host playing the Dutch) each showed on the host's slot and stayed over civ changes (Greeks, Paraguay, Dutch).
+
+#### randomCivLobby
+
+*In a LAN lobby, a player can pick "Random" instead of a home city; when they are Ready, a civ is drawn for them and their own home city of it is chosen.*
+
+**Added:** Tuesday 2026-12-01 14:44
+
+![The Home Cities dialog with Random](media/randomCivLobby-picker-wol.jpg)
+
+*In WoL, beside WoL's own `uhc.dll` and `WoL.dll`, with this key in `engine-ext.cfg` (a LAN game hosted alone):* the
+Random row first, with the game's random-civ flag and "?" as its level. Its tooltip:
+[picture](media/randomCivLobby-tooltip-wol.jpg). Key off, the same dialog has no Random row:
+[picture](media/randomCivLobby-picker-keyoff-wol.jpg).
+
+![Random chosen](media/randomCivLobby-slot-random-wol.jpg)
+
+*Random chosen:* the "?" portrait and the "?" flag, level 0, as the game shows a random AI.
+
+![After Ready](media/randomCivLobby-slot-ready-wol.jpg)
+
+*After Ready:* Argentineans drawn, with the player's own Buenos Aires home city (level 11).
+
+```
+randomCivLobby [log]
+```
+
+- **In WoL today:** in a LAN lobby a player chooses a **home city** in the Home Cities dialog (the slot's flag opens
+  it), and the civ is that home city's. The game has a random civ, with its own "?" portrait and flag, but offers it
+  only to computer players (Random Personality). A human cannot play a random civ.
+- **Effect:**
+  - the Home Cities dialog starts with a **Random** row: the game's random-civ flag, "?" where the level goes, and "?"
+    as the level in its tooltip. The label is the game's own "Random", string 19269 (`cStringCPPersonality4` of
+    `stringtabley.xml`), so it reads in every language the game has ("Aleatorio" in Spanish);
+  - choosing it (OK, a double click or Enter) puts the random civ in your slot: every player sees the "?" portrait
+    and the "?" flag, players without the key too, because the game already draws the random civ that way;
+  - when you click **Ready**, a civ is drawn, and your own home city of that civ is chosen exactly as if you had
+    clicked it in the dialog: the civ, the home city, its level and its explorer's name go to every player through
+    the lobby, as any pick does. From then on everyone sees the civ.
+- **Which civs:** the civs of your own home cities that a player may pick: the civ exists, is visible (no
+  `<visible>0</visible>` in `civs.xml`) and is a main civ (no `<main>0</main>`), the same test the game uses for its
+  civ lists. Each civ has the same chance, whatever the number of home cities you have of it (the first one in the
+  dialog's order is used). A civ you have no home city for is not drawn: make a home city of it first.
+- **New civs need nothing:** the list is read from `civs.xml` and the player's home cities each time, so a civ a mod
+  adds later is drawn as soon as a player has a home city of it, with no change to the DLL or the cfg. Hidden civs,
+  natives and scenario-only civs (`<visible>0</visible>` or `<main>0</main>`) are never drawn. Tested below.
+- **The draw:** from the lobby's game seed (the host's), your slot and how many draws you made in this session; no
+  clock and no local random numbers. The result travels as normal lobby settings, so nothing has to be repeated on
+  the other machines and the game itself starts exactly as after a manual pick.
+- **Never without a civ:** a Random slot cannot become Ready without a real civ. If none of your home cities has a
+  civ that can be drawn, the Random row is not offered at all.
+- **Other players:** only the player who picks Random needs the key. A player without it sees "?" and then the drawn
+  civ, as with any change. If only the host has the key, only the host can pick Random.
+- **AI slots:** unchanged; they keep the game's own Random Personality. [`civlessPlayerGuard`](bug-fixes.md#civlessplayerguard)
+  is the separate fix for the crash a Random Personality can cause.
+- **Log:** with `log`, each draw lists its pool: `randomCivLobby: player 1's pool (43 civs of 48 home cities):
+  Ethiopians, Dutch, ...`. Always: `randomCivLobby: player 1 chose Random`, then on Ready `randomCivLobby: player 1 drew Greeks (4 of 43 civs,
+  seed 29681, draw 2), home city "Athens"` and `player 1's slot now has civ 42 and home city file
+  "sp_Athens_homecity.xml"`. Hooks: `randomCivLobby picker query answered (0x71314A)`, `... picker rows (vtable
+  0xBF5C30)`, `... home city picked (0x8B9752)`, `... bool setting (0xA26341)`.
+- **Tested in WoL:** in `C:\AoE3-UHC-WoLReal6` (2026-12-01), a LAN game hosted alone, posted input only. Posted clicks
+  select the dialog's rows but do not reach its OK button in a background copy, so the test turned the click on the
+  chosen row into the OK button's event with a hardware breakpoint (the game's own OK code then ran).
+  - **20 game starts** with Random on the host and a Random Personality AI: 20 of 20 started; each time the civ the
+    game started with was the drawn one, and the slot's home city file was that civ's (`sp_Athens...` for the Greeks,
+    and so on). 16 different civs of the 43 in 20 draws (the Koreans 3 times, the Uruguayans and the Colombians twice,
+    13 others once), as expected of an even draw; the AI got 16 different civs. Each start ran a few seconds; the AI
+    was watched longer in the test-civ game below (2 minutes, its units 16 to 19).
+  - **Key off:** the dialog has no Random row, and the lobby is as in stock.
+  - **A civ added later, with no change to the DLL or the cfg:** three copies of the Swedish civ appended to
+    `civs.xml`, `UHCTestCiv` (visible, main), `UHCTestHidden` (`<visible>0</visible>`) and `UHCTestNotMain`
+    (`<main>0</main>`), a home city of each in the profile, and the profile's other home cities set aside: the draw's
+    pool had **2 civs of 4 home cities** (Swedish and `UHCTestCiv`); in 12 draws, Swedish 6 and `UHCTestCiv` 6, the
+    hidden and the not-main civ **0**. A game then started as `UHCTestCiv` with its home city "UHC Test City", and the
+    AI played 2 minutes ([the dialog](media/randomCivLobby-future-civ-wol.jpg)). The game rewrote that home city's
+    `<civ>` to Swedish when the game ended; the test civ was an exact copy of Swedish, which is the likely cause.
+  - **Beside WoL's own `uhc.dll` and `WoL.dll`** (`preloadDll WoL.dll`) with our `dinput8.dll`: `5 applied, 0 failed`,
+    the Random row, the draw (`log`: 43 civs of 48 home cities) and a game start as the drawn civ (Argentineans).
+  - `civs.xml`, the profile and the copy were restored byte for byte afterwards.
+- **Not tested:** a game between two people (two copies cannot join each other on one PC); the steps for it are in
+  the reply to the WoL team.
 
 #### autoScout
 
