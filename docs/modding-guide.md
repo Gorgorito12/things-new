@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-11-30 19:10 | [`gatherBoth`](#gatherboth) | Added. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
+| Monday 2026-11-30 20:25 | [`gatherBoth`](#gatherboth) | Filmed in WoL, with a control. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -6305,7 +6305,21 @@ buildingGather [log]
 
 *A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them.*
 
-**Added:** Monday 2026-11-30 19:10
+**Added:** Monday 2026-11-30 19:10 · **Filmed in WoL:** Monday 2026-11-30 20:25
+
+![gatherBoth in WoL](media/gatherBoth-wol.gif)
+
+*In WoL, with `gatherBoth log` (a scenario, player 1 Ethiopian; test data `tools/gatherboth_testdata.py --video`: a
+finite Mill with 150 food and 150 gold, `<CarryCapacity>` 150 of each and `AbstractGatherBoth`; the Mill selected):*
+six Settlers gather it at the Settler's plain rate of 0.5, split in two: the log lines read `r0=0.250/s + r2=0.250/s`
+(gold and food) for each, the panel's Coin and Food rows fall together from 150 to 0 and the food and gold of the
+resource column rise together. [Full video (MP4)](media/gatherBoth-wol.mp4).
+
+![gatherBoth in WoL, key off](media/gatherBoth-wol-control.gif)
+
+*The same scene and data, key off:* the Settlers gather gold alone at the full 0.5, the panel shows only the Coin row,
+and it stays at 150/150: the game refuses to take anything from a unit that holds two resources, so the Mill never
+runs out. [Full video (MP4)](media/gatherBoth-wol-control.mp4).
 
 ```
 gatherBoth [UnitType] [log]
@@ -6394,8 +6408,10 @@ gatherBoth [UnitType] [log]
 - **Simulation:** yes. Everyone needs the key and the data. Not tested in multiplayer.
 - **Saved games:** nothing of its own; a game saved while herdables fattened both and villagers gathered kept doing so
   after the load (tested).
-- **Cost:** one unit type test per gather tick, about one a second per gatherer. A/B with `perfprobe.py`: pending (the
-  machine was in use during the tests).
+- **Cost:** one unit type test per gather tick, about one a second per gatherer. A/B with `perfprobe.py` (60 s, 1920 x
+  1080, two Mills and two Plantations with both resources, a group of 12 Settlers ordered to each, a pen with 5 Sheep and 4 Wool
+  Sheep): key on 622 fps, main thread 89.8 %, update 0.2 ms, no frame over 50 ms; key off 622 fps, 89.0 %, 0.2 ms, none
+  over 50 ms.
 - **Log:** `gatherBoth: units of unittype AbstractGatherBoth let gatherers collect all held resources at once`; with
   `log`, the first 200 gather ticks: `unit 1 (Settler) -> unit 0 (Mill) [split, stockpile]: r0=0.250/s + r2=0.250/s`
   (`per-res` with `resource=` lines, `herd` for a herdable; r0 gold, r2 food).
@@ -6417,8 +6433,7 @@ gatherBoth [UnitType] [log]
   - beside WoL's own `uhc.dll` (our `dinput8.dll`): the same numbers;
   - the AI (`wolOtto`, Yucatan, the hunts given Gold 100 and the marker): its Settlers hunted Capybaras for 0.273 food
     and 0.273 gold each, its gold rose to 179 in 3 minutes, no XS error;
-  - the panels: screenshots of the minimized and big UI below. Not done: perfprobe, the video and its control (the machine
-    was in use). Not tested: multiplayer.
+  - the panels: screenshots of the minimized and big UI below. Not tested: multiplayer.
 
 #### showGatherRate
 

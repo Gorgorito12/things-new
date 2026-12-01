@@ -1,11 +1,13 @@
-"""Test data for gatherBoth in a WoL bed: python -I tools/gatherboth_testdata.py <bed> [--restore]
+"""Test data for gatherBoth in a WoL bed: python -I tools/gatherboth_testdata.py <bed> [--video | --restore]
 
 Edits the bed's data\\protoy.xml and data\\techtreey.xml (the originals stay as *.gb-orig; --restore puts them back):
 - Mill: Gold 999 next to its Food 999 (UnlimitedSupply), CarryCapacity Gold, AbstractGatherBoth (plain Settler
   line 0.5: the split case, infinite).
 - Plantation: Food 999 next to its Gold 999, CarryCapacity Food, AbstractGatherBoth; the Settler gets
   <Rate resource="Gold" type="Plantation">0.70 and <Rate resource="Food" type="Plantation">0.30 (the per-resource case).
-- BerryBush: Food 40 and Gold 120 (finite, DieAtZeroResources), CarryCapacity both, AbstractGatherBoth (run-out case).
+- BerryBush: Food 40 and Gold 120 (finite, DieAtZeroResources), CarryCapacity both, AbstractGatherBoth (run-out case);
+  with --video 150 and 150 (CarryCapacity 150), and the Mill finite instead: Food 150, Gold 150, CarryCapacity 150, no
+  UnlimitedSupply (the video).
 - LivestockPen: Gold 999 instead of 0, without its FazendaCoin / FazendaFood buttons and its ModifyGatherCoin /
   ModifyGatherFood proto actions, AbstractGatherBoth (the pen case);
   Cow: CarryCapacity Gold 200 and <Rate resource="Gold" type="LivestockPen">0.60 (a herdable that fattens both).
@@ -78,20 +80,34 @@ def main():
         if not orig.exists():
             shutil.copy2(f, orig)
     proto = (bed / "protoy.xml.gb-orig").read_text(encoding="utf-8")
-    proto = edit_unit(proto, "Mill", lambda b: add_before_end(b, [
-        '\t\t<InitialResource resourcetype="Gold">999.0000</InitialResource>\n',
-        '\t\t<CarryCapacity resourcetype="Gold">100.0000</CarryCapacity>\n', MARKER]))
+    def mill(b):
+        if "--video" not in sys.argv:
+            return add_before_end(b, [
+                '\t\t<InitialResource resourcetype="Gold">999.0000</InitialResource>\n',
+                '\t\t<CarryCapacity resourcetype="Gold">100.0000</CarryCapacity>\n', MARKER])
+        # The video: a finite Mill of the player's, so the panel shows both amounts falling.
+        b = b.replace('<InitialResource resourcetype="Food">999.0000</InitialResource>',
+                      '<InitialResource resourcetype="Food">150.0000</InitialResource>')
+        b = b.replace('<CarryCapacity resourcetype="Food">100.0000</CarryCapacity>',
+                      '<CarryCapacity resourcetype="Food">150.0000</CarryCapacity>')
+        b = re.sub(r"\t*<Flag>UnlimitedSupply</Flag>\r?\n", "", b)
+        return add_before_end(b, [
+            '\t\t<InitialResource resourcetype="Gold">150.0000</InitialResource>\n',
+            '\t\t<CarryCapacity resourcetype="Gold">150.0000</CarryCapacity>\n', MARKER])
+    proto = edit_unit(proto, "Mill", mill)
     proto = edit_unit(proto, "Plantation", lambda b: add_before_end(b, [
         '\t\t<InitialResource resourcetype="Food">999.0000</InitialResource>\n',
         '\t\t<CarryCapacity resourcetype="Food">100.0000</CarryCapacity>\n', MARKER]))
 
+    food, gold, cap = ("150", "150", "150") if "--video" in sys.argv else ("40", "120", "100")
+
     def bush(b):
         b = b.replace('<InitialResource resourcetype="Food">1000.0000</InitialResource>',
-                      '<InitialResource resourcetype="Food">40.0000</InitialResource>')
+                      '<InitialResource resourcetype="Food">%s.0000</InitialResource>' % food)
         return add_before_end(b, [
-            '\t\t<InitialResource resourcetype="Gold">120.0000</InitialResource>\n',
-            '\t\t<CarryCapacity resourcetype="Food">100.0000</CarryCapacity>\n',
-            '\t\t<CarryCapacity resourcetype="Gold">100.0000</CarryCapacity>\n', MARKER])
+            '\t\t<InitialResource resourcetype="Gold">%s.0000</InitialResource>\n' % gold,
+            '\t\t<CarryCapacity resourcetype="Food">%s.0000</CarryCapacity>\n' % cap,
+            '\t\t<CarryCapacity resourcetype="Gold">%s.0000</CarryCapacity>\n' % cap, MARKER])
     proto = edit_unit(proto, "BerryBush", bush)
 
     def pen(b):

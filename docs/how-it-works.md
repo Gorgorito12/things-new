@@ -6526,7 +6526,8 @@ same; the per-gatherer rate table for the panels is display only. No branch land
 (`.text` scanned). The flag `[world+6923h]` is changed only for the length of the adds, on the same thread. Saved games
 need nothing: the inventories and `[action+70h]` are the game's own (a game saved and loaded kept gathering both).
 Cost: one type test per gather tick (about one a second per gatherer); the loop over the resources only for a marked
-target.
+target. A/B (60 s, two Mills and two Plantations with both resources, a group of 12 Settlers ordered to each, a pen with nine
+herdables): 622 / 622 fps, main thread 89.8 / 89.0 %, update 0.2 / 0.2 ms, no frame over 50 ms either way.
 
 ### herdWalkAwayFix
 
