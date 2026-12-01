@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Tuesday 2026-12-01 08:20 | [`civNotDeleteable`](#civnotdeleteable) | Added. `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. |
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
 | Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
 | Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
@@ -8881,6 +8882,8 @@ increasingTrainBlocks [log]
 #### civNotDeleteable
 
 *Stops a civ's player from deleting the buildings its civ lists, once they are finished.*
+
+**Added:** Tuesday 2026-12-01 08:20 · **Filmed in WoL:** Tuesday 2026-12-01 08:20
 
 ![civNotDeleteable in WoL](media/civNotDeleteable-wol.gif)
 
