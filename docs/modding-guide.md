@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Tuesday 2026-12-01 08:07 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
+| Tuesday 2026-12-01 08:06 | [`multiLaunchpoint`](#multilaunchpoint) | Filmed in WoL, with a control. A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. |
 | Monday 2026-11-30 21:06 | [`cardAge`](#cardage) | Added. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
 | Monday 2026-11-30 21:06 | [`techIcon`](#techicon) | Added. A tech effect changes the icon of a tech or a card, for the players it reaches: the `Data` subtype `TechIcon` with `icon='path'`; other players see it in that player's home city. | The effects in techs or cards. |
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
@@ -4618,7 +4618,7 @@ numberOfShots [projectiles] [log]
 
 *A fort or any building with several cannons fires from each cannon on its own, each at the targets in front of it, so a fort surrounded on all sides uses all its cannons.*
 
-**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Tuesday 2026-12-01 08:07
+**Added:** Monday 2026-11-30 19:30 · **Filmed in WoL:** Tuesday 2026-12-01 08:06
 
 ![multiLaunchpoint in WoL](media/multiLaunchpoint-wol.gif)
 
