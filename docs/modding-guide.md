@@ -6363,15 +6363,25 @@ gatherBoth [UnitType] [log]
 - **The panels:** one row per resource in the stat panel and in the minimized panel ("Food (icon): 76/500", "Coin (icon):
   15/200", or `Infinite`); with `showGatherRate`, a gatherer's rate shows each resource: a row each in the big UI, and
   "(icon)0.35 (icon)0.15" in the minimized panel's one rate row, whose help text says "Coin 0.35/s + Food 0.15/s". In
-  WoL at 1024 x 768 (scenario, test data):
+  WoL (scenario, test data), at 1920 x 1080: a Plantation with gold and food and a Settler gathering it, big and
+  minimized UI:
+
+  ![A Plantation with both, big UI](media/gatherBoth-big-plantation.png)
+  ![A Settler's two rates, big UI](media/gatherBoth-big-settler.png)
+  ![A Plantation with both, minimized UI](media/gatherBoth-min-plantation.png)
+  ![A Settler's two rates, minimized UI](media/gatherBoth-min-settler.png)
+
+  WoL's big stat panel shows four rows: a Cow that holds and fattens two resources fills them with its two held amounts
+  and its first rate, and its second rate row (written, as the log shows) is below them:
+
+  ![A Cow, big UI](media/gatherBoth-big-cow.png)
+
+  At 1024 x 768, minimized UI: a Cow, the Mill, the pen without its tactic buttons, and the rate row's help text:
 
   ![A Cow fattening both, minimized UI](media/gatherBoth-min-cow.png)
   ![The Mill with food and gold, both infinite](media/gatherBoth-min-mill.png)
   ![The pen with both, without its tactic buttons](media/gatherBoth-min-pen.png)
-  ![A Settler's two rates, minimized UI](media/gatherBoth-min-settler.png)
-  ![The same row's help text](media/gatherBoth-min-settler-tip.png)
-  ![A Cow, big UI](media/gatherBoth-big-cow.png)
-  ![A Settler's two rates, big UI](media/gatherBoth-big-settler.png)
+  ![The rate row's help text](media/gatherBoth-min-settler-tip.png)
 
   Where else a unit's resources show: `{currentUnitInvList}` in a `formatText` gadget already lists every resource
   (stock); `inventoryBars`' bar fills with the total of all resources and takes the colour of the largest (unchanged);
@@ -6407,9 +6417,8 @@ gatherBoth [UnitType] [log]
   - beside WoL's own `uhc.dll` (our `dinput8.dll`): the same numbers;
   - the AI (`wolOtto`, Yucatan, the hunts given Gold 100 and the marker): its Settlers hunted Capybaras for 0.273 food
     and 0.273 gold each, its gold rose to 179 in 3 minutes, no XS error;
-  - the panels: screenshots of the minimized and big UI below. Not done: perfprobe, the video and its control, and a
-    screenshot of the big UI's second rate row (below the screen at 1024 x 768; the log shows it written) — the
-    machine was in use. Not tested: multiplayer.
+  - the panels: screenshots of the minimized and big UI below. Not done: perfprobe, the video and its control (the machine
+    was in use). Not tested: multiplayer.
 
 #### showGatherRate
 
