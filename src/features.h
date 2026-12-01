@@ -48,6 +48,8 @@ Outcome ApplyResourceDebt(const Config& config);
 Outcome ApplyCostEscalationTechs(const Config& config);
 Outcome ApplyRandomCost(const Config& config);
 Outcome ApplyTrainBatchSize(const Config& config);
+Outcome ApplyRoundRobinTrain(const Config& config);
+Outcome ApplyIncreasingTrainBlocks(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
 Outcome ApplyVeterancyBonus(const Config& config);
 Outcome ApplyKillSpawn(const Config& config);
@@ -251,6 +253,8 @@ inline constexpr Feature kFeatures[] = {
     {"kothTimer", ApplyKothTimer},
     {"unitTypeTechs", ApplyUnitTypeTechs},
     {"trainBatchSize", ApplyTrainBatchSize},
+    {"roundRobinTrain", ApplyRoundRobinTrain},
+    {"increasingTrainBlocks", ApplyIncreasingTrainBlocks},
     {"pillageGold", ApplyPillageGold},
     {"veterancyBonus", ApplyVeterancyBonus},
     // After veterancyBonus: both observe the killing blows (killobservers.h), in this order.
@@ -447,7 +451,7 @@ inline constexpr const char* kHandledKeys[] = {
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "editorautosave", "selectfattened", "nurseryfactor", "progresspiedemo",
-    "garrisonconvert", "cultureui",
+    "garrisonconvert", "cultureui", "roundrobintrain", "increasingtrainblocks",
 };
 
 }  // namespace uhc

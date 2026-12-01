@@ -27,6 +27,7 @@ set(UHC_SOURCES
   src/autogatherrate.cpp
   src/panelbuttons.cpp
   src/researchpay.cpp
+  src/trainqueue.cpp
   src/canresearch.cpp
   src/techrollover.cpp
   src/deathobservers.cpp
@@ -164,6 +165,8 @@ set(UHC_SOURCES
   src/features/randomcost.cpp
   src/features/aurastacking.cpp
   src/features/trainbatch.cpp
+  src/features/roundrobintrain.cpp
+  src/features/increasingblocks.cpp
   src/features/transform.cpp
   src/features/transformspan.cpp
   src/features/transforminv.cpp
@@ -311,6 +314,9 @@ set(UHC_SOURCES
   src/hooks/aurastacking_hooks.asm
   src/hooks/displayrange_hooks.asm
   src/hooks/trainbatch_hooks.asm
+  src/hooks/roundrobintrain_hooks.asm
+  src/hooks/increasingblocks_hooks.asm
+  src/hooks/trainqueue_hooks.asm
   src/hooks/killobservers_hooks.asm
   src/hooks/garrisonobs_hooks.asm
   src/hooks/researchpay_hooks.asm

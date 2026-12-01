@@ -13,6 +13,8 @@ Contents:
 - [randomCost](#randomcost)
 - [unitTypeTechs](#unittypetechs)
 - [trainBatchSize](#trainbatchsize)
+- [roundRobinTrain](#roundrobintrain)
+- [increasingTrainBlocks](#increasingtrainblocks)
 - [sharedBuildLimit](#sharedbuildlimit)
 - [doNotQueue](#donotqueue)
 - [researchOnTheMove](#researchonthemove)
@@ -68,6 +70,7 @@ Sites: `WorkRateMaintainCall` `0x6AB23C` (20 B), `BuildingWorkRateGetter` `0x9BF
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../trainqueue.h"
 
 namespace {
 
@@ -182,6 +185,8 @@ void __stdcall UhcTrainPointsRefresh(char* action) {
   if (!CurrentPoints(trainer, entries[0], 0, &current, &name)) {
     return;
   }
+  // Keys that change a queued unit or a block's time (trainqueue.h) adjust what the stock rule gives.
+  current = std::bit_cast<std::uint32_t>(uhc::FilterTrainPoints(action, std::bit_cast<float>(current)));
   const std::uint32_t cached = Field<std::uint32_t>(action, 0x64);
   if (cached == current) {
     return;
@@ -2118,6 +2123,2853 @@ UhcTrainBatchHook PROC
     invoke UhcTrainBatchLimit, eax, ecx, edx
     jmp limitCallNext
 UhcTrainBatchHook ENDP
+
+END
+```
+
+## roundRobinTrain
+
+Contract: [roundRobinTrain](../porting-to-another-dll.md#roundrobintrain).
+
+Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `IdListAppend` `0x401F74` (18 B), `RoundRobinQueueResize` `0x408308` (10 B), `ActionListAt` `0x44CCA7` (12 B), `PlayerProtoEntry` `0x45311B` (8 B), `ProtoById` `0x45316E` (30 B), `RoundRobinQueueBuilderHead` `0x45ECFF` (12 B), `RoundRobinDestroyUnit` `0x4726B2` (12 B), `RoundRobinTechNodeGet` `0x4804B3` (12 B), `UnitCreate` `0x498ACC` (9 B), `RoundRobinTrainNotify` `0x49DE8B` (12 B), `RoundRobinUnitBirth` `0x4BA7BB` (12 B), `RoundRobinTrainPanelCall` `0x4BC7A3` (5 B), `RoundRobinUnitStance` `0x4F0B81` (12 B), `TechByName` `0x600BE1` (16 B), `RoundRobinQueueBarCall` `0x69D6CE` (5 B), `KbQueuedAdd` `0x86A932` (12 B), `KbQueuedRemove` `0x86A94C` (12 B), `TechActive` `0x94AF27` (51 B), `RoundRobinTechUnresearchHead` `0x94CDB3` (12 B), `RoundRobinTechActivateHead` `0x94CF27` (12 B), `RoundRobinPlaceUnit` `0x9C65D8` (12 B), `RoundRobinActionOrderId` `0x9C8690` (12 B), `RoundRobinTrainCount` `0x9EA23F` (12 B), `RoundRobinSpawnHead` `0x9EA5F8` (10 B), `TrainEnqueueTail` `0x9EB2F6` (12 B), `TrainEntryCancelHead` `0x9EB363` (8 B), `TrainCancelRefundLoop` `0x9EB56B` (13 B), `RoundRobinSpawnEntryOffset` `0x9EB848` (4 B), `RoundRobinSpawnCall` `0x9EB91C` (26 B).
+
+### src/features/roundrobintrain.cpp
+
+```cpp
+// roundRobinTrain [log]: a building trains a civ-defined cycle of units in place of one unit (WoL #122).
+//
+// Civ tag in civs.xml (read through civtags.h):
+//
+//   <roundrobinblocktrain tech="X">
+//     <building>TownCenter</building>           <!-- proto name or abstract type, e.g. AbstractTownCenter -->
+//     <multipleblockunit>Settler</multipleblockunit>
+//     <units>
+//       <unit count="4">Settler</unit>
+//       <unit>WoLLineInfantry</unit>            <!-- or free="true": free, with the unit before it -->
+//     </units>
+//   </roundrobinblocktrain>
+//
+// The unit is decided when it is queued. The Train enqueue's tail (trainqueue.h) gives each new entry of the
+// multipleblockunit, at a matching building of a player whose civ has the tag and whose tech is active, the next
+// place of the cycle, and writes the cycle's unit into the entry (+0). The queue then shows that unit, and that unit
+// is what the stock spawn creates. The entry keeps the multipleblockunit's cost record (+8), so a cancel refunds what
+// was paid; the action keeps its train points (+64h, the first entry's, set before the tail; with
+// liveBuildingWorkRate, its refresh asks this key's points filter). The queued population ([player+78h]) and the AI's
+// count of queued units (0x86A932 / 0x86A94C, entry +10h) move from the multipleblockunit to the new unit.
+//
+// Rules:
+// - One cycle per player and tag, shared by all his matching buildings; it advances when a unit is queued.
+// - A cancel gives the place back: the cancelled entry leaves the cycle, every later queued entry of the same cycle
+//   moves up one place (its unit is rewritten), and the next unit queued takes the last place. So what was trained
+//   plus what is queued always reads as the cycle from its start. The same for a whole block cancelled, and for
+//   queued entries lost with their building.
+// - Last researched wins: of several tags for the same building and unit with active techs, the one whose tech was
+//   researched last (hooks on tech activation 0x94CF27 and unresearch 0x94CDB3; else the tech's research time) wins;
+//   a tag with a tech beats one without. A tech lost, or another tag taking over, restarts the cycle from its first
+//   unit. Entries already queued keep their units.
+// - free="true": those units take no place in the queue. They spawn, free, with the unit of the place before them
+//   (the head of FUN_009EA5F8, which every finished entry passes through) and go to the gather point with it.
+// - Population: a replacement with more population than the multipleblockunit spawns anyway, as the stock army blocks.
+// - The queue panels (0x4BC7A3 the selected building, 0x69D6CE the training panel): a Train action whose entries hold
+//   several units (a Shift batch or a block across a cycle step) is shown as one item per run of the same unit.
+// - Saved games: the research order, the cursors and every queued cycle entry (building, Train action ordinal, entry
+//   index, place) are saved markers (savedmarkers.h, stat 6Eh) on one living carrier unit, restored on load.
+#include <windows.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cwchar>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "../civtags.h"
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../savedmarkers.h"
+#include "../trainqueue.h"
+#include "../worldtick.h"
+
+extern "C" {
+void UhcRoundRobinSpawnHook();
+void UhcRoundRobinTechActivateHook();
+void UhcRoundRobinTechUnresearchHook();
+void UhcRoundRobinQueueBarHook();
+void UhcRoundRobinTrainPanelHook();
+}
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // +13Ch world, +140h database
+constexpr std::uint32_t kSpawnHead = 0x009EA5F8;
+constexpr std::uint32_t kTechActivateHead = 0x0094CF27;
+constexpr std::uint32_t kTechUnresearchHead = 0x0094CDB3;
+constexpr std::uint32_t kQueueBarCall = 0x0069D6CE;
+constexpr std::uint32_t kTrainPanelCall = 0x004BC7A3;
+
+constexpr std::size_t kProtoTable = 0x54;   // database: proto array (new per data load)
+constexpr std::size_t kTypeNames = 0x190;   // database: unit type name table
+constexpr int kPlayers = 16;
+constexpr int kMaxCount = 100;
+constexpr int kMaxSteps = 512;
+constexpr int kMaxLogLines = 500;
+constexpr std::uint32_t kEpochMask = 0xFFF;
+constexpr std::int32_t kEntrySize = 0x14;
+constexpr std::uint8_t kTrainAction = 0x0D;
+constexpr std::int32_t kForceBaseTrainPoints = 0x9E;  // unit flag YPForceTrainAtBaseTrainPoints
+
+// Saved markers (savedmarkers.h, stat 6Eh): word 0 = 'RR' << 16 | (player << 8) | kind.
+constexpr std::int32_t kStat = 0x6E;
+constexpr std::uint32_t kTagMagic = 0x52520000;
+constexpr std::uint32_t kTagMask = 0xFFFF0000;
+constexpr std::uint32_t kKindTechSeq = 1;  // w1 techId, w2 seq
+constexpr std::uint32_t kKindCursor = 2;   // w1 tagIdx | epoch << 16, w2 next, w3 token
+constexpr std::uint32_t kKindPending = 3;  // w1 building, w2 tag << 20 | ordinal << 10 | entry, w3 epoch << 20 | seq
+
+struct IdList {
+  std::int32_t* data;
+  std::int32_t count;
+  std::int32_t capacity;
+};
+
+struct QueueItem {
+  std::int32_t protoId;     // +00h
+  std::int32_t playerId;    // +04h
+  std::int32_t actionType;  // +08h (0x0D = Train)
+  std::int32_t actionId;    // +0Ch
+  std::int32_t subIndex;    // +10h (-1 for Train)
+  std::int32_t count;       // +14h
+  float progress;           // +18h
+};
+static_assert(sizeof(QueueItem) == 0x1C, "QueueItem must be 0x1C bytes");
+
+struct QueueArray {
+  QueueItem* data;
+  std::int32_t count;
+  std::int32_t capacity;
+};
+
+using ProtoByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
+using ProtoByIdFn = const char*(__thiscall*)(const char* database, std::int32_t id);
+using TechByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
+using TechActiveFn = bool(__thiscall*)(const char* techTree, std::int32_t playerId, std::int32_t techId);
+using TechNodeGetFn = const char*(__thiscall*)(const char* playerTechTree, std::int32_t techId);
+using NameBucketFn = std::int32_t(__thiscall*)(const void* table, const char* name);
+using NameFindFn = bool(__thiscall*)(const void* table, const char* name, std::int32_t bucket, std::int32_t* id);
+using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t typeId);
+using UnitIsTypeFn = bool(__thiscall*)(const char* unit, std::int32_t typeId);
+using UnitFlagFn = bool(__thiscall*)(const char* unit, std::int32_t flag);
+using PlayerProtoFn = char*(__thiscall*)(const char* player, std::int32_t protoId);
+using XmlAttributeFn = bool(__thiscall*)(const void* node, const char* name, const void** out);
+using XmlTextFn = const char*(__thiscall*)(const void* text);
+using UnitByIdFn = char*(__thiscall*)(const char* world, std::int32_t id);
+using UnitAliveFn = bool(__thiscall*)(const char* unit);
+using CreateUnitFn = char*(__thiscall*)(char* world, std::int32_t protoId, std::int32_t playerId,
+                                        const float* position, const float* forward, std::int32_t a5,
+                                        std::int32_t a6, std::int32_t a7, std::int32_t a8);
+using PlaceUnitFn = bool(__thiscall*)(char* unit, char* trainer, const float* zeroVec, std::int32_t a3,
+                                      std::int32_t a4, std::int32_t a5, std::int32_t a6, std::int32_t handle,
+                                      std::int32_t a8, std::int32_t a9, std::int32_t a10, std::int32_t a11);
+using DestroyUnitFn = void(__thiscall*)(char* world, std::int32_t unitId, std::int32_t a2, std::int32_t a3);
+using RefundCostFn = void(__thiscall*)(char* player, const void* cost);
+using CostTotalFn = float(__thiscall*)(const void* cost);
+using AiRefundFn = void(__thiscall*)(char* ai, float total);
+using UnitStanceFn = void(__thiscall*)(char* actionMgr, std::uint8_t stance);
+using UnitBirthFn = void(__thiscall*)(char* unit, std::int32_t a1, std::int32_t a2, std::int32_t a3, std::int32_t a4,
+                                      std::int32_t a5, std::int32_t a6, std::int32_t a7, std::int32_t a8);
+using ActionOrderIdFn = std::int32_t(__thiscall*)(const char* action);
+using TrainNotifyFn = void(__thiscall*)(char* player, std::int32_t trainerId, std::int32_t orderId, const char* action,
+                                        std::int32_t eventType, std::int32_t createdId, float f);
+using IdAppendFn = std::int32_t(__thiscall*)(IdList* list, const std::int32_t* id);
+using QueueBuilderFn = std::int32_t(__thiscall*)(const char* actionMgr, QueueArray* arr);
+using QueueResizeFn = bool(__thiscall*)(QueueArray* arr, std::int32_t newCount, std::int32_t zeroFlag);
+using ActionAtFn = char*(__thiscall*)(const char* actionList, std::int32_t index);
+using KbQueuedFn = void(__thiscall*)(char* kb, std::int32_t protoId);
+
+const auto kProtoByName = reinterpret_cast<ProtoByNameFn>(0x005A2346);
+const auto kProtoById = reinterpret_cast<ProtoByIdFn>(0x0045316E);
+const auto kTechByName = reinterpret_cast<TechByNameFn>(0x00600BE1);
+const auto kTechActive = reinterpret_cast<TechActiveFn>(0x0094AF27);
+const auto kTechNodeGet = reinterpret_cast<TechNodeGetFn>(0x004804B3);
+const auto kNameBucket = reinterpret_cast<NameBucketFn>(0x0058E685);
+const auto kNameFind = reinterpret_cast<NameFindFn>(0x0040295B);
+const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
+const auto kUnitIsType = reinterpret_cast<UnitIsTypeFn>(0x0044D863);
+const auto kUnitFlag = reinterpret_cast<UnitFlagFn>(0x0044D063);
+const auto kPlayerProto = reinterpret_cast<PlayerProtoFn>(0x0045311B);
+const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(0x00598F37);
+const auto kXmlText = reinterpret_cast<XmlTextFn>(0x00402733);
+const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
+const auto kCreateUnit = reinterpret_cast<CreateUnitFn>(0x00498ACC);
+const auto kPlaceUnit = reinterpret_cast<PlaceUnitFn>(0x009C65D8);
+const auto kDestroyUnit = reinterpret_cast<DestroyUnitFn>(0x004726B2);
+const auto kRefundCost = reinterpret_cast<RefundCostFn>(0x008D7004);
+const auto kCostTotal = reinterpret_cast<CostTotalFn>(0x0045EE37);
+const auto kAiRefund = reinterpret_cast<AiRefundFn>(0x0086B6BB);
+const auto kUnitStance = reinterpret_cast<UnitStanceFn>(0x004F0B81);
+const auto kUnitBirth = reinterpret_cast<UnitBirthFn>(0x004BA7BB);
+const auto kActionOrderId = reinterpret_cast<ActionOrderIdFn>(0x009C8690);
+const auto kTrainNotify = reinterpret_cast<TrainNotifyFn>(0x0049DE8B);
+const auto kIdAppend = reinterpret_cast<IdAppendFn>(0x00401F74);
+const auto kQueueBuilder = reinterpret_cast<QueueBuilderFn>(0x0045ECFF);
+const auto kQueueResize = reinterpret_cast<QueueResizeFn>(0x00408308);
+const auto kActionAt = reinterpret_cast<ActionAtFn>(0x0044CCA7);
+const auto kKbQueuedAdd = reinterpret_cast<KbQueuedFn>(0x0086A932);
+const auto kKbQueuedRemove = reinterpret_cast<KbQueuedFn>(0x0086A94C);
+
+template <typename T>
+T Field(const char* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+const char* Game() { return *reinterpret_cast<const char* const*>(kGameGlobal); }
+
+const char* MainWorld() {
+  const char* game = Game();
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+const char* Database() {
+  const char* game = Game();
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+}
+
+bool IsAlive(const char* unit) { return (*reinterpret_cast<UnitAliveFn const* const*>(unit))[0xA4 / 4](unit); }
+
+bool IsDead(const char* unit) {
+  const auto* bits = Field<const std::uint8_t*>(unit, 4);
+  return bits != nullptr && Field<std::uint32_t>(unit, 8) > 11 && (bits[1] & 0x08) != 0;
+}
+
+std::int32_t UnitId(const char* unit) { return Field<std::int32_t>(unit, 0x10); }
+
+std::int32_t OwnerId(const char* unit) {
+  const char* owner = Field<const char*>(unit, 0x44);
+  return owner == nullptr ? -1 : Field<std::int32_t>(owner, 0);
+}
+
+std::int32_t ProtoBaseId(const char* proto) { return proto == nullptr ? -1 : Field<std::int32_t>(proto, 4); }
+
+std::int32_t ProtoId(const char* proto) { return proto == nullptr ? -1 : Field<std::int32_t>(proto, 8); }
+
+const char* ProtoName(const char* proto) {
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  return name == nullptr ? "?" : name;
+}
+
+char* UnitByIdFast(const char* world, std::int32_t id) {
+  if (world == nullptr || id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  char* unit = Field<char* const*>(world, 0x0C)[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+std::string Trim(const std::string& text) {
+  const auto first = text.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos) {
+    return {};
+  }
+  return text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
+}
+
+std::string NarrowWide(const wchar_t* text) {
+  std::string out;
+  for (; text != nullptr && *text != L'\0'; ++text) {
+    out += *text < 0x80 ? static_cast<char>(*text) : '?';
+  }
+  return Trim(out);
+}
+
+bool SameNameI(const char* name, const wchar_t* tag) {
+  if (tag == nullptr) {
+    return false;
+  }
+  for (;; ++name, ++tag) {
+    const wchar_t a = static_cast<wchar_t>(*name >= 'A' && *name <= 'Z' ? *name + 32 : *name);
+    const wchar_t b = *tag >= L'A' && *tag <= L'Z' ? *tag + 32 : *tag;
+    if (a != b) {
+      return false;
+    }
+    if (a == 0) {
+      return true;
+    }
+  }
+}
+
+bool SameAsciiI(const std::string& a, const char* b) {
+  std::size_t i = 0;
+  for (; i < a.size() && b[i] != '\0'; ++i) {
+    const char ca = (a[i] >= 'A' && a[i] <= 'Z') ? static_cast<char>(a[i] + 32) : a[i];
+    const char cb = (b[i] >= 'A' && b[i] <= 'Z') ? static_cast<char>(b[i] + 32) : b[i];
+    if (ca != cb) {
+      return false;
+    }
+  }
+  return i == a.size() && b[i] == '\0';
+}
+
+const wchar_t* NodeName(const char* node) {
+  if (node == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t index = Field<std::int32_t>(node, 0x18);
+  const char* names = Field<const char*>(node, 0x04);
+  if (index < 0 || names == nullptr || index >= Field<std::int32_t>(names, 0x1C)) {
+    return nullptr;
+  }
+  return Field<const wchar_t* const*>(names, 0x18)[index];
+}
+
+bool Attribute(const char* node, const char* name, std::string* out) {
+  const void* value = nullptr;
+  out->clear();
+  if (node == nullptr || !kXmlAttribute(node, name, &value) || value == nullptr) {
+    return false;
+  }
+  const char* text = kXmlText(value);
+  *out = Trim(text == nullptr ? std::string() : std::string(text));
+  return true;
+}
+
+std::int32_t TypeId(const char* db, const char* name) {
+  const char* table = db + kTypeNames;
+  std::int32_t id = -1;
+  if (name == nullptr || *name == '\0' || !kNameFind(table, name, kNameBucket(table, name), &id)) {
+    return -1;
+  }
+  return id;
+}
+
+bool g_log = false;
+int g_logLines = 0;
+
+void LogLine(const wchar_t* format, ...) {
+  if (!g_log || g_logLines >= kMaxLogLines) {
+    return;
+  }
+  if (++g_logLines == kMaxLogLines) {
+    uhc::Log(L"roundRobinTrain: %d lines logged; no more", kMaxLogLines);
+    return;
+  }
+  wchar_t text[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(text, _TRUNCATE, format, args);
+  va_end(args);
+  uhc::Log(L"%ls", text);
+}
+
+// --- Parsed civ tags ------------------------------------------------------------------------------------------------
+
+struct RawUnitEntry {
+  std::string unitName;
+  std::int32_t count = 1;
+  bool isFree = false;
+};
+
+struct FreeSpawn {
+  std::int32_t protoId = -1;
+  std::int32_t count = 1;
+};
+
+struct CycleStep {
+  std::int32_t protoId = -1;
+  std::vector<FreeSpawn> freeAfter;
+};
+
+struct RoundRobinTag {
+  const char* civPtr = nullptr;  // civ object it was read on (a data reload creates new civ objects)
+  std::int32_t civId = -1;
+  std::string techName;          // empty: always active
+  std::string buildingName;      // proto name or abstract type
+  std::string blockUnitName;     // <multipleblockunit>
+  std::vector<RawUnitEntry> rawUnits;
+
+  // Resolved against the current database (g_resolvedTable):
+  bool valid = false;
+  std::int32_t techId = -1;       // -1 if techName is empty or unresolved
+  bool techMissing = false;       // true if techName non-empty and unresolved
+  std::int32_t buildingTypeId = -1;
+  std::int32_t unitProtoId = -1;
+  std::vector<CycleStep> steps;
+};
+
+std::vector<RoundRobinTag> g_tags;
+std::set<std::int32_t> g_relevantTechs;  // techIds referenced by any tag (for research-order tracking)
+std::set<std::int32_t> g_tagCivs;        // civIds that have at least one valid tag
+const char* g_resolvedTable = nullptr;
+
+// --- Per-player runtime state (deterministic, persisted via saved markers) -----------------------------------------
+
+struct TagCursor {
+  std::uint32_t next = 0;   // the sequence number the next queued unit of this tag gets
+  std::uint32_t token = 0;  // the winner token it counts under (the tech's research sequence; 0 without a tech)
+  std::uint32_t epoch = 0;  // raised (12 bits) each time the cycle restarts
+};
+
+struct PlayerState {
+  std::uint32_t nextTechSeq = 1;
+  std::map<std::int32_t, std::uint32_t> techSeq;  // techId -> monotonic research sequence
+  std::map<std::uint32_t, TagCursor> cursors;     // tagIdx -> cursor
+};
+
+// A queued entry of a tag's cycle: its tag, its place in the cycle and the cycle's epoch. tag -1: not a cycle entry,
+// or one already spawned.
+struct Pend {
+  std::int32_t tag = -1;
+  std::uint32_t seq = 0;
+  std::uint32_t epoch = 0;
+};
+
+// The cycle entries of one Train action, by entry index (the action's own order).
+struct ActionInfo {
+  std::int32_t building = -1;  // the trainer's unit ID
+  std::int32_t player = -1;
+  std::vector<Pend> entries;
+};
+
+PlayerState g_players[kPlayers];
+std::map<char*, ActionInfo> g_actions;
+const char* g_world = nullptr;
+std::uint32_t g_lastTime = 0;
+std::uint32_t g_lastStep = 0;
+bool g_dirty = false;
+std::int32_t g_carrier = -1;
+std::uint32_t g_carrierWord = 0;
+
+void ResetRuntimeState() {
+  for (int p = 0; p < kPlayers; ++p) {
+    g_players[p].nextTechSeq = 1;
+    g_players[p].techSeq.clear();
+    g_players[p].cursors.clear();
+  }
+  g_actions.clear();
+  g_dirty = false;
+  g_carrier = -1;
+  g_carrierWord = 0;
+}
+
+// --- XML parsing (called via civtags.h during civs.xml load) -------------------------------------------------------
+
+void ReadRoundRobinTag(const char* civ, std::int32_t civId, const char* node, const wchar_t*) {
+  // If civs.xml is reloaded, drop tags belonging to an earlier civ object with the same civId.
+  g_tags.erase(std::remove_if(g_tags.begin(), g_tags.end(),
+                              [civ, civId](const RoundRobinTag& t) {
+                                return t.civId == civId && t.civPtr != civ;
+                              }),
+               g_tags.end());
+  g_resolvedTable = nullptr;
+
+  RoundRobinTag tag;
+  tag.civPtr = civ;
+  tag.civId = civId;
+  Attribute(node, "tech", &tag.techName);
+
+  const std::int32_t childCount = Field<std::int32_t>(node, 0x0C);
+  const char* const* children = Field<const char* const*>(node, 0x08);
+  for (std::int32_t i = 0; children != nullptr && i < childCount; ++i) {
+    const char* child = children[i];
+    const wchar_t* name = NodeName(child);
+    if (name == nullptr) {
+      continue;
+    }
+    if (SameNameI("building", name)) {
+      tag.buildingName = NarrowWide(Field<const wchar_t*>(child, 0x14));
+    } else if (SameNameI("multipleblockunit", name)) {
+      tag.blockUnitName = NarrowWide(Field<const wchar_t*>(child, 0x14));
+    } else if (SameNameI("units", name)) {
+      const std::int32_t uCount = Field<std::int32_t>(child, 0x0C);
+      const char* const* uChildren = Field<const char* const*>(child, 0x08);
+      for (std::int32_t j = 0; uChildren != nullptr && j < uCount; ++j) {
+        const char* uNode = uChildren[j];
+        const wchar_t* uTag = NodeName(uNode);
+        if (uTag == nullptr || !SameNameI("unit", uTag)) {
+          continue;
+        }
+        RawUnitEntry entry;
+        entry.unitName = NarrowWide(Field<const wchar_t*>(uNode, 0x14));
+        if (entry.unitName.empty()) {
+          continue;
+        }
+        std::string countStr;
+        if (Attribute(uNode, "count", &countStr) && !countStr.empty()) {
+          char* end = nullptr;
+          const long v = std::strtol(countStr.c_str(), &end, 10);
+          if (end == countStr.c_str() || *end != '\0' || v < 1 || v > kMaxCount) {
+            uhc::Log(L"roundRobinTrain: civ %d: bad count=\"%hs\" on <unit>%hs</unit>; clamped", civId,
+                     countStr.c_str(), entry.unitName.c_str());
+          }
+          entry.count = static_cast<std::int32_t>(std::clamp(v, 1L, static_cast<long>(kMaxCount)));
+        }
+        std::string freeStr;
+        if (Attribute(uNode, "free", &freeStr) &&
+            (SameAsciiI(freeStr, "true") || SameAsciiI(freeStr, "1") || SameAsciiI(freeStr, "yes"))) {
+          entry.isFree = true;
+        }
+        tag.rawUnits.push_back(std::move(entry));
+      }
+    }
+  }
+
+  if (tag.buildingName.empty() || tag.blockUnitName.empty() || tag.rawUnits.empty()) {
+    uhc::Log(L"roundRobinTrain: civ %d: incomplete <RoundRobinBlockTrain> (building=\"%hs\", unit=\"%hs\", "
+             L"%u entries); ignored",
+             civId, tag.buildingName.c_str(), tag.blockUnitName.c_str(), static_cast<unsigned>(tag.rawUnits.size()));
+    return;
+  }
+  g_tags.push_back(std::move(tag));
+}
+
+void ResolveTags() {
+  const char* db = Database();
+  const char* table = db == nullptr ? nullptr : Field<const char*>(db, kProtoTable);
+  if (table == nullptr || table == g_resolvedTable) {
+    return;
+  }
+  g_resolvedTable = table;
+  g_relevantTechs.clear();
+  g_tagCivs.clear();
+
+  for (std::size_t idx = 0; idx < g_tags.size(); ++idx) {
+    RoundRobinTag& tag = g_tags[idx];
+    tag.valid = false;
+    tag.techId = -1;
+    tag.techMissing = false;
+    tag.buildingTypeId = -1;
+    tag.unitProtoId = -1;
+    tag.steps.clear();
+
+    if (!tag.techName.empty()) {
+      tag.techId = kTechByName(db, tag.techName.c_str());
+      if (tag.techId < 0) {
+        tag.techMissing = true;
+        uhc::Log(L"roundRobinTrain: civ %d tag #%u: unknown tech \"%hs\"; tag will never activate", tag.civId,
+                 static_cast<unsigned>(idx), tag.techName.c_str());
+        continue;
+      }
+      g_relevantTechs.insert(tag.techId);
+    }
+
+    tag.buildingTypeId = TypeId(db, tag.buildingName.c_str());
+    if (tag.buildingTypeId < 0) {
+      uhc::Log(L"roundRobinTrain: civ %d tag #%u: unknown building/type \"%hs\"; ignored", tag.civId,
+               static_cast<unsigned>(idx), tag.buildingName.c_str());
+      continue;
+    }
+
+    tag.unitProtoId = kProtoByName(db, tag.blockUnitName.c_str());
+    if (tag.unitProtoId < 0) {
+      uhc::Log(L"roundRobinTrain: civ %d tag #%u: unknown multipleblockunit \"%hs\"; ignored", tag.civId,
+               static_cast<unsigned>(idx), tag.blockUnitName.c_str());
+      continue;
+    }
+
+    std::vector<FreeSpawn> leadingFree;
+    for (const RawUnitEntry& raw : tag.rawUnits) {
+      const std::int32_t pid = kProtoByName(db, raw.unitName.c_str());
+      if (pid < 0) {
+        uhc::Log(L"roundRobinTrain: civ %d tag #%u: unknown <unit> \"%hs\"; skipped", tag.civId,
+                 static_cast<unsigned>(idx), raw.unitName.c_str());
+        continue;
+      }
+      if (raw.isFree) {
+        if (tag.steps.empty()) {
+          leadingFree.push_back({pid, raw.count});
+        } else {
+          tag.steps.back().freeAfter.push_back({pid, raw.count});
+        }
+      } else {
+        for (std::int32_t c = 0; c < raw.count && static_cast<int>(tag.steps.size()) < kMaxSteps; ++c) {
+          CycleStep step;
+          step.protoId = pid;
+          if (tag.steps.empty() && !leadingFree.empty()) {
+            step.freeAfter = std::move(leadingFree);
+            leadingFree.clear();
+          }
+          tag.steps.push_back(std::move(step));
+        }
+      }
+    }
+
+    if (tag.steps.empty()) {
+      uhc::Log(L"roundRobinTrain: civ %d tag #%u: no non-free <unit> entries; ignored", tag.civId,
+               static_cast<unsigned>(idx));
+      continue;
+    }
+
+    tag.valid = true;
+    g_tagCivs.insert(tag.civId);
+    LogLine(L"roundRobinTrain: resolved tag #%u civ=%d tech=%hs(%d) bld=%hs(%d) unit=%hs(%d) steps=%u",
+            static_cast<unsigned>(idx), tag.civId, tag.techName.empty() ? "(always)" : tag.techName.c_str(),
+            tag.techId, tag.buildingName.c_str(), tag.buildingTypeId, tag.blockUnitName.c_str(), tag.unitProtoId,
+            static_cast<unsigned>(tag.steps.size()));
+  }
+}
+
+// --- Train actions -------------------------------------------------------------------------------------------------
+
+const char* ActionList(const char* unit) {
+  const char* manager = unit == nullptr ? nullptr : Field<const char*>(unit, 0x58);
+  return manager == nullptr ? nullptr : manager + 0x14;
+}
+
+// The `ordinal`-th Train action of the unit's action list, or nullptr.
+char* TrainActionAt(const char* unit, std::int32_t ordinal) {
+  const char* list = ActionList(unit);
+  if (list == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t count = Field<std::int32_t>(list, 0);
+  for (std::int32_t i = 0, n = 0; i < count; ++i) {
+    char* action = kActionAt(list, i);
+    if (action != nullptr && Field<std::uint8_t>(action, 0x60) == kTrainAction && n++ == ordinal) {
+      return action;
+    }
+  }
+  return nullptr;
+}
+
+// The ordinal of `action` among the unit's Train actions, or -1 when it is not in the list.
+std::int32_t TrainOrdinal(const char* unit, const char* action) {
+  const char* list = ActionList(unit);
+  if (list == nullptr) {
+    return -1;
+  }
+  const std::int32_t count = Field<std::int32_t>(list, 0);
+  for (std::int32_t i = 0, n = 0; i < count; ++i) {
+    const char* item = kActionAt(list, i);
+    if (item == nullptr || Field<std::uint8_t>(item, 0x60) != kTrainAction) {
+      continue;
+    }
+    if (item == action) {
+      return n;
+    }
+    ++n;
+  }
+  return -1;
+}
+
+char* EntryAt(const char* action, std::int32_t index) {
+  char* entries = Field<char*>(action, 0x70);
+  return entries == nullptr || index < 0 || index >= Field<std::int32_t>(action, 0x74)
+             ? nullptr
+             : entries + index * kEntrySize;
+}
+
+// --- Saved markers (stat 6Eh on one carrier unit) -------------------------------------------------------------------
+
+std::uint32_t MarkerWord(int player, std::uint32_t kind) {
+  return kTagMagic | (static_cast<std::uint32_t>(player) << 8) | kind;
+}
+
+bool IsOurs(char* marker) { return (uhc::markers::Word(marker, 0) & kTagMask) == kTagMagic; }
+
+void FreeOurs(char* unit) {
+  uhc::markers::ForEach(unit, kStat, [](char* marker) {
+    if (IsOurs(marker)) {
+      uhc::markers::Free(marker);
+    }
+    return true;
+  });
+}
+
+bool HasAnyState() {
+  for (int p = 0; p < kPlayers; ++p) {
+    if (!g_players[p].techSeq.empty() || !g_players[p].cursors.empty()) {
+      return true;
+    }
+  }
+  return !g_actions.empty();
+}
+
+bool CarrierValid(const char* world) {
+  char* unit = UnitByIdFast(world, g_carrier);
+  return unit != nullptr && IsAlive(unit) && !IsDead(unit) &&
+         uhc::markers::Find(unit, kStat, g_carrierWord) != nullptr;
+}
+
+char* PickCarrier(const char* world) {
+  const std::int32_t count = Field<std::int32_t>(world, 0x10);
+  char* const* table = Field<char* const*>(world, 0x0C);
+  for (int pass = 0; pass < 2; ++pass) {
+    for (std::int32_t i = 0; table != nullptr && i < count; ++i) {
+      char* unit = table[i];
+      if (unit == nullptr || (pass == 0 && OwnerId(unit) < 1) || !IsAlive(unit) || IsDead(unit)) {
+        continue;
+      }
+      if (char* marker = uhc::markers::Take(unit, kStat)) {
+        uhc::markers::Free(marker);
+        return unit;
+      }
+    }
+  }
+  return nullptr;
+}
+
+bool WriteOneMarker(char* unit, std::uint32_t word0, std::uint32_t w1, std::uint32_t w2, std::uint32_t w3) {
+  char* marker = uhc::markers::Take(unit, kStat);
+  if (marker == nullptr) {
+    return false;
+  }
+  uhc::markers::Word(marker, 0) = word0;
+  uhc::markers::Word(marker, 1) = w1;
+  uhc::markers::Word(marker, 2) = w2;
+  uhc::markers::Word(marker, 3) = w3;
+  return true;
+}
+
+void WriteMarkers(const char* world) {
+  if (!HasAnyState()) {
+    if (char* old = UnitByIdFast(world, g_carrier)) {
+      FreeOurs(old);
+    }
+    g_carrier = -1;
+    g_carrierWord = 0;
+    g_dirty = false;
+    return;
+  }
+
+  char* unit = UnitByIdFast(world, g_carrier);
+  if (unit == nullptr || !IsAlive(unit) || IsDead(unit)) {
+    if (unit != nullptr) {
+      FreeOurs(unit);
+    }
+    unit = PickCarrier(world);
+    if (unit == nullptr) {
+      return;  // again at the next tick, once a unit exists
+    }
+  } else {
+    FreeOurs(unit);
+  }
+
+  bool ok = true;
+  std::uint32_t firstWord = 0;
+  auto write = [&](std::uint32_t w0, std::uint32_t w1, std::uint32_t w2, std::uint32_t w3) {
+    if (ok) {
+      ok = WriteOneMarker(unit, w0, w1, w2, w3);
+      if (ok && firstWord == 0) {
+        firstWord = w0;
+      }
+    }
+  };
+  for (int p = 0; p < kPlayers; ++p) {
+    for (const auto& [techId, seq] : g_players[p].techSeq) {
+      write(MarkerWord(p, kKindTechSeq), static_cast<std::uint32_t>(techId), seq, 0);
+    }
+    for (const auto& [tagIdx, tc] : g_players[p].cursors) {
+      write(MarkerWord(p, kKindCursor), tagIdx | ((tc.epoch & kEpochMask) << 16), tc.next, tc.token);
+    }
+  }
+  for (const auto& [action, info] : g_actions) {
+    const char* building = UnitByIdFast(world, info.building);
+    const std::int32_t ordinal = building == nullptr ? -1 : TrainOrdinal(building, action);
+    if (ordinal < 0 || ordinal > 0x3FF || info.player < 0 || info.player >= kPlayers) {
+      continue;
+    }
+    for (std::size_t i = 0; i < info.entries.size() && i <= 0x3FF; ++i) {
+      const Pend& pend = info.entries[i];
+      if (pend.tag < 0 || pend.tag > 0xFFF) {
+        continue;
+      }
+      write(MarkerWord(info.player, kKindPending), static_cast<std::uint32_t>(info.building),
+            (static_cast<std::uint32_t>(pend.tag) << 20) | (static_cast<std::uint32_t>(ordinal) << 10) |
+                static_cast<std::uint32_t>(i),
+            ((pend.epoch & kEpochMask) << 20) | (pend.seq & 0xFFFFF));
+    }
+  }
+
+  if (ok && firstWord != 0) {
+    g_carrier = UnitId(unit);
+    g_carrierWord = firstWord;
+    g_dirty = false;
+  }
+}
+
+void LoadMarkers(const char* world) {
+  ResetRuntimeState();
+  struct Saved {
+    int player;
+    std::uint32_t w1, w2, w3;
+  };
+  std::vector<Saved> pending;
+  const std::int32_t count = Field<std::int32_t>(world, 0x10);
+  char* const* table = Field<char* const*>(world, 0x0C);
+  for (std::int32_t i = 0; table != nullptr && i < count; ++i) {
+    char* unit = table[i];
+    if (unit == nullptr) {
+      continue;
+    }
+    uhc::markers::ForEach(unit, kStat, [unit, &pending](char* marker) {
+      const std::uint32_t w0 = uhc::markers::Word(marker, 0);
+      if ((w0 & kTagMask) != kTagMagic) {
+        return true;
+      }
+      const int p = static_cast<int>((w0 >> 8) & 0xFF);
+      const std::uint32_t kind = w0 & 0xFF;
+      if (p < 0 || p >= kPlayers) {
+        return true;
+      }
+      const std::uint32_t w1 = uhc::markers::Word(marker, 1);
+      const std::uint32_t w2 = uhc::markers::Word(marker, 2);
+      const std::uint32_t w3 = uhc::markers::Word(marker, 3);
+      if (kind == kKindTechSeq) {
+        g_players[p].techSeq[static_cast<std::int32_t>(w1)] = w2;
+        if (w2 >= g_players[p].nextTechSeq) {
+          g_players[p].nextTechSeq = w2 + 1;
+        }
+      } else if (kind == kKindCursor) {
+        g_players[p].cursors[w1 & 0xFFFF] = {w2, w3, (w1 >> 16) & kEpochMask};
+      } else if (kind == kKindPending) {
+        pending.push_back({p, w1, w2, w3});
+      }
+      if (g_carrier < 0) {
+        g_carrier = UnitId(unit);
+        g_carrierWord = w0;
+      }
+      return true;
+    });
+  }
+  int restored = 0;
+  for (const Saved& s : pending) {
+    const char* building = UnitByIdFast(world, static_cast<std::int32_t>(s.w1));
+    char* action = building == nullptr ? nullptr : TrainActionAt(building, static_cast<std::int32_t>((s.w2 >> 10) & 0x3FF));
+    const std::int32_t index = static_cast<std::int32_t>(s.w2 & 0x3FF);
+    if (action == nullptr || index >= Field<std::int32_t>(action, 0x74)) {
+      continue;
+    }
+    ActionInfo& info = g_actions[action];
+    info.building = static_cast<std::int32_t>(s.w1);
+    info.player = s.player;
+    if (static_cast<std::int32_t>(info.entries.size()) < Field<std::int32_t>(action, 0x74)) {
+      info.entries.resize(static_cast<std::size_t>(Field<std::int32_t>(action, 0x74)));
+    }
+    info.entries[static_cast<std::size_t>(index)] = {static_cast<std::int32_t>(s.w2 >> 20), s.w3 & 0xFFFFF,
+                                                      (s.w3 >> 20) & kEpochMask};
+    ++restored;
+  }
+  if (g_carrier >= 0) {
+    LogLine(L"roundRobinTrain: restored saved markers from unit %d (%d queued cycle entries)", g_carrier, restored);
+  }
+}
+
+void SyncWorld(const char* world) {
+  if (world == nullptr) {
+    return;
+  }
+  const std::uint32_t gameTime = Field<std::uint32_t>(world, 0x108);
+  const std::uint32_t step = Field<std::uint32_t>(world, 0xF8);
+  if (world != g_world || gameTime < g_lastTime || step < g_lastStep) {
+    g_world = world;
+    g_lastTime = gameTime;
+    g_lastStep = step;
+    LoadMarkers(world);
+    return;
+  }
+  g_lastTime = gameTime;
+  g_lastStep = step;
+}
+
+// --- Tag matching and winner selection ("last researched wins") -----------------------------------------------------
+
+bool PlayerHasCiv(const char* player, std::int32_t civId) {
+  const std::int32_t count = Field<std::int32_t>(player, 0x24);
+  const std::int32_t* civs = Field<const std::int32_t*>(player, 0x20);
+  for (std::int32_t i = 0; civs != nullptr && i < count; ++i) {
+    if (civs[i] == civId) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PlayerHasAnyTagCiv(const char* player) {
+  if (g_tagCivs.empty() || player == nullptr) {
+    return false;
+  }
+  const std::int32_t count = Field<std::int32_t>(player, 0x24);
+  const std::int32_t* civs = Field<const std::int32_t*>(player, 0x20);
+  for (std::int32_t i = 0; civs != nullptr && i < count; ++i) {
+    if (g_tagCivs.find(civs[i]) != g_tagCivs.end()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool BuildingMatches(const char* trainerProto, const RoundRobinTag& tag) {
+  if (trainerProto == nullptr || tag.buildingTypeId < 0) {
+    return false;
+  }
+  return ProtoBaseId(trainerProto) == tag.buildingTypeId || ProtoId(trainerProto) == tag.buildingTypeId ||
+         kProtoIsType(trainerProto, tag.buildingTypeId);
+}
+
+std::uint32_t TechResearchTimeMs(const char* techTree, std::int32_t playerId, std::int32_t techId) {
+  if (techTree == nullptr || playerId < 0 || playerId >= kPlayers || techId < 0) {
+    return 0;
+  }
+  const char* playerTree = Field<const char*>(techTree, static_cast<std::uint32_t>(playerId) * 4);
+  if (playerTree == nullptr) {
+    return 0;
+  }
+  const char* node = kTechNodeGet(playerTree, techId);
+  return node == nullptr ? 0 : Field<std::uint32_t>(node, 0x1C);
+}
+
+struct WinnerInfo {
+  int tagIdx = -1;
+  std::uint32_t techSeq = 0;  // 0 for unteched tag, >0 for tech-gated tag (or timestamp fallback)
+};
+
+// Finds the winning active tag for (player, trainerProto, unitProtoId). If `matchingOut` is non-null, appends every
+// matching tag index (active or not) for this building/unit so superseded tags can have their cursors reset.
+WinnerInfo ChooseWinningTag(const char* world, const char* player, const char* trainerProto,
+                            std::int32_t unitProtoId, std::vector<int>* matchingOut) {
+  WinnerInfo best;
+  if (world == nullptr || player == nullptr || trainerProto == nullptr || g_tags.empty()) {
+    return best;
+  }
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+  if (playerId < 0 || playerId >= kPlayers) {
+    return best;
+  }
+  const char* techTree = Field<const char*>(world, 0x7C);
+
+  bool bestHasTech = false;
+  std::uint32_t bestSeq = 0;
+  std::uint32_t bestTime = 0;
+
+  for (std::size_t i = 0; i < g_tags.size(); ++i) {
+    const RoundRobinTag& tag = g_tags[i];
+    if (!tag.valid || tag.unitProtoId != unitProtoId || !PlayerHasCiv(player, tag.civId) ||
+        !BuildingMatches(trainerProto, tag)) {
+      continue;
+    }
+    if (matchingOut != nullptr) {
+      matchingOut->push_back(static_cast<int>(i));
+    }
+
+    bool hasTech = false;
+    std::uint32_t seq = 0;
+    std::uint32_t timeMs = 0;
+    if (!tag.techName.empty()) {
+      if (techTree == nullptr || tag.techId < 0 || !kTechActive(techTree, playerId, tag.techId)) {
+        continue;
+      }
+      hasTech = true;
+      const auto it = g_players[playerId].techSeq.find(tag.techId);
+      if (it != g_players[playerId].techSeq.end()) {
+        seq = it->second;
+      }
+      timeMs = TechResearchTimeMs(techTree, playerId, tag.techId);
+    }
+
+    bool better = false;
+    if (best.tagIdx < 0) {
+      better = true;
+    } else if (hasTech != bestHasTech) {
+      better = hasTech;  // tech-gated active tag always beats an unteched baseline
+    } else if (hasTech) {
+      if (seq != bestSeq) {
+        better = seq > bestSeq;
+      } else if (timeMs != bestTime) {
+        better = timeMs > bestTime;
+      } else {
+        better = static_cast<int>(i) > best.tagIdx;
+      }
+    }
+    if (better) {
+      best.tagIdx = static_cast<int>(i);
+      bestHasTech = hasTech;
+      bestSeq = seq;
+      bestTime = timeMs;
+      // Use a stable nonzero token for tech-gated tags even if loaded from an older save (where seq==0):
+      best.techSeq = hasTech ? (seq != 0 ? seq : (timeMs != 0 ? (0x80000000u | timeMs) : 0x80000001u)) : 0u;
+    }
+  }
+  return best;
+}
+
+// --- Spawning (mirrors stock FUN_009EA5F8) --------------------------------------------------------------------------
+
+bool SpawnOneUnit(char* world, char* action, char* player, char* trainer, const char* trainedProto,
+                  std::int32_t targetProtoId, std::int32_t a5, IdList* spawned, bool isPaid, bool isLast) {
+  const char* unitProto = kPlayerProto(player, targetProtoId);
+  if (unitProto == nullptr) {
+    return false;
+  }
+  const std::int32_t actualId = ProtoId(unitProto);
+  const float negForward[3] = {
+      -*reinterpret_cast<const float*>(0x00C6655C),
+      -*reinterpret_cast<const float*>(0x00C66560),
+      -*reinterpret_cast<const float*>(0x00C66564),
+  };
+  const float* trainerPos = reinterpret_cast<const float*>(trainer + 0x14);
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+
+  char* created = kCreateUnit(world, actualId, playerId, trainerPos, negForward, 1, a5, 0, -1);
+  if (created == nullptr) {
+    return false;
+  }
+
+  auto* flags = Field<std::uint8_t*>(created, 0x04);
+  flags[3] |= 0x08;
+  const float zeroVec[3] = {0.0f, 0.0f, 0.0f};
+  const std::int32_t handle = Field<std::int32_t>(action, 0x0C);
+  const bool placed = kPlaceUnit(created, trainer, zeroVec, 1, 0, 0, 0, handle, -1, 0, 0, 0);
+  flags = Field<std::uint8_t*>(created, 0x04);
+  flags[3] &= 0xF7;
+
+  if (!placed) {
+    kDestroyUnit(world, UnitId(created), 0, 1);
+    if (isPaid && trainedProto != nullptr) {
+      const void* cost = trainedProto + 0x70;
+      kRefundCost(player, cost);
+      char* ai = Field<char*>(player, 0x80);
+      if (ai != nullptr) {
+        kAiRefund(ai, kCostTotal(cost));
+      }
+    }
+    return false;
+  }
+
+  if (char* actMgr = Field<char*>(created, 0x58)) {
+    kUnitStance(actMgr, Field<std::uint8_t>(player, 0x3D0));
+  }
+  kUnitBirth(created, 5, 1, 0, 0, 0, -1, 0, 1);
+
+  const std::int32_t createdId = UnitId(created);
+  const std::int32_t trainerId = UnitId(trainer);
+  const std::int32_t orderId = kActionOrderId(action);
+  kTrainNotify(player, trainerId, orderId, action, 0x1E, createdId, -1.0f);
+
+  kIdAppend(spawned, &createdId);
+
+  flags = Field<std::uint8_t*>(created, 0x04);
+  if (isLast) {
+    flags[7] &= 0xF7;
+  } else {
+    flags[7] |= 0x08;
+  }
+  return true;
+}
+
+// --- The cycle -------------------------------------------------------------------------------------------------------
+
+const CycleStep& StepOf(const RoundRobinTag& tag, std::uint32_t seq) {
+  return tag.steps[seq % static_cast<std::uint32_t>(tag.steps.size())];
+}
+
+// Writes `to` into the entry, moving its queued population and the AI's count of queued units from the unit it held.
+bool Relabel(char* player, char* entry, std::int32_t to) {
+  const std::int32_t from = *reinterpret_cast<std::int32_t*>(entry);
+  if (from == to) {
+    return true;
+  }
+  const char* fromProto = kPlayerProto(player, from);
+  const char* toProto = kPlayerProto(player, to);
+  if (fromProto == nullptr || toProto == nullptr) {
+    return false;
+  }
+  auto& queuedPop = *reinterpret_cast<std::int32_t*>(player + 0x78);
+  queuedPop += Field<std::int32_t>(toProto, 0xD8) - Field<std::int32_t>(fromProto, 0xD8);
+  if (queuedPop < 0) {
+    queuedPop = 0;  // as the enqueue and the cancel clamp it
+  }
+  char* kb = Field<char*>(player, 0x80);
+  if (kb != nullptr && Field<std::uint8_t>(entry, 0x10) == 1) {
+    kKbQueuedRemove(kb, from);
+    kKbQueuedAdd(kb, to);
+  }
+  *reinterpret_cast<std::int32_t*>(entry) = to;
+  return true;
+}
+
+// True when the action is still in its building's action list. A lost action's cycle entries leave the cycle.
+bool ActionAlive(const char* world, char* action, const ActionInfo& info) {
+  const char* building = UnitByIdFast(world, info.building);
+  return building != nullptr && IsAlive(building) && !IsDead(building) && TrainOrdinal(building, action) >= 0 &&
+         Field<char*>(action, 0x10) == building;
+}
+
+// Takes `removed` (all of one player) out of their cycles: every queued entry of the same cycle with a later place
+// moves up one place per removed place before it, and the cursor steps back as many places.
+void RemoveFromCycles(int playerId, const std::vector<Pend>& removed) {
+  if (playerId < 0 || playerId >= kPlayers || removed.empty()) {
+    return;
+  }
+  char* player = nullptr;
+  for (const auto& [action, info] : g_actions) {
+    if (info.player == playerId) {
+      if (const char* trainer = Field<const char*>(action, 0x10)) {
+        player = Field<char*>(trainer, 0x44);
+        break;
+      }
+    }
+  }
+  std::set<std::pair<std::int32_t, std::uint32_t>> groups;
+  for (const Pend& pend : removed) {
+    if (pend.tag >= 0) {
+      groups.insert({pend.tag, pend.epoch});
+    }
+  }
+  for (const auto& [tag, epoch] : groups) {
+    if (tag >= static_cast<std::int32_t>(g_tags.size()) || !g_tags[static_cast<std::size_t>(tag)].valid) {
+      continue;
+    }
+    const RoundRobinTag& def = g_tags[static_cast<std::size_t>(tag)];
+    std::vector<std::uint32_t> places;
+    for (const Pend& pend : removed) {
+      if (pend.tag == tag && pend.epoch == epoch) {
+        places.push_back(pend.seq);
+      }
+    }
+    std::sort(places.begin(), places.end());
+    auto cursor = g_players[playerId].cursors.find(static_cast<std::uint32_t>(tag));
+    if (cursor == g_players[playerId].cursors.end() || cursor->second.epoch != epoch) {
+      LogLine(L"roundRobinTrain: p%d tag #%d: %u cancelled from an earlier cycle; nothing moves", playerId, tag,
+              static_cast<unsigned>(places.size()));
+      continue;
+    }
+    int moved = 0;
+    for (auto& [action, info] : g_actions) {
+      if (info.player != playerId) {
+        continue;
+      }
+      for (std::size_t i = 0; i < info.entries.size(); ++i) {
+        Pend& pend = info.entries[i];
+        if (pend.tag != tag || pend.epoch != epoch) {
+          continue;
+        }
+        const auto before = static_cast<std::uint32_t>(
+            std::lower_bound(places.begin(), places.end(), pend.seq) - places.begin());
+        if (before == 0) {
+          continue;
+        }
+        pend.seq -= before;
+        char* entry = EntryAt(action, static_cast<std::int32_t>(i));
+        char* owner = player != nullptr ? player : Field<char*>(Field<const char*>(action, 0x10), 0x44);
+        if (entry != nullptr && owner != nullptr) {
+          const std::int32_t was = *reinterpret_cast<std::int32_t*>(entry);
+          Relabel(owner, entry, StepOf(def, pend.seq).protoId);
+          LogLine(L"roundRobinTrain: p%d tag #%d: queued unit moves up to place %u (%d -> %d)", playerId, tag,
+                  pend.seq % static_cast<std::uint32_t>(def.steps.size()) + 1, was,
+                  *reinterpret_cast<std::int32_t*>(entry));
+          ++moved;
+        }
+      }
+    }
+    const auto n = static_cast<std::uint32_t>(places.size());
+    cursor->second.next = cursor->second.next >= n ? cursor->second.next - n : 0;
+    LogLine(L"roundRobinTrain: p%d tag #%d: %u place(s) given back, %d queued unit(s) moved up, next place %u",
+            playerId, tag, n, moved, cursor->second.next % static_cast<std::uint32_t>(def.steps.size()) + 1);
+  }
+  g_dirty = true;
+}
+
+// Drops the tracking of actions that are gone, taking their unspawned cycle entries out of their cycles.
+void PruneActions(const char* world) {
+  std::map<int, std::vector<Pend>> lost;
+  for (auto it = g_actions.begin(); it != g_actions.end();) {
+    ActionInfo& info = it->second;
+    if (ActionAlive(world, it->first, info)) {
+      const auto count = static_cast<std::size_t>(Field<std::int32_t>(it->first, 0x74));
+      if (info.entries.size() > count) {  // entries removed behind our back: they leave the cycle
+        for (std::size_t i = count; i < info.entries.size(); ++i) {
+          if (info.entries[i].tag >= 0) {
+            lost[info.player].push_back(info.entries[i]);
+          }
+        }
+        info.entries.resize(count);
+        g_dirty = true;
+      }
+      bool any = false;
+      for (const Pend& pend : info.entries) {
+        any = any || pend.tag >= 0;
+      }
+      if (any) {
+        ++it;
+        continue;
+      }
+    } else {
+      for (const Pend& pend : info.entries) {
+        if (pend.tag >= 0) {
+          lost[info.player].push_back(pend);
+        }
+      }
+    }
+    it = g_actions.erase(it);
+    g_dirty = true;
+  }
+  for (const auto& [playerId, pends] : lost) {
+    LogLine(L"roundRobinTrain: p%d: %u queued cycle unit(s) lost with their building or action", playerId,
+            static_cast<unsigned>(pends.size()));
+    RemoveFromCycles(playerId, pends);
+  }
+}
+
+void OnWorldTick(char* world, std::int32_t) {
+  if (world == nullptr) {
+    return;
+  }
+  ResolveTags();
+  SyncWorld(world);
+  if (!g_actions.empty()) {
+    PruneActions(world);
+  }
+  if (g_dirty || (g_carrier >= 0 && !CarrierValid(world))) {
+    WriteMarkers(world);
+  }
+}
+
+// The Train enqueue's tail: each new entry of a tag's multipleblockunit gets the cycle's next place and unit.
+void OnEnqueued(char* action, char* player, std::int32_t added) {
+  const char* world = MainWorld();
+  if (added <= 0 || action == nullptr || player == nullptr || world == nullptr || g_tags.empty()) {
+    return;
+  }
+  ResolveTags();
+  if (!PlayerHasAnyTagCiv(player)) {
+    return;
+  }
+  SyncWorld(world);
+  PruneActions(world);
+  char* trainer = Field<char*>(action, 0x10);
+  const char* trainerProto = trainer == nullptr ? nullptr : Field<const char*>(trainer, 0x5C);
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+  const std::int32_t count = Field<std::int32_t>(action, 0x74);
+  if (trainerProto == nullptr || playerId < 0 || playerId >= kPlayers || count <= 0) {
+    return;
+  }
+  const std::int32_t first = std::max(0, count - added);
+  for (std::int32_t i = first; i < count; ++i) {
+    char* entry = EntryAt(action, i);
+    const std::int32_t unit = entry == nullptr ? -1 : *reinterpret_cast<std::int32_t*>(entry);
+    std::vector<int> matching;
+    const WinnerInfo win = ChooseWinningTag(world, player, trainerProto, unit, &matching);
+    for (int idx : matching) {  // a tag that is no longer the winner starts again when it wins again
+      if (idx != win.tagIdx) {
+        g_players[playerId].cursors.erase(static_cast<std::uint32_t>(idx));
+      }
+    }
+    if (win.tagIdx < 0) {
+      continue;
+    }
+    const RoundRobinTag& tag = g_tags[static_cast<std::size_t>(win.tagIdx)];
+    TagCursor& cursor = g_players[playerId].cursors[static_cast<std::uint32_t>(win.tagIdx)];
+    if (cursor.token != win.techSeq) {
+      cursor.next = 0;
+      cursor.token = win.techSeq;
+      cursor.epoch = (cursor.epoch + 1) & kEpochMask;
+      LogLine(L"roundRobinTrain: p%d tag #%d takes over: the cycle starts at its first unit", playerId,
+              win.tagIdx);
+    }
+    const std::uint32_t seq = cursor.next++;
+    const CycleStep& step = StepOf(tag, seq);
+    ActionInfo& info = g_actions[action];
+    info.building = UnitId(trainer);
+    info.player = playerId;
+    if (static_cast<std::int32_t>(info.entries.size()) < count) {
+      info.entries.resize(static_cast<std::size_t>(count));
+    }
+    info.entries[static_cast<std::size_t>(i)] = {win.tagIdx, seq, cursor.epoch};
+    const bool relabelled = step.protoId != unit && Relabel(player, entry, step.protoId);
+    g_dirty = true;
+    LogLine(L"roundRobinTrain: p%d %hs %d queued place %u/%u of tag #%d: %hs%hs", playerId, ProtoName(trainerProto),
+            UnitId(trainer), seq % static_cast<std::uint32_t>(tag.steps.size()) + 1,
+            static_cast<unsigned>(tag.steps.size()), win.tagIdx,
+            ProtoName(kPlayerProto(player, *reinterpret_cast<std::int32_t*>(entry))),
+            step.freeAfter.empty() ? (relabelled ? " (replaces the multipleblockunit)" : "")
+                                   : " (with free units at its spawn)");
+  }
+}
+
+void OnEntryCancelled(char* action, std::int32_t index) {
+  const auto it = g_actions.find(action);
+  const char* world = MainWorld();
+  if (it == g_actions.end() || world == nullptr || index < 0 ||
+      index >= static_cast<std::int32_t>(it->second.entries.size())) {
+    return;
+  }
+  const Pend pend = it->second.entries[static_cast<std::size_t>(index)];
+  const int playerId = it->second.player;
+  it->second.entries.erase(it->second.entries.begin() + index);
+  g_dirty = true;
+  if (pend.tag >= 0) {
+    LogLine(L"roundRobinTrain: p%d: a queued unit at place %u of tag #%d is cancelled", playerId,
+            pend.seq % static_cast<std::uint32_t>(g_tags[static_cast<std::size_t>(pend.tag)].steps.size()) + 1,
+            pend.tag);
+    RemoveFromCycles(playerId, {pend});
+  }
+}
+
+void OnActionCancelled(char* action) {
+  const auto it = g_actions.find(action);
+  const char* world = MainWorld();
+  if (it == g_actions.end() || world == nullptr) {
+    return;
+  }
+  std::vector<Pend> removed;
+  for (const Pend& pend : it->second.entries) {
+    if (pend.tag >= 0) {
+      removed.push_back(pend);
+    }
+  }
+  const int playerId = it->second.player;
+  g_actions.erase(it);
+  g_dirty = true;
+  if (!removed.empty()) {
+    LogLine(L"roundRobinTrain: p%d: a queued action with %u cycle unit(s) is cancelled", playerId,
+            static_cast<unsigned>(removed.size()));
+    RemoveFromCycles(playerId, removed);
+  }
+}
+
+// liveBuildingWorkRate's refresh: an action whose first entry was rewritten keeps the multipleblockunit's points.
+float PointsFilter(const char* action, float points) {
+  if (g_actions.empty()) {
+    return points;
+  }
+  const auto it = g_actions.find(const_cast<char*>(action));
+  if (it == g_actions.end() || it->second.entries.empty() || it->second.entries[0].tag < 0) {
+    return points;
+  }
+  const RoundRobinTag& tag = g_tags[static_cast<std::size_t>(it->second.entries[0].tag)];
+  const char* trainer = Field<const char*>(action, 0x10);
+  const char* player = trainer == nullptr ? nullptr : Field<const char*>(trainer, 0x44);
+  const char* entry = EntryAt(action, 0);
+  if (player == nullptr || entry == nullptr || *reinterpret_cast<const std::int32_t*>(entry) == tag.unitProtoId) {
+    return points;
+  }
+  const char* proto = kPlayerProto(player, tag.unitProtoId);
+  if (kUnitFlag(trainer, kForceBaseTrainPoints)) {
+    if (const char* db = Database()) {
+      if (const char* base = kProtoById(db, tag.unitProtoId)) {
+        proto = base;
+      }
+    }
+  }
+  return proto == nullptr ? points : Field<float>(proto, 0x6C);
+}
+
+}  // namespace
+
+// --- Hook entry points ----------------------------------------------------------------------------------------------
+
+// The head of FUN_009EA5F8, for each finished entry: `offset` is the entry's byte offset (the caller's [esp+18h]).
+extern "C" void __stdcall UhcRoundRobinOnSpawn(char* action, std::int32_t offset, IdList* spawned, std::int32_t a5) {
+  if (g_actions.empty() || action == nullptr || spawned == nullptr || offset < 0 || offset % kEntrySize != 0) {
+    return;
+  }
+  const auto it = g_actions.find(action);
+  const std::int32_t index = offset / kEntrySize;
+  if (it == g_actions.end() || index >= static_cast<std::int32_t>(it->second.entries.size())) {
+    return;
+  }
+  Pend& pend = it->second.entries[static_cast<std::size_t>(index)];
+  if (pend.tag < 0) {
+    return;
+  }
+  const RoundRobinTag& tag = g_tags[static_cast<std::size_t>(pend.tag)];
+  const CycleStep& step = StepOf(tag, pend.seq);
+  pend.tag = -1;  // spawned: it no longer moves in its cycle
+  g_dirty = true;
+  if (step.freeAfter.empty()) {
+    return;
+  }
+  char* trainer = Field<char*>(action, 0x10);
+  char* player = trainer == nullptr ? nullptr : Field<char*>(trainer, 0x44);
+  char* world = const_cast<char*>(MainWorld());
+  if (player == nullptr || world == nullptr) {
+    return;
+  }
+  int made = 0;
+  for (const FreeSpawn& free : step.freeAfter) {
+    for (std::int32_t c = 0; c < free.count; ++c) {
+      made += SpawnOneUnit(world, action, player, trainer, nullptr, free.protoId, a5, spawned, false, false) ? 1 : 0;
+    }
+  }
+  LogLine(L"roundRobinTrain: p%d %d: %d free unit(s) with place %u of tag #%d", Field<std::int32_t>(player, 0),
+          UnitId(trainer), made, pend.seq % static_cast<std::uint32_t>(tag.steps.size()) + 1,
+          static_cast<int>(&tag - g_tags.data()));
+}
+
+extern "C" void __stdcall UhcRoundRobinOnTechActive(const char* techNode, const char* player) {
+  if (techNode == nullptr || player == nullptr) {
+    return;
+  }
+  const char* world = MainWorld();
+  if (world == nullptr) {
+    return;
+  }
+  ResolveTags();
+  if (g_relevantTechs.empty()) {
+    return;
+  }
+  SyncWorld(world);
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+  const char* techDef = Field<const char*>(techNode, 0);
+  const std::int32_t techId = techDef == nullptr ? -1 : Field<std::int32_t>(techDef, 0);
+  if (playerId < 0 || playerId >= kPlayers || g_relevantTechs.find(techId) == g_relevantTechs.end()) {
+    return;
+  }
+  const std::uint32_t seq = g_players[playerId].nextTechSeq++;
+  g_players[playerId].techSeq[techId] = seq;
+  g_dirty = true;
+  LogLine(L"roundRobinTrain: p%d tech %d active (research order %u)", playerId, techId, seq);
+}
+
+extern "C" void __stdcall UhcRoundRobinOnTechLost(const char* techNode, const char* player) {
+  if (techNode == nullptr || player == nullptr) {
+    return;
+  }
+  const char* world = MainWorld();
+  if (world == nullptr) {
+    return;
+  }
+  ResolveTags();
+  if (g_relevantTechs.empty()) {
+    return;
+  }
+  SyncWorld(world);
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+  const char* techDef = Field<const char*>(techNode, 0);
+  const std::int32_t techId = techDef == nullptr ? -1 : Field<std::int32_t>(techDef, 0);
+  if (playerId < 0 || playerId >= kPlayers || g_relevantTechs.find(techId) == g_relevantTechs.end()) {
+    return;
+  }
+  g_players[playerId].techSeq.erase(techId);
+  for (std::size_t i = 0; i < g_tags.size(); ++i) {
+    if (g_tags[i].techId == techId) {
+      g_players[playerId].cursors.erase(static_cast<std::uint32_t>(i));
+    }
+  }
+  g_dirty = true;
+  LogLine(L"roundRobinTrain: p%d tech %d lost: its cycles start again", playerId, techId);
+}
+
+// The queue panels: a tracked Train action whose entries hold several units is shown as one item per run.
+extern "C" std::int32_t __stdcall UhcRoundRobinBuildQueue(const char* actionMgr, QueueArray* arr) {
+  const std::int32_t stockCount = kQueueBuilder(actionMgr, arr);
+  if (g_actions.empty() || stockCount <= 0 || actionMgr == nullptr || arr == nullptr || arr->data == nullptr) {
+    return stockCount;
+  }
+  const char* list = actionMgr + 0x14;
+  const std::int32_t actions = Field<std::int32_t>(list, 0);
+  struct Run {
+    std::int32_t proto;
+    std::int32_t count;
+  };
+  std::map<std::int32_t, std::vector<Run>> runsById;
+  for (std::int32_t a = 0; a < actions; ++a) {
+    char* action = kActionAt(list, a);
+    if (action == nullptr || Field<std::uint8_t>(action, 0x60) != kTrainAction ||
+        g_actions.find(action) == g_actions.end()) {
+      continue;
+    }
+    std::vector<Run> runs;
+    for (std::int32_t i = 0; i < Field<std::int32_t>(action, 0x74); ++i) {
+      const char* entry = EntryAt(action, i);
+      if (entry == nullptr || Field<std::uint8_t>(entry, 0x11) != 0) {
+        continue;
+      }
+      const std::int32_t proto = *reinterpret_cast<const std::int32_t*>(entry);
+      if (!runs.empty() && runs.back().proto == proto) {
+        ++runs.back().count;
+      } else {
+        runs.push_back({proto, 1});
+      }
+    }
+    if (!runs.empty()) {
+      runsById[Field<std::int32_t>(action, 0x08)] = std::move(runs);
+    }
+  }
+  if (runsById.empty()) {
+    return stockCount;
+  }
+  bool split = false;
+  for (std::int32_t i = 0; i < arr->count; ++i) {
+    QueueItem& item = arr->data[i];
+    const auto it = item.actionType == kTrainAction ? runsById.find(item.actionId) : runsById.end();
+    if (it == runsById.end()) {
+      continue;
+    }
+    if (it->second.size() == 1) {
+      item.protoId = it->second[0].proto;
+    } else {
+      split = true;
+    }
+  }
+  if (!split) {
+    return arr->count;
+  }
+  std::vector<QueueItem> rebuilt;
+  rebuilt.reserve(static_cast<std::size_t>(arr->count) + 4);
+  for (std::int32_t i = 0; i < arr->count; ++i) {
+    const QueueItem& item = arr->data[i];
+    const auto it = item.actionType == kTrainAction ? runsById.find(item.actionId) : runsById.end();
+    if (it == runsById.end() || it->second.size() < 2) {
+      rebuilt.push_back(item);
+      continue;
+    }
+    bool firstRun = true;
+    for (const Run& run : it->second) {
+      QueueItem part = item;
+      part.protoId = run.proto;
+      part.count = run.count;
+      if (!firstRun) {
+        part.progress = 0.0f;
+      }
+      firstRun = false;
+      rebuilt.push_back(part);
+    }
+  }
+  const auto newCount = static_cast<std::int32_t>(rebuilt.size());
+  if (!kQueueResize(arr, newCount, 0) || arr->data == nullptr) {
+    return arr->count;
+  }
+  for (std::int32_t i = 0; i < newCount; ++i) {
+    arr->data[i] = rebuilt[static_cast<std::size_t>(i)];
+  }
+  arr->count = newCount;
+  return newCount;
+}
+
+namespace uhc {
+
+Outcome ApplyRoundRobinTrain(const Config& config) {
+  const Config::Args* args = config.First("roundRobinTrain");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  g_log = false;
+  g_logLines = 0;
+  for (const std::string& arg : *args) {
+    if (SameAsciiI(arg, "log")) {
+      g_log = true;
+    } else {
+      Log(L"roundRobinTrain: ignoring unknown option \"%hs\"", arg.c_str());
+    }
+  }
+
+  if (!VerifyAll("roundRobinTrain",
+                 {&sites::kRoundRobinSpawnHead, &sites::kRoundRobinSpawnEntryOffset, &sites::kRoundRobinSpawnCall,
+                  &sites::kRoundRobinTechActivateHead, &sites::kRoundRobinTechUnresearchHead,
+                  &sites::kRoundRobinQueueBarCall, &sites::kRoundRobinTrainPanelCall,
+                  &sites::kRoundRobinQueueBuilderHead, &sites::kRoundRobinQueueResize, &sites::kRoundRobinTrainCount,
+                  &sites::kRoundRobinPlaceUnit, &sites::kRoundRobinDestroyUnit, &sites::kRoundRobinUnitStance,
+                  &sites::kRoundRobinUnitBirth, &sites::kRoundRobinActionOrderId, &sites::kRoundRobinTrainNotify,
+                  &sites::kRoundRobinTechNodeGet, &sites::kActionListAt, &sites::kKbQueuedAdd,
+                  &sites::kKbQueuedRemove, &sites::kTechActive, &sites::kTechByName, &sites::kIdListAppend,
+                  &sites::kPlayerProtoEntry, &sites::kProtoById, &sites::kUnitCreate})) {
+    return Outcome::kFailed;
+  }
+
+  if (!AddCivTagNodeHandler("RoundRobinBlockTrain", ReadRoundRobinTag) || !AddWorldTick(OnWorldTick) ||
+      !AddTrainEnqueueObserver("roundRobinTrain", OnEnqueued) ||
+      !AddTrainEntryCancelObserver("roundRobinTrain", OnEntryCancelled) ||
+      !AddTrainActionCancelObserver("roundRobinTrain", OnActionCancelled)) {
+    return Outcome::kFailed;
+  }
+  AddTrainPointsFilter(PointsFilter);
+
+  if (!WriteJmp(kSpawnHead, reinterpret_cast<const void*>(&UhcRoundRobinSpawnHook), 7) ||
+      !WriteJmp(kTechActivateHead, reinterpret_cast<const void*>(&UhcRoundRobinTechActivateHook), 10) ||
+      !WriteJmp(kTechUnresearchHead, reinterpret_cast<const void*>(&UhcRoundRobinTechUnresearchHook), 10) ||
+      !WriteCall(kQueueBarCall, reinterpret_cast<const void*>(&UhcRoundRobinQueueBarHook)) ||
+      !WriteCall(kTrainPanelCall, reinterpret_cast<const void*>(&UhcRoundRobinTrainPanelHook))) {
+    return Outcome::kFailed;
+  }
+
+  Log(L"roundRobinTrain: applied%ls", g_log ? L" (log)" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/roundrobintrain_hooks.asm
+
+```asm
+; Hooks for roundRobinTrain (#122):
+;  - Head of FUN_009EA5F8 (<multipleblocktrain> spawn, called once per finished Train entry at 0x9EB931): free units;
+;  - Heads of FUN_0094CF27 (tech activate) and FUN_0094CDB3 (tech unresearch) for per-player research order;
+;  - Two UI calls of the queue builder FUN_0045ECFF (0x69D6CE global training panel, 0x4BC7A3 selected building queue).
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcRoundRobinOnSpawn      PROTO STDCALL action:DWORD, entryOffset:DWORD, spawned:DWORD, a5:DWORD
+UhcRoundRobinOnTechActive PROTO STDCALL techNode:DWORD, player:DWORD
+UhcRoundRobinOnTechLost   PROTO STDCALL techNode:DWORD, player:DWORD
+UhcRoundRobinBuildQueue   PROTO STDCALL actionMgr:DWORD, queueArr:DWORD
+
+.data
+spawnNext           dd 009EA5FFh    ; mov ecx,[edi+10h]
+techActivateNext    dd 0094CF31h    ; jne 94CF3Ah (reads ZF from test ebp,ebp)
+techUnresearchNext  dd 0094CDBDh    ; jne 94CDC6h (reads ZF from test ebx,ebx)
+
+.code
+
+; Replaces sub esp,40h / push ebx / push edi / mov edi,ecx (7 bytes) at 0x009EA5F8, the head of the block list
+; spawn, bool thiscall(action = ECX, proto, a5, spawned, out), ret 10h, called once per finished Train entry at
+; 0x9EB931. The caller keeps the entry's byte offset in its [esp+18h] (0x9EB848), which is [esp+2Ch] here.
+; The key spawns the free units of the entry's cycle place, then the stock function runs as before.
+UhcRoundRobinSpawnHook PROC
+    TRACE_ONCE "roundRobinTrain spawn (0x9EA5F8)"
+    pushad
+    mov eax, dword ptr [esp+20h+2Ch]    ; the entry's byte offset in the caller's frame
+    mov edx, dword ptr [esp+20h+0Ch]    ; spawned
+    mov esi, dword ptr [esp+20h+08h]    ; a5
+    invoke UhcRoundRobinOnSpawn, ecx, eax, edx, esi
+    popad
+    sub esp, 40h
+    push ebx
+    push edi
+    mov edi, ecx
+    jmp spawnNext
+UhcRoundRobinSpawnHook ENDP
+
+; Stock trampoline for FUN_0094CF27 (10 stolen bytes + jmp 0x0094CF31).
+UhcRoundRobinTechActivateStock PROC
+    push ebp
+    mov ebp, dword ptr [esp + 8]
+    test ebp, ebp
+    push esi
+    mov esi, ecx
+    jmp techActivateNext
+UhcRoundRobinTechActivateStock ENDP
+
+; Replaces 10 bytes at 0x0094CF27 (bool __thiscall(techNode=ecx, player, a2, a3, a4, a5), ret 14h).
+UhcRoundRobinTechActivateHook PROC
+    TRACE_ONCE "roundRobinTrain techActivate (0x94CF27)"
+    push ebp
+    mov ebp, esp
+    push ecx                        ; [ebp-4] = techNode
+    push dword ptr [ebp + 18h]      ; a5
+    push dword ptr [ebp + 14h]      ; a4
+    push dword ptr [ebp + 10h]      ; a3
+    push dword ptr [ebp + 0Ch]      ; a2
+    push dword ptr [ebp + 08h]      ; player
+    call UhcRoundRobinTechActivateStock
+    test al, al
+    jz short doneAct
+    push eax
+    push dword ptr [ebp + 08h]      ; player
+    push dword ptr [ebp - 04h]      ; techNode
+    call UhcRoundRobinOnTechActive
+    pop eax
+doneAct:
+    add esp, 4
+    pop ebp
+    ret 14h
+UhcRoundRobinTechActivateHook ENDP
+
+; Stock trampoline for FUN_0094CDB3 (10 stolen bytes + jmp 0x0094CDBD).
+UhcRoundRobinTechUnresearchStock PROC
+    push ebx
+    mov ebx, dword ptr [esp + 8]
+    test ebx, ebx
+    push esi
+    mov esi, ecx
+    jmp techUnresearchNext
+UhcRoundRobinTechUnresearchStock ENDP
+
+; Replaces 10 bytes at 0x0094CDB3 (bool __thiscall(techNode=ecx, player, unit), ret 8).
+UhcRoundRobinTechUnresearchHook PROC
+    TRACE_ONCE "roundRobinTrain techUnresearch (0x94CDB3)"
+    push ebp
+    mov ebp, esp
+    push ecx                        ; [ebp-4] = techNode
+    push dword ptr [ebp + 0Ch]      ; unit
+    push dword ptr [ebp + 08h]      ; player
+    call UhcRoundRobinTechUnresearchStock
+    test al, al
+    jz short doneUnr
+    push eax
+    push dword ptr [ebp + 08h]      ; player
+    push dword ptr [ebp - 04h]      ; techNode
+    call UhcRoundRobinOnTechLost
+    pop eax
+doneUnr:
+    add esp, 4
+    pop ebp
+    ret 8
+UhcRoundRobinTechUnresearchHook ENDP
+
+; Replaces call 0x45ECFF (5 bytes) at 0x0069D6CE (global training panel unitTrainingPanel).
+; Signature: int32_t __thiscall(actionManager=ecx, QueueArray* arr), ret 4.
+UhcRoundRobinQueueBarHook PROC
+    TRACE_ONCE "roundRobinTrain queueBar (0x69D6CE)"
+    mov eax, dword ptr [esp + 4]
+    push eax
+    push ecx
+    call UhcRoundRobinBuildQueue
+    ret 4
+UhcRoundRobinQueueBarHook ENDP
+
+; Replaces call 0x45ECFF (5 bytes) at 0x004BC7A3 (selected building queue unitselectionpanel-stackQueue).
+; Signature: int32_t __thiscall(actionManager=ecx, QueueArray* arr), ret 4.
+UhcRoundRobinTrainPanelHook PROC
+    TRACE_ONCE "roundRobinTrain trainPanel (0x4BC7A3)"
+    mov eax, dword ptr [esp + 4]
+    push eax
+    push ecx
+    call UhcRoundRobinBuildQueue
+    ret 4
+UhcRoundRobinTrainPanelHook ENDP
+
+END
+```
+
+### src/trainqueue.cpp
+
+```cpp
+// See trainqueue.h. The stubs are in hooks/trainqueue_hooks.asm.
+#include "trainqueue.h"
+
+#include <cstddef>
+#include <cstdint>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+extern "C" {
+void UhcTrainEnqueueTailHook();
+void UhcTrainEntryCancelHook();
+void UhcTrainCancelRefundHook();
+}
+
+namespace {
+
+constexpr std::size_t kMax = 4;
+
+template <typename T>
+struct List {
+  T items[kMax] = {};
+  std::size_t count = 0;
+  bool installed = false;
+};
+
+List<uhc::TrainEnqueued> g_enqueued;
+List<uhc::TrainEntryCancelled> g_entryCancelled;
+List<uhc::TrainActionCancelled> g_actionCancelled;
+List<uhc::TrainPointsFilter> g_filters;
+
+template <typename T>
+bool Add(List<T>& list, const char* feature, T item, const uhc::Site& site, std::uint32_t va, const void* hook,
+         std::size_t length) {
+  if (list.count >= kMax) {
+    uhc::Log(L"%hs: the Train queue observers are full", feature);
+    return false;
+  }
+  if (!list.installed) {
+    if (!uhc::VerifyAll(feature, {&site}) || !uhc::WriteJmp(va, hook, length)) {
+      return false;
+    }
+    list.installed = true;
+  }
+  list.items[list.count++] = item;
+  return true;
+}
+
+}  // namespace
+
+extern "C" void __stdcall UhcTrainEnqueued(char* action, char* player, std::int32_t added) {
+  for (std::size_t i = 0; i < g_enqueued.count; ++i) {
+    g_enqueued.items[i](action, player, added);
+  }
+}
+
+extern "C" void __stdcall UhcTrainEntryCancel(char* action, std::int32_t index) {
+  const std::int32_t count = *reinterpret_cast<const std::int32_t*>(action + 0x74);
+  if (index < 0 || index >= count) {
+    index = count - 1;  // as FUN_009EB363 does
+  }
+  if (index < 0) {
+    return;
+  }
+  for (std::size_t i = 0; i < g_entryCancelled.count; ++i) {
+    g_entryCancelled.items[i](action, index);
+  }
+}
+
+extern "C" void __stdcall UhcTrainCancelRefund(char* action) {
+  for (std::size_t i = 0; i < g_actionCancelled.count; ++i) {
+    g_actionCancelled.items[i](action);
+  }
+}
+
+namespace uhc {
+
+bool AddTrainEnqueueObserver(const char* feature, TrainEnqueued observer) {
+  return Add(g_enqueued, feature, observer, sites::kTrainEnqueueTail, 0x009EB2F6,
+             reinterpret_cast<const void*>(&UhcTrainEnqueueTailHook), 6);
+}
+
+bool AddTrainEntryCancelObserver(const char* feature, TrainEntryCancelled observer) {
+  return Add(g_entryCancelled, feature, observer, sites::kTrainEntryCancelHead, 0x009EB363,
+             reinterpret_cast<const void*>(&UhcTrainEntryCancelHook), 5);
+}
+
+bool AddTrainActionCancelObserver(const char* feature, TrainActionCancelled observer) {
+  return Add(g_actionCancelled, feature, observer, sites::kTrainCancelRefundLoop, 0x009EB56B,
+             reinterpret_cast<const void*>(&UhcTrainCancelRefundHook), 7);
+}
+
+void AddTrainPointsFilter(TrainPointsFilter filter) {
+  if (g_filters.count < kMax) {
+    g_filters.items[g_filters.count++] = filter;
+  }
+}
+
+float FilterTrainPoints(const char* action, float points) {
+  for (std::size_t i = 0; i < g_filters.count; ++i) {
+    points = g_filters.items[i](action, points);
+  }
+  return points;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/trainqueue_hooks.asm
+
+```asm
+; The Train queue hooks (src/trainqueue.cpp), shared by roundRobinTrain and increasingTrainBlocks. Each re-executes
+; the stock instructions it replaces and leaves through a jmp to the verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcTrainEnqueued     PROTO STDCALL action:DWORD, player:DWORD, added:DWORD
+UhcTrainEntryCancel  PROTO STDCALL action:DWORD, index:DWORD
+UhcTrainCancelRefund PROTO STDCALL action:DWORD
+
+.data
+enqueueNext      dd 009EB2FCh    ; mov eax,[edx+3C0h]
+entryCancelNext  dd 009EB368h    ; mov ebx,[eax+44h]
+refundLoopNext   dd 009EB572h    ; jle 9EB62Fh (reads the flags of cmp [esi+74h],edi)
+
+.code
+
+; Replaces mov edx,[0C66234h] (6 bytes) at 0x9EB2F6, the enqueue FUN_009EAC35's tail after its entry loop:
+; EBX = the player, [esp+14h] = the action, [esp+34h] = the entries added.
+UhcTrainEnqueueTailHook PROC
+    TRACE_ONCE "train enqueue tail (0x9EB2F6)"
+    pushad
+    mov eax, dword ptr [esp+20h+14h]
+    mov edx, dword ptr [esp+20h+34h]
+    invoke UhcTrainEnqueued, eax, ebx, edx
+    popad
+    mov edx, dword ptr ds:[0C66234h]
+    jmp enqueueNext
+UhcTrainEnqueueTailHook ENDP
+
+; Replaces push ecx / mov eax,[ecx+10h] / push ebx (5 bytes) at 0x9EB363, the head of the one-entry cancel
+; FUN_009EB363, bool thiscall(action, index), ret 4.
+UhcTrainEntryCancelHook PROC
+    TRACE_ONCE "train entry cancel (0x9EB363)"
+    pushad
+    mov eax, dword ptr [esp+20h+4]
+    invoke UhcTrainEntryCancel, ecx, eax
+    popad
+    push ecx
+    mov eax, dword ptr [ecx+10h]
+    push ebx
+    jmp entryCancelNext
+UhcTrainEntryCancelHook ENDP
+
+; Replaces cmp [esi+74h],edi / mov [esp+1Ch],edi (7 bytes) at 0x9EB56B, the Train setState's refund of every entry
+; (ESI = the action, EDI = 0).
+UhcTrainCancelRefundHook PROC
+    TRACE_ONCE "train cancel refund (0x9EB56B)"
+    pushad
+    invoke UhcTrainCancelRefund, esi
+    popad
+    cmp dword ptr [esi+74h], edi
+    mov dword ptr [esp+1Ch], edi
+    jmp refundLoopNext
+UhcTrainCancelRefundHook ENDP
+
+END
+```
+
+## increasingTrainBlocks
+
+Contract: [increasingTrainBlocks](../porting-to-another-dll.md#increasingtrainblocks).
+
+Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `IsA` `0x44D7FA` (105 B), `PlayerProtoEntry` `0x45311B` (8 B), `PlayerPopHead` `0x45805C` (13 B), `PlayerPopCapHead` `0x4581A1` (18 B), `ProtoFlag` `0x45EE02` (53 B), `ActionFlag` `0x485D2C` (12 B), `ProtoByName` `0x5A2346` (32 B), `BlockCountPanelCall` `0x695C96` (24 B), `BlockCountAiCall` `0x752DA7` (19 B), `BlockCountHead` `0x8D175D` (8 B), `BlockCountSetter` `0x8D5A0E` (12 B), `BlockCountSetCall` `0x8D9033` (5 B), `BlockCountNativeCall` `0x9AD349` (25 B), `BlockCountTradeCall` `0x9B720F` (25 B), `BlockCountQueueCall` `0x9CE4F5` (24 B), `TrainEnqueueTail` `0x9EB2F6` (12 B), `TrainEntryCancelHead` `0x9EB363` (8 B), `TrainCancelRefundLoop` `0x9EB56B` (13 B).
+
+### src/features/increasingblocks.cpp
+
+```cpp
+// increasingTrainBlocks [log]: a building trains a unit in blocks that grow by a step each time one is queued
+// (Punchline's request for Burma, WoL #127).
+//
+// Civ tag in civs.xml (read through civtags.h), beside the stock <blocktrain>:
+//
+//   <increasingblocktrain step="1" max="10" timediscount="2">
+//     <building>Barracks</building>         <!-- proto name or abstract type -->
+//     <unit>Musketeer</unit>
+//   </increasingblocktrain>
+//
+// It stands on the game's own block training: the queue routine FUN_009CE2BE asks the block count 0x8D175D for the
+// (building, unit) it queues; a count of 0 or more replaces the number queued, makes one Train action for the block
+// (flag 14h), pays its cost for that number once and refunds the whole block on a cancel. The head of 0x8D175D is
+// hooked; for a (building, unit) of a tag it answers from this key's count instead of the player's stock rows:
+//  - the queue routine (return 0x9CE50D; EBP its action manager, so the building itself): the building's count,
+//    capped by max and by the room left under the population cap (0x4581A1 minus 0x45805C and the queued
+//    population [player+78h]), at least 1. Free queues (the routine's last argument) keep the stock count;
+//  - the three panels that print the count on the train button and pass it to the button's rollover 0x70F25D as
+//    its count, so the rollover's price is the block's (command panel 0x695CAE, EBX the building; native panel
+//    0x9AD362 and trade route panel 0x9B7228, the building in their frame): the selected building's next block;
+//  - the AI's planning (0x752DBA, a building proto only): the smallest next block among the player's buildings of
+//    that proto;
+//  - anything else (the subtype BlockTrainCount's own read): the stock answer.
+// One count per building and unit, starting at 1. When a block of the unit is queued at the building (the Train
+// enqueue's tail, trainqueue.h), the count grows by step (up to max); when a block is cancelled with its refund
+// (trainqueue.h), it goes back one step (at least 1). The block's train points are
+// time(N) = N x TrainPoints - timediscount x (N - 1), at least one unit's TrainPoints: written into the action at the
+// enqueue's tail and, with liveBuildingWorkRate, given by its points filter.
+// Demobilization: the stock Data subtype BlockTrainCount on a Player target (unittype the unit, unittype2 the
+// building) sets the count of every building of that proto the player owns (the setter call 0x8D9033 is redirected,
+// then the stock setter runs as before). relativity="Assign".
+// Saved games: each building keeps its counts as saved markers (savedmarkers.h, stat 6Fh, word 0 'IB' << 16 | 1,
+// word 1 the unit proto, word 2 the count), restored on load.
+#include <windows.h>
+
+#include <algorithm>
+#include <climits>
+#include <cstdarg>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cwchar>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "../civtags.h"
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../savedmarkers.h"
+#include "../trainqueue.h"
+#include "../worldtick.h"
+
+extern "C" {
+void UhcBlockCountHook();
+void UhcBlockCountSetHook();
+}
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;
+constexpr std::uint32_t kCountHead = 0x008D175D;
+constexpr std::uint32_t kSetCall = 0x008D9033;
+constexpr std::size_t kProtoTable = 0x54;
+constexpr std::size_t kTypeNames = 0x190;
+constexpr std::int32_t kStock = INT_MIN;
+constexpr int kMaxLogLines = 400;
+constexpr std::int32_t kMaxBlock = 1000;
+constexpr std::int32_t kStat = 0x6F;
+constexpr std::uint32_t kWord = 0x49420001;  // 'IB' << 16 | 1
+
+// Return addresses of the callers of 0x8D175D (sites BlockCount*Call).
+constexpr std::uint32_t kFromQueue = 0x009CE50D;
+constexpr std::uint32_t kFromPanel = 0x00695CAE;
+constexpr std::uint32_t kFromNative = 0x009AD362;
+constexpr std::uint32_t kFromTrade = 0x009B7228;
+constexpr std::uint32_t kFromAi = 0x00752DBA;
+
+using ProtoByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
+using NameBucketFn = std::int32_t(__thiscall*)(const void* table, const char* name);
+using NameFindFn = bool(__thiscall*)(const void* table, const char* name, std::int32_t bucket, std::int32_t* id);
+using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t typeId);
+using PlayerProtoFn = char*(__thiscall*)(const char* player, std::int32_t protoId);
+using XmlAttributeFn = bool(__thiscall*)(const void* node, const char* name, const void** out);
+using XmlTextFn = const char*(__thiscall*)(const void* text);
+using UnitAliveFn = bool(__thiscall*)(const char* unit);
+using PlayerIntFn = std::int32_t(__thiscall*)(const char* player);
+using ProtoFlagFn = bool(__thiscall*)(const char* proto, std::int32_t flag);
+using ActionFlagFn = bool(__thiscall*)(const char* action, std::int32_t flag);
+
+const auto kProtoByName = reinterpret_cast<ProtoByNameFn>(0x005A2346);
+const auto kNameBucket = reinterpret_cast<NameBucketFn>(0x0058E685);
+const auto kNameFind = reinterpret_cast<NameFindFn>(0x0040295B);
+const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
+const auto kPlayerProto = reinterpret_cast<PlayerProtoFn>(0x0045311B);
+const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(0x00598F37);
+const auto kXmlText = reinterpret_cast<XmlTextFn>(0x00402733);
+const auto kPopUsed = reinterpret_cast<PlayerIntFn>(0x0045805C);
+const auto kPopCap = reinterpret_cast<PlayerIntFn>(0x004581A1);
+const auto kProtoFlag = reinterpret_cast<ProtoFlagFn>(0x0045EE02);
+const auto kActionFlag = reinterpret_cast<ActionFlagFn>(0x00485D2C);
+
+template <typename T>
+T Field(const char* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+const char* Game() { return *reinterpret_cast<const char* const*>(kGameGlobal); }
+const char* MainWorld() {
+  const char* game = Game();
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+const char* Database() {
+  const char* game = Game();
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+}
+
+bool IsAlive(const char* unit) { return (*reinterpret_cast<UnitAliveFn const* const*>(unit))[0xA4 / 4](unit); }
+bool IsDead(const char* unit) {
+  const auto* bits = Field<const std::uint8_t*>(unit, 4);
+  return bits != nullptr && Field<std::uint32_t>(unit, 8) > 11 && (bits[1] & 0x08) != 0;
+}
+std::int32_t UnitId(const char* unit) { return Field<std::int32_t>(unit, 0x10); }
+const char* ProtoName(const char* proto) {
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  return name == nullptr ? "?" : name;
+}
+
+char* UnitByIdFast(const char* world, std::int32_t id) {
+  if (world == nullptr || id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  char* unit = Field<char* const*>(world, 0x0C)[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+std::string Trim(const std::string& text) {
+  const auto first = text.find_first_not_of(" \t\r\n");
+  return first == std::string::npos ? std::string()
+                                    : text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
+}
+
+std::string NarrowWide(const wchar_t* text) {
+  std::string out;
+  for (; text != nullptr && *text != L'\0'; ++text) {
+    out += *text < 0x80 ? static_cast<char>(*text) : '?';
+  }
+  return Trim(out);
+}
+
+bool SameNameI(const char* name, const wchar_t* tag) {
+  if (tag == nullptr) {
+    return false;
+  }
+  for (;; ++name, ++tag) {
+    const wchar_t a = static_cast<wchar_t>(*name >= 'A' && *name <= 'Z' ? *name + 32 : *name);
+    const wchar_t b = *tag >= L'A' && *tag <= L'Z' ? *tag + 32 : *tag;
+    if (a != b) {
+      return false;
+    }
+    if (a == 0) {
+      return true;
+    }
+  }
+}
+
+bool SameAsciiI(const std::string& a, const char* b) {
+  std::size_t i = 0;
+  for (; i < a.size() && b[i] != '\0'; ++i) {
+    const char ca = (a[i] >= 'A' && a[i] <= 'Z') ? static_cast<char>(a[i] + 32) : a[i];
+    const char cb = (b[i] >= 'A' && b[i] <= 'Z') ? static_cast<char>(b[i] + 32) : b[i];
+    if (ca != cb) {
+      return false;
+    }
+  }
+  return i == a.size() && b[i] == '\0';
+}
+
+const wchar_t* NodeName(const char* node) {
+  if (node == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t index = Field<std::int32_t>(node, 0x18);
+  const char* names = Field<const char*>(node, 0x04);
+  if (index < 0 || names == nullptr || index >= Field<std::int32_t>(names, 0x1C)) {
+    return nullptr;
+  }
+  return Field<const wchar_t* const*>(names, 0x18)[index];
+}
+
+bool Attribute(const char* node, const char* name, std::string* out) {
+  const void* value = nullptr;
+  out->clear();
+  if (node == nullptr || !kXmlAttribute(node, name, &value) || value == nullptr) {
+    return false;
+  }
+  const char* text = kXmlText(value);
+  *out = Trim(text == nullptr ? std::string() : std::string(text));
+  return true;
+}
+
+bool g_log = false;
+int g_logLines = 0;
+
+void LogLine(const wchar_t* format, ...) {
+  if (!g_log || g_logLines >= kMaxLogLines) {
+    return;
+  }
+  if (++g_logLines == kMaxLogLines) {
+    uhc::Log(L"increasingTrainBlocks: %d lines logged; no more", kMaxLogLines);
+    return;
+  }
+  wchar_t text[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(text, _TRUNCATE, format, args);
+  va_end(args);
+  uhc::Log(L"%ls", text);
+}
+
+// --- Tags ----------------------------------------------------------------------------------------------------------
+
+struct Tag {
+  const char* civPtr = nullptr;
+  std::int32_t civId = -1;
+  std::string buildingName;
+  std::string unitName;
+  std::int32_t step = 1;
+  std::int32_t max = 0;  // 0: no maximum
+  float discount = 0.0f;
+  bool valid = false;
+  std::int32_t buildingType = -1;  // proto ID or abstract type ID
+  std::int32_t unit = -1;
+};
+
+std::vector<Tag> g_tags;
+std::set<std::int32_t> g_tagCivs;
+const char* g_resolvedTable = nullptr;
+
+bool ReadInt(const char* node, const char* name, std::int32_t* out, std::int32_t lo, std::int32_t hi,
+             std::int32_t civId) {
+  std::string text;
+  if (!Attribute(node, name, &text) || text.empty()) {
+    return false;
+  }
+  char* end = nullptr;
+  const long value = std::strtol(text.c_str(), &end, 10);
+  if (end == text.c_str() || *end != '\0' || value < lo || value > hi) {
+    uhc::Log(L"increasingTrainBlocks: civ %d: %hs=\"%hs\" is not a number from %d to %d; ignored", civId, name,
+             text.c_str(), lo, hi);
+    return false;
+  }
+  *out = static_cast<std::int32_t>(value);
+  return true;
+}
+
+void ReadTag(const char* civ, std::int32_t civId, const char* node, const wchar_t*) {
+  g_tags.erase(std::remove_if(g_tags.begin(), g_tags.end(),
+                              [civ, civId](const Tag& t) { return t.civId == civId && t.civPtr != civ; }),
+               g_tags.end());
+  g_resolvedTable = nullptr;
+  Tag tag;
+  tag.civPtr = civ;
+  tag.civId = civId;
+  ReadInt(node, "step", &tag.step, 1, kMaxBlock, civId);
+  ReadInt(node, "max", &tag.max, 0, kMaxBlock, civId);
+  std::string text;
+  if (Attribute(node, "timediscount", &text) && !text.empty()) {
+    char* end = nullptr;
+    const double value = std::strtod(text.c_str(), &end);
+    if (end == text.c_str() || *end != '\0' || value < 0.0 || value > 100000.0) {
+      uhc::Log(L"increasingTrainBlocks: civ %d: timediscount=\"%hs\" is not a number of seconds; ignored", civId,
+               text.c_str());
+    } else {
+      tag.discount = static_cast<float>(value);
+    }
+  }
+  const std::int32_t count = Field<std::int32_t>(node, 0x0C);
+  const char* const* children = Field<const char* const*>(node, 0x08);
+  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
+    const wchar_t* name = NodeName(children[i]);
+    if (SameNameI("building", name)) {
+      tag.buildingName = NarrowWide(Field<const wchar_t*>(children[i], 0x14));
+    } else if (SameNameI("unit", name)) {
+      tag.unitName = NarrowWide(Field<const wchar_t*>(children[i], 0x14));
+    }
+  }
+  if (tag.buildingName.empty() || tag.unitName.empty()) {
+    uhc::Log(L"increasingTrainBlocks: civ %d: <IncreasingBlockTrain> needs <building> and <unit>; ignored", civId);
+    return;
+  }
+  g_tags.push_back(std::move(tag));
+}
+
+void ResolveTags() {
+  const char* db = Database();
+  const char* table = db == nullptr ? nullptr : Field<const char*>(db, kProtoTable);
+  if (table == nullptr || table == g_resolvedTable) {
+    return;
+  }
+  g_resolvedTable = table;
+  g_tagCivs.clear();
+  for (std::size_t i = 0; i < g_tags.size(); ++i) {
+    Tag& tag = g_tags[i];
+    tag.valid = false;
+    std::int32_t id = -1;
+    const char* names = db + kTypeNames;
+    if (!kNameFind(names, tag.buildingName.c_str(), kNameBucket(names, tag.buildingName.c_str()), &id)) {
+      id = -1;
+    }
+    tag.buildingType = id;
+    tag.unit = kProtoByName(db, tag.unitName.c_str());
+    if (tag.buildingType < 0 || tag.unit < 0) {
+      uhc::Log(L"increasingTrainBlocks: civ %d: unknown %hs \"%hs\"; ignored", tag.civId,
+               tag.buildingType < 0 ? "building" : "unit",
+               tag.buildingType < 0 ? tag.buildingName.c_str() : tag.unitName.c_str());
+      continue;
+    }
+    tag.valid = true;
+    g_tagCivs.insert(tag.civId);
+    LogLine(L"increasingTrainBlocks: civ %d: %hs at %hs, step %d, max %d, timediscount %.2f", tag.civId,
+            tag.unitName.c_str(), tag.buildingName.c_str(), tag.step, tag.max, static_cast<double>(tag.discount));
+  }
+}
+
+bool PlayerHasCiv(const char* player, std::int32_t civId) {
+  const std::int32_t count = Field<std::int32_t>(player, 0x24);
+  const std::int32_t* civs = Field<const std::int32_t*>(player, 0x20);
+  for (std::int32_t i = 0; civs != nullptr && i < count; ++i) {
+    if (civs[i] == civId) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PlayerHasAnyTagCiv(const char* player) {
+  if (player == nullptr || g_tagCivs.empty()) {
+    return false;
+  }
+  const std::int32_t count = Field<std::int32_t>(player, 0x24);
+  const std::int32_t* civs = Field<const std::int32_t*>(player, 0x20);
+  for (std::int32_t i = 0; civs != nullptr && i < count; ++i) {
+    if (g_tagCivs.count(civs[i]) != 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool BuildingMatches(const char* proto, const Tag& tag) {
+  return proto != nullptr && (Field<std::int32_t>(proto, 4) == tag.buildingType ||
+                              Field<std::int32_t>(proto, 8) == tag.buildingType ||
+                              kProtoIsType(proto, tag.buildingType));
+}
+
+// The first valid tag of the player's civs for this building proto and unit, or nullptr.
+const Tag* FindTag(const char* player, const char* buildingProto, std::int32_t unit) {
+  if (player == nullptr || buildingProto == nullptr) {
+    return nullptr;
+  }
+  ResolveTags();
+  if (!PlayerHasAnyTagCiv(player)) {
+    return nullptr;
+  }
+  for (const Tag& tag : g_tags) {
+    if (tag.valid && tag.unit == unit && PlayerHasCiv(player, tag.civId) && BuildingMatches(buildingProto, tag)) {
+      return &tag;
+    }
+  }
+  return nullptr;
+}
+
+// --- Counts per building ------------------------------------------------------------------------------------------
+
+std::map<std::int32_t, std::map<std::int32_t, std::int32_t>> g_counts;  // building ID -> unit -> next block
+std::set<std::int32_t> g_dirty;                                         // buildings whose markers are stale
+const char* g_world = nullptr;
+std::uint32_t g_lastTime = 0;
+std::uint32_t g_lastStep = 0;
+
+std::int32_t CountOf(std::int32_t building, std::int32_t unit) {
+  const auto b = g_counts.find(building);
+  if (b == g_counts.end()) {
+    return 1;
+  }
+  const auto u = b->second.find(unit);
+  return u == b->second.end() ? 1 : u->second;
+}
+
+void SetCount(std::int32_t building, std::int32_t unit, std::int32_t count) {
+  g_counts[building][unit] = std::clamp(count, 1, kMaxBlock);
+  g_dirty.insert(building);
+}
+
+void LoadMarkers(const char* world) {
+  g_counts.clear();
+  g_dirty.clear();
+  const std::int32_t count = Field<std::int32_t>(world, 0x10);
+  char* const* table = Field<char* const*>(world, 0x0C);
+  int loaded = 0;
+  for (std::int32_t i = 0; table != nullptr && i < count; ++i) {
+    char* unit = table[i];
+    if (unit == nullptr) {
+      continue;
+    }
+    uhc::markers::ForEach(unit, kStat, [unit, &loaded](char* marker) {
+      if (uhc::markers::Word(marker, 0) == kWord) {
+        g_counts[UnitId(unit)][static_cast<std::int32_t>(uhc::markers::Word(marker, 1))] =
+            std::clamp(static_cast<std::int32_t>(uhc::markers::Word(marker, 2)), 1, kMaxBlock);
+        ++loaded;
+      }
+      return true;
+    });
+  }
+  if (loaded > 0) {
+    LogLine(L"increasingTrainBlocks: %d block count(s) restored from saved markers", loaded);
+  }
+}
+
+void SyncWorld(const char* world) {
+  if (world == nullptr) {
+    return;
+  }
+  const std::uint32_t gameTime = Field<std::uint32_t>(world, 0x108);
+  const std::uint32_t step = Field<std::uint32_t>(world, 0xF8);
+  if (world != g_world || gameTime < g_lastTime || step < g_lastStep) {
+    g_world = world;
+    g_lastTime = gameTime;
+    g_lastStep = step;
+    LoadMarkers(world);
+    return;
+  }
+  g_lastTime = gameTime;
+  g_lastStep = step;
+}
+
+void WriteBuilding(const char* world, std::int32_t id) {
+  char* unit = UnitByIdFast(world, id);
+  if (unit == nullptr || !IsAlive(unit) || IsDead(unit)) {
+    g_counts.erase(id);
+    return;
+  }
+  uhc::markers::ForEach(unit, kStat, [](char* marker) {
+    if (uhc::markers::Word(marker, 0) == kWord) {
+      uhc::markers::Free(marker);
+    }
+    return true;
+  });
+  const auto b = g_counts.find(id);
+  if (b == g_counts.end()) {
+    return;
+  }
+  for (const auto& [proto, count] : b->second) {
+    if (count <= 1) {
+      continue;  // 1 is the default: nothing to keep
+    }
+    if (char* marker = uhc::markers::Take(unit, kStat)) {
+      uhc::markers::Word(marker, 0) = kWord;
+      uhc::markers::Word(marker, 1) = static_cast<std::uint32_t>(proto);
+      uhc::markers::Word(marker, 2) = static_cast<std::uint32_t>(count);
+      uhc::markers::Word(marker, 3) = 0;
+    }
+  }
+}
+
+void OnWorldTick(char* world, std::int32_t) {
+  if (world == nullptr || g_tags.empty()) {
+    return;
+  }
+  SyncWorld(world);
+  if (g_dirty.empty()) {
+    return;
+  }
+  for (const std::int32_t id : g_dirty) {
+    WriteBuilding(world, id);
+  }
+  g_dirty.clear();
+}
+
+// The next block of `unit` at `building`, capped by the tag's max and by the room under the population cap.
+std::int32_t NextBlock(const char* player, const char* building, const Tag& tag, bool log) {
+  std::int32_t n = CountOf(UnitId(building), tag.unit);
+  if (tag.max > 0 && n > tag.max) {
+    n = tag.max;
+  }
+  const char* proto = kPlayerProto(player, tag.unit);
+  const std::int32_t pop = proto == nullptr ? 0 : Field<std::int32_t>(proto, 0xD8);
+  if (pop > 0 && !kProtoFlag(proto, 0xA3) && !kProtoFlag(proto, 0x9F)) {
+    const std::int32_t room = kPopCap(player) - kPopUsed(player) - Field<std::int32_t>(player, 0x78);
+    const std::int32_t fit = room / pop;
+    if (fit < n) {
+      if (log) {
+        LogLine(L"increasingTrainBlocks: p%d %d: a block of %d %hs does not fit (room %d): %d", Field<std::int32_t>(player, 0),
+                UnitId(building), n, ProtoName(proto), room, std::max(1, fit));
+      }
+      n = std::max(1, fit);
+    }
+  }
+  return n;
+}
+
+float BlockPoints(float unitPoints, std::int32_t n, float discount) {
+  const float points = unitPoints * static_cast<float>(n) - discount * static_cast<float>(n - 1);
+  return points < unitPoints ? unitPoints : points;
+}
+
+// A Train action that is one of this key's blocks: flag 14h, not free, at a building of a tag for its unit.
+const Tag* BlockTag(const char* action, const char** building, const char** player) {
+  if (action == nullptr || g_tags.empty() || !kActionFlag(action, 0x14) || kActionFlag(action, 0x15) ||
+      Field<std::int32_t>(action, 0x74) <= 0) {
+    return nullptr;
+  }
+  const char* trainer = Field<const char*>(action, 0x10);
+  const char* owner = trainer == nullptr ? nullptr : Field<const char*>(trainer, 0x44);
+  const std::int32_t* entries = Field<const std::int32_t*>(action, 0x70);
+  if (owner == nullptr || entries == nullptr) {
+    return nullptr;
+  }
+  *building = trainer;
+  *player = owner;
+  return FindTag(owner, Field<const char*>(trainer, 0x5C), entries[0]);
+}
+
+void OnEnqueued(char* action, char* player, std::int32_t added) {
+  if (added <= 0 || g_tags.empty()) {
+    return;
+  }
+  const char* building = nullptr;
+  const char* owner = nullptr;
+  const Tag* tag = BlockTag(action, &building, &owner);
+  const char* world = MainWorld();
+  if (tag == nullptr || world == nullptr) {
+    return;
+  }
+  SyncWorld(world);
+  const std::int32_t n = Field<std::int32_t>(action, 0x74);
+  const std::int32_t id = UnitId(building);
+  const std::int32_t before = CountOf(id, tag->unit);
+  std::int32_t next = before + tag->step;
+  if (tag->max > 0 && next > tag->max) {
+    next = tag->max;
+  }
+  SetCount(id, tag->unit, next);
+  // Stock gave the action one unit's points (0x9EB1A5); a block of N takes N of them less the discount.
+  const float unitPoints = Field<float>(action, 0x64);
+  const float points = BlockPoints(unitPoints, n, tag->discount);
+  *reinterpret_cast<float*>(action + 0x64) = points;
+  LogLine(L"increasingTrainBlocks: p%d %hs %d queued a block of %d %hs: %.1f train points (%.1f each), next block %d",
+          Field<std::int32_t>(player, 0), ProtoName(Field<const char*>(building, 0x5C)), id, n,
+          tag->unitName.c_str(), static_cast<double>(points), static_cast<double>(unitPoints), next);
+}
+
+void OnActionCancelled(char* action) {
+  const char* building = nullptr;
+  const char* owner = nullptr;
+  const Tag* tag = BlockTag(action, &building, &owner);
+  const char* world = MainWorld();
+  if (tag == nullptr || world == nullptr) {
+    return;
+  }
+  SyncWorld(world);
+  const std::int32_t id = UnitId(building);
+  const std::int32_t before = CountOf(id, tag->unit);
+  SetCount(id, tag->unit, before - tag->step);
+  LogLine(L"increasingTrainBlocks: p%d %d: a block of %d %hs is cancelled: next block %d (was %d)",
+          Field<std::int32_t>(owner, 0), id, Field<std::int32_t>(action, 0x74), tag->unitName.c_str(),
+          CountOf(id, tag->unit), before);
+}
+
+float PointsFilter(const char* action, float points) {
+  const char* building = nullptr;
+  const char* owner = nullptr;
+  const Tag* tag = BlockTag(action, &building, &owner);
+  return tag == nullptr ? points : BlockPoints(points, Field<std::int32_t>(action, 0x74), tag->discount);
+}
+
+}  // namespace
+
+// The head of 0x8D175D: `ret` is the caller's return address, `ebxReg` / `ebpReg` its registers, `esp` the stack at
+// the head (the return address, then the two arguments). kStock lets the stock function answer.
+extern "C" std::int32_t __stdcall UhcIbtBlockCount(const char* player, std::int32_t buildingProto, std::int32_t unit,
+                                                   std::uint32_t ret, const char* ebxReg, const char* ebpReg,
+                                                   const char* esp) {
+  if (g_tags.empty() || player == nullptr) {
+    return kStock;
+  }
+  const char* building = nullptr;
+  switch (ret) {
+    case kFromQueue:
+      if (Field<std::uint8_t>(esp, 0x4C) != 0) {
+        return kStock;  // a free queue: the stock count
+      }
+      building = ebpReg == nullptr ? nullptr : Field<const char*>(ebpReg, 4);
+      break;
+    case kFromPanel:
+      building = ebxReg;
+      break;
+    case kFromNative:
+    case kFromTrade:
+      building = Field<const char*>(esp, 0x20);
+      break;
+    case kFromAi: {
+      const char* world = MainWorld();
+      const char* proto = kPlayerProto(player, buildingProto);
+      const Tag* tag = FindTag(player, proto, unit);
+      if (tag == nullptr || world == nullptr) {
+        return kStock;
+      }
+      SyncWorld(world);
+      std::int32_t best = INT_MAX;
+      const std::int32_t count = Field<std::int32_t>(world, 0x10);
+      char* const* table = Field<char* const*>(world, 0x0C);
+      for (std::int32_t i = 0; table != nullptr && i < count; ++i) {
+        const char* u = table[i];
+        if (u != nullptr && Field<const char*>(u, 0x44) == player && Field<const char*>(u, 0x5C) == proto &&
+            IsAlive(u) && !IsDead(u)) {
+          best = std::min(best, NextBlock(player, u, *tag, false));
+        }
+      }
+      return best == INT_MAX ? 1 : best;
+    }
+    default:
+      return kStock;
+  }
+  if (building == nullptr || Field<const char*>(building, 0x44) != player) {
+    return kStock;
+  }
+  const Tag* tag = FindTag(player, Field<const char*>(building, 0x5C), unit);
+  if (tag == nullptr) {
+    return kStock;
+  }
+  if (const char* world = MainWorld()) {
+    SyncWorld(world);
+  }
+  const std::int32_t n = NextBlock(player, building, *tag, ret == kFromQueue);
+  if (ret == kFromQueue) {
+    LogLine(L"increasingTrainBlocks: p%d %d queues %hs: block of %d", Field<std::int32_t>(player, 0),
+            UnitId(building), tag->unitName.c_str(), n);
+  }
+  return n;
+}
+
+// The subtype BlockTrainCount's call of the setter (0x8D9033): every building of that proto the player owns takes
+// the count. The stock setter runs after it, as before.
+extern "C" void __stdcall UhcIbtSetBlockCount(const char* player, std::int32_t buildingProto, std::int32_t unit,
+                                              std::int32_t count) {
+  const char* world = MainWorld();
+  if (g_tags.empty() || player == nullptr || world == nullptr) {
+    return;
+  }
+  const char* proto = kPlayerProto(player, buildingProto);
+  const Tag* tag = FindTag(player, proto, unit);
+  if (tag == nullptr) {
+    return;
+  }
+  SyncWorld(world);
+  int buildings = 0;
+  const std::int32_t total = Field<std::int32_t>(world, 0x10);
+  char* const* table = Field<char* const*>(world, 0x0C);
+  for (std::int32_t i = 0; table != nullptr && i < total; ++i) {
+    const char* u = table[i];
+    const char* uProto = u == nullptr ? nullptr : Field<const char*>(u, 0x5C);
+    if (uProto != nullptr && Field<const char*>(u, 0x44) == player && Field<std::int32_t>(uProto, 8) == buildingProto) {
+      SetCount(UnitId(u), unit, count);
+      ++buildings;
+    }
+  }
+  LogLine(L"increasingTrainBlocks: p%d BlockTrainCount %d for %hs at %d building(s) of %hs",
+          Field<std::int32_t>(player, 0), std::max(1, count), tag->unitName.c_str(), buildings, ProtoName(proto));
+}
+
+namespace uhc {
+
+Outcome ApplyIncreasingTrainBlocks(const Config& config) {
+  const Config::Args* args = config.First("increasingTrainBlocks");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  g_log = false;
+  g_logLines = 0;
+  for (const std::string& arg : *args) {
+    if (SameAsciiI(arg, "log")) {
+      g_log = true;
+    } else {
+      Log(L"increasingTrainBlocks: ignoring unknown option \"%hs\"", arg.c_str());
+    }
+  }
+  if (!VerifyAll("increasingTrainBlocks",
+                 {&sites::kBlockCountHead, &sites::kBlockCountQueueCall, &sites::kBlockCountPanelCall,
+                  &sites::kBlockCountNativeCall, &sites::kBlockCountTradeCall, &sites::kBlockCountAiCall,
+                  &sites::kBlockCountSetCall, &sites::kBlockCountSetter, &sites::kActionFlag,
+                  &sites::kPlayerPopHead, &sites::kPlayerPopCapHead, &sites::kProtoFlag, &sites::kPlayerProtoEntry,
+                  &sites::kProtoByName, &sites::kIsA})) {
+    return Outcome::kFailed;
+  }
+  if (!AddCivTagNodeHandler("IncreasingBlockTrain", ReadTag) || !AddWorldTick(OnWorldTick) ||
+      !AddTrainEnqueueObserver("increasingTrainBlocks", OnEnqueued) ||
+      !AddTrainActionCancelObserver("increasingTrainBlocks", OnActionCancelled)) {
+    return Outcome::kFailed;
+  }
+  AddTrainPointsFilter(PointsFilter);
+  if (!WriteJmp(kCountHead, reinterpret_cast<const void*>(&UhcBlockCountHook), 5) ||
+      !WriteCall(kSetCall, reinterpret_cast<const void*>(&UhcBlockCountSetHook))) {
+    return Outcome::kFailed;
+  }
+  Log(L"increasingTrainBlocks: applied%ls", g_log ? L" (log)" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/increasingblocks_hooks.asm
+
+```asm
+; Hooks for increasingTrainBlocks (src/features/increasingblocks.cpp): the head of the block count lookup
+; FUN_008D175D and the subtype BlockTrainCount's call of its setter 0x8D5A0E (0x8D9033).
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcIbtBlockCount    PROTO STDCALL player:DWORD, building:DWORD, unit:DWORD, retAddr:DWORD, ebxReg:DWORD, ebpReg:DWORD, headEsp:DWORD
+UhcIbtSetBlockCount PROTO STDCALL player:DWORD, building:DWORD, unit:DWORD, count:DWORD
+
+.data
+countNext   dd 008D1762h    ; push ebp
+setter      dd 008D5A0Eh    ; the stock setter, thiscall(player, building, unit, count), ret 0Ch
+
+.code
+
+; Replaces push ebx / mov ebx,[esp+8] (5 bytes) at 0x8D175D, int thiscall(player = ECX, building, unit), ret 8.
+; The key answers for its own (building, unit) pairs; 80000000h lets the stock function run.
+UhcBlockCountHook PROC
+    TRACE_ONCE "increasingTrainBlocks block count (0x8D175D)"
+    mov eax, esp
+    push ecx
+    push eax                        ; the stack at the head
+    push ebp
+    push ebx
+    push dword ptr [eax]            ; the caller's return address
+    push dword ptr [eax+8]          ; unit
+    push dword ptr [eax+4]          ; building
+    push ecx                        ; player
+    call UhcIbtBlockCount
+    pop ecx
+    cmp eax, 80000000h
+    je stock
+    ret 8
+stock:
+    push ebx
+    mov ebx, dword ptr [esp+8]
+    jmp countNext
+UhcBlockCountHook ENDP
+
+; Replaces call 8D5A0Eh (5 bytes) at 0x8D9033: ECX = the player, [esp+4] building, [esp+8] unit, [esp+0Ch] count.
+UhcBlockCountSetHook PROC
+    TRACE_ONCE "increasingTrainBlocks BlockTrainCount (0x8D9033)"
+    push ecx
+    mov eax, esp
+    push dword ptr [eax+10h]        ; count
+    push dword ptr [eax+0Ch]        ; unit
+    push dword ptr [eax+8]          ; building
+    push ecx                        ; player
+    call UhcIbtSetBlockCount
+    pop ecx
+    jmp setter                      ; its ret 0Ch returns to 0x8D9038
+UhcBlockCountSetHook ENDP
+
+END
+```
+
+### src/trainqueue.cpp
+
+```cpp
+// See trainqueue.h. The stubs are in hooks/trainqueue_hooks.asm.
+#include "trainqueue.h"
+
+#include <cstddef>
+#include <cstdint>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+extern "C" {
+void UhcTrainEnqueueTailHook();
+void UhcTrainEntryCancelHook();
+void UhcTrainCancelRefundHook();
+}
+
+namespace {
+
+constexpr std::size_t kMax = 4;
+
+template <typename T>
+struct List {
+  T items[kMax] = {};
+  std::size_t count = 0;
+  bool installed = false;
+};
+
+List<uhc::TrainEnqueued> g_enqueued;
+List<uhc::TrainEntryCancelled> g_entryCancelled;
+List<uhc::TrainActionCancelled> g_actionCancelled;
+List<uhc::TrainPointsFilter> g_filters;
+
+template <typename T>
+bool Add(List<T>& list, const char* feature, T item, const uhc::Site& site, std::uint32_t va, const void* hook,
+         std::size_t length) {
+  if (list.count >= kMax) {
+    uhc::Log(L"%hs: the Train queue observers are full", feature);
+    return false;
+  }
+  if (!list.installed) {
+    if (!uhc::VerifyAll(feature, {&site}) || !uhc::WriteJmp(va, hook, length)) {
+      return false;
+    }
+    list.installed = true;
+  }
+  list.items[list.count++] = item;
+  return true;
+}
+
+}  // namespace
+
+extern "C" void __stdcall UhcTrainEnqueued(char* action, char* player, std::int32_t added) {
+  for (std::size_t i = 0; i < g_enqueued.count; ++i) {
+    g_enqueued.items[i](action, player, added);
+  }
+}
+
+extern "C" void __stdcall UhcTrainEntryCancel(char* action, std::int32_t index) {
+  const std::int32_t count = *reinterpret_cast<const std::int32_t*>(action + 0x74);
+  if (index < 0 || index >= count) {
+    index = count - 1;  // as FUN_009EB363 does
+  }
+  if (index < 0) {
+    return;
+  }
+  for (std::size_t i = 0; i < g_entryCancelled.count; ++i) {
+    g_entryCancelled.items[i](action, index);
+  }
+}
+
+extern "C" void __stdcall UhcTrainCancelRefund(char* action) {
+  for (std::size_t i = 0; i < g_actionCancelled.count; ++i) {
+    g_actionCancelled.items[i](action);
+  }
+}
+
+namespace uhc {
+
+bool AddTrainEnqueueObserver(const char* feature, TrainEnqueued observer) {
+  return Add(g_enqueued, feature, observer, sites::kTrainEnqueueTail, 0x009EB2F6,
+             reinterpret_cast<const void*>(&UhcTrainEnqueueTailHook), 6);
+}
+
+bool AddTrainEntryCancelObserver(const char* feature, TrainEntryCancelled observer) {
+  return Add(g_entryCancelled, feature, observer, sites::kTrainEntryCancelHead, 0x009EB363,
+             reinterpret_cast<const void*>(&UhcTrainEntryCancelHook), 5);
+}
+
+bool AddTrainActionCancelObserver(const char* feature, TrainActionCancelled observer) {
+  return Add(g_actionCancelled, feature, observer, sites::kTrainCancelRefundLoop, 0x009EB56B,
+             reinterpret_cast<const void*>(&UhcTrainCancelRefundHook), 7);
+}
+
+void AddTrainPointsFilter(TrainPointsFilter filter) {
+  if (g_filters.count < kMax) {
+    g_filters.items[g_filters.count++] = filter;
+  }
+}
+
+float FilterTrainPoints(const char* action, float points) {
+  for (std::size_t i = 0; i < g_filters.count; ++i) {
+    points = g_filters.items[i](action, points);
+  }
+  return points;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/trainqueue_hooks.asm
+
+```asm
+; The Train queue hooks (src/trainqueue.cpp), shared by roundRobinTrain and increasingTrainBlocks. Each re-executes
+; the stock instructions it replaces and leaves through a jmp to the verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcTrainEnqueued     PROTO STDCALL action:DWORD, player:DWORD, added:DWORD
+UhcTrainEntryCancel  PROTO STDCALL action:DWORD, index:DWORD
+UhcTrainCancelRefund PROTO STDCALL action:DWORD
+
+.data
+enqueueNext      dd 009EB2FCh    ; mov eax,[edx+3C0h]
+entryCancelNext  dd 009EB368h    ; mov ebx,[eax+44h]
+refundLoopNext   dd 009EB572h    ; jle 9EB62Fh (reads the flags of cmp [esi+74h],edi)
+
+.code
+
+; Replaces mov edx,[0C66234h] (6 bytes) at 0x9EB2F6, the enqueue FUN_009EAC35's tail after its entry loop:
+; EBX = the player, [esp+14h] = the action, [esp+34h] = the entries added.
+UhcTrainEnqueueTailHook PROC
+    TRACE_ONCE "train enqueue tail (0x9EB2F6)"
+    pushad
+    mov eax, dword ptr [esp+20h+14h]
+    mov edx, dword ptr [esp+20h+34h]
+    invoke UhcTrainEnqueued, eax, ebx, edx
+    popad
+    mov edx, dword ptr ds:[0C66234h]
+    jmp enqueueNext
+UhcTrainEnqueueTailHook ENDP
+
+; Replaces push ecx / mov eax,[ecx+10h] / push ebx (5 bytes) at 0x9EB363, the head of the one-entry cancel
+; FUN_009EB363, bool thiscall(action, index), ret 4.
+UhcTrainEntryCancelHook PROC
+    TRACE_ONCE "train entry cancel (0x9EB363)"
+    pushad
+    mov eax, dword ptr [esp+20h+4]
+    invoke UhcTrainEntryCancel, ecx, eax
+    popad
+    push ecx
+    mov eax, dword ptr [ecx+10h]
+    push ebx
+    jmp entryCancelNext
+UhcTrainEntryCancelHook ENDP
+
+; Replaces cmp [esi+74h],edi / mov [esp+1Ch],edi (7 bytes) at 0x9EB56B, the Train setState's refund of every entry
+; (ESI = the action, EDI = 0).
+UhcTrainCancelRefundHook PROC
+    TRACE_ONCE "train cancel refund (0x9EB56B)"
+    pushad
+    invoke UhcTrainCancelRefund, esi
+    popad
+    cmp dword ptr [esi+74h], edi
+    mov dword ptr [esp+1Ch], edi
+    jmp refundLoopNext
+UhcTrainCancelRefundHook ENDP
 
 END
 ```

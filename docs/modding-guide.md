@@ -7287,6 +7287,8 @@ How buildings train, spawn, live and get replaced.
 | [`shipTechLimit`](#shiptechlimit) | `<ShipTechLimit>N</ShipTechLimit>` in a civ caps the techs that cost Ships (WoL's Mapuche council techs) a player of that civ researches per game, repeatable techs excepted. | **new** | The tag on the civ in `civs.xml`. | confirmed (single player, scenario route) |
 | [`homeCityTechsInUnits`](#homecitytechsinunits) | A home city card's tech listed in a proto's `<Tech>` rows is researched there like a normal tech. | **new** | The card's tech in the `<Tech>` rows, made obtainable for the civ. | confirmed (single player, scenario route; the deck card not tested) |
 | [`trainBatchSize`](#trainbatchsize) | `<TrainBatchSize>N</TrainBatchSize>` in a proto limits how many of it share one Train action. | **new** | The tag on the protos that want it. | confirmed |
+| [`roundRobinTrain`](#roundrobintrain) | `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. every fifth Settler a Line Infantry, decided when it is queued. | **new** | The tags in `civs.xml`. | confirmed (single player) |
+| [`increasingTrainBlocks`](#increasingtrainblocks) | `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | **new** | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. | confirmed (single player) |
 | [`costEscalationTechs`](#costescalationtechs) | A tech can change a proto's `<CostEscalation>`, with a `Data` effect of subtype `CostEscalation`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`randomCost`](#randomcost) | `<RandomCost resourcetype="Gold" min="80" max="120"/>` in a proto gives each unit trained a price rolled in that range, a new one after each purchase, and the button shows the exact price. | **new** | The tag on the protos that want it. | confirmed (single player, also a skirmish vs AI) |
 | [`buildingWorkRateAuras`](#buildingworkrateauras) | Lets auras and other stat modifiers use the `ModifyType` `BuildingWorkRate`, which scales train, research and `Maintain` speed. | **new** | An `AutoRangedModify` action (or a power) with that `ModifyType`. | confirmed (single player, `Maintain`) |
@@ -8691,6 +8693,157 @@ trainBatchSize [log]
   - 8, beside `PlayerSpecificTrainLimitPerAction` at 3: one action of 8; the log says `queues up to 8 per action (stock 3)`.
   - A skirmish with a European AI (`wolOtto`) with the key on: it trained through the hook and had 16 units at 120 s.
   - Not tested: multiplayer.
+
+#### roundRobinTrain
+
+*Makes a building train a cycle of units in place of one, such as every fifth Settler coming out as a Line Infantry.*
+
+![roundRobinTrain in WoL](media/roundRobinTrain-wol.gif)
+
+*In WoL, with the key (Spanish, `<roundrobinblocktrain tech="HuntingDogs">` on the Town Center: 4 Settlers, then a
+`WOLLineInfantry`):* six Settlers were queued; the queue shows the Line Infantry in the 5th place, and it comes out
+after the 4th Settler, for a Settler's price. [Full video (MP4)](media/roundRobinTrain-wol.mp4).
+
+![roundRobinTrain in WoL, key off](media/roundRobinTrain-wol-control.gif)
+
+*In WoL, key off (the same data):* the same six clicks queue six Settlers, and six Settlers come out. The game skips
+the tag it does not know. [Full video (MP4)](media/roundRobinTrain-wol-control.mp4).
+
+```
+roundRobinTrain [log]
+```
+
+```xml
+<civ>
+    ...
+    <roundrobinblocktrain tech="HuntingDogs">
+        <building>AbstractTownCenter</building>
+        <multipleblockunit>Settler</multipleblockunit>
+        <units>
+            <unit count="4">Settler</unit>
+            <unit>WOLLineInfantry</unit>
+        </units>
+    </roundrobinblocktrain>
+</civ>
+```
+
+- **In WoL today:** a building trains what the player clicks. The stock `<multipleblocktrain>` (the Asian armies)
+  turns one trained unit into a fixed list, every time. JTMaston's #122.
+- **Effect:** the `<multipleblockunit>` the player queues at a `<building>` (a proto or an abstract type) becomes the
+  next unit of the cycle: `count` of each `<unit>` in order, then again from the start. With the example, the 5th
+  Settler queued is a Line Infantry. It keeps the Settler's cost and train time, already paid.
+- **Decided when queued:** the queue shows the unit that will come out (the Line Infantry icon in the 5th place).
+- **One cycle per player,** shared by all his matching buildings, and it advances when a unit is queued.
+- **A cancel gives the place back:** every unit of the cycle queued after it moves up one place (its icon changes when
+  its place does), and the next unit queued takes the last place. So what was trained plus what is queued always reads
+  as the cycle from its start. The same for a whole block cancelled, or units lost with their building.
+- **`tech="X"`:** the tag acts only while the player has the tech. Of several tags for the same building and unit, the
+  one whose tech was researched last wins (a tag with a tech beats one without). A tech lost, or another tag taking
+  over, starts the cycle again from its first unit; units already queued keep their units.
+- **`free="true"`:** that unit takes no place in the queue: it comes out, free, with the unit of the place before it,
+  and goes to the gather point with it.
+- **Population:** a replacement with more population than the multipleblockunit comes out anyway, as the stock army
+  blocks. It comes out even if the player could not train it himself (its age is not checked).
+- **Saved games** keep the queue, every queued unit's place and the cycles.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `roundRobinTrain: applied`, `hook reached: train enqueue tail (0x9EB2F6)`, and with `log` one line per
+  queued unit (`p1 TownCenter 0 queued place 5/5 of tag #1: WOLLineInfantry (replaces the multipleblockunit)`), per
+  cancel (`1 place(s) given back, 2 queued unit(s) moved up`), per free spawn and per research of a tag's tech.
+- **Tested in WoL (2026-11-30, Spanish against the German AI, single player):**
+  - 7 Settlers queued at a Town Center: the queue read S S S S L S S, the 5th with the Line Infantry icon; 700 food
+    paid, the Line Infantry for a Settler's 100 food and 25 train points; it came out.
+  - A cancel from the middle: S S S L S S queued, the L cancelled: the next S became the L (S S S L S), 100 food back.
+  - A save at that point and a load: `restored saved markers from unit 0 (7 queued cycle entries)`; then the running
+    Line Infantry cancelled: the five units after it moved up (S → L, ..., L → S), as before the save.
+  - Two Town Centers queued in turns: one cycle (places 5 and 1 at the second, 2 at the first, 3 at the second).
+  - Last researched wins: `PlacerMines` researched after `HuntingDogs`: its tag took over at place 1 (S, S, Pikeman);
+    the Pikeman came out. `SteelTraps` next (4 Settlers and a free Line Infantry): the free unit came out with the 4th
+    Settler, and the food did not move for it. `SteelTraps` lost: `PlacerMines`' tag again, from place 1.
+  - The German AI (`wolOtto`) with an untech'd tag on its Town Center: its cycle ran (places 1 to 5 twice, two Line
+    Infantry queued for Settlers); at 562 s it had 22 Settlers, 6 Freischarler and a Line Infantry, against 23
+    Settlers and 6 Freischarler with both keys off on the same map; no XS error.
+  - Not tested: a whole block cancelled (the Town Center trains Settlers one per action; the same code as a lost
+    building), a building destroyed with queued units.
+- **Performance:** `perfprobe.py`, 60 s of the same saved game each (a skirmish at 8 min, the British Town Center selected, so its train button asks the block count every frame; a German AI with a cycle on its Town Center; two other games ran beside it): both keys on 287 fps, update 0.5 ms, main thread 71.6 %, 3 frames over 50 ms (the load); both off 285 fps, 0.5 ms, 72.7 %, 3 (the load). No difference.
+- **Screens (UI coverage rules):** the queue of the selected building in the normal interface (picture below) and the
+  training panel's queue (0x69D6CE, same wrapper); the minimised interface was not filmed: its queue goes through the same hooked call (0x4BC7A3). The home city,
+  the deck, "View All Cards", the tech tree and the observer never show a building's queue.
+
+![The 5th Settler queued is a Line Infantry](media/roundRobinTrain-queue.png)
+
+#### increasingTrainBlocks
+
+*Makes a building train a unit in blocks that grow by one each time, each block paid and timed for its units.*
+
+![increasingTrainBlocks in WoL](media/increasingTrainBlocks-wol.gif)
+
+*In WoL, with the key (British, `<increasingblocktrain step="1" timediscount="2">` on the Town Center's Settler):*
+three clicks queue blocks of 1, 2 and 3 (the train button then reads 4), and they come out as blocks.
+[Full video (MP4)](media/increasingTrainBlocks-wol.mp4).
+
+![increasingTrainBlocks in WoL, key off](media/increasingTrainBlocks-wol-control.gif)
+
+*In WoL, key off (the same data):* the three clicks queue three single Settlers. The GIF holds 60 % of the cut to
+stay under 4 MB. [Full video (MP4)](media/increasingTrainBlocks-wol-control.mp4).
+
+```
+increasingTrainBlocks [log]
+```
+
+```xml
+<civ>
+    ...
+    <increasingblocktrain step="1" timediscount="2">
+        <building>Barracks</building>
+        <unit>Pikeman</unit>
+    </increasingblocktrain>
+</civ>
+```
+
+- **In WoL today:** the stock `<blocktrain>` (the Russian Town Center's Settlers in 3s) trains a unit in blocks of a
+  fixed size, paid at once, and a block takes the time of one unit. Punchline's #127, for Burma.
+- **Effect:** the unit trains at that `<building>` (a proto or an abstract type) in blocks of 1, then 2, then 3...: each
+  block queued makes the next one `step` bigger. A block of N costs N units, paid at once (the game's own block
+  payment, so N+1 units are never had for the price of N), and takes `time(N) = N × T − timediscount × (N − 1)`
+  seconds (at a work rate of 1), never less than one unit's T. Example, T = 25, `timediscount="2"`: 25, 48, 71, 94.
+- **One count per building:** two buildings of the same kind grow separately.
+- **Cancel:** a block is refunded whole, and the next block is a step smaller again (N+1 back to N).
+- **Population:** a block never holds more units than fit under the population cap: with room for 3 when 5 are due,
+  the block is 3, so it is not refused. The count still grows from 5. `max="N"` (optional) caps the size. The game's
+  own limit of queued units per building still applies: a block that does not fit in the queue is refused, and then
+  nothing grows.
+- **Demobilization:** the stock effect resets it, on a Player target, for every building of that proto the player owns:
+  `<Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign" unittype="Pikeman"
+  unittype2="Barracks"><Target type="Player"/></Effect>` (`unittype` the unit, `unittype2` the building's proto; use
+  `Assign`).
+- **The button and its rollover:** the train button prints the size of the selected building's next block (the game
+  prints a block's size), and its rollover prices the whole block (the panels pass that size to it). In the command
+  panel, the native panel and the trade route panel.
+- **The AI** asks the same count (the smallest next block among its buildings of that kind) and pays its blocks.
+- **Saved games** keep the counts (on each building) and the queue.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `increasingTrainBlocks: applied`, `hook reached: increasingTrainBlocks block count (0x8D175D)`, and with
+  `log`: `p1 TownCenter 0 queued a block of 3 Settler: 71.0 train points (25.0 each), next block 4`, `a block of 5
+  Settler does not fit (room 3): 3`, `a block of 3 Settler is cancelled: next block 3 (was 4)`, `BlockTrainCount 1 for
+  Settler at 1 building(s) of TownCenter`.
+- **Tested in WoL (2026-11-30, British Town Centers with `<increasingblocktrain step="1" timediscount="2">` on the
+  Settler, single player):**
+  - Blocks 1, 2, 3: 100, 200 and 300 food; 25, 48 and 71 train points; the button then read 4.
+  - The second Town Center started at 1: one count per building.
+  - The block of 3 cancelled: 300 food back, the next block 3.
+  - At 28 of 40 population, a block of 5 due: `does not fit (room 3)`, queued as 3 (1200 food for 2+3+4+3); the
+    count went on to 6.
+  - Demobilization (the effect above in a test tech, set by a trigger at 150 s) after blocks 1, 2, 3: the next block 1.
+  - The German AI (`wolOtto`, tags on its Barracks' `WOLLineInfantry` and `Pikeman`): it played as with the keys off
+    (above), but trained no unit at a Barracks within 9 minutes, so its blocks were not exercised.
+  - Not seen on screen: the rollover (a posted hover did not raise the tooltip); its price is the stock rollover's,
+    given the block's size by the panel.
+- **Performance:** `perfprobe.py`, 60 s of the same saved game each (a skirmish at 8 min, the British Town Center selected, so its train button asks the block count every frame; a German AI with a cycle on its Town Center; two other games ran beside it): both keys on 287 fps, update 0.5 ms, main thread 71.6 %, 3 frames over 50 ms (the load); both off 285 fps, 0.5 ms, 72.7 %, 3 (the load). No difference.
+- **Screens (UI coverage rules):** the train button and the queue in the normal interface (picture below); the
+  minimised interface uses the same panel code. The home city, the deck, "View All Cards", the tech tree and the
+  observer never show a building's train button.
+
+![Blocks of 1, 2 and 3 queued, the button shows 4](media/increasingTrainBlocks-button.png)
 
 #### costEscalationTechs
 

@@ -420,6 +420,10 @@ damagePropagation [log]       <DamagePropagation> on touching buildings (walls, 
 partisans [log]               the guerrilla per civ (<CivPartisan>), by tech, and from the nearby buildings of a civ with <PartisanNearby>,
                               each at most once per cooldown="S" seconds (a tech can change it)
 trainBatchSize [log]          <TrainBatchSize> limits a proto's units per Train action
+roundRobinTrain [log]         civs.xml <RoundRobinBlockTrain>: a building trains a cycle of units in place of one,
+                              decided when queued (tech gate, last researched wins, free="true")
+increasingTrainBlocks [log]   civs.xml <IncreasingBlockTrain>: blocks of a unit that grow by a step each time one
+                              is queued, paid and timed per unit, capped by the population room
 pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gold from buildings' owners
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll

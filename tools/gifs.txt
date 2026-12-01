@@ -430,3 +430,7 @@ attackOrderApproach-wol 0 12 1
 attackOrderApproach-wol-control 1 12 1
 techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
 techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260
+roundRobinTrain-wol 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+roundRobinTrain-wol-control 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+increasingTrainBlocks-wol 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862
+increasingTrainBlocks-wol-control 0 36 3 800:70:0:0+800:560:560:200+800:260:1120:862

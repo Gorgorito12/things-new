@@ -3077,4 +3077,100 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kTrainEnqueueTailBytes[] = {0x8B, 0x15, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x82, 0xC0, 0x03, 0x00, 0x00};
+inline constexpr Site kTrainEnqueueTail{"TrainEnqueueTail", 0x009EB2F6, kTrainEnqueueTailBytes, sizeof(kTrainEnqueueTailBytes)};
+
+inline constexpr std::uint8_t kTrainEntryCancelHeadBytes[] = {0x51, 0x8B, 0x41, 0x10, 0x53, 0x8B, 0x58, 0x44};
+inline constexpr Site kTrainEntryCancelHead{"TrainEntryCancelHead", 0x009EB363, kTrainEntryCancelHeadBytes, sizeof(kTrainEntryCancelHeadBytes)};
+
+inline constexpr std::uint8_t kTrainCancelRefundLoopBytes[] = {0x39, 0x7E, 0x74, 0x89, 0x7C, 0x24, 0x1C, 0x0F, 0x8E, 0xB7, 0x00, 0x00, 0x00};
+inline constexpr Site kTrainCancelRefundLoop{"TrainCancelRefundLoop", 0x009EB56B, kTrainCancelRefundLoopBytes, sizeof(kTrainCancelRefundLoopBytes)};
+
+inline constexpr std::uint8_t kRoundRobinSpawnHeadBytes[] = {0x83, 0xEC, 0x40, 0x53, 0x57, 0x8B, 0xF9, 0x8B, 0x4F, 0x10};
+inline constexpr Site kRoundRobinSpawnHead{"RoundRobinSpawnHead", 0x009EA5F8, kRoundRobinSpawnHeadBytes, sizeof(kRoundRobinSpawnHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinSpawnEntryOffsetBytes[] = {0x8B, 0x7C, 0x24, 0x18};
+inline constexpr Site kRoundRobinSpawnEntryOffset{"RoundRobinSpawnEntryOffset", 0x009EB848, kRoundRobinSpawnEntryOffsetBytes, sizeof(kRoundRobinSpawnEntryOffsetBytes)};
+
+inline constexpr std::uint8_t kRoundRobinSpawnCallBytes[] = {0x8B, 0x56, 0x70, 0x8B, 0x7C, 0x3A, 0x04, 0x8D, 0x44, 0x24, 0x1C, 0x50, 0x68, 0xF0, 0x00, 0xDD, 0x00, 0x57, 0x53, 0x8B, 0xCE, 0xE8, 0xC2, 0xEC, 0xFF, 0xFF};
+inline constexpr Site kRoundRobinSpawnCall{"RoundRobinSpawnCall", 0x009EB91C, kRoundRobinSpawnCallBytes, sizeof(kRoundRobinSpawnCallBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTechActivateHeadBytes[] = {0x55, 0x8B, 0x6C, 0x24, 0x08, 0x85, 0xED, 0x56, 0x8B, 0xF1, 0x75, 0x07};
+inline constexpr Site kRoundRobinTechActivateHead{"RoundRobinTechActivateHead", 0x0094CF27, kRoundRobinTechActivateHeadBytes, sizeof(kRoundRobinTechActivateHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTechUnresearchHeadBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x56, 0x8B, 0xF1, 0x75, 0x07};
+inline constexpr Site kRoundRobinTechUnresearchHead{"RoundRobinTechUnresearchHead", 0x0094CDB3, kRoundRobinTechUnresearchHeadBytes, sizeof(kRoundRobinTechUnresearchHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinQueueBarCallBytes[] = {0xE8, 0x2C, 0x16, 0xDC, 0xFF};
+inline constexpr Site kRoundRobinQueueBarCall{"RoundRobinQueueBarCall", 0x0069D6CE, kRoundRobinQueueBarCallBytes, sizeof(kRoundRobinQueueBarCallBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTrainPanelCallBytes[] = {0xE8, 0x57, 0x25, 0xFA, 0xFF};
+inline constexpr Site kRoundRobinTrainPanelCall{"RoundRobinTrainPanelCall", 0x004BC7A3, kRoundRobinTrainPanelCallBytes, sizeof(kRoundRobinTrainPanelCallBytes)};
+
+inline constexpr std::uint8_t kRoundRobinQueueBuilderHeadBytes[] = {0x83, 0xEC, 0x24, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x30, 0x33, 0xC0, 0x39};
+inline constexpr Site kRoundRobinQueueBuilderHead{"RoundRobinQueueBuilderHead", 0x0045ECFF, kRoundRobinQueueBuilderHeadBytes, sizeof(kRoundRobinQueueBuilderHeadBytes)};
+
+inline constexpr std::uint8_t kRoundRobinQueueResizeBytes[] = {0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x56, 0x57, 0x8B, 0x7C, 0x24};
+inline constexpr Site kRoundRobinQueueResize{"RoundRobinQueueResize", 0x00408308, kRoundRobinQueueResizeBytes, sizeof(kRoundRobinQueueResizeBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTrainCountBytes[] = {0x8B, 0x51, 0x74, 0x33, 0xC0, 0x85, 0xD2, 0x7E, 0x17, 0x8B, 0x49, 0x70};
+inline constexpr Site kRoundRobinTrainCount{"RoundRobinTrainCount", 0x009EA23F, kRoundRobinTrainCountBytes, sizeof(kRoundRobinTrainCountBytes)};
+
+inline constexpr std::uint8_t kRoundRobinPlaceUnitBytes[] = {0x83, 0xEC, 0x74, 0x55, 0x8B, 0x6C, 0x24, 0x7C, 0x85, 0xED, 0x56, 0x8B};
+inline constexpr Site kRoundRobinPlaceUnit{"RoundRobinPlaceUnit", 0x009C65D8, kRoundRobinPlaceUnitBytes, sizeof(kRoundRobinPlaceUnitBytes)};
+
+inline constexpr std::uint8_t kRoundRobinDestroyUnitBytes[] = {0x83, 0xEC, 0x18, 0x53, 0x55, 0x56, 0x8B, 0x74, 0x24, 0x28, 0x85, 0xF6};
+inline constexpr Site kRoundRobinDestroyUnit{"RoundRobinDestroyUnit", 0x004726B2, kRoundRobinDestroyUnitBytes, sizeof(kRoundRobinDestroyUnitBytes)};
+
+inline constexpr std::uint8_t kRoundRobinUnitStanceBytes[] = {0x8A, 0x44, 0x24, 0x04, 0x8B, 0x51, 0x04, 0x88, 0x81, 0xC9, 0x00, 0x00};
+inline constexpr Site kRoundRobinUnitStance{"RoundRobinUnitStance", 0x004F0B81, kRoundRobinUnitStanceBytes, sizeof(kRoundRobinUnitStanceBytes)};
+
+inline constexpr std::uint8_t kRoundRobinUnitBirthBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x58, 0x55, 0x57, 0x8B, 0xB8};
+inline constexpr Site kRoundRobinUnitBirth{"RoundRobinUnitBirth", 0x004BA7BB, kRoundRobinUnitBirthBytes, sizeof(kRoundRobinUnitBirthBytes)};
+
+inline constexpr std::uint8_t kRoundRobinActionOrderIdBytes[] = {0x8B, 0x41, 0x0C, 0x83, 0xF8, 0xFF, 0x74, 0x19, 0x8B, 0x0D, 0x34, 0x62};
+inline constexpr Site kRoundRobinActionOrderId{"RoundRobinActionOrderId", 0x009C8690, kRoundRobinActionOrderIdBytes, sizeof(kRoundRobinActionOrderIdBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTrainNotifyBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x81, 0x34};
+inline constexpr Site kRoundRobinTrainNotify{"RoundRobinTrainNotify", 0x0049DE8B, kRoundRobinTrainNotifyBytes, sizeof(kRoundRobinTrainNotifyBytes)};
+
+inline constexpr std::uint8_t kRoundRobinTechNodeGetBytes[] = {0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2, 0x7C, 0xF4, 0x3B, 0x51, 0x08, 0x7D};
+inline constexpr Site kRoundRobinTechNodeGet{"RoundRobinTechNodeGet", 0x004804B3, kRoundRobinTechNodeGetBytes, sizeof(kRoundRobinTechNodeGetBytes)};
+
+inline constexpr std::uint8_t kActionListAtBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x0D, 0x3B, 0x01, 0x7D, 0x09};
+inline constexpr Site kActionListAt{"ActionListAt", 0x0044CCA7, kActionListAtBytes, sizeof(kActionListAtBytes)};
+
+inline constexpr std::uint8_t kKbQueuedAddBytes[] = {0x8B, 0x41, 0x10, 0x85, 0xC0, 0x7C, 0x0E, 0x3B, 0x41, 0x3C, 0x7D, 0x09};
+inline constexpr Site kKbQueuedAdd{"KbQueuedAdd", 0x0086A932, kKbQueuedAddBytes, sizeof(kKbQueuedAddBytes)};
+
+inline constexpr std::uint8_t kKbQueuedRemoveBytes[] = {0x8B, 0x41, 0x10, 0x85, 0xC0, 0x7C, 0x0E, 0x3B, 0x41, 0x3C, 0x7D, 0x09};
+inline constexpr Site kKbQueuedRemove{"KbQueuedRemove", 0x0086A94C, kKbQueuedRemoveBytes, sizeof(kKbQueuedRemoveBytes)};
+
+inline constexpr std::uint8_t kBlockCountHeadBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x57};
+inline constexpr Site kBlockCountHead{"BlockCountHead", 0x008D175D, kBlockCountHeadBytes, sizeof(kBlockCountHeadBytes)};
+
+inline constexpr std::uint8_t kBlockCountQueueCallBytes[] = {0x8B, 0x54, 0x24, 0x30, 0x8B, 0x4D, 0x04, 0x8B, 0x71, 0x44, 0x52, 0xE8, 0x05, 0xE6, 0xA7, 0xFF, 0x50, 0x8B, 0xCE, 0xE8, 0x50, 0x32, 0xF0, 0xFF};
+inline constexpr Site kBlockCountQueueCall{"BlockCountQueueCall", 0x009CE4F5, kBlockCountQueueCallBytes, sizeof(kBlockCountQueueCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountPanelCallBytes[] = {0x8B, 0x5C, 0x24, 0x28, 0x50, 0x8B, 0xCB, 0xE8, 0x68, 0x6E, 0xDB, 0xFF, 0x8B, 0x7C, 0x24, 0x24, 0x50, 0x8B, 0xCF, 0xE8, 0xAF, 0xBA, 0x23, 0x00};
+inline constexpr Site kBlockCountPanelCall{"BlockCountPanelCall", 0x00695C96, kBlockCountPanelCallBytes, sizeof(kBlockCountPanelCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountNativeCallBytes[] = {0x8B, 0x46, 0x08, 0x8B, 0x4C, 0x24, 0x14, 0x50, 0xE8, 0xB4, 0xF7, 0xA9, 0xFF, 0x8B, 0x7C, 0x24, 0x14, 0x50, 0x8B, 0xCF, 0xE8, 0xFB, 0x43, 0xF2, 0xFF};
+inline constexpr Site kBlockCountNativeCall{"BlockCountNativeCall", 0x009AD349, kBlockCountNativeCallBytes, sizeof(kBlockCountNativeCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountTradeCallBytes[] = {0x8B, 0x46, 0x08, 0x8B, 0x4C, 0x24, 0x14, 0x50, 0xE8, 0xEE, 0x58, 0xA9, 0xFF, 0x8B, 0x7C, 0x24, 0x14, 0x50, 0x8B, 0xCF, 0xE8, 0x35, 0xA5, 0xF1, 0xFF};
+inline constexpr Site kBlockCountTradeCall{"BlockCountTradeCall", 0x009B720F, kBlockCountTradeCallBytes, sizeof(kBlockCountTradeCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountAiCallBytes[] = {0x8B, 0x54, 0x24, 0x14, 0x8B, 0x45, 0x04, 0x8B, 0x4E, 0x08, 0x8B, 0x09, 0x52, 0x50, 0xE8, 0xA3, 0xE9, 0x17, 0x00};
+inline constexpr Site kBlockCountAiCall{"BlockCountAiCall", 0x00752DA7, kBlockCountAiCallBytes, sizeof(kBlockCountAiCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountSetCallBytes[] = {0xE8, 0xD6, 0xC9, 0xFF, 0xFF};
+inline constexpr Site kBlockCountSetCall{"BlockCountSetCall", 0x008D9033, kBlockCountSetCallBytes, sizeof(kBlockCountSetCallBytes)};
+
+inline constexpr std::uint8_t kBlockCountSetterBytes[] = {0x53, 0x8B, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x8B, 0xB1, 0x20, 0x04, 0x00};
+inline constexpr Site kBlockCountSetter{"BlockCountSetter", 0x008D5A0E, kBlockCountSetterBytes, sizeof(kBlockCountSetterBytes)};
+
+inline constexpr std::uint8_t kActionFlagBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0xD1, 0x3B, 0x42, 0x34, 0x73, 0x20, 0x56};
+inline constexpr Site kActionFlag{"ActionFlag", 0x00485D2C, kActionFlagBytes, sizeof(kActionFlagBytes)};
+
 }  // namespace uhc::sites

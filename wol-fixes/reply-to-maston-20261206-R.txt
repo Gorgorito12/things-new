@@ -1,33 +1,18 @@
-Reply to JTMaston and Punchline, round of 2026-12-06: round robin training (#122) and increasing train blocks (#127)
+Reply to JTMaston and Punchline, round of 2026-12-06: round robin training (#122), increasing train blocks (#127)
+and undeletable buildings (#128)
 =====================================================================================================================
 
-DRAFT: these are the questions of the survey (stage R0). Nothing is built yet.
-
-What the game already has
--------------------------
-
-Both requests can stand on two civs.xml tags the game already reads:
-
-- <blocktrain> (<building>, <unit>, <count>): the Russian Town Center trains Settlers in blocks of 3, the
-  Blockhouse Streltsy in blocks of 10. The block is paid once (count x the unit's cost), cancelled as a whole,
-  its size is printed on the train button, and the AI orders blocks. Each player has his own copy of these rows,
-  kept in saved games, and a stock tech effect can change it:
-
-      <Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign"
-              unittype="TheUnit" unittype2="TheBuilding"><Target type="Player"/></Effect>
-
-  (unittype is the trained unit, unittype2 the building; no stock or WoL tech uses it today.)
-  Note: in the game's code a block takes the train time of ONE unit. We have not timed it in game yet.
-
-- <multipleblocktrain> (<building>, <multipleblockunit>, <units>, <unitcounts>): the Asian armies. The player
-  trains the multipleblockunit (its cost and time) and, when it finishes, the listed units appear instead.
-  Your <roundrobinblocktrain> is this tag with the list used in turn instead of all at once.
+Thank you for the answers. Both keys are built with them; the tests are below.
 
 
-1. Round robin training (#122), JTMaston
-----------------------------------------
+1. Round robin training (#122): new key roundRobinTrain
+-------------------------------------------------------
 
-Proposed: a new key, roundRobinTrain, reading your tag exactly as you wrote it:
+In wol.cfg:
+
+    roundRobinTrain
+
+In civs.xml, inside a <civ>, your tag as you wrote it:
 
     <roundrobinblocktrain tech="X">
         <building>TownCenter</building>
@@ -38,56 +23,95 @@ Proposed: a new key, roundRobinTrain, reading your tag exactly as you wrote it:
         </units>
     </roundrobinblocktrain>
 
-- Each Settler that finishes at a Town Center becomes the next unit of the list: Settler x4, Line Infantry,
-  Settler x4, ... It keeps the Settler's cost and train time (already paid). Without tech="..." it is always on.
-- free="true" on a unit: that unit costs nothing and takes no time. It appears together with the unit before it,
-  without using a turn of the queue: with <unit count="4">Settler</unit><unit free="true">WoLLineInfantry</unit>,
-  4 Settlers, and with the 4th a free Line Infantry; the next one trained is a Settler again.
-- Only finished units count, so cancelling never changes the order, and the queue keeps showing Settlers.
-- Each unit of a Shift batch, or of a block, counts once.
-- Saved games keep the position in the cycle.
+What it does, with your answers:
+- The unit is decided when it is queued, so the queue shows it: the 5th Settler you queue shows the Line
+  Infantry icon, and that is what comes out. It costs and trains as a Settler (the multipleblockunit).
+- One cycle per player, shared by all his Town Centers (your answer 1).
+- Several tags for the same building and unit: the one whose tech was researched last wins (answer 2).
+- A replacement with more population than a Settler comes out anyway, as the Asian armies do (answer 3).
+- A cancel gives its place back: the units queued after it move up one place, and their icons change if their
+  place changes. Example, queue S S S S L S S: cancel the L, and the next S becomes the L, so the queue reads
+  S S S S L S. What was trained plus what is queued always reads as the cycle from its start. The same when a whole
+  block is cancelled, or when a building with queued units is destroyed.
+- free="true": the free unit comes with the unit before it, for free, and goes to the gather point with it; then the
+  cycle starts again (answer 5). With <unit count="4">Settler</unit><unit free="true">WoLLineInfantry</unit>: 4
+  Settlers, a free Line Infantry with the 4th, then Settlers again.
+- A tech lost, or another tag taking over, restarts the cycle from its first unit (answer 6). Units already queued
+  keep what they show.
+- <building> takes a unit name or an abstract type, e.g. AbstractTownCenter (answer 7).
+- Saved games keep the queue, the places and the cycle.
+- The replacement comes out even if the player could not train it himself.
 
-Questions:
-1. One cycle per player, shared by all his Town Centers (our proposal), or one cycle per building?
-2. Several tags for the same building and unit, each with its own tech: should the first active one in civs.xml
-   win (our proposal), or the one whose tech was researched last?
-3. A replacement with more population than the Settler (a 2-pop unit when the player is at the cap): spawn it
-   anyway, as the game does for the Asian armies (our proposal), or hold it until there is room?
-4. Should the queue show the Line Infantry icon for the unit that will become one? Deciding when the unit
-   finishes (our proposal) means the queue shows Settlers.
-5. With free="true": is "the free unit comes with the 4th Settler, then the cycle starts again with a Settler"
-   what you meant?
-6. If the tech is lost, or another tag takes over, should the cycle start again from the first unit?
-7. <building>: a unit name only, or also an abstract type such as AbstractTownCenter?
+TESTS-RR
 
 
-2. Increasing train blocks (#127), Punchline
---------------------------------------------
+2. Increasing train blocks (#127): new key increasingTrainBlocks
+----------------------------------------------------------------
 
-Proposed: a new key, increasingTrainBlocks, with a civ tag next to the stock <blocktrain>:
+In wol.cfg:
 
-    <increasingblocktrain step="1" max="10">
+    increasingTrainBlocks
+
+In civs.xml, inside a <civ>, next to the stock <blocktrain>:
+
+    <increasingblocktrain step="1" timediscount="2">
         <building>BurmaBarracks</building>
         <unit>BurmaSoldier</unit>
     </increasingblocktrain>
 
-- The first block is 1 unit. Each block queued makes the next one bigger by step (up to max): 1, 2, 3, ...
-- A block of N costs N x the unit's cost (paid once, as the game does for blocks) and takes N x its train time.
-- The train button shows N (the game already prints a block's size), and the rollover shows the block's price.
-- Demobilization needs no new code: the stock effect above, with amount="1" relativity="Assign", resets it to 1.
-- Per player. Saved games keep it (the game saves the block rows itself).
+What it does, with your answers:
+- The first block is 1 unit, then 2, then 3...: each time a block is queued at that building, the next one is one
+  bigger (step). It uses the game's own block training (the Russian Settlers in 3s), so a block of N is paid at
+  once for N units: N+1 units are never had for the price of N (answer 1).
+- A cancelled block makes the next one a step smaller again: N+1 goes back to N (answer 2), and the whole block is
+  refunded.
+- No fixed maximum. A block never holds more units than fit under the population cap: if 5 are due and there is room
+  for 3, the block is 3, so it is not refused. This is our reading of "At the pop cap"; tell us if you meant
+  something else. max="N" is optional, if you ever want a cap (answer 3).
+- One count per building (answer 4): two Barracks grow separately.
+- Demobilization (answer 5), with the game's own effect, on a Player target:
+      <Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign"
+              unittype="BurmaSoldier" unittype2="BurmaBarracks"><Target type="Player"/></Effect>
+  unittype is the unit, unittype2 the building. Every building of that kind the player owns goes back to blocks
+  of 1 (use relativity="Assign"). One effect per unit and building.
+- Train time (answer 6): a block of N takes N times the unit's train time, less timediscount seconds for each unit
+  after the first:
+      time(N) = N x T - timediscount x (N - 1), never less than T.
+  Example: T = 30 s, timediscount="2": 1 unit 30 s, 2 units 58 s, 3 units 86 s, 5 units 142 s. Without timediscount
+  it is N x T. We read "minus the attribute times the steps" as one discount for each step of growth, which is
+  N - 1 steps for a block of N.
+- The train button shows the size of the next block (the game already prints a block's size), and its rollover the
+  price of the whole block.
+- In civs.xml as you asked (answer 7).
 - The AI uses the same blocks and pays for them.
 
+TESTS-IB
+
+
+3. Undeletable Barracks, Stable and Castle for a civ (#128): investigated, not built
+-----------------------------------------------------------------------------------
+
+What the game has today:
+- A stock flag, <Flag>NotDeleteable</Flag> in protoy.xml. It is per unit, not per civ: on the Barracks it would hold
+  for every civ that builds a Barracks. If Burma has its own Barracks, Stable and Castle, the flag alone does what
+  you ask, with no DLL.
+- The game keeps a copy of every unit for each player, flags included, so one player's Barracks can be undeletable
+  while another player's is not. Nothing in the data reaches that copy's flag today.
+- The only check of that flag we found is in the delete order: a finished building without it is skipped; a
+  foundation can still be deleted.
+
+Our proposal (not built yet):
+- In civs.xml, inside a <civ>:
+      <NotDeleteable>Barracks</NotDeleteable>
+      <NotDeleteable>Stable</NotDeleteable>
+      <NotDeleteable>Castle</NotDeleteable>
+  a unit name or an abstract type, as many as you want. Each player of that civ gets the flag on his own copy, so
+  his finished buildings of those kinds cannot be deleted (the Delete key and the button), and other civs are not
+  touched.
+- Optionally, a tech effect to turn it on or off later, if you want it by tech.
+
 Questions:
-1. Should the block grow when it is queued (our proposal: a player cannot queue ten blocks of 1 before the first
-   one finishes) or when it finishes training?
-2. When a block is cancelled, should the next block shrink back by one (our proposal), or stay?
-3. A maximum block size? And at the population cap: refuse the whole block (what the game does for blocks today),
-   or train as many as fit?
-4. Two buildings that train the same unit: one count for both, or one each (the game's rows are per building and
-   unit)?
-5. Demobilization: one effect resets one unit at one building; for several growing units, put several effects in
-   the tech. Is that fine?
-6. Train time: N units take N times one unit's time, confirmed?
-7. Would you rather write it on the unit, as <IncreasingTrainBlock building="BurmaBarracks" step="1" max="10"/>
-   in protoy.xml? It works the same.
+1. Should triggers (scenarios) and the AI still be able to delete them? Our first reading is that the AI's and the
+   triggers' own delete might not use the same check; we will check that before building.
+2. Foundations: still deletable (as the game does), or also protected?
+3. Is it only these three, or should it be any list per civ (our proposal)?
