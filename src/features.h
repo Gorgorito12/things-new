@@ -19,6 +19,7 @@ Outcome ApplyCustomAbstractTypes(const Config& config);
 Outcome ApplyRemoveConversionRestriction(const Config& config);
 Outcome ApplyIgnoreRegistryPath(const Config& config);
 Outcome ApplyDeckCardCount(const Config& config);
+Outcome ApplyCivDeckSize(const Config& config);
 Outcome ApplyPopLimit(const Config& config);
 Outcome ApplyDecimalPopulation(const Config& config);
 Outcome ApplyNoAiLimit(const Config& config);
@@ -223,6 +224,8 @@ inline constexpr Feature kFeatures[] = {
     {"removeConversionRestriction", ApplyRemoveConversionRestriction},
     {"ignoreRegistryPath", ApplyIgnoreRegistryPath},
     {"deckCardCount", ApplyDeckCardCount},
+    // Runs the stock body, so any order with deckCardCount works; the hook is on the head, outside its bytes.
+    {"civDeckSize", ApplyCivDeckSize},
     {"basePop/extraPop", ApplyPopLimit},
     // After basePop/extraPop: it scales their cap hook, and installs it when they did not.
     {"decimalPopulation", ApplyDecimalPopulation},
@@ -474,7 +477,7 @@ inline constexpr Feature kFeatures[] = {
 inline constexpr const char* kHandledKeys[] = {
     "customabstracttypes",
     "agefiveshipments", "resendablecards", "quickarrivalcards", "freeunitsperbuilding",
-    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "basepop", "extrapop",
+    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",

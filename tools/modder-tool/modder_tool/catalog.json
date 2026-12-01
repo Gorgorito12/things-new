@@ -707,6 +707,23 @@
    "aliases": []
   },
   {
+   "key": "civDeckSize",
+   "group": "Population, decks and limits",
+   "summary": "A smaller maximum deck for some civs: at most N cards for the listed civs (their home city file's <Civ>), the others keep their level's limit.",
+   "description": "A smaller maximum deck for some civs: at most N cards for the listed civs (their home city file's <Civ>), the others keep their level's limit. One line per limit; it can only lower the limit.",
+   "example": [
+    "21 Mexicans Peruvians"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#civdecksize",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "basePop",
    "group": "Population, decks and limits",
    "summary": "Population: buildings provide at most basePop (stock 200) and techs and cards add at most extraPop on top (stock 50).",
@@ -2950,8 +2967,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 183,
-  "in_catalog": 177,
+  "handled_keys": 184,
+  "in_catalog": 178,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

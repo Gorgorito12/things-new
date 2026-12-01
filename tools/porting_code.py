@@ -70,7 +70,8 @@ PAGES = {
     }),
     "population": ("Population", {
         "decimalPopulation": ["src/features/decimalpop.cpp", "src/hooks/decimalpop_hooks.asm",
-                              "src/features/limits.cpp", "src/hooks/limit_hooks.asm"],
+                              "src/features/limits.cpp", "src/hooks/limit_hooks.asm",
+                              "src/features/civdecksize.cpp", "src/hooks/civdeck_hooks.asm"],
     }),
     "data": ("Data and scripting", {
         "dataLint": ["src/features/datalint.cpp", "src/hooks/datalint_hooks.asm"],

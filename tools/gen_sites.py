@@ -24,6 +24,20 @@ SITES = [
     # out-of-table path's mov eax,19h
     ("DeckLimit", 0x7EF026, 13),
     ("DeckOutOfRange", 0x7EF005, 5),
+    # civDeckSize: the head of the max deck size 0x7EEFF7, mov edx,[esp+4] / test edx,edx (6 bytes, replaced; the
+    # jl at 0x7EEFFD goes on with the flags), and its eight calls (verify only), each from the load of the level
+    # [hc+54h] (or, at 0x669270, the push of EBP = [esi+54h]) to the end of the call: the home city is ESI after
+    # 0x669276, 0x852E4A and 0x85681C, EDI after 0x852F77, EBP after 0x85E5D1 and 0x85E5F2, EBX after 0x865D1F
+    # and 0x865E9C
+    ("CivDeckHead", 0x7EEFF7, 6),
+    ("CivDeckCall669271", 0x669270, 6),
+    ("CivDeckCall852E45", 0x852E3B, 0x0F),
+    ("CivDeckCall852F72", 0x852F68, 0x0F),
+    ("CivDeckCall856817", 0x856807, 0x15),
+    ("CivDeckCall85E5CC", 0x85E5C2, 0x0F),
+    ("CivDeckCall85E5ED", 0x85E5E3, 0x0F),
+    ("CivDeckCall865D1A", 0x865D06, 0x19),
+    ("CivDeckCall865E97", 0x865E83, 0x19),
     # basePop / extraPop: the clamp sequence plus pop esi / add esp,8 it continues at
     ("PopLimit", 0x4581F3, 0x50),
     # noAILimit: the hard-coded personality table setup plus the xor eax,eax it continues at

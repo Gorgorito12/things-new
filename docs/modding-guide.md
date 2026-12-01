@@ -40,6 +40,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-11-30 09:25 | [`showButtonHotkeys`](#showbuttonhotkeys) | Added. Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |
 | Monday 2026-11-30 09:25 | [`civSpecificTechText`](#civspecifictechtext) | Added. The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | The blocks in the tech strings of `stringtabley.xml`. |
 | Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
+| Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
 | Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -634,6 +635,7 @@ Caps that are fixed in the exe.
 | [`basePop`, `extraPop`](#basepop-and-extrapop) | Raises the population caps (200 and 50 in the exe) and removes the 250 hard cap. | in WoL's DLL | Enough population buildings: 20 houses of 10 give 200 today. | confirmed |
 | [`decimalPopulation`](#decimalpopulation) | Population with decimals: `<PopulationCount>0.5`, `<PopulationCapAddition>7.5` and decimal amounts in their tech effects; the counter and the tooltips show them. | **new** | The decimals in `protoy` and `techtreey`. | confirmed (single player, also a skirmish vs AI) |
 | [`deckCardCount`](#deckcardcount) | Raises the 25-card deck cap. | in WoL's DLL | A higher `<maxdecksize>` in `data\homecitylevels.xml` (25 at all 132 levels today). | confirmed above the level table; see the section |
+| [`civDeckSize`](#civdecksize) | A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | **new** | Nothing. | confirmed in WoL (single player, deck builder) |
 | [`ageFiveShipments`](#agefiveshipments) | Home city cards of the Imperial Age (`<age>4</age>`) are in the deck, shown at the right end of the Age IV row (the Age IV cards stay at the left), greyed until the Imperial Age, then sent like the others. | **new** | `<age>4</age>` on the cards that want it. | confirmed (single player) |
 | [`resendableCards`](#resendablecards) | `<resendeveryage>1</resendeveryage>` in a home city card: the card can be sent again each time its player reaches a new age (its `<maxcount>` back, no stacking across ages). | **new** | The tag on the cards that want it. | confirmed (single player) |
 | [`quickArrivalCards`](#quickarrivalcards) | `<Flag>QuickArrival</Flag>` on a card's tech adds the bullet line *This is a QUICK-ARRIVAL card.* to the card's rollover, after its *may be sent ... times* line. | **new** | The flag on the cards' techs; a string in the string table to translate the line. | confirmed (single player) |
@@ -816,6 +818,49 @@ deckCardCount <N>        N from 20 to 10000
   - with a raised `homecitylevels.xml`, the engine's level table reads 40 at every level, but
     building a 40-card deck at a normal level has not been tried in game yet;
   - not filmed in WoL yet.
+
+#### civDeckSize
+
+*Some civs get a smaller home city deck than the others.*
+
+**Added:** Sunday 2026-11-29 21:49
+
+```
+civDeckSize <N> <Civ> [<Civ> ...]        N from 1 to 10000; one line per limit
+```
+
+- **In WoL today:** the maximum deck size of a home city depends only on its level
+  ([`deckCardCount`](#deckcardcount)): 25 cards for every civ. The game asks for it with the level
+  alone, so no data file can give one civ another limit.
+- **Effect:** a home city of a listed civ (its file's `<Civ>`) holds at most N cards: in the deck
+  builder of the home city screen, in the game setup's decks and in the game. The other civs keep the
+  stock limit. N only lowers it: a civ cannot get more cards than its level allows, so a larger
+  deck for one civ needs `deckCardCount` and `<maxdecksize>` for all and this key for the others.
+  The key works with `deckCardCount` on or off, from this DLL or WoL's: the stock limit, with its
+  patch, is computed first.
+- **Example** (WoL's Latin American civs, 21 cards):
+
+  ```
+  civDeckSize 21 Argentineans Bolivians Brazilians Centralamericans Chileans Colombians Cubans Haitians Mexicans Paraguayans Peruvians Uruguayans
+  ```
+
+- **WoL needs:** nothing. An AI deck (`<deck>` in the home city file) longer than N is cut by the game
+  like any deck over its limit; give those civs AI decks of N cards to choose which cards stay.
+- **Check:**
+  - the deck builder of a listed civ stops at N cards, another civ's at 25;
+  - `engine-ext.log` must show `civDeckSize: 1 limit line(s), 8 of 8 calls`,
+    `hook reached: civDeckSize (0x7EEFF7)` and, the first time a listed civ's limit is lowered,
+    `civDeckSize: Mexicans home city (call 0x852E45): deck limit 25 -> 21`.
+- **Log:** `civDeckSize: <Civ> (civ <ID>) at most N cards`, once per civ each time `civs.xml` is read;
+  `civDeckSize: <Civ> is not a civ in civs.xml; ignored`;
+  `civDeckSize: expected civDeckSize <N from 1 to 10000> <Civ> ...`;
+  `civDeckSize: the call 0x... is not the stock code; its home city keeps the stock limit` when another
+  DLL changed one of the eight calls.
+- **Simulation:** decks are part of the game setup; give every player the same lines.
+- **Status:** confirmed in WoL on 2026-11-29, beside WoL's `uhc.dll`: the deck builder of a Latin
+  American home city stops at 21 cards, another civ's at 25. The log showed all 8 calls verified,
+  the 12 civs resolved (IDs 25 to 36) and `Brazilians home city (call 0x852E45): deck limit 25 -> 21`.
+  Not run: multiplayer, an AI with a 25-card `<deck>`; not filmed.
 
 #### ageFiveShipments
 

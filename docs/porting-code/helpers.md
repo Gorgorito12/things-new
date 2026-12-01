@@ -95,6 +95,33 @@ inline constexpr Site kDeckLimit{"DeckLimit", 0x007EF026, kDeckLimitBytes, sizeo
 inline constexpr std::uint8_t kDeckOutOfRangeBytes[] = {0xB8, 0x19, 0x00, 0x00, 0x00};
 inline constexpr Site kDeckOutOfRange{"DeckOutOfRange", 0x007EF005, kDeckOutOfRangeBytes, sizeof(kDeckOutOfRangeBytes)};
 
+inline constexpr std::uint8_t kCivDeckHeadBytes[] = {0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2};
+inline constexpr Site kCivDeckHead{"CivDeckHead", 0x007EEFF7, kCivDeckHeadBytes, sizeof(kCivDeckHeadBytes)};
+
+inline constexpr std::uint8_t kCivDeckCall669271Bytes[] = {0x55, 0xE8, 0x81, 0x5D, 0x18, 0x00};
+inline constexpr Site kCivDeckCall669271{"CivDeckCall669271", 0x00669270, kCivDeckCall669271Bytes, sizeof(kCivDeckCall669271Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall852E45Bytes[] = {0x8B, 0x56, 0x54, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0xAD, 0xC1, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall852E45{"CivDeckCall852E45", 0x00852E3B, kCivDeckCall852E45Bytes, sizeof(kCivDeckCall852E45Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall852F72Bytes[] = {0x8B, 0x57, 0x54, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0x80, 0xC0, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall852F72{"CivDeckCall852F72", 0x00852F68, kCivDeckCall852F72Bytes, sizeof(kCivDeckCall852F72Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall856817Bytes[] = {0x89, 0x46, 0x54, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x50, 0xE8, 0xDB, 0x87, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall856817{"CivDeckCall856817", 0x00856807, kCivDeckCall856817Bytes, sizeof(kCivDeckCall856817Bytes)};
+
+inline constexpr std::uint8_t kCivDeckCall85E5CCBytes[] = {0x8B, 0x55, 0x54, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0x26, 0x0A, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall85E5CC{"CivDeckCall85E5CC", 0x0085E5C2, kCivDeckCall85E5CCBytes, sizeof(kCivDeckCall85E5CCBytes)};
+
+inline constexpr std::uint8_t kCivDeckCall85E5EDBytes[] = {0x8B, 0x55, 0x54, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x52, 0xE8, 0x05, 0x0A, 0xF9, 0xFF};
+inline constexpr Site kCivDeckCall85E5ED{"CivDeckCall85E5ED", 0x0085E5E3, kCivDeckCall85E5EDBytes, sizeof(kCivDeckCall85E5EDBytes)};
+
+inline constexpr std::uint8_t kCivDeckCall865D1ABytes[] = {0x8B, 0x43, 0x54, 0x8B, 0x15, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x8A, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x7C, 0x24, 0x38, 0x50, 0xE8, 0xD8, 0x92, 0xF8, 0xFF};
+inline constexpr Site kCivDeckCall865D1A{"CivDeckCall865D1A", 0x00865D06, kCivDeckCall865D1ABytes, sizeof(kCivDeckCall865D1ABytes)};
+
+inline constexpr std::uint8_t kCivDeckCall865E97Bytes[] = {0x8B, 0x43, 0x54, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x89, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x7C, 0x24, 0x44, 0x50, 0xE8, 0x5B, 0x91, 0xF8, 0xFF};
+inline constexpr Site kCivDeckCall865E97{"CivDeckCall865E97", 0x00865E83, kCivDeckCall865E97Bytes, sizeof(kCivDeckCall865E97Bytes)};
+
 inline constexpr std::uint8_t kPopLimitBytes[] = {0x83, 0xF9, 0x32, 0x0F, 0x8F, 0x1C, 0x14, 0x22, 0x00, 0x8D, 0xB1, 0xC8, 0x00, 0x00, 0x00, 0x3B, 0xC6, 0x0F, 0x8F, 0x18, 0x14, 0x22, 0x00, 0x8B, 0x35, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0xB6, 0x3C, 0x01, 0x00, 0x00, 0x8B, 0xB6, 0x1C, 0x03, 0x00, 0x00, 0x03, 0xCE, 0x3B, 0xC1, 0x0F, 0x8F, 0x03, 0x14, 0x22, 0x00, 0x8B, 0x92, 0xF4, 0x04, 0x00, 0x00, 0x85, 0xD2, 0x0F, 0x8F, 0xFC, 0x13, 0x22, 0x00, 0x3D, 0xFA, 0x00, 0x00, 0x00, 0x0F, 0x8F, 0xF8, 0x13, 0x22, 0x00, 0x5E, 0x83, 0xC4, 0x08};
 inline constexpr Site kPopLimit{"PopLimit", 0x004581F3, kPopLimitBytes, sizeof(kPopLimitBytes)};
 
@@ -3751,6 +3778,7 @@ Outcome ApplyCustomAbstractTypes(const Config& config);
 Outcome ApplyRemoveConversionRestriction(const Config& config);
 Outcome ApplyIgnoreRegistryPath(const Config& config);
 Outcome ApplyDeckCardCount(const Config& config);
+Outcome ApplyCivDeckSize(const Config& config);
 Outcome ApplyPopLimit(const Config& config);
 Outcome ApplyDecimalPopulation(const Config& config);
 Outcome ApplyNoAiLimit(const Config& config);
@@ -3955,6 +3983,8 @@ inline constexpr Feature kFeatures[] = {
     {"removeConversionRestriction", ApplyRemoveConversionRestriction},
     {"ignoreRegistryPath", ApplyIgnoreRegistryPath},
     {"deckCardCount", ApplyDeckCardCount},
+    // Runs the stock body, so any order with deckCardCount works; the hook is on the head, outside its bytes.
+    {"civDeckSize", ApplyCivDeckSize},
     {"basePop/extraPop", ApplyPopLimit},
     // After basePop/extraPop: it scales their cap hook, and installs it when they did not.
     {"decimalPopulation", ApplyDecimalPopulation},
@@ -4206,7 +4236,7 @@ inline constexpr Feature kFeatures[] = {
 inline constexpr const char* kHandledKeys[] = {
     "customabstracttypes",
     "agefiveshipments", "resendablecards", "quickarrivalcards", "freeunitsperbuilding",
-    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "basepop", "extrapop",
+    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
