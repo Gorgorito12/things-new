@@ -3077,4 +3077,16 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kMultiLpStartChoiceBytes[] = {0x33, 0xF6, 0x85, 0xC0, 0x89, 0x44, 0x24, 0x40, 0x0F, 0x8F, 0x23, 0x1F, 0x01, 0x00};
+inline constexpr Site kMultiLpStartChoice{"MultiLpStartChoice", 0x004995C7, kMultiLpStartChoiceBytes, sizeof(kMultiLpStartChoiceBytes)};
+
+inline constexpr std::uint8_t kMultiLpAttachCountBytes[] = {0x8B, 0xC1, 0x8B, 0x08, 0x85, 0xC9, 0x0F, 0x84, 0x9F, 0xDD};
+inline constexpr Site kMultiLpAttachCount{"MultiLpAttachCount", 0x00484304, kMultiLpAttachCountBytes, sizeof(kMultiLpAttachCountBytes)};
+
+inline constexpr std::uint8_t kMultiLpFinderResetBytes[] = {0x83, 0x79, 0x08, 0x00, 0x7C, 0x0B, 0x90, 0x90, 0x90, 0x90};
+inline constexpr Site kMultiLpFinderReset{"MultiLpFinderReset", 0x00492716, kMultiLpFinderResetBytes, sizeof(kMultiLpFinderResetBytes)};
+
+inline constexpr std::uint8_t kMultiLpFinderRunBytes[] = {0x56, 0x8B, 0x74, 0x24, 0x0C, 0x85, 0xF6, 0x57, 0x8B, 0xF9, 0x74, 0x6A, 0x83, 0x7E, 0x58, 0x00};
+inline constexpr Site kMultiLpFinderRun{"MultiLpFinderRun", 0x0049A098, kMultiLpFinderRunBytes, sizeof(kMultiLpFinderRunBytes)};
+
 }  // namespace uhc::sites

@@ -2446,6 +2446,13 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # multiLaunchpoint: FUN_004995C7's launch point choice, xor esi,esi / test eax,eax / mov [esp+40h],eax (8 B,
+    # replaced) / jg 4AB4F8h (6 B, up to turretArc's 0x4995D5). Verify only: attach point count 0x484304, target
+    # finder reset 0x492716 and run 0x49A098.
+    ("MultiLpStartChoice", 0x4995C7, 14),
+    ("MultiLpAttachCount", 0x484304, 10),
+    ("MultiLpFinderReset", 0x492716, 10),
+    ("MultiLpFinderRun", 0x49A098, 16),
 ]
 
 
