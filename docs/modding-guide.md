@@ -12637,13 +12637,17 @@ civSpecificTechText [log]
 - **Effect:** with the key, the same blocks work in a tech's name (`DisplayNameID`), rollover (`RolloverTextID`)
   and long rollover (`LongRolloverTextID`), on every screen that shows them, through the game's own rules. Nothing new
   in the data: write the blocks in the tech's strings. A string with no block is untouched.
-- **Whose civ:** in a game, the player's own civ (as for a unit's text). Outside a game (the home city, the deck
-  builder from the menu) the game has no player: the `E` block shows there.
+- **Whose civ:** in a game, the player's own civ (as for a unit's text). In a card's rollover, the civ of the home
+  city it belongs to, in the menus too: "Build a Deck", the deck dialog and "View All Cards" show the block of the
+  home city you are editing (the game does the same for a card's unit text). Anywhere else outside a game there is no
+  player, and the `E` block shows.
 - **Beside WoL's DLL:** its `CivSpecificTextTechRollover` resolves a tech's rollover in the command panel and the
   European age-up; with this key the name and every other screen follow too, and a text resolved twice stays the same.
 - **Simulation:** none. Display only.
 - **Log** (with `log`): `civSpecificTechText: 10542 techs; 6 of their string IDs hold culture blocks` at the first text,
-  then `civSpecificTechText: string 82413 for civ 1: "National Age (J block)"` per string and civ (cached after).
+  then `civSpecificTechText: string 82413 for civ 1: "National Age (J block)"` per string and civ (cached after), and
+  `card rollover for the home city of civ N` per card rollover. Always: `card rollovers by their home city's civ` when
+  applied, or `card rollovers NOT hooked` when another DLL holds one of the four card sites (the rest still works).
 - **Status:** see the tests below.
 
 Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/culturetext_testdata.py`):
@@ -12656,7 +12660,8 @@ Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/cultur
 | Key off | pass: the raw blocks, as today |
 | Our `dinput8.dll` beside WoL's own `UHC.dll` | pass: applied, the `J` block |
 | The AI | pass: no XS error in the skirmishes |
-| Home city, deck builder, "View All Cards", tech tree | not run: the same string loader serves them (no test card had a block); outside a game the `E` block |
+| Home city, deck builder, "View All Cards", tech tree | not run: the same string loader serves them (no test card had a block) |
+| A card's rollover in "Build a Deck" and "View All Cards", from the menu, in WoL (2026-12-03, by JTMaston) | pass: the card rollovers show the block of the home city's civ |
 
 **Where the player sees it:**
 
@@ -12666,7 +12671,7 @@ Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/cultur
 | The game, minimised interface | ![](media/civSpecificTechText-min-E.png) ![](media/civSpecificTechText-min-J.png) |
 | Key off | ![](media/civSpecificTechText-control.png) |
 | Beside WoL's DLL | ![](media/civSpecificTechText-beside-wol-dll.png) |
-| Home city, deck builder, "View All Cards", tech tree | the same loader; not filmed |
+| Home city, deck builder, "View All Cards", tech tree | the same loader, the card rollovers by the home city's civ; not filmed |
 | Observer | the observer's own civ slot, as for unit texts; not run (multiplayer) |
 
 **Sites checked:** the game resolves blocks in 0x470446, which only its 12 proto-text callers run. Every reader of a

@@ -3299,6 +3299,18 @@ inline constexpr Site kCivTextResolver{"CivTextResolver", 0x00470446, kCivTextRe
 inline constexpr std::uint8_t kLocalPlayerObjectBytes[] = {0x8B, 0xC1, 0x8B, 0x88, 0x3C, 0x01, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x85, 0xA5, 0x4C, 0x04, 0x00, 0x33, 0xC0, 0xC3};
 inline constexpr Site kLocalPlayerObject{"LocalPlayerObject", 0x00407E8A, kLocalPlayerObjectBytes, sizeof(kLocalPlayerObjectBytes)};
 
+inline constexpr std::uint8_t kCivTextCardDeckBuilderBytes[] = {0xE8, 0xB5, 0xFC, 0xD6, 0xFF};
+inline constexpr Site kCivTextCardDeckBuilder{"CivTextCardDeckBuilder", 0x009A0714, kCivTextCardDeckBuilderBytes, sizeof(kCivTextCardDeckBuilderBytes)};
+
+inline constexpr std::uint8_t kCivTextCardShipPanelBytes[] = {0xE8, 0x12, 0xA2, 0xD6, 0xFF};
+inline constexpr Site kCivTextCardShipPanel{"CivTextCardShipPanel", 0x009A61B7, kCivTextCardShipPanelBytes, sizeof(kCivTextCardShipPanelBytes)};
+
+inline constexpr std::uint8_t kCivTextCardDeckDialogBytes[] = {0xE8, 0xAB, 0x89, 0xD6, 0xFF};
+inline constexpr Site kCivTextCardDeckDialog{"CivTextCardDeckDialog", 0x009A7A1E, kCivTextCardDeckDialogBytes, sizeof(kCivTextCardDeckDialogBytes)};
+
+inline constexpr std::uint8_t kCivTextCardTreeBytes[] = {0xE8, 0x9D, 0xE5, 0xD6, 0xFF};
+inline constexpr Site kCivTextCardTree{"CivTextCardTree", 0x009A23EF, kCivTextCardTreeBytes, sizeof(kCivTextCardTreeBytes)};
+
 inline constexpr std::uint8_t kGatherBothTickBytes[] = {0x8B, 0x69, 0x10, 0x83, 0xFD, 0xFF, 0x0F, 0x85, 0x05, 0xBC, 0x1B, 0x00, 0x8B, 0x46, 0x70, 0x50, 0x83, 0xC1, 0x04, 0xE8, 0x4D, 0x21};
 inline constexpr Site kGatherBothTick{"GatherBothTick", 0x004ECE9A, kGatherBothTickBytes, sizeof(kGatherBothTickBytes)};
 

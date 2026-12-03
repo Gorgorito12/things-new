@@ -1478,7 +1478,7 @@ END
 
 Contract: [civSpecificTechText](../porting-to-another-dll.md#civspecifictechtext).
 
-Sites: `BStringFromWide` `0x401A12` (40 B), `CivById` `0x405C2E` (24 B), `LocalPlayerObject` `0x407E8A` (19 B), `CivTextTableCall` `0x447727` (5 B), `CivOfPlayer` `0x4539D3` (16 B), `CivTextResolver` `0x470446` (39 B), `CivTextTableCall2` `0xA3F479` (5 B).
+Sites: `BStringFromWide` `0x401A12` (40 B), `CivById` `0x405C2E` (24 B), `LocalPlayerObject` `0x407E8A` (19 B), `CivTextTableCall` `0x447727` (5 B), `CivOfPlayer` `0x4539D3` (16 B), `CivTextResolver` `0x470446` (39 B), `CivTextCardDeckBuilder` `0x9A0714` (5 B), `CivTextCardTree` `0x9A23EF` (5 B), `CivTextCardShipPanel` `0x9A61B7` (5 B), `CivTextCardDeckDialog` `0x9A7A1E` (5 B), `CivTextTableCall2` `0xA3F479` (5 B).
 
 ### src/civtechtext.h
 
@@ -1511,8 +1511,15 @@ void NoteTechTextId(std::int32_t id);
 // 0x470446 for the current civ, with a stand-in proto that has the flag, and the result is kept per (ID, civ). The
 // caller then reads that copy instead of the table's entry.
 //
-// The civ: in a game, the local player's (what the game uses for a unit's text); outside a game (the home city, the
-// deck builder from the menu) the first civ whose key is E, so the E block shows. UI text only.
+// The civ: in a card's rollover, the civ of the home city it is built for; elsewhere in a game, the local player's
+// (what the game uses for a unit's text); elsewhere outside a game the first civ whose key is E, so the E block shows.
+// UI text only.
+//
+// The card rollovers: FUN_007103CE ("Build a Deck" 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E)
+// and FUN_00710991 (the card tree, "View All Cards", 0x9A23EF) take the home city as their second argument, and
+// themselves pass its civ [hc+30h] to 0x470446 for a unit's text (0x7104B2). Those four calls, the only ones, go
+// through thunks (hooks/civtechtext_hooks.asm) that set that civ for the texts the builder loads, so the menus' deck
+// screens, where there is no player, show the home city's block too.
 #include <windows.h>
 
 #include <cstdint>
@@ -1575,6 +1582,17 @@ std::unordered_map<std::uint64_t, void**> g_cache;
 std::int32_t g_eCiv = -2;  // the first civ whose key is E (-1 none), found once per database
 const void* g_eCivDatabase = nullptr;
 bool g_loggedFirst = false;
+
+// The card rollovers being built (the UI thread only): each one's caller's return address and the civ before it, so
+// a builder inside another gives back the outer one's civ. g_cardCiv is -1 outside them.
+struct CardFrame {
+  std::uint32_t returnAddress;
+  std::int32_t civBefore;
+};
+std::vector<CardFrame> g_cardFrames;
+std::int32_t g_cardCiv = -1;
+DWORD g_cardThread = 0;
+constexpr std::uint32_t kHcCiv = 0x30;  // the home city's civ ID, from its file's <Civ> (0x62F02C)
 
 void SetBit(std::int32_t id) {
   if (id < 0 || id >= kMaxId) {
@@ -1664,8 +1682,12 @@ std::int32_t FirstECiv(char* database) {
   return g_eCiv;
 }
 
-// The civ whose block shows: the local player's in a game, else the first civ keyed E.
+// The civ whose block shows: the home city's in a card rollover, else the local player's in a game, else the first
+// civ keyed E.
 std::int32_t CurrentCiv(char* database) {
+  if (g_cardCiv >= 0 && GetCurrentThreadId() == g_cardThread && kCivById(database, nullptr, g_cardCiv) != nullptr) {
+    return g_cardCiv;
+  }
   char* game = *reinterpret_cast<char**>(kGameGlobal);
   if (game != nullptr && Field<const void*>(game, 0x13C) != nullptr) {
     char* player = kLocalPlayer(game, nullptr);
@@ -1719,6 +1741,35 @@ extern "C" void* __fastcall UhcCivTechText(void* table, void* unusedEdx, std::in
   return result;
 }
 
+// The thunks of hooks/civtechtext_hooks.asm, around each call of a card rollover builder. Enter keeps the caller's
+// return address (the thunk drops it from the stack) and sets the home city's civ; Leave restores the civ and gives
+// the return address back. They must pair even when the key's lock is busy, so they take no lock: the card civ is
+// read only on the thread that set it.
+extern "C" void __stdcall UhcCivTextCardEnter(std::uint32_t returnAddress, const char* homeCity) {
+  const DWORD thread = GetCurrentThreadId();
+  const std::int32_t before = (g_cardFrames.empty() || g_cardThread != thread) ? -1 : g_cardCiv;
+  g_cardFrames.push_back({returnAddress, before});
+  g_cardThread = thread;
+  g_cardCiv = homeCity == nullptr ? -1 : Field<std::int32_t>(homeCity, kHcCiv);
+  if (g_log && g_cardFrames.size() == 1) {
+    uhc::Log(L"civSpecificTechText: card rollover for the home city of civ %d", g_cardCiv);
+  }
+}
+
+extern "C" std::uint32_t __stdcall UhcCivTextCardLeave() {
+  if (g_cardFrames.empty()) {
+    uhc::Log(L"civSpecificTechText: card rollover left without an entry");  // cannot happen: the thunks pair
+    TerminateProcess(GetCurrentProcess(), 3);
+  }
+  const CardFrame frame = g_cardFrames.back();
+  g_cardFrames.pop_back();
+  g_cardCiv = frame.civBefore;
+  return frame.returnAddress;
+}
+
+extern "C" void UhcCivTextCardRollover();
+extern "C" void UhcCivTextCardTreeRollover();
+
 namespace uhc {
 
 void NoteTechTextId(std::int32_t id) {
@@ -1760,7 +1811,27 @@ Outcome ApplyCivSpecificTechText(const Config& config) {
     g_on = false;
     return Outcome::kFailed;
   }
-  Log(L"civSpecificTechText: culture blocks {K^...^} resolved in tech names and rollovers%ls",
+  // The card rollovers follow their home city's civ. Without these sites (another DLL wrote one) the key still works,
+  // with the local player's civ in a game and the E block in the menus.
+  struct CardCall {
+    const Site* site;
+    const void* thunk;
+  };
+  const CardCall cardCalls[] = {
+      {&sites::kCivTextCardDeckBuilder, reinterpret_cast<const void*>(&UhcCivTextCardRollover)},
+      {&sites::kCivTextCardShipPanel, reinterpret_cast<const void*>(&UhcCivTextCardRollover)},
+      {&sites::kCivTextCardDeckDialog, reinterpret_cast<const void*>(&UhcCivTextCardRollover)},
+      {&sites::kCivTextCardTree, reinterpret_cast<const void*>(&UhcCivTextCardTreeRollover)},
+  };
+  bool cards = VerifyAll("civSpecificTechText (card rollovers)",
+                         {cardCalls[0].site, cardCalls[1].site, cardCalls[2].site, cardCalls[3].site});
+  for (const CardCall& call : cardCalls) {
+    if (cards && !WriteCall(call.site->va, call.thunk)) {
+      cards = false;  // WriteCall logs it; the calls written before stay valid
+    }
+  }
+  Log(L"civSpecificTechText: culture blocks {K^...^} resolved in tech names and rollovers%ls%ls",
+      cards ? L"; card rollovers by their home city's civ" : L"; card rollovers NOT hooked (the E block in the menus)",
       log ? L", every text logged" : L"");
   return Outcome::kApplied;
 }
