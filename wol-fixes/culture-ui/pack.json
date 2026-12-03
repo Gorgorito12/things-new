@@ -1,0 +1,41 @@
+{
+ "contract": 1,
+ "name": "culture-ui",
+ "title": "Interface per culture",
+ "description": "The in-game interface (minimised) per family of civs, with a second look from the Great War on.",
+ "version": "0.12.1",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "files/",
+  "README.md"
+ ],
+ "backup": "culture-ui-backup",
+ "no_cfg_flag": true,
+ "status_ignore": [
+  "^data\\\\uhc\\\\cultureui\\.xml: missing",
+  "^style textures"
+ ],
+ "options": [
+  {
+   "name": "styles",
+   "type": "folder",
+   "arg": "--styles",
+   "default": "",
+   "label": "Folder with the style textures (optional)",
+   "help": "A folder holding ui\\ingame\\<texture>_<family>.ddt files. Empty: today's textures."
+  }
+ ],
+ "keys": [
+  {
+   "line": "cultureUI"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "1a086748674bfc71fd4ed887d57b1a77256125129b8ab3d9602a4730e4bc06aa",
+  "files/data/uhc/cultureui.xml": "c96e191548da8c99b17f6e464bca259841fe676c0477a28d0bebdf6e5970a581",
+  "README.md": "9dbb7641fef944f70505d1a6493d8a41953efefc34241a438cbf8c8507902e23"
+ },
+ "size": 11453,
+ "readme": "README.md"
+}

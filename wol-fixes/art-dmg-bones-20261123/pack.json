@@ -1,0 +1,35 @@
+{
+ "contract": 1,
+ "name": "art-dmg-bones-20261123",
+ "title": "Damage template bones",
+ "description": "Adds the missing bone lines to 132 anim files, so damage templates find the bones they name.",
+ "version": "0.12.1",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "WoL-dmg-bones-fix.zip",
+  "manifest.json"
+ ],
+ "backup": "dmg-bones-backup",
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "force_other",
+   "type": "flag",
+   "arg": "--force-other",
+   "default": false,
+   "label": "Also write over files that are not WoL 1.0.15c's",
+   "help": "Without it, nothing is written when a file differs from WoL 1.0.15c's."
+  }
+ ],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "97b50b77c277dc6a0d5e9ae25dacf6bb7c5e638b8c781edc7184cda66609a939",
+  "README.txt": "467e69f6105a0c172bcb910b6ac75e2c6e6aeb4c1e9d34a6b38dfd881ee78147",
+  "WoL-dmg-bones-fix.zip": "4017a19265835e7d092c17dce63a40719960fb89da7fd5f57252e821c157c0d1",
+  "manifest.json": "06ec2f46e582ae89ba44c3e2fc326276c80a745d9605f457bf327d57acd99f29"
+ },
+ "size": 437317,
+ "readme": "README.txt"
+}

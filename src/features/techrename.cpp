@@ -1,4 +1,4 @@
-// techRenameEffect (also read as WoL's key enableTechRenameEffect): the tech effect
+// techRenameEffect (also read as enableTechRenameEffect): the tech effect
 // <Effect type='SetTechName' tech='T' newName='ID' newRolloverTextID='ID'
 // [newLongRolloverTextID='ID']/> gives the tech T new string IDs for the players the effect
 // reaches, and only for them.
@@ -7,8 +7,8 @@
 // 34h bytes each: +0 tech ID, +8 DisplayNameID, +0Ch RolloverTextID, +10h LongRolloverTextID,
 // +14h icon, then the prerequisite and effect arrays). Each player's BTechTreeNode (24h bytes,
 // created on first use as a copy of the base node, 0x94CC2B) points at that shared NodeData
-// through [node+0]; only status, cost and research points are per player. WoL's SetTechName
-// writes the new IDs into the shared NodeData, so one civ's tech renames the tech for everyone.
+// through [node+0]; only status, cost and research points are per player. A global SetTechName
+// would write the new IDs into the shared NodeData, so one civ's tech renames the tech for everyone.
 //
 // Here the effect's apply gives the player a private copy of the NodeData and points that
 // player's node at it. The UI reads a tech's texts through the player's node (0x7103CE and its
@@ -34,6 +34,8 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../civtechtext.h"
+#include "../techdefcopy.h"
 
 namespace {
 
@@ -41,7 +43,6 @@ namespace {
 constexpr std::uint32_t kGameGlobal = 0x00C66234;      // game; +13Ch world, +140h database
 constexpr std::uint32_t kStockEffectVtable = 0x00B965C0;  // BEffect, 17 slots
 constexpr std::size_t kVtableSlots = 17;
-constexpr std::size_t kNodeDataSize = 0x34;            // BTechTreeNodeData (ctor 0x6236BE)
 constexpr std::int32_t kLastStockType = 0x10;          // Data2; the factory switches on 0..10h
 const char kEffectName[] = "SetTechName";
 
@@ -111,12 +112,7 @@ std::uintptr_t g_vtable[kVtableSlots];
 // The tech names the data used, by tech ID, for the log lines.
 std::map<std::int32_t, std::string> g_techNames;
 
-// One NodeData copy per (player ID, tech ID). Never freed or moved (std::map keeps its values in
-// place): a node of the running game may point at it. Bounded by 16 players x techs x 34h bytes.
-struct NodeDataCopy {
-  std::uint32_t words[kNodeDataSize / 4];
-};
-std::map<std::pair<std::int32_t, std::int32_t>, NodeDataCopy> g_copies;
+// The NodeData copies are shared with techAgeRequirement (src/techdefcopy.h): one per (player ID, tech ID).
 
 const char* TechName(std::int32_t tech) {
   const auto it = g_techNames.find(tech);
@@ -265,16 +261,14 @@ void __fastcall EffectApply(TechRenameEffect* self, void*, char* player, std::in
     }
     return;
   }
-  char* copy = reinterpret_cast<char*>(g_copies[{playerId, self->tech}].words);
   const std::int32_t oldName = Field<std::int32_t>(current, kDisplayName);
   const std::int32_t oldRollover = Field<std::int32_t>(current, kRollover);
   const std::int32_t oldLongRollover = Field<std::int32_t>(current, kLongRollover);
   // A node that does not point at the copy yet is new (first rename, another game, a loaded
   // game, a data reload): its NodeData is the database's, so the copy is rebuilt from it. This
   // also refreshes the shared array pointers after the tech tree was rebuilt.
-  if (current != copy) {
-    std::memcpy(copy, current, kNodeDataSize);
-  }
+  const uhc::TechDefinitionCopy shared = uhc::PrivateTechDefinition(playerId, self->tech, node);
+  char* copy = shared.copy;
   if (self->name >= 0) {
     Field<std::int32_t>(copy, kDisplayName) = self->name;
   }
@@ -284,7 +278,10 @@ void __fastcall EffectApply(TechRenameEffect* self, void*, char* player, std::in
   if (self->longRollover >= 0) {
     Field<std::int32_t>(copy, kLongRollover) = self->longRollover;
   }
-  Field<char*>(node, 0x00) = copy;  // last, so a reader of the node sees a complete copy
+  uhc::NoteTechTextId(self->name);  // civSpecificTechText: the new IDs are a tech's texts too
+  uhc::NoteTechTextId(self->rollover);
+  uhc::NoteTechTextId(self->longRollover);
+  uhc::CommitTechDefinition(node, shared);  // last, so a reader of the node sees a complete copy
   if (g_log) {
     uhc::Log(L"techRenameEffect: player %d: tech %d (%hs), from tech %d: name %d -> %d, rollover %d -> %d, long "
              L"rollover %d -> %d (node 0x%08X, NodeData 0x%08X -> copy 0x%08X)",
@@ -358,7 +355,7 @@ Outcome ApplyTechRenameEffect(const Config& config) {
   const char* key = "techRenameEffect";
   const Config::Args* args = config.First(key);
   if (args == nullptr) {
-    key = "enableTechRenameEffect";  // WoL's key for its (global) SetTechName
+    key = "enableTechRenameEffect";  // alias key
     args = config.First(key);
   }
   if (args == nullptr) {

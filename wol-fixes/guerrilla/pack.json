@@ -1,0 +1,64 @@
+{
+ "contract": 1,
+ "name": "guerrilla",
+ "title": "Spanish guerrilla",
+ "description": "The Spanish get partisans from three buildings, and the Tupinamba their UybassyArcher back.",
+ "version": "0.12.1",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "guerrilla-backup",
+ "no_cfg_flag": true,
+ "status_ignore": [
+  "no <PartisanNearby>"
+ ],
+ "options": [
+  {
+   "name": "unit",
+   "type": "text",
+   "arg": "--unit",
+   "default": "Rodelero",
+   "label": "Partisan unit",
+   "help": "The proto the Spanish buildings give."
+  },
+  {
+   "name": "nearby",
+   "type": "number",
+   "arg": "--nearby",
+   "default": null,
+   "min": 0,
+   "min_exclusive": true,
+   "max": 200,
+   "label": "Nearby radius (metres)",
+   "help": "Empty: only the destroyed building gives partisans. A radius: every Spanish building with a guerrilla that close gives its own."
+  },
+  {
+   "name": "cooldown",
+   "type": "number",
+   "arg": "--cooldown",
+   "default": null,
+   "min": 0,
+   "max": 3600,
+   "requires": "nearby",
+   "label": "Cooldown per building (seconds)",
+   "help": "How long a building that gave waits before it gives again. Needs the radius."
+  }
+ ],
+ "keys": [
+  {
+   "line": "partisans"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "e1d795115031a2f55faa8123f9131b3255afefbe1d10b8bd3598f067befbd6b5",
+  "README.txt": "031984b9bdd3bf2388aec67e50e65b0aea5d0378d75ca206ce682b2d943f6a6e"
+ },
+ "size": 21617,
+ "edits": [
+  "data/civs.xml",
+  "data/protoy.xml"
+ ],
+ "readme": "README.txt"
+}

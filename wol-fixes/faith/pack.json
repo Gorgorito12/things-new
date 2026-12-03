@@ -1,0 +1,63 @@
+{
+ "contract": 1,
+ "name": "faith",
+ "title": "Faith",
+ "description": "Faith as a resource of its own: villagers pray at their church or mosque, with a praying animation.",
+ "version": "0.12.1",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "faith-backup",
+ "no_cfg_flag": false,
+ "options": [
+  {
+   "name": "no_ai",
+   "type": "flag",
+   "arg": "--no-ai",
+   "default": false,
+   "label": "Leave the AI script as it is",
+   "help": "Without it, the AI's card budget is fixed for the new faith resource."
+  }
+ ],
+ "keys": [
+  {
+   "line": "faithResource"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "3ffe73610d6d5a4af19798518d53c3c4c680bdae6ee19fee84b760bad77365f6",
+  "README.txt": "e43a8274367281b8727107fd4c5c87fdb8970167d3627c2079a5f89ce4408a10",
+  "files/art/WoL/units/villagers/settler/pray/villager_female_pray1_in.gr2": "c693496d7e758ad53843194585efa917a661d1a9c3f5e69fd487f384a6bc3378",
+  "files/art/WoL/units/villagers/settler/pray/villager_female_pray1_loop.gr2": "74184f87ab431cb539e78a66b9f3ca3e9784fa1802e7f2e45fce1f5620530e82",
+  "files/art/WoL/units/villagers/settler/pray/villager_female_pray1_out.gr2": "116e1a9c88e065da80fda3dd414ad5a740a58bdd204fa16f8bc4a8fbf017f0f6",
+  "files/art/WoL/units/villagers/settler/pray/villager_female_pray3_in.gr2": "70d2d4b84241e6b197995d3acb8b0376d7fd941660b9c3bd40218d6372295e82",
+  "files/art/WoL/units/villagers/settler/pray/villager_female_pray3_loop.gr2": "8c66cf5610ce669a283c9f0510ab714953823511f404320612b0b721ebd0d374",
+  "files/art/WoL/units/villagers/settler/pray/villager_female_pray3_out.gr2": "d0c1c65c8e10279fa28ecdefe88d1c955e49992a5ae0377947e7652b4cfd1bd5",
+  "files/art/WoL/units/villagers/settler/pray/villager_male_pray1_in.gr2": "e4e3e7cee9a2f7e5423633bf58a14d474fd7d8e0cc9902cf04be6c0c588412db",
+  "files/art/WoL/units/villagers/settler/pray/villager_male_pray1_loop.gr2": "134039a5f1118dd2510f52a5b28236a147d005f4ed4568c4039d1254ee8222af",
+  "files/art/WoL/units/villagers/settler/pray/villager_male_pray1_out.gr2": "468029a160c4e259b584c0bcc88464e0d56eff245c8a645228111b60351320b7",
+  "files/art/WoL/units/villagers/settler/pray/villager_male_pray3_in.gr2": "7fa1d68adb93225366b15f13d535940d1ea4b22fd9a2fbebc1ea00ef281fc3fd",
+  "files/art/WoL/units/villagers/settler/pray/villager_male_pray3_loop.gr2": "7999a887f5f68600f99e4bed2134f9438b34f9d0d2d7f39bb472e177ff7f21fe",
+  "files/art/WoL/units/villagers/settler/pray/villager_male_pray3_out.gr2": "2fcaba188718215a108c2c6aa54685c063fd7d47bebf467299a025be03b96309",
+  "files/pray-report.txt": "5eac8c2b3476b276a34b7b976738ddead8dadf1253c4ea0510347f24cf1e3a5b"
+ },
+ "size": 981076,
+ "edits": [
+  "data/protoy.xml",
+  "data/stringtabley.xml",
+  "data/tactics/convictLabourer.tactics",
+  "data/tactics/coureur.tactics",
+  "data/tactics/jornalero.tactics",
+  "data/tactics/juana.tactics",
+  "data/tactics/peasant.tactics",
+  "data/tactics/romaslave.tactics",
+  "data/tactics/roto.tactics",
+  "data/tactics/settler.tactics",
+  "data/tactics/wolVillagerKoygua.tactics",
+  "data/techtreey.xml"
+ ],
+ "readme": "README.txt"
+}

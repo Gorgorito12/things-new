@@ -1,0 +1,46 @@
+{
+ "contract": 1,
+ "name": "min-ui",
+ "title": "Minimised unit panel",
+ "description": "The minimised unit panel with all the unit's stats, drawn stat icons and unit type icons.",
+ "version": "0.12.1",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "proposed-uiunitselectionmin.xml",
+  "minuirows.xml",
+  "art/"
+ ],
+ "backup": "min-ui-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "minUIStats"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "e29fadd53bbed9f41cc3b8c331afdbf03491144be7847f563bd88acd352cde6b",
+  "README.txt": "843865d8d241769fc655122c4d5c1a95f03728cbaf84e2dc16005578fcd0e3ff",
+  "proposed-uiunitselectionmin.xml": "e7df1149c5701b5cb5e52ed14132298318fdfacf6563ba6b8aa5e830b1a7556b",
+  "minuirows.xml": "0b4be337e9769824c0517623d6dbcb6ad185a857ce2356e30e586429b88ee2e0",
+  "art/ui/ingame/stat_icon_armor.ddt": "2dbf46121c200d5d9d9c40b90bfc9f3fe0bdbe2526bf05cf62b10d9684219f47",
+  "art/ui/ingame/stat_icon_building.ddt": "42b21fd8bdcb18ecc4889028b1f576cbd3e466045badbac33dccccd4296109a8",
+  "art/ui/ingame/stat_icon_heavy_infantry.ddt": "fc01e93f56d59a7106625110603a301cd200f256ae1b9c183cb2d26574140e39",
+  "art/ui/ingame/stat_icon_infantry.ddt": "196ee9948eee4415d6ee21d1f1137ed853d4bf300d7061d8f3a2b39b01f89219",
+  "art/ui/ingame/stat_icon_los.ddt": "86c40d716eba4cbc34099d154f7dd02fc5d39d1eb5e08a955dc1ba30b3da2552",
+  "art/ui/ingame/stat_icon_projectiles.ddt": "26029f07afd27f01bedb0a5d02f4445d20f1e43d2e982876efbb770c516f9394",
+  "art/ui/ingame/stat_icon_rof.ddt": "8978a158665a885695c4d969d81f20e7835768bf2bc7811884a9dc5e59585e14",
+  "art/ui/ingame/stat_icon_skirmisher.ddt": "0e511c565b5dc30ccf2444bdb26a2ad3f51b586789a05af1e31866090026f3e0",
+  "art/ui/ingame/stat_icon_speed.ddt": "281876c900dce69cd2feb0066b806405afff7c864569721aea68c4befe3a0450",
+  "art/ui/ingame/stat_icon_traintime.ddt": "5d48b66ffd3474be48b646475c19956879d41b21777af38e654d649e2bc59395",
+  "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "85800f5eb105d72c38f20784df12d3d7c305dfd99437193a4640bdbefd963a38",
+  "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "196ee9948eee4415d6ee21d1f1137ed853d4bf300d7061d8f3a2b39b01f89219"
+ },
+ "size": 110135,
+ "edits": [
+  "data/uiunitselectionmin.xml"
+ ],
+ "readme": "README.txt"
+}
