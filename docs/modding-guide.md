@@ -12661,7 +12661,7 @@ Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/cultur
 | Our `dinput8.dll` beside WoL's own `UHC.dll` | pass: applied, the `J` block |
 | The AI | pass: no XS error in the skirmishes |
 | Home city, deck builder, "View All Cards", tech tree | not run: the same string loader serves them (no test card had a block) |
-| A card's rollover in "Build a Deck" and "View All Cards", from the menu, a home city of a civ keyed `J` (added 2026-12-03) | not run yet: the card rollovers follow the home city's civ |
+| A card's rollover in "Build a Deck" and "View All Cards", from the menu, in WoL (2026-12-03, by JTMaston) | pass: the card rollovers show the block of the home city's civ |
 
 **Where the player sees it:**
 
