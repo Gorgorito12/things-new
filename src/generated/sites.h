@@ -3146,6 +3146,9 @@ inline constexpr Site kPerCivApplyHead{"PerCivApplyHead", 0x007F7E97, kPerCivApp
 inline constexpr std::uint8_t kPerCivRemoveHeadBytes[] = {0x64, 0xA1, 0x00, 0x00, 0x00, 0x00, 0x6A, 0xFF, 0x68, 0xFE, 0x9D};
 inline constexpr Site kPerCivRemoveHead{"PerCivRemoveHead", 0x007F8168, kPerCivRemoveHeadBytes, sizeof(kPerCivRemoveHeadBytes)};
 
+inline constexpr std::uint8_t kPerCivEffectLineBytes[] = {0x8B, 0x10, 0x8D, 0x4C, 0x24, 0x14, 0x51, 0x55, 0x8B, 0xC8, 0xFF, 0x52, 0x18, 0x3C, 0x01, 0x75, 0x2C};
+inline constexpr Site kPerCivEffectLine{"PerCivEffectLine", 0x007100EC, kPerCivEffectLineBytes, sizeof(kPerCivEffectLineBytes)};
+
 inline constexpr std::uint8_t kPartisanCivTestBytes[] = {0x8B, 0x4E, 0x44, 0xE8, 0x86, 0xFB, 0xFF, 0xFF, 0x3C, 0x01, 0x0F, 0x84, 0xC5, 0xEB, 0x1E, 0x00, 0x8B, 0x4E, 0x5C};
 inline constexpr Site kPartisanCivTest{"PartisanCivTest", 0x004B532F, kPartisanCivTestBytes, sizeof(kPartisanCivTestBytes)};
 
@@ -3238,6 +3241,12 @@ inline constexpr Site kCivTextCardDeckDialog{"CivTextCardDeckDialog", 0x009A7A1E
 
 inline constexpr std::uint8_t kCivTextCardTreeBytes[] = {0xE8, 0x9D, 0xE5, 0xD6, 0xFF};
 inline constexpr Site kCivTextCardTree{"CivTextCardTree", 0x009A23EF, kCivTextCardTreeBytes, sizeof(kCivTextCardTreeBytes)};
+
+inline constexpr std::uint8_t kRolloverCivHcTechBuyBytes[] = {0xE8, 0x70, 0xF2, 0xFF, 0xFF};
+inline constexpr Site kRolloverCivHcTechBuy{"RolloverCivHcTechBuy", 0x00710FC4, kRolloverCivHcTechBuyBytes, sizeof(kRolloverCivHcTechBuyBytes)};
+
+inline constexpr std::uint8_t kRolloverCivHcTechQueueBytes[] = {0xE8, 0x55, 0x3D, 0x07, 0x00};
+inline constexpr Site kRolloverCivHcTechQueue{"RolloverCivHcTechQueue", 0x0069C4DF, kRolloverCivHcTechQueueBytes, sizeof(kRolloverCivHcTechQueueBytes)};
 
 inline constexpr std::uint8_t kGatherBothTickBytes[] = {0x8B, 0x69, 0x10, 0x83, 0xFD, 0xFF, 0x0F, 0x85, 0x05, 0xBC, 0x1B, 0x00, 0x8B, 0x46, 0x70, 0x50, 0x83, 0xC1, 0x04, 0xE8, 0x4D, 0x21};
 inline constexpr Site kGatherBothTick{"GatherBothTick", 0x004ECE9A, kGatherBothTickBytes, sizeof(kGatherBothTickBytes)};

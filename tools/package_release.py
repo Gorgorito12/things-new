@@ -448,7 +448,7 @@ civNotDeleteable [log]        civs.xml <NotDeleteable>: finished buildings its h
 pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gold from buildings' owners
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
-perCivEffects [log]           onlyciv on a tech <Effect>: it works only for that civ
+perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) only for that civ
 detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;

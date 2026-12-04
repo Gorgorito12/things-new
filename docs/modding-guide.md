@@ -9809,13 +9809,21 @@ perCivEffects [log]
 - **Off:** the game skips an attribute it does not know, and every effect works for everyone.
 - **Multiplayer:** it changes the simulation: every player needs the same setting. The check reads only the player
   that receives the effect, never the local player.
-- **Interface:** none of its own. A tech's rollover is its `RolloverTextID` string, not built from the effects, so a
-  text that names a civ is the modder's to write. The screens (game, minimised interface, home city, deck builder,
-  "View All Cards", tech tree, observer) show what the effects did, as without the key.
+- **Interface:** the effect lines the game writes at the end of a rollover when "Enable robust rollover" is on
+  (Options, the cfg `robustRollover`: "Delivers 1 Hussar", "Villager: Adds 2.00 LOS") leave out an `onlyciv` effect of
+  another civ (added 2026-12-04, JTMaston's report on `HCShipWoodCrates3`). The civ is the home city's in a card's
+  rollover (the shipment panel, "Build a Deck", the deck dialog, "View All Cards", in the menus too) and in a home city
+  tech's, so another player's deck opened from the player summary shows that player's lines; elsewhere in a game the
+  local player's (the research buttons). An `onlyciv` that names no civ shows no line. The rest of the rollover (its
+  `RolloverTextID` string) is the modder's text; `civSpecificTechText` makes it follow the civ too. The other screens
+  (game, minimised interface, home city, tech tree, observer) show what the effects did, as without the key.
 - **Log:** `perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified)`, `hook reached: perCivEffects effect parse
   (0x6205EF)`, `... apply (0x7F7E97)`, `... remove (0x7F8168)`, and with `log`: `perCivEffects: tech 297: an effect for
   Spanish only` at the data load, `perCivEffects: apply tech 297 (HuntingDogs), onlyciv Spanish, player 1 (civ 22)` and
-  `skip`, `remove` and `keep skipped` lines (first 300).
+  `skip`, `remove`, `keep skipped`, `rollover line shown` and `rollover line hidden` lines (first 300 in all). The
+  first line ends with `rollover lines by the rollover's civ (a home city's, else the local player's)`, or says what
+  is missing when another DLL holds the line site 0x7100EC (`rollover lines NOT filtered`) or a home city rollover
+  site (`home city rollovers NOT hooked`); `hook reached: perCivEffects rollover line (0x7100EC)`.
 - **Tested in WoL (2026-11-27, `C:\AoE3-UHC-WoLReal5`):**
   - A scenario with three players (Spanish and German allies, a British enemy; the civs set by a test tech with
     `SetCivilization`), `HuntingDogs` for all three: Settler LOS 14 → Spanish 24 (+10), German 19 (+5 through the
@@ -9849,6 +9857,20 @@ perCivEffects [log]
   - Beside WoL's own `uhc.dll` (its binary and `wol.cfg`, our `dinput8.dll` with `perCivEffects log` in
     `engine-ext.cfg`): `applied`, the parse and apply hooks reached, and the same result (Spanish 300 HP and LOS 24,
     German 150 and 19).
+  - The rollover lines (2026-12-04, a copy of WoL 1.2.0e with our `dinput8.dll` beside WoL's `uhc.dll` and `WoL.dll`,
+    `perCivEffects log` and `civSpecificTechText` in `engine-ext.cfg`, `robustRollover` on; 32 applied, 0 failed; WoL's
+    own `HCShipWoodCrates3`, "Cords of 700 wood", with its Chilean, Austro-Hungarian and Danish effects):
+
+    | Screen | With the key | Key off |
+    |---|---|---|
+    | Brazil, the deck dialog and the shipment panel in a game | Brazil's two lines only | the reported bug: also "Delivers 1 Cords of wood", "Delivers 1 Hussar", "Minor golden Age: Status set to Active" |
+    | Chile, "View All Cards" and "Build a Deck" (deck and inventory) from the menu, the shipment panel in a game | Chile's lines, with its extra "Delivers 1 Cords of wood"; no Hussar, no Golden Age | "View All Cards": also the Hussar and Golden Age lines |
+    | A Danish AI's deck, opened by a Chilean player from the player summary | the Danish Golden Age line; no Chilean or Hussar line | not run |
+    | Austria-Hungary, "View All Cards" from the menu | "Delivers 1 Hussar"; no Chilean or Danish line | not run |
+    | Brazil, a research button (a test copy of the Market tech `WOTTAwood01LA` with `onlyciv='Brazilians'` LOS +2 and `onlyciv='Chileans'` HP ×2) | "Villager: Adds 2.00 LOS" only | also "Villager: Changes Hitpoints by 100.00%" |
+
+    The AI: no XS error in those games. Not run: the home city tech rollovers (the purchase dialog, the shipment queue's
+    icon), which go through the same thunk as the cards, and multiplayer (the lines are display only).
   - Not tested: multiplayer.
 
 #### transformSpan
@@ -12639,15 +12661,17 @@ civSpecificTechText [log]
   in the data: write the blocks in the tech's strings. A string with no block is untouched.
 - **Whose civ:** in a game, the player's own civ (as for a unit's text). In a card's rollover, the civ of the home
   city it belongs to, in the menus too: "Build a Deck", the deck dialog and "View All Cards" show the block of the
-  home city you are editing (the game does the same for a card's unit text). Anywhere else outside a game there is no
-  player, and the `E` block shows.
+  home city you are editing (the game does the same for a card's unit text); since 2026-12-04 also a home city tech's
+  rollover (the purchase dialog, the shipment queue). Anywhere else outside a game there is no player, and the `E`
+  block shows.
 - **Beside WoL's DLL:** its `CivSpecificTextTechRollover` resolves a tech's rollover in the command panel and the
   European age-up; with this key the name and every other screen follow too, and a text resolved twice stays the same.
 - **Simulation:** none. Display only.
 - **Log** (with `log`): `civSpecificTechText: 10542 techs; 6 of their string IDs hold culture blocks` at the first text,
   then `civSpecificTechText: string 82413 for civ 1: "National Age (J block)"` per string and civ (cached after), and
-  `card rollover for the home city of civ N` per card rollover. Always: `card rollovers by their home city's civ` when
-  applied, or `card rollovers NOT hooked` when another DLL holds one of the four card sites (the rest still works).
+  `rollover civ: a rollover for the home city of civ N (called from 0x...)` for the first 100 home city rollovers (the
+  sites are shared with `perCivEffects`). Always: `card rollovers by their home city's civ` when applied, or `card
+  rollovers NOT hooked` when another DLL holds one of the six sites (the rest still works).
 - **Status:** see the tests below.
 
 Tests (2026-11-30, a copy of WoL, single player, test strings from `tools/culturetext_testdata.py`):

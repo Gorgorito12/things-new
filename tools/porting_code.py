@@ -37,6 +37,7 @@ PAGES = {
         "Death observers": ["src/deathobservers.h", "src/deathobservers.cpp"],
         "Placement ghost observers": ["src/ghostobservers.h", "src/ghostobservers.cpp", "src/hooks/ghostobservers_hooks.asm"],
         "Kill observers": ["src/killobservers.h", "src/killobservers.cpp", "src/hooks/killobservers_hooks.asm"],
+        "Rollover civ": ["src/rolloverciv.h", "src/rolloverciv.cpp", "src/hooks/rolloverciv_hooks.asm"],
         "Modifier walk": ["src/modifiers.h"],
         "Unit panel row (the minimized interface)": ["src/unitpanel.h", "src/unitpanel.cpp", "src/hooks/unitpanelrow_hooks.asm"],
         "Data refs": ["src/datarefs.h", "src/datarefs.cpp", "src/hooks/datarefs_hooks.asm"],
@@ -235,6 +236,7 @@ HELPER_OF = {
     "canresearch.h": "can-research-test", "techrollover.h": "tech-rollover",
     "rofreads.h": "rof-reads", "floatingbars.h": "floating-bars", "progresspie.h": "progress-pie",
     "statpanelrows.h": "stat-panel-rows-the-normal-interface", "garrisonobservers.h": "garrison-entries",
+    "rolloverciv.h": "rollover-civ",
 }
 LANG = {".cpp": "cpp", ".h": "cpp", ".asm": "asm", ".inc": "asm"}
 
