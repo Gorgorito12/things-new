@@ -241,9 +241,9 @@ END
 
 Contract: [perCivEffects](../porting-to-another-dll.md#perciveffects).
 
-Besides the core helpers, it needs: [`namelists.h`](helpers.md#name-lists).
+Besides the core helpers, it needs: [`namelists.h`](helpers.md#name-lists), [`rolloverciv.h`](helpers.md#rollover-civ).
 
-Sites: `PerCivEffectCaller` `0x6204B1` (15 B), `PerCivEffectParsed` `0x6205EF` (5 B), `PerCivApplyHead` `0x7F7E97` (12 B), `PerCivRemoveHead` `0x7F8168` (11 B).
+Sites: `LocalPlayerObject` `0x407E8A` (19 B), `PerCivEffectCaller` `0x6204B1` (15 B), `PerCivEffectParsed` `0x6205EF` (5 B), `PerCivEffectLine` `0x7100EC` (17 B), `PerCivApplyHead` `0x7F7E97` (12 B), `PerCivRemoveHead` `0x7F8168` (11 B).
 
 ### src/features/percivfx.cpp
 
@@ -264,6 +264,12 @@ Sites: `PerCivEffectCaller` `0x6204B1` (15 B), `PerCivEffectParsed` `0x6205EF` (
 //   decision taken at an apply is kept per effect and player, and the removal follows it: what was skipped is not
 //   removed, what was applied is.
 // - A civ name that is not in civs.xml: one log line with the tech, and the effect works for no one.
+// - The rollovers' effect lines (the advanced info FUN_0071006D, with the detailed help option on: the card, card
+//   tree and home city tech rollovers, and the tech rollover 0x4C737C through its chunk 0x6401B7) are each an
+//   effect's virtual +18h, called from one place, 0x7100F6. The hook at 0x7100EC skips a listed effect's line when
+//   the rollover's civ is not the named one: the home city's while a home city rollover is built (rolloverciv.h; an
+//   enemy's deck shows the enemy's lines), else the local player's first civ in a game. With neither (no game, no
+//   home city) the line shows, as in the stock game. UI only.
 #include <windows.h>
 
 #include <cstdint>
@@ -279,11 +285,13 @@ Sites: `PerCivEffectCaller` `0x6204B1` (15 B), `PerCivEffectParsed` `0x6205EF` (
 #include "../log.h"
 #include "../namelists.h"
 #include "../patch.h"
+#include "../rolloverciv.h"
 
 extern "C" {
 void UhcPerCivParseHook();
 void UhcPerCivApplyHook();
 void UhcPerCivRemoveHook();
+void UhcPerCivLineHook();
 std::uint32_t g_uhcPerCivCount = 0;  // entries in g_effects, read by the hooks without the lock
 }
 
@@ -296,9 +304,11 @@ constexpr int kMaxLogLines = 300;
 using XmlAttribute = bool(__thiscall*)(const void* node, const char* name, const void** out);
 using XmlText = const char*(__thiscall*)(const void* text);
 using CivIdByName = std::int32_t(__thiscall*)(char* database, const char* name);
+using LocalPlayerFn = char*(__fastcall*)(char* game, void* unusedEdx);
 const auto kXmlAttribute = reinterpret_cast<XmlAttribute>(0x00598F37);
 const auto kXmlText = reinterpret_cast<XmlText>(0x00402733);
 const auto kCivIdByName = reinterpret_cast<CivIdByName>(0x0058E71F);
+const auto kLocalPlayer = reinterpret_cast<LocalPlayerFn>(0x00407E8A);  // 0 without a world
 
 struct Entry {
   std::string civ;            // as written in the data
@@ -314,6 +324,7 @@ std::unordered_map<const void*, Entry> g_effects;
 std::map<std::pair<const void*, std::int32_t>, bool> g_applied;  // (effect, player ID) -> applied at the last apply
 bool g_log = false;
 int g_logLines = 0;
+bool g_lines = false;  // the rollover line filter is installed
 
 template <typename T>
 T Field(const void* base, std::uint32_t offset) {
@@ -365,6 +376,21 @@ void Note(const wchar_t* what, const Entry& entry, std::int32_t player, std::int
     uhc::Log(L"perCivEffects: %ls tech %d (%ls), onlyciv %hs, player %d (civ %d)", what, entry.tech,
              TechName(entry.tech), entry.civ.c_str(), player, civ);
   }
+}
+
+// The civ whose effect lines a rollover shows: the home city's in a home city rollover, else the local player's
+// first civ in a game; -1 when there is neither.
+std::int32_t RolloverCiv() {
+  const std::int32_t homeCityCiv = uhc::RolloverHomeCityCiv();
+  if (homeCityCiv >= 0) {
+    return homeCityCiv;
+  }
+  char* game = *reinterpret_cast<char**>(kGameGlobal);
+  if (game == nullptr || Field<const void*>(game, 0x13C) == nullptr) {
+    return -1;
+  }
+  const char* player = kLocalPlayer(game, nullptr);
+  return player == nullptr ? -1 : uhc::FirstCivOfPlayer(player);
 }
 
 }  // namespace
@@ -443,6 +469,22 @@ bool __cdecl UhcPerCivAllowRemove(const void* effect, const char* player) {
   return remove;
 }
 
+// From the rollover line hook: false leaves out this effect's line (the effect is listed and the rollover is for
+// another civ, or it names no civ).
+bool __cdecl UhcPerCivShowLine(const void* effect) {
+  std::lock_guard<std::mutex> guard(g_lock);
+  const auto found = g_effects.find(effect);
+  if (found == g_effects.end()) {
+    return true;
+  }
+  Entry& entry = found->second;
+  const std::int32_t want = CivId(entry);
+  const std::int32_t civ = RolloverCiv();
+  const bool show = want >= 0 && (civ < 0 || civ == want);
+  Note(show ? L"rollover line shown," : L"rollover line hidden,", entry, -1, civ);
+  return show;
+}
+
 }  // extern "C"
 
 namespace uhc {
@@ -466,7 +508,15 @@ Outcome ApplyPerCivEffects(const Config& config) {
       !WriteJmp(sites::kPerCivRemoveHead.va, reinterpret_cast<const void*>(&UhcPerCivRemoveHook), 6)) {
     return Outcome::kFailed;
   }
-  Log(L"perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified)");
+  // The rollover lines: optional. Without the line site the effects still apply by civ and every line shows; without
+  // the rollover civ sites the lines follow the local player's civ.
+  g_lines = VerifyAll("perCivEffects (rollover lines)", {&sites::kPerCivEffectLine, &sites::kLocalPlayerObject}) &&
+            WriteJmp(sites::kPerCivEffectLine.va, reinterpret_cast<const void*>(&UhcPerCivLineHook), 0x0D);
+  const bool homeCity = g_lines && InstallRolloverCiv("perCivEffects", g_log);
+  Log(L"perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified); rollover lines %ls",
+      !g_lines ? L"NOT filtered (every civ's lines show)"
+               : homeCity ? L"by the rollover's civ (a home city's, else the local player's)"
+                          : L"by the local player's civ (home city rollovers NOT hooked)");
   return Outcome::kApplied;
 }
 
@@ -479,7 +529,8 @@ Outcome ApplyPerCivEffects(const Config& config) {
 ; perCivEffects (src/features/percivfx.cpp): an effect with onlyciv="<civ>" works only for a receiving player of that
 ; civ. Three hooks: the success tail of the effect parse, which records the attribute per effect, and the heads of
 ; the effect apply dispatcher and of the effect removal, which skip such an effect for a player of another civ.
-; Each re-executes the stock instructions it replaces and leaves through an explicit jmp (or the stock ret).
+; Each re-executes the stock instructions it replaces and leaves through an explicit jmp (or the stock ret). A fourth
+; hook, in the rollovers' effect line loop, leaves out such an effect's line in a rollover for another civ.
 .686
 .model flat, c
 option casemap :none
@@ -491,10 +542,13 @@ EXTERNDEF g_uhcPerCivCount:DWORD        ; effects with an onlyciv attribute; 0: 
 UhcPerCivParsed PROTO C effect:DWORD, node:DWORD, ret0:DWORD, def:DWORD
 UhcPerCivAllowApply PROTO C effect:DWORD, player:DWORD, techId:DWORD
 UhcPerCivAllowRemove PROTO C effect:DWORD, player:DWORD
+UhcPerCivShowLine PROTO C effect:DWORD
 
 .data
 applyNext   dd 007F7E9Dh    ; mov edx,[0C66234h], in the apply dispatcher
 removeNext  dd 007F816Eh    ; push -1, in the effect removal
+lineGot     dd 007100F9h    ; cmp al,1, after the effect's line call in FUN_0071006D
+lineNext    dd 00710129h    ; the next effect, in FUN_0071006D
 
 .code
 
@@ -559,6 +613,34 @@ check:
     mov al, 1
     ret 0Ch
 UhcPerCivRemoveHook ENDP
+
+; Replaces 0x7100EC..0x7100F8 (mov edx,[eax] / lea ecx,[esp+14h] / push ecx / push ebp / mov ecx,eax /
+; call [edx+18h]) in FUN_0071006D, the rollovers' advanced info: EAX = the effect (from 0x405C2E), EBP = the tech's
+; entry, [esp+14h] the line's BString. The stock code asks the effect for its line and goes on at 0x7100F9 (cmp al,1).
+; A left-out effect goes on at 0x710129, the loop's next effect, as for an effect that gives no line. ECX and EDX are
+; written by the stock code here, so the call may clobber them; EAX is kept for the stock call.
+UhcPerCivLineHook PROC
+    TRACE_ONCE "perCivEffects rollover line (0x7100EC)"
+    cmp g_uhcPerCivCount, 0
+    je stock
+    push eax
+    push eax
+    call UhcPerCivShowLine
+    add esp, 4
+    test al, al
+    pop eax
+    jz skip
+stock:
+    mov edx, dword ptr [eax]
+    lea ecx, [esp+14h]
+    push ecx
+    push ebp
+    mov ecx, eax
+    call dword ptr [edx+18h]
+    jmp lineGot
+skip:
+    jmp lineNext
+UhcPerCivLineHook ENDP
 
 END
 ```
