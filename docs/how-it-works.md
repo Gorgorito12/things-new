@@ -5249,10 +5249,25 @@ The game resolves a text's culture blocks `{K^...^}` in 0x470446 (cdecl(text, pr
 a string by ID goes through the table getter 0x44767F, called only at 0x447727 (in 0x447719) and 0xA3F479: both calls
 come to a function that runs the getter and, when the ID is one of a tech's texts (a bit set built from the database's
 tech tree `[db+5D9Ch]`, NodeData `+8`, `+0Ch`, `+10h`, rebuilt when the tree changes) and its text holds `^}`, returns a
-copy resolved by 0x470446 with a stand-in proto that has the flag. The civ is the local player's (0x407E8A, 0x4539D3), or
-outside a game the first civ keyed `E`; the copy is cached per (ID, civ). **Why it is safe:** display text only; the
-getter's other callers get the same entry as before, and a slim lock keeps the cache to one thread at a time (a
-second thread gets the stock text).
+copy resolved by 0x470446 with a stand-in proto that has the flag. The civ is, in a card's rollover, the civ of the
+home city it is built for; else the local player's (0x407E8A, 0x4539D3); else, outside a game, the first civ keyed `E`.
+The copy is cached per (ID, civ).
+
+**The card rollovers.** FUN_007103CE ("Build a Deck" 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E)
+and FUN_00710991 (the card tree, "View All Cards", 0x9A23EF) are cdecl and take the home city as their second argument;
+they already pass its civ `[hc+30h]` to 0x470446 for a unit's text (0x7104B2). A scan of the exe finds no other call of
+either and no pointer to them. Each of the four `call`s goes to a thunk (`hooks/civtechtext_hooks.asm`) that calls
+`UhcCivTextCardEnter(return address, hc)`, drops the caller's return address (kept on the key's own stack) so the builder
+finds its arguments where the caller put them, calls the builder, then `UhcCivTextCardLeave` restores the civ before the
+call and gives the return address back, which the thunk swaps with the builder's result before its `ret`. While a
+builder runs, the getter uses `[hc+30h]` (when 0x405C2E knows that civ) on the thread that entered it. In the menus,
+where there is no player, the deck screens then show the home city's block; in a game the home city is normally the
+local player's, so nothing changes there. The four sites are optional: when one does not match (another DLL wrote it),
+the key logs `card rollovers NOT hooked` and works as before.
+
+**Why it is safe:** display text only; the getter's other callers get the same entry as before, and a slim lock keeps
+the cache to one thread at a time (a second thread gets the stock text). The thunks keep EBX, ESI, EDI and EBP, the
+builders read neither ECX nor EDX on entry, and the caller pops the arguments as before.
 ### linkedResource
 
 Three hooks and a tick. The head of the inventory recreate 0x9BFE5A adds a tagged unit to an ID-ordered map. The tick, four

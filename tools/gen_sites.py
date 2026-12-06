@@ -2552,6 +2552,14 @@ SITES = [
     ("CivTextTableCall2", 0xA3F479, 5),
     ("CivTextResolver", 0x470446, 0x27),
     ("LocalPlayerObject", 0x407E8A, 0x13),
+    # civSpecificTechText, the card rollovers: every call (call rel32) of the two card rollover builders, which take
+    # the home city as their second argument (its civ [hc+30h]): FUN_007103CE from "Build a Deck" 0x9A0714, the
+    # shipment panel 0x9A61B7 and the deck dialog 0x9A7A1E; FUN_00710991 from the card tree ("View All Cards")
+    # 0x9A23EF. A scan of the exe finds no other call or pointer to either.
+    ("CivTextCardDeckBuilder", 0x9A0714, 5),
+    ("CivTextCardShipPanel", 0x9A61B7, 5),
+    ("CivTextCardDeckDialog", 0x9A7A1E, 5),
+    ("CivTextCardTree", 0x9A23EF, 5),
 
     # gatherBoth (FUN_004ECD87, the gather tick): mov ebp,[ecx+10h] / cmp ebp,-1 / jne 6A8AABh (12 B at 0x4ECE9A,
     # replaced; no branch lands inside), then mov eax,[esi+70h] / push eax / add ecx,4 / call 44EFFFh at 0x4ECEA6

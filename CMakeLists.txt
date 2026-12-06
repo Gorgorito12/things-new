@@ -260,6 +260,7 @@ set(UHC_SOURCES
   src/hooks/heal_hooks.asm
   src/hooks/hotkey_hooks.asm
   src/hooks/buttonhotkeys_hooks.asm
+  src/hooks/civtechtext_hooks.asm
   src/hooks/lifespan_hooks.asm
   src/hooks/limit_hooks.asm
   src/hooks/civdeck_hooks.asm
