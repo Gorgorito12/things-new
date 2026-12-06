@@ -26,6 +26,7 @@ Contents:
 - [Death observers](#death-observers)
 - [Placement ghost observers](#placement-ghost-observers)
 - [Kill observers](#kill-observers)
+- [Rollover civ](#rollover-civ)
 - [Modifier walk](#modifier-walk)
 - [Unit panel row (the minimized interface)](#unit-panel-row-the-minimized-interface)
 - [Data refs](#data-refs)
@@ -3230,6 +3231,15 @@ inline constexpr Site kPerCivApplyHead{"PerCivApplyHead", 0x007F7E97, kPerCivApp
 inline constexpr std::uint8_t kPerCivRemoveHeadBytes[] = {0x64, 0xA1, 0x00, 0x00, 0x00, 0x00, 0x6A, 0xFF, 0x68, 0xFE, 0x9D};
 inline constexpr Site kPerCivRemoveHead{"PerCivRemoveHead", 0x007F8168, kPerCivRemoveHeadBytes, sizeof(kPerCivRemoveHeadBytes)};
 
+inline constexpr std::uint8_t kPerCivEffectLineBytes[] = {0x8B, 0x10, 0x8D, 0x4C, 0x24, 0x14, 0x51, 0x55, 0x8B, 0xC8, 0xFF, 0x52, 0x18, 0x3C, 0x01, 0x75, 0x2C};
+inline constexpr Site kPerCivEffectLine{"PerCivEffectLine", 0x007100EC, kPerCivEffectLineBytes, sizeof(kPerCivEffectLineBytes)};
+
+inline constexpr std::uint8_t kPerCivPopSumBytes[] = {0x8B, 0xF0, 0x8A, 0x46, 0x08, 0x3C, 0x06, 0x74, 0x08};
+inline constexpr Site kPerCivPopSum{"PerCivPopSum", 0x0094D714, kPerCivPopSumBytes, sizeof(kPerCivPopSumBytes)};
+
+inline constexpr std::uint8_t kPerCivBuildLimitBytes[] = {0x8B, 0xE8, 0x8A, 0x45, 0x08, 0x3C, 0x06, 0x74, 0x08};
+inline constexpr Site kPerCivBuildLimit{"PerCivBuildLimit", 0x0094D55C, kPerCivBuildLimitBytes, sizeof(kPerCivBuildLimitBytes)};
+
 inline constexpr std::uint8_t kPartisanCivTestBytes[] = {0x8B, 0x4E, 0x44, 0xE8, 0x86, 0xFB, 0xFF, 0xFF, 0x3C, 0x01, 0x0F, 0x84, 0xC5, 0xEB, 0x1E, 0x00, 0x8B, 0x4E, 0x5C};
 inline constexpr Site kPartisanCivTest{"PartisanCivTest", 0x004B532F, kPartisanCivTestBytes, sizeof(kPartisanCivTestBytes)};
 
@@ -3322,6 +3332,12 @@ inline constexpr Site kCivTextCardDeckDialog{"CivTextCardDeckDialog", 0x009A7A1E
 
 inline constexpr std::uint8_t kCivTextCardTreeBytes[] = {0xE8, 0x9D, 0xE5, 0xD6, 0xFF};
 inline constexpr Site kCivTextCardTree{"CivTextCardTree", 0x009A23EF, kCivTextCardTreeBytes, sizeof(kCivTextCardTreeBytes)};
+
+inline constexpr std::uint8_t kRolloverCivHcTechBuyBytes[] = {0xE8, 0x70, 0xF2, 0xFF, 0xFF};
+inline constexpr Site kRolloverCivHcTechBuy{"RolloverCivHcTechBuy", 0x00710FC4, kRolloverCivHcTechBuyBytes, sizeof(kRolloverCivHcTechBuyBytes)};
+
+inline constexpr std::uint8_t kRolloverCivHcTechQueueBytes[] = {0xE8, 0x55, 0x3D, 0x07, 0x00};
+inline constexpr Site kRolloverCivHcTechQueue{"RolloverCivHcTechQueue", 0x0069C4DF, kRolloverCivHcTechQueueBytes, sizeof(kRolloverCivHcTechQueueBytes)};
 
 inline constexpr std::uint8_t kGatherBothTickBytes[] = {0x8B, 0x69, 0x10, 0x83, 0xFD, 0xFF, 0x0F, 0x85, 0x05, 0xBC, 0x1B, 0x00, 0x8B, 0x46, 0x70, 0x50, 0x83, 0xC1, 0x04, 0xE8, 0x4D, 0x21};
 inline constexpr Site kGatherBothTick{"GatherBothTick", 0x004ECE9A, kGatherBothTickBytes, sizeof(kGatherBothTickBytes)};
@@ -7102,6 +7118,196 @@ UhcKillObserversHook PROC
     mov ecx, dword ptr ds:[00C66234h]
     jmp killPathNext
 UhcKillObserversHook ENDP
+
+END
+```
+
+## Rollover civ
+
+### src/rolloverciv.h
+
+```cpp
+// The civ a rollover is built for, for keys that change a rollover's text by civ (civSpecificTechText, perCivEffects).
+//
+// Three builders take a home city as their second argument and build a rollover for it: the card rollover
+// FUN_007103CE (Build a Deck 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E), the card tree
+// rollover FUN_00710991 (View All Cards 0x9A23EF) and the home city tech rollover FUN_00710239 (the purchase dialog,
+// through 0x710F96 at 0x710FC4; the selection panel's shipment queue 0x69C4DF). Those six calls, the only ones, go
+// through thunks (hooks/rolloverciv_hooks.asm) that keep the home city's civ [hc+30h] while the builder runs: the
+// local player's own, an enemy's when their deck is inspected, and the one shown in the menus, where there is no
+// player.
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// Points the six calls at the thunks, once for every key that asks. False when a site is not stock (another DLL
+// wrote it; logged with `feature`): the key then works without the home city's civ. `log` logs each outer rollover.
+bool InstallRolloverCiv(const char* feature, bool log);
+
+// The civ of the home city whose rollover is being built on this thread, or -1 outside those builders (or when no
+// key installed them).
+std::int32_t RolloverHomeCityCiv();
+
+}  // namespace uhc
+```
+
+### src/rolloverciv.cpp
+
+```cpp
+// The civ a home city rollover is built for (rolloverciv.h): the C++ side of the thunks in
+// hooks/rolloverciv_hooks.asm.
+#include "rolloverciv.h"
+
+#include <windows.h>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+namespace {
+
+constexpr std::uint32_t kHcCiv = 0x30;  // the home city's civ ID, from its file's <Civ> (0x62F02C)
+
+// The rollovers being built (the UI thread only): each one's caller's return address and the civ before it, so a
+// builder inside another gives back the outer one's civ. g_civ is -1 outside them.
+struct Frame {
+  std::uint32_t returnAddress;
+  std::int32_t civBefore;
+};
+std::vector<Frame> g_frames;
+std::int32_t g_civ = -1;
+DWORD g_thread = 0;
+bool g_log = false;
+int g_logLines = 0;  // the log notes the first 100 outer rollovers
+int g_installed = 0;  // 0 not yet, 1 hooked, -1 refused
+
+}  // namespace
+
+// The thunks of hooks/rolloverciv_hooks.asm, around each call of a builder. Enter keeps the caller's return address
+// (the thunk drops it from the stack) and sets the home city's civ; Leave restores the civ and gives the return
+// address back. They must pair, so they take no lock: the civ is read only on the thread that set it.
+extern "C" void __stdcall UhcRolloverCivEnter(std::uint32_t returnAddress, const char* homeCity) {
+  const DWORD thread = GetCurrentThreadId();
+  const std::int32_t before = (g_frames.empty() || g_thread != thread) ? -1 : g_civ;
+  g_frames.push_back({returnAddress, before});
+  g_thread = thread;
+  g_civ = homeCity == nullptr ? -1 : *reinterpret_cast<const std::int32_t*>(homeCity + kHcCiv);
+  if (g_log && g_frames.size() == 1 && g_logLines < 100) {
+    ++g_logLines;
+    uhc::Log(L"rollover civ: a rollover for the home city of civ %d (called from 0x%08X)", g_civ, returnAddress);
+  }
+}
+
+extern "C" std::uint32_t __stdcall UhcRolloverCivLeave() {
+  if (g_frames.empty()) {
+    uhc::Log(L"rollover civ: a rollover left without an entry");  // cannot happen: the thunks pair
+    TerminateProcess(GetCurrentProcess(), 3);
+  }
+  const Frame frame = g_frames.back();
+  g_frames.pop_back();
+  g_civ = frame.civBefore;
+  return frame.returnAddress;
+}
+
+extern "C" void UhcRolloverCivCard();
+extern "C" void UhcRolloverCivCardTree();
+extern "C" void UhcRolloverCivHcTech();
+
+namespace uhc {
+
+bool InstallRolloverCiv(const char* feature, bool log) {
+  g_log = g_log || log;
+  if (g_installed != 0) {
+    return g_installed > 0;
+  }
+  struct Call {
+    const Site* site;
+    const void* thunk;
+  };
+  const Call calls[] = {
+      {&sites::kCivTextCardDeckBuilder, reinterpret_cast<const void*>(&UhcRolloverCivCard)},
+      {&sites::kCivTextCardShipPanel, reinterpret_cast<const void*>(&UhcRolloverCivCard)},
+      {&sites::kCivTextCardDeckDialog, reinterpret_cast<const void*>(&UhcRolloverCivCard)},
+      {&sites::kCivTextCardTree, reinterpret_cast<const void*>(&UhcRolloverCivCardTree)},
+      {&sites::kRolloverCivHcTechBuy, reinterpret_cast<const void*>(&UhcRolloverCivHcTech)},
+      {&sites::kRolloverCivHcTechQueue, reinterpret_cast<const void*>(&UhcRolloverCivHcTech)},
+  };
+  std::string name = std::string(feature) + " (rollover civ)";
+  if (!VerifyAll(name.c_str(), {calls[0].site, calls[1].site, calls[2].site, calls[3].site, calls[4].site,
+                                calls[5].site})) {
+    g_installed = -1;
+    return false;
+  }
+  for (const Call& call : calls) {
+    if (!WriteCall(call.site->va, call.thunk)) {
+      g_installed = -1;  // WriteCall logs it; the calls written before stay valid
+      return false;
+    }
+  }
+  g_installed = 1;
+  return true;
+}
+
+std::int32_t RolloverHomeCityCiv() {
+  return (g_civ >= 0 && GetCurrentThreadId() == g_thread) ? g_civ : -1;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/rolloverciv_hooks.asm
+
+```asm
+; The civ a rollover is built for (src/rolloverciv.cpp): the calls of the three builders that take a home city (the
+; card rollover, the card tree rollover, the home city tech rollover). Each call is pointed at a thunk that tells the
+; DLL which home city the rollover is for, runs the stock builder with the caller's arguments where they are, and
+; gives the DLL back its state before it returns to the caller. civSpecificTechText and perCivEffects read that civ.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcRolloverCivEnter PROTO STDCALL returnAddress:DWORD, homeCity:DWORD
+UhcRolloverCivLeave PROTO STDCALL
+
+.data
+cardRollover     dd 007103CEh   ; FUN_007103CE, cdecl(out, hc, tech, ...)
+cardTreeRollover dd 00710991h   ; FUN_00710991, cdecl(out, hc, tech, a4, a5, list)
+hcTechRollover   dd 00710239h   ; FUN_00710239, cdecl(out, hc, tech, list, a5, a6)
+
+.code
+
+; On entry [esp] is the caller's return address, [esp+4] the first argument, [esp+8] the home city. Enter keeps the
+; return address on the DLL's own stack, which lets the thunk drop it: the builder then finds its arguments where the
+; caller put them, below the thunk's own return address. The three builders are cdecl (the caller pops the
+; arguments) and read neither ECX nor EDX on entry. Leave returns the saved return address in EAX; the builder's
+; result goes back to EAX by the xchg, and ret goes to the caller. EBX, ESI, EDI and EBP are kept by the builder and
+; by both calls.
+ROLLOVERCIV_THUNK MACRO name:REQ, target:REQ, text:REQ
+name PROC
+    TRACE_ONCE text
+    push dword ptr [esp+8]          ; the home city
+    push dword ptr [esp+4]          ; the return address, [esp] + one push
+    call UhcRolloverCivEnter
+    add esp, 4                      ; drop the return address: the arguments are now at [esp]
+    call target
+    push eax                        ; the builder's result
+    call UhcRolloverCivLeave        ; EAX = the caller's return address
+    xchg eax, dword ptr [esp]       ; the result in EAX, the return address on the stack
+    ret
+name ENDP
+ENDM
+
+ROLLOVERCIV_THUNK UhcRolloverCivCard, cardRollover, "rollover civ: card rollover (0x7103CE)"
+ROLLOVERCIV_THUNK UhcRolloverCivCardTree, cardTreeRollover, "rollover civ: card tree (0x710991)"
+ROLLOVERCIV_THUNK UhcRolloverCivHcTech, hcTechRollover, "rollover civ: home city tech (0x710239)"
 
 END
 ```

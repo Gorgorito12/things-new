@@ -7715,6 +7715,8 @@ constexpr std::uintptr_t kGame = 0x00C66234;
 constexpr std::uintptr_t kMoveReturn = 0x00833670;
 constexpr std::uintptr_t kUiMoveReturn = 0x008461BC;
 constexpr std::uint8_t kIdle = 7;
+constexpr std::uint8_t kMove = 8;
+constexpr std::uint8_t kMoveByGroup = 9;
 constexpr std::uint8_t kCinematic = 0x26;
 constexpr std::int32_t kStartTimeoutMs = 1200;
 constexpr std::int32_t kEndTimeoutMs = 8000;
@@ -7760,10 +7762,22 @@ struct PendingMove {
   std::vector<Actor> actors;
 };
 
+struct Arrival {
+  char* world;
+  std::int32_t player;
+  std::int32_t id;
+  std::int32_t time;
+  float x;
+  float z;
+  bool moved = false;
+};
+
 std::string g_proto;
 std::wstring g_tactic;
 std::wstring g_animation;
+std::wstring g_arrivalAnimation;
 std::vector<PendingMove> g_pending;
+std::vector<Arrival> g_arrivals;
 std::atomic<DWORD> g_gameThread = 0;
 
 void QueueStock(void* queue, char* command, std::int32_t a, std::int32_t b) {
@@ -7808,9 +7822,54 @@ bool SharesActors(const PendingMove& pending, const std::int32_t* ids, std::int3
   });
 }
 
+void TickArrivals(char* world, std::int32_t now) {
+  for (auto it = g_arrivals.begin(); it != g_arrivals.end();) {
+    const auto& arrival = *it;
+    const char* unit = arrival.world == world && now >= arrival.time ? kUnitById(world, arrival.id) : nullptr;
+    const char* mgr = IsLiveOwned(unit, arrival.player) ? Field<const char*>(unit, 0x58) : nullptr;
+    if (mgr == nullptr) {
+      it = g_arrivals.erase(it);
+      continue;
+    }
+    const auto type = ActionType(mgr);
+    if (type == kMove || type == kMoveByGroup) {
+      const float dx = Field<float>(unit, 0x14) - arrival.x;
+      const float dz = Field<float>(unit, 0x1C) - arrival.z;
+      it->moved |= dx * dx + dz * dz > 0.01f;
+      ++it;
+      continue;
+    }
+    if (type == kIdle && !arrival.moved && now - arrival.time < kStartTimeoutMs) {
+      ++it;
+      continue;
+    }
+    if (type == kIdle && arrival.moved) {
+      char* game = *reinterpret_cast<char**>(kGame);
+      const char* db = game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+      const char* proto = Field<const char*>(unit, 0x5C);
+      const char* set = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+      if (db != nullptr && set != nullptr && ConfiguredTactic(db, set, mgr)) {
+        void* name = nullptr;
+        kStringFrom(&name, g_arrivalAnimation.c_str());
+        const auto animation = kResolve(unit, &name);
+        kStringFree(&name);
+        if (animation >= 0) {
+          uhc::Log(L"moveStartAnimation: unit %d playing %ls on arrival at %d ms",
+                   arrival.id, g_arrivalAnimation.c_str(), now);
+          kSendAnim(game, arrival.player, arrival.id, animation, 0, 0, -1, 0);
+        }
+      }
+    }
+    it = g_arrivals.erase(it);
+  }
+}
+
 void Tick(char* world, std::int32_t) {
   g_gameThread.store(GetCurrentThreadId(), std::memory_order_relaxed);
   const auto now = Field<std::int32_t>(world, 0x108);
+  if (!g_arrivals.empty()) {
+    TickArrivals(world, now);
+  }
   for (auto it = g_pending.begin(); it != g_pending.end();) {
     auto& move = *it;
     bool valid = move.world == world && move.queue == Field<void*>(world, 8) && now >= move.time;
@@ -7835,6 +7894,15 @@ void Tick(char* world, std::int32_t) {
     }
     if (valid) {
       uhc::Log(L"moveStartAnimation: %u unit(s), submitting original move at %d ms", move.actors.size(), now);
+      if (!g_arrivalAnimation.empty()) {
+        for (const auto& actor : move.actors) {
+          const char* unit = kUnitById(world, actor.id);
+          if (IsLiveOwned(unit, move.player)) {
+            g_arrivals.push_back({world, move.player, actor.id, now,
+                                  Field<float>(unit, 0x14), Field<float>(unit, 0x1C)});
+          }
+        }
+      }
       QueueStock(move.queue, move.command, move.a, move.b);
     } else {
       ReleaseCommand(move.command);
@@ -7953,13 +8021,17 @@ Outcome ApplyMoveStart(const Config& config) {
   if (args == nullptr) {
     return Outcome::kNotConfigured;
   }
-  if (args->size() != 3 || std::any_of(args->begin(), args->end(), [](const std::string& name) { return name.empty(); })) {
-    Log(L"moveStartAnimation: expected <proto> <tactic> <animation>");
+  if ((args->size() != 3 && args->size() != 4) ||
+      std::any_of(args->begin(), args->end(), [](const std::string& name) { return name.empty(); })) {
+    Log(L"moveStartAnimation: expected <proto> <tactic> <animation> [arrivalAnimation]");
     return Outcome::kFailed;
   }
   g_proto = (*args)[0];
   g_tactic.assign((*args)[1].begin(), (*args)[1].end());
   g_animation.assign((*args)[2].begin(), (*args)[2].end());
+  if (args->size() == 4) {
+    g_arrivalAnimation.assign((*args)[3].begin(), (*args)[3].end());
+  }
   if (!VerifyAll("moveStartAnimation", {&sites::kNetCommandQueue, &sites::kUnitById, &sites::kBStringFromWide,
                                       &sites::kBStringFree, &sites::kMoveStartResolveAnim,
                                       &sites::kMoveStartSendAnim, &sites::kMoveStartQueueCall,
