@@ -243,7 +243,7 @@ Contract: [perCivEffects](../porting-to-another-dll.md#perciveffects).
 
 Besides the core helpers, it needs: [`namelists.h`](helpers.md#name-lists), [`rolloverciv.h`](helpers.md#rollover-civ).
 
-Sites: `LocalPlayerObject` `0x407E8A` (19 B), `PerCivEffectCaller` `0x6204B1` (15 B), `PerCivEffectParsed` `0x6205EF` (5 B), `PerCivEffectLine` `0x7100EC` (17 B), `PerCivApplyHead` `0x7F7E97` (12 B), `PerCivRemoveHead` `0x7F8168` (11 B).
+Sites: `LocalPlayerObject` `0x407E8A` (19 B), `PerCivEffectCaller` `0x6204B1` (15 B), `PerCivEffectParsed` `0x6205EF` (5 B), `PerCivEffectLine` `0x7100EC` (17 B), `PerCivApplyHead` `0x7F7E97` (12 B), `PerCivRemoveHead` `0x7F8168` (11 B), `PerCivBuildLimit` `0x94D55C` (9 B), `PerCivPopSum` `0x94D714` (9 B).
 
 ### src/features/percivfx.cpp
 
@@ -270,6 +270,11 @@ Sites: `LocalPlayerObject` `0x407E8A` (19 B), `PerCivEffectCaller` `0x6204B1` (1
 //   the rollover's civ is not the named one: the home city's while a home city rollover is built (rolloverciv.h; an
 //   enemy's deck shows the enemy's lines), else the local player's first civ in a game. With neither (no game, no
 //   home city) the line shows, as in the stock game. UI only.
+// - The units a tech gives are counted before it is sent or researched: their population by FUN_0094D6CD (the card's
+//   "Pop: N", the shipment panel's grey, the send, the research checks) and their build limits by FUN_0094D50A. Both
+//   walk the tech's effects for a player; hooks at 0x94D714 and 0x94D55C leave out a listed effect of another civ
+//   than that player's, so a Brazilian sending a card with an Austro-Hungarian Hussar needs no room for it. The
+//   player is the one the game asks about (the card's owner, the researcher), never the local player.
 #include <windows.h>
 
 #include <cstdint>
@@ -292,6 +297,8 @@ void UhcPerCivParseHook();
 void UhcPerCivApplyHook();
 void UhcPerCivRemoveHook();
 void UhcPerCivLineHook();
+void UhcPerCivPopHook();
+void UhcPerCivLimitHook();
 std::uint32_t g_uhcPerCivCount = 0;  // entries in g_effects, read by the hooks without the lock
 }
 
@@ -325,6 +332,7 @@ std::map<std::pair<const void*, std::int32_t>, bool> g_applied;  // (effect, pla
 bool g_log = false;
 int g_logLines = 0;
 bool g_lines = false;  // the rollover line filter is installed
+bool g_counts = false;  // the population and build limit counts are filtered
 
 template <typename T>
 T Field(const void* base, std::uint32_t offset) {
@@ -485,6 +493,19 @@ bool __cdecl UhcPerCivShowLine(const void* effect) {
   return show;
 }
 
+// From the population and build limit hooks: false when this listed effect gives the player nothing (another civ,
+// or a name that is no civ), so its units are not counted. Simulation: reads only that player and the data.
+bool __cdecl UhcPerCivUnitsCount(const void* effect, const char* player) {
+  std::lock_guard<std::mutex> guard(g_lock);
+  const auto found = g_effects.find(effect);
+  if (found == g_effects.end() || player == nullptr) {
+    return true;
+  }
+  Entry& entry = found->second;
+  const std::int32_t want = CivId(entry);
+  return want >= 0 && uhc::FirstCivOfPlayer(player) == want;
+}
+
 }  // extern "C"
 
 namespace uhc {
@@ -513,10 +534,17 @@ Outcome ApplyPerCivEffects(const Config& config) {
   g_lines = VerifyAll("perCivEffects (rollover lines)", {&sites::kPerCivEffectLine, &sites::kLocalPlayerObject}) &&
             WriteJmp(sites::kPerCivEffectLine.va, reinterpret_cast<const void*>(&UhcPerCivLineHook), 0x0D);
   const bool homeCity = g_lines && InstallRolloverCiv("perCivEffects", g_log);
-  Log(L"perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified); rollover lines %ls",
+  // The counts of the units a tech gives (population, build limits): optional too. Without them a player still needs
+  // room for another civ's units before sending such a card, as before.
+  g_counts = VerifyAll("perCivEffects (unit counts)", {&sites::kPerCivPopSum, &sites::kPerCivBuildLimit}) &&
+             WriteJmp(sites::kPerCivPopSum.va, reinterpret_cast<const void*>(&UhcPerCivPopHook), 7) &&
+             WriteJmp(sites::kPerCivBuildLimit.va, reinterpret_cast<const void*>(&UhcPerCivLimitHook), 7);
+  Log(L"perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified); rollover lines %ls; unit counts "
+      L"%ls",
       !g_lines ? L"NOT filtered (every civ's lines show)"
                : homeCity ? L"by the rollover's civ (a home city's, else the local player's)"
-                          : L"by the local player's civ (home city rollovers NOT hooked)");
+                          : L"by the local player's civ (home city rollovers NOT hooked)",
+      g_counts ? L"by the player's civ (population, build limits)" : L"NOT filtered (another civ's units count)");
   return Outcome::kApplied;
 }
 
@@ -543,12 +571,17 @@ UhcPerCivParsed PROTO C effect:DWORD, node:DWORD, ret0:DWORD, def:DWORD
 UhcPerCivAllowApply PROTO C effect:DWORD, player:DWORD, techId:DWORD
 UhcPerCivAllowRemove PROTO C effect:DWORD, player:DWORD
 UhcPerCivShowLine PROTO C effect:DWORD
+UhcPerCivUnitsCount PROTO C effect:DWORD, player:DWORD
 
 .data
 applyNext   dd 007F7E9Dh    ; mov edx,[0C66234h], in the apply dispatcher
 removeNext  dd 007F816Eh    ; push -1, in the effect removal
 lineGot     dd 007100F9h    ; cmp al,1, after the effect's line call in FUN_0071006D
 lineNext    dd 00710129h    ; the next effect, in FUN_0071006D
+popGo       dd 0094D71Bh    ; je 94D725h, after cmp al,6, in the pop sum FUN_0094D6CD
+popNext     dd 0094D7FBh    ; the next effect, in FUN_0094D6CD
+limitGo     dd 0094D563h    ; je 94D56Dh, after cmp al,6, in the build limit test FUN_0094D50A
+limitNext   dd 0094D69Bh    ; the next effect, in FUN_0094D50A (EBX is still the index there)
 
 .code
 
@@ -641,6 +674,54 @@ stock:
 skip:
     jmp lineNext
 UhcPerCivLineHook ENDP
+
+; The units a tech gives, counted before it is sent or researched: FUN_0094D6CD(node, player) sums their population
+; (the card's "Pop: N", the shipment panel's grey, the send and the research checks), FUN_0094D50A(node, player, a)
+; tests their build limits. Both walk the tech's effects and take the unit-giving Data effects (subtypes 37h, 4Fh,
+; 5Dh, 61h). A listed onlyciv effect of another civ than the player's gives that player nothing, so it is not
+; counted: the hooks go on at the loop's next effect, as for an effect of another type.
+
+; Replaces mov esi,eax / mov al,[esi+8] / cmp al,6 (7 B at 0x94D714) in FUN_0094D6CD: EAX = the effect, EDI = the
+; player. ECX and EDX are reloaded before their next use; the flags of cmp al,6 reach the stock je at 0x94D71B.
+UhcPerCivPopHook PROC
+    TRACE_ONCE "perCivEffects pop sum (0x94D714)"
+    mov esi, eax
+    cmp g_uhcPerCivCount, 0
+    je stock
+    push edi
+    push esi
+    call UhcPerCivUnitsCount
+    add esp, 8
+    test al, al
+    jz skip
+stock:
+    mov al, byte ptr [esi+8]
+    cmp al, 6
+    jmp popGo
+skip:
+    jmp popNext
+UhcPerCivPopHook ENDP
+
+; Replaces mov ebp,eax / mov al,[ebp+8] / cmp al,6 (7 B at 0x94D55C) in FUN_0094D50A: EAX = the effect, ESI = the
+; player, EBX = the effect's index. ECX and EDX are reloaded before their next use.
+UhcPerCivLimitHook PROC
+    TRACE_ONCE "perCivEffects build limit test (0x94D55C)"
+    mov ebp, eax
+    cmp g_uhcPerCivCount, 0
+    je stock
+    push esi
+    push ebp
+    call UhcPerCivUnitsCount
+    add esp, 8
+    test al, al
+    jz skip
+stock:
+    mov al, byte ptr [ebp+8]
+    cmp al, 6
+    jmp limitGo
+skip:
+    jmp limitNext
+UhcPerCivLimitHook ENDP
 
 END
 ```

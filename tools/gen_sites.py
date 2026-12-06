@@ -2497,6 +2497,11 @@ SITES = [
     # and tech rollovers), the effect's line call mov edx,[eax] / lea ecx,[esp+14h] / push ecx / push ebp /
     # mov ecx,eax / call [edx+18h] (13 B, replaced), then cmp al,1 / jne 710129h (verified: where the hook goes on).
     ("PerCivEffectLine", 0x7100EC, 0x11),
+    # perCivEffects, the unit counts: in the population sum FUN_0094D6CD(node, player) and the build limit test
+    # FUN_0094D50A(node, player, a), right after each takes an effect: mov esi,eax (mov ebp,eax) / mov al,[reg+8] /
+    # cmp al,6 (7 B, replaced), then je (verified: the hooks go on at it with the flags of the cmp).
+    ("PerCivPopSum", 0x94D714, 9),
+    ("PerCivBuildLimit", 0x94D55C, 9),
     # partisans: the kill handler's civ test of the guerrilla, mov ecx,[esi+44h] / call 4B4EBDh / cmp al,1 /
     # je 6A3F04h (16 B, no branch lands inside), plus mov ecx,[esi+5Ch] it continues at 0x4B533F; the cold block
     # it jumps to (count > 0, the kill's first flag, built, call 9C07D6h, jmp 4B533Fh) and the spawn's head and

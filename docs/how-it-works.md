@@ -1908,6 +1908,20 @@ an enemy's deck shows the enemy's lines and the menus show the home city's; else
 applied as before. The site is optional: when it does not match, the key logs `rollover lines NOT filtered` and every
 line shows.
 
+**The units a tech gives.** Before a card is sent or a tech researched, the game counts the units its effects give
+for one player. FUN_0094D6CD(node, player) sums their population: through FUN_008566CF(hc, card) (`[hc+8]`, the card's
+owner) for the shipment panel's "Pop" line and red card (0x9A5BD1) and the send's checks (0x85AA7C, 0x85ACE6,
+0x85AEEA, 0x858474), and directly for the research checks (0x9E6114, 0x9E6232, 0x9E62EA, 0x9E68E1, 0x63FE9C,
+0x68FE07). FUN_0094D50A(node, player, a) tests their build limits (through 0x85670F for cards, 0x66AD51, 0x68FDF7).
+Both walk the tech's effects (`[def+24h]`, 0x405C2E) and take the unit-giving Data / Data2 effects (type 6 or 10h,
+subtypes 37h, 4Fh, 5Dh, 61h). Each loop gets a `jmp` over its first 7 bytes after the effect is fetched (`mov
+esi,eax / mov al,[esi+8] / cmp al,6` at 0x94D714, the same with EBP at 0x94D55C): a listed effect whose civ is not
+the player's first civ (or that names no civ) goes on at the loop's next effect (0x94D7FB, 0x94D69B, where EBX is
+still the index), as an effect of another type does; any other re-executes the three instructions and goes on at the
+stock `je`, with the flags of `cmp al,6`. The player is the function's argument, never the local player, so the send
+and the research checks agree on every machine. The menus pass no player (`[hc+8]` = 0): the sum is 0 there, as in
+stock.
+
 **Earlier text corrected.** `multiarmor` above says normal techs reach `applyData` through `playerApply` -> 0x8D842B;
 that is the path of a Player target. A ProtoUnit target goes through protoUnitApply 0x7F86C0 (trace of 2026-11-27, see
 `engine-symbols.md`, "Tech effects: parse, apply, removal and the load"), as `AddTechProtoSubtype` says.
@@ -1944,6 +1958,8 @@ public:end -->
 | `0x7F7E97` (6 B) | apply dispatcher head: skip a listed effect for a player of another civ |
 | `0x7F8168` (6 B) | removal head: remove only what the last apply to that player applied |
 | `0x7100EC` (13 B) | the rollovers' effect line call: leave out a listed effect's line in a rollover for another civ |
+| `0x94D714` (7 B) | the population sum FUN_0094D6CD: do not count a listed effect of another civ than the player's |
+| `0x94D55C` (7 B) | the build limit test FUN_0094D50A: the same |
 | `0x9A0714`, `0x9A61B7`, `0x9A7A1E`, `0x9A23EF`, `0x710FC4`, `0x69C4DF` (5 B each) | the home city rollover builders' calls, through the shared thunks of `rolloverciv.h` (optional) |
 
 - **Observed in game:** see the tests in the modding guide.

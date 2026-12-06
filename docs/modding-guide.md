@@ -9741,6 +9741,12 @@ hcTargetTechs [log]
 - **Who is an enemy:** the check runs when the tech applies, again at a removal, and again when a game is loaded. If the
   diplomacy changed in between, those can differ.
 - **Beside `TeamTech`:** the new flag wins.
+- **Population and build limits** (added 2026-12-06, the user's report: a card with the Austro-Hungarian Hussar asked
+  every civ for room): before a card is sent or a tech researched, the game counts the units its effects give, their
+  population ("Pop: 2" in the card's rollover, the red card, "That Card requires that you have population available")
+  and their build limits. An `onlyciv` effect of another civ than that player's gives nothing, so it is not counted:
+  a Brazilian at full population sends "Cords of 700 wood" (pop 0), an Austro-Hungarian still needs room for its Hussar
+  (pop 2). The player is the one the game asks about (the card's owner, the researcher), so every machine agrees.
 - **Saved games:** the effects that stock re-applies after a load are re-applied on the targets.
 - **Off:** the game skips a flag it does not know, and the tech acts on its owner.
 - **Multiplayer:** it changes the simulation: every player needs the same setting.
@@ -9823,7 +9829,9 @@ perCivEffects [log]
   `skip`, `remove`, `keep skipped`, `rollover line shown` and `rollover line hidden` lines (first 300 in all). The
   first line ends with `rollover lines by the rollover's civ (a home city's, else the local player's)`, or says what
   is missing when another DLL holds the line site 0x7100EC (`rollover lines NOT filtered`) or a home city rollover
-  site (`home city rollovers NOT hooked`); `hook reached: perCivEffects rollover line (0x7100EC)`.
+  site (`home city rollovers NOT hooked`); `hook reached: perCivEffects rollover line (0x7100EC)`. It goes on with
+  `unit counts by the player's civ (population, build limits)`, or `unit counts NOT filtered` when another DLL holds
+  0x94D714 or 0x94D55C; `hook reached: perCivEffects pop sum (0x94D714)` and `... build limit test (0x94D55C)`.
 - **Tested in WoL (2026-11-27, `C:\AoE3-UHC-WoLReal5`):**
   - A scenario with three players (Spanish and German allies, a British enemy; the civs set by a test tech with
     `SetCivilization`), `HuntingDogs` for all three: Settler LOS 14 → Spanish 24 (+10), German 19 (+5 through the
@@ -9871,6 +9879,16 @@ perCivEffects [log]
 
     The AI: no XS error in those games. Not run: the home city tech rollovers (the purchase dialog, the shipment queue's
     icon), which go through the same thunk as the cards, and multiplayer (the lines are display only).
+  - The population (2026-12-06, the same copy and cfg; a test map with a Town Center and 15 Settlers, so 20 / 10,
+    `trPlayerSetAge` to Age II and 2 shipments by trigger; the card `HCShipWoodCrates3` in the deck):
+
+    | Player | With the key | Key off |
+    |---|---|---|
+    | Brazil | the card active, no "Pop" line; sent: "Queued Pop: 0", shipments 2 → 1 | "Pop: 2" in red, the card red, a click says "That Card requires that you have population available" |
+    | Austria-Hungary | "Pop: 2" in red, the card red, the same refusal, shipments stay 2 | not run (the stock count) |
+
+    Both hooks reached (`pop sum`, `build limit test`). Not run: a player at the Hussar's build limit, the AI's own
+    "can play" test (`aiHCDeckCanPlayCard` 0x727E3E counts on its own; its send goes through the same checks).
   - Not tested: multiplayer.
 
 #### transformSpan
