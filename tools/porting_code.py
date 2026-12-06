@@ -213,6 +213,7 @@ PAGES = {
         "playerIcon": ["src/features/playericon.cpp", "src/hooks/playericon_hooks.asm"],
         "randomCivLobby": ["src/features/randomciv.cpp", "src/hooks/randomciv_hooks.asm"],
         "autoScout": ["src/features/autoscout.cpp", "src/hooks/autoscout_hooks.asm"],
+        "moveStartAnimation": ["src/features/movestart.cpp", "src/hooks/movestart_hooks.asm"],
         "transformChecks": ["src/features/transformchecks.cpp", "src/hooks/transformchecks_hooks.asm",
                             "src/panelbuttons.cpp", "src/panelbuttons.h", "src/hooks/panelbuttons_hooks.asm"],
         "editorSearch": ["src/features/editorsearch.cpp", "src/hooks/editorsearch_hooks.asm"],

@@ -1388,6 +1388,18 @@ inline constexpr Site kNetCommandUnits{"NetCommandUnits", 0x005696E1, kNetComman
 inline constexpr std::uint8_t kNetCommandQueueBytes[] = {0x51, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x85, 0xED};
 inline constexpr Site kNetCommandQueue{"NetCommandQueue", 0x00568A1A, kNetCommandQueueBytes, sizeof(kNetCommandQueueBytes)};
 
+inline constexpr std::uint8_t kMoveStartResolveAnimBytes[] = {0x8B, 0x49, 0x60, 0x85, 0xC9, 0x74, 0x54, 0x83, 0xEC, 0x04, 0x8B, 0xC1, 0x8B, 0x0D, 0x40, 0x62, 0xC6, 0x00, 0x85};
+inline constexpr Site kMoveStartResolveAnim{"MoveStartResolveAnim", 0x0049DCD4, kMoveStartResolveAnimBytes, sizeof(kMoveStartResolveAnimBytes)};
+
+inline constexpr std::uint8_t kMoveStartSendAnimBytes[] = {0x8B, 0x89, 0x3C, 0x01, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xFE, 0x00, 0x00, 0x00, 0x56, 0x8B, 0x74, 0x24, 0x08, 0x83, 0xFE, 0xFF, 0x75, 0x0F};
+inline constexpr Site kMoveStartSendAnim{"MoveStartSendAnim", 0x0082F689, kMoveStartSendAnimBytes, sizeof(kMoveStartSendAnimBytes)};
+
+inline constexpr std::uint8_t kMoveStartQueueCallBytes[] = {0xE8, 0xAA, 0x53, 0xD3, 0xFF};
+inline constexpr Site kMoveStartQueueCall{"MoveStartQueueCall", 0x0083366B, kMoveStartQueueCallBytes, sizeof(kMoveStartQueueCallBytes)};
+
+inline constexpr std::uint8_t kMoveStartUiQueueCallBytes[] = {0xE8, 0x5E, 0x28, 0xD2, 0xFF};
+inline constexpr Site kMoveStartUiQueueCall{"MoveStartUiQueueCall", 0x008461B7, kMoveStartUiQueueCallBytes, sizeof(kMoveStartUiQueueCallBytes)};
+
 inline constexpr std::uint8_t kKillSpawnPlaceBytes[] = {0x81, 0xEC, 0xA8, 0x01, 0x00, 0x00, 0x53, 0x55, 0x33, 0xDB, 0x8B, 0xE9};
 inline constexpr Site kKillSpawnPlace{"KillSpawnPlace", 0x0050703D, kKillSpawnPlaceBytes, sizeof(kKillSpawnPlaceBytes)};
 
