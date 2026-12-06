@@ -29,7 +29,7 @@
    "line": "moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop"
   }
  ],
- "version": "0.12.1",
+ "version": "0.13.0",
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "5a42455c353b99f70b05d4f7c794774e89db1fe756b8fb065d7e6083d3e49b59",
