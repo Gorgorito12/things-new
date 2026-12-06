@@ -6605,6 +6605,26 @@ before the function's own pushes: ESP, EBX, ESI, EDI and EBP are untouched on bo
 `ret 1Ch` as the stock failure path 0x4974C1. The mask and the state bit are simulation state, computed for every player
 on every machine; the key reads no local player and no clock.
 
+### moveStartAnimation
+
+The queue's entry at `0x568A1A` sees `ECX` as the queue and the command and two flags on the stack.
+The trampoline reproduces the eight overwritten bytes and resumes at `0x568A22` with the stock
+flags. A ground move submitted by the scenario path at `0x83366B` or the world view's right-click
+path at `0x8461B7` can be held before it enters the queue.
+Only the game thread and the issuing player handle its pending entry. The game owns the command
+again as soon as it is submitted through the stock queue.
+
+The feature resolves the configured clip on each unit's own visual with `0x49DCD4`. It submits a
+stock cinematic command using `0x82F689` and watches for action type `26h` to finish at the shared
+world tick. That tick releases the original command, including its units and waypoints. A new order
+for the same selection can replace the destination during the clip. Stop and tactic changes remove
+their units from the pending move. `nurseryFactor` verifies the stock queue before this key installs
+its wrapper.
+
+A fourth argument can name an arrival clip. The world tick watches the units from the released
+command and sends the clip once a unit that actually travelled returns to Idle in the configured
+tactic. An action other than Move, MoveByGroup or Idle ends the watch.
+
 ### autoScout
 
 **Who scouts.** The data decides: a unit scouts while its current tactic is the key's (`AutoScout` by default). The

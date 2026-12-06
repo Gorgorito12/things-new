@@ -2967,6 +2967,35 @@
    "aliases": []
   },
   {
+   "key": "moveStartAnimation",
+   "group": "Interface",
+   "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
+   "description": "Play a one-shot animation from the unit's anim file before sending a ground move order. Set the proto, the tactic and the anim name. The selected units must all match and be idle. Add the named animation to the unit's anim file and keep its normal walk, jog and run entries. An optional fourth argument names an arrival clip played when the unit returns to idle.",
+   "example": [
+    "LeatherCannon Bombard Bombard_push_start Bombard_push_stop"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#movestartanimation",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "leather-cannon",
+     "optional": true,
+     "why": "the example cannon and both rammer clips"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, the one-shot clip and its entry in the unit's anim file"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "cultureUI",
    "group": "Interface",
    "summary": "Interface styles per culture: the in-game interface (minimised) takes other textures by the local player's civ. data\\uhc\\cultureui.xml (or a file.xml named here) lists...",
@@ -3018,8 +3047,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 187,
-  "in_catalog": 181,
+  "handled_keys": 188,
+  "in_catalog": 182,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

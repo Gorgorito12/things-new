@@ -80,6 +80,7 @@ set(UHC_SOURCES
   src/features/cantslow.cpp
   src/features/stealthtarget.cpp
   src/features/autoscout.cpp
+  src/features/movestart.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -311,6 +312,7 @@ set(UHC_SOURCES
   src/hooks/cantslow_hooks.asm
   src/hooks/stealthtarget_hooks.asm
   src/hooks/autoscout_hooks.asm
+  src/hooks/movestart_hooks.asm
   src/hooks/panelbuttons_hooks.asm
   src/hooks/transformchecks_hooks.asm
   src/hooks/customwalls_hooks.asm

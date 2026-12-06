@@ -1136,6 +1136,11 @@ SITES = [
     ("NetCommandPlayers", 0x5683B9, 8),
     ("NetCommandUnits", 0x5696E1, 8),
     ("NetCommandQueue", 0x568A1A, 8),
+    # Move start animation: resolved on the unit's current visual and sent through the stock cinematic command.
+    ("MoveStartResolveAnim", 0x49DCD4, 0x13),
+    ("MoveStartSendAnim", 0x82F689, 0x18),
+    ("MoveStartQueueCall", 0x83366B, 5),
+    ("MoveStartUiQueueCall", 0x8461B7, 5),  # the world view's right-click path to the same queue
     # killSpawn: the head of the placement test PLACE FUN_0050703D (world vtable +14h, thiscall, 11 arguments,
     # ret 2Ch), sub esp,1A8h / push ebx / push ebp / xor ebx,ebx / mov ebp,ecx; verify only
     ("KillSpawnPlace", 0x50703D, 0x0C),

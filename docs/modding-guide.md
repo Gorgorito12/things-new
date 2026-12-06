@@ -10579,6 +10579,7 @@ What the panels and the fog of war show.
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
+| [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
 | [`editorSearch`](#editorsearch) | The scenario editor's Objects palette, its Forbidden Units/Techs dialog and its trigger editor (the Type list and the unit, unit type and tech lists, and the list of triggers) get a search field: typing part of a name keeps only the entries that match. | **new** | The search fields in `uieditorpalettes.xml`, `uiforbiddenunitstechs.xml` and `uitriggereditor.xml`: `wol-fixes/editor` has the three. | confirmed (editor, UI) |
 | [`editorAutosave`](#editorautosave) | The scenario editor saves the open scenario every few minutes to `autosave-1` ... `autosave-3`, the oldest overwritten, and the scenario keeps its own name. | **new** | Nothing. | confirmed (editor) |
 | [`techGadgets`](#techgadgets) | Shows one interface gadget once a tech is active for the player, and another before it: WoL's resource panel without the oil row before the Great War, with it after. | **new** | Two named children per panel variant in `uimainnew.xml` (the oil panel pack, `wol-fixes/oil-panel/`), and one line per variant. | confirmed (single player, UI) |
@@ -11878,6 +11879,30 @@ randomCivLobby [log]
   - `civs.xml`, the profile and the copy were restored byte for byte afterwards.
 - **Not tested:** a game between two people (two copies cannot join each other on one PC); the steps for it are in
   the reply to the WoL team.
+
+#### moveStartAnimation
+
+*Play a short animation before an idle unit begins a ground move.*
+
+```cfg
+moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
+```
+
+Use the proto name, the tactic name and the name of a one-shot clip in the unit's anim file. Keep
+the tactics' walk, jog and run entries. The key holds the original ground move order while the
+unit plays the clip, then submits that order through the game's usual path. Every selected unit
+must match the proto and tactic and be idle. Multiplayer is unverified.
+
+Add a fourth argument to play an arrival clip when a unit finishes moving and returns to idle.
+If it switches straight from movement to another action, that action takes precedence.
+
+In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leather-cannon/README.txt)
+from Packs to install the model, animations, data and this configuration together.
+
+![Cuban leather cannon starting a ground move in WoL](media/moveStartAnimation-wol.gif)
+
+*Earlier wheel-push test, filmed on 2026-12-03. It shows the three-argument setting with the old walk.
+The pack uses the later rammer stow, two-handed walk and pickup.* [Full video (MP4)](media/moveStartAnimation-wol.mp4).
 
 #### autoScout
 
