@@ -27,3 +27,12 @@ requires the receiving mod to add the unit to a roster.
 
 To remove a manual install, restore the backed-up tables, tactics, XMBs and configuration. Remove the files you
 added under the cannon's art directory and restore any files you replaced there.
+
+## Death animations
+
+The regular death (99%) plays without flames or an explosion. The alternate death (1%) keeps the explosion.
+The WoL test forced each variant to show it. The regular death is shown first, including 20 cannons dying
+together. The alternate death begins at 0:11 in the full video.
+
+![Death animation comparison](../../docs/media/leatherCannonDeaths-wol.gif)
+[Full video (MP4)](../../docs/media/leatherCannonDeaths-wol.mp4)

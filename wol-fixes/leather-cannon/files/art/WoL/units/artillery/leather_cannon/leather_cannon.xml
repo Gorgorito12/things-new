@@ -164,9 +164,6 @@
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.63</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.05</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.60</tag>
-			<tag type="Particles" particlename="cannonball_impact_wood">0.01</tag>
-			<tag type="Particles" particlename="cannonball_impact_dirt">0.22</tag>
-			<tag type="Particles" particlename="cannonball_impact_dirt">0.36</tag>
 		</assetreference>
 		<component>falconet</component>
 	</anim>
@@ -177,9 +174,6 @@
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.64</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.05</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.60</tag>
-			<tag type="Particles" particlename="cannonball_impact_wood">0.01</tag>
-			<tag type="Particles" particlename="cannonball_impact_dirt">0.22</tag>
-			<tag type="Particles" particlename="cannonball_impact_dirt">0.36</tag>
 		</assetreference>
 		<component>falconet</component>
 	</anim>
@@ -302,17 +296,14 @@
 
     <assetreference type="GrannyAnim">
 			<file>WoL\units\artillery\leather_cannon\leather_cannon_bombard_death</file>
-			<weight>80</weight>
+			<weight>99</weight>
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.63</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.05</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.60</tag>
-			<tag type="Particles" particlename="cannonball_impact_wood">0.01</tag>
-			<tag type="Particles" particlename="cannonball_impact_dirt">0.22</tag>
-			<tag type="Particles" particlename="cannonball_impact_dirt">0.36</tag>
 		</assetreference>
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\artillery\leather_cannon\lcdie</file>
-			<weight>20</weight>
+			<weight>1</weight>
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.8861</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.0347</tag>
 			<tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.8861</tag>
