@@ -3,7 +3,7 @@
  "name": "zamburak",
  "title": "Zamburak cannon",
  "description": "The zamburak gets a bronze cannon on its camel, which it limbers and unlimbers.",
- "version": "0.13.0",
+ "version": "0.13.1",
  "files": [
   "apply_fix.py",
   "pack.json",

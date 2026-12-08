@@ -29,16 +29,16 @@
    "line": "moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop"
   }
  ],
- "version": "0.13.0",
+ "version": "0.13.1",
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "5a42455c353b99f70b05d4f7c794774e89db1fe756b8fb065d7e6083d3e49b59",
-  "README.txt": "120c89543812441bf56f357b59f738bca378088c00237f5e3cbcda733544aa75",
-  "MANUAL.md": "572170bf9c6077ce58e12a46c6677e878c04bd734b42975bb3825030ef0bc087",
+  "README.txt": "be2c8065096b1bc1683402ad9c222a79ca45c1a8ab812a61fa9d34ad2c75c732",
+  "MANUAL.md": "b622e3f8efacef2fa43ecb8e63523bcb8d58c01acfc882a961de1caddd5592ee",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2": "201ea82d073e34d8fd373b95ce2e59a2edf1e22ab3671ff032254df10f4426fc",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2.precomp": "57dff1267353e65db2bd4479f91b6d04fdf74ce46fb267229797294f433c6d7a",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon.ddt": "9229a03198bf2dca4012da8ca6d3e420854f1de82dd87f2806ec50e3806f92cb",
-  "files/art/WoL/units/artillery/leather_cannon/leather_cannon.xml": "70d3632e489ad75709eb0a705241058b240e593d0d01b986a4ec3920dea1693c",
+  "files/art/WoL/units/artillery/leather_cannon/leather_cannon.xml": "a86dc4d8edf7cdcc97681be69248d1d84cf5c0540fb751196c961121597989f4",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_attack.gr2": "df12309b182c360d0afe2fa35d750e13a8cff7f81142702943b7de6f4dd1a288",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_attack.gr2.precomp": "55f57ed52cea8ffe0370b53cff140dd1c6f6ba3c5aa56740897faa2817d7e40a",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_b.ddt": "f113702db840e1d9ecda2ea095e017b5a72b198acd422e5b3171fb840b1929cc",
@@ -90,6 +90,6 @@
   "files/data/merge/leather-cannon-strings-en.xml": "976ece71c9751f63867f436532ede645c116e531ebc5077946be541b7507d4d2",
   "files/data/tactics/leather_cannon.tactics": "3583f6d3f4fdc8ff233698591cbcab3f820047930d90dd2110ca23f2811a28e2"
  },
- "size": 3395686,
+ "size": 3395626,
  "manual": "MANUAL.md"
 }
