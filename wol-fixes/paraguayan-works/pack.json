@@ -3,7 +3,7 @@
  "name": "paraguayan-works",
  "title": "Paraguayan works",
  "description": "The Paraguayan works' models and anim files (request #69).",
- "version": "0.13.1",
+ "version": "0.13.2",
  "files": [
   "apply_fix.py",
   "pack.json",
