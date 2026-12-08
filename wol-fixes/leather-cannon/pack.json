@@ -33,12 +33,12 @@
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "5a42455c353b99f70b05d4f7c794774e89db1fe756b8fb065d7e6083d3e49b59",
-  "README.txt": "be2c8065096b1bc1683402ad9c222a79ca45c1a8ab812a61fa9d34ad2c75c732",
-  "MANUAL.md": "b622e3f8efacef2fa43ecb8e63523bcb8d58c01acfc882a961de1caddd5592ee",
+  "README.txt": "20c21cbb74ca4588c2aee05d1c816ab18011b1e94360627b7e8b3149256b5561",
+  "MANUAL.md": "8c488c3eb0e465ee0d53407ae0673826fb347629e2ced604a07b8d38dc3ea83c",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2": "201ea82d073e34d8fd373b95ce2e59a2edf1e22ab3671ff032254df10f4426fc",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2.precomp": "57dff1267353e65db2bd4479f91b6d04fdf74ce46fb267229797294f433c6d7a",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon.ddt": "9229a03198bf2dca4012da8ca6d3e420854f1de82dd87f2806ec50e3806f92cb",
-  "files/art/WoL/units/artillery/leather_cannon/leather_cannon.xml": "a86dc4d8edf7cdcc97681be69248d1d84cf5c0540fb751196c961121597989f4",
+  "files/art/WoL/units/artillery/leather_cannon/leather_cannon.xml": "b46e88b20a0f6a4ef1bcf2a44c10639a72b022d70944c2760401aefd60b261d5",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_attack.gr2": "df12309b182c360d0afe2fa35d750e13a8cff7f81142702943b7de6f4dd1a288",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_attack.gr2.precomp": "55f57ed52cea8ffe0370b53cff140dd1c6f6ba3c5aa56740897faa2817d7e40a",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_b.ddt": "f113702db840e1d9ecda2ea095e017b5a72b198acd422e5b3171fb840b1929cc",
@@ -64,7 +64,6 @@
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hat_a3.gr2": "f347d00fe01a73a41b8619eff83ec253d3ad07256835cd0eedbcf1291bc46182",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hat_a3_b.ddt": "85889fdbc2e66691c2594dec08810c56efc3fa9494e88e5b182035be615f58e6",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hat_a4.ddt": "d51764cfac1fc39dec5aab5815d7c671e01eb272bea05fdee8a9105faae85419",
-  "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hat_a4.gr2": "46fc7ba0310e5c3474523a0ec848f33e792816b9d87c0b15e3ece20e81802812",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hat_a4_b.ddt": "09eb4becab7545ece070b49e4302ca759c2c7d9fc6f9a1cacf4e08f48f924edb",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hatless_a3.gr2": "d9d79c025cddcf878559d258d47bc45d16e2c2bb41f7e440b11ea02337a0ea92",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_hatless_a4.gr2": "ffb35c6b14f8ba5f7f91a2c9c1ecbc928af0f5229a990a6505a71e26a66cea3c",
@@ -90,6 +89,6 @@
   "files/data/merge/leather-cannon-strings-en.xml": "976ece71c9751f63867f436532ede645c116e531ebc5077946be541b7507d4d2",
   "files/data/tactics/leather_cannon.tactics": "3583f6d3f4fdc8ff233698591cbcab3f820047930d90dd2110ca23f2811a28e2"
  },
- "size": 3395626,
+ "size": 3338881,
  "manual": "MANUAL.md"
 }

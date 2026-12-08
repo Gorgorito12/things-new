@@ -71,7 +71,7 @@
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
-   "sha256": "95d04c2626c6a456d53b0f4a1f0f6dd1defbbd18ba682e7f3ca59693510d39c1"
+   "sha256": "5ca8b47dd1854c587cad906c286cca9f34e77231c86c37da3e3508fc74d7deaa"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
