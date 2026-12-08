@@ -3,7 +3,7 @@
  "name": "oil-panel",
  "title": "Oil panel",
  "description": "The resource panel without the oil row before the Great War.",
- "version": "0.13.1",
+ "version": "0.13.2",
  "files": [
   "apply_fix.py",
   "pack.json",
