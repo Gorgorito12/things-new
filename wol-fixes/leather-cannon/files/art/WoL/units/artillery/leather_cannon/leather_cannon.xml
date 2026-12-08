@@ -23,10 +23,7 @@
 	<attachment>leather_cannon_hat
 		<definebone>LeatherHatMount</definebone>
 		<component>hat
-			<logic type="Tech">
-				<none><assetreference type="GrannyModel"><file>WoL\units\artillery\leather_cannon\leather_cannon_hat_a3</file></assetreference></none>
-				<FieldGun><assetreference type="GrannyModel"><file>WoL\units\artillery\leather_cannon\leather_cannon_hat_a4</file></assetreference></FieldGun>
-			</logic>
+			<assetreference type="GrannyModel"><file>WoL\units\artillery\leather_cannon\leather_cannon_hat_a3</file></assetreference>
 		</component>
 		<anim>Idle<component>hat</component></anim>
 	</attachment>

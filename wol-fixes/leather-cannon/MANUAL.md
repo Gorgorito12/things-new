@@ -36,3 +36,10 @@ together. The alternate death begins at 0:11 in the full video.
 
 ![Death animation comparison](../../docs/media/leatherCannonDeaths-wol.gif)
 [Full video (MP4)](../../docs/media/leatherCannonDeaths-wol.mp4)
+
+## Shared cream hat
+
+The green uniform unlocked by `FieldGun` uses the same hat model as the standard uniform. The WoL test shows the upgrade and then forces the alternate death to check that the shared hat still detaches.
+
+![Shared hat before and after FieldGun](../../docs/media/leather-cannon-cream-hat-review.gif)
+[Full video (MP4)](../../docs/media/leather-cannon-cream-hat-review.mp4)

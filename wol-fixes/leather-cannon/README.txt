@@ -10,6 +10,7 @@ tactic. The gunner sets down his rammer in half a second, pushes with both
 hands and retrieves it on arrival. The regular death plays 99% of the time
 without flames or an explosion. The alternate death plays 1% of the time
 and includes an explosion effect.
+Both uniforms use the same cream-colored hat.
 
 The manager turns on moveStartAnimation for this cannon. The engine supports
 one entry for this key, so clear a conflicting configuration before applying.
