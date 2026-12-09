@@ -3,7 +3,7 @@
  "name": "campaign",
  "title": "Campaign fix",
  "description": "The Wars of Liberty campaign: its three scenarios fixed.",
- "version": "0.13.2",
+ "version": "0.13.3",
  "files": [
   "apply_fix.py",
   "pack.json",
