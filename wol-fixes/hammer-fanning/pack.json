@@ -1,0 +1,39 @@
+{
+ "contract": 1,
+ "name": "hammer-fanning",
+ "title": "Hammer fanning",
+ "description": "The explorers' two pistol abilities get their own six-shot animation and fire every shot.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "hammer-fanning-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "retargetInAction"
+  },
+  {
+   "line": "powerShots"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "b82078ff005692c9da4d6d681963442b8a1752ad7808495c5fa909509f5ed842",
+  "README.txt": "93aab26f0f9dedbe21cb80c73657c744ca20199e4fc035fd698d3fc668a36223",
+  "files/art/WoL/units/explorers/europeans/fanning/explorer_fanning_attack.gr2": "63ef4d461ed7e7d913432fa8f3f38cf1f93136a92c2fc465473876cc9a4a87e4",
+  "files/art/WoL/units/explorers/europeans/fanning/explorer_fanning_attack.gr2.precomp": "3273f524eca8f3f678489c2dd59792615176e8ae26bb49811d00305b1e681932",
+  "files/art/WoL/units/explorers/europeans/fanning/explorer_fanning_idle.gr2": "c84a439bd0155d5e20604d990618918966f5ba3c18ac9f8f7238d5937f8beecd",
+  "files/art/WoL/units/explorers/europeans/fanning/explorer_fanning_idle.gr2.precomp": "10dd72b8b03e4a2305098ba8ba17ab6d98d79e48c081c0a596c09ff6b708ccc6",
+  "files/explorer-anims.xml": "66ee6297edd4a99dbd652f1dc40c3ea2efd6b8e9b81b3d65c17f14cea5bed4cf",
+  "files/particleset.xml": "d27e86bd6cb904ccee17467d2611a059f7a7569a7d2f7e9da10b4928d041d208"
+ },
+ "size": 97901,
+ "edits": [
+  "data/protoy.xml"
+ ],
+ "readme": "README.txt"
+}

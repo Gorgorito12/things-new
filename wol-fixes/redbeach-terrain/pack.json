@@ -1,0 +1,40 @@
+{
+ "contract": 1,
+ "name": "redbeach-terrain",
+ "title": "Red Beach terrain",
+ "description": "The Red Beach ground recoloured maroon, so player 2's red stands out.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "README.txt",
+  "art/"
+ ],
+ "backup": "redbeach-terrain-backup",
+ "check_exit": true,
+ "depends": [
+  "_common"
+ ],
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "c646e22d0ba5759e99b514e4703128080d2f9b8247db3ddfba101718909ae79e",
+  "originals.json": "dbfe909e79a6bb43936384bb7d4eeb4abb8eb95fcc5c18727acf75ee6981aa63",
+  "README.txt": "2ca90a21c74e96bbe2abcee4a5eb27154ea01dba60ee13092ff2282e78df1686",
+  "art/terrain/terraintypes.xml": "28d908d134adfedd29dc165327aff626437f5b5d368eb79885b9b28a1479e86c",
+  "art/terrain/wotta/red beach/dirt.ddt": "bc7530fb30aaac28f59f4d1628ebc03884f92a421b6710b3c3b400c301d44ba1",
+  "art/terrain/wotta/red beach/grass1.ddt": "e091c6979aed67026951a9f65794a36e90bbc37b0d704002981f915ce8025b4c",
+  "art/terrain/wotta/red beach/grass1b.ddt": "41de291246c755398bbcec4d6226eefbd0bb726874be07f7f6f9e1601303c636",
+  "art/terrain/wotta/red beach/grass1c.ddt": "60b6a0697d4b33d5d1106560843971c427f5b478a59d8136d6eb37957c24d45c",
+  "art/terrain/wotta/red beach/grass1d.ddt": "170f6f1bc0bf5dcaea032d337e237a4fd6a975155d6064381d2f694c2169a49d",
+  "art/terrain/wotta/red beach/grass1e.ddt": "445fa48b2f625647cdb3a08ae9f403248d99d58c0f6f667f67abb6242d3654b8",
+  "art/terrain/wotta/red beach/grass2.ddt": "bf65f32cc5b04afb67c85c03e69cae1ec87d45010f0a02e549059749d5a14722",
+  "art/terrain/wotta/red beach/grass3.ddt": "d570e2e27165a05abb9cfda3953a02b832075144947620818aaaa0147db6744d",
+  "art/terrain/wotta/red beach/grass3b.ddt": "d9798998e3853449d87cc7c06c6765d7bc070ec12b9d3ca5dfeb52749ecabad2",
+  "art/War of the Triple Alliance/Nature/red_beach_grass.ddt": "e90426000c0c74082a0a25b67c9c2bb8bdef87131125fb017098fea7219063b3"
+ },
+ "size": 2038871,
+ "readme": "README.txt"
+}

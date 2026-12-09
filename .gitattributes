@@ -1,2 +1,43 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Engine Ext Manager downloads these files from raw.githubusercontent.com at a release's tag and checks each one's
+# SHA-256 (pack.json "hashes", tools/modder-tool/packs-index.json): they are stored byte for byte, never with their
+# line ends converted, so the bytes served are the bytes the packs were tested with. A new pack gets its line here
+# (tools/modder-tool/check.py says so).
+/tools/modder-tool/packs-index.json -text
+/tools/modder-tool/modder_tool/catalog.json -text
+/wol-fixes/art-dmg-bones-20261123/** -text
+/wol-fixes/auto-scout/** -text
+/wol-fixes/culture-ui/** -text
+/wol-fixes/dismount/** -text
+/wol-fixes/editor/** -text
+/wol-fixes/faith/** -text
+/wol-fixes/faith-panel/** -text
+/wol-fixes/fonts/** -text
+/wol-fixes/gatling-camel/** -text
+/wol-fixes/guerrilla/** -text
+/wol-fixes/hammer-fanning/** -text
+/wol-fixes/leather-cannon/** -text
+/wol-fixes/map-descriptions/** -text
+/wol-fixes/mapuche/** -text
+/wol-fixes/me-herdables/** -text
+/wol-fixes/min-ui/** -text
+/wol-fixes/oil-panel/** -text
+/wol-fixes/options-menu/** -text
+/wol-fixes/politician-ui/** -text
+/wol-fixes/research-on-the-move/** -text
+/wol-fixes/select-fattened/** -text
+/wol-fixes/slinger-anims/** -text
+/wol-fixes/special-transforms/** -text
+/wol-fixes/trigger-names/** -text
+/wol-fixes/zamburak/** -text
+/wol-fixes/_common/** -text
+/wol-fixes/maps-koth/** -text
+/wol-fixes/maps/** -text
+/wol-fixes/redbeach-terrain/** -text
+/wol-fixes/building-bones/** -text
+/wol-fixes/homecity-models/** -text
+/wol-fixes/paraguayan-works/** -text
+/wol-fixes/campaign/** -text
+/wol-fixes/campaign-historical/** -text
