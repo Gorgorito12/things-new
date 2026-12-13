@@ -7947,6 +7947,7 @@ bool RequestShotTags();
 bool Shots(const char* proto, const char* action, int* shots, int* projectiles, bool asData = false);
 
 // decimalpop.cpp: K, the factor decimalPopulation stores population quantities with ([proto+0D8h] too); 1 without it.
+// Also right when the key runs in our other DLL (UHC.dll and dinput8.dll side by side): read from the exe then.
 int PopulationScale();
 
 // Our aura keys, as they act on the unit now (the game's own auras are not told apart: their effect is already in
