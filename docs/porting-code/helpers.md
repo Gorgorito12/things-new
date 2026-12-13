@@ -3340,6 +3340,9 @@ inline constexpr Site kHotkeyGadgetDraw{"HotkeyGadgetDraw", 0x00443036, kHotkeyG
 inline constexpr std::uint8_t kHotkeyKeyTextBytes[] = {0x56, 0x8B, 0xF1, 0x80, 0xBE, 0xD8, 0x61, 0x00, 0x00, 0x00};
 inline constexpr Site kHotkeyKeyText{"HotkeyKeyText", 0x007F0224, kHotkeyKeyTextBytes, sizeof(kHotkeyKeyTextBytes)};
 
+inline constexpr std::uint8_t kHotkeyTipFindCallBytes[] = {0xE8, 0xDE, 0xAF, 0xAD, 0xFF};
+inline constexpr Site kHotkeyTipFindCall{"HotkeyTipFindCall", 0x00AB490B, kHotkeyTipFindCallBytes, sizeof(kHotkeyTipFindCallBytes)};
+
 inline constexpr std::uint8_t kCivTextTableCallBytes[] = {0xE8, 0x53, 0xFF, 0xFF, 0xFF};
 inline constexpr Site kCivTextTableCall{"CivTextTableCall", 0x00447727, kCivTextTableCallBytes, sizeof(kCivTextTableCallBytes)};
 

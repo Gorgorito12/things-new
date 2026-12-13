@@ -2578,6 +2578,10 @@ SITES = [
     ("HotkeyButtonDrawSlot", 0xB90A40, 4),
     ("HotkeyGadgetDraw", 0x443036, 0x0D),
     ("HotkeyKeyText", 0x7F0224, 0x0A),
+    # showButtonHotkeys: the key lookup 0xAB481D's call of the substring test 0x58F8EE (call rel32), which compares
+    # UTF-16 units exactly: a keymap's tis("HouseBrazil") never matched the proto Housebrazil, though the command finds
+    # it (the proto lookup by name 0x5A2346 ignores case). The other 89 callers of 0x58F8EE are left alone.
+    ("HotkeyTipFindCall", 0xAB490B, 5),
     # civSpecificTechText: the two calls of the string table getter 0x44767F (call rel32) at 0x447727 (in 0x447719,
     # the BString load by ID) and 0xA3F479 (in the cdecl getter 0xA3F46F); the culture resolver 0x470446 up to its
     # flag test (ja 63EFB4h); the local player 0x407E8A (mov eax,ecx / mov ecx,[eax+13Ch] / ... / ret).

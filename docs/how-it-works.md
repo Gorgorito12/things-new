@@ -5351,7 +5351,11 @@ for a recorded button, a text drawable of its own (made by the UI manager `[[0C6
 font `Arial Outlined 12` from the font manager 0x58EBA5, colour 0x5BF372, text 0x593DA0), sized to the letter's box
 (vtable `+10h`) and placed at the button's corner `[g+30h]`, `[g+34h]` (vtable `+18h`, the call the gadget draw uses
 for its own text). The tooltip lookup FUN_008F8F5E also searches the context `game` (the hook of customHotkeyContexts
-at 0x8F9696, written by either key). **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
+at 0x8F9696, written by either key). The key lookup FUN_00AB481D finds the proto's `tis("X")` in each keymap command
+with the substring test 0x58F8EE, which compares UTF-16 units exactly, while the command finds its proto without case
+(0x5A2346): a keymap spelling `tis("HouseBrazil")` for the proto `Housebrazil` had a working key that no tooltip named.
+The lookup's one call of that test, 0xAB490B, calls a case-blind search with the same frame instead (`ret 8`); the
+test's other callers keep the exact compare. **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
 `[g+0Ch]`, whose generation changes when a panel is rebuilt, so a new gadget at an old address shows nothing until
 the panel lays it out.
 

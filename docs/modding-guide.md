@@ -12825,6 +12825,12 @@ showButtonHotkeys [log]
   `MonasteryAccel`. WoL binds the Settler's `V` in the `game` context, so the stock tooltip had no key for it. With
   this key the `game` context is searched too, after the others: the Settler's button shows `V`, and its tooltip
   reads `Settler (V)` (picture below).
+- **Case** (2026-12-13): the game matches a proto's `tis("X")` to the keymap's text letter for letter, case included,
+  while the command itself finds its proto in any case. WoL's keymap writes `tis("HouseBrazil")` and the proto is
+  `Housebrazil`, so the Bolivian Pongo's house built on `E` while its button and tooltip named no key. With this
+  key the match ignores case: the house shows `E` (picture below). In WoL's keymap of 2026-12-13, 28 names differ
+  from their proto in case only (`HouseBrazil`, `NAMilitia` for `NAmilitia`, `AfricanVillager`, `logcabin`, ...); all
+  now show their key. Only the key lookup's own call of the text search changes (0xAB490B).
 - **Panels:** the command panel (normal and minimised interface), the native panel of a Trading Post on a native
   socket and the trade route panel. Not on techs, the Commands row or the big buttons (out of scope).
 - **Simulation:** none. Interface only: players may set it differently.
@@ -12849,6 +12855,7 @@ Tests (2026-11-30, a copy of WoL, single player, posted input only):
 | Key off | pass: no letters |
 | Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`), Ethiopians | pass: applied, hooks reached, the letters in place |
 | The AI (an AI in the British skirmishes) | pass: no XS error; 31 units at 450 s |
+| Case (2026-12-13), Bolivians, skirmish: the Pongo (`Mitayo`) | pass: `uiBuildMode(1498): E` on the house (`Housebrazil`), hook 0xAB490B reached; control, the DLL before the fix: `uiBuildMode(1498): no key`, and `E` still started a house |
 
 **Where the player sees it** (the screens of the interface rules):
 
@@ -12857,6 +12864,7 @@ Tests (2026-11-30, a copy of WoL, single player, posted input only):
 | The game, normal interface | ![](media/showButtonHotkeys-normal-towncenter.png) ![](media/showButtonHotkeys-normal-build-remapped.png) ![](media/showButtonHotkeys-normal-native.png) |
 | The game, minimised interface | ![](media/showButtonHotkeys-min-towncenter.png) ![](media/showButtonHotkeys-min-build.png) |
 | The tooltip | ![](media/showButtonHotkeys-tooltip-game-context.png) |
+| The Pongo's buttons (Bolivians, the case fix) | ![](media/showButtonHotkeys-case-housebrazil.png) |
 | Key off | ![](media/showButtonHotkeys-control-build.png) |
 | Beside WoL's DLL | ![](media/showButtonHotkeys-beside-wol-dll.png) |
 | Home city, deck builder, "View All Cards", tech tree | not applicable: cards and techs have no train or build hotkey |

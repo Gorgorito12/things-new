@@ -6,6 +6,11 @@
 // fixed list of contexts; the context "game" joins that list here (hotkeys.cpp, AddTooltipKeyContext), so
 // a Settler key bound only there is found too, in the tooltip as on the button.
 //
+// Case: the lookup 0xAB481D finds a proto's tis("X") in a keymap command with the substring test 0x58F8EE, which
+// compares UTF-16 units exactly, while the command itself finds its proto without case (0x5A2346). So a keymap that
+// spells tis("HouseBrazil") for the proto Housebrazil had a working key that no tooltip named. The lookup's one call of
+// that test (0xAB490B) calls UhcHotkeyCaseBlindFind instead; the test's other callers keep the exact compare.
+//
 // Which buttons and the drawing: the shared button corner texts (buttoncorners.h): a train button's click is
 // trainInSelectedByID(<proto>, 1), a build button's uiBuildMode(<proto>); that proto's key is the text, anything else
 // none. UI only.
@@ -36,6 +41,52 @@ template <typename T>
 T Field(const void* base, std::uint32_t offset) {
   return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
 }
+
+// A BString: its first field is the UTF-16 text.
+const wchar_t* Text(const void* string) {
+  return string == nullptr ? nullptr : *static_cast<const wchar_t* const*>(string);
+}
+
+wchar_t Fold(wchar_t c) {
+  return static_cast<wchar_t>(std::towlower(c));
+}
+
+}  // namespace
+
+// Called instead of the substring test 0x58F8EE at 0xAB490B: the position of needle in haystack at or after start (a
+// negative start is 0), without case; -1 if none or if either is empty, as the stock test. Same frame as the stock
+// thiscall (ret 8).
+extern "C" std::int32_t __fastcall UhcHotkeyCaseBlindFind(const void* haystack, void*, const void* needle,
+                                                          std::int32_t start) {
+  static bool traced = false;
+  if (!traced) {
+    traced = true;
+    uhc::Log(L"hook reached: showButtonHotkeys case-blind key lookup (0xAB490B)");
+  }
+  const wchar_t* text = Text(haystack);
+  const wchar_t* sought = Text(needle);
+  if (text == nullptr || *text == L'\0' || sought == nullptr || *sought == L'\0') {
+    return -1;
+  }
+  const std::size_t length = std::wcslen(text);
+  const std::size_t soughtLength = std::wcslen(sought);
+  const std::size_t from = start < 0 ? 0 : static_cast<std::size_t>(start);
+  if (from > length || soughtLength > length - from) {
+    return -1;
+  }
+  for (std::size_t at = from; at + soughtLength <= length; ++at) {
+    std::size_t i = 0;
+    while (i < soughtLength && Fold(text[at + i]) == Fold(sought[i])) {
+      ++i;
+    }
+    if (i == soughtLength) {
+      return static_cast<std::int32_t>(at);
+    }
+  }
+  return -1;
+}
+
+namespace {
 
 bool g_log = false;
 bool g_loggedKey = false;
@@ -134,13 +185,16 @@ Outcome ApplyShowButtonHotkeys(const Config& config) {
       return Outcome::kFailed;
     }
   }
-  if (!VerifyAll("showButtonHotkeys", {&sites::kHotkeyKeyText})) {
+  if (!VerifyAll("showButtonHotkeys", {&sites::kHotkeyKeyText, &sites::kHotkeyTipFindCall})) {
     return Outcome::kFailed;
   }
   if (!AddTooltipKeyContext("showButtonHotkeys", L"game")) {
     return Outcome::kFailed;
   }
   if (!AddButtonCornerText("showButtonHotkeys", &KeyText, false)) {
+    return Outcome::kFailed;
+  }
+  if (!WriteCall(sites::kHotkeyTipFindCall.va, reinterpret_cast<const void*>(&UhcHotkeyCaseBlindFind))) {
     return Outcome::kFailed;
   }
   Log(L"showButtonHotkeys: train and build buttons show their hotkey in the top-left corner%ls",

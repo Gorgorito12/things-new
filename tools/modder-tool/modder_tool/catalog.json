@@ -3066,7 +3066,7 @@
    "key": "showButtonHotkeys",
    "group": "Interface",
    "summary": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner...",
-   "description": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner: the key the button's tooltip names, from the applied keymap (DefaultKeyMapY.xml and the player's own changes), in white with a black outline. The context \"game\" is searched for a unit's key too, so its tooltip names a key bound only there. Interface only. Add \"log\" to log each button's key.",
+   "description": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner: the key the button's tooltip names, from the applied keymap (DefaultKeyMapY.xml and the player's own changes), in white with a black outline. The context \"game\" is searched for a unit's key too, so its tooltip names a key bound only there, and a keymap name matches its proto in any case (tis(\"HouseBrazil\") finds Housebrazil's key, as the command itself does). Interface only. Add \"log\" to log each button's key.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
