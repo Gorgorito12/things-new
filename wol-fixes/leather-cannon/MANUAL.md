@@ -27,3 +27,22 @@ requires the receiving mod to add the unit to a roster.
 
 To remove a manual install, restore the backed-up tables, tactics, XMBs and configuration. Remove the files you
 added under the cannon's art directory and restore any files you replaced there.
+
+## Death animations
+
+The regular death (99%) plays without flames or an explosion. The alternate death (1%) keeps the explosion.
+The WoL test forced each variant to show it. The regular death is shown first, including 20 cannons dying
+together. The alternate death begins at 0:11 in the full video. The footage was recorded on 2026-12-07
+using the previous hat mesh and band texture.
+
+![Death animation comparison](../../docs/media/leatherCannonDeaths-wol.gif)
+[Full video (MP4)](../../docs/media/leatherCannonDeaths-wol.mp4)
+
+## Shared cream hat
+
+The standard white uniform and the green `FieldGun` uniform share a cream hat with a fixed black band.
+The brim has 12 sides and the mesh has 48 triangles. In the WoL test, two allied players' cannons
+receive the uniform upgrade, then the selected cannon plays the forced alternate death and its hat detaches.
+
+![Shared hat before and after FieldGun](../../docs/media/leather-cannon-cream-hat-review.gif)
+[Full video (MP4)](../../docs/media/leather-cannon-cream-hat-review.mp4)
