@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
 | Thursday 2026-12-10 19:49 | [`researchLimit`](#researchlimit) | Added. A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. |
 | Wednesday 2026-12-09 12:04 | [`broadsideArc`](#broadsidearc) | Added. A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). |
 | Wednesday 2026-12-09 12:04 | [`broadsideBothSides`](#broadsidebothsides) | Added. A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | The tag on the ships' broadside actions that want it. |
@@ -7880,6 +7881,7 @@ How buildings train, spawn, live and get replaced.
 | Key | What it does | WoL's DLL | WoL also needs | In-game status |
 |---|---|---|---|---|
 | [`sharedBuildLimit`](#sharedbuildlimit) | Protos share a build limit: by unit type, with weights, or across a team. | **new** | The tags on the protos that share. | confirmed |
+| [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | **new** | The flag and the effects on the cards; the gate techs in the cfg line. | confirmed |
 | [`doNotQueue`](#donotqueue) | `<DoNotQueue/>` in a proto trains it ahead of what waits in the building. | **new** | The tag on the protos that want it. | confirmed |
 | [`researchOnTheMove`](#researchonthemove) | A unit of the abstract type `ResearchOnTheMove` keeps researching while it walks, fights or does anything else, instead of standing still until its research is done. | **new** | `<UnitType>ResearchOnTheMove</UnitType>` on the protos: `wol-fixes/research-on-the-move` gives it to the Mapuche council. | confirmed (single player) |
 | [`nextResearchFree`](#nextresearchfree) | A tech can make the next research of a building free, with a `Data` effect of subtype `NextResearchIsFree`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
@@ -8713,6 +8715,54 @@ sharedBuildLimit [log]
   - Weights that overlap (2026-11-06): `Cow` at 2 before `Herdable` counted 2; the proto itself at 2 before `Herdable` gave
     "own weight 2", and 3 Goats beside 4 Sheep, limit 10.
   - Not tested: `FreeHomeCityUnitShipped` with room, an AI's own home city card at the limit, multiplayer.
+#### ifTechObtainableOverLimit
+
+*A home city card can send its units even when they go over the build limit.*
+
+**Added:** Wednesday 2026-12-16 11:36
+
+```
+ifTechObtainableOverLimit [GateTech ...] [log]
+```
+
+```xml
+<Tech name ='HCXPMayanAllies1' type ='Normal'>
+    <Flag>HomeCity</Flag>
+    <Flag>YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable</Flag>
+    <Effects>
+        <Effect tech ='AAUniversalStartingTechs' type ='Data' amount ='9.00' subtype ='FreeHomeCityUnitIfTechObtainable'
+                unittype ='NatMercHolcanSpearman' relativity ='Absolute'>
+            <Target type ='Player' /></Effect>
+    </Effects>
+</Tech>
+```
+
+- **In WoL today:** the flag makes the card check (0x94D54B) leave the card's `FreeHomeCityUnitIfTechObtainable`
+  effects out of the build limit, so the card can be sent. But when it arrives, the delivery (player Data subtype 61h,
+  case 0x8D8DF5) still compares the proto's limit with its count plus the whole amount, and when the batch does not fit
+  a flagged card returns at 0x8D8F51 with **nothing** delivered (an unflagged one fails at 0x8D878F). That is the
+  Legacy meaning of "those effects don't cause extra units to be delivered". The other edition delivers them.
+- **The key:** for a flagged card whose batch does not fit, the delivery goes on (0x8D8F5B, the path of a batch that
+  fits) and every unit arrives at the drop point, over the limit. Training of that proto stays blocked until the count
+  is back under the limit, as after a trigger's or a Politician's units.
+- **Gate techs:** the names on the line are the gates (the effect's `tech='...'`) for which it delivers; any other gate
+  keeps the stock behaviour. Without names, every gate. A name that is not a tech logs one line and is ignored.
+  WoL uses `AAUniversalStartingTechs`, which every civ makes active at the start, so the gate itself always passes
+  (the effect fires while the gate is obtainable or active).
+- **A card without the flag** keeps failing as stock; plain `FreeHomeCityUnit` effects never test the limit at
+  delivery, only when the card is sent.
+- **With [`sharedBuildLimit`](#sharedbuildlimit):** the limit the delivery reads is the group's room, so a merc card
+  over a native's shared limit arrives whole. This is what WoL's native mercenary cards use.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and data.
+- **Log:** `ifTechObtainableOverLimit: flagged cards deliver ... 1 gate(s)`, `hook reached: ifTechObtainableOverLimit
+  gate (0x8D8E02)`, `hook reached: ifTechObtainableOverLimit (0x8D8F51)`; with `log`, `gate AAUniversalStartingTechs
+  is tech 4697` and for each batch over the limit `card 1341, gate 4697, proto 876 over its limit: delivered`.
+- **Tested in WoL (2026-12-16),** a British skirmish on a test map, the card set active by a trigger (the same
+  delivery as a sent card), with `sharedBuildLimit` on:
+  - 16 `NatHolcanSpearman` (limit 17) and `HCXPMayanAllies1` (9 `NatMercHolcanSpearman`): `room 1 of 17`; key off,
+    no merc arrived; key on, all 9.
+  - 9 `WOLAURNatKommando` (limit 12) and `HCWOLAURKommando` (11 `WOLAURKommando`): `room 3 of 12`; key on, all 11.
+
 #### doNotQueue
 
 *A chosen unit skips the queue and trains first.*

@@ -3550,6 +3550,12 @@ inline constexpr Site kResearchLimitCheck{"ResearchLimitCheck", 0x0068FDD4, kRes
 inline constexpr std::uint8_t kResearchLimitActivateBytes[] = {0x8B, 0x06, 0x8A, 0x4E, 0x21, 0x3A, 0x48, 0x32, 0x0F, 0x83, 0x88, 0x02, 0x00, 0x00};
 inline constexpr Site kResearchLimitActivate{"ResearchLimitActivate", 0x0094CF80, kResearchLimitActivateBytes, sizeof(kResearchLimitActivateBytes)};
 
+inline constexpr std::uint8_t kOverLimitReturnBytes[] = {0x6A, 0x38, 0x8B, 0xC8, 0xE8, 0x1A, 0x49, 0xB7, 0xFF, 0x3C, 0x01, 0x0F, 0x85, 0x3E, 0xF8, 0xFF, 0xFF, 0x5F, 0x5E, 0x5D, 0x5B, 0x83, 0xC4, 0x0C, 0xC2, 0x1C, 0x00};
+inline constexpr Site kOverLimitReturn{"OverLimitReturn", 0x008D8F40, kOverLimitReturnBytes, sizeof(kOverLimitReturnBytes)};
+
+inline constexpr std::uint8_t kOverLimitGateBytes[] = {0x83, 0xBE, 0x84, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x6D, 0x04, 0x00, 0x00, 0x8B, 0x54, 0x24, 0x30, 0x52, 0x8B, 0xCE, 0xE8, 0x16, 0x8B, 0xC3, 0xFF};
+inline constexpr Site kOverLimitGate{"OverLimitGate", 0x008D8DF5, kOverLimitGateBytes, sizeof(kOverLimitGateBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -4121,6 +4127,7 @@ Outcome ApplyKbUnitSyscalls(const Config& config);
 Outcome ApplyCustomProtoUnitCommands(const Config& config);
 Outcome ApplyMultiArmor(const Config& config);
 Outcome ApplyBetterFreeDynamicUnit(const Config& config);
+Outcome ApplyIfTechObtainableOverLimit(const Config& config);
 Outcome ApplyNoWalkFarm(const Config& config);
 Outcome ApplyRepairWallGlobal(const Config& config);
 Outcome ApplyCompatMode(const Config& config);
@@ -4325,6 +4332,7 @@ inline constexpr Feature kFeatures[] = {
     {"customProtoUnitCommands", ApplyCustomProtoUnitCommands},
     {"multiarmor", ApplyMultiArmor},
     {"betterfreedynamicunit", ApplyBetterFreeDynamicUnit},
+    {"ifTechObtainableOverLimit", ApplyIfTechObtainableOverLimit},
     {"nowalkfarm", ApplyNoWalkFarm},
     {"repairWallGlobal", ApplyRepairWallGlobal},
     {"compatMode", ApplyCompatMode},
@@ -4450,7 +4458,7 @@ inline constexpr const char* kHandledKeys[] = {
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable",

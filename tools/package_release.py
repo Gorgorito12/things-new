@@ -460,6 +460,8 @@ accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)
 sharedBuildLimit [log]        protos share a build limit, by type, with weights, or by team
+ifTechObtainableOverLimit [GateTech ...] [log]   flagged cards deliver FreeHomeCityUnitIfTechObtainable
+                              units over the build limit (for those gate techs, or any)
 annexFacing [log]             <AnnexOf> annexes face their parent building and fall with it
 customWalls [log]             <WallPiece> tags: a wallBuild proto lays its own posts and pieces
 doNotQueue [log]              <DoNotQueue/> trains a proto, and a card with that tech flag ships, ahead of the queue

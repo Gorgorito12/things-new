@@ -169,6 +169,7 @@ PAGES = {
                                   "src/trainqueue.cpp", "src/hooks/trainqueue_hooks.asm"],
         "civNotDeleteable": ["src/features/civnotdeleteable.cpp", "src/hooks/civnotdeleteable_hooks.asm"],
         "sharedBuildLimit": ["src/features/sharedlimit.cpp", "src/hooks/sharedlimit_hooks.asm"],
+        "ifTechObtainableOverLimit": ["src/features/overlimitshipment.cpp", "src/hooks/overlimit_hooks.asm"],
         "doNotQueue": ["src/features/donotqueue.cpp"],
         "researchOnTheMove": ["src/features/researchmove.cpp"],
         "nextResearchFree": ["src/features/freeresearch.cpp"],
