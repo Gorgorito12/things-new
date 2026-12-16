@@ -81,6 +81,7 @@ set(UHC_SOURCES
   src/features/freeresearch.cpp
   src/features/researchgrants.cpp
   src/features/cantslow.cpp
+  src/features/overlimitshipment.cpp
   src/features/stealthtarget.cpp
   src/features/autoscout.cpp
   src/features/movestart.cpp
@@ -317,6 +318,7 @@ set(UHC_SOURCES
   src/hooks/modifytype_hooks.asm
   src/hooks/bounty_hooks.asm
   src/hooks/cantslow_hooks.asm
+  src/hooks/overlimit_hooks.asm
   src/hooks/stealthtarget_hooks.asm
   src/hooks/autoscout_hooks.asm
   src/hooks/movestart_hooks.asm

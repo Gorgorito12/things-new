@@ -1684,6 +1684,10 @@ SITES = [
     # 0x7FA72A) and 0x8D8C88 (into [esp+38h], up to 0x8D8CBD)
     ("FreeDynamicUnit1", 0x7FA6ED, 0x3D),
     ("FreeDynamicUnit2", 0x8D8C88, 0x35),
+    # ifTechObtainableOverLimit: in the player Data apply's case 61h (FreeHomeCityUnitIfTechObtainable), a batch
+    # over the build limit tests the card's tech flag 38h (push 38h ... jne 8D878Fh) and, flagged, returns with
+    # nothing delivered (0x8D8F51, pop edi .. ret 1Ch); the hook replaces that return, 0x8D8F5B is the delivery
+    ("OverLimitReturn", 0x8D8F40, 0x1B),
     # nowalkfarm: in the gather action, once the game time passes [action+A0h], mov ecx,esi /
     # call 9DDADEh picks the gatherer a new spot around the farm (the function farmingRadius
     # hooks); the other four callers (0x4ED5E8, 0x4ED6F4, 0x50DF53, 0x6A8E7C) place it first
