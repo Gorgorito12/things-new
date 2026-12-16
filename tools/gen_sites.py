@@ -1688,6 +1688,10 @@ SITES = [
     # over the build limit tests the card's tech flag 38h (push 38h ... jne 8D878Fh) and, flagged, returns with
     # nothing delivered (0x8D8F51, pop edi .. ret 1Ch); the hook replaces that return, 0x8D8F5B is the delivery
     ("OverLimitReturn", 0x8D8F40, 0x1B),
+    # ifTechObtainableOverLimit: the start of case 61h (home city test, then mov edx,[esp+30h] / push edx /
+    # mov ecx,esi / call 511924h, the gate tech's status); the hook at 0x8D8E02 keeps the gate, which 0x8D8F12
+    # overwrites (the amount's fistp) before the return above
+    ("OverLimitGate", 0x8D8DF5, 0x19),
     # nowalkfarm: in the gather action, once the game time passes [action+A0h], mov ecx,esi /
     # call 9DDADEh picks the gatherer a new spot around the farm (the function farmingRadius
     # hooks); the other four callers (0x4ED5E8, 0x4ED6F4, 0x50DF53, 0x6A8E7C) place it first

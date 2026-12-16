@@ -9,10 +9,12 @@
 // check 0x94D54B leaves such effects out of the limit for a flagged card, so the card is sent and the units are lost.
 // The other edition delivers them (its DEForceLegacyIgnoreBehavior flag keeps the old way).
 //
-// The key replaces that return: when the effect's gate tech (the effect's tech='...', [esp+30h]) is one of the names
-// given, or any gate when none is given, it jumps to the delivery 0x8D8F5B, the path of a batch that fits, and every
-// unit arrives at the drop point. A card without the flag keeps failing as stock. Training stays blocked until the
-// count is back under the limit, as after any delivery over it. The hook is in hooks/overlimit_hooks.asm.
+// The key replaces that return: when the effect's gate tech (the effect's tech='...') is one of the names given, or
+// any gate when none is given, it jumps to the delivery 0x8D8F5B, the path of a batch that fits, and every unit
+// arrives at the drop point. The gate is [esp+30h] at the case's start, but 0x8D8F12 stores the amount there (fistp)
+// before the return, so a second hook at 0x8D8E02, where the case reads it, keeps it in g_overLimitGate. A card
+// without the flag keeps failing as stock. Training stays blocked until the count is back under the limit, as after
+// any delivery over it. The hooks are in hooks/overlimit_hooks.asm.
 #include <cstdint>
 #include <cstdlib>
 #include <string>
@@ -23,7 +25,11 @@
 #include "../log.h"
 #include "../patch.h"
 
-extern "C" void UhcOverLimitHook();
+extern "C" {
+void UhcOverLimitHook();
+void UhcOverLimitGateHook();
+std::int32_t g_overLimitGate = -1;  // written by UhcOverLimitGateHook
+}
 
 namespace {
 
@@ -66,7 +72,8 @@ void Resolve(const char* database) {
 }  // namespace
 
 // From the hook, on a flagged card whose batch does not fit. True: deliver it.
-extern "C" bool __stdcall UhcOverLimitDeliver(std::int32_t card, std::int32_t gate, std::int32_t proto) {
+extern "C" bool __stdcall UhcOverLimitDeliver(std::int32_t card, std::int32_t proto) {
+  const std::int32_t gate = g_overLimitGate;
   bool deliver = g_gates.empty();
   if (!deliver) {
     Resolve(Database());
@@ -99,7 +106,8 @@ Outcome ApplyIfTechObtainableOverLimit(const Config& config) {
       g_gates.push_back(Gate{arg});
     }
   }
-  if (!VerifyAll("ifTechObtainableOverLimit", {&sites::kOverLimitReturn, &sites::kTechByName}) ||
+  if (!VerifyAll("ifTechObtainableOverLimit", {&sites::kOverLimitReturn, &sites::kOverLimitGate, &sites::kTechByName}) ||
+      !WriteJmp(sites::kOverLimitGate.va + 0x0D, reinterpret_cast<const void*>(&UhcOverLimitGateHook), 7) ||
       !WriteJmp(sites::kOverLimitReturn.va + 0x11, reinterpret_cast<const void*>(&UhcOverLimitHook), 10)) {
     return Outcome::kFailed;
   }
