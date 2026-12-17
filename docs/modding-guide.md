@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Thursday 2026-12-17 15:25 | [`ageUpBarTechs`](#ageupbartechs) | Added. A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | The flag on the techs that want it (WoL's Nation States politicians). |
 | Thursday 2026-12-17 14:58 | [`nextBuildFree`](#nextbuildfree) | Added. A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. |
 | Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
 | Thursday 2026-12-10 19:49 | [`researchLimit`](#researchlimit) | Added. A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. |
@@ -2429,6 +2430,8 @@ politicianEnablesTech [log] [flag <u> <v>]
 #### ageUpBarTechs
 
 *Makes the research of a flagged tech fill the age-up bar at the top of the screen, as an age-up does.*
+
+**Added:** Thursday 2026-12-17 15:25
 
 ```
 ageUpBarTechs [UnitType ...] [log]          default Building
