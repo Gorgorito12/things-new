@@ -14,7 +14,9 @@
 // guerrilla in the nearby mode, word 0 'PCDN'), 6Eh roundRobinTrain (per player: the research order of its techs, the
 // cycle cursors and every queued cycle entry, on one carrier unit, word 0 'RR' << 16 | player << 8 | kind), 6Fh
 // increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
-// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1).
+// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
+// builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
+// free build paid for; word 0 'NB' << 16 | player << 8 | kind).
 #pragma once
 
 #include <cstdint>

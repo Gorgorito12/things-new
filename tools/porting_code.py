@@ -173,6 +173,7 @@ PAGES = {
         "doNotQueue": ["src/features/donotqueue.cpp"],
         "researchOnTheMove": ["src/features/researchmove.cpp"],
         "nextResearchFree": ["src/features/freeresearch.cpp"],
+        "nextBuildFree": ["src/features/nextbuildfree.cpp", "src/hooks/nextbuildfree_hooks.asm"],
         "researchGrants": ["src/features/researchgrants.cpp", "src/hooks/researchgrant_hooks.asm"],
         "shipTechLimit": ["src/features/shiptechlimit.cpp"],
         "homeCityTechsInUnits": ["src/features/hctechsinunits.cpp", "src/hooks/hctechsinunits_hooks.asm"],

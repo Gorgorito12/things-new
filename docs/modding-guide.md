@@ -7885,6 +7885,7 @@ How buildings train, spawn, live and get replaced.
 | [`doNotQueue`](#donotqueue) | `<DoNotQueue/>` in a proto trains it ahead of what waits in the building. | **new** | The tag on the protos that want it. | confirmed |
 | [`researchOnTheMove`](#researchonthemove) | A unit of the abstract type `ResearchOnTheMove` keeps researching while it walks, fights or does anything else, instead of standing still until its research is done. | **new** | `<UnitType>ResearchOnTheMove</UnitType>` on the protos: `wol-fixes/research-on-the-move` gives it to the Mapuche council. | confirmed (single player) |
 | [`nextResearchFree`](#nextresearchfree) | A tech can make the next research of a building free, with a `Data` effect of subtype `NextResearchIsFree`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
+| [`nextBuildFree`](#nextbuildfree) | A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | **new** | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. | partly confirmed |
 | [`researchGrants`](#researchgrants) | A building with `<ResearchGrantInterval>` gathers grant points over game time, and each point makes one of its player's researches cheaper or free. | **new** | The tags on the buildings that grant; optional `Data` effects in `techtreey.xml`. | confirmed (single player, also a skirmish vs AI) |
 | [`shipTechLimit`](#shiptechlimit) | `<ShipTechLimit>N</ShipTechLimit>` in a civ caps the techs that cost Ships (WoL's Mapuche council techs) a player of that civ researches per game, repeatable techs excepted. | **new** | The tag on the civ in `civs.xml`. | confirmed (single player, scenario route) |
 | [`homeCityTechsInUnits`](#homecitytechsinunits) | A home city card's tech listed in a proto's `<Tech>` rows is researched there like a normal tech. | **new** | The card's tech in the `<Tech>` rows, made obtainable for the civ. | confirmed (single player, scenario route; the deck card not tested) |
@@ -8968,6 +8969,55 @@ nextResearchFree [log]
   - Again with the shared payment (2026-11-11), `researchGrants` off: the effect at 150 s, a research of 300 wood at the
     Market free (4100 stayed 4100, refund copy 0), the next one at the Market paid 50 (4100 to 4050). With `researchGrants`
     on, the free research left the Market's grant points at 4.
+
+#### nextBuildFree
+
+*A tech gives a player free builds: the first foundation he places of a unit type costs nothing.*
+
+```
+nextBuildFree [noicon] [log]
+```
+
+```xml
+<Effect type ='Data' amount ='1.00' subtype ='NextBuildIsFree' unittype ='AbstractNationStatesFreeBuild' relativity ='Absolute'>
+    <Target type ='Player' /></Effect>
+```
+
+- **In WoL today:** the Nation States started with a Balkan wagon that built one Market, Hunting Lodge, Barracks,
+  Stable or Artillery Depot for free. `AABalkanStartingTechs` now gives one free build of
+  `AbstractNationStatesFreeBuild` (those ten protos, Greek ones included) and the wagon is gone. JTMaston's request.
+- **Effect:** `amount` free builds of `unittype` (a proto or an abstract type; a player's type is the last effect's).
+  While the player has one, every building of the type costs him nothing: its button and rollover say `Cost: Free`, the
+  build mode and the AI's checks see no price, and the build command pays nothing. The first foundation of the type he
+  places takes the free build; the others cost their price again.
+- **Return:** a free foundation deleted or destroyed before it is finished gives no resources back and returns the free
+  build. A finished one is an ordinary building.
+- **Once per effect:** an effect gives its free builds once per player, so a load or a second run of a starting tech
+  changes nothing (WoL's start techs run twice; the second is logged as `already granted`).
+- **The button:** a building that is free has the icon `ui\uhc\freebuild\free_<food|wood|gold>` (the resource it costs
+  most of, with a green X; wood when none) in its top-right corner, an 18 px square on a 43 px button; the top-left
+  corner keeps [`showButtonHotkeys`](#showbuttonhotkeys)' key. `noicon` leaves the buttons alone. The icons come with
+  WoL's patch (`art\ui\uhc\freebuild`, made by `F:\3modding\Claude\make_free_icons.py` from the game's
+  `ui\ingame\resource_*`).
+- **The AI:** its cost checks read the same price, and its foundations pay through the same build command, so its first
+  building of the type is free too. WoL's AI plans the Artillery Depot (Serbia: Barracks) with a villager while the
+  Nation States have the free build, as it did with the wagon.
+- **Saved games:** the free builds left, the type and the effects given are saved markers (stat 71h) on one of the
+  player's buildings; a free foundation carries its own.
+- **Multiplayer:** it changes the simulation: every player needs the same setting.
+- **Log:** `nextBuildFree: the Player Data subtype NextBuildIsFree is on`, `hook reached: nextBuildFree foundation
+  placed (0x7D80D4)`, and with `log` (game time first): `player 1: 1 free build(s) of AbstractNationStatesFreeBuild (1
+  left)`, `player 2 placed WOLMarketGreek 262164 with a free build (0 left; fraction 0.00)`, `player 2's free
+  foundation 262164 is finished (fraction 1.00)`, `refund: ...`, `the free build comes back`.
+- **Tested in WoL (2026-12-17, skirmish, Bulgarians against a Greek AI on a test map):**
+  - Both players got one free build; the start tech's second run was ignored. No wagon at the start.
+  - The Peasant's Market, Hunting Lodge, Barracks, Stable and Artillery Depot buttons showed the wood icon with the red
+    X and their hotkeys; the Dock, Trading Post and Outpost did not. The Market's rollover said `Cost: Free`.
+  - The AI placed a Greek Market with its free build at 10 s (0 left); it was finished at 27 s and forgotten.
+  - A save and load kept player 1's free build and player 2's 0.
+  - Not tested: a human placing the free foundation (the bed's clicks could not reach the game), deleting or
+    destroying a free foundation (the refund slot and the tick's return), a second building paying its price,
+    multiplayer.
 
 #### researchGrants
 

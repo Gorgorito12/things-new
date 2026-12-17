@@ -29,6 +29,9 @@ using FlagFn = void(__fastcall*)(void* drawable, void* unusedEdx, std::int32_t f
 using SizeFn = void(__fastcall*)(void* drawable, void* unusedEdx, const std::int32_t* size);
 using PlaceFn = void(__fastcall*)(void* drawable, void* unusedEdx, const std::int32_t* point, std::int32_t layer,
                                   std::int32_t zero);
+// The UI drawable's texture by path (vtable 0xB988B0 +7Ch = 0x638883, thiscall(drawable, BString* path, int), the call
+// a gadget's `background` makes): loads the texture and keeps the drawable's coordinates.
+using TexturePathFn = void(__fastcall*)(void* drawable, void* unusedEdx, void* path, std::int32_t arg);
 
 const auto kDraw = reinterpret_cast<DrawFn>(kStockDraw);
 const auto kStringNew = reinterpret_cast<StringNewFn>(0x00401A12);
@@ -47,22 +50,30 @@ Fn Virtual(const void* object, std::uint32_t slot) {
   return reinterpret_cast<Fn>(Field<void*>(Field<const void*>(object, 0), slot));
 }
 
+constexpr int kCorners = 2;  // uhc::ButtonCorner: 0 top left (a text), 1 top right (an icon)
+
 struct Source {
   const char* feature;
   uhc::ButtonCornerText text;
   bool live;
+  int corner;
+};
+
+struct Corner {
+  int source = -1;                // the key that took the corner at the button's last layout, -1 none
+  std::wstring text;              // the text to show (top right: the texture); empty: none
+  float rgb[3] = {1.0f, 1.0f, 1.0f};
+  void* drawable = nullptr;       // ours, made on the first draw
+  std::wstring shown;             // the text the drawable holds
+  std::int32_t shownHeight = -1;  // and the button height it was sized for
+  float shownRgb[3] = {-1.0f, -1.0f, -1.0f};
 };
 
 struct Button {
-  std::int32_t handle = 0;    // [gadget+0Ch] at the last layout: a new gadget at the same address differs
-  int source = -1;            // the key that took the button at its last layout, -1 none
-  char click[256] = {};       // the click command of that layout (a live key reads it again)
-  unsigned id = 0;            // and the button's ID
-  std::wstring text;          // the text to show; empty: none
-  float rgb[3] = {1.0f, 1.0f, 1.0f};
-  void* drawable = nullptr;   // ours, made on the first draw
-  std::wstring shown;         // the text the drawable holds
-  float shownRgb[3] = {-1.0f, -1.0f, -1.0f};
+  std::int32_t handle = 0;  // [gadget+0Ch] at the last layout: a new gadget at the same address differs
+  char click[256] = {};     // the click command of that layout (a live key reads it again)
+  unsigned id = 0;          // and the button's ID
+  Corner corners[kCorners];
 };
 
 Source g_sources[kMaxTexts] = {};
@@ -96,7 +107,7 @@ void* Font() {
   return g_font;
 }
 
-void Show(char* gadget, Button& button) {
+void Show(char* gadget, Corner& button, int corner) {
   void* manager = Manager();
   if (manager == nullptr) {
     return;
@@ -114,6 +125,7 @@ void Show(char* gadget, Button& button) {
       Virtual<FlagFn>(button.drawable, 0x2C)(button.drawable, nullptr, flag);  // no centring, no wrap
     }
     button.shown.clear();
+    button.shownHeight = -1;
     button.shownRgb[0] = -1.0f;
   }
   if (std::memcmp(button.shownRgb, button.rgb, sizeof(button.rgb)) != 0) {
@@ -124,28 +136,38 @@ void Show(char* gadget, Button& button) {
   const std::int32_t y0 = Field<std::int32_t>(gadget, 0x34);
   const std::int32_t width = Field<std::int32_t>(gadget, 0x40) - x0;
   const std::int32_t height = Field<std::int32_t>(gadget, 0x44) - y0;
-  if (button.shown != button.text) {
-    // The drawable centres its text in its size, so the size is the text's own box: on a 58 x 43 px button
-    // (1920 x 1080) about 10 px per character and 16 px high, placed 3 px from the left and 1 px from the top so that
-    // a letter sits where showButtonHotkeys' approved mock-up has it (5 and 3 px in).
-    const std::int32_t boxWidth = (height * 10 * static_cast<std::int32_t>(button.text.size()) + height * 4 + 21) / 43;
-    const std::int32_t boxHeight = (height * 16 + 21) / 43;
+  // The drawable centres its text in its size, so the size is the text's own box: on a 58 x 43 px button
+  // (1920 x 1080) about 10 px per character and 16 px high, placed 3 px from the left and 1 px from the top so that
+  // a letter sits where showButtonHotkeys' approved mock-up has it (5 and 3 px in). An icon (top right) is the same
+  // drawable with a texture in place of a text: an 18 px square on that button, 2 px from the right and 1 px from the
+  // top.
+  const std::int32_t boxHeight = corner == 0 ? (height * 16 + 21) / 43 : (height * 18 + 21) / 43;
+  const std::int32_t boxWidth =
+      corner == 0 ? (height * 10 * static_cast<std::int32_t>(button.text.size()) + height * 4 + 21) / 43 : boxHeight;
+  if (button.shown != button.text || button.shownHeight != height) {
     void* text = nullptr;
     kStringNew(&text, nullptr, button.text.c_str());
-    kSetText(button.drawable, nullptr, &text);
+    if (corner == 0) {
+      kSetText(button.drawable, nullptr, &text);
+    } else {
+      Virtual<TexturePathFn>(button.drawable, 0x7C)(button.drawable, nullptr, &text, -1);
+    }
     kStringFree(&text);
     button.shown = button.text;
+    button.shownHeight = height;
     const std::int32_t size[3] = {boxWidth, boxHeight, 0};
     Virtual<SizeFn>(button.drawable, 0x10)(button.drawable, nullptr, size);
   }
-  const std::int32_t point[3] = {x0 + (width * 3 + 29) / 58, y0 + (height + 21) / 43, 0};
+  const std::int32_t left =
+      corner == 0 ? x0 + (width * 3 + 29) / 58 : x0 + width - boxWidth - (width * 2 + 29) / 58;
+  const std::int32_t point[3] = {left, y0 + (height + 21) / 43, 0};
   Virtual<PlaceFn>(button.drawable, 0x18)(button.drawable, nullptr, point, Field<std::int32_t>(gadget, 0x110), 0);
 }
 
 // Asks the keys in order; the first that takes the button gives its text. -1: none took it.
-int Ask(const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb, int only = -1) {
+int Ask(int corner, const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb, int only = -1) {
   for (std::size_t i = 0; i < g_count; ++i) {
-    if (only >= 0 && static_cast<int>(i) != only) {
+    if (g_sources[i].corner != corner || (only >= 0 && static_cast<int>(i) != only)) {
       continue;
     }
     text->clear();
@@ -164,14 +186,21 @@ extern "C" void __stdcall UhcCornerButton(const char* gadget, const char* click,
   if (gadget == nullptr || click == nullptr) {
     return;
   }
-  std::wstring text;
-  float rgb[3];
-  const int source = Ask(click, id, true, &text, rgb);
+  std::wstring text[kCorners];
+  float rgb[kCorners][3];
+  int source[kCorners];
+  bool any = false;
+  for (int c = 0; c < kCorners; ++c) {
+    source[c] = Ask(c, click, id, true, &text[c], rgb[c]);
+    any = any || source[c] >= 0;
+  }
   auto found = g_buttons.find(gadget);
-  if (source < 0) {
+  if (!any) {
     if (found != g_buttons.end()) {
-      found->second.source = -1;
-      found->second.text.clear();
+      for (Corner& corner : found->second.corners) {
+        corner.source = -1;
+        corner.text.clear();
+      }
     }
     return;
   }
@@ -179,14 +208,23 @@ extern "C" void __stdcall UhcCornerButton(const char* gadget, const char* click,
   const std::int32_t handle = Field<std::int32_t>(gadget, 0x0C);
   if (button.handle != handle) {
     button.handle = handle;
-    button.drawable = nullptr;  // a gadget of a rebuilt panel: the old drawable went with the old UI
-    button.shown.clear();
+    for (Corner& corner : button.corners) {
+      corner.drawable = nullptr;  // a gadget of a rebuilt panel: the old drawable went with the old UI
+      corner.shown.clear();
+    }
   }
-  button.source = source;
   strncpy_s(button.click, click, _TRUNCATE);
   button.id = id;
-  button.text = std::move(text);
-  std::memcpy(button.rgb, rgb, sizeof(rgb));
+  for (int c = 0; c < kCorners; ++c) {
+    Corner& corner = button.corners[c];
+    corner.source = source[c];
+    if (source[c] < 0) {
+      corner.text.clear();
+      continue;
+    }
+    corner.text = std::move(text[c]);
+    std::memcpy(corner.rgb, rgb[c], sizeof(rgb[c]));
+  }
 }
 
 // The button vtable's slot +10h: thiscall(gadget), no arguments.
@@ -196,28 +234,33 @@ extern "C" void __fastcall UhcCornerDraw(char* gadget, void* unusedEdx) {
     return;
   }
   const auto found = g_buttons.find(gadget);
-  if (found == g_buttons.end() || found->second.source < 0 ||
-      found->second.handle != Field<std::int32_t>(gadget, 0x0C)) {
+  if (found == g_buttons.end() || found->second.handle != Field<std::int32_t>(gadget, 0x0C)) {
     return;
   }
   Button& button = found->second;
-  if (g_sources[button.source].live) {
-    std::wstring text;
-    float rgb[3];
-    if (Ask(button.click, button.id, false, &text, rgb, button.source) < 0) {
-      return;
+  for (int c = 0; c < kCorners; ++c) {
+    Corner& corner = button.corners[c];
+    if (corner.source < 0) {
+      continue;
     }
-    button.text = std::move(text);
-    std::memcpy(button.rgb, rgb, sizeof(rgb));
+    if (g_sources[corner.source].live) {
+      std::wstring text;
+      float rgb[3];
+      if (Ask(c, button.click, button.id, false, &text, rgb, corner.source) < 0) {
+        continue;
+      }
+      corner.text = std::move(text);
+      std::memcpy(corner.rgb, rgb, sizeof(rgb));
+    }
+    if (corner.text.empty()) {
+      continue;
+    }
+    if (!g_loggedDraw) {
+      g_loggedDraw = true;
+      uhc::Log(L"hook reached: button corners draw (vtable 0xB90A30 +10h)");
+    }
+    Show(gadget, corner, c);
   }
-  if (button.text.empty()) {
-    return;
-  }
-  if (!g_loggedDraw) {
-    g_loggedDraw = true;
-    uhc::Log(L"hook reached: button corners draw (vtable 0xB90A30 +10h)");
-  }
-  Show(gadget, button);
 }
 
 extern "C" void UhcCornerCmdHook();
@@ -226,7 +269,7 @@ extern "C" void UhcCornerRouteHook();
 
 namespace uhc {
 
-bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live) {
+bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live, ButtonCorner corner) {
   if (g_count == kMaxTexts) {
     Log(L"%hs: no room for another button corner text", feature);
     return false;
@@ -244,7 +287,7 @@ bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live) 
     }
     g_installed = true;
   }
-  g_sources[g_count++] = {feature, text, live};
+  g_sources[g_count++] = {feature, text, live, corner == ButtonCorner::kTopLeft ? 0 : 1};
   return true;
 }
 

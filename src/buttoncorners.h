@@ -1,6 +1,7 @@
 // A short text in the top-left corner of a command button, shared by every key that writes one (showButtonHotkeys'
-// key on train and build buttons, researchLimit's uses left on research buttons): the three panels' per-button
-// points and the button gadget's draw slot, written once, whichever of those keys are on.
+// key on train and build buttons, researchLimit's uses left on research buttons), and an icon in its top-right corner
+// (nextBuildFree's free build): the three panels' per-button points and the button gadget's draw slot, written once,
+// whichever of those keys are on.
 //
 // Which buttons: the command panel FUN_0046188E (normal and minimised UI), the native panel FUN_009ACAF4 and the
 // trade route panel FUN_009B687E each set a button's click command and then its shift-click; between the two (EDI
@@ -24,10 +25,18 @@ namespace uhc {
 constexpr unsigned kTechButtonId = 0x20000000;
 using ButtonCornerText = bool (*)(const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb);
 
-// The first key whose function returns true writes the button. A key that is not `live` is asked when the panel lays
-// the button out, and its text stays until the next layout; a `live` key is asked again on each draw of a button it
-// took at the last layout (a count that changes between layouts). Writes the hooks the first time, after checking
-// the stock bytes of the three button points, the draw slot and the gadget draw.
-bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live);
+// Which corner a key writes. Each corner has its own keys and its own text: a top-right icon does not hide the
+// top-left hotkey.
+enum class ButtonCorner {
+  kTopLeft,   // `text` is shown as written, in white unless the key changes `rgb`
+  kTopRight,  // `text` is a texture path (as ui\uhc\freebuild\free_wood): a square icon, 18 px on a 43 px button
+};
+
+// The first key of that corner whose function returns true writes the button. A key that is not `live` is asked
+// when the panel lays the button out, and its text stays until the next layout; a `live` key is asked again on each
+// draw of a button it took at the last layout (a count that changes between layouts). Writes the hooks the first
+// time, after checking the stock bytes of the three button points, the draw slot and the gadget draw.
+bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live,
+                         ButtonCorner corner = ButtonCorner::kTopLeft);
 
 }  // namespace uhc

@@ -3556,6 +3556,48 @@ inline constexpr Site kOverLimitReturn{"OverLimitReturn", 0x008D8F40, kOverLimit
 inline constexpr std::uint8_t kOverLimitGateBytes[] = {0x83, 0xBE, 0x84, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x6D, 0x04, 0x00, 0x00, 0x8B, 0x54, 0x24, 0x30, 0x52, 0x8B, 0xCE, 0xE8, 0x16, 0x8B, 0xC3, 0xFF};
 inline constexpr Site kOverLimitGate{"OverLimitGate", 0x008D8DF5, kOverLimitGateBytes, sizeof(kOverLimitGateBytes)};
 
+inline constexpr std::uint8_t kNbfGetterExecBytes[] = {0xE8, 0x94, 0x90, 0xCA, 0xFF};
+inline constexpr Site kNbfGetterExec{"NbfGetterExec", 0x007D7A85, kNbfGetterExecBytes, sizeof(kNbfGetterExecBytes)};
+
+inline constexpr std::uint8_t kNbfGetterBuildModeBytes[] = {0xE8, 0x85, 0xC6, 0xC9, 0xFF};
+inline constexpr Site kNbfGetterBuildMode{"NbfGetterBuildMode", 0x007E4494, kNbfGetterBuildModeBytes, sizeof(kNbfGetterBuildModeBytes)};
+
+inline constexpr std::uint8_t kNbfGetterButtonBytes[] = {0xE8, 0xE6, 0xAF, 0xDE, 0xFF};
+inline constexpr Site kNbfGetterButton{"NbfGetterButton", 0x00695B33, kNbfGetterButtonBytes, sizeof(kNbfGetterButtonBytes)};
+
+inline constexpr std::uint8_t kNbfGetterRolloverBytes[] = {0xE8, 0x66, 0x9B, 0xFB, 0xFF};
+inline constexpr Site kNbfGetterRollover{"NbfGetterRollover", 0x004C6FB3, kNbfGetterRolloverBytes, sizeof(kNbfGetterRolloverBytes)};
+
+inline constexpr std::uint8_t kNbfGetterAiPlanBytes[] = {0xE8, 0x94, 0x3A, 0xD4, 0xFF};
+inline constexpr Site kNbfGetterAiPlan{"NbfGetterAiPlan", 0x0073D085, kNbfGetterAiPlanBytes, sizeof(kNbfGetterAiPlanBytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi2Bytes[] = {0xE8, 0xD1, 0xF5, 0xC3, 0xFF};
+inline constexpr Site kNbfGetterAi2{"NbfGetterAi2", 0x00841548, kNbfGetterAi2Bytes, sizeof(kNbfGetterAi2Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi3Bytes[] = {0xE8, 0x70, 0x91, 0xC3, 0xFF};
+inline constexpr Site kNbfGetterAi3{"NbfGetterAi3", 0x008479A9, kNbfGetterAi3Bytes, sizeof(kNbfGetterAi3Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi4Bytes[] = {0xE8, 0x99, 0xEF, 0xBE, 0xFF};
+inline constexpr Site kNbfGetterAi4{"NbfGetterAi4", 0x00891B80, kNbfGetterAi4Bytes, sizeof(kNbfGetterAi4Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterRefundBytes[] = {0xE8, 0xFA, 0xD8, 0xAA, 0xFF};
+inline constexpr Site kNbfGetterRefund{"NbfGetterRefund", 0x009D321F, kNbfGetterRefundBytes, sizeof(kNbfGetterRefundBytes)};
+
+inline constexpr std::uint8_t kNbfCreatedBytes[] = {0x8B, 0xF0, 0x85, 0xF6, 0x0F, 0x84, 0x70, 0x01, 0x00, 0x00};
+inline constexpr Site kNbfCreated{"NbfCreated", 0x007D80D4, kNbfCreatedBytes, sizeof(kNbfCreatedBytes)};
+
+inline constexpr std::uint8_t kNbfRefundSlotBytes[] = {0xCE, 0x31, 0x9D, 0x00};
+inline constexpr Site kNbfRefundSlot{"NbfRefundSlot", 0x00B973A0, kNbfRefundSlotBytes, sizeof(kNbfRefundSlotBytes)};
+
+inline constexpr std::uint8_t kNbfGetterTrainRolloverBytes[] = {0xE8, 0xAB, 0x17, 0xD7, 0xFF};
+inline constexpr Site kNbfGetterTrainRollover{"NbfGetterTrainRollover", 0x0070F36E, kNbfGetterTrainRolloverBytes, sizeof(kNbfGetterTrainRolloverBytes)};
+
+inline constexpr std::uint8_t kNbfGetterRollover2Bytes[] = {0xE8, 0x81, 0x0D, 0xD7, 0xFF};
+inline constexpr Site kNbfGetterRollover2{"NbfGetterRollover2", 0x0070FD98, kNbfGetterRollover2Bytes, sizeof(kNbfGetterRollover2Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterPanelBytes[] = {0xE8, 0x81, 0x82, 0xFB, 0xFF};
+inline constexpr Site kNbfGetterPanel{"NbfGetterPanel", 0x004C8898, kNbfGetterPanelBytes, sizeof(kNbfGetterPanelBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -4015,6 +4057,7 @@ Outcome ApplyAuraStacking(const Config& config);
 Outcome ApplyDataLint(const Config& config);
 Outcome ApplyDoNotQueue(const Config& config);
 Outcome ApplyNextResearchFree(const Config& config);
+Outcome ApplyNextBuildFree(const Config& config);
 Outcome ApplyResearchGrants(const Config& config);
 Outcome ApplyShipTechLimit(const Config& config);
 Outcome ApplyResearchLimit(const Config& config);
@@ -4255,6 +4298,9 @@ inline constexpr Feature kFeatures[] = {
     // can-research test, a tech subtype (techsubtypes.h), a tech flag, and the shared button corner text with
     // showButtonHotkeys (research buttons; that key writes train and build ones).
     {"researchLimit", ApplyResearchLimit},
+    // No order constraint: a Player Data subtype (techsubtypes.h), its own getter calls, refund slot and placement hook,
+    // a world tick, and the shared button corners' top-right icon (buttoncorners.h).
+    {"nextBuildFree", ApplyNextBuildFree},
     {"homeCityTechsInUnits", ApplyHomeCityTechsInUnits},
     {"killBountyTechs", ApplyKillBountyTechs},
     {"teamKillBounty", ApplyTeamKillBounty},
@@ -4461,7 +4507,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable",
+    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree",
 };
 
 }  // namespace uhc
@@ -8330,7 +8376,9 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // guerrilla in the nearby mode, word 0 'PCDN'), 6Eh roundRobinTrain (per player: the research order of its techs, the
 // cycle cursors and every queued cycle entry, on one carrier unit, word 0 'RR' << 16 | player << 8 | kind), 6Fh
 // increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
-// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1).
+// switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
+// builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
+// free build paid for; word 0 'NB' << 16 | player << 8 | kind).
 #pragma once
 
 #include <cstdint>
@@ -9230,8 +9278,9 @@ END
 
 ```cpp
 // A short text in the top-left corner of a command button, shared by every key that writes one (showButtonHotkeys'
-// key on train and build buttons, researchLimit's uses left on research buttons): the three panels' per-button
-// points and the button gadget's draw slot, written once, whichever of those keys are on.
+// key on train and build buttons, researchLimit's uses left on research buttons), and an icon in its top-right corner
+// (nextBuildFree's free build): the three panels' per-button points and the button gadget's draw slot, written once,
+// whichever of those keys are on.
 //
 // Which buttons: the command panel FUN_0046188E (normal and minimised UI), the native panel FUN_009ACAF4 and the
 // trade route panel FUN_009B687E each set a button's click command and then its shift-click; between the two (EDI
@@ -9255,11 +9304,19 @@ namespace uhc {
 constexpr unsigned kTechButtonId = 0x20000000;
 using ButtonCornerText = bool (*)(const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb);
 
-// The first key whose function returns true writes the button. A key that is not `live` is asked when the panel lays
-// the button out, and its text stays until the next layout; a `live` key is asked again on each draw of a button it
-// took at the last layout (a count that changes between layouts). Writes the hooks the first time, after checking
-// the stock bytes of the three button points, the draw slot and the gadget draw.
-bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live);
+// Which corner a key writes. Each corner has its own keys and its own text: a top-right icon does not hide the
+// top-left hotkey.
+enum class ButtonCorner {
+  kTopLeft,   // `text` is shown as written, in white unless the key changes `rgb`
+  kTopRight,  // `text` is a texture path (as ui\uhc\freebuild\free_wood): a square icon, 18 px on a 43 px button
+};
+
+// The first key of that corner whose function returns true writes the button. A key that is not `live` is asked
+// when the panel lays the button out, and its text stays until the next layout; a `live` key is asked again on each
+// draw of a button it took at the last layout (a count that changes between layouts). Writes the hooks the first
+// time, after checking the stock bytes of the three button points, the draw slot and the gadget draw.
+bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live,
+                         ButtonCorner corner = ButtonCorner::kTopLeft);
 
 }  // namespace uhc
 ```
@@ -9298,6 +9355,9 @@ using FlagFn = void(__fastcall*)(void* drawable, void* unusedEdx, std::int32_t f
 using SizeFn = void(__fastcall*)(void* drawable, void* unusedEdx, const std::int32_t* size);
 using PlaceFn = void(__fastcall*)(void* drawable, void* unusedEdx, const std::int32_t* point, std::int32_t layer,
                                   std::int32_t zero);
+// The UI drawable's texture by path (vtable 0xB988B0 +7Ch = 0x638883, thiscall(drawable, BString* path, int), the call
+// a gadget's `background` makes): loads the texture and keeps the drawable's coordinates.
+using TexturePathFn = void(__fastcall*)(void* drawable, void* unusedEdx, void* path, std::int32_t arg);
 
 const auto kDraw = reinterpret_cast<DrawFn>(kStockDraw);
 const auto kStringNew = reinterpret_cast<StringNewFn>(0x00401A12);
@@ -9316,22 +9376,30 @@ Fn Virtual(const void* object, std::uint32_t slot) {
   return reinterpret_cast<Fn>(Field<void*>(Field<const void*>(object, 0), slot));
 }
 
+constexpr int kCorners = 2;  // uhc::ButtonCorner: 0 top left (a text), 1 top right (an icon)
+
 struct Source {
   const char* feature;
   uhc::ButtonCornerText text;
   bool live;
+  int corner;
+};
+
+struct Corner {
+  int source = -1;                // the key that took the corner at the button's last layout, -1 none
+  std::wstring text;              // the text to show (top right: the texture); empty: none
+  float rgb[3] = {1.0f, 1.0f, 1.0f};
+  void* drawable = nullptr;       // ours, made on the first draw
+  std::wstring shown;             // the text the drawable holds
+  std::int32_t shownHeight = -1;  // and the button height it was sized for
+  float shownRgb[3] = {-1.0f, -1.0f, -1.0f};
 };
 
 struct Button {
-  std::int32_t handle = 0;    // [gadget+0Ch] at the last layout: a new gadget at the same address differs
-  int source = -1;            // the key that took the button at its last layout, -1 none
-  char click[256] = {};       // the click command of that layout (a live key reads it again)
-  unsigned id = 0;            // and the button's ID
-  std::wstring text;          // the text to show; empty: none
-  float rgb[3] = {1.0f, 1.0f, 1.0f};
-  void* drawable = nullptr;   // ours, made on the first draw
-  std::wstring shown;         // the text the drawable holds
-  float shownRgb[3] = {-1.0f, -1.0f, -1.0f};
+  std::int32_t handle = 0;  // [gadget+0Ch] at the last layout: a new gadget at the same address differs
+  char click[256] = {};     // the click command of that layout (a live key reads it again)
+  unsigned id = 0;          // and the button's ID
+  Corner corners[kCorners];
 };
 
 Source g_sources[kMaxTexts] = {};
@@ -9365,7 +9433,7 @@ void* Font() {
   return g_font;
 }
 
-void Show(char* gadget, Button& button) {
+void Show(char* gadget, Corner& button, int corner) {
   void* manager = Manager();
   if (manager == nullptr) {
     return;
@@ -9383,6 +9451,7 @@ void Show(char* gadget, Button& button) {
       Virtual<FlagFn>(button.drawable, 0x2C)(button.drawable, nullptr, flag);  // no centring, no wrap
     }
     button.shown.clear();
+    button.shownHeight = -1;
     button.shownRgb[0] = -1.0f;
   }
   if (std::memcmp(button.shownRgb, button.rgb, sizeof(button.rgb)) != 0) {
@@ -9393,28 +9462,38 @@ void Show(char* gadget, Button& button) {
   const std::int32_t y0 = Field<std::int32_t>(gadget, 0x34);
   const std::int32_t width = Field<std::int32_t>(gadget, 0x40) - x0;
   const std::int32_t height = Field<std::int32_t>(gadget, 0x44) - y0;
-  if (button.shown != button.text) {
-    // The drawable centres its text in its size, so the size is the text's own box: on a 58 x 43 px button
-    // (1920 x 1080) about 10 px per character and 16 px high, placed 3 px from the left and 1 px from the top so that
-    // a letter sits where showButtonHotkeys' approved mock-up has it (5 and 3 px in).
-    const std::int32_t boxWidth = (height * 10 * static_cast<std::int32_t>(button.text.size()) + height * 4 + 21) / 43;
-    const std::int32_t boxHeight = (height * 16 + 21) / 43;
+  // The drawable centres its text in its size, so the size is the text's own box: on a 58 x 43 px button
+  // (1920 x 1080) about 10 px per character and 16 px high, placed 3 px from the left and 1 px from the top so that
+  // a letter sits where showButtonHotkeys' approved mock-up has it (5 and 3 px in). An icon (top right) is the same
+  // drawable with a texture in place of a text: an 18 px square on that button, 2 px from the right and 1 px from the
+  // top.
+  const std::int32_t boxHeight = corner == 0 ? (height * 16 + 21) / 43 : (height * 18 + 21) / 43;
+  const std::int32_t boxWidth =
+      corner == 0 ? (height * 10 * static_cast<std::int32_t>(button.text.size()) + height * 4 + 21) / 43 : boxHeight;
+  if (button.shown != button.text || button.shownHeight != height) {
     void* text = nullptr;
     kStringNew(&text, nullptr, button.text.c_str());
-    kSetText(button.drawable, nullptr, &text);
+    if (corner == 0) {
+      kSetText(button.drawable, nullptr, &text);
+    } else {
+      Virtual<TexturePathFn>(button.drawable, 0x7C)(button.drawable, nullptr, &text, -1);
+    }
     kStringFree(&text);
     button.shown = button.text;
+    button.shownHeight = height;
     const std::int32_t size[3] = {boxWidth, boxHeight, 0};
     Virtual<SizeFn>(button.drawable, 0x10)(button.drawable, nullptr, size);
   }
-  const std::int32_t point[3] = {x0 + (width * 3 + 29) / 58, y0 + (height + 21) / 43, 0};
+  const std::int32_t left =
+      corner == 0 ? x0 + (width * 3 + 29) / 58 : x0 + width - boxWidth - (width * 2 + 29) / 58;
+  const std::int32_t point[3] = {left, y0 + (height + 21) / 43, 0};
   Virtual<PlaceFn>(button.drawable, 0x18)(button.drawable, nullptr, point, Field<std::int32_t>(gadget, 0x110), 0);
 }
 
 // Asks the keys in order; the first that takes the button gives its text. -1: none took it.
-int Ask(const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb, int only = -1) {
+int Ask(int corner, const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb, int only = -1) {
   for (std::size_t i = 0; i < g_count; ++i) {
-    if (only >= 0 && static_cast<int>(i) != only) {
+    if (g_sources[i].corner != corner || (only >= 0 && static_cast<int>(i) != only)) {
       continue;
     }
     text->clear();
@@ -9433,14 +9512,21 @@ extern "C" void __stdcall UhcCornerButton(const char* gadget, const char* click,
   if (gadget == nullptr || click == nullptr) {
     return;
   }
-  std::wstring text;
-  float rgb[3];
-  const int source = Ask(click, id, true, &text, rgb);
+  std::wstring text[kCorners];
+  float rgb[kCorners][3];
+  int source[kCorners];
+  bool any = false;
+  for (int c = 0; c < kCorners; ++c) {
+    source[c] = Ask(c, click, id, true, &text[c], rgb[c]);
+    any = any || source[c] >= 0;
+  }
   auto found = g_buttons.find(gadget);
-  if (source < 0) {
+  if (!any) {
     if (found != g_buttons.end()) {
-      found->second.source = -1;
-      found->second.text.clear();
+      for (Corner& corner : found->second.corners) {
+        corner.source = -1;
+        corner.text.clear();
+      }
     }
     return;
   }
@@ -9448,14 +9534,23 @@ extern "C" void __stdcall UhcCornerButton(const char* gadget, const char* click,
   const std::int32_t handle = Field<std::int32_t>(gadget, 0x0C);
   if (button.handle != handle) {
     button.handle = handle;
-    button.drawable = nullptr;  // a gadget of a rebuilt panel: the old drawable went with the old UI
-    button.shown.clear();
+    for (Corner& corner : button.corners) {
+      corner.drawable = nullptr;  // a gadget of a rebuilt panel: the old drawable went with the old UI
+      corner.shown.clear();
+    }
   }
-  button.source = source;
   strncpy_s(button.click, click, _TRUNCATE);
   button.id = id;
-  button.text = std::move(text);
-  std::memcpy(button.rgb, rgb, sizeof(rgb));
+  for (int c = 0; c < kCorners; ++c) {
+    Corner& corner = button.corners[c];
+    corner.source = source[c];
+    if (source[c] < 0) {
+      corner.text.clear();
+      continue;
+    }
+    corner.text = std::move(text[c]);
+    std::memcpy(corner.rgb, rgb[c], sizeof(rgb[c]));
+  }
 }
 
 // The button vtable's slot +10h: thiscall(gadget), no arguments.
@@ -9465,28 +9560,33 @@ extern "C" void __fastcall UhcCornerDraw(char* gadget, void* unusedEdx) {
     return;
   }
   const auto found = g_buttons.find(gadget);
-  if (found == g_buttons.end() || found->second.source < 0 ||
-      found->second.handle != Field<std::int32_t>(gadget, 0x0C)) {
+  if (found == g_buttons.end() || found->second.handle != Field<std::int32_t>(gadget, 0x0C)) {
     return;
   }
   Button& button = found->second;
-  if (g_sources[button.source].live) {
-    std::wstring text;
-    float rgb[3];
-    if (Ask(button.click, button.id, false, &text, rgb, button.source) < 0) {
-      return;
+  for (int c = 0; c < kCorners; ++c) {
+    Corner& corner = button.corners[c];
+    if (corner.source < 0) {
+      continue;
     }
-    button.text = std::move(text);
-    std::memcpy(button.rgb, rgb, sizeof(rgb));
+    if (g_sources[corner.source].live) {
+      std::wstring text;
+      float rgb[3];
+      if (Ask(c, button.click, button.id, false, &text, rgb, corner.source) < 0) {
+        continue;
+      }
+      corner.text = std::move(text);
+      std::memcpy(corner.rgb, rgb, sizeof(rgb));
+    }
+    if (corner.text.empty()) {
+      continue;
+    }
+    if (!g_loggedDraw) {
+      g_loggedDraw = true;
+      uhc::Log(L"hook reached: button corners draw (vtable 0xB90A30 +10h)");
+    }
+    Show(gadget, corner, c);
   }
-  if (button.text.empty()) {
-    return;
-  }
-  if (!g_loggedDraw) {
-    g_loggedDraw = true;
-    uhc::Log(L"hook reached: button corners draw (vtable 0xB90A30 +10h)");
-  }
-  Show(gadget, button);
 }
 
 extern "C" void UhcCornerCmdHook();
@@ -9495,7 +9595,7 @@ extern "C" void UhcCornerRouteHook();
 
 namespace uhc {
 
-bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live) {
+bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live, ButtonCorner corner) {
   if (g_count == kMaxTexts) {
     Log(L"%hs: no room for another button corner text", feature);
     return false;
@@ -9513,7 +9613,7 @@ bool AddButtonCornerText(const char* feature, ButtonCornerText text, bool live) 
     }
     g_installed = true;
   }
-  g_sources[g_count++] = {feature, text, live};
+  g_sources[g_count++] = {feature, text, live, corner == ButtonCorner::kTopLeft ? 0 : 1};
   return true;
 }
 

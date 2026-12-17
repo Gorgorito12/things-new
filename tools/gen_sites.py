@@ -2724,6 +2724,27 @@ SITES = [
     # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
     ("ResearchLimitCheck", 0x68FDD4, 0x0E),
     ("ResearchLimitActivate", 0x94CF80, 0x0E),
+    # nextBuildFree: the calls of the cost getter 0x480B1E (5 B each, call 480B1Eh) it redirects to a wrapper that
+    # prices a foundation of the player's free type at 0 while he has a free build: the build command's executor
+    # FUN_007D79D6 0x7D7A85 (paid at 0x7D7F8A), the build mode 0x7E4494, the command panel button 0x695B33, the
+    # rollovers 0x4C6FB3, 0x70F36E (a command button's, FUN_0070F25D), 0x70FD98 and 0x4C8898, the AI 0x73D085 (build plan), 0x841548, 0x8479A9, 0x891B80, and the foundation refund
+    # FUN_009D31CE's 0x9D321F (its own wrapper: 0 for a free foundation). The executor's mov esi,eax / test esi,esi /
+    # je 7D824Eh after the foundation's creation (10 B, replaced; ESI the new unit, EBP the player); the refund's slot
+    # +28h of vtable 0xB97378 (0x9D31CE).
+    ("NbfGetterExec", 0x7D7A85, 0x05),
+    ("NbfGetterBuildMode", 0x7E4494, 0x05),
+    ("NbfGetterButton", 0x695B33, 0x05),
+    ("NbfGetterRollover", 0x4C6FB3, 0x05),
+    ("NbfGetterAiPlan", 0x73D085, 0x05),
+    ("NbfGetterAi2", 0x841548, 0x05),
+    ("NbfGetterAi3", 0x8479A9, 0x05),
+    ("NbfGetterAi4", 0x891B80, 0x05),
+    ("NbfGetterRefund", 0x9D321F, 0x05),
+    ("NbfGetterTrainRollover", 0x70F36E, 0x05),
+    ("NbfGetterRollover2", 0x70FD98, 0x05),
+    ("NbfGetterPanel", 0x4C8898, 0x05),
+    ("NbfCreated", 0x7D80D4, 0x0A),
+    ("NbfRefundSlot", 0xB973A0, 0x04),
 ]
 
 

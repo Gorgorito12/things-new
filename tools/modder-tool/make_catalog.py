@@ -150,6 +150,7 @@ NEEDS = {
                                "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount "
                                       "effect for a reset"}],
     "civNotDeleteable": [{"kind": "manual", "link": "docs", "why": "the <NotDeleteable> tags in data\\civs.xml"}],
+    "nextBuildFree": [{"kind": "manual", "link": "docs", "why": "the NextBuildIsFree effect in data\\techtreey.xml, its unit type on the buildings and the icons art\\ui\\uhc\\freebuild\\free_*.ddt"}],
     "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
                                                             "tools/make_avatar_table.py lists WoL's own"}],
 }

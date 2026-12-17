@@ -2573,6 +2573,27 @@
    "aliases": []
   },
   {
+   "key": "nextBuildFree",
+   "group": "Buildings and training",
+   "summary": "A tech effect type='Data' subtype='NextBuildIsFree' unittype='<Type>' on a Player target gives that player amount free builds: while he has one, every building of that...",
+   "description": "A tech effect type='Data' subtype='NextBuildIsFree' unittype='<Type>' on a Player target gives that player amount free builds: while he has one, every building of that type costs him nothing, and the first foundation of it he places takes it. Deleted or destroyed before it is finished, that foundation gives nothing back and the free build returns. A free building's build button shows art\\ui\\uhc\\freebuild\\free_<food|wood|gold> in its top-right corner (\"noicon\": none). Changes the simulation: every player needs the same setting. Add \"log\" to log the free builds.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#nextbuildfree",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the NextBuildIsFree effect in data\\techtreey.xml, its unit type on the buildings and the icons art\\ui\\uhc\\freebuild\\free_*.ddt"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "freeUnitsPerBuilding",
    "group": "Techs and transforms",
    "summary": "The Data subtype FreeHomeCityUnitPerBuilding (on a Player target) sends amount units of unittype (a proto) for every `per` (default 1) finished, living units of building...",
@@ -3111,8 +3132,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 192,
-  "in_catalog": 186,
+  "handled_keys": 193,
+  "in_catalog": 187,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

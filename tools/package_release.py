@@ -467,6 +467,7 @@ customWalls [log]             <WallPiece> tags: a wallBuild proto lays its own p
 doNotQueue [log]              <DoNotQueue/> trains a proto, and a card with that tech flag ships, ahead of the queue
 researchOnTheMove [log]       units of type ResearchOnTheMove take orders and walk while they research
 nextResearchFree [log]        a Data tech effect makes a building's next research free
+nextBuildFree [noicon] [log]  a Data tech effect makes a player's next building of a type free
 researchGrants [log]          <ResearchGrantInterval> buildings gather points that make researches cheaper or free
 shipTechLimit [log]           <ShipTechLimit>N</ShipTechLimit> in a civ caps its techs that cost Ships per game
                               (repeatable techs excepted)

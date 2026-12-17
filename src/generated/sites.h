@@ -3482,4 +3482,46 @@ inline constexpr Site kOverLimitReturn{"OverLimitReturn", 0x008D8F40, kOverLimit
 inline constexpr std::uint8_t kOverLimitGateBytes[] = {0x83, 0xBE, 0x84, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x6D, 0x04, 0x00, 0x00, 0x8B, 0x54, 0x24, 0x30, 0x52, 0x8B, 0xCE, 0xE8, 0x16, 0x8B, 0xC3, 0xFF};
 inline constexpr Site kOverLimitGate{"OverLimitGate", 0x008D8DF5, kOverLimitGateBytes, sizeof(kOverLimitGateBytes)};
 
+inline constexpr std::uint8_t kNbfGetterExecBytes[] = {0xE8, 0x94, 0x90, 0xCA, 0xFF};
+inline constexpr Site kNbfGetterExec{"NbfGetterExec", 0x007D7A85, kNbfGetterExecBytes, sizeof(kNbfGetterExecBytes)};
+
+inline constexpr std::uint8_t kNbfGetterBuildModeBytes[] = {0xE8, 0x85, 0xC6, 0xC9, 0xFF};
+inline constexpr Site kNbfGetterBuildMode{"NbfGetterBuildMode", 0x007E4494, kNbfGetterBuildModeBytes, sizeof(kNbfGetterBuildModeBytes)};
+
+inline constexpr std::uint8_t kNbfGetterButtonBytes[] = {0xE8, 0xE6, 0xAF, 0xDE, 0xFF};
+inline constexpr Site kNbfGetterButton{"NbfGetterButton", 0x00695B33, kNbfGetterButtonBytes, sizeof(kNbfGetterButtonBytes)};
+
+inline constexpr std::uint8_t kNbfGetterRolloverBytes[] = {0xE8, 0x66, 0x9B, 0xFB, 0xFF};
+inline constexpr Site kNbfGetterRollover{"NbfGetterRollover", 0x004C6FB3, kNbfGetterRolloverBytes, sizeof(kNbfGetterRolloverBytes)};
+
+inline constexpr std::uint8_t kNbfGetterAiPlanBytes[] = {0xE8, 0x94, 0x3A, 0xD4, 0xFF};
+inline constexpr Site kNbfGetterAiPlan{"NbfGetterAiPlan", 0x0073D085, kNbfGetterAiPlanBytes, sizeof(kNbfGetterAiPlanBytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi2Bytes[] = {0xE8, 0xD1, 0xF5, 0xC3, 0xFF};
+inline constexpr Site kNbfGetterAi2{"NbfGetterAi2", 0x00841548, kNbfGetterAi2Bytes, sizeof(kNbfGetterAi2Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi3Bytes[] = {0xE8, 0x70, 0x91, 0xC3, 0xFF};
+inline constexpr Site kNbfGetterAi3{"NbfGetterAi3", 0x008479A9, kNbfGetterAi3Bytes, sizeof(kNbfGetterAi3Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi4Bytes[] = {0xE8, 0x99, 0xEF, 0xBE, 0xFF};
+inline constexpr Site kNbfGetterAi4{"NbfGetterAi4", 0x00891B80, kNbfGetterAi4Bytes, sizeof(kNbfGetterAi4Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterRefundBytes[] = {0xE8, 0xFA, 0xD8, 0xAA, 0xFF};
+inline constexpr Site kNbfGetterRefund{"NbfGetterRefund", 0x009D321F, kNbfGetterRefundBytes, sizeof(kNbfGetterRefundBytes)};
+
+inline constexpr std::uint8_t kNbfCreatedBytes[] = {0x8B, 0xF0, 0x85, 0xF6, 0x0F, 0x84, 0x70, 0x01, 0x00, 0x00};
+inline constexpr Site kNbfCreated{"NbfCreated", 0x007D80D4, kNbfCreatedBytes, sizeof(kNbfCreatedBytes)};
+
+inline constexpr std::uint8_t kNbfRefundSlotBytes[] = {0xCE, 0x31, 0x9D, 0x00};
+inline constexpr Site kNbfRefundSlot{"NbfRefundSlot", 0x00B973A0, kNbfRefundSlotBytes, sizeof(kNbfRefundSlotBytes)};
+
+inline constexpr std::uint8_t kNbfGetterTrainRolloverBytes[] = {0xE8, 0xAB, 0x17, 0xD7, 0xFF};
+inline constexpr Site kNbfGetterTrainRollover{"NbfGetterTrainRollover", 0x0070F36E, kNbfGetterTrainRolloverBytes, sizeof(kNbfGetterTrainRolloverBytes)};
+
+inline constexpr std::uint8_t kNbfGetterRollover2Bytes[] = {0xE8, 0x81, 0x0D, 0xD7, 0xFF};
+inline constexpr Site kNbfGetterRollover2{"NbfGetterRollover2", 0x0070FD98, kNbfGetterRollover2Bytes, sizeof(kNbfGetterRollover2Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterPanelBytes[] = {0xE8, 0x81, 0x82, 0xFB, 0xFF};
+inline constexpr Site kNbfGetterPanel{"NbfGetterPanel", 0x004C8898, kNbfGetterPanelBytes, sizeof(kNbfGetterPanelBytes)};
+
 }  // namespace uhc::sites
