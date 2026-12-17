@@ -2260,7 +2260,7 @@
    "key": "sharedBuildLimit",
    "group": "Buildings and training",
    "summary": "Protos share a build limit.",
-   "description": "Protos share a build limit. In a proto: <SharedBuildLimitUnit>Name</SharedBuildLimitUnit> whose limit applies, <SharedBuildLimitUnitType weight=\"N\">Type</SharedBuildLimitUnitType> what counts toward it (repeatable), <TeamBuildLimit>1</TeamBuildLimit> the team counts. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos and each change of room.",
+   "description": "Protos share a build limit. In a proto: <SharedBuildLimitUnit>Name</SharedBuildLimitUnit> whose limit applies, <SharedBuildLimitUnitType weight=\"N\">Type</SharedBuildLimitUnitType> what counts toward it (repeatable), <TeamBuildLimit>1</TeamBuildLimit> the team counts. Several <SharedBuildLimitUnit>: the sum of the limits of those the player has enabled, or the highest with <SharedBuildLimitMax>1</SharedBuildLimitMax>. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos and each change of room.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -2473,6 +2473,23 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#trainsingleabstracttype",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "ifTechObtainableOverLimit",
+   "group": "Buildings and training",
+   "summary": "A home city card with <Flag>YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable</Flag> delivers its FreeHomeCityUnitIfTechObtainable units even over their build limit...",
+   "description": "A home city card with <Flag>YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable</Flag> delivers its FreeHomeCityUnitIfTechObtainable units even over their build limit (stock Legacy delivers none of them then). Name the gate techs (the effects' tech='...') it does this for; none: every gate. Changes the simulation: every player needs the same setting and data. Add \"log\" for each batch.",
+   "example": [
+    "AAUniversalStartingTechs"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#iftechobtainableoverlimit",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -3094,8 +3111,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 191,
-  "in_catalog": 185,
+  "handled_keys": 192,
+  "in_catalog": 186,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

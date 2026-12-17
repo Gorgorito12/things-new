@@ -168,6 +168,7 @@ constexpr KnownTag kKnownTags[] = {
     {L"SharedBuildLimitUnitType", "sharedBuildLimit"},
     {L"SharedBuildLimitUnitTypes", "sharedBuildLimit"},
     {L"SettlerBuildLimit", "sharedBuildLimit"},
+    {L"SharedBuildLimitMax", "sharedBuildLimit"},
     {L"AnnexOf", "annexFacing"},
     {L"AnnexRange", "annexFacing"},
     {L"TeamBuildLimit", "sharedBuildLimit"},

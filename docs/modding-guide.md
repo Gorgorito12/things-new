@@ -8645,6 +8645,19 @@ sharedBuildLimit [log]
 - **In WoL today:** each proto has its own `BuildLimit`, and no unit counts toward another's. JTMaston's #29 and #30.
 - **`<SharedBuildLimitUnit>`:** whose limit applies. Without it, the proto's own. It is read from the player's copy, so a
   tech reaches it, and a civ's limit too: `Age0German` assigns its `Settler` 84, and that is what counts.
+- **Several `<SharedBuildLimitUnit>`** (2026-12-17): the limit is the sum of the limits of the listed protos the player
+  has enabled (the byte `[playerProto+1D6h]` that the `Enable` effect sets), for a wagon that builds whichever building
+  its civ has. WoL's Frontier Wagon lists the Redoubt, Blocao, Blockhouse, Tower House, the Middle Eastern tower and the
+  War Hut: a Serbian (Tower House 5) gets 5, a British player (Redoubt 7) gets 7. An enabled proto with no limit leaves
+  the tagged proto its own; with none enabled, the first one's limit counts.
+- **`<SharedBuildLimitMax>1</SharedBuildLimitMax>`** (2026-12-17): with several, the highest of those limits instead of
+  their sum. For buildings that already share one count: every proto with `<Flag>TCBuildLimit</Flag>` (the Covered
+  Wagons) counts the whole pool of `LogicalTypeTCBuildLimit` units (Town Centers, Presidios, Pa, colonies, typed wagons),
+  and each building of the pool compares that count with its own limit. So a flagged wagon needs no member for the pool
+  (its own count is it), a member with that flag counts the pool again, and the buildings count only themselves. Tested
+  in WoL (2026-12-17, the scenario route, the Town Center made to train the wagons in a test copy): a Covered Wagon with
+  one Town Center read "1 out of 1" and trained none; Mexicans with Presidio limit 3 got "3 out of 3" after 2 of 4
+  Covered Wagons; Serbians with 3 Tower Houses and a Frontier Wagon trained 1 of 6 ("5 out of 5").
 - **`<SharedBuildLimitUnitType>`:** what counts toward the limit, an abstract type or a proto, repeatable. Without it, only
   the proto itself. `weight="N"` is how much each of them counts, default 1. If the type does not reach the proto
   itself, the proto still counts, with weight 1. Queued units count, as stock counts its own. When two lines reach

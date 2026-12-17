@@ -6030,6 +6030,11 @@ through a wrapper that adds the others, and the hook returns the real limit to t
 
 Names resolve at the first use through the table `<UnitType>` reads, `[db+190h]` (0x58E685, 0x40295B), which holds protos and
 abstract types, and the members through the is-a test 0x44D7FA, which takes both.
+
+With several `<SharedBuildLimitUnit>` the limit is the sum (or with `<SharedBuildLimitMax>` the highest) of the stock limits
+of the listed protos whose player copy has its enabled byte `[proto+1D6h]` set. The count 0x4C7BC5 has a branch for proto
+flag 91h (`TCBuildLimit`): such a proto returns the count of the abstract type `[0DC1354h]` through 0x4C846D (the pool of
+`LogicalTypeTCBuildLimit` units), not its own units; measured in game, every Covered Wagon proto returned the one Town Center.
 ### annexFacing
 
 **[O] What the build command carries.** The command of type 3 (sender 0x82F548) holds the unit IDs of its builders at
