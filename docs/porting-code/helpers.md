@@ -3598,6 +3598,15 @@ inline constexpr Site kNbfGetterRollover2{"NbfGetterRollover2", 0x0070FD98, kNbf
 inline constexpr std::uint8_t kNbfGetterPanelBytes[] = {0xE8, 0x81, 0x82, 0xFB, 0xFF};
 inline constexpr Site kNbfGetterPanel{"NbfGetterPanel", 0x004C8898, kNbfGetterPanelBytes, sizeof(kNbfGetterPanelBytes)};
 
+inline constexpr std::uint8_t kAgeBarDrawBytes[] = {0x8B, 0x74, 0x24, 0x30, 0xC7, 0x44, 0x24, 0x18, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeBarDraw{"AgeBarDraw", 0x00465D67, kAgeBarDrawBytes, sizeof(kAgeBarDrawBytes)};
+
+inline constexpr std::uint8_t kAgeBarTcQueryBytes[] = {0x8B, 0x91, 0x08, 0x5E, 0x00, 0x00};
+inline constexpr Site kAgeBarTcQuery{"AgeBarTcQuery", 0x00465D29, kAgeBarTcQueryBytes, sizeof(kAgeBarTcQueryBytes)};
+
+inline constexpr std::uint8_t kAgeBarQueueCallBytes[] = {0xE8, 0x59, 0x8D, 0xFF, 0xFF};
+inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQueueCallBytes, sizeof(kAgeBarQueueCallBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -4063,6 +4072,7 @@ Outcome ApplyShipTechLimit(const Config& config);
 Outcome ApplyResearchLimit(const Config& config);
 Outcome ApplyResendableCards(const Config& config);
 Outcome ApplyQuickArrivalCards(const Config& config);
+Outcome ApplyAgeUpBarTechs(const Config& config);
 Outcome ApplyHomeCityTechsInUnits(const Config& config);
 Outcome ApplyKillBountyTechs(const Config& config);
 Outcome ApplyTeamKillBounty(const Config& config);
@@ -4273,6 +4283,8 @@ inline constexpr Feature kFeatures[] = {
     // only its own flag names, so its place relative to hcTargetTechs does not matter.
     {"resendableCards", ApplyResendableCards},
     {"quickArrivalCards", ApplyQuickArrivalCards},
+    // No order constraint: the only key that writes 0x465D67; it reads its flag through the shared flag hook.
+    {"ageUpBarTechs", ApplyAgeUpBarTechs},
     {"kothTimer", ApplyKothTimer},
     {"unitTypeTechs", ApplyUnitTypeTechs},
     {"trainBatchSize", ApplyTrainBatchSize},
@@ -4507,7 +4519,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree",
+    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree", "ageupbartechs",
 };
 
 }  // namespace uhc

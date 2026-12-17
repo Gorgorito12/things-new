@@ -197,6 +197,7 @@ PAGES = {
         "Card tags": ["src/cardtags.h", "src/cardtags.cpp", "src/hooks/cardtags_hooks.asm"],
         "resendableCards": ["src/features/resendcards.cpp", "src/hooks/resendcards_hooks.asm"],
         "quickArrivalCards": ["src/features/quickarrival.cpp", "src/hooks/quickarrival_hooks.asm"],
+        "ageUpBarTechs": ["src/features/ageupbar.cpp", "src/hooks/ageupbar_hooks.asm"],
         "researchLimit": ["src/features/researchlimit.cpp"],
         "kothTimer": ["src/features/kothtimer.cpp", "src/hooks/kothtimer_hooks.asm"],
         "transformUpdatesLOS": ["src/features/transform.cpp", "src/hooks/transform_hooks.asm"],

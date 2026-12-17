@@ -77,6 +77,7 @@ Outcome ApplyShipTechLimit(const Config& config);
 Outcome ApplyResearchLimit(const Config& config);
 Outcome ApplyResendableCards(const Config& config);
 Outcome ApplyQuickArrivalCards(const Config& config);
+Outcome ApplyAgeUpBarTechs(const Config& config);
 Outcome ApplyHomeCityTechsInUnits(const Config& config);
 Outcome ApplyKillBountyTechs(const Config& config);
 Outcome ApplyTeamKillBounty(const Config& config);
@@ -287,6 +288,8 @@ inline constexpr Feature kFeatures[] = {
     // only its own flag names, so its place relative to hcTargetTechs does not matter.
     {"resendableCards", ApplyResendableCards},
     {"quickArrivalCards", ApplyQuickArrivalCards},
+    // No order constraint: the only key that writes 0x465D67; it reads its flag through the shared flag hook.
+    {"ageUpBarTechs", ApplyAgeUpBarTechs},
     {"kothTimer", ApplyKothTimer},
     {"unitTypeTechs", ApplyUnitTypeTechs},
     {"trainBatchSize", ApplyTrainBatchSize},
@@ -521,7 +524,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree",
+    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree", "ageupbartechs",
 };
 
 }  // namespace uhc

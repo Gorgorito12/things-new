@@ -2745,8 +2745,14 @@ SITES = [
     ("NbfGetterPanel", 0x4C8898, 0x05),
     ("NbfCreated", 0x7D80D4, 0x0A),
     ("NbfRefundSlot", 0xB973A0, 0x04),
+    # ageUpBarTechs: the top bar's age-up fill in FUN of the main UI (0x465CEF..0x465FFE): the join 0x465D67 before
+    # the fill is drawn (mov esi,[esp+30h] / mov dword ptr [esp+18h],0, 12 B, replaced; every path to it carries the
+    # fraction in [esp+14h] and the player in [esp+1Ch]), and, verify only, the Town Center query's proto load
+    # 0x465D29 (mov edx,[ecx+5E08h]) and the queue builder's call 0x465FA1 (call 45ECFFh).
+    ("AgeBarDraw", 0x465D67, 0x0C),
+    ("AgeBarTcQuery", 0x465D29, 0x06),
+    ("AgeBarQueueCall", 0x465FA1, 0x05),
 ]
-
 
 def main():
     exe = pathlib.Path(sys.argv[1]).read_bytes()

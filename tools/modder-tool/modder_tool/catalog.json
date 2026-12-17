@@ -1284,6 +1284,21 @@
    "aliases": []
   },
   {
+   "key": "ageUpBarTechs",
+   "group": "Civs",
+   "summary": "A research of a tech with <Flag>AgeUpBar</Flag> fills the age-up bar at the top of the screen, as an age-up in a Town Center does, in any unit of the listed types...",
+   "description": "A research of a tech with <Flag>AgeUpBar</Flag> fills the age-up bar at the top of the screen, as an age-up in a Town Center does, in any unit of the listed types (Building by default). Display only. \"log\" logs the flagged techs and the first time the bar shows one.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#ageupbartechs",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "healNonIdle",
    "group": "Healing and hit points",
    "summary": "Healers whose proto lists this unit type also heal busy units (moving, fighting or doing something else).",
@@ -3132,8 +3147,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 193,
-  "in_catalog": 187,
+  "handled_keys": 194,
+  "in_catalog": 188,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

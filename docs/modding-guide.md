@@ -2041,6 +2041,7 @@ What the exe decides by civ.
 | [`wonderCivUnitType`](#wondercivunittype) | `Rangatira` may start the Maori age-up. Without it, the Maori cannot age up. | **in `wol.cfg`** | Nothing. | confirmed |
 | [`ageUpBuildings`](#ageupbuildings) | The age-up button opens the politician dialog on the buildings you list too, not only on the Town Center, and each building offers only the politicians its own proto lists. | **new** | The politicians (techs with `AgeUpgrade`) in those buildings' `<Tech>` lists. | confirmed (single player) |
 | [`politicianEnablesTech`](#politicianenablestech) | A politician of the European age-up dialog shows the techs it makes available as icons with their names and their research rollover, and its picture shows only the flag. | **new** | `<PoliticianEnablesTech>` lines in the politicians' `<Tech>`, and the new gadgets in `uipoliticianEuropeandlg.xml` (`wol-fixes/politician-ui`). | confirmed (single player) |
+| [`ageUpBarTechs`](#ageupbartechs) | A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | **new** | The flag on the techs that want it (WoL's Nation States politicians). | confirmed (single player, scenario route) |
 | [`startingTC`](#startingtc) | Lets buildings of a marked type be a player's first town center, the unit the placement rules call `FirstTC` (no enemy building within 65 m), not only a `TownCenter`; one also replaces a first town center that is gone, dead or about to expire. | **new** | That unit type on the starting buildings in `protoy` (e.g. `MaoriPa`), or an existing type or proto name in the cfg. | confirmed (single player) |
 | [`civFirstTC`](#civfirsttc) | A civ's `<firstTC>Proto</firstTC>` in `civs.xml` replaces the `TownCenter` that random maps place for its players (not in a Nomad start); that building is their first town center (`FirstTC`) and receives their town starting units. | **new** | The tag in `civs.xml`; for the town starting units, `<Flag>StartingColonyBuilding</Flag>` on the proto and the proto in `placementrules\colonies.xml` `<starttypes>`; for shipments, `hcShipmentPointFallback FirstTC`. | confirmed (single player; Nomad start not tested) |
 | [`firstTC`](#firsttc) | One line for `civFirstTC` and `startingTC`, with the town units and shipments worked out from the civ's tag. | **new** | `<firstTC>` in `civs.xml`, and the proto in `placementrules\colonies.xml` `<starttypes>`. | confirmed (single player) |
@@ -2424,6 +2425,43 @@ politicianEnablesTech [log] [flag <u> <v>]
   (no tags) looked as with the key off. The longest name, "Resurrectionist Congregation", fits on one line. At 1024 ×
   768 the icons are drawn 22 × 30 px, a little taller than wide, as the layout's size stretches them, like the flags at
   4:3. Not tested: multiplayer, a saved game, a revolution.
+
+#### ageUpBarTechs
+
+*Makes the research of a flagged tech fill the age-up bar at the top of the screen, as an age-up does.*
+
+```
+ageUpBarTechs [UnitType ...] [log]          default Building
+```
+
+- **In WoL today:** the bar in the age box at the top (`uimain-AgeAdvFG`) fills only while a Town Center researches a
+  politician, a tech with the flag `AgeUpgrade`. WoL's Nation States (Greeks, Serbians, Bulgarians, Romanians) age up
+  with politicians researched in their Mill, Livestock Pen, Dock, Barracks, Stable or Artillery Depot
+  (`GREEKageupMILL01`, ...: `NativeDance` techs that turn on a `*setage*` tech), so the bar stays empty while they age.
+  `AgeUpgrade` is not an answer there: it moves their politicians into the age-up dialog.
+- **Effect:** while no Town Center age-up is in progress, the bar shows the progress of the player's research of a tech
+  with `<Flag>AgeUpBar</Flag>` in any of his units of the listed types (`Building` by default; a unit type or a proto
+  name), the furthest one when several run. It empties when that research ends or is cancelled. An age-up in a Town
+  Center keeps the bar. Nothing else changes: the tech keeps its button, its cost, its time and its effects.
+- **Data:** the flag on the tech in `techtreey.xml`:
+  ```xml
+  <Tech name ='GREEKageupMILL01' type ='Normal'>
+      ...
+      <Flag>NativeDance</Flag>
+      <Flag>AgeUpBar</Flag>
+  ```
+- **How:** stock fills the bar from the queues of the player's Town Centers (the unit query of `[player+80h]`, slot 2,
+  and the queue builder 0x45ECFF), taking a research whose tech has `AgeUpgrade`. The key's hook at 0x465D67, where
+  every path joins before the bar is drawn, runs the same query for its types when that gave nothing.
+- **Off:** the game ignores the flag, as it ignores any name it does not know.
+- **Multiplayer:** display only; players may set it differently.
+- **Log:** `ageUpBarTechs: a research of a tech with the flag AgeUpBar in a unit of Building fills the age-up bar`; in a
+  game, `hook reached: ageUpBarTechs (0x465D67)`. With `log`: each flagged tech while the data loads, the type IDs, and
+  the first time the bar shows a flagged research (`ageUpBarTechs: the bar shows tech N of player P at 0.25`).
+- **Status:** confirmed (2026-12-17, WoL, single player, scenario route): a Mill researching `GREEKageupMILL01` filled
+  the bar (about a quarter at 0:26, 60 % at 1:06), and at its end the player was in the National Age with the bar
+  empty. Key off (control), the same research at 1:01 left the bar empty. Not tested: multiplayer, the observer
+  interface's own age-up bars (`Spec_AgeupProgress_*`, which this key does not change).
 
 #### startingTC
 

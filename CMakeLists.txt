@@ -76,6 +76,7 @@ set(UHC_SOURCES
   src/features/percivfx.cpp
   src/features/resendcards.cpp
   src/features/quickarrival.cpp
+  src/features/ageupbar.cpp
   src/features/cratepriority.cpp
   src/features/donotqueue.cpp
   src/features/freeresearch.cpp
@@ -316,6 +317,7 @@ set(UHC_SOURCES
   src/hooks/percivfx_hooks.asm
   src/hooks/resendcards_hooks.asm
   src/hooks/quickarrival_hooks.asm
+  src/hooks/ageupbar_hooks.asm
   src/hooks/modifytype_hooks.asm
   src/hooks/bounty_hooks.asm
   src/hooks/cantslow_hooks.asm

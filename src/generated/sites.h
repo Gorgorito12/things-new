@@ -3524,4 +3524,13 @@ inline constexpr Site kNbfGetterRollover2{"NbfGetterRollover2", 0x0070FD98, kNbf
 inline constexpr std::uint8_t kNbfGetterPanelBytes[] = {0xE8, 0x81, 0x82, 0xFB, 0xFF};
 inline constexpr Site kNbfGetterPanel{"NbfGetterPanel", 0x004C8898, kNbfGetterPanelBytes, sizeof(kNbfGetterPanelBytes)};
 
+inline constexpr std::uint8_t kAgeBarDrawBytes[] = {0x8B, 0x74, 0x24, 0x30, 0xC7, 0x44, 0x24, 0x18, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeBarDraw{"AgeBarDraw", 0x00465D67, kAgeBarDrawBytes, sizeof(kAgeBarDrawBytes)};
+
+inline constexpr std::uint8_t kAgeBarTcQueryBytes[] = {0x8B, 0x91, 0x08, 0x5E, 0x00, 0x00};
+inline constexpr Site kAgeBarTcQuery{"AgeBarTcQuery", 0x00465D29, kAgeBarTcQueryBytes, sizeof(kAgeBarTcQueryBytes)};
+
+inline constexpr std::uint8_t kAgeBarQueueCallBytes[] = {0xE8, 0x59, 0x8D, 0xFF, 0xFF};
+inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQueueCallBytes, sizeof(kAgeBarQueueCallBytes)};
+
 }  // namespace uhc::sites

@@ -306,6 +306,8 @@ resendableCards [log]         <resendeveryage>1</resendeveryage> on a card: send
                               maxcount) each time its player reaches a new age
 quickArrivalCards [stringid N] [log]  <Flag>QuickArrival</Flag> on a card's tech: the bullet line
                               "This is a QUICK-ARRIVAL card." in the card's rollover
+ageUpBarTechs [UnitType ...] [log]  <Flag>AgeUpBar</Flag>: a research of that tech fills the age-up
+                              bar at the top, in any building (or the listed types)
 shipmentCounts [log]          cards shipped per player and card age, kept in saved games; Data
                               subtype FreeHomeCityUnitByShipmentCount, XS
                               xsGetShipmentCount and xsGetShipmentCountRange
