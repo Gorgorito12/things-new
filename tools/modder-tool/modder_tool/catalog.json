@@ -2289,8 +2289,8 @@
   {
    "key": "doNotQueue",
    "group": "Buildings and training",
-   "summary": "<DoNotQueue/> in a proto trains it ahead of what waits in the building; what was training waits with its progress.",
-   "description": "<DoNotQueue/> in a proto trains it ahead of what waits in the building; what was training waits with its progress. A card whose tech has <Flag>DoNotQueue</Flag> goes ahead of the shipments on their way in the same way. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos and each move.",
+   "summary": "<DoNotQueue/> in a proto trains it outside the building's queue: it starts as soon as it is queued, trains beside what the building is working on, and holds nothing up.",
+   "description": "<DoNotQueue/> in a proto trains it outside the building's queue: it starts as soon as it is queued, trains beside what the building is working on, and holds nothing up. A card whose tech has <Flag>DoNotQueue</Flag> goes ahead of the shipments waiting to ship; the one on its way keeps its progress. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos, each tagged unit and each card moved.",
    "example": [],
    "recommended": false,
    "recommended_args": null,

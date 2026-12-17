@@ -6114,16 +6114,26 @@ parent keeps its annexes only by the link of the session: its death does not rea
 ### doNotQueue
 
 A unit's action list `[manager+14h]` (`+0` count, `+8` pointers) holds all its actions: in a Barracks 16 fixed ones (idle,
-types 29, 68 and 34) and then the Train actions. `[manager+24h]`, the current action, was the idle one while a Train action
-ran, so a building's queue is not the current action: the list order is. The first Train or Research in the list has the
-state 14h and advances. The action add 0x494894 appends, and the queue routine calls it at 0x9CE81A. The hook calls it and
-then moves the new action before the first Train or Research of the list, behind those of a tagged proto.
+types 29, 68 and 34) and then the Train and Research actions, in the order they were queued (the add 0x494894 appends).
+`[manager+24h]`, the current action, was the idle one while a Train action ran, so a building's queue is not the current
+action: the list order is. The list update calls every action's update each tick, and the Train update (0x9EA28B, at
+0x9EA364) and the Research update (0x9E648B, at 0x9E6510) each ask 0x9CA1F0, `bool thiscall(manager, action)`, `ret 4`,
+whether the action may advance. Stock, that function says yes when the world byte `[world+6910h]` is clear (it is set at
+0xA071FF when the game starts; queues work in every game seen, so it is set there); yes when the action's slot 58h says it
+is not queued (Research: 0x9E5EAD, false for a tech with the flag DoNotQueue, bit 1Ah; Train: 0x4474C9, always true);
+otherwise yes only for the first Train or Research action of the list. For a trainer of the type `*[0xD6F4A8]` (0x44D7FA)
+whose player passes 0x466BEC (`[[world]+B0h]`, the unit ID), Research and Train are two queues: each action looks only for
+the first of its own kind.
 
-The action that was first keeps its state and progress: it no longer advances until the tagged one leaves the list, as the
-two timings of the guide show. The list is saved in order.
+The hook writes a `jmp` over the head of 0x9CA1F0 (`push ebp / mov ebp,[esp+8]`, 5 bytes) to a C++ copy of it, with two
+rules added: a Train action whose first entry's proto has the tag answers yes at once, as if its slot 58h were false; and
+the search for the first queued action skips such actions, so the action behind a tagged one is first and advances. The
+stock search does not skip a research of a flagged tech, and the copy keeps that. Nothing is stored, and the list is saved
+in order, so a saved game needs nothing more.
 
-The tech flag of the same name is bit 1Ah. Its reader is the Research action's slot 58h, 0x9E5EAD (slot 58h of the Train
-action just returns 1), called only from 0x9CA1F0 when the world byte `[world+6910h]` is set.
+The first version (2026-11-05 to 2026-12-17) moved the new action to the front of the list at the add's call 0x9CE81A: the
+tagged unit trained first and the one in training waited. The other edition's flag means "not held by the queue", hence
+this version.
 
 Shipments have no such list, as far as a static reading goes: the send (0x8577D2, 0x858299) pays and starts the card.
 `[hc+4D8h]`, with the count at `+4DCh`, refuses a card while it is not empty (0x858301, 0x85A7C7; 0x855F8F for the AI), but

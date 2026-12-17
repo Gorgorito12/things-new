@@ -1187,8 +1187,9 @@ SITES = [
     # pillageGold: TakeDamage's call of 0x49BD52, on every hit with an attacking player, and the
     # instructions that load its arguments: EBX the player [esp+20h], and the frame it relies on
     ("PillageHitCall", 0x49B72B, 22),
-    # doNotQueue: the queue routine's call of the action add 0x494894
-    ("TrainQueueAddCall", 0x9CE81A, 5),
+    # doNotQueue: the head of the test whether a queued action may advance (push ebp / mov ebp,[esp+8]),
+    # asked by the Train and Research updates; the hook replaces the whole function
+    ("QueueMayAdvanceHead", 0x9CA1F0, 5),
     # and the send of a card's call of the add to the shipment queue 0x857204
     ("ShipQueueAddCall", 0x85AD38, 5),
     # nextResearchFree: the payment 0x8D946A and the copy of the cost 0x480A73 into the action, in the
