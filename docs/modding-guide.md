@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Thursday 2026-12-17 14:58 | [`nextBuildFree`](#nextbuildfree) | Added. A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. |
 | Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
 | Thursday 2026-12-10 19:49 | [`researchLimit`](#researchlimit) | Added. A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. |
 | Wednesday 2026-12-09 12:04 | [`broadsideArc`](#broadsidearc) | Added. A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). |
@@ -8973,6 +8974,8 @@ nextResearchFree [log]
 #### nextBuildFree
 
 *A tech gives a player free builds: the first foundation he places of a unit type costs nothing.*
+
+**Added:** Thursday 2026-12-17 14:58
 
 ```
 nextBuildFree [noicon] [log]

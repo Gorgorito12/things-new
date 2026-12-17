@@ -6813,7 +6813,7 @@ Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44
 //   at 0x9D321F) gives nothing for a marked foundation and gives the free build back. A world tick gives it back for a
 //   marked foundation that is gone or dead before it was finished, and forgets one that is finished.
 // - Highlight: a free building's build button shows ui\uhc\freebuild\free_<food|wood|gold> (its main resource with a
-//   red X) in its top-right corner (buttoncorners.h); `noicon` turns it off.
+//   green X) in its top-right corner (buttoncorners.h); `noicon` turns it off.
 // - Saved games: the free builds left, the type and the effects granted are saved markers (savedmarkers.h, stat 71h)
 //   on one living unit of the player; a marked foundation carries its own.
 #include <windows.h>
