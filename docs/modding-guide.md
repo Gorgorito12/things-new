@@ -9011,7 +9011,7 @@ nextBuildFree [noicon] [log]
 ```
 
 - **In WoL today:** the Nation States started with a Balkan wagon that built one Market, Hunting Lodge, Barracks,
-  Stable or Artillery Depot for free. `AABalkanStartingTechs` now gives one free build of
+  Stable or Artillery Depot for free. `AABalkanStartingTechsShared` (all four civs; Romanians lack `AABalkanStartingTechs`) now gives one free build of
   `AbstractNationStatesFreeBuild` (those ten protos, Greek ones included) and the wagon is gone. JTMaston's request.
 - **Effect:** `amount` free builds of `unittype` (a proto or an abstract type; a player's type is the last effect's).
   While the player has one, every building of the type costs him nothing: its button and rollover say `Cost: Free`, the
