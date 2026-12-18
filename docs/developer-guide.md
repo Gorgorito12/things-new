@@ -223,8 +223,9 @@ Checked on 2026-11-18: [main menu](media/testbed-lang-en-menu.jpg), [skirmish se
 `optiongrfxres` "1920 x 1080", `optiongrfxwindowmode` true, `optiongrfxaaquality` 2, `optiongrfxshadowdetail` 3. A game
 writes the profile back when it exits, with what it loaded, so never change these for a test. After each of your
 games closes, `testbed.py profile video` checks them (exit code 1 when one differs) and `profile video restore` writes
-them back. Two more settings tests change, read at startup too: `optionminimizedui` (WoL's minimized panel) and
-`LastSelectedSPHC` (`profile hc`; empty, the skirmish button opens "Create Your Home City" and the Play button stays
+them back. **Every test, screenshot and video uses the minimized UI** (`optionminimizedui` true): the same command checks
+and restores it, and `launch` refuses without it; `launch normal-ui` is for the extra check of the normal panel. One more
+setting tests change, read at startup too: `LastSelectedSPHC` (`profile hc`; empty, the skirmish button opens "Create Your Home City" and the Play button stays
 grey). Put them back as you found them, and remember that copies started while your edit was there loaded it as well
 and will write it back when they exit.
 
