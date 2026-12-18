@@ -2581,12 +2581,21 @@ SITES = [
     ("HotkeyCmdButton", 0x4625C4, 0x16),
     ("HotkeyNativeButton", 0x9AE06E, 0x16),
     ("HotkeyRouteButton", 0x9B7EB0, 0x16),
+    # The unit modes' buttons (limber, bombard) are laid out on the same gadgets by another function: lea
+    # ecx,[esp+0B0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+2B0h]; the mode at [esp+20h].
+    ("HotkeyModeButton", 0x996EE6, 0x16),
+    # showButtonHotkeys: the mode key cache getter 0x7F0277 (push esi / mov esi,ecx / cmp byte [esi+61DAh],0).
+    ("HotkeyModeKeyText", 0x7F0277, 0x0A),
     # showButtonHotkeys: the button gadget's vtable 0xB90A30 slot +10h (the gadget draw 0x443036: sub esp,30h / push
     # esi / mov esi,ecx / test byte [esi+0A4h],2), and the proto key cache getter 0x7F0224 (push esi / mov esi,ecx /
     # cmp byte [esi+61D8h],0).
     ("HotkeyButtonDrawSlot", 0xB90A40, 4),
     ("HotkeyGadgetDraw", 0x443036, 0x0D),
     ("HotkeyKeyText", 0x7F0224, 0x0A),
+    # The button corner texts' font, verify only: the font manager's lookup by name (its linked list [this+60h]) and its
+    # "add a font" (sub esp,28h ... the copy of the name), which the DLL calls for a smaller copy of the outlined font.
+    ("FontFindByName", 0x58EB1F, 0x1D),
+    ("FontAdd", 0x544811, 0x1A),
     # showButtonHotkeys: the key lookup 0xAB481D's call of the substring test 0x58F8EE (call rel32), which compares
     # UTF-16 units exactly: a keymap's tis("HouseBrazil") never matched the proto Housebrazil, though the command finds
     # it (the proto lookup by name 0x5A2346 ignores case). The other 89 callers of 0x58F8EE are left alone.
