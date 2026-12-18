@@ -319,13 +319,18 @@ def build():
     return {f"{page}.md": page_text(page, title, sections, table) for page, (title, sections) in PAGES.items()}
 
 
+def on_disk(name):
+    """A page as it is now, with LF line ends; None if there is none."""
+    path = OUT / name
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n") if path.exists() else None
+
+
 def main(argv):
     if argv not in ([], ["--check"]):
         sys.exit(__doc__)
     pages = build()
     if argv:
-        bad = [n for n, text in pages.items()
-               if not (OUT / n).exists() or (OUT / n).read_bytes().decode("utf-8").replace("\r\n", "\n") != text]
+        bad = [n for n, text in pages.items() if on_disk(n) != text]
         extra = [p.name for p in OUT.glob("*.md") if p.name not in pages] if OUT.exists() else []
         if bad or extra:
             print("porting_code: out of date:", ", ".join(bad + extra))
@@ -333,10 +338,11 @@ def main(argv):
         print(f"porting_code: {len(pages)} pages match src/")
         return
     OUT.mkdir(exist_ok=True)
-    for name, text in pages.items():
-        (OUT / name).write_bytes(text.encode("utf-8"))
-    sizes = {n: len(t.encode("utf-8")) // 1024 for n, t in pages.items()}
-    print("porting_code: wrote", sizes, "KB")
+    # Only the pages that change: one rewritten for its line ends alone shows up as modified in git.
+    changed = [name for name, text in pages.items() if on_disk(name) != text]
+    for name in changed:
+        (OUT / name).write_bytes(pages[name].encode("utf-8"))
+    print("porting_code: wrote", ", ".join(changed) or "nothing, every page matches src/")
 
 
 if __name__ == "__main__":
