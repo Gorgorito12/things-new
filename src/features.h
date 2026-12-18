@@ -71,10 +71,13 @@ Outcome ApplyAuraStacking(const Config& config);
 Outcome ApplyDataLint(const Config& config);
 Outcome ApplyDoNotQueue(const Config& config);
 Outcome ApplyNextResearchFree(const Config& config);
+Outcome ApplyNextBuildFree(const Config& config);
 Outcome ApplyResearchGrants(const Config& config);
 Outcome ApplyShipTechLimit(const Config& config);
+Outcome ApplyResearchLimit(const Config& config);
 Outcome ApplyResendableCards(const Config& config);
 Outcome ApplyQuickArrivalCards(const Config& config);
+Outcome ApplyAgeUpBarTechs(const Config& config);
 Outcome ApplyHomeCityTechsInUnits(const Config& config);
 Outcome ApplyKillBountyTechs(const Config& config);
 Outcome ApplyTeamKillBounty(const Config& config);
@@ -105,6 +108,8 @@ Outcome ApplyMaintainWaitForPop(const Config& config);
 Outcome ApplyTransformUpdatesLos(const Config& config);
 Outcome ApplyBroadsideMuzzleLimit(const Config& config);
 Outcome ApplyBroadsideSoundSet(const Config& config);
+Outcome ApplyBroadsideArc(const Config& config);
+Outcome ApplyBroadsideBothSides(const Config& config);
 Outcome ApplyAbilitySlots(const Config& config);
 Outcome ApplyWonderPanelSkipAuras(const Config& config);
 Outcome ApplyNativePreview(const Config& config);
@@ -180,6 +185,7 @@ Outcome ApplyKbUnitSyscalls(const Config& config);
 Outcome ApplyCustomProtoUnitCommands(const Config& config);
 Outcome ApplyMultiArmor(const Config& config);
 Outcome ApplyBetterFreeDynamicUnit(const Config& config);
+Outcome ApplyIfTechObtainableOverLimit(const Config& config);
 Outcome ApplyNoWalkFarm(const Config& config);
 Outcome ApplyRepairWallGlobal(const Config& config);
 Outcome ApplyCompatMode(const Config& config);
@@ -198,6 +204,7 @@ bool AddDanceCivs(const std::vector<std::string>& names, const char* feature);
 // which applies after that key.
 bool AddFirstTcShipmentPoint();
 Outcome ApplySelectionLimit(const Config& config);
+Outcome ApplyLoadingScreenCount(const Config& config);
 Outcome ApplyModelCacheLimit(const Config& config);
 Outcome ApplyDmgPartBoneFix(const Config& config);
 Outcome ApplyFaithResource(const Config& config);
@@ -281,6 +288,8 @@ inline constexpr Feature kFeatures[] = {
     // only its own flag names, so its place relative to hcTargetTechs does not matter.
     {"resendableCards", ApplyResendableCards},
     {"quickArrivalCards", ApplyQuickArrivalCards},
+    // No order constraint: the only key that writes 0x465D67; it reads its flag through the shared flag hook.
+    {"ageUpBarTechs", ApplyAgeUpBarTechs},
     {"kothTimer", ApplyKothTimer},
     {"unitTypeTechs", ApplyUnitTypeTechs},
     {"trainBatchSize", ApplyTrainBatchSize},
@@ -302,6 +311,13 @@ inline constexpr Feature kFeatures[] = {
     // After researchGrants: a payer of the shared research payment that claims nothing (it counts), and a line of
     // the shared tech rollover after the price.
     {"shipTechLimit", ApplyShipTechLimit},
+    // No order constraint: a payer of the shared research payment that claims nothing, a filter of the shared
+    // can-research test, a tech subtype (techsubtypes.h), a tech flag, and the shared button corner text with
+    // showButtonHotkeys (research buttons; that key writes train and build ones).
+    {"researchLimit", ApplyResearchLimit},
+    // No order constraint: a Player Data subtype (techsubtypes.h), its own getter calls, refund slot and placement hook,
+    // a world tick, and the shared button corners' top-right icon (buttoncorners.h).
+    {"nextBuildFree", ApplyNextBuildFree},
     {"homeCityTechsInUnits", ApplyHomeCityTechsInUnits},
     {"killBountyTechs", ApplyKillBountyTechs},
     {"teamKillBounty", ApplyTeamKillBounty},
@@ -314,6 +330,8 @@ inline constexpr Feature kFeatures[] = {
     {"transformUpdatesLOS", ApplyTransformUpdatesLos},
     {"broadsideMuzzleLimit", ApplyBroadsideMuzzleLimit},
     {"broadsideSoundSet", ApplyBroadsideSoundSet},
+    {"broadsideArc", ApplyBroadsideArc},
+    {"broadsideBothSides", ApplyBroadsideBothSides},
     {"abilitySlots", ApplyAbilitySlots},
     {"wonderPanelSkipAuras", ApplyWonderPanelSkipAuras},
     {"nativePreview", ApplyNativePreview},
@@ -380,6 +398,7 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: it writes 0x8D8C88..0x8D8CBC, between the two blocks that shipmentCounts and
     // freeUnitsPerBuilding verify (0x8D8C62..0x8D8C6E and 0x8D8CBD..0x8D8D2C).
     {"betterfreedynamicunit", ApplyBetterFreeDynamicUnit},
+    {"ifTechObtainableOverLimit", ApplyIfTechObtainableOverLimit},
     {"nowalkfarm", ApplyNoWalkFarm},
     {"repairWallGlobal", ApplyRepairWallGlobal},
     {"compatMode", ApplyCompatMode},
@@ -392,6 +411,7 @@ inline constexpr Feature kFeatures[] = {
     {"impactBoneFix", ApplyImpactBoneFix},
     {"customImpactTypes", ApplyCustomImpactTypes},
     {"selectionLimit", ApplySelectionLimit},
+    {"loadingScreenCount", ApplyLoadingScreenCount},
     {"modelCacheLimit", ApplyModelCacheLimit},
     {"dmgPartBoneFix", ApplyDmgPartBoneFix},
     {"faithResource", ApplyFaithResource},
@@ -503,15 +523,15 @@ inline constexpr const char* kHandledKeys[] = {
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
-    "broadsidemuzzlelimit", "broadsidesoundset", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
+    "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable",
+    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree", "ageupbartechs",
 };
 
 }  // namespace uhc

@@ -257,6 +257,7 @@ customSyscalls [files]        load .upl plugins and their XS syscalls
 customCheats                  the cheats plugins register work in the chat
 asianCivs Civ ... [log]       these civs count as Asian civs (consulate, wonders)
 selectionLimit N              a selection holds up to N units (stock 50)
+loadingScreenCount N          the loading screen picks one of N pictures (stock 3)
 enableAllTeams                Team 3 and Team 4 in the single-player setup
 twoScoutCivs Civ ...          these civs get the two-hero interface
 nativeCivs Civ ...            these civs count as native civs (dances, council)
@@ -305,6 +306,8 @@ resendableCards [log]         <resendeveryage>1</resendeveryage> on a card: send
                               maxcount) each time its player reaches a new age
 quickArrivalCards [stringid N] [log]  <Flag>QuickArrival</Flag> on a card's tech: the bullet line
                               "This is a QUICK-ARRIVAL card." in the card's rollover
+ageUpBarTechs [UnitType ...] [log]  <Flag>AgeUpBar</Flag>: a research of that tech fills the age-up
+                              bar at the top, in any building (or the listed types)
 shipmentCounts [log]          cards shipped per player and card age, kept in saved games; Data
                               subtype FreeHomeCityUnitByShipmentCount, XS
                               xsGetShipmentCount and xsGetShipmentCountRange
@@ -318,6 +321,10 @@ broadsideMuzzleLimit N [UnitType] [log]   broadsides fire from up to N muzzles p
                               <NumberProjectiles> P: P shots per side over the muzzles
 broadsideSoundSet [log]       a BroadsideAttack action's <BroadsideSoundSet> sound set at each
                               shot instead of ShipCannonShoot (rocket ships)
+broadsideArc [log]            a BroadsideAttack action's <BroadsideArc> D: each cannon fires only
+                              within D degrees of its beam
+broadsideBothSides [log]      a BroadsideAttack action's <BroadsideBothSides>1: the other side fires
+                              too, at a target of its own on that side
 abilitySlots N [log]          command panel shows up to N abilities per unit (stock 6)
 displayedRange [noPlacement] [log]   a selected unit shows a ring per ranged attack while Alt is
                               held (<AlwaysDisplayRange>: without Alt); a building being placed
@@ -349,7 +356,8 @@ cardAge [log]                 Data subtype CardAge on a Tech target: change a ho
                               sending age and panel row, per player
 techIcon [log]                Data subtype TechIcon (icon='...') on a Tech target: change a
                               tech or card's icon per player (others see it in their home city)
-noCorpseDopples [UnitType] [expire=S] [log]   dead marked units (hunt carcasses) leave no dopple
+noCorpseDopples [UnitType] [expire=S] [keepFog] [log]   dead marked units (hunt carcasses) leave no
+                              dopple and are not drawn under the fog
 danceBonusCivs Civ ... [log]  fire pit train/XP/gather/regen dances for more civs
 startingTC [UnitType] [log]   marked buildings count as a player's first town center
                               (FirstTC in placementrules), like TownCenter
@@ -454,14 +462,18 @@ accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)
 sharedBuildLimit [log]        protos share a build limit, by type, with weights, or by team
+ifTechObtainableOverLimit [GateTech ...] [log]   flagged cards deliver FreeHomeCityUnitIfTechObtainable
+                              units over the build limit (for those gate techs, or any)
 annexFacing [log]             <AnnexOf> annexes face their parent building and fall with it
 customWalls [log]             <WallPiece> tags: a wallBuild proto lays its own posts and pieces
-doNotQueue [log]              <DoNotQueue/> trains a proto, and a card with that tech flag ships, ahead of the queue
+doNotQueue [log]              <DoNotQueue/> trains a proto outside the queue; a card with that tech flag ships first
 researchOnTheMove [log]       units of type ResearchOnTheMove take orders and walk while they research
 nextResearchFree [log]        a Data tech effect makes a building's next research free
+nextBuildFree [noicon] [log]  a Data tech effect makes a player's next building of a type free
 researchGrants [log]          <ResearchGrantInterval> buildings gather points that make researches cheaper or free
 shipTechLimit [log]           <ShipTechLimit>N</ShipTechLimit> in a civ caps its techs that cost Ships per game
                               (repeatable techs excepted)
+researchLimit [notext] [log]  a tech effect subtype ResearchLimit gives a player uses of a tech, as a card's maxcount
 homeCityTechsInUnits [log]    a home city card listed in a proto's <Tech> rows is researched there like a tech
 killBountyTechs [log]         a Data tech effect may change a proto's Bounty
 resourceBounty [log]          <Bounty resourcetype> pays a resource at the kill

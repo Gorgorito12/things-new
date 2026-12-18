@@ -1,6 +1,12 @@
 // sharedBuildLimit: a proto's build limit may be shared with other units.
 //
-//   <SharedBuildLimitUnit>Name</SharedBuildLimitUnit>             whose limit applies (default: its own)
+//   <SharedBuildLimitUnit>Name</SharedBuildLimitUnit>             whose limit applies (default: its own);
+//                                                                 repeatable: the sum of the limits of the
+//                                                                 listed protos the player has enabled
+//                                                                 (the first one's if none is)
+//   <SharedBuildLimitMax>1</SharedBuildLimitMax>                  with several: the highest of those limits,
+//                                                                 not their sum (buildings whose count is
+//                                                                 already one pool, LogicalTypeTCBuildLimit)
 //   <SharedBuildLimitUnitType weight="N">Type</SharedBuildLimitUnitType>   what counts toward it: an
 //                                                                 abstract type or a proto; repeatable
 //   <TeamBuildLimit>1</TeamBuildLimit>                            the whole team counts
@@ -20,7 +26,12 @@
 // The two tooltips that print "Build Limit: N out of M" are the exception: they get the group's total
 // and the real limit, through their own count calls and the return address of their limit calls.
 // The tags are read once and are the same for every player; the limit comes from the player's copy
-// of the proto, so techs reach it. A tech effect type="Data" subtype="EnableSharedBuildLimit" with
+// of the proto, so techs reach it. With several <SharedBuildLimitUnit>, the limit is the sum of those
+// the player has enabled ([playerProto+1D6h], the byte the Enable effect sets): a wagon that builds
+// whichever of several buildings its civ has gets the room of all of them; an enabled one without a
+// limit leaves the proto its own. With <SharedBuildLimitMax>, the highest of them instead: the exe counts every
+// proto of flag 91h (LogicalTypeTCBuildLimit: Town Centers, colonies, Covered Wagons) as one pool, so
+// each building of that pool compares the same count with its own limit. A tech effect type="Data" subtype="EnableSharedBuildLimit" with
 // amount 0 turns the share off for that player's copy (the proto keeps its own limit), anything else
 // on; base 1. The hook is in hooks/sharedlimit_hooks.asm.
 #include <cstdint>
@@ -53,6 +64,7 @@ constexpr std::uint32_t kTooltipLimits[] = {0x004C8B46, 0x004C8B9E, 0x004C8BC4, 
 constexpr std::uint32_t kGameGlobal = 0x00C66234;
 constexpr int kMaxLogLines = 200;
 constexpr int kMaxPlayers = 16;
+constexpr std::uint32_t kProtoEnabled = 0x1D6;  // byte of a player's proto copy: set by the Enable effect
 
 using LimitFn = std::int32_t(__thiscall*)(const char* player, const char* proto);
 using CountFn = std::int32_t(__thiscall*)(const char* proto, std::int32_t player, bool first, bool second);
@@ -79,13 +91,14 @@ struct Listed {
 };
 
 struct Share {
-  std::string limitUnit;       // empty: the proto's own limit
+  std::vector<std::string> limitUnits;  // empty: the proto's own limit
   std::vector<Listed> listed;  // as the data has them
   bool team = false;
   bool use = false;            // <UseSharedBuildLimit>, read and kept for the log
   bool settler = false;        // <SettlerBuildLimit>
+  bool highest = false;        // <SharedBuildLimitMax>: the highest of the listed limits, not their sum
   bool built = false;
-  std::int32_t limitProto = -1;
+  std::vector<std::int32_t> limitProtos;  // resolved; the unknown names dropped
   std::int32_t ownWeight = 1;
   std::vector<std::pair<std::int32_t, std::int32_t>> members;  // proto ID, weight
   std::int32_t lastLogged = -2;
@@ -157,7 +170,7 @@ const char* TagText(const char* node) { return kXmlText(node + 0x14); }
 bool __cdecl ReadLimitUnit(void*, const char* node, char* proto) {
   const char* text = TagText(node);
   if (text != nullptr) {
-    ShareOf(proto).limitUnit = text;
+    ShareOf(proto).limitUnits.push_back(text);
   }
   return true;
 }
@@ -187,6 +200,11 @@ bool __cdecl ReadTeam(void*, const char* node, char* proto) {
 
 bool __cdecl ReadUse(void*, const char* node, char* proto) {
   ShareOf(proto).use = FlagOn(TagText(node));
+  return true;
+}
+
+bool __cdecl ReadHighest(void*, const char* node, char* proto) {
+  ShareOf(proto).highest = FlagOn(TagText(node));
   return true;
 }
 
@@ -255,12 +273,13 @@ std::int32_t SettlerProtoOf(const char* player, const char* database) {
 // Built at the first use: the protos are not all read while the tags load.
 void Build(std::int32_t ownId, Share& share, const char* database) {
   share.built = true;
-  if (!share.limitUnit.empty()) {
-    share.limitProto = NameId(database, share.limitUnit);
-    if (share.limitProto < 0 || share.limitProto >= Field<std::int32_t>(database, 0x19B0)) {
-      uhc::Log(L"sharedBuildLimit: proto %d: %hs is no proto: it keeps its own limit", ownId, share.limitUnit.c_str());
-      share.limitProto = -1;
+  for (const std::string& name : share.limitUnits) {
+    const std::int32_t limitProto = NameId(database, name);
+    if (limitProto < 0 || limitProto >= Field<std::int32_t>(database, 0x19B0)) {
+      uhc::Log(L"sharedBuildLimit: proto %d: %hs is no proto (SharedBuildLimitUnit): ignored", ownId, name.c_str());
+      continue;
     }
+    share.limitProtos.push_back(limitProto);
   }
   const std::int32_t protos = Field<std::int32_t>(database, 0x19B0);
   if (share.settler && g_settlerType >= 0) {
@@ -296,10 +315,11 @@ void Build(std::int32_t ownId, Share& share, const char* database) {
     }
   }
   if (g_log) {
-    uhc::Log(L"sharedBuildLimit: proto %d: limit of %d, %u protos count, own weight %d%ls%ls%ls", ownId,
-             share.limitProto, static_cast<unsigned>(share.members.size()), share.ownWeight,
+    uhc::Log(L"sharedBuildLimit: proto %d: limit of %d (%u listed), %u protos count, own weight %d%ls%ls%ls%ls", ownId,
+             share.limitProtos.empty() ? -1 : share.limitProtos.front(), static_cast<unsigned>(share.limitProtos.size()),
+             static_cast<unsigned>(share.members.size()), share.ownWeight,
              share.team ? L", the team's" : L"", share.settler ? L", the civ's settler limit" : L"",
-             share.use ? L", UseSharedBuildLimit" : L"");
+             share.use ? L", UseSharedBuildLimit" : L"", share.highest ? L", the highest listed limit" : L"");
   }
 }
 
@@ -376,6 +396,31 @@ bool FromTooltip(std::uint32_t returnAddress) {
   return false;
 }
 
+// Several <SharedBuildLimitUnit>: the sum of the limits of the listed protos the player has enabled (the
+// highest with <SharedBuildLimitMax>), -1 (no limit) if one of them has none; the first one's limit if
+// the player has none of them.
+std::int32_t MultiLimit(const char* player, const Share& share, LimitFn stockLimit) {
+  std::int64_t sum = 0;
+  bool any = false;
+  for (const std::int32_t id : share.limitProtos) {
+    const char* limitProto = kPlayerProto(player, id);
+    if (limitProto == nullptr || Field<std::uint8_t>(limitProto, kProtoEnabled) == 0) {
+      continue;
+    }
+    const std::int32_t one = stockLimit(player, limitProto);
+    if (one < 0) {
+      return -1;
+    }
+    sum = share.highest ? (one > sum ? one : sum) : sum + one;
+    any = true;
+  }
+  if (!any) {
+    const char* first = kPlayerProto(player, share.limitProtos.front());
+    return first == nullptr ? -1 : stockLimit(player, first);
+  }
+  return sum > 0x7FFFFFFF ? 0x7FFFFFFF : static_cast<std::int32_t>(sum);
+}
+
 }  // namespace
 
 // From the hook at the entry of the limit.
@@ -398,19 +443,20 @@ extern "C" std::int32_t __stdcall UhcSharedLimit(const char* player, const char*
   }
   Share& share = *found;
   std::int32_t limit = stock;
-  std::int32_t limitId = share.limitProto;
-  if (share.settler) {
-    const char* database = Database();
-    const std::int32_t settler = database == nullptr ? -1 : SettlerProtoOf(player, database);
-    if (settler >= 0) {
-      limitId = settler;
-    }
-  }
-  if (limitId >= 0) {
-    const char* limitProto = kPlayerProto(player, limitId);
+  const char* database = share.settler ? Database() : nullptr;
+  const std::int32_t settler = database == nullptr ? -1 : SettlerProtoOf(player, database);
+  if (settler >= 0) {
+    const char* limitProto = kPlayerProto(player, settler);
     if (limitProto != nullptr) {
       limit = stockLimit(player, limitProto);
     }
+  } else if (share.limitProtos.size() == 1) {
+    const char* limitProto = kPlayerProto(player, share.limitProtos.front());
+    if (limitProto != nullptr) {
+      limit = stockLimit(player, limitProto);
+    }
+  } else if (!share.limitProtos.empty()) {
+    limit = MultiLimit(player, share, stockLimit);
   }
   if (limit < 0) {
     return stock;  // no limit to share
@@ -451,6 +497,7 @@ Outcome ApplySharedBuildLimit(const Config& config) {
       !AddProtoTagHandler("UseSharedBuildLimit", &ReadUse) ||
       !AddProtoTagHandler("SharedBuildLimitUnitTypes", &ReadUnitType) ||
       !AddProtoTagHandler("SettlerBuildLimit", &ReadSettler) ||
+      !AddProtoTagHandler("SharedBuildLimitMax", &ReadHighest) ||
       !AddCivTagHandler("SettlerProtoName", &ReadSettlerProtoName) ||
       !AddTechSubtype("EnableSharedBuildLimit", &ChangeEnabled) || !OnDatabaseLoad(&ForgetOnDataLoad) ||
       !RequestAbstractUnitType("LogicalTypeSettlerBuildLimit", &g_settlerType) ||

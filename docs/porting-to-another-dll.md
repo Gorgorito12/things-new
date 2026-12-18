@@ -17,7 +17,7 @@ This page covers every key the modding guide marks **new**, 73 keys in all:
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
 | Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
-| Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
+| Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
 | Interface | `abilitySlots`, `wonderPanelSkipAuras`, `nativePreview`, `noCorpseDopples`, `steadyHitpointBars`, `inventoryBars`, `minUIStats`, `playerIcon`, `randomCivLobby` (with `civlessPlayerGuard`), `autoScout` | [interface](porting-code/interface.md) |
 | What they all use | the site table, patching, the log, shared hooks | [helpers](porting-code/helpers.md) |
@@ -2198,6 +2198,15 @@ Code: [buildings](porting-code/buildings.md#sharedbuildlimit). It needs `AddProt
 - **Sites:** a 5-byte `jmp` at `0x4C7B5F` (`83 EC 10 8B D1`), continue at `0x4C7B64`; and the `call`s at `0x4C8B81` and
   `0x70F5EF`. Check them against your DLL first.
 - **Test:** two protos sharing a limit: the second stops when the first fills it, and the tooltip shows the total.
+
+### ifTechObtainableOverLimit
+
+Code: [buildings](porting-code/buildings.md#iftechobtainableoverlimit). It needs only the tech lookup 0x600BE1.
+
+- **Sites:** a 7-byte `jmp` at `0x8D8E02` (`8B 54 24 30 52 8B CE`), continue at `0x8D8E09`; and a 10-byte `jmp` at
+  `0x8D8F51` (`5F 5E 5D 5B 83 C4 0C C2 1C 00`), continue at `0x8D8F5B` or return. Check them against your DLL first.
+- **Test:** a flagged card whose `FreeHomeCityUnitIfTechObtainable` units go over the limit: without the key none
+  arrive, with it all of them.
 
 ### trainBatchSize
 

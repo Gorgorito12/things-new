@@ -143,6 +143,10 @@ SITES = [
     ("SelectionCap6", 0x4FE663, 5),
     ("SelectionCap7", 0x4FEB94, 5),
     ("SelectionCap8", 0x503DCE, 5),
+    # loadingScreenCount: rand() % 3 (mov ecx,3), the clamp cmp esi,2 and its cold mov esi,2
+    ("LoadingScreenModulo", 0x538A3D, 5),
+    ("LoadingScreenClampCmp", 0x538A57, 3),
+    ("LoadingScreenClampMov", 0x648D4C, 5),
     # enableAllTeams: push 8D31h ("?"), the last entry of the single-player team list FUN_007A0628
     ("TeamDropdownSp", 0x7A0709, 5),
     # enableAllTeams: the Team 2 entry before it, whose frame offsets the hook repeats (verify only):
@@ -682,6 +686,20 @@ SITES = [
     # noCorpseDopples: the stock isAlive call in the same function, mov eax,[esi] / ... /
     # mov eax,[eax+0A4h] / call 502853h (jmp eax); the hook calls unit vtable slot A4h the same way
     ("NoCorpseDoppleAliveCall", 0x4868FA, 0x15),
+    # noCorpseDopples fog: FUN_0048A9EF (bool thiscall(unit, player), visible now or kept under the fog), from
+    # its head through test [eax+0ACh],edx / je 55F5B2h / the "true" exit; the je is the only way to the rules
+    ("NoCorpseFogTest", 0x48A9EF, 0x3B),
+    # noCorpseDopples fog: the rules' entry, the hook site (cmp ecx,20h / jge 55F6DDh) and the first rule,
+    # mov edi,1 / shl edi,cl / mov ebx,eax / test [ebx+0B0h],edi / je 55F6DDh
+    ("NoCorpseFogRules", 0x55F5B2, 0x1E),
+    # noCorpseDopples fog: the "false" exit, pop edi / pop esi / xor al,al / pop ebx / ret 4
+    ("NoCorpseFogFalse", 0x55F6DD, 8),
+    # noCorpseDopples fog: FUN_00486B1A (the visibility computation, thiscall(proto, ...), ret 38h; the isAlive
+    # result is its third argument) from its head through the VisibleUnderFog test: the hook site is
+    # cmp dword [edi+54h],8 / jbe 486B6Ah at +37h (0x486B51), where [esp+38h] is that argument
+    ("NoCorpseFogFlags", 0x486B1A, 0x50),
+    # noCorpseDopples fog: mov byte [esp+38h],0, "not kept under the fog", where the flag tests end
+    ("NoCorpseFogKeepNone", 0x486BF6, 5),
     # danceBonusCivs, the four dance readers. Each gate: mov eax,[reg+20h] / mov eax,[eax] (the
     # player's first civ ID), the hooked cmp eax,[0C6FB50h] (XPIroquois, the first of the four
     # native compares) and the je the hook continues at. Each branch: the native civs' path the
@@ -1169,8 +1187,9 @@ SITES = [
     # pillageGold: TakeDamage's call of 0x49BD52, on every hit with an attacking player, and the
     # instructions that load its arguments: EBX the player [esp+20h], and the frame it relies on
     ("PillageHitCall", 0x49B72B, 22),
-    # doNotQueue: the queue routine's call of the action add 0x494894
-    ("TrainQueueAddCall", 0x9CE81A, 5),
+    # doNotQueue: the head of the test whether a queued action may advance (push ebp / mov ebp,[esp+8]),
+    # asked by the Train and Research updates; the hook replaces the whole function
+    ("QueueMayAdvanceHead", 0x9CA1F0, 5),
     # and the send of a card's call of the add to the shipment queue 0x857204
     ("ShipQueueAddCall", 0x85AD38, 5),
     # nextResearchFree: the payment 0x8D946A and the copy of the cost 0x480A73 into the action, in the
@@ -1609,6 +1628,12 @@ SITES = [
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),
     ("BroadsideSoundName", 0xBA1D5C, 0x10),
+    # broadsideArc: in FUN_004C1290 (the broadside fire step), test al,al / je 4C138Dh after the muzzle lookup
+    # 0x4A98C2 of a slot (replaced, 8 B)
+    ("BroadsideArcTest", 0x4CE9E3, 8),
+    # broadsideBothSides: the end of the side loop, cmp byte ptr [esp+13h],1 / pop ebp / je 4CEF3Dh (replaced, 12 B),
+    # then pop edi / pop ebx / pop esi at 0x4C13A6, the continuation
+    ("BroadsideSideEnd", 0x4C139A, 0x0F),
     # unitResourceAuras: the aura update's mov eax,[0C66234h] and the sub esp,10h it continues at
     ("UnitResourceAuraEntry", 0x9D033E, 8),
     # unitResourceAuras, verify only: the aura's scan (thiscall(action, IdList*)), inventory add
@@ -1660,6 +1685,14 @@ SITES = [
     # 0x7FA72A) and 0x8D8C88 (into [esp+38h], up to 0x8D8CBD)
     ("FreeDynamicUnit1", 0x7FA6ED, 0x3D),
     ("FreeDynamicUnit2", 0x8D8C88, 0x35),
+    # ifTechObtainableOverLimit: in the player Data apply's case 61h (FreeHomeCityUnitIfTechObtainable), a batch
+    # over the build limit tests the card's tech flag 38h (push 38h ... jne 8D878Fh) and, flagged, returns with
+    # nothing delivered (0x8D8F51, pop edi .. ret 1Ch); the hook replaces that return, 0x8D8F5B is the delivery
+    ("OverLimitReturn", 0x8D8F40, 0x1B),
+    # ifTechObtainableOverLimit: the start of case 61h (home city test, then mov edx,[esp+30h] / push edx /
+    # mov ecx,esi / call 511924h, the gate tech's status); the hook at 0x8D8E02 keeps the gate, which 0x8D8F12
+    # overwrites (the amount's fistp) before the return above
+    ("OverLimitGate", 0x8D8DF5, 0x19),
     # nowalkfarm: in the gather action, once the game time passes [action+A0h], mov ecx,esi /
     # call 9DDADEh picks the gatherer a new spot around the farm (the function farmingRadius
     # hooks); the other four callers (0x4ED5E8, 0x4ED6F4, 0x50DF53, 0x6A8E7C) place it first
@@ -2554,6 +2587,10 @@ SITES = [
     ("HotkeyButtonDrawSlot", 0xB90A40, 4),
     ("HotkeyGadgetDraw", 0x443036, 0x0D),
     ("HotkeyKeyText", 0x7F0224, 0x0A),
+    # showButtonHotkeys: the key lookup 0xAB481D's call of the substring test 0x58F8EE (call rel32), which compares
+    # UTF-16 units exactly: a keymap's tis("HouseBrazil") never matched the proto Housebrazil, though the command finds
+    # it (the proto lookup by name 0x5A2346 ignores case). The other 89 callers of 0x58F8EE are left alone.
+    ("HotkeyTipFindCall", 0xAB490B, 5),
     # civSpecificTechText: the two calls of the string table getter 0x44767F (call rel32) at 0x447727 (in 0x447719,
     # the BString load by ID) and 0xA3F479 (in the cdecl getter 0xA3F46F); the culture resolver 0x470446 up to its
     # flag test (ja 63EFB4h); the local player 0x407E8A (mov eax,ecx / mov ecx,[eax+13Ch] / ... / ret).
@@ -2683,8 +2720,40 @@ SITES = [
     ("NotDeleteableSimCmd", 0x7CD002, 0x15),
     ("NotDeleteableSimTest", 0x7CD017, 0x0B),
     ("NotDeleteableUiTest", 0x82D4FB, 0x12),
+    # researchLimit: the stock ResearchLimit compares it relies on, verify only: the can-research test's cold chunk
+    # 0x68FDD4 (mov ecx,[esi] / mov dl,[esi+21h] / cmp dl,[ecx+32h] / jb 4C69B8h) and the activation 0x94CF80
+    # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
+    ("ResearchLimitCheck", 0x68FDD4, 0x0E),
+    ("ResearchLimitActivate", 0x94CF80, 0x0E),
+    # nextBuildFree: the calls of the cost getter 0x480B1E (5 B each, call 480B1Eh) it redirects to a wrapper that
+    # prices a foundation of the player's free type at 0 while he has a free build: the build command's executor
+    # FUN_007D79D6 0x7D7A85 (paid at 0x7D7F8A), the build mode 0x7E4494, the command panel button 0x695B33, the
+    # rollovers 0x4C6FB3, 0x70F36E (a command button's, FUN_0070F25D), 0x70FD98 and 0x4C8898, the AI 0x73D085 (build plan), 0x841548, 0x8479A9, 0x891B80, and the foundation refund
+    # FUN_009D31CE's 0x9D321F (its own wrapper: 0 for a free foundation). The executor's mov esi,eax / test esi,esi /
+    # je 7D824Eh after the foundation's creation (10 B, replaced; ESI the new unit, EBP the player); the refund's slot
+    # +28h of vtable 0xB97378 (0x9D31CE).
+    ("NbfGetterExec", 0x7D7A85, 0x05),
+    ("NbfGetterBuildMode", 0x7E4494, 0x05),
+    ("NbfGetterButton", 0x695B33, 0x05),
+    ("NbfGetterRollover", 0x4C6FB3, 0x05),
+    ("NbfGetterAiPlan", 0x73D085, 0x05),
+    ("NbfGetterAi2", 0x841548, 0x05),
+    ("NbfGetterAi3", 0x8479A9, 0x05),
+    ("NbfGetterAi4", 0x891B80, 0x05),
+    ("NbfGetterRefund", 0x9D321F, 0x05),
+    ("NbfGetterTrainRollover", 0x70F36E, 0x05),
+    ("NbfGetterRollover2", 0x70FD98, 0x05),
+    ("NbfGetterPanel", 0x4C8898, 0x05),
+    ("NbfCreated", 0x7D80D4, 0x0A),
+    ("NbfRefundSlot", 0xB973A0, 0x04),
+    # ageUpBarTechs: the top bar's age-up fill in FUN of the main UI (0x465CEF..0x465FFE): the join 0x465D67 before
+    # the fill is drawn (mov esi,[esp+30h] / mov dword ptr [esp+18h],0, 12 B, replaced; every path to it carries the
+    # fraction in [esp+14h] and the player in [esp+1Ch]), and, verify only, the Town Center query's proto load
+    # 0x465D29 (mov edx,[ecx+5E08h]) and the queue builder's call 0x465FA1 (call 45ECFFh).
+    ("AgeBarDraw", 0x465D67, 0x0C),
+    ("AgeBarTcQuery", 0x465D29, 0x06),
+    ("AgeBarQueueCall", 0x465FA1, 0x05),
 ]
-
 
 def main():
     exe = pathlib.Path(sys.argv[1]).read_bytes()

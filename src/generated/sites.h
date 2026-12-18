@@ -239,6 +239,15 @@ inline constexpr Site kSelectionCap7{"SelectionCap7", 0x004FEB94, kSelectionCap7
 inline constexpr std::uint8_t kSelectionCap8Bytes[] = {0xB8, 0x32, 0x00, 0x00, 0x00};
 inline constexpr Site kSelectionCap8{"SelectionCap8", 0x00503DCE, kSelectionCap8Bytes, sizeof(kSelectionCap8Bytes)};
 
+inline constexpr std::uint8_t kLoadingScreenModuloBytes[] = {0xB9, 0x03, 0x00, 0x00, 0x00};
+inline constexpr Site kLoadingScreenModulo{"LoadingScreenModulo", 0x00538A3D, kLoadingScreenModuloBytes, sizeof(kLoadingScreenModuloBytes)};
+
+inline constexpr std::uint8_t kLoadingScreenClampCmpBytes[] = {0x83, 0xFE, 0x02};
+inline constexpr Site kLoadingScreenClampCmp{"LoadingScreenClampCmp", 0x00538A57, kLoadingScreenClampCmpBytes, sizeof(kLoadingScreenClampCmpBytes)};
+
+inline constexpr std::uint8_t kLoadingScreenClampMovBytes[] = {0xBE, 0x02, 0x00, 0x00, 0x00};
+inline constexpr Site kLoadingScreenClampMov{"LoadingScreenClampMov", 0x00648D4C, kLoadingScreenClampMovBytes, sizeof(kLoadingScreenClampMovBytes)};
+
 inline constexpr std::uint8_t kTeamDropdownSpBytes[] = {0x68, 0x31, 0x8D, 0x00, 0x00};
 inline constexpr Site kTeamDropdownSp{"TeamDropdownSp", 0x007A0709, kTeamDropdownSpBytes, sizeof(kTeamDropdownSpBytes)};
 
@@ -866,6 +875,21 @@ inline constexpr Site kNoCorpseDoppleSkip{"NoCorpseDoppleSkip", 0x00486A30, kNoC
 inline constexpr std::uint8_t kNoCorpseDoppleAliveCallBytes[] = {0x8B, 0x06, 0x51, 0x53, 0x8D, 0x56, 0x14, 0x52, 0x8B, 0xCE, 0x8B, 0x80, 0xA4, 0x00, 0x00, 0x00, 0xE8, 0x44, 0xBF, 0x07, 0x00};
 inline constexpr Site kNoCorpseDoppleAliveCall{"NoCorpseDoppleAliveCall", 0x004868FA, kNoCorpseDoppleAliveCallBytes, sizeof(kNoCorpseDoppleAliveCallBytes)};
 
+inline constexpr std::uint8_t kNoCorpseFogTestBytes[] = {0x53, 0x56, 0x8B, 0xF1, 0x8B, 0x4C, 0x24, 0x0C, 0x85, 0xC9, 0x57, 0x0F, 0x8C, 0xDD, 0x4C, 0x0D, 0x00, 0x83, 0xF9, 0x20, 0x0F, 0x8D, 0xD4, 0x4C, 0x0D, 0x00, 0x8B, 0x86, 0xB4, 0x00, 0x00, 0x00, 0xBA, 0x01, 0x00, 0x00, 0x00, 0xD3, 0xE2, 0x85, 0x90, 0xAC, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x90, 0x4B, 0x0D, 0x00, 0x5F, 0x5E, 0xB0, 0x01, 0x5B, 0xC2, 0x04, 0x00};
+inline constexpr Site kNoCorpseFogTest{"NoCorpseFogTest", 0x0048A9EF, kNoCorpseFogTestBytes, sizeof(kNoCorpseFogTestBytes)};
+
+inline constexpr std::uint8_t kNoCorpseFogRulesBytes[] = {0x83, 0xF9, 0x20, 0x0F, 0x8D, 0x22, 0x01, 0x00, 0x00, 0xBF, 0x01, 0x00, 0x00, 0x00, 0xD3, 0xE7, 0x8B, 0xD8, 0x85, 0xBB, 0xB0, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x0D, 0x01, 0x00, 0x00};
+inline constexpr Site kNoCorpseFogRules{"NoCorpseFogRules", 0x0055F5B2, kNoCorpseFogRulesBytes, sizeof(kNoCorpseFogRulesBytes)};
+
+inline constexpr std::uint8_t kNoCorpseFogFalseBytes[] = {0x5F, 0x5E, 0x32, 0xC0, 0x5B, 0xC2, 0x04, 0x00};
+inline constexpr Site kNoCorpseFogFalse{"NoCorpseFogFalse", 0x0055F6DD, kNoCorpseFogFalseBytes, sizeof(kNoCorpseFogFalseBytes)};
+
+inline constexpr std::uint8_t kNoCorpseFogFlagsBytes[] = {0x83, 0xEC, 0x20, 0x83, 0x7C, 0x24, 0x38, 0x00, 0x8B, 0x44, 0x24, 0x48, 0x53, 0x8B, 0x5C, 0x24, 0x48, 0x57, 0x8B, 0xF9, 0xC7, 0x03, 0x00, 0x00, 0x00, 0x00, 0x89, 0x7C, 0x24, 0x08, 0xC7, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0xD9, 0xC5, 0x00, 0x00, 0x56, 0x8B, 0x74, 0x24, 0x40, 0x85, 0xF6, 0x0F, 0x84, 0xCB, 0xC5, 0x00, 0x00, 0x83, 0x7F, 0x54, 0x08, 0x76, 0x13, 0x8B, 0x4F, 0x50, 0x8A, 0x51, 0x01, 0x83, 0xE2, 0x01, 0x89, 0x54, 0x24, 0x24, 0x0F, 0x87, 0x8B, 0xD6, 0xFF, 0xFF};
+inline constexpr Site kNoCorpseFogFlags{"NoCorpseFogFlags", 0x00486B1A, kNoCorpseFogFlagsBytes, sizeof(kNoCorpseFogFlagsBytes)};
+
+inline constexpr std::uint8_t kNoCorpseFogKeepNoneBytes[] = {0xC6, 0x44, 0x24, 0x38, 0x00};
+inline constexpr Site kNoCorpseFogKeepNone{"NoCorpseFogKeepNone", 0x00486BF6, kNoCorpseFogKeepNoneBytes, sizeof(kNoCorpseFogKeepNoneBytes)};
+
 inline constexpr std::uint8_t kDanceTrainGateBytes[] = {0x8B, 0x41, 0x20, 0x8B, 0x00, 0x3B, 0x05, 0x50, 0xFB, 0xC6, 0x00, 0x74, 0x1C};
 inline constexpr Site kDanceTrainGate{"DanceTrainGate", 0x008D47A6, kDanceTrainGateBytes, sizeof(kDanceTrainGateBytes)};
 
@@ -1454,8 +1478,8 @@ inline constexpr Site kTrainBatchProtoArg{"TrainBatchProtoArg", 0x009CE6DE, kTra
 inline constexpr std::uint8_t kPillageHitCallBytes[] = {0x8B, 0xAC, 0x24, 0xAC, 0x00, 0x00, 0x00, 0x8B, 0x5C, 0x24, 0x20, 0x50, 0x51, 0x52, 0x55, 0x8B, 0xCB, 0xE8, 0x11, 0x06, 0x00, 0x00};
 inline constexpr Site kPillageHitCall{"PillageHitCall", 0x0049B72B, kPillageHitCallBytes, sizeof(kPillageHitCallBytes)};
 
-inline constexpr std::uint8_t kTrainQueueAddCallBytes[] = {0xE8, 0x75, 0x60, 0xAC, 0xFF};
-inline constexpr Site kTrainQueueAddCall{"TrainQueueAddCall", 0x009CE81A, kTrainQueueAddCallBytes, sizeof(kTrainQueueAddCallBytes)};
+inline constexpr std::uint8_t kQueueMayAdvanceHeadBytes[] = {0x55, 0x8B, 0x6C, 0x24, 0x08};
+inline constexpr Site kQueueMayAdvanceHead{"QueueMayAdvanceHead", 0x009CA1F0, kQueueMayAdvanceHeadBytes, sizeof(kQueueMayAdvanceHeadBytes)};
 
 inline constexpr std::uint8_t kShipQueueAddCallBytes[] = {0xE8, 0xC7, 0xC4, 0xFF, 0xFF};
 inline constexpr Site kShipQueueAddCall{"ShipQueueAddCall", 0x0085AD38, kShipQueueAddCallBytes, sizeof(kShipQueueAddCallBytes)};
@@ -2039,6 +2063,12 @@ inline constexpr Site kBroadsideSound{"BroadsideSound", 0x004CECBD, kBroadsideSo
 inline constexpr std::uint8_t kBroadsideSoundNameBytes[] = {0x53, 0x68, 0x69, 0x70, 0x43, 0x61, 0x6E, 0x6E, 0x6F, 0x6E, 0x53, 0x68, 0x6F, 0x6F, 0x74, 0x00};
 inline constexpr Site kBroadsideSoundName{"BroadsideSoundName", 0x00BA1D5C, kBroadsideSoundNameBytes, sizeof(kBroadsideSoundNameBytes)};
 
+inline constexpr std::uint8_t kBroadsideArcTestBytes[] = {0x84, 0xC0, 0x0F, 0x84, 0xA2, 0x29, 0xFF, 0xFF};
+inline constexpr Site kBroadsideArcTest{"BroadsideArcTest", 0x004CE9E3, kBroadsideArcTestBytes, sizeof(kBroadsideArcTestBytes)};
+
+inline constexpr std::uint8_t kBroadsideSideEndBytes[] = {0x80, 0x7C, 0x24, 0x13, 0x01, 0x5D, 0x0F, 0x84, 0x97, 0xDB, 0x00, 0x00, 0x5F, 0x5B, 0x5E};
+inline constexpr Site kBroadsideSideEnd{"BroadsideSideEnd", 0x004C139A, kBroadsideSideEndBytes, sizeof(kBroadsideSideEndBytes)};
+
 inline constexpr std::uint8_t kUnitResourceAuraEntryBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x10};
 inline constexpr Site kUnitResourceAuraEntry{"UnitResourceAuraEntry", 0x009D033E, kUnitResourceAuraEntryBytes, sizeof(kUnitResourceAuraEntryBytes)};
 
@@ -2116,6 +2146,12 @@ inline constexpr Site kFreeDynamicUnit1{"FreeDynamicUnit1", 0x007FA6ED, kFreeDyn
 
 inline constexpr std::uint8_t kFreeDynamicUnit2Bytes[] = {0x8B, 0x15, 0x34, 0x62, 0xC6, 0x00, 0xD9, 0x44, 0x24, 0x34, 0x8B, 0x82, 0x3C, 0x01, 0x00, 0x00, 0xD9, 0xE0, 0x8B, 0x80, 0x34, 0x01, 0x00, 0x00, 0x83, 0xF8, 0x0F, 0x89, 0x44, 0x24, 0x34, 0x7E, 0x08, 0xC7, 0x44, 0x24, 0x34, 0x0F, 0x00, 0x00, 0x00, 0xDB, 0x44, 0x24, 0x34, 0xD8, 0xC9, 0xD9, 0x5C, 0x24, 0x38, 0xDD, 0xD8};
 inline constexpr Site kFreeDynamicUnit2{"FreeDynamicUnit2", 0x008D8C88, kFreeDynamicUnit2Bytes, sizeof(kFreeDynamicUnit2Bytes)};
+
+inline constexpr std::uint8_t kOverLimitReturnBytes[] = {0x6A, 0x38, 0x8B, 0xC8, 0xE8, 0x1A, 0x49, 0xB7, 0xFF, 0x3C, 0x01, 0x0F, 0x85, 0x3E, 0xF8, 0xFF, 0xFF, 0x5F, 0x5E, 0x5D, 0x5B, 0x83, 0xC4, 0x0C, 0xC2, 0x1C, 0x00};
+inline constexpr Site kOverLimitReturn{"OverLimitReturn", 0x008D8F40, kOverLimitReturnBytes, sizeof(kOverLimitReturnBytes)};
+
+inline constexpr std::uint8_t kOverLimitGateBytes[] = {0x83, 0xBE, 0x84, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x6D, 0x04, 0x00, 0x00, 0x8B, 0x54, 0x24, 0x30, 0x52, 0x8B, 0xCE, 0xE8, 0x16, 0x8B, 0xC3, 0xFF};
+inline constexpr Site kOverLimitGate{"OverLimitGate", 0x008D8DF5, kOverLimitGateBytes, sizeof(kOverLimitGateBytes)};
 
 inline constexpr std::uint8_t kFarmWalkCallBytes[] = {0xE8, 0x72, 0x4A, 0x33, 0x00};
 inline constexpr Site kFarmWalkCall{"FarmWalkCall", 0x006A9067, kFarmWalkCallBytes, sizeof(kFarmWalkCallBytes)};
@@ -3236,6 +3272,9 @@ inline constexpr Site kHotkeyGadgetDraw{"HotkeyGadgetDraw", 0x00443036, kHotkeyG
 inline constexpr std::uint8_t kHotkeyKeyTextBytes[] = {0x56, 0x8B, 0xF1, 0x80, 0xBE, 0xD8, 0x61, 0x00, 0x00, 0x00};
 inline constexpr Site kHotkeyKeyText{"HotkeyKeyText", 0x007F0224, kHotkeyKeyTextBytes, sizeof(kHotkeyKeyTextBytes)};
 
+inline constexpr std::uint8_t kHotkeyTipFindCallBytes[] = {0xE8, 0xDE, 0xAF, 0xAD, 0xFF};
+inline constexpr Site kHotkeyTipFindCall{"HotkeyTipFindCall", 0x00AB490B, kHotkeyTipFindCallBytes, sizeof(kHotkeyTipFindCallBytes)};
+
 inline constexpr std::uint8_t kCivTextTableCallBytes[] = {0xE8, 0x53, 0xFF, 0xFF, 0xFF};
 inline constexpr Site kCivTextTableCall{"CivTextTableCall", 0x00447727, kCivTextTableCallBytes, sizeof(kCivTextTableCallBytes)};
 
@@ -3436,5 +3475,62 @@ inline constexpr Site kNotDeleteableSimTest{"NotDeleteableSimTest", 0x007CD017, 
 
 inline constexpr std::uint8_t kNotDeleteableUiTestBytes[] = {0x8B, 0x48, 0x50, 0x8A, 0x51, 0x05, 0x81, 0xE2, 0x80, 0x00, 0x00, 0x00, 0x89, 0x54, 0x24, 0x0C, 0x77, 0x0B};
 inline constexpr Site kNotDeleteableUiTest{"NotDeleteableUiTest", 0x0082D4FB, kNotDeleteableUiTestBytes, sizeof(kNotDeleteableUiTestBytes)};
+
+inline constexpr std::uint8_t kResearchLimitCheckBytes[] = {0x8B, 0x0E, 0x8A, 0x56, 0x21, 0x3A, 0x51, 0x32, 0x0F, 0x82, 0xD6, 0x6B, 0xE3, 0xFF};
+inline constexpr Site kResearchLimitCheck{"ResearchLimitCheck", 0x0068FDD4, kResearchLimitCheckBytes, sizeof(kResearchLimitCheckBytes)};
+
+inline constexpr std::uint8_t kResearchLimitActivateBytes[] = {0x8B, 0x06, 0x8A, 0x4E, 0x21, 0x3A, 0x48, 0x32, 0x0F, 0x83, 0x88, 0x02, 0x00, 0x00};
+inline constexpr Site kResearchLimitActivate{"ResearchLimitActivate", 0x0094CF80, kResearchLimitActivateBytes, sizeof(kResearchLimitActivateBytes)};
+
+inline constexpr std::uint8_t kNbfGetterExecBytes[] = {0xE8, 0x94, 0x90, 0xCA, 0xFF};
+inline constexpr Site kNbfGetterExec{"NbfGetterExec", 0x007D7A85, kNbfGetterExecBytes, sizeof(kNbfGetterExecBytes)};
+
+inline constexpr std::uint8_t kNbfGetterBuildModeBytes[] = {0xE8, 0x85, 0xC6, 0xC9, 0xFF};
+inline constexpr Site kNbfGetterBuildMode{"NbfGetterBuildMode", 0x007E4494, kNbfGetterBuildModeBytes, sizeof(kNbfGetterBuildModeBytes)};
+
+inline constexpr std::uint8_t kNbfGetterButtonBytes[] = {0xE8, 0xE6, 0xAF, 0xDE, 0xFF};
+inline constexpr Site kNbfGetterButton{"NbfGetterButton", 0x00695B33, kNbfGetterButtonBytes, sizeof(kNbfGetterButtonBytes)};
+
+inline constexpr std::uint8_t kNbfGetterRolloverBytes[] = {0xE8, 0x66, 0x9B, 0xFB, 0xFF};
+inline constexpr Site kNbfGetterRollover{"NbfGetterRollover", 0x004C6FB3, kNbfGetterRolloverBytes, sizeof(kNbfGetterRolloverBytes)};
+
+inline constexpr std::uint8_t kNbfGetterAiPlanBytes[] = {0xE8, 0x94, 0x3A, 0xD4, 0xFF};
+inline constexpr Site kNbfGetterAiPlan{"NbfGetterAiPlan", 0x0073D085, kNbfGetterAiPlanBytes, sizeof(kNbfGetterAiPlanBytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi2Bytes[] = {0xE8, 0xD1, 0xF5, 0xC3, 0xFF};
+inline constexpr Site kNbfGetterAi2{"NbfGetterAi2", 0x00841548, kNbfGetterAi2Bytes, sizeof(kNbfGetterAi2Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi3Bytes[] = {0xE8, 0x70, 0x91, 0xC3, 0xFF};
+inline constexpr Site kNbfGetterAi3{"NbfGetterAi3", 0x008479A9, kNbfGetterAi3Bytes, sizeof(kNbfGetterAi3Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterAi4Bytes[] = {0xE8, 0x99, 0xEF, 0xBE, 0xFF};
+inline constexpr Site kNbfGetterAi4{"NbfGetterAi4", 0x00891B80, kNbfGetterAi4Bytes, sizeof(kNbfGetterAi4Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterRefundBytes[] = {0xE8, 0xFA, 0xD8, 0xAA, 0xFF};
+inline constexpr Site kNbfGetterRefund{"NbfGetterRefund", 0x009D321F, kNbfGetterRefundBytes, sizeof(kNbfGetterRefundBytes)};
+
+inline constexpr std::uint8_t kNbfGetterTrainRolloverBytes[] = {0xE8, 0xAB, 0x17, 0xD7, 0xFF};
+inline constexpr Site kNbfGetterTrainRollover{"NbfGetterTrainRollover", 0x0070F36E, kNbfGetterTrainRolloverBytes, sizeof(kNbfGetterTrainRolloverBytes)};
+
+inline constexpr std::uint8_t kNbfGetterRollover2Bytes[] = {0xE8, 0x81, 0x0D, 0xD7, 0xFF};
+inline constexpr Site kNbfGetterRollover2{"NbfGetterRollover2", 0x0070FD98, kNbfGetterRollover2Bytes, sizeof(kNbfGetterRollover2Bytes)};
+
+inline constexpr std::uint8_t kNbfGetterPanelBytes[] = {0xE8, 0x81, 0x82, 0xFB, 0xFF};
+inline constexpr Site kNbfGetterPanel{"NbfGetterPanel", 0x004C8898, kNbfGetterPanelBytes, sizeof(kNbfGetterPanelBytes)};
+
+inline constexpr std::uint8_t kNbfCreatedBytes[] = {0x8B, 0xF0, 0x85, 0xF6, 0x0F, 0x84, 0x70, 0x01, 0x00, 0x00};
+inline constexpr Site kNbfCreated{"NbfCreated", 0x007D80D4, kNbfCreatedBytes, sizeof(kNbfCreatedBytes)};
+
+inline constexpr std::uint8_t kNbfRefundSlotBytes[] = {0xCE, 0x31, 0x9D, 0x00};
+inline constexpr Site kNbfRefundSlot{"NbfRefundSlot", 0x00B973A0, kNbfRefundSlotBytes, sizeof(kNbfRefundSlotBytes)};
+
+inline constexpr std::uint8_t kAgeBarDrawBytes[] = {0x8B, 0x74, 0x24, 0x30, 0xC7, 0x44, 0x24, 0x18, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeBarDraw{"AgeBarDraw", 0x00465D67, kAgeBarDrawBytes, sizeof(kAgeBarDrawBytes)};
+
+inline constexpr std::uint8_t kAgeBarTcQueryBytes[] = {0x8B, 0x91, 0x08, 0x5E, 0x00, 0x00};
+inline constexpr Site kAgeBarTcQuery{"AgeBarTcQuery", 0x00465D29, kAgeBarTcQueryBytes, sizeof(kAgeBarTcQueryBytes)};
+
+inline constexpr std::uint8_t kAgeBarQueueCallBytes[] = {0xE8, 0x59, 0x8D, 0xFF, 0xFF};
+inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQueueCallBytes, sizeof(kAgeBarQueueCallBytes)};
 
 }  // namespace uhc::sites

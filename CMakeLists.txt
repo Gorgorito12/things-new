@@ -44,6 +44,7 @@ set(UHC_SOURCES
   src/prototags.cpp
   src/techtags.cpp
   src/techflags.cpp
+  src/buttoncorners.cpp
   src/cardtags.cpp
   src/civtags.cpp
   src/techsubtypes.cpp
@@ -65,6 +66,7 @@ set(UHC_SOURCES
   src/features/bounty.cpp
   src/features/broadside.cpp
   src/features/broadsidesound.cpp
+  src/features/broadsidearc.cpp
   src/features/bwrauras.cpp
   src/features/costescalation.cpp
   src/features/unittypetechs.cpp
@@ -74,11 +76,13 @@ set(UHC_SOURCES
   src/features/percivfx.cpp
   src/features/resendcards.cpp
   src/features/quickarrival.cpp
+  src/features/ageupbar.cpp
   src/features/cratepriority.cpp
   src/features/donotqueue.cpp
   src/features/freeresearch.cpp
   src/features/researchgrants.cpp
   src/features/cantslow.cpp
+  src/features/overlimitshipment.cpp
   src/features/stealthtarget.cpp
   src/features/autoscout.cpp
   src/features/movestart.cpp
@@ -140,6 +144,7 @@ set(UHC_SOURCES
   src/features/lastinline.cpp
   src/features/renderer.cpp
   src/features/selection.cpp
+  src/features/loadingscreens.cpp
   src/features/selectfattened.cpp
   src/features/modelcache.cpp
   src/features/dmgpartbone.cpp
@@ -165,6 +170,7 @@ set(UHC_SOURCES
   src/features/freeunitsperbuilding.cpp
   src/features/agefiveshipments.cpp
   src/features/shiptechlimit.cpp
+  src/features/researchlimit.cpp
   src/features/hctechsinunits.cpp
   src/features/kothtimer.cpp
   src/features/teams.cpp
@@ -179,6 +185,7 @@ set(UHC_SOURCES
   src/features/roundrobintrain.cpp
   src/features/increasingblocks.cpp
   src/features/civnotdeleteable.cpp
+  src/features/nextbuildfree.cpp
   src/features/transform.cpp
   src/features/transformspan.cpp
   src/features/transforminv.cpp
@@ -234,6 +241,7 @@ set(UHC_SOURCES
   src/hooks/unitlist_hooks.asm
   src/hooks/broadside_hooks.asm
   src/hooks/broadsidesound_hooks.asm
+  src/hooks/broadsidearc_hooks.asm
   src/hooks/cheat_hooks.asm
   src/hooks/clothfill_hooks.asm
   src/hooks/lastinline_hooks.asm
@@ -260,7 +268,7 @@ set(UHC_SOURCES
   src/hooks/gatherrate_hooks.asm
   src/hooks/heal_hooks.asm
   src/hooks/hotkey_hooks.asm
-  src/hooks/buttonhotkeys_hooks.asm
+  src/hooks/buttoncorners_hooks.asm
   src/hooks/rolloverciv_hooks.asm
   src/hooks/lifespan_hooks.asm
   src/hooks/limit_hooks.asm
@@ -309,9 +317,11 @@ set(UHC_SOURCES
   src/hooks/percivfx_hooks.asm
   src/hooks/resendcards_hooks.asm
   src/hooks/quickarrival_hooks.asm
+  src/hooks/ageupbar_hooks.asm
   src/hooks/modifytype_hooks.asm
   src/hooks/bounty_hooks.asm
   src/hooks/cantslow_hooks.asm
+  src/hooks/overlimit_hooks.asm
   src/hooks/stealthtarget_hooks.asm
   src/hooks/autoscout_hooks.asm
   src/hooks/movestart_hooks.asm
@@ -338,6 +348,7 @@ set(UHC_SOURCES
   src/hooks/roundrobintrain_hooks.asm
   src/hooks/increasingblocks_hooks.asm
   src/hooks/civnotdeleteable_hooks.asm
+  src/hooks/nextbuildfree_hooks.asm
   src/hooks/trainqueue_hooks.asm
   src/hooks/killobservers_hooks.asm
   src/hooks/garrisonobs_hooks.asm

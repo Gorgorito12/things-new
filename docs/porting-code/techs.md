@@ -18,6 +18,8 @@ Contents:
 - [Card tags](#card-tags)
 - [resendableCards](#resendablecards)
 - [quickArrivalCards](#quickarrivalcards)
+- [ageUpBarTechs](#ageupbartechs)
+- [researchLimit](#researchlimit)
 - [kothTimer](#kothtimer)
 - [transformUpdatesLOS](#transformupdateslos)
 - [transformSpan](#transformspan)
@@ -3624,6 +3626,869 @@ UhcQuickArrivalTreeHook PROC
 UhcQuickArrivalTreeHook ENDP
 
 END
+```
+
+## ageUpBarTechs
+
+Contract: [ageUpBarTechs](../porting-to-another-dll.md#ageupbartechs).
+
+Sites: `AgeBarTcQuery` `0x465D29` (6 B), `AgeBarDraw` `0x465D67` (12 B), `AgeBarQueueCall` `0x465FA1` (5 B).
+
+### src/features/ageupbar.cpp
+
+```cpp
+// ageUpBarTechs [UnitType ...] [log]: a research of a tech with <Flag>AgeUpBar</Flag> fills the age-up bar at the
+// top of the screen (uimain-AgeAdvFG, the bar of an age-up in progress), as an age-up does, wherever it is
+// researched. Display only.
+//
+// Stock: the main UI's top bar update (the part at 0x465CEF..0x465FFE) runs the player's unit query (slot 2 of
+// [player+80h]) for the Town Center proto (db+5E08h; for the wonder civs, a unit type), reads each one's queue with
+// the queue builder FUN_0045ECFF (entries of 1Ch bytes: +0 the tech, +4 the player, +8 the action type, 0Ch for a
+// research, +18h its progress 0..1) and takes the progress of a research whose tech has the flag AgeUpgrade (bit 4,
+// 0x44D863). All paths then join at 0x465D67 with the fraction in [esp+14h], clamped to [0, 1], and the bar's
+// foreground is cut to that share of its width.
+//
+// The key hooks that join. When stock found no age-up in progress (fraction 0), it runs the same query for the
+// key's unit types (Building by default) and reads their queues the same way: the furthest research of a flagged tech
+// of the player gives the fraction. An age-up in a Town Center keeps the bar. The flag is read through the shared flag
+// reader hook (techflags.h); the techs are kept by ID.
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../techflags.h"
+
+extern "C" void UhcAgeUpBarHook();
+
+namespace {
+
+constexpr std::uint32_t kDrawJoin = 0x00465D67;
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // +13Ch world, +140h database
+constexpr std::size_t kTypeNames = 0x190;           // database: unit type name table
+constexpr std::int32_t kMaxTech = 1 << 20;
+constexpr std::int32_t kResearchAction = 0x0C;
+constexpr std::int32_t kQuerySlot = 2;   // the slot stock uses for the Town Centers, rebuilt on each refresh
+constexpr std::int32_t kQueryState = 2;  // stock's value for the Town Centers (built units)
+constexpr std::int32_t kMaxUnits = 2000;
+constexpr int kMaxLogLines = 200;
+
+struct QueueItem {
+  std::int32_t techOrProto;  // +00h
+  std::int32_t playerId;     // +04h
+  std::int32_t actionType;   // +08h (0x0C research)
+  std::int32_t actionId;     // +0Ch
+  std::int32_t subIndex;     // +10h
+  std::int32_t count;        // +14h
+  float progress;            // +18h
+};
+static_assert(sizeof(QueueItem) == 0x1C, "QueueItem must be 0x1C bytes");
+
+struct QueueArray {
+  QueueItem* data;
+  std::int32_t count;
+  std::int32_t capacity;
+};
+
+using QuerySetPlayerFn = bool(__thiscall*)(char* query, std::int32_t slot, std::int32_t playerId, std::int32_t reset);
+using QuerySetTypeFn = bool(__thiscall*)(char* query, std::int32_t slot, std::int32_t typeId);
+using QuerySetStateFn = bool(__thiscall*)(char* query, std::int32_t slot, std::int32_t state);
+using QueryRunFn = std::int32_t(__thiscall*)(char* query, std::int32_t slot);
+using QueryUnitFn = std::int32_t(__thiscall*)(char* query, std::int32_t slot, std::int32_t index);
+using QueueBuilderFn = std::int32_t(__thiscall*)(const char* actionMgr, QueueArray* arr);
+using NameBucketFn = std::int32_t(__thiscall*)(const void* table, const char* name);
+using NameFindFn = bool(__thiscall*)(const void* table, const char* name, std::int32_t bucket, std::int32_t* id);
+
+const auto kQuerySetPlayer = reinterpret_cast<QuerySetPlayerFn>(0x00453618);
+const auto kQuerySetType = reinterpret_cast<QuerySetTypeFn>(0x0045356D);
+const auto kQuerySetState = reinterpret_cast<QuerySetStateFn>(0x004532B4);
+const auto kQueryRun = reinterpret_cast<QueryRunFn>(0x00453484);
+const auto kQueryUnit = reinterpret_cast<QueryUnitFn>(0x00453A36);
+const auto kQueueBuilder = reinterpret_cast<QueueBuilderFn>(0x0045ECFF);
+const auto kNameBucket = reinterpret_cast<NameBucketFn>(0x0058E685);
+const auto kNameFind = reinterpret_cast<NameFindFn>(0x0040295B);
+
+template <typename T>
+T Field(const char* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+std::vector<bool> g_flagged;  // by tech ID; filled while the techtree loads
+bool g_anyFlagged = false;
+std::vector<std::string> g_typeNames;
+std::vector<std::int32_t> g_typeIds;  // resolved for g_typesDb
+const char* g_typesDb = nullptr;
+QueueArray g_queue = {nullptr, 0, 0};  // reused; grown by the queue builder with the game's allocator
+bool g_log = false;
+int g_logLines = 0;
+bool g_loggedFill = false;
+
+bool ReadFlag(char* record, const char* name) {
+  if (_stricmp(name, "AgeUpBar") != 0) {
+    return false;
+  }
+  const char* def = *reinterpret_cast<const char* const*>(record);
+  const std::int32_t tech = def == nullptr ? -1 : *reinterpret_cast<const std::int32_t*>(def);
+  if (tech < 0 || tech >= kMaxTech) {
+    return true;
+  }
+  if (static_cast<std::size_t>(tech) >= g_flagged.size()) {
+    g_flagged.resize(static_cast<std::size_t>(tech) + 1, false);
+  }
+  g_flagged[static_cast<std::size_t>(tech)] = true;
+  g_anyFlagged = true;
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"ageUpBarTechs: tech %d has the AgeUpBar flag", tech);
+  }
+  return true;
+}
+
+bool Flagged(std::int32_t tech) {
+  return tech >= 0 && static_cast<std::size_t>(tech) < g_flagged.size() && g_flagged[static_cast<std::size_t>(tech)];
+}
+
+std::int32_t TypeId(const char* db, const char* name) {
+  const char* table = db + kTypeNames;
+  std::int32_t id = -1;
+  if (!kNameFind(table, name, kNameBucket(table, name), &id)) {
+    return -1;
+  }
+  return id;
+}
+
+void ResolveTypes(const char* db) {
+  if (db == g_typesDb) {
+    return;
+  }
+  g_typesDb = db;
+  g_typeIds.clear();
+  for (const std::string& name : g_typeNames) {
+    const std::int32_t id = TypeId(db, name.c_str());
+    if (id < 0) {
+      uhc::Log(L"ageUpBarTechs: unit type or proto %hs is not in the data; skipped", name.c_str());
+      continue;
+    }
+    g_typeIds.push_back(id);
+    if (g_log) {
+      uhc::Log(L"ageUpBarTechs: unit type %hs -> %d", name.c_str(), id);
+    }
+  }
+}
+
+char* UnitById(const char* world, std::int32_t id) {
+  if (world == nullptr || id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  char* unit = Field<char* const*>(world, 0x0C)[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+}  // namespace
+
+// From the hook at the join before the bar is drawn: `player` is the player the bar shows ([esp+1Ch]), `fraction`
+// the stock share of the bar ([esp+14h]): 0 when no age-up is in progress.
+extern "C" void __stdcall UhcAgeUpBarFraction(char* player, float* fraction) {
+  if (!g_anyFlagged || player == nullptr || fraction == nullptr || *fraction > 0.0f) {
+    return;
+  }
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  if (game == nullptr) {
+    return;
+  }
+  const char* world = Field<const char*>(game, 0x13C);
+  const char* db = Field<const char*>(game, 0x140);
+  char* query = Field<char*>(player, 0x80);
+  if (world == nullptr || db == nullptr || query == nullptr) {
+    return;
+  }
+  ResolveTypes(db);
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+  float best = 0.0f;
+  std::int32_t bestTech = -1;
+  for (const std::int32_t typeId : g_typeIds) {
+    kQuerySetPlayer(query, kQuerySlot, playerId, 1);
+    kQuerySetType(query, kQuerySlot, typeId);
+    kQuerySetState(query, kQuerySlot, kQueryState);
+    std::int32_t count = kQueryRun(query, kQuerySlot);
+    if (count > kMaxUnits) {
+      count = kMaxUnits;
+    }
+    for (std::int32_t i = 0; i < count; ++i) {
+      const char* unit = UnitById(world, kQueryUnit(query, kQuerySlot, i));
+      const char* actions = unit == nullptr ? nullptr : Field<const char*>(unit, 0x58);
+      if (actions == nullptr) {
+        continue;
+      }
+      if (g_queue.capacity >= 0) {
+        g_queue.count = 0;
+      }
+      const std::int32_t items = kQueueBuilder(actions, &g_queue);
+      (void)items;
+      for (std::int32_t k = 0; k < g_queue.count && g_queue.data != nullptr; ++k) {
+        const QueueItem& item = g_queue.data[k];
+        if (item.actionType == kResearchAction && item.playerId == playerId && Flagged(item.techOrProto) &&
+            item.progress > best) {
+          best = item.progress;
+          bestTech = item.techOrProto;
+        }
+      }
+    }
+  }
+  if (best <= 0.0f) {
+    return;
+  }
+  *fraction = best > 1.0f ? 1.0f : best;
+  if (g_log && !g_loggedFill) {
+    g_loggedFill = true;
+    uhc::Log(L"ageUpBarTechs: the bar shows tech %d of player %d at %.2f (logged once)", bestTech, playerId,
+             static_cast<double>(best));
+  }
+}
+
+namespace uhc {
+
+Outcome ApplyAgeUpBarTechs(const Config& config) {
+  const Config::Args* args = config.First("ageUpBarTechs");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  bool log = false;
+  std::vector<std::string> types;
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      log = true;
+    } else {
+      types.push_back(arg);
+    }
+  }
+  if (types.empty()) {
+    types.emplace_back("Building");
+  }
+  if (!VerifyAll("ageUpBarTechs", {&sites::kAgeBarDraw, &sites::kAgeBarTcQuery, &sites::kAgeBarQueueCall})) {
+    return Outcome::kFailed;
+  }
+  g_log = log;
+  g_typeNames = types;
+  if (!AddTechFlagHandler("ageUpBarTechs", &ReadFlag) ||
+      !WriteJmp(kDrawJoin, reinterpret_cast<const void*>(&UhcAgeUpBarHook), 12)) {
+    return Outcome::kFailed;
+  }
+  std::string list;
+  for (const std::string& name : types) {
+    list += (list.empty() ? "" : " ") + name;
+  }
+  Log(L"ageUpBarTechs: a research of a tech with the flag AgeUpBar in a unit of %hs fills the age-up bar%ls",
+      list.c_str(), log ? L" (log)" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/ageupbar_hooks.asm
+
+```asm
+; ageUpBarTechs (src/features/ageupbar.cpp): the join before the top bar's age-up fill is drawn. The hook leaves
+; through an explicit jmp to the verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcAgeUpBarFraction PROTO STDCALL player:DWORD, fraction:DWORD
+
+.data
+drawNext        dd 00465D73h    ; mov dword ptr [esp+34h],0, after the replaced pair
+
+.code
+
+; Replaces mov esi,[esp+30h] / mov dword ptr [esp+18h],0 (12 B) at 0x465D67, the join of every path of the age-up
+; fill (0x465D61 with no Town Center, 0x465FF8, 0x6455E1 and 0x6455EE after the queue loop), all at the same stack
+; level: the fraction is [esp+14h] (a float, 0..1), the player [esp+1Ch], the foreground gadget [esp+30h]. EBX holds
+; the background gadget and is read after; every register is kept around the call. The FPU stack is empty here.
+UhcAgeUpBarHook PROC
+    TRACE_ONCE "ageUpBarTechs (0x465D67)"
+    pushad
+    lea eax, [esp+20h+14h]          ; the fraction, past the eight saved registers
+    push eax
+    push dword ptr [esp+24h+1Ch]    ; the player, past the saved registers and one push
+    call UhcAgeUpBarFraction
+    popad
+    mov esi, dword ptr [esp+30h]
+    mov dword ptr [esp+18h], 0
+    jmp drawNext
+UhcAgeUpBarHook ENDP
+
+END
+```
+
+## researchLimit
+
+Contract: [researchLimit](../porting-to-another-dll.md#researchlimit).
+
+Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`canresearch.h`](helpers.md#can-research-test), [`researchpay.h`](helpers.md#research-payment), [`techdefcopy.h`](helpers.md#per-player-tech-definitions), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes).
+
+Sites: `TechTreeSetDirty` `0x506A41` (30 B), `ResearchLimitCheck` `0x68FDD4` (14 B), `TechEntryLookup` `0x94ADAA` (35 B), `ResearchLimitActivate` `0x94CF80` (14 B).
+
+### src/features/researchlimit.cpp
+
+```cpp
+// researchLimit [notext] [log]: a tech effect gives a player more uses of a tech, as a card's <maxcount>:
+//
+//   <Effect type="Data" subtype="ResearchLimit" amount="1" relativity="Absolute"><Target type="Tech">X</Target>
+//
+// Absolute adds `amount` uses of X for the player the effect reaches; Assign raises them to at least `amount` (never
+// lowers them). Every tech some such effect names (a "limited" tech) starts a game with 0 uses for every player: a
+// player can research it only while the researches he made and has queued are fewer than the uses he was given. A
+// tech that no such effect names keeps the stock rules. <Flag>ShowResearchLimit</Flag> on a limited tech shows the
+// uses left in the top-left corner of its button.
+//
+// Stock already counts: each player's node of a tech has a research count, the byte [node+21h] (bumped by the
+// activation 0x94CF27 at 0x94D02F), and its definition a limit, the byte [def+32h] (<ResearchLimit>, 1 by default,
+// set at 0x6236F9). Once a tech is active, the can-research test (0x4C6968, its cold chunk 0x68FDD4) and the
+// activation (0x94CF80) let it be researched again only while that count is below the limit. The definition is
+// shared by all players, so the key writes the limit in the player's private copy of it (src/techdefcopy.h, shared
+// with techRenameEffect, techAgeRequirement and techIcon): both stock checks read the definition through the player's
+// node. Stock skips the check for a tech that is not active yet, and for HomeCity (bit 18) and YPInfiniteTech (bit
+// 29) techs: the key's filter of the shared can-research test (canresearch.h) refuses a limited tech for a unit of a
+// player whose researches have reached his uses, active or not. A HomeCity or YPInfiniteTech tech is never limited
+// (logged).
+//
+// The researches: the count byte, plus the researches paid and not activated yet (the shared research payment and
+// its refund, researchpay.h): a queued research takes a use when it is paid, a cancelled one gives it back, and one
+// whose unit dies before it ends keeps it (as the Ship it cost is not given back). A saved game keeps the count byte
+// and the effects run again in the pass after the load (the shared tech subtype hook lets them through), which
+// rebuilds the limits; a research queued at the save is not counted until it ends (see the guide).
+//
+// The counter and the rollover: a research button's click is researchByID(<tech ID>, ...) (formatted at 0x6967D0;
+// the native and trade route panels alike); the shared button corner text (buttoncorners.h) asks this key on each
+// draw for the local player's uses left: green, red at 0. The tech's rollover gets a line (techrollover.h).
+#include <windows.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cwchar>
+#include <cwctype>
+#include <map>
+#include <set>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+#include "../buttoncorners.h"
+#include "../canresearch.h"
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../researchpay.h"
+#include "../techdefcopy.h"
+#include "../techflags.h"
+#include "../techrollover.h"
+#include "../techsubtypes.h"
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world, +140h database, +3C0h the local player ID
+constexpr int kPlayers = 16;
+constexpr std::size_t kDefLimit = 0x32;    // the definition's ResearchLimit byte
+constexpr std::size_t kNodeCount = 0x21;   // the player's node: its research count byte
+constexpr std::uint32_t kHomeCityBit = 18;
+constexpr std::uint32_t kInfiniteBit = 29;
+constexpr std::uint8_t kRelAbsolute = 1;
+constexpr std::uint8_t kRelAssign = 3;
+constexpr int kMaxLogLines = 400;
+constexpr std::int32_t kMaxUses = 255;    // the limit is a byte
+
+using XmlAttributeFn = bool(__thiscall*)(const void* node, const char* name, const void** out);
+const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(0x00598F37);
+using EntryFn = char*(__thiscall*)(const void* root, std::int32_t player, std::int32_t tech);
+const auto kEntry = reinterpret_cast<EntryFn>(0x0094ADAA);
+using SetDirtyFn = void(__thiscall*)(char* root, std::int32_t playerId, bool dirty);
+const auto kSetDirty = reinterpret_cast<SetDirtyFn>(0x00506A41);  // [tree+10h]: check every tech again
+
+template <typename T>
+T& Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<T*>(const_cast<char*>(static_cast<const char*>(base)) + offset);
+}
+
+bool g_log = false;
+bool g_text = true;
+int g_logLines = 0;
+
+// Limited techs: names from the effects' targets while the techs load, IDs once the database has its names.
+std::vector<std::wstring> g_pendingNames;
+std::unordered_set<std::int32_t> g_limited;
+std::unordered_set<std::int32_t> g_shown;  // <Flag>ShowResearchLimit</Flag>
+std::set<std::int32_t> g_refusedKinds;     // HomeCity / YPInfiniteTech techs already logged
+std::map<std::int32_t, std::int32_t> g_loggedLeft;  // with `log`: the uses left last logged per tech button
+
+struct State {
+  char* copy = nullptr;  // the player's private definition the limit was written in
+  std::uint32_t generation = 0;
+  std::vector<std::pair<float, std::uint8_t>> effects;  // applied, in order
+  std::int32_t limit = 0;
+};
+std::map<std::pair<std::int32_t, std::int32_t>, State> g_states;  // (player ID, tech ID)
+
+// The researches paid and not activated yet, per game.
+struct Pending {
+  std::int32_t pending = 0;
+  std::int32_t lastCount = 0;  // the count byte when `pending` was last brought up to date
+};
+std::map<std::pair<std::int32_t, std::int32_t>, Pending> g_pending;
+const char* g_world = nullptr;
+std::uint32_t g_lastTime = 0;
+std::uint32_t g_lastStep = 0;
+
+void Line(const wchar_t* format, ...) {
+  if (!g_log || g_logLines >= kMaxLogLines) {
+    return;
+  }
+  wchar_t text[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(text, _TRUNCATE, format, args);
+  va_end(args);
+  ++g_logLines;
+  uhc::Log(L"researchLimit: %ls%ls", text, g_logLines == kMaxLogLines ? L" (no more lines are logged)" : L"");
+}
+
+char* Game() { return *reinterpret_cast<char**>(kGameGlobal); }
+
+char* Database() {
+  char* game = Game();
+  return game == nullptr ? nullptr : Field<char*>(game, 0x140);
+}
+
+char* World() {
+  char* game = Game();
+  return game == nullptr ? nullptr : Field<char*>(game, 0x13C);
+}
+
+std::wstring TechName(std::int32_t tech) {
+  const char* db = Database();
+  if (db == nullptr) {
+    return L"?";
+  }
+  const auto* names = Field<const wchar_t* const*>(db, 0x3824);
+  const std::int32_t count = Field<std::int32_t>(db, 0x3828);
+  if (names == nullptr || tech < 0 || tech >= count || names[tech] == nullptr) {
+    return L"?";
+  }
+  return names[tech];
+}
+
+// The names the effects named, as tech IDs (once the database has its names).
+void Resolve() {
+  if (g_pendingNames.empty()) {
+    return;
+  }
+  const char* db = Database();
+  if (db == nullptr) {
+    return;
+  }
+  const auto* names = Field<const wchar_t* const*>(db, 0x3824);
+  const std::int32_t count = Field<std::int32_t>(db, 0x3828);
+  if (names == nullptr || count <= 0) {
+    return;
+  }
+  std::unordered_map<std::wstring, std::int32_t> byName;
+  for (std::int32_t i = 0; i < count; ++i) {
+    if (names[i] != nullptr) {
+      std::wstring lower = names[i];
+      for (wchar_t& c : lower) {
+        c = static_cast<wchar_t>(towlower(c));
+      }
+      byName.emplace(std::move(lower), i);
+    }
+  }
+  for (std::wstring name : g_pendingNames) {
+    for (wchar_t& c : name) {
+      c = static_cast<wchar_t>(towlower(c));
+    }
+    const auto found = byName.find(name);
+    if (found == byName.end()) {
+      uhc::Log(L"researchLimit: a ResearchLimit effect names %ls, which is not a tech; ignored", name.c_str());
+      continue;
+    }
+    if (g_limited.insert(found->second).second) {
+      Line(L"%ls (tech %d) is limited: 0 uses until an effect gives some", names[found->second], found->second);
+    }
+  }
+  g_pendingNames.clear();
+}
+
+bool IsLimited(std::int32_t tech) {
+  Resolve();
+  return g_limited.count(tech) != 0;
+}
+
+bool HasBit(const char* node, std::uint32_t bit) {
+  const auto* bits = Field<const std::uint8_t*>(node, 4);
+  return bits != nullptr && Field<std::uint32_t>(node, 8) > bit && (bits[bit / 8] & (1u << (bit % 8))) != 0;
+}
+
+std::int32_t TechOf(const char* node) {
+  const char* def = node == nullptr ? nullptr : Field<const char*>(node, 0);
+  return def == nullptr ? -1 : Field<std::int32_t>(def, 0);
+}
+
+// A limited tech the stock checks skip: HomeCity and YPInfiniteTech. Logged once per tech.
+bool OutsideTheRule(const char* node, std::int32_t tech) {
+  const bool homeCity = HasBit(node, kHomeCityBit);
+  const bool infinite = HasBit(node, kInfiniteBit);
+  if (!homeCity && !infinite) {
+    return false;
+  }
+  if (g_refusedKinds.insert(tech).second) {
+    uhc::Log(L"researchLimit: %ls (tech %d) is a %ls tech, which ResearchLimit does not limit; its effects are ignored",
+             TechName(tech).c_str(), tech, homeCity ? L"HomeCity" : L"YPInfiniteTech");
+  }
+  return true;
+}
+
+// --- The game, the pending researches -----------------------------------------------------------------------
+
+void Sync() {
+  const char* world = World();
+  if (world == nullptr) {
+    return;
+  }
+  const std::uint32_t now = Field<std::uint32_t>(world, 0x108);
+  const std::uint32_t step = Field<std::uint32_t>(world, 0xF8);
+  const bool sameGame = world == g_world && now >= g_lastTime && step - g_lastStep <= 1;
+  if (!sameGame) {
+    g_world = world;
+    g_pending.clear();
+  }
+  g_lastTime = now;
+  g_lastStep = step;
+}
+
+std::int32_t CountOf(const char* node) { return Field<std::uint8_t>(node, kNodeCount); }
+
+// The player's researches of the tech: activated (the count byte) and paid but not activated yet.
+std::int32_t Used(std::int32_t player, std::int32_t tech, const char* node) {
+  Sync();
+  const std::int32_t count = CountOf(node);
+  const auto found = g_pending.find({player, tech});
+  if (found == g_pending.end()) {
+    return count;
+  }
+  Pending& pending = found->second;
+  if (count > pending.lastCount) {  // researches ended since: they were the pending ones
+    pending.pending = std::max(0, pending.pending - (count - pending.lastCount));
+  }
+  pending.lastCount = count;
+  return count + pending.pending;
+}
+
+// The player's uses of the tech: what its effects gave, while the player's node holds the definition they wrote.
+std::int32_t LimitOf(std::int32_t player, std::int32_t tech, char* node) {
+  const auto found = g_states.find({player, tech});
+  if (found == g_states.end() || found->second.copy == nullptr || Field<char*>(node, 0) != found->second.copy) {
+    return 0;
+  }
+  const uhc::TechDefinitionCopy copy = uhc::PrivateTechDefinition(player, tech, node);  // the node holds it: no change
+  return copy.generation == found->second.generation ? found->second.limit : 0;
+}
+
+char* NodeOf(std::int32_t player, std::int32_t tech) {
+  const char* world = World();
+  const char* root = world == nullptr ? nullptr : Field<const char*>(world, 0x7C);
+  return root == nullptr ? nullptr : kEntry(root, player, tech);
+}
+
+void Paid(const char* action, int delta, const wchar_t* what) {
+  const std::int32_t player = Field<std::int32_t>(action, 0x64);
+  const std::int32_t tech = Field<std::int32_t>(action, 0x68);
+  if (player < 0 || player >= kPlayers || !IsLimited(tech)) {
+    return;
+  }
+  char* node = NodeOf(player, tech);
+  if (node == nullptr) {
+    return;
+  }
+  Used(player, tech, node);  // brings `pending` up to date first
+  const auto made = g_pending.try_emplace({player, tech});
+  Pending& pending = made.first->second;
+  if (made.second) {
+    pending.lastCount = CountOf(node);
+  }
+  pending.pending = std::max(0, pending.pending + delta);
+  Line(L"player %d %ls %ls (tech %d): %d of %d uses", player, what, TechName(tech).c_str(), tech,
+       Used(player, tech, node), LimitOf(player, tech, node));
+}
+
+bool Claim(const char*, const char*, const char*, float*, bool) { return false; }
+
+void Started(char* action, float, bool) { Paid(action, 1, L"paid a research of"); }
+
+void Refunded(const char* action) { Paid(action, -1, L"cancelled a research of"); }
+
+// --- The rule -----------------------------------------------------------------------------------------------
+
+bool Refuse(const char* status, const char* unit) {
+  if (unit == nullptr || (g_limited.empty() && g_pendingNames.empty())) {
+    return false;
+  }
+  const std::int32_t tech = TechOf(status);
+  if (tech < 0 || !IsLimited(tech) || OutsideTheRule(status, tech)) {
+    return false;
+  }
+  const char* owner = Field<const char*>(unit, 0x44);
+  const std::int32_t player = owner == nullptr ? -1 : Field<std::int32_t>(owner, 0);
+  if (player < 0 || player >= kPlayers) {
+    return false;
+  }
+  char* node = const_cast<char*>(status);
+  return Used(player, tech, node) >= LimitOf(player, tech, node);
+}
+
+// --- The effect ---------------------------------------------------------------------------------------------
+
+const wchar_t* NodeName(const char* node) {
+  const std::int32_t index = Field<std::int32_t>(node, 0x18);
+  const char* names = Field<const char*>(node, 0x04);
+  if (names == nullptr || index < 0) {
+    return nullptr;
+  }
+  const auto* table = Field<const wchar_t* const*>(names, 0x18);
+  return table == nullptr ? nullptr : table[index];
+}
+
+// While the techs load: the tech the effect's <Target type="Tech"> names joins the limited ones.
+bool ParseLimit(void*, char* effect, const char* node) {
+  if (effect == nullptr || node == nullptr) {
+    return false;
+  }
+  const std::int32_t count = Field<std::int32_t>(node, 0x0C);
+  const char* const* children = Field<const char* const*>(node, 0x08);
+  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
+    const char* child = children[i];
+    const wchar_t* name = child == nullptr ? nullptr : NodeName(child);
+    if (name == nullptr || _wcsicmp(name, L"Target") != 0) {
+      continue;
+    }
+    const void* type = nullptr;
+    const wchar_t* typeText = kXmlAttribute(child, "type", &type) && type != nullptr
+                                  ? *static_cast<const wchar_t* const*>(type)
+                                  : nullptr;
+    const wchar_t* text = Field<const wchar_t*>(child, 0x14);
+    if (typeText == nullptr || _wcsicmp(typeText, L"Tech") != 0 || text == nullptr || *text == L'\0') {
+      uhc::Log(L"researchLimit: a ResearchLimit effect whose target is not <Target type=\"Tech\">name</Target>; "
+               L"effect dropped");
+      return false;
+    }
+    std::wstring trimmed = text;
+    const auto first = trimmed.find_first_not_of(L" \t\r\n");
+    const auto last = trimmed.find_last_not_of(L" \t\r\n");
+    g_pendingNames.push_back(first == std::wstring::npos ? L"" : trimmed.substr(first, last - first + 1));
+    return true;
+  }
+  uhc::Log(L"researchLimit: a ResearchLimit effect with no <Target>; effect dropped");
+  return false;
+}
+
+void OnLimit(char* player, char* node, std::int32_t, float amount, std::uint8_t relativity, bool unapply,
+             bool loadPass) {
+  const char* def = Field<const char*>(node, 0);
+  char* world = World();
+  if (def == nullptr || world == nullptr) {
+    return;
+  }
+  const std::int32_t playerId = Field<std::int32_t>(player, 0);
+  const std::int32_t techId = Field<std::int32_t>(def, 0);
+  Resolve();
+  if (OutsideTheRule(node, techId)) {
+    return;
+  }
+  if (relativity != kRelAbsolute && relativity != kRelAssign) {
+    uhc::Log(L"researchLimit: an effect on %ls with relativity %u (only Absolute or Assign); ignored",
+             TechName(techId).c_str(), relativity);
+    return;
+  }
+  const uhc::TechDefinitionCopy copy = uhc::PrivateTechDefinition(playerId, techId, node);
+  if (copy.copy == nullptr) {
+    return;
+  }
+  State& state = g_states[{playerId, techId}];
+  if (state.generation != copy.generation || state.copy != copy.copy) {  // a new or loaded game
+    state.generation = copy.generation;
+    state.copy = copy.copy;
+    state.effects.clear();
+  }
+  if (unapply) {
+    const auto it = std::find(state.effects.begin(), state.effects.end(), std::make_pair(amount, relativity));
+    if (it == state.effects.end()) {
+      return;
+    }
+    state.effects.erase(it);
+  } else {
+    state.effects.emplace_back(amount, relativity);
+  }
+  const std::int32_t before = state.limit;
+  std::int32_t limit = 0;
+  for (const auto& effect : state.effects) {
+    const auto n = static_cast<std::int32_t>(std::lround(effect.first));
+    limit = effect.second == kRelAssign ? std::max(limit, n) : limit + n;
+    limit = std::clamp(limit, 0, kMaxUses);
+  }
+  state.limit = limit;
+  Field<std::uint8_t>(copy.copy, kDefLimit) = static_cast<std::uint8_t>(limit);
+  uhc::CommitTechDefinition(node, copy);
+  if (!loadPass) {
+    char* root = Field<char*>(world, 0x7C);
+    if (root != nullptr) {
+      kSetDirty(root, playerId, true);  // the panels ask the tech again
+    }
+  }
+  Line(L"player %d: %ls (tech %d) %ls %+d %ls: %d -> %d uses (%d used)%ls", playerId, TechName(techId).c_str(),
+       techId, unapply ? L"removed" : L"applied", static_cast<int>(std::lround(amount)),
+       relativity == kRelAssign ? L"at least" : L"Absolute", loadPass ? limit : before, limit,
+       Used(playerId, techId, node), loadPass ? L", after a load" : L"");
+}
+
+// --- The flag, the counter, the rollover --------------------------------------------------------------------
+
+bool ReadFlag(char* record, const char* name) {
+  if (_stricmp(name, "ShowResearchLimit") != 0) {
+    return false;
+  }
+  const char* def = *reinterpret_cast<const char* const*>(record);
+  const std::int32_t tech = def == nullptr ? -1 : Field<std::int32_t>(def, 0);
+  if (tech >= 0) {
+    g_shown.insert(tech);
+  }
+  return true;
+}
+
+// The uses left of the tech for the local player; false when the button shows nothing.
+bool UsesLeft(std::int32_t tech, std::int32_t* left) {
+  char* game = Game();
+  if (game == nullptr || g_shown.count(tech) == 0 || !IsLimited(tech)) {
+    return false;
+  }
+  const std::int32_t player = Field<std::int32_t>(game, 0x3C0);
+  char* node = player < 0 || player >= kPlayers ? nullptr : NodeOf(player, tech);
+  if (node == nullptr || OutsideTheRule(node, tech)) {
+    return false;
+  }
+  *left = std::max(0, LimitOf(player, tech, node) - Used(player, tech, node));
+  return true;
+}
+
+// The tech of a research button: its click researchByID(<tech>, ...) when it is enabled; a disabled one has no
+// click, and the command panel's button ID (tech | kTechButtonId) names it. -1 for any other button.
+std::int32_t ButtonTech(const char* click, unsigned id) {
+  static const char kCommand[] = "researchByID(";
+  if (std::strncmp(click, kCommand, sizeof(kCommand) - 1) == 0) {
+    const char* start = click + sizeof(kCommand) - 1;
+    char* end = nullptr;
+    const long tech = std::strtol(start, &end, 10);
+    return end == start ? -1 : static_cast<std::int32_t>(tech);
+  }
+  if (click[0] == '\0' && (id & 0xF0000000u) == uhc::kTechButtonId) {
+    return static_cast<std::int32_t>(id & 0x0FFFFFFFu);
+  }
+  return -1;
+}
+
+bool CornerText(const char* click, unsigned id, bool refresh, std::wstring* text, float* rgb) {
+  const std::int32_t tech = ButtonTech(click, id);
+  std::int32_t left = 0;
+  if (tech < 0 || !UsesLeft(tech, &left)) {
+    return false;
+  }
+  *text = std::to_wstring(left);
+  // The rollover line's colours: green with uses left, red at 0.
+  rgb[0] = left > 0 ? 0.4f : 1.0f;
+  rgb[1] = left > 0 ? 1.0f : 0.35f;
+  rgb[2] = left > 0 ? 0.4f : 0.35f;
+  if (refresh) {
+    const auto last = g_loggedLeft.find(tech);
+    if (last == g_loggedLeft.end() || last->second != left) {
+      g_loggedLeft[tech] = left;
+      Line(L"button of %ls (tech %d, %ls): %d uses left", TechName(tech).c_str(), tech,
+           click[0] != 0 ? L"enabled" : L"disabled", left);
+    }
+  }
+  return true;
+}
+
+void RolloverLine(const char* entry, const char* player, const char*, void* rollover, char*) {
+  const std::int32_t tech = TechOf(entry);
+  if (player == nullptr || tech < 0 || !IsLimited(tech) || OutsideTheRule(entry, tech)) {
+    return;
+  }
+  const std::int32_t id = Field<std::int32_t>(player, 0);
+  if (id < 0 || id >= kPlayers) {
+    return;
+  }
+  char* node = const_cast<char*>(entry);
+  const std::int32_t limit = LimitOf(id, tech, node);
+  const std::int32_t left = std::max(0, limit - Used(id, tech, node));
+  wchar_t line[160];
+  if (limit == 0) {
+    swprintf_s(line, L"\n<color=1, 0.35, 0.35>Not available yet: no uses given</color>");
+  } else if (left == 0) {
+    swprintf_s(line, L"\n<color=1, 0.35, 0.35>Uses left: 0 of %d</color>", limit);
+  } else {
+    swprintf_s(line, L"\n<color=0.4, 1, 0.4>Uses left: %d of %d</color>", left, limit);
+  }
+  uhc::AppendTechRollover(rollover, line);
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyResearchLimit(const Config& config) {
+  const char* key = "researchLimit";
+  const Config::Args* args = config.First(key);
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else if (_stricmp(arg.c_str(), "notext") == 0) {
+      g_text = false;
+    } else if (arg != "1") {
+      Log(L"%hs: unexpected argument %hs (expected: [notext] [log]); feature not applied", key, arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll(key, {&sites::kTechEntryLookup, &sites::kTechTreeSetDirty, &sites::kResearchLimitCheck,
+                       &sites::kResearchLimitActivate}) ||
+      !AddTechTechSubtype("ResearchLimit", &ParseLimit, &OnLimit) || !AddTechFlagHandler(key, &ReadFlag) ||
+      !AddResearchPayer(key, &Claim, &Started) || !AddResearchRefundObserver(key, &Refunded) ||
+      !AddCanResearchFilter(key, &Refuse) || !AddButtonCornerText(key, &CornerText, true) ||
+      (g_text && !AddTechRolloverLine(key, &RolloverLine))) {
+    return Outcome::kFailed;
+  }
+  Log(L"%hs: the Data subtype ResearchLimit on a Tech target gives uses of that tech; <Flag>ShowResearchLimit</Flag> "
+      L"shows them on its button%ls%ls (multiplayer unverified)",
+      key, g_text ? L" and in its rollover" : L"", g_log ? L"; logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
 ```
 
 ## kothTimer

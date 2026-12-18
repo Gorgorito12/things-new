@@ -31,7 +31,14 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Thursday 2026-12-17 15:25 | [`ageUpBarTechs`](#ageupbartechs) | Added. A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | The flag on the techs that want it (WoL's Nation States politicians). |
+| Thursday 2026-12-17 14:58 | [`nextBuildFree`](#nextbuildfree) | Added. A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. |
+| Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
+| Thursday 2026-12-10 19:49 | [`researchLimit`](#researchlimit) | Added. A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. |
+| Wednesday 2026-12-09 12:04 | [`broadsideArc`](#broadsidearc) | Added. A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). |
+| Wednesday 2026-12-09 12:04 | [`broadsideBothSides`](#broadsidebothsides) | Added. A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | The tag on the ships' broadside actions that want it. |
 | Sunday 2026-12-06 15:58 | [`moveStartAnimation`](#movestartanimation) | Added. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
+| Friday 2026-12-04 23:48 | [`loadingScreenCount`](#loadingscreencount) | Added. The loading screen picks one of N pictures instead of the stock 3. | Its pictures, `loading1024y0` to `loading1024y<N-1>` (WoL has 28). |
 | Tuesday 2026-12-01 14:44 | [`randomCivLobby`](#randomcivlobby) | Added. A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | Nothing; civs added later are included on their own. |
 | Tuesday 2026-12-01 14:44 | [`civlessPlayerGuard`](bug-fixes.md#civlessplayerguard) | Added. At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. | Nothing. |
 | Tuesday 2026-12-01 08:30 | [`cardAge`](#cardage) | Filmed in WoL, with a control. A tech effect changes the age in which a home city card can be sent, for the players it reaches: the `Data` subtype `CardAge` on the card's tech, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards. |
@@ -128,7 +135,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Friday 2026-11-06 14:35 | [`customHotkeyContexts`](#customhotkeycontexts) | Filmed in WoL, with a control. Makes keymap contexts named `<ProtoName>Accel` work, such as WoL's `WOLBarracksGreekAccel`. | Those contexts in `data\DefaultKeyMapY.xml`; WoL's file already has three. |
 | Friday 2026-11-06 14:33 | [`snareValues`](#snarevalues) | Filmed in WoL, with a control. The factor and length of `<TargetSpeedBoost>`, per action and by tech. | The tags on the action. |
 | Friday 2026-11-06 14:28 | [`noTrainNearEnemyTC`](#notrainnearenemytc) | Filmed in WoL, with a control. Marked units (the Daimyos and the Shogun by default) do not train while they stand near an enemy's first Town Center or an enemy building of a `near` type, with a warning over your own held units; the queue resumes when the blocker dies. | Nothing for the Daimyos (20 protos carry `AbstractDaimyo`); with a new marker, that type on the trainers or on the blocking buildings in `protoy.xml`. |
-| Friday 2026-11-06 14:28 | [`noCorpseDopples`](bug-fixes.md#nocorpsedopples) | Filmed in WoL, with a control. A dead unit of a marked type (a hunt's carcass) leaves no frozen copy in the fog of war. | Nothing: WoL's hunts are `Doppled`; `noCorpseDopples Huntable` covers them. |
+| Friday 2026-11-06 14:28 | [`noCorpseDopples`](bug-fixes.md#nocorpsedopples) | Filmed in WoL, with a control. A dead unit of a marked type (a hunt's carcass) disappears into the fog of war: no frozen copy, and the carcass itself is not drawn under the fog. | Nothing: `noCorpseDopples Huntable` covers every hunt, `Doppled` or `VisibleUnderFog*`. |
 | Friday 2026-11-06 14:15 | [`unitTypeTechs`](#unittypetechs) | Added. Data tech effects `AddUnitType` and `RemoveUnitType`, for one player's copy of a proto. | The effects in your techs. |
 | Friday 2026-11-06 14:06 | [`firstTC`](#firsttc) | Filmed in WoL, with a control. One line for `civFirstTC` and `startingTC`, with the town units and shipments worked out from the civ's tag. | `<firstTC>` in `civs.xml`, and the proto in `placementrules\colonies.xml` `<starttypes>`. |
 | Friday 2026-11-06 13:55 | [`danceBonusCivs`](#dancebonuscivs) | Filmed in WoL, with a control. Lets the civs you list get the fire pit's Training, XPTrickle, Gathering and Regeneration dances, which the exe applies only to `XPIroquois`, `XPSioux`, `XPAztec` and `XPSPC`. | A building with `AbstractFirePit`, its dance enabled for those civs, and villagers that can work on it. |
@@ -141,7 +148,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Friday 2026-11-06 12:40 | [`lifespanAfterConstruction`](#lifespanafterconstruction) | Filmed in WoL, with a control. Starts the `<Lifespan>` of marked buildings when their construction is finished, not when the foundation is placed. | A `<Lifespan>` on the buildings, and the unit type on them (or a type or proto name in the cfg). |
 | Friday 2026-11-06 11:33 | [`resourceGatherAuras`](#resourcegatherauras) | Filmed in WoL, with a control. Auras can change the gather rate of one kind of target (`MineGatherRate`, …) or one resource (`GoldGatherRate`, …). | A `<ModifyType>` with those names. |
 | Friday 2026-11-06 11:33 | [`maintainWaitForPop`](bug-fixes.md#maintainwaitforpop) | Filmed in WoL, with a control. When a marked building's automatic production finishes a unit while its player is at the population cap, keeps the unit and spawns it as soon as there is room. | The name of an existing type or proto (`TownCenter`, `Factory`), or that unit type on the producing buildings in `protoy.xml`. |
-| Friday 2026-11-06 10:47 | [`doNotQueue`](#donotqueue) | Filmed in WoL, with a control. `<DoNotQueue/>` in a proto trains it ahead of what waits in the building. | The tag on the protos that want it. |
+| Friday 2026-11-06 10:47 | [`doNotQueue`](#donotqueue) | Filmed in WoL, with a control. `<DoNotQueue/>` in a proto trains it beside the building's queue, holding nothing up; a card with that tech flag ships first. | The tag on the protos that want it. |
 | Friday 2026-11-06 09:06 | [`linkedResource`](#linkedresource) | Filmed in WoL, with a control. A resource building gathers the stock of a mine beside it. | The tags on a resource building of your own. |
 | Thursday 2026-11-05 15:23 | [`cantBeSlowed`](#cantbeslowed) | Filmed in WoL, with a control. A unit with the type `CantBeSlowed` ignores `TargetSpeedBoost`; the attacker's type `CannotSnare` was retired on 2026-11-21 (take the snare out of the attack in its tactics). | The type on the protos that want it. |
 | Thursday 2026-11-05 13:29 | [`pillageGold`](#pillagegold) | Added. A unit of the type `AbstractCanPillage` steals `<PillageAmount>` gold from the owner of the building it hits with its `BuildingAttack`. | The type and the tag on the protos. |
@@ -425,6 +432,7 @@ Where the game reads its data, how it reads it, and how it starts.
 | [`multipleInstances`](#multipleinstances) | Lets this copy of the game run while a copy from another folder is running. With `background`, its window stays behind every other window and never takes the focus. | for tests | Nothing. | confirmed (two copies, single player) |
 | [`preloadDll`](#preloaddll) | Our `dinput8.dll` also loads another DLL of the game folder, such as WoL's `WoL.dll`, at the moment WoL's own `dinput8.dll` loader would. | `dinput8.dll` build only | Nothing. | confirmed (`WoL.dll` v1.33, single player) |
 | [`lanAutoStart`](#lanautostart) | Takes the game from the main menu to a LAN game with no clicks: it hosts, or joins an address by Direct IP, as a launcher asks on the command line. | **new** | Nothing; a launcher that passes `+uhcLanHost` or `uhcLanJoin="<address>"`. | confirmed (host, and Connect with no host; a join between two machines not tested) |
+| [`loadingScreenCount`](#loadingscreencount) | The loading screen picks one of N pictures instead of the stock 3. | **in `wol.cfg`** (`loadingScreenCount 28`; WoL's `MoreLoadingScreens`) | Its pictures, `loading1024y0` to `loading1024y<N-1>` (WoL has 28). | not tested in game |
 
 #### ignoreRegistryPath
 
@@ -629,6 +637,26 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     with the 20 minute treaty, Connect with no host, no action without the command line.
   - Not tested: a join between two machines (two copies on one machine share the game's ports, so
     they cannot).
+
+#### loadingScreenCount
+
+*The loading screen picks one of more pictures than the game's three.*
+
+**Added:** Friday 2026-12-04 23:48
+
+```
+loadingScreenCount N
+```
+
+- **Effect:** the loading screen picks one of N pictures, `loading1024y0` to `loading1024y<N-1>`, instead of the stock
+  3 (1 to 128). The game picks the index as `rand() % 3` and then clamps it to 0..2; the key rewrites both numbers.
+- **In WoL:** `wol.cfg` has `loadingScreenCount 28`, as WoL's own DLL does (its `MoreLoadingScreens`): without it only
+  the first 3 of WoL's 28 loading pictures show.
+- **WoL needs:** the pictures it names, which WoL has.
+- **Log:** `loadingScreenCount: ...` and `applied`; a value outside 1..128 is logged and the key not applied. It writes
+  no `hook reached` line: it only rewrites three numbers.
+- **Simulation:** no.
+- **Status:** not tested in game (added 2026-12-04).
 
 ### Population, decks and limits
 
@@ -2014,6 +2042,7 @@ What the exe decides by civ.
 | [`wonderCivUnitType`](#wondercivunittype) | `Rangatira` may start the Maori age-up. Without it, the Maori cannot age up. | **in `wol.cfg`** | Nothing. | confirmed |
 | [`ageUpBuildings`](#ageupbuildings) | The age-up button opens the politician dialog on the buildings you list too, not only on the Town Center, and each building offers only the politicians its own proto lists. | **new** | The politicians (techs with `AgeUpgrade`) in those buildings' `<Tech>` lists. | confirmed (single player) |
 | [`politicianEnablesTech`](#politicianenablestech) | A politician of the European age-up dialog shows the techs it makes available as icons with their names and their research rollover, and its picture shows only the flag. | **new** | `<PoliticianEnablesTech>` lines in the politicians' `<Tech>`, and the new gadgets in `uipoliticianEuropeandlg.xml` (`wol-fixes/politician-ui`). | confirmed (single player) |
+| [`ageUpBarTechs`](#ageupbartechs) | A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | **new** | The flag on the techs that want it (WoL's Nation States politicians). | confirmed (single player, scenario route) |
 | [`startingTC`](#startingtc) | Lets buildings of a marked type be a player's first town center, the unit the placement rules call `FirstTC` (no enemy building within 65 m), not only a `TownCenter`; one also replaces a first town center that is gone, dead or about to expire. | **new** | That unit type on the starting buildings in `protoy` (e.g. `MaoriPa`), or an existing type or proto name in the cfg. | confirmed (single player) |
 | [`civFirstTC`](#civfirsttc) | A civ's `<firstTC>Proto</firstTC>` in `civs.xml` replaces the `TownCenter` that random maps place for its players (not in a Nomad start); that building is their first town center (`FirstTC`) and receives their town starting units. | **new** | The tag in `civs.xml`; for the town starting units, `<Flag>StartingColonyBuilding</Flag>` on the proto and the proto in `placementrules\colonies.xml` `<starttypes>`; for shipments, `hcShipmentPointFallback FirstTC`. | confirmed (single player; Nomad start not tested) |
 | [`firstTC`](#firsttc) | One line for `civFirstTC` and `startingTC`, with the town units and shipments worked out from the civ's tag. | **new** | `<firstTC>` in `civs.xml`, and the proto in `placementrules\colonies.xml` `<starttypes>`. | confirmed (single player) |
@@ -2397,6 +2426,45 @@ politicianEnablesTech [log] [flag <u> <v>]
   (no tags) looked as with the key off. The longest name, "Resurrectionist Congregation", fits on one line. At 1024 ×
   768 the icons are drawn 22 × 30 px, a little taller than wide, as the layout's size stretches them, like the flags at
   4:3. Not tested: multiplayer, a saved game, a revolution.
+
+#### ageUpBarTechs
+
+*Makes the research of a flagged tech fill the age-up bar at the top of the screen, as an age-up does.*
+
+**Added:** Thursday 2026-12-17 15:25
+
+```
+ageUpBarTechs [UnitType ...] [log]          default Building
+```
+
+- **In WoL today:** the bar in the age box at the top (`uimain-AgeAdvFG`) fills only while a Town Center researches a
+  politician, a tech with the flag `AgeUpgrade`. WoL's Nation States (Greeks, Serbians, Bulgarians, Romanians) age up
+  with politicians researched in their Mill, Livestock Pen, Dock, Barracks, Stable or Artillery Depot
+  (`GREEKageupMILL01`, ...: `NativeDance` techs that turn on a `*setage*` tech), so the bar stays empty while they age.
+  `AgeUpgrade` is not an answer there: it moves their politicians into the age-up dialog.
+- **Effect:** while no Town Center age-up is in progress, the bar shows the progress of the player's research of a tech
+  with `<Flag>AgeUpBar</Flag>` in any of his units of the listed types (`Building` by default; a unit type or a proto
+  name), the furthest one when several run. It empties when that research ends or is cancelled. An age-up in a Town
+  Center keeps the bar. Nothing else changes: the tech keeps its button, its cost, its time and its effects.
+- **Data:** the flag on the tech in `techtreey.xml`:
+  ```xml
+  <Tech name ='GREEKageupMILL01' type ='Normal'>
+      ...
+      <Flag>NativeDance</Flag>
+      <Flag>AgeUpBar</Flag>
+  ```
+- **How:** stock fills the bar from the queues of the player's Town Centers (the unit query of `[player+80h]`, slot 2,
+  and the queue builder 0x45ECFF), taking a research whose tech has `AgeUpgrade`. The key's hook at 0x465D67, where
+  every path joins before the bar is drawn, runs the same query for its types when that gave nothing.
+- **Off:** the game ignores the flag, as it ignores any name it does not know.
+- **Multiplayer:** display only; players may set it differently.
+- **Log:** `ageUpBarTechs: a research of a tech with the flag AgeUpBar in a unit of Building fills the age-up bar`; in a
+  game, `hook reached: ageUpBarTechs (0x465D67)`. With `log`: each flagged tech while the data loads, the type IDs, and
+  the first time the bar shows a flagged research (`ageUpBarTechs: the bar shows tech N of player P at 0.25`).
+- **Status:** confirmed (2026-12-17, WoL, single player, scenario route): a Mill researching `GREEKageupMILL01` filled
+  the bar (about a quarter at 0:26, 60 % at 1:06), and at its end the player was in the National Age with the bar
+  empty. Key off (control), the same research at 1:01 left the bar empty. Not tested: multiplayer, the observer
+  interface's own age-up bars (`Spec_AgeupProgress_*`, which this key does not change).
 
 #### startingTC
 
@@ -3472,6 +3540,8 @@ Attacks, armor, and what a hit does.
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
+| [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | not yet tested in game |
+| [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the ships' broadside actions that want it. | not yet tested in game |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
 | [`broadsideSoundSet`](#broadsidesoundset) | A `BroadsideAttack` action plays the sound set of its `<BroadsideSoundSet>` at each shot instead of `ShipCannonShoot`. | **new** | The tag on the rocket ships' actions in `frigate.tactics` (`RangedAttackRocket`, `BroadsideAttackRocket`). | confirmed (single player) |
 | [`cantBeSlowed`](#cantbeslowed) | A unit with the type `CantBeSlowed` ignores `TargetSpeedBoost`; the attacker's type `CannotSnare` was retired on 2026-11-21 (take the snare out of the attack in its tactics). | **new** | The type on the protos that want it. | confirmed |
@@ -3644,6 +3714,7 @@ detonationDeath [log]
   for an explosion proto or a model: a proto would put a real unit into the simulation (population, stats, sync) only
   to get a picture, and an impact effect already brings the picture and the sound.
 - **Techs:** the action is the player's copy, so a tech that changes its damage counts.
+- **One civ only (2026-12-09):** an action that is not active for the unit's player does not detonate: no blast, no threshold, no decay (log: `its action X is not active for its player, no blast`). Give the shared protos (`TownCenter`, `Barracks`...) the tag and an action with `<active>0</active>` in their tactics files, listed in no tactic, and turn it on for one civ with a `Data` effect of subtype `ActionEnable` in that civ's start tech. WoL does this for the Serbians' buildings (`SerbianDetonation`, `Age0Serbians`). Not filmed yet.
 - **The other three tags (2026-11-05):**
   - `<DetonationCommand>Name</DetonationCommand>`: the unit detonates when it is **deleted**. Give the proto a command of
     that name whose `<command>` in `protounitcommands.xml` is `uiDeleteSelectedUnit`, the same console command the stock
@@ -5198,6 +5269,79 @@ at once.* [Full video (MP4)](media/turretArc-turn-wol-control.mp4).
     backward away from it, the corpse fades with nothing floating) and the mounted death (the gun falls with the
     camel). `GatlingCamel` with the same DLL: `yaws -90..90, rest 0`, aims and turns as before, its death unchanged.
   - Not tested: multiplayer.
+
+#### broadsideArc
+
+*A ship's cannons fire only at what is in front of them, within a few degrees of square, so the ship turns its side to the target before it fires.*
+
+**Added:** Wednesday 2026-12-09 12:04
+
+```
+broadsideArc [log]
+```
+
+- **Stock:** a ship attacking with a `BroadsideAttack` action (the normal ranged attack of most ships) is turned every update
+  to put its target abeam (the nearer beam, gradually above 2 degrees), but its fire step runs at once, whatever the turn: it
+  takes the side from which side of the bow the target is, and fires every loaded cannon of that side. There is no angle
+  limit, so a target dead ahead or astern gets a full broadside, fired while the ship is still turning.
+- **The tag:** in a tactics `<action>` of type `BroadsideAttack` (after its `<name>`), or in a `<ProtoAction>` of
+  `protoy.xml` (the last one read wins), the half-arc in degrees, 1 to 90:
+
+  ```xml
+  <action>
+      <name stringid="38133">RangedAttack</name>
+      <type>BroadsideAttack</type>
+      ...
+      <BroadsideArc>15</BroadsideArc>
+  </action>
+  ```
+
+- **What it does:** before each cannon fires, the angle between its side's beam and the line from that cannon's muzzle to the
+  target (on the ground plane) is measured. Above the arc, the cannon holds: its slot stays loaded and the side's next volley
+  is not timed until it has fired, so it fires as soon as the turn brings it to bear. The cannons nearest the target's end of
+  the ship bear first, so a volley ripples along the side as the ship comes round. A ship that cannot turn holds every cannon
+  that does not bear. Actions without the tag fire as stock; an ability's `BroadsideAttack` (`PowerBroadside`, a long-range
+  bombardment) is a separate action and is not concerned unless it is tagged.
+- **Log:** `broadsideArc: applied`, `hook reached: broadsideArc (0x4CE9E3)` at the first broadside shot. With `log`: each tag
+  read (at most 200) and each cannon's decision (at most 400):
+  `broadsideArc: 61200 ms unit 412 (Frigate/RangedAttack) slot 3 (right) -> target 388: 22.4 deg off the beam, arc 15: holds`.
+  A value outside 1 to 90 is logged when the data loads and ignored.
+- **Simulation:** changes when and where shots are fired; every machine needs the same cfg and data. Read from game state only.
+- **Saved games:** nothing to keep: the tags are read again when the data loads.
+- **With other keys:** [`broadsideBothSides`](#broadsidebothsides) (the other side's cannons are held by the same arc),
+  [`broadsideMuzzleLimit`](#broadsidemuzzlelimit), [`broadsideSoundSet`](#broadsidesoundset).
+- **Not tested in game yet** (2026-12-09: built, no test bed on the machine that wrote it).
+
+#### broadsideBothSides
+
+*A ship surrounded by enemies fires both its broadsides, each side at its own target.*
+
+**Added:** Wednesday 2026-12-09 12:04
+
+```
+broadsideBothSides [log]
+```
+
+- **Stock:** a `BroadsideAttack` action has one target, so only the side facing it fires; the other side's cannons stay
+  loaded and silent, whatever is beside them.
+- **The tag:** `<BroadsideBothSides>1</BroadsideBothSides>` in the same places as [`broadsideArc`](#broadsidearc)'s
+  (`0` removes it).
+- **What it does:** after the stock side has fired, the other side's loaded cannons look for a target of their own: the game's
+  own target finder (the auto-attack's priorities, as [`multiLaunchpoint`](#multilaunchpoint) uses it) ranks the units near
+  the ship, and the first one that this action would attack, alive, seen by the player, in range and on that side of the
+  ship (within the action's `<BroadsideArc>` of the beam, when it has one) is taken. Each loaded cannon of that side then
+  fires at it as the stock side does (its muzzle, its effect and sound, one projectile each; with `broadsideArc`, a cannon
+  that does not bear holds). Both sides keep the stock timing: they load together and the next volley is timed when the main
+  side has fired. A side with no target looks again 250 ms of game time later. The ship still turns toward its main target
+  only. An ability's volley is not concerned.
+- **Balance:** a ship with enemies on both sides deals up to twice the damage of a stock one.
+- **Log:** `broadsideBothSides: applied`, `hook reached: broadsideBothSides (0x4C139A)` at the first broadside. With `log`:
+  each tag and each volley of the other side (at most 400):
+  `broadsideBothSides: 61200 ms unit 412 (Frigate/RangedAttack) main target 388 on the right; left side -> target 391 (Galleon): 5 fired, 0 held by the arc`.
+- **Simulation:** adds shots and target searches; every machine needs the same cfg and data. Read from game state only (the
+  250 ms wait is kept per unit ID and game time, and starts again after a load).
+- **Saved games:** nothing to keep.
+- **Not tested in game yet** (2026-12-09).
 
 #### broadsideMuzzleLimit
 
@@ -7779,9 +7923,11 @@ How buildings train, spawn, live and get replaced.
 | Key | What it does | WoL's DLL | WoL also needs | In-game status |
 |---|---|---|---|---|
 | [`sharedBuildLimit`](#sharedbuildlimit) | Protos share a build limit: by unit type, with weights, or across a team. | **new** | The tags on the protos that share. | confirmed |
-| [`doNotQueue`](#donotqueue) | `<DoNotQueue/>` in a proto trains it ahead of what waits in the building. | **new** | The tag on the protos that want it. | confirmed |
+| [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | **new** | The flag and the effects on the cards; the gate techs in the cfg line. | confirmed |
+| [`doNotQueue`](#donotqueue) | `<DoNotQueue/>` in a proto trains it beside the building's queue, holding nothing up; a card with that tech flag ships first. | **new** | The tag on the protos that want it. | confirmed |
 | [`researchOnTheMove`](#researchonthemove) | A unit of the abstract type `ResearchOnTheMove` keeps researching while it walks, fights or does anything else, instead of standing still until its research is done. | **new** | `<UnitType>ResearchOnTheMove</UnitType>` on the protos: `wol-fixes/research-on-the-move` gives it to the Mapuche council. | confirmed (single player) |
 | [`nextResearchFree`](#nextresearchfree) | A tech can make the next research of a building free, with a `Data` effect of subtype `NextResearchIsFree`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
+| [`nextBuildFree`](#nextbuildfree) | A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | **new** | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. | partly confirmed |
 | [`researchGrants`](#researchgrants) | A building with `<ResearchGrantInterval>` gathers grant points over game time, and each point makes one of its player's researches cheaper or free. | **new** | The tags on the buildings that grant; optional `Data` effects in `techtreey.xml`. | confirmed (single player, also a skirmish vs AI) |
 | [`shipTechLimit`](#shiptechlimit) | `<ShipTechLimit>N</ShipTechLimit>` in a civ caps the techs that cost Ships (WoL's Mapuche council techs) a player of that civ researches per game, repeatable techs excepted. | **new** | The tag on the civ in `civs.xml`. | confirmed (single player, scenario route) |
 | [`homeCityTechsInUnits`](#homecitytechsinunits) | A home city card's tech listed in a proto's `<Tech>` rows is researched there like a normal tech. | **new** | The card's tech in the `<Tech>` rows, made obtainable for the civ. | confirmed (single player, scenario route; the deck card not tested) |
@@ -8542,6 +8688,19 @@ sharedBuildLimit [log]
 - **In WoL today:** each proto has its own `BuildLimit`, and no unit counts toward another's. JTMaston's #29 and #30.
 - **`<SharedBuildLimitUnit>`:** whose limit applies. Without it, the proto's own. It is read from the player's copy, so a
   tech reaches it, and a civ's limit too: `Age0German` assigns its `Settler` 84, and that is what counts.
+- **Several `<SharedBuildLimitUnit>`** (2026-12-17): the limit is the sum of the limits of the listed protos the player
+  has enabled (the byte `[playerProto+1D6h]` that the `Enable` effect sets), for a wagon that builds whichever building
+  its civ has. WoL's Frontier Wagon lists the Redoubt, Blocao, Blockhouse, Tower House, the Middle Eastern tower and the
+  War Hut: a Serbian (Tower House 5) gets 5, a British player (Redoubt 7) gets 7. An enabled proto with no limit leaves
+  the tagged proto its own; with none enabled, the first one's limit counts.
+- **`<SharedBuildLimitMax>1</SharedBuildLimitMax>`** (2026-12-17): with several, the highest of those limits instead of
+  their sum. For buildings that already share one count: every proto with `<Flag>TCBuildLimit</Flag>` (the Covered
+  Wagons) counts the whole pool of `LogicalTypeTCBuildLimit` units (Town Centers, Presidios, Pa, colonies, typed wagons),
+  and each building of the pool compares that count with its own limit. So a flagged wagon needs no member for the pool
+  (its own count is it), a member with that flag counts the pool again, and the buildings count only themselves. Tested
+  in WoL (2026-12-17, the scenario route, the Town Center made to train the wagons in a test copy): a Covered Wagon with
+  one Town Center read "1 out of 1" and trained none; Mexicans with Presidio limit 3 got "3 out of 3" after 2 of 4
+  Covered Wagons; Serbians with 3 Tower Houses and a Frontier Wagon trained 1 of 6 ("5 out of 5").
 - **`<SharedBuildLimitUnitType>`:** what counts toward the limit, an abstract type or a proto, repeatable. Without it, only
   the proto itself. `weight="N"` is how much each of them counts, default 1. If the type does not reach the proto
   itself, the proto still counts, with weight 1. Queued units count, as stock counts its own. When two lines reach
@@ -8612,22 +8771,59 @@ sharedBuildLimit [log]
   - Weights that overlap (2026-11-06): `Cow` at 2 before `Herdable` counted 2; the proto itself at 2 before `Herdable` gave
     "own weight 2", and 3 Goats beside 4 Sheep, limit 10.
   - Not tested: `FreeHomeCityUnitShipped` with room, an AI's own home city card at the limit, multiplayer.
+#### ifTechObtainableOverLimit
+
+*A home city card can send its units even when they go over the build limit.*
+
+**Added:** Wednesday 2026-12-16 11:36
+
+```
+ifTechObtainableOverLimit [GateTech ...] [log]
+```
+
+```xml
+<Tech name ='HCXPMayanAllies1' type ='Normal'>
+    <Flag>HomeCity</Flag>
+    <Flag>YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable</Flag>
+    <Effects>
+        <Effect tech ='AAUniversalStartingTechs' type ='Data' amount ='9.00' subtype ='FreeHomeCityUnitIfTechObtainable'
+                unittype ='NatMercHolcanSpearman' relativity ='Absolute'>
+            <Target type ='Player' /></Effect>
+    </Effects>
+</Tech>
+```
+
+- **In WoL today:** the flag makes the card check (0x94D54B) leave the card's `FreeHomeCityUnitIfTechObtainable`
+  effects out of the build limit, so the card can be sent. But when it arrives, the delivery (player Data subtype 61h,
+  case 0x8D8DF5) still compares the proto's limit with its count plus the whole amount, and when the batch does not fit
+  a flagged card returns at 0x8D8F51 with **nothing** delivered (an unflagged one fails at 0x8D878F). That is the
+  Legacy meaning of "those effects don't cause extra units to be delivered". The other edition delivers them.
+- **The key:** for a flagged card whose batch does not fit, the delivery goes on (0x8D8F5B, the path of a batch that
+  fits) and every unit arrives at the drop point, over the limit. Training of that proto stays blocked until the count
+  is back under the limit, as after a trigger's or a Politician's units.
+- **Gate techs:** the names on the line are the gates (the effect's `tech='...'`) for which it delivers; any other gate
+  keeps the stock behaviour. Without names, every gate. A name that is not a tech logs one line and is ignored.
+  WoL uses `AAUniversalStartingTechs`, which every civ makes active at the start, so the gate itself always passes
+  (the effect fires while the gate is obtainable or active).
+- **A card without the flag** keeps failing as stock; plain `FreeHomeCityUnit` effects never test the limit at
+  delivery, only when the card is sent.
+- **With [`sharedBuildLimit`](#sharedbuildlimit):** the limit the delivery reads is the group's room, so a merc card
+  over a native's shared limit arrives whole. This is what WoL's native mercenary cards use.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and data.
+- **Log:** `ifTechObtainableOverLimit: flagged cards deliver ... 1 gate(s)`, `hook reached: ifTechObtainableOverLimit
+  gate (0x8D8E02)`, `hook reached: ifTechObtainableOverLimit (0x8D8F51)`; with `log`, `gate AAUniversalStartingTechs
+  is tech 4697` and for each batch over the limit `card 1341, gate 4697, proto 876 over its limit: delivered`.
+- **Tested in WoL (2026-12-16),** a British skirmish on a test map, the card set active by a trigger (the same
+  delivery as a sent card), with `sharedBuildLimit` on:
+  - 16 `NatHolcanSpearman` (limit 17) and `HCXPMayanAllies1` (9 `NatMercHolcanSpearman`): `room 1 of 17`; key off,
+    no merc arrived; key on, all 9.
+  - 9 `WOLAURNatKommando` (limit 12) and `HCWOLAURKommando` (11 `WOLAURKommando`): `room 3 of 12`; key on, all 11.
+
 #### doNotQueue
 
-*A chosen unit skips the queue and trains first.*
+*A chosen unit trains on its own, beside the building's queue, and holds nothing up.*
 
 **Added:** Thursday 2026-11-05 09:33 · **Filmed in WoL:** Friday 2026-11-06 10:47
-
-![doNotQueue in WoL](media/doNotQueue-wol.gif)
-
-*In WoL, with the key (Ethiopians, `<DoNotQueue/>` on `Pikeman`):* with two batches of `WOLLandwehr` in the Barracks, a batch
-of Pikemen jumps to the first place of the queue, and comes out first. The Landwehr that was training waits with its
-progress. [Full video (MP4)](media/doNotQueue-wol.mp4).
-
-![doNotQueue in WoL, key off](media/doNotQueue-wol-control.gif)
-
-*In WoL, key off (the same data):* the Pikemen wait at the end of the queue. The game skips the tag it does not know.
-[Full video (MP4)](media/doNotQueue-wol-control.mp4).
 
 ![doNotQueue on a shipment in WoL](media/doNotQueue-shipment-wol.gif)
 
@@ -8639,46 +8835,40 @@ way, Shore Leave goes in front of it, and the Settlers' card waits at 12 of 40 a
 
 *In WoL, key off (the same data):* Shore Leave waits behind the Settlers. [Full video (MP4)](media/doNotQueue-shipment-wol-control.mp4).
 
+The two unit videos of 2026-11-06 were removed on 2026-12-17: they showed the first version, in which a tagged unit jumped
+to the front of the queue and paused the unit in training. A new unit video is still to be filmed.
+
 ```
 doNotQueue [log]
 ```
 
 ```xml
-<Unit name="Pikeman">
+<Unit name="WOLcartographer">
     <DoNotQueue/>
 </Unit>
 ```
 
 - **In WoL today:** a unit waits behind all that is queued in its building. JTMaston's #40.
-- **Effect:** a tagged unit goes to the first place of the queue, also ahead of a research.
-- **What was training** stops and keeps its progress: it goes on when the tagged unit is done. In the test, 2 Pikemen took
-  26 s and the first batch of Landwehr came out 26 s later than without the key. If you want the running item to finish
-  first, this is not it.
-- **Several tagged units** keep their order among them.
-- **Cost, cancel:** nothing changes: a batch of 5 was paid when queued, and its cancel gave back the 300.
-- **Shipments are not covered.** A static reading found no queue of cards to reorder: the send (0x8577D2, 0x858299) pays and
-  starts the card at once, and the list that refuses a card, `[hc+4D8h]`, is the `Blockade` effect's. What a flag on a card
-  should do has to be decided first.
-- **The tech flag `DoNotQueue`** is another thing: it has a stock reader, a method of the Research action, used only under a
-  world setting that is not known yet. WoL's 16 techs with it are not changed by this key.
+- **Effect, units (as the other edition's proto flag):** a tagged unit is not held by the queue. It starts training as soon
+  as it is queued, wherever it sits in the queue, and trains at the same time as the item the building is working on. The
+  units and researches behind it are not held up by it either: the next one starts when the one before it is done, as if
+  the tagged unit were not there.
+- **Several tagged units** in one building all train at once.
+- **The queue panel** still shows the tagged unit at the place it was queued, until it comes out.
+- **Cost, cancel, queue size:** nothing changes. It is paid when queued, its cancel refunds it, and it takes a place of the
+  building's queue limit while it trains.
+- **Shipments:** a card whose tech has `<Flag>DoNotQueue</Flag>` goes in front of the cards waiting to ship, behind other
+  such cards. The card that was on its way keeps its progress and goes on after it (only one card ships at a time).
+- **The tech flag on a research:** the stock game already lets a research of a tech with `<Flag>DoNotQueue</Flag>` advance
+  outside the queue; the key keeps that rule.
 - **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
-- **Log:** `doNotQueue: the proto tag DoNotQueue is on`, `hook reached: proto tags (0x51DB0F)`, and with `log`:
-  `doNotQueue: proto 295 has the tag`, and `doNotQueue: proto 295 goes from place 19 to place 16 of 20` for each move.
-- **Tested in WoL (2026-11-05):**
-  - 3 batches of 5 `WOLLandwehr` then 2 Pikemen: the Pikemen came out at 45 s and the first Landwehr at 60 s. Key off: the
-    first Landwehr at 34 s, and the Pikemen after all of them.
-  - A batch of 5 ahead of a running research and a batch of Landwehr: first in the queue, and the research kept its progress.
-  - Its cancel gave back the 300 it cost. The queue kept its order through a saved game, and the Pikemen came out first.
-  - A skirmish with a European AI (`wolOtto`) with `Settler` and `Musketeer` tagged: it compiled and had 19 units at 120 s, but
-    no tagged unit found anything to pass, so the move itself did not run for the AI.
-  - Not tested: a building with a Maintain, multiplayer.
-
-- **Shipments:** the stock tech flag on a card's tech puts the card before the first card without the flag, and the card on its
-  way keeps its progress. Only the first card of the queue advances. WoL's 16 techs with the flag are not cards, so nothing
-  changes for them.
-- **Tested in WoL (2026-11-06, shipments):** with the flag, cards arrived at 67 s and 95 s; key off, at 58 s and 101 s. A saved game
-  kept the order and the progress; a cancel refunded the ship; a German AI sent a card with no XS error. Not tested: two flagged
-  cards in a row, an AI's flagged card, the home city's models, beside WoL's DLL, multiplayer.
+- **Log:** `doNotQueue: units with the proto tag DoNotQueue train outside the queue; cards with the tech flag DoNotQueue go
+  first`, `hook reached: doNotQueue queue test (0x9CA1F0)` once a building trains or researches, and with `log`:
+  `doNotQueue: proto 2081 has the tag`, `doNotQueue: proto 2081 advances outside the queue (54 actions in the list)` once
+  for each tagged unit, and a line for each card that moves.
+- **Tested in WoL (2026-12-17, skirmish on a test map, Bulgarians, `<DoNotQueue/>` on the chief `WOLcartographer`):** with
+  two Peasants in the Town Center's queue, the chief was queued third. It came out about 20 s later, its own train time,
+  and one Peasant finished during those 20 s: the queue went on while he trained, and he did not wait for it.
 
 #### researchOnTheMove
 
@@ -8804,6 +8994,57 @@ nextResearchFree [log]
   - Again with the shared payment (2026-11-11), `researchGrants` off: the effect at 150 s, a research of 300 wood at the
     Market free (4100 stayed 4100, refund copy 0), the next one at the Market paid 50 (4100 to 4050). With `researchGrants`
     on, the free research left the Market's grant points at 4.
+
+#### nextBuildFree
+
+*A tech gives a player free builds: the first foundation he places of a unit type costs nothing.*
+
+**Added:** Thursday 2026-12-17 14:58
+
+```
+nextBuildFree [noicon] [log]
+```
+
+```xml
+<Effect type ='Data' amount ='1.00' subtype ='NextBuildIsFree' unittype ='AbstractNationStatesFreeBuild' relativity ='Absolute'>
+    <Target type ='Player' /></Effect>
+```
+
+- **In WoL today:** the Nation States started with a Balkan wagon that built one Market, Hunting Lodge, Barracks,
+  Stable or Artillery Depot for free. `AABalkanStartingTechsShared` (all four civs; Romanians lack `AABalkanStartingTechs`) now gives one free build of
+  `AbstractNationStatesFreeBuild` (those ten protos, Greek ones included) and the wagon is gone. JTMaston's request.
+- **Effect:** `amount` free builds of `unittype` (a proto or an abstract type; a player's type is the last effect's).
+  While the player has one, every building of the type costs him nothing: its button and rollover say `Cost: Free`, the
+  build mode and the AI's checks see no price, and the build command pays nothing. The first foundation of the type he
+  places takes the free build; the others cost their price again.
+- **Return:** a free foundation deleted or destroyed before it is finished gives no resources back and returns the free
+  build. A finished one is an ordinary building.
+- **Once per effect:** an effect gives its free builds once per player, so a load or a second run of a starting tech
+  changes nothing (WoL's start techs run twice; the second is logged as `already granted`).
+- **The button:** a building that is free has the icon `ui\uhc\freebuild\free_<food|wood|gold>` (the resource it costs
+  most of, with a green X; wood when none) in its top-right corner, an 18 px square on a 43 px button; the top-left
+  corner keeps [`showButtonHotkeys`](#showbuttonhotkeys)' key. `noicon` leaves the buttons alone. The icons come with
+  WoL's patch (`art\ui\uhc\freebuild`, made by `F:\3modding\Claude\make_free_icons.py` from the game's
+  `ui\ingame\resource_*`).
+- **The AI:** its cost checks read the same price, and its foundations pay through the same build command, so its first
+  building of the type is free too. WoL's AI plans the Artillery Depot (Serbia: Barracks) with a villager while the
+  Nation States have the free build, as it did with the wagon.
+- **Saved games:** the free builds left, the type and the effects given are saved markers (stat 71h) on one of the
+  player's buildings; a free foundation carries its own.
+- **Multiplayer:** it changes the simulation: every player needs the same setting.
+- **Log:** `nextBuildFree: the Player Data subtype NextBuildIsFree is on`, `hook reached: nextBuildFree foundation
+  placed (0x7D80D4)`, and with `log` (game time first): `player 1: 1 free build(s) of AbstractNationStatesFreeBuild (1
+  left)`, `player 2 placed WOLMarketGreek 262164 with a free build (0 left; fraction 0.00)`, `player 2's free
+  foundation 262164 is finished (fraction 1.00)`, `refund: ...`, `the free build comes back`.
+- **Tested in WoL (2026-12-17, skirmish, Bulgarians against a Greek AI on a test map):**
+  - Both players got one free build; the start tech's second run was ignored. No wagon at the start.
+  - The Peasant's Market, Hunting Lodge, Barracks, Stable and Artillery Depot buttons showed the wood icon with the red
+    X and their hotkeys; the Dock, Trading Post and Outpost did not. The Market's rollover said `Cost: Free`.
+  - The AI placed a Greek Market with its free build at 10 s (0 left); it was finished at 27 s and forgotten.
+  - A save and load kept player 1's free build and player 2's 0.
+  - Not tested: a human placing the free foundation (the bed's clicks could not reach the game), deleting or
+    destroying a free foundation (the refund slot and the tick's return), a second building paying its price,
+    multiplayer.
 
 #### researchGrants
 
@@ -9243,7 +9484,9 @@ roundRobinTrain [log]
   one whose tech was researched last wins (a tag with a tech beats one without). A tech lost, or another tag taking
   over, starts the cycle again from its first unit; units already queued keep their units.
 - **`free="true"`:** that unit takes no place in the queue: it comes out, free, with the unit of the place before it,
-  and goes to the gather point with it.
+  and goes to its own gather point: the military one for a Line Infantry, while the Settler it came with goes to the
+  economy one (the game picks one gather point per group, from its first unit, so the free units get an order of
+  their own).
 - **Population:** a replacement with more population than the multipleblockunit comes out anyway, as the stock army
   blocks. It comes out even if the player could not train it himself (its age is not checked).
 - **Saved games** keep the queue, every queued unit's place and the cycles.
@@ -9704,6 +9947,93 @@ What happens when a tech activates or a unit changes proto.
 | [`kothTimer`](#kothtimer) | The King of the Hill time comes from a table by the number of players, or of teams. | **new** | Nothing. | confirmed (single player) |
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
+| [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
+
+#### researchLimit
+
+*Lets a tech be researched a set number of times per player, given by other techs' effects, as a card's maxcount.*
+
+**Added:** Thursday 2026-12-10 19:49
+
+![researchLimit in WoL: the uses left over the colony's shipment buttons](media/researchLimit-wol-panel.png)
+
+*In WoL, with `researchLimit log` and the pack `wol-fixes/immigrant-shipments` (2026-12-10, a scenario on a test map,
+Ethiopians with an Italian Colony, after the Italian Age III age-up set by a trigger):* the Farrapo and Legione Agricola
+shipments show `1` in their top-left corner. The Prussian next to them is not a limited tech: no number.
+
+![researchLimit in WoL, step by step](media/researchLimit-wol.png)
+
+*The same test, step by step (the colonies' command panels):* before any age-up with the Italians both shipments are
+greyed with a red `0`; the Age III age-up gives one use each; once Farrapo is researched it is back to `0` while
+Legione Agricola keeps its `1`; the Age IV age-up adds one more each; the "Colonia Tovar" card gives the German Colony's
+three shipments at least one use each.
+
+```
+researchLimit [notext] [log]
+```
+
+- **In WoL today:** an immigrant colony's unit shipments (`IMShipFarrapo`, `IMShipSanPatricio`, ...) are obtainable
+  from the start (`AALatinAmericanStandardStartingTechs`) and researched once each; the Uruguayan copies
+  (`...Uruguay`, `YPInfiniteTech`) are unlimited. The engine has a per-tech `<ResearchLimit>` (1 by default) that lets
+  an active tech be researched again, but it is the same for every player and no effect can change it. JTMaston's
+  request (2026-12-10).
+- **What the key does:** a tech effect gives a player uses of another tech, as a card's `<maxcount>`:
+  ```xml
+  <Effect type ='Data' amount ='1.00' subtype ='ResearchLimit' relativity ='Absolute'><Target type ='Tech'>IMShipFarrapo</Target></Effect>
+  ```
+  - `Absolute` adds `amount` uses; `Assign` raises the uses to at least `amount` and never lowers them (a card that
+    must give "at least one");
+  - every tech that such an effect names is **limited**: it starts each game with 0 uses for every player, and a
+    player can research it only while his researches of it (done and queued) are fewer than the uses he was given. Its
+    button is greyed with no use left, and lit again when an effect gives one. A tech that no effect names keeps the
+    stock rules;
+  - a queued research takes its use when it is paid, a cancelled one gives it back; one whose building dies before it
+    ends keeps it (the Ship it cost is not given back either);
+  - a HomeCity or `YPInfiniteTech` tech is never limited (logged once, its effects ignored).
+- **The counter:** `<Flag>ShowResearchLimit</Flag>` on a limited tech shows the player's uses left in the top-left
+  corner of its button, green, red at 0, in the command panel (normal and minimised interface; enabled or greyed). The
+  rollover gets a line, "Uses left: n of N" (green), "Uses left: 0 of N" or "Not available yet: no uses given" (red);
+  `notext` leaves the rollover alone. The flag changes nothing else: without it the tech is limited all the same.
+- **WoL also needs:** the pack [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt), which writes the effects
+  from WoL's own data: each Latin American age-up of an immigrant gives one use of each shipment of that immigrant's
+  colony unlocked in the age it reaches or before (Farrapo, an Age III unit, gets nothing from the Age II age-up and one
+  use from each of the Age III, IV and V ones); each card that ships a colony (`HCColoniaTovar`, `HCDefensaDeChurubusco`,
+  `WOLHCAdvancedImmigrants`) gives at least one use of each of its shipments; each shipment gets the flag; and Mexico's
+  San Patricio becomes the infinite Uruguayan one (in `Age0Mexican`, as `Age0Uruguayans` does).
+- **Beside another DLL:** the key's tech effect needs the shared tech subtype hooks: put it in the cfg of the DLL that
+  runs the other Data subtype keys (in a folder with our `UHC.dll` as WoL's DLL, `wol.cfg`). It shares the button hooks
+  with `showButtonHotkeys` and the tech flag reader with `quickArrivalCards`: those keys go in the same cfg (the other
+  DLL's copy logs `FAILED` otherwise).
+- **Off:** the game reports the unknown subtype and drops the effects; the flag is ignored. The shipments behave as in
+  WoL today.
+- **Saved games:** the research counts are kept by the game, and the effects run again after a load, so the uses come
+  back. A research queued at the save and not finished is not counted until it ends: with a use left, one more can be
+  queued after the load, and the game itself refuses to activate it once the count reaches the uses (the Ship is spent).
+- **Multiplayer:** every player needs the same setting and data. The rule reads only the researching player's own
+  techs and payments; the counter reads the local player's (display only). Not tested in multiplayer.
+- **Log:** `researchLimit: the Data subtype ResearchLimit on a Tech target gives uses of that tech; ... (multiplayer
+  unverified)`; with `log`, each limited tech once (`IMShipFarrapo (tech 7937) is limited: 0 uses until an effect gives
+  some`), each effect (`player 1: IMShipFarrapo (tech 7937) applied +1 Absolute: 0 -> 1 uses (0 used)`, `..., after a
+  load`), each paid or cancelled research (`player 1 paid a research of IMShipFarrapo (tech 7937): 1 of 1 uses`) and each
+  counter that changes (`button of IMShipFarrapo (tech 7937, disabled): 0 uses left`). `hook reached: tech subtype
+  lookup (0x61FF5D)`, `... can-research test (0x4C6968)`, `... research payment (0x9E67E1)`, `... button corners command
+  panel (0x4625D3)`, `... button corners draw (vtable 0xB90A30 +10h)`.
+- **Tested in WoL (2026-12-10, single player, `F:\AoE3-UHC-WoLTest` with the data of 2026-12-09, our `UHC.dll` as WoL's
+  DLL with `researchLimit log` in `wol.cfg`, the pack applied; a scenario on a test map: Ethiopians with an Italian and a
+  German Colony, Ships granted by a trigger, the Italian Age III and IV age-ups at 0:40 and 1:20 and "Colonia Tovar" at
+  2:00 set by triggers, researches by `researchByID`; the count bytes and limits read from memory):**
+  - before the age-up: Farrapo refused (no payment), its button greyed with a red `0`;
+  - after Age III: 1 use each; Farrapo researched (paid, 1 of 1), a second one at once refused; the count byte 1;
+  - after Age IV: Farrapo 1 left, Legione Agricola 2; Farrapo researched again: the count byte 2, the definition's
+    limit 2 (the stock activation took the second research of an active tech);
+  - "Colonia Tovar" (`Assign`): the German shipments 0 → 1 each, counters `1`;
+  - a save at 3:15 loaded in the same process: the effects ran again (`after a load`), the limits 2 / 2 / 1 as before;
+    Farrapo (2 of 2) refused, Legione Agricola accepted (1 of 2);
+  - `showButtonHotkeys` on as well: its keys on the train buttons as before (the shared button hooks).
+  - **Not tested yet:** the units arriving (in the scenario route no shipment arrived, the card's German wagon neither:
+    the player has no home city there; a skirmish is the next test), Mexico's San Patricio in game, the AI researching
+    a limited tech, the native and trade route panels (no click there for a greyed button: a greyed button shows no
+    counter), the minimised interface, multiplayer, a video, and the A/B performance run.
 
 #### hcTargetTechs
 
@@ -11211,6 +11541,9 @@ inventoryBars [UnitType] [always] [noSites] [trees] [other=RRGGBB] [log]
   what it holds now as a share of what it was created with, in the colour of the resource it holds most of: gold yellow,
   wood brown, food red, any other resource `other=RRGGBB` (default light blue). A fattened sheep or cow above its
   `InitialResource` shows a full bar.
+- **Undepletable resources:** a proto with `<Flag>UnlimitedSupply</Flag>` (a mill, a plantation, a rice paddy: the
+  gather tick never takes from it) gets no bar, since what it holds never runs out. With `log`, once per proto:
+  `inventoryBars: unit 52 (Mill) has UnlimitedSupply: no bar`.
 - **Units with no HP bar:** mines, bushes and carcasses get the bar where their HP bar would be, a little higher. Only
   what the player sees now: a mine under the fog shows nothing. `noSites` turns this part off. Trees are left out (a
   forest would be a wall of bars); `trees` adds them.
@@ -12632,11 +12965,20 @@ showButtonHotkeys [log]
   `MonasteryAccel`. WoL binds the Settler's `V` in the `game` context, so the stock tooltip had no key for it. With
   this key the `game` context is searched too, after the others: the Settler's button shows `V`, and its tooltip
   reads `Settler (V)` (picture below).
+- **Case** (2026-12-13): the game matches a proto's `tis("X")` to the keymap's text letter for letter, case included,
+  while the command itself finds its proto in any case. WoL's keymap writes `tis("HouseBrazil")` and the proto is
+  `Housebrazil`, so the Bolivian Pongo's house built on `E` while its button and tooltip named no key. With this
+  key the match ignores case: the house shows `E` (picture below). In WoL's keymap of 2026-12-13, 28 names differ
+  from their proto in case only (`HouseBrazil`, `NAMilitia` for `NAmilitia`, `AfricanVillager`, `logcabin`, ...); all
+  now show their key. Only the key lookup's own call of the text search changes (0xAB490B).
 - **Panels:** the command panel (normal and minimised interface), the native panel of a Trading Post on a native
   socket and the trade route panel. Not on techs, the Commands row or the big buttons (out of scope).
 - **Simulation:** none. Interface only: players may set it differently.
-- **Log** (with `log`): `showButtonHotkeys: button 2074, uiBuildMode(444): Z`, one line per button whose key changes,
-  and `: no key` for a train or build button without one.
+- **Log** (with `log`): `showButtonHotkeys: uiBuildMode(444): Z`, one line per command whose key changes, and
+  `: no key` for a train or build button without one (before 2026-12-10 the line also named the button:
+  `button 2074, uiBuildMode(444): Z`). `hook reached: button corners command panel (0x4625D3)` and `... button corners
+  draw (vtable 0xB90A30 +10h)`: the button hooks are shared with [`researchLimit`](#researchlimit) (2026-12-10), so the
+  two keys go in the same cfg when two DLLs run.
 - **Status:** see the tests below.
 
 Tests (2026-11-30, a copy of WoL, single player, posted input only):
@@ -12653,6 +12995,7 @@ Tests (2026-11-30, a copy of WoL, single player, posted input only):
 | Key off | pass: no letters |
 | Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`), Ethiopians | pass: applied, hooks reached, the letters in place |
 | The AI (an AI in the British skirmishes) | pass: no XS error; 31 units at 450 s |
+| Case (2026-12-13), Bolivians, skirmish: the Pongo (`Mitayo`) | pass: `uiBuildMode(1498): E` on the house (`Housebrazil`), hook 0xAB490B reached; control, the DLL before the fix: `uiBuildMode(1498): no key`, and `E` still started a house |
 
 **Where the player sees it** (the screens of the interface rules):
 
@@ -12661,6 +13004,7 @@ Tests (2026-11-30, a copy of WoL, single player, posted input only):
 | The game, normal interface | ![](media/showButtonHotkeys-normal-towncenter.png) ![](media/showButtonHotkeys-normal-build-remapped.png) ![](media/showButtonHotkeys-normal-native.png) |
 | The game, minimised interface | ![](media/showButtonHotkeys-min-towncenter.png) ![](media/showButtonHotkeys-min-build.png) |
 | The tooltip | ![](media/showButtonHotkeys-tooltip-game-context.png) |
+| The Pongo's buttons (Bolivians, the case fix) | ![](media/showButtonHotkeys-case-housebrazil.png) |
 | Key off | ![](media/showButtonHotkeys-control-build.png) |
 | Beside WoL's DLL | ![](media/showButtonHotkeys-beside-wol-dll.png) |
 | Home city, deck builder, "View All Cards", tech tree | not applicable: cards and techs have no train or build hotkey |
@@ -13873,7 +14217,6 @@ implemented yet; ignored`, and nothing changes:
 | `flagoverrideeffect` | WoL's flags. |
 | `optionhighpolycliff` | Higher-detail cliffs. |
 | `alpha2coverage` | A graphics option. |
-| `loadingScreenCount` | More loading screens. |
 | `map` | The hotkey for `uhcSyncTrack()`, WoL's sync tracker. |
 
 `tacticSwitching` is not implemented either, and `wol.cfg` does not use it. Their patch sites are

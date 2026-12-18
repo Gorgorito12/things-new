@@ -135,6 +135,7 @@ NEEDS = {
     "partisans": [_pack("guerrilla")],
     "researchOnTheMove": [_pack("research-on-the-move")],
     "politicianEnablesTech": [_pack("politician-ui")],
+    "researchLimit": [_pack("immigrant-shipments")],
     "transformChecks": [_pack("special-transforms")],
     "autoScout": [_pack("auto-scout")],
     "moveStartAnimation": [_pack("leather-cannon", optional=True, why="the example cannon and both rammer clips"),
@@ -149,6 +150,7 @@ NEEDS = {
                                "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount "
                                       "effect for a reset"}],
     "civNotDeleteable": [{"kind": "manual", "link": "docs", "why": "the <NotDeleteable> tags in data\\civs.xml"}],
+    "nextBuildFree": [{"kind": "manual", "link": "docs", "why": "the NextBuildIsFree effect in data\\techtreey.xml, its unit type on the buildings and the icons art\\ui\\uhc\\freebuild\\free_*.ddt"}],
     "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
                                                             "tools/make_avatar_table.py lists WoL's own"}],
 }

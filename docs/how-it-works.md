@@ -2569,6 +2569,47 @@ read), no x87 value is live (the angle was stored at 0x4CEC0D, the coordinates a
 EBX, ESI and EDI are callee-saved in the C function. The names are `std::string`s that only change during a data load. The
 hook chooses a sound only: nothing in the simulation reads it.
 
+### broadsideArc and broadsideBothSides
+
+**Stock.** The broadside unit action's update calls 0x4C1020(target ID) and then the fire step FUN_004C1290 (0x4C0EB6,
+0x4C0EDB), without reading the first one's result. 0x4C1020 flattens the unit's forward ([[unit+48h]+0Ch], or
+[unit+20h]) and the direction to the target, measures the angle to the bow and to the stern (0x423832, the acos of a dot
+product), builds the perpendicular of the target's direction and turns the unit toward the nearer beam through 0x4C0FF8:
+above 0.0349 rad (2 degrees) a facing goal for the turn controller 0x48BFFF, else a snap. The fire step takes the side
+from the sign of `dx*[unit+28h] - dz*[unit+20h]` (the normalized direction to the target against the forward): >= 0 the
+slots 0..`[ua+80h]`-1 (MuzzleR), < 0 the rest (MuzzleL). For each slot of the side whose time `[ua+74h][i]` is set and
+not after `[world+108h]` (0x4C1366..0x4C1382): the muzzle (attach type `[0xD6F6A8]` or `[0xD6F6B0]`, index the low byte
+of `[ua+68h][i]`) through 0x4A98C2(type, index, &pos `[esp+18h]`, &`[esp+30h]`, &`[esp+3Ch]`, &`[esp+24h]`, 1, 1)
+(`ret 20h`), the shot's effect 0x4CEB37(target, pos, `[esp+3Ch]`, `[esp+30h]`, `[esp+24h]`), the launch object's start
+`[[ua+94h]+38h]` = pos (made by 0x4DBA02 when missing), the launch 0x499422(unit, target, 0, 0, object), the time zeroed.
+A slot not yet due clears `[esp+13h]` (0x4C1388); at the end (0x4C139A) a set byte times the next volley (0x4CEF3D ->
+0x4CEE48), else the step returns (0x4C13A6). No angle limit exists, and the other side's slots are never fired.
+
+**broadsideArc.** A `jmp` replaces `test al,al / je 4C138Dh` (8 B) at 0x4CE9E3, right after the muzzle lookup: a failed
+lookup still goes to 0x4C138D; otherwise `UhcBroadsideArcAllows(ua, slot, target, &pos)` measures, on the ground plane, the
+angle between the slot's beam (the unit vector whose cross with the forward is +1 for the right side, -1 for the left: the
+fire step's own convention) and the line from the muzzle to the target's position, and compares its cosine with the tag's.
+Fire: 0x4CE9EB (the effect and the launch as stock). Hold: 0x4C1388, the stock path of a slot not yet due, so the slot stays
+loaded and the side's next volley waits for it. The update keeps turning the ship toward the beam, so a held slot fires
+once it bears. The tag is kept per {proto ID, action name index} through the shared action tag hook, cleared on each data
+load.
+
+**broadsideBothSides.** A `jmp` replaces `cmp byte ptr [esp+13h],1 / pop ebp / je 4CEF3Dh` (12 B) at 0x4C139A, the end of
+the side loop (also reached from 0x4DBA31). `UhcBroadsideOtherSide(ua, target)` runs, then the three stock instructions
+(the jumps to 0x4CEF3D and 0x4C13A6 explicit). For a tagged action whose launch object exists and is not an ability's
+(the fire step's own test, 0x4CEF47), it recomputes the stock side, takes the other side's due slots, and when there are
+some, finds a target: 0x4A1C55 (units within MaxRange `[ua+24h]` + the obstruction + 12 m), the world's target finder
+`[world+184h]` set up as the auto-attack does (0x492716, `+8Ch`, `+8Eh`, `+93h`) and run (0x49A098), and its first entry
+whose attack choice is this action (`[entry+4]` = `[[ua+4]+0]`), alive, not garrisoned, on that side (and within the
+action's `<BroadsideArc>` of the beam, measured from the ship's centre), in range (virtual `+0CCh`) and seen (0x48A9EF). Each
+due slot of that side is then fired with the stock calls above (0x4A98C2, 0x4CEB37, `[obj+38h]`, 0x499422; `broadsideArc`
+per muzzle), and its time zeroed. No target: the unit waits 250 ms of game time (a map by unit ID, cleared on a data load
+or when the game time goes back). The power counter `[ua+64h]` is not touched.
+
+**Why it is safe.** Both hooks replace whole instructions and leave through explicit jumps to the stock targets; no x87 value
+is live at either site, and the callees are stdcall and keep EBX, ESI, EDI, EBP. The calls the second key makes are the fire
+step's own, with the same arguments. Everything is read from game state; every machine needs the same cfg and data.
+
 ### abilitySlots
 
 **Abilities.** `data\abilities\abilities.xml` is loaded into the ability manager `[world+56Ch]`,
@@ -3297,6 +3338,36 @@ takes after a creation. Any other unit re-executes the two `mov`s and continues 
   verified).
 - **Not covered:** the `MutateDopples` refresh (no stock proto uses it), the dopples a saved
   game already holds, and the dopple of a live unit that later dies out of sight.
+
+**The carcass under the fog** (not with `keepFog`). Most hunts are not `Doppled` but
+`VisibleUnderFogOnlyAfterSeen`: the unit itself, not a copy, stays drawn in the fog once seen. The
+visibility update computes the unit's masks (`[[unit+B4h]+ACh]` in view, `+B0h`, `+B4h` seen by) in
+FUN_00486B1A (`thiscall(proto, ...)`, `ret 38h`), called at `0x486919` with the isAlive result as
+argument 3 and `&[[unit+B4h]+B4h]` as argument 8. Its head turns argument 3 into a "kept under the
+fog" byte: 1 for `VisibleUnderFog` (flag 8), a live gaia `DoppleOnlyWhenDead` unit or a gaia
+`VisibleUnderFogIfGaia` (9) unit, else 0 (`0x486B51`..`0x486BF6`). Its per-player loop then keeps the
+unit for a player whose tile is fogged when that byte is set, or when the proto has
+`VisibleUnderFogOnlyAfterSeen` (79h) and the player's bit is in the mask of argument 8 (`0x486D59`,
+`0x486DBC`, `0x49329C`; with argument 8 = 0 no mask is read, `0x493345`, `0x4933AC`, `0x67DAB9`).
+A `jmp` over the 6 bytes at `0x486B51` (`cmp dword [edi+54h],8 / jbe`): when the return address is
+`0x48691E` (the unit update; the dopples' own caller `0x4A9D7F` passes alive = 0 and no mask, and
+is left alone), argument 3 is 0 and the proto is of the marker type, the hook writes 0 over
+argument 8 and goes to `0x486BF6`. The carcass is then in a player's view only where he sees it,
+like a unit with none of those flags. Otherwise it re-executes the `cmp` and continues at `0x486B57`
+or `0x486B6A`. The engine runs the update for a carcass when sight around it changes, so its bit
+goes when the player looks away and comes back when he returns (in game, 2026-12-08).
+
+A second `jmp`, over `cmp ecx,20h / jge` at `0x55F5B2`, covers FUN_0048A9EF (`bool
+thiscall(unit, player)`, `ret 4`), which some callers ask instead of the masks: true when the unit
+is in the player's view (`[rec+ACh]`), else the rules at `0x55F5B2` (`VisibleUnderFog` on an explored
+spot, `VisibleUnderFogIfGaia` for gaia, `VisibleUnderFogOnlyAfterSeen` or `Doppled` for a player who
+saw it). For a dead unit of the marker type it returns false through the stock exit `0x55F6DD`.
+The `jge` never jumps (the head checked the player at `0x48AA00`). It was not reached in the test:
+the render reads the masks.
+
+**Why it is safe (fog).** Both hooks keep every register but the flags they replace; argument 8 is
+the caller's copy on the stack. The inputs are the proto, the stock alive result and the unit's own
+state, all simulation data, so every machine computes the same masks.
   No WoL proto uses `MutateDopples` either. <!-- private -->
 
 `expire=` wraps the call 0x49198B of the manager update; past the age it answers true and 0x5038E0 removes the dopple. `[dopple+0]` is the time it was made, kept in the save, and only simulation data decides, so every machine ends the same dopples.
@@ -5273,12 +5344,18 @@ keymap and reset with it. Each of the three panels that lay out train and build 
 FUN_0046188E, the native panel FUN_009ACAF4, the trade route panel FUN_009B687E) sets a button's click command and then
 its shift-click; a `jmp` over the shift-click's `lea` (0x4625D3, 0x9AE07D, 0x9B7EBF) reads the click
 (`trainInSelectedByID(<proto>, 1)` or `uiBuildMode(<proto>)`) with EDI the button, and records the proto's key for that
-gadget. The button class's vtable 0xB90A30, slot `+10h`, points at a function that runs the stock gadget draw 0x443036
-and then, for a recorded button, a text drawable of its own (made by the UI manager `[[0C66244h]+44h]` vtable `+14h(1)`,
+gadget. Those three hooks and the draw slot are the shared button corner text (`buttoncorners.*`,
+`hooks/buttoncorners_hooks.asm`, `AddButtonCornerText`), which researchLimit also writes on research buttons. The
+button class's vtable 0xB90A30, slot `+10h`, points at a function that runs the stock gadget draw 0x443036 and then,
+for a recorded button, a text drawable of its own (made by the UI manager `[[0C66244h]+44h]` vtable `+14h(1)`,
 font `Arial Outlined 12` from the font manager 0x58EBA5, colour 0x5BF372, text 0x593DA0), sized to the letter's box
 (vtable `+10h`) and placed at the button's corner `[g+30h]`, `[g+34h]` (vtable `+18h`, the call the gadget draw uses
 for its own text). The tooltip lookup FUN_008F8F5E also searches the context `game` (the hook of customHotkeyContexts
-at 0x8F9696, written by either key). **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
+at 0x8F9696, written by either key). The key lookup FUN_00AB481D finds the proto's `tis("X")` in each keymap command
+with the substring test 0x58F8EE, which compares UTF-16 units exactly, while the command finds its proto without case
+(0x5A2346): a keymap spelling `tis("HouseBrazil")` for the proto `Housebrazil` had a working key that no tooltip named.
+The lookup's one call of that test, 0xAB490B, calls a case-blind search with the same frame instead (`ret 8`); the
+test's other callers keep the exact compare. **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
 `[g+0Ch]`, whose generation changes when a panel is rebuilt, so a new gadget at an old address shows nothing until
 the panel lays it out.
 
@@ -5953,6 +6030,11 @@ through a wrapper that adds the others, and the hook returns the real limit to t
 
 Names resolve at the first use through the table `<UnitType>` reads, `[db+190h]` (0x58E685, 0x40295B), which holds protos and
 abstract types, and the members through the is-a test 0x44D7FA, which takes both.
+
+With several `<SharedBuildLimitUnit>` the limit is the sum (or with `<SharedBuildLimitMax>` the highest) of the stock limits
+of the listed protos whose player copy has its enabled byte `[proto+1D6h]` set. The count 0x4C7BC5 has a branch for proto
+flag 91h (`TCBuildLimit`): such a proto returns the count of the abstract type `[0DC1354h]` through 0x4C846D (the pool of
+`LogicalTypeTCBuildLimit` units), not its own units; measured in game, every Covered Wagon proto returned the one Town Center.
 ### annexFacing
 
 **[O] What the build command carries.** The command of type 3 (sender 0x82F548) holds the unit IDs of its builders at
@@ -6032,16 +6114,26 @@ parent keeps its annexes only by the link of the session: its death does not rea
 ### doNotQueue
 
 A unit's action list `[manager+14h]` (`+0` count, `+8` pointers) holds all its actions: in a Barracks 16 fixed ones (idle,
-types 29, 68 and 34) and then the Train actions. `[manager+24h]`, the current action, was the idle one while a Train action
-ran, so a building's queue is not the current action: the list order is. The first Train or Research in the list has the
-state 14h and advances. The action add 0x494894 appends, and the queue routine calls it at 0x9CE81A. The hook calls it and
-then moves the new action before the first Train or Research of the list, behind those of a tagged proto.
+types 29, 68 and 34) and then the Train and Research actions, in the order they were queued (the add 0x494894 appends).
+`[manager+24h]`, the current action, was the idle one while a Train action ran, so a building's queue is not the current
+action: the list order is. The list update calls every action's update each tick, and the Train update (0x9EA28B, at
+0x9EA364) and the Research update (0x9E648B, at 0x9E6510) each ask 0x9CA1F0, `bool thiscall(manager, action)`, `ret 4`,
+whether the action may advance. Stock, that function says yes when the world byte `[world+6910h]` is clear (it is set at
+0xA071FF when the game starts; queues work in every game seen, so it is set there); yes when the action's slot 58h says it
+is not queued (Research: 0x9E5EAD, false for a tech with the flag DoNotQueue, bit 1Ah; Train: 0x4474C9, always true);
+otherwise yes only for the first Train or Research action of the list. For a trainer of the type `*[0xD6F4A8]` (0x44D7FA)
+whose player passes 0x466BEC (`[[world]+B0h]`, the unit ID), Research and Train are two queues: each action looks only for
+the first of its own kind.
 
-The action that was first keeps its state and progress: it no longer advances until the tagged one leaves the list, as the
-two timings of the guide show. The list is saved in order.
+The hook writes a `jmp` over the head of 0x9CA1F0 (`push ebp / mov ebp,[esp+8]`, 5 bytes) to a C++ copy of it, with two
+rules added: a Train action whose first entry's proto has the tag answers yes at once, as if its slot 58h were false; and
+the search for the first queued action skips such actions, so the action behind a tagged one is first and advances. The
+stock search does not skip a research of a flagged tech, and the copy keeps that. Nothing is stored, and the list is saved
+in order, so a saved game needs nothing more.
 
-The tech flag of the same name is bit 1Ah. Its reader is the Research action's slot 58h, 0x9E5EAD (slot 58h of the Train
-action just returns 1), called only from 0x9CA1F0 when the world byte `[world+6910h]` is set.
+The first version (2026-11-05 to 2026-12-17) moved the new action to the front of the list at the add's call 0x9CE81A: the
+tagged unit trained first and the one in training waited. The other edition's flag means "not held by the queue", hence
+this version.
 
 Shipments have no such list, as far as a static reading goes: the send (0x8577D2, 0x858299) pays and starts the card.
 `[hc+4D8h]`, with the count at `+4DCh`, refuses a card while it is not empty (0x858301, 0x85A7C7; 0x855F8F for the AI), but
@@ -6308,6 +6400,51 @@ The same take in the minimised UI: 535 fps, 2.6 ms, 0 frames over 50 ms.
   The world tick does nothing while no count changed; a marker move walks the unit table once.
 - Videos (`record --perf`, other games on the machine, not a perfprobe A/B): key on 490 fps, longest frame 46 ms, none
   over 50 ms; key off 424 fps, 24 ms, none over 50 ms.
+
+### researchLimit
+
+`src/features/researchlimit.cpp`; the shared `techsubtypes.*`, `techdefcopy.*`, `canresearch.*`, `researchpay.*`,
+`techflags.*`, `techrollover.*` and `buttoncorners.*` (`hooks/buttoncorners_hooks.asm`).
+
+- **What stock already counts:** each player's node of a tech (24h bytes, 0x94ADAA(`[world+7Ch]`, player, tech)) holds
+  a research count, the byte `[node+21h]`, bumped by the activation 0x94CF27 at 0x94D02F; its definition (`[node+0]`,
+  34h bytes) a limit, the byte `[def+32h]` (`<ResearchLimit>`, 1 by default, set at 0x6236F9). Once a tech is active
+  (0x480476), the can-research test 0x4C6968 (its cold chunk 0x68FDD4: `cmp dl,[ecx+32h] / jb`) and the activation
+  (0x94CF80: `cmp cl,[eax+32h] / jae 94D216h`) let it be researched again only while the count is below the limit. Both
+  read the limit through the player's node; both are verified, never written (`ResearchLimitCheck`,
+  `ResearchLimitActivate`). The checks are skipped for a tech with bit 18 (HomeCity) or 29 (YPInfiniteTech), and for
+  one that is not active yet.
+- **The effect** (`AddTechTechSubtype`, a Data subtype on a Tech target, kind 4): its parse callback reads the effect's
+  `<Target type="Tech">` child (children `[node+8]`, count `[node+0Ch]`, name `[[node+4]+18h][[node+18h]]`, text
+  `[child+14h]`) and keeps the name; once the database has its names (`[db+3824h]`, count `[db+3828h]`), those techs are
+  the limited ones. On apply and unapply the handler keeps the player's effects in order, folds them (Absolute adds,
+  Assign takes the larger, each step clamped to 0..255) and writes the result to `[copy+32h]` of the player's private
+  copy of the definition (`PrivateTechDefinition`, shared with techRenameEffect, techAgeRequirement and techIcon), then
+  marks the player's tree dirty (0x506A41) so the panels ask again. A copy is remade, with a new generation, when the
+  node does not point at it (a new or loaded game): the key's state for an older generation reads as 0 uses.
+- **The refusal** (`AddCanResearchFilter`): for a unit of a player, a limited tech is refused while the player's
+  researches reach his uses, active or not: so the first research is refused at 0 uses too, which stock never checks.
+  The research start asks the test at 0x9E670B inside the command's execution, so the research does not start on any
+  machine; the command panel asks it per button, so the button is greyed. A HomeCity or YPInfiniteTech tech is left to
+  stock (logged once).
+- **The researches:** the count byte plus the researches paid and not activated yet. The shared payment
+  (`AddResearchPayer`, a claim that never claims) adds one per research of a limited tech (`[action+64h]` player,
+  `[action+68h]` tech); `AddResearchRefundObserver` takes one off per refunded cancel; a rise of the count byte takes the
+  pending ones off as they activate. The pending counts live per game (the world pointer, its clock and step count tell
+  a new or loaded game) and are not saved: a research queued at a save is counted again when it activates.
+- **The counter:** `<Flag>ShowResearchLimit</Flag>` (`AddTechFlagHandler`) marks the techs whose buttons show it. The
+  shared button corner text (`AddButtonCornerText`, a live source) gets each command button's click command and, in the
+  command panel, its ID `[esp+2Ch]`: after the tech rollover call 0x4622C5 the refresh writes the tech ID ORed with
+  20000000h there (0x462301..0x46230D), for an enabled or a greyed button, while a greyed button has no click (the
+  `researchByID(<tech>, ...)` format at 0x6967D0 runs only for an enabled one). The text is the local player's uses
+  left, asked again at each draw; red at 0. The native and trade route panels pass no ID: there only an enabled research
+  button shows it.
+- **The rollover** (`AddTechRolloverLine`): one line with the uses left and the uses, or that none were given.
+
+**Why it is safe:** the limit the key writes lives in the player's own copy of the definition, which only the readers
+through that player's node see; nothing is relocated, and the two stock compares are only verified. The refusal runs in
+the research command's execution on every machine and reads only the researching player's node and payments; the
+counter reads the local player's, for display.
 
 ### homeCityTechsInUnits
 

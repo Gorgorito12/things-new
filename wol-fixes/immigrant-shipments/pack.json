@@ -1,0 +1,29 @@
+{
+ "contract": 1,
+ "name": "immigrant-shipments",
+ "title": "Immigrant shipments by age-up",
+ "description": "Each immigrant colony's unit shipments can be sent once per age-up with that immigrant; colony cards give at least one; the buttons show how many are left.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "immigrant-shipments-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "researchLimit"
+  }
+ ],
+ "edits": [
+  "data/techtreey.xml"
+ ],
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "c52975e53a6773a9ddc26149987112e50b0fd41fa8ae7b69d5f37805fda60aa1",
+  "README.txt": "5b0b4a25dc0fe2f65e2eb138ba2d5ee60600271d7156cc0d45e8327e0e4518ac"
+ },
+ "size": 19763
+}
