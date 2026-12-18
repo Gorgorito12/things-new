@@ -364,6 +364,38 @@
    "aliases": []
   },
   {
+   "key": "matchPortraitFix",
+   "group": "Bug fixes",
+   "summary": "In a match, a chat line of a player who has no avatar shows the portrait of their civ.",
+   "description": "In a match, a chat line of a player who has no avatar shows the portrait of their civ. Without the key it shows the first avatar of the game's table, the same monk for everyone. An avatar that is set still shows, and an AI's line keeps its personality's picture. Display only. A game saved without the key keeps the monk.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "bug-fixes.md#matchportraitfix",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "randomMapPick",
+   "group": "Bug fixes",
+   "summary": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they...",
+   "description": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they are kept in uhc-recent-maps.txt). A number from 0 to 50 changes how many; never more than half of the set. A map the set lists twice counts once. Multiplayer games keep the stock draw, which every player makes from the shared seed.",
+   "example": [
+    "5"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "bug-fixes.md#randommappick",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "civlessPlayerGuard",
    "group": "Bug fixes",
    "summary": "At the start of a game, a player whose civ cannot be set (a Random Personality AI whose civs the other players already have, or a human still on Random) gets a civ the...",
@@ -3182,8 +3214,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 196,
-  "in_catalog": 190,
+  "handled_keys": 198,
+  "in_catalog": 192,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

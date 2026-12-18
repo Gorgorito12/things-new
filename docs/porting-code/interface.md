@@ -17,6 +17,8 @@ Contents:
 - [attackTypeIcons](#attacktypeicons)
 - [minUIStats](#minuistats)
 - [playerIcon](#playericon)
+- [matchPortraitFix](#matchportraitfix)
+- [randomMapPick](#randommappick)
 - [loadingScreenCount](#loadingscreencount)
 - [randomCivLobby](#randomcivlobby)
 - [autoScout](#autoscout)
@@ -5822,6 +5824,348 @@ UhcPlayerIconHook PROC
     popfd
     ret
 UhcPlayerIconHook ENDP
+
+END
+```
+
+## matchPortraitFix
+
+Contract: [matchPortraitFix](../porting-to-another-dll.md#matchportraitfix).
+
+Sites: `MatchPortraitChat` `0x644ADA` (77 B), `MatchPortraitSize` `0x644B6C` (12 B), `MatchPortraitCallA` `0x7097DF` (9 B), `MatchPortraitCallB` `0x70AA43` (9 B), `MatchPortraitLookup` `0x7A77EF` (27 B).
+
+### src/features/matchportrait.cpp
+
+```cpp
+// matchPortraitFix: a player with no avatar shows the civ's portrait in the match's chat.
+//
+// The chat line of a human player draws the texture [player+0DCh] (0x644ADA) and, when that is -1, the small portrait of
+// the player's civ, [civ+0D0h] (0x644B06). An AI's line takes its personality's picture before either (0x644A90).
+//
+// When a match starts, FUN_0070904B (and FUN_0070A488, its multiplayer twin) read each player's AvatarID setting and
+// look it up in the avatar table (0x7A77EF). Only the online service ever wrote that setting, and the lookup of an
+// empty name returns the table's first entry, so every player gets the same picture, the monk of avatarY52, and the
+// civ's portrait is never reached.
+//
+// The two calls of the lookup (0x7097DF and 0x70AA43) go through a function that answers "no avatar" for an empty name:
+// the callers then leave [player+0DCh] at -1 and the path [player+0D8h] empty, and the chat draws the civ's portrait. A
+// saved game keeps that path, so the loaded game does the same; a game saved without the key keeps the stock picture.
+//
+// The chat draws the picture at its texture's own size. The avatars are 64 x 64 and a civ's portrait may be larger, so
+// a hook at 0x644B6C caps the size at 64.
+#include <windows.h>
+
+#include <cstdint>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+namespace uhc {
+namespace {
+
+using LookupFn = void*(__thiscall*)(void* table, const wchar_t* const* name);
+const auto kLookup = reinterpret_cast<LookupFn>(0x007A77EF);
+
+constexpr std::uint32_t kLookupCallA = 0x007097DF;
+constexpr std::uint32_t kLookupCallB = 0x0070AA43;
+
+bool g_logged = false;
+
+}  // namespace
+
+extern "C" {
+
+void* __fastcall UhcMatchPortraitLookup(void* table, void*, const wchar_t* const* name) {
+  if (name != nullptr && *name != nullptr && **name != L'\0') {
+    return kLookup(table, name);
+  }
+  if (!g_logged) {
+    g_logged = true;
+    Log(L"hook reached: matchPortraitFix: a player with no avatar shows the civ's portrait");
+  }
+  return nullptr;
+}
+
+void UhcMatchPortraitSizeHook();
+
+}  // extern "C"
+
+Outcome ApplyMatchPortraitFix(const Config& config) {
+  if (config.First("matchPortraitFix") == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  if (!VerifyAll("matchPortraitFix", {&sites::kMatchPortraitCallA, &sites::kMatchPortraitCallB,
+                                      &sites::kMatchPortraitLookup, &sites::kMatchPortraitChat,
+                                      &sites::kMatchPortraitSize})) {
+    return Outcome::kFailed;
+  }
+  if (!WriteCall(kLookupCallA, reinterpret_cast<const void*>(&UhcMatchPortraitLookup)) ||
+      !WriteCall(kLookupCallB, reinterpret_cast<const void*>(&UhcMatchPortraitLookup)) ||
+      !WriteJmp(sites::kMatchPortraitSize.va, reinterpret_cast<const void*>(&UhcMatchPortraitSizeHook), 8)) {
+    return Outcome::kFailed;
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/matchportrait_hooks.asm
+
+```asm
+; matchPortraitFix (src/features/matchportrait.cpp). The chat line draws its picture at the texture's own size, read at
+; 0x644B41 into [esp+10h] (height) and [esp+14h] (width). The avatars are 64 x 64; a civ's portrait may be larger. The
+; hook replaces 0x644B6C `mov ecx,[esp+10h]` / `mov edx,[esp+14h]` (8 bytes, a jump target only at its first byte), caps
+; both at 64 and goes on at 0x644B74, which reads neither EAX nor the flags before writing them.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+.data
+chatPortraitBack dd 00644B74h
+
+.code
+
+UhcMatchPortraitSizeHook PROC
+    TRACE_ONCE "matchPortraitFix chat picture size (0x644B6C)"
+    mov ecx, [esp+10h]
+    cmp ecx, 64
+    jle heightOk
+    mov ecx, 64
+    mov [esp+10h], ecx
+heightOk:
+    mov edx, [esp+14h]
+    cmp edx, 64
+    jle widthOk
+    mov edx, 64
+    mov [esp+14h], edx
+widthOk:
+    jmp chatPortraitBack
+UhcMatchPortraitSizeHook ENDP
+
+END
+```
+
+## randomMapPick
+
+Contract: [randomMapPick](../porting-to-another-dll.md#randommappick).
+
+Sites: `RandomMapSession` `0x404E8B` (5 B), `RandomMapDraw` `0x4228DF` (64 B), `RandomMapIsMultiplayer` `0x70A49D` (16 B), `RandomMapPick` `0x833B93` (24 B), `RandomMapWalk` `0x833BAB` (50 B).
+
+### src/features/randommappick.cpp
+
+```cpp
+// randomMapPick [recent]: a map set (Normal Maps, Land Maps, ...) does not give a map again before <recent> others.
+//
+// At the start of a match FUN_00833AC4(stream, set, out name, mask) takes a map from the set: it counts the maps whose
+// flags, [0xDCB4AC][i], have a bit of the mask (the map allows this number of players), draws 0..count-1 from stream 2
+// of the generator 0xC66588 (0x833BA6, 0x4228DF) and walks the set to that map. In a single player game the stream
+// still has the clock's milliseconds the game started with, moved by one draw per AI with a random personality, so the
+// draw is even; but nothing remembers the maps already played, and a set of 72 repeats one within 10 games half of
+// the time.
+//
+// The key replaces that one draw. It leaves out the last <recent> maps taken (by name, at most half of the maps that
+// fit), counts a map the set lists twice once, and draws among the rest with the same stock function and stream. The
+// names are kept in kRecentMapsFile, so the next start of the game knows them. In a multiplayer game every player makes
+// this draw by itself from the shared seed, so there the stock draw stays: another map on one PC would split the game.
+#include <windows.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cwchar>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../hostfiles.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../startup.h"
+
+namespace uhc {
+namespace {
+
+using DrawFn = int(__thiscall*)(void* rng, int stream, int low, int high);
+using SessionFn = void*(__cdecl*)();
+using IsMultiplayerFn = bool(__thiscall*)(void* session);
+const auto kDraw = reinterpret_cast<DrawFn>(0x004228DF);
+const auto kSession = reinterpret_cast<SessionFn>(0x00404E8B);
+
+constexpr int kMaxRecent = 50;
+
+// The set's list of names, as FUN_00833AC4 walks it.
+struct MapNames {
+  int unknown;
+  const wchar_t* const* names;
+  int count;
+};
+
+int g_recent = 5;
+std::vector<std::wstring> g_taken;  // the maps taken, oldest first
+
+std::wstring RecentPath() { return ExeFolder() + kRecentMapsFile; }
+
+void LoadTaken() {
+  std::FILE* file = nullptr;
+  if (_wfopen_s(&file, RecentPath().c_str(), L"r, ccs=UTF-8") != 0 || file == nullptr) {
+    return;
+  }
+  wchar_t line[260];
+  while (std::fgetws(line, 260, file) != nullptr) {
+    std::wstring name = line;
+    while (!name.empty() && (name.back() == L'\n' || name.back() == L'\r')) {
+      name.pop_back();
+    }
+    if (!name.empty()) {
+      g_taken.push_back(name);
+    }
+  }
+  std::fclose(file);
+}
+
+void SaveTaken() {
+  std::FILE* file = nullptr;
+  if (_wfopen_s(&file, RecentPath().c_str(), L"w, ccs=UTF-8") != 0 || file == nullptr) {
+    Log(L"randomMapPick: cannot write %ls", RecentPath().c_str());
+    return;
+  }
+  for (const std::wstring& name : g_taken) {
+    std::fputws((name + L"\n").c_str(), file);
+  }
+  std::fclose(file);
+}
+
+bool SameName(const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }
+
+bool IsMultiplayer() {
+  void* const session = kSession();
+  return (*reinterpret_cast<IsMultiplayerFn**>(session))[0x6C / 4](session);
+}
+
+struct Choice {
+  std::wstring name;
+  int place;  // its place among the maps that fit, which is what the stock draw answers
+};
+
+}  // namespace
+
+extern "C" {
+
+// In place of draw(stream, 0, high): the place, among the maps of `set` whose flags have a bit of `mask`.
+int __stdcall UhcRandomMapPick(void* rng, int stream, const MapNames* set, std::uint32_t mask, int high) {
+  if (IsMultiplayer()) {
+    Log(L"randomMapPick: a multiplayer game, the stock draw stays");
+    return kDraw(rng, stream, 0, high);
+  }
+  const auto* const flags = *reinterpret_cast<const std::uint32_t* const*>(0x00DCB4AC);
+  std::vector<Choice> maps;
+  int place = 0;
+  for (int i = 0; i < set->count; ++i) {
+    if ((flags[i] & mask) == 0) {
+      continue;
+    }
+    const std::wstring name = set->names[i] != nullptr ? set->names[i] : L"";
+    if (std::none_of(maps.begin(), maps.end(), [&](const Choice& c) { return SameName(c.name, name); })) {
+      maps.push_back({name, place});
+    }
+    ++place;
+  }
+  if (maps.empty()) {
+    return kDraw(rng, stream, 0, high);
+  }
+  const int total = static_cast<int>(maps.size());
+  const int most = (std::min)(g_recent, total / 2);
+  int left = 0;
+  for (auto it = g_taken.rbegin(); it != g_taken.rend() && left < most; ++it) {
+    const auto found = std::find_if(maps.begin(), maps.end(), [&](const Choice& c) { return SameName(c.name, *it); });
+    if (found != maps.end()) {
+      maps.erase(found);
+      ++left;
+    }
+  }
+  const Choice& choice = maps[kDraw(rng, stream, 0, static_cast<int>(maps.size()) - 1)];
+  Log(L"randomMapPick: %ls, from %d maps that fit, %d recent ones left out", choice.name.c_str(), total, left);
+  g_taken.erase(std::remove_if(g_taken.begin(), g_taken.end(),
+                               [&](const std::wstring& name) { return SameName(name, choice.name); }),
+                g_taken.end());
+  g_taken.push_back(choice.name);
+  if (g_taken.size() > kMaxRecent) {
+    g_taken.erase(g_taken.begin(), g_taken.end() - kMaxRecent);
+  }
+  SaveTaken();
+  return choice.place;
+}
+
+void UhcRandomMapPickHook();
+
+}  // extern "C"
+
+Outcome ApplyRandomMapPick(const Config& config) {
+  const auto* args = config.First("randomMapPick");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  if (!args->empty()) {
+    char* end = nullptr;
+    const long recent = std::strtol((*args)[0].c_str(), &end, 10);
+    if (args->size() != 1 || *end != '\0' || recent < 0 || recent > kMaxRecent) {
+      Log(L"randomMapPick: the number of recent maps to leave out must be 0 to %d", kMaxRecent);
+      return Outcome::kFailed;
+    }
+    g_recent = static_cast<int>(recent);
+  }
+  if (!VerifyAll("randomMapPick", {&sites::kRandomMapPick, &sites::kRandomMapWalk, &sites::kRandomMapDraw,
+                                   &sites::kRandomMapSession, &sites::kRandomMapIsMultiplayer})) {
+    return Outcome::kFailed;
+  }
+  LoadTaken();
+  if (!WriteCall(0x00833BA6, reinterpret_cast<const void*>(&UhcRandomMapPickHook))) {
+    return Outcome::kFailed;
+  }
+  Log(L"randomMapPick: the last %d maps taken are left out, %d known", g_recent, static_cast<int>(g_taken.size()));
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/randommappick_hooks.asm
+
+```asm
+; randomMapPick (src/features/randommappick.cpp). The draw of a map from a set, the call of 0x4228DF at 0x833BA6 (ECX =
+; the generator, [esp] = stream, 0, count-1; EDI = the set's list of names, the mask of FUN_00833AC4 at [esp+30h] before
+; the call), calls this hook instead. The helper makes the draw; the hook returns as the stock `ret 0Ch` does, with the
+; place in EAX. The caller reloads ECX, EDX, EBX and EBP after the call.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcRandomMapPick PROTO STDCALL rng:DWORD, stream:DWORD, names:DWORD, fits:DWORD, last:DWORD
+
+.code
+
+UhcRandomMapPickHook PROC
+    TRACE_ONCE "randomMapPick map draw (0x833BA6)"
+    mov eax, [esp+0Ch]           ; count - 1
+    mov edx, [esp+34h]           ; the mask
+    push eax
+    push edx
+    push edi
+    mov eax, [esp+10h]           ; the stream, [esp+4] before the three pushes
+    push eax
+    push ecx
+    call UhcRandomMapPick
+    ret 0Ch
+UhcRandomMapPickHook ENDP
 
 END
 ```

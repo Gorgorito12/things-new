@@ -1980,6 +1980,25 @@ SITES = [
     ("PlayerIconSettingSet", 0xA26361, 0x0B),
     ("PlayerIconStringCtor", 0x401A12, 8),
     ("PlayerIconStringDtor", 0x4010CA, 7),
+    # matchPortraitFix: the two calls of the avatar lookup 0x7A77EF at the start of a match, each with what follows up
+    # to the test of its answer (call / test eax,eax / je 709828h; call / cmp eax,ebx / je 70AA82h); the lookup itself
+    # (thiscall(table, string*), ret 4: an empty name takes the first entry); the chat line's picture: the player's
+    # texture [esi+0DCh], and from 0x644B06 the civ's [eax+0D0h] when it is -1
+    ("MatchPortraitCallA", 0x7097DF, 9),
+    ("MatchPortraitCallB", 0x70AA43, 9),
+    ("MatchPortraitLookup", 0x7A77EF, 0x1B),
+    ("MatchPortraitChat", 0x644ADA, 0x4D),
+    # matchPortraitFix: the picture's size before the draw (mov ecx,[esp+10h] / mov edx,[esp+14h] / lea eax,[esp+24h])
+    ("MatchPortraitSize", 0x644B6C, 0x0C),
+    # randomMapPick: in FUN_00833AC4 (stream, set, out name, mask), from the count of the maps that fit to the call of
+    # the draw 0x4228DF (add edx,-1 / push edx / push esi / push eax / mov ecx,0C66588h / call); the walk to the drawn
+    # map (the set's count [edi+8], the flags [0DCB4ACh], the mask [esp+24h]); the draw (thiscall(rng, stream, low,
+    # high), ret 0Ch); the session getter 0x404E8B and the multiplayer question, its vtable +6Ch, as 0x70A49D asks it
+    ("RandomMapPick", 0x833B93, 0x18),
+    ("RandomMapWalk", 0x833BAB, 0x32),
+    ("RandomMapDraw", 0x4228DF, 0x40),
+    ("RandomMapSession", 0x404E8B, 5),
+    ("RandomMapIsMultiplayer", 0x70A49D, 0x10),
     # randomCivLobby: the head of BMPGameSetupPage::homeCitySelected 0x8B9752 (thiscall(page+5A8h, record&), ret 4:
     # push ebp / push esi / mov esi,ecx / or ebp,-1), where every home city pick of the lobby passes (the mod's own page keeps
     # it); the head of the lobby's network bool setter 0xA26341 (thiscall(settings, id, bool), ret 8: mov ecx,[ecx+8] /
