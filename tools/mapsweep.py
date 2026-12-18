@@ -487,7 +487,7 @@ def start_skirmish(bed, map_name, setup_shot, players=2, opts=None):
     for handle in T._WATCHED.values():  # this process may have watched an earlier game
         T.D.k32.CloseHandle(handle)
     T._WATCHED.clear()
-    lock = T.start_lock()
+    lock = T.start_lock(bed)
     try:
         T.skirmish_to_setup(bed)
         if display_name(bed, map_name).startswith('"'):

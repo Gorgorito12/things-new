@@ -699,11 +699,13 @@ def bed_allows_second_copy(bed):
     return any(line.split()[:1] and line.split()[0].lower() == "multipleinstances" for line in lines)
 
 
-def start_lock():
-    """One copy at a time. Every copy of a mod shares its My Games folder, and two copies that start
-    together collide on the log file there: "Cannot create log file", and the game exits. The test
-    map of a skirmish is a shared file too. Returns the lock's path."""
-    lock = pathlib.Path(os.environ.get("TEMP", ".")) / "uhc-testbed-launch.lock"
+def start_lock(bed):
+    """One copy at a time per My Games folder. Two copies that share it and start together collide on
+    the log file there: "Cannot create log file", and the game exits. The test map of a skirmish is
+    a file there too. A bed with its own folder (`profile isolate`) has a lock of its own, so such
+    beds start at the same time. Returns the lock's path."""
+    own = f"-{bed.name}" if my_games(bed).name.endswith(f" {bed.name}") else ""
+    lock = pathlib.Path(os.environ.get("TEMP", ".")) / f"uhc-testbed-launch{own}.lock"
     deadline, told = time.time() + 300, False
     while True:
         try:
@@ -723,7 +725,7 @@ def start_lock():
 
 
 def launch(bed):
-    lock = start_lock()
+    lock = start_lock(bed)
     try:
         start_game(bed)
     finally:
@@ -853,7 +855,7 @@ def skirmish(bed, test_map=False):
     `map uhcsheep ...` wrote, copied to My Games for the start and removed after it."""
     folder = my_games(bed) / bed_profile(bed)["rm"]
     copies = []
-    lock = start_lock()
+    lock = start_lock(bed)
     try:
         if test_map:
             for ext in (".xs", ".xml"):
