@@ -11078,6 +11078,8 @@ levyMessages [log]
   called, with his name in the `%s`. Without `all='true'` only the player who called reads it, and the game does not
   fill in the `%s`: use a text without it. A tech can have both lines.
 - **A new levy** needs nothing more than its `TextOutput` effect; `YPNoTextMessage` is no longer needed on these techs.
+- **A levy to call again and again** needs `<usemultiple/>` on its command:
+  [A levy that can be called again](#a-levy-that-can-be-called-again).
 - **WoL's data, for the team:** `Serenos` and `SerenosAdvanced` use the string 9000154, "Prussian Levy"; "Serenos levied
   in %s colony!" is 9001454. `Firemen` has its text (9005279) in a comment, and `FiremenAdvanced`, `FiremenGER`,
   `KonigsbergFortifications` and `HanseaticLegion` have none: with the key they can have one.
@@ -14244,6 +14246,40 @@ Governor. [Full video (MP4)](media/fivePoliticians-wol.mp4). With WoL's four-pla
 - **Status:** confirmed (2026-11-13, single player): the Dutch with six obtainable age-I politicians showed five in
   the Town Center's dialog, with this file; with WoL's four-place file the same data crashed at 0x81A80C, and
   showed four with `politicianPlacesFix`. Accepting the fifth was not tried (800 food was not at hand).
+
+### A levy that can be called again
+
+JTMaston's "Infinite tech on protocommand" asks for a levy that can be called any number of times with `YPInfiniteTech`
+on its tech. No key is needed: the game does it with one tag on the command.
+
+![A levy called twice by the same houses](media/researchInAllSelected-wol.gif)
+
+*In WoL, test data:* `<usemultiple/>` on the `FiremenGER` command; the same houses call the firemen twice (the click
+reaches the three houses because of [`researchInAllSelected`](#researchinallselected)).
+
+```xml
+<!-- protounitcommands.xml -->
+<protounitcommand>
+    <name>FiremenGER</name>
+    <Icon>wol\units\infantry_ranged\Fireman\Fireman_icon</Icon>
+    <command>spawnUnits("WoLFiremen", 3, %d)</command>
+    <commandpassesunitid/>
+    <associatedtech>FiremenGER</associatedtech>
+    <rollovertextid>9005277</rollovertextid>
+    <usemultiple/>
+</protounitcommand>
+```
+
+- **Why the flag does nothing:** a called levy never researches its tech. It pays the tech's cost and waits its research
+  points, then the building notes the command as used. `<usemultiple/>`, which WoL already has on `FourOfAKind`, is what
+  skips that note. `YPInfiniteTech` on the linked tech is not read there.
+- **As many times as you like, one at a time per building:** while a building calls a levy its button is gone, and it
+  comes back when the units arrive. Each call pays the full cost. There is no wait between calls but the tech's
+  `<ResearchPoints>`.
+- **With [`levyMessages`](#levymessages)** the levy's text shows at every call.
+- **Multiplayer:** the file is game data, so every player needs the same one.
+- **Status:** confirmed (2026-12-18, single player): two Town Centers called `Levy` with the tag three times
+  each, with its text each time; `FiremenGER` with only `YPInfiniteTech` on its tech could be called once per house.
 
 ### Fixing scenarios after civs.xml changes
 
