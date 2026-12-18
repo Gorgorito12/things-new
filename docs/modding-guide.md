@@ -11015,6 +11015,7 @@ Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese ag
 | Player 2 calls the Boyar levy (the button's own order), key on | pass: the text shows to player 1 |
 | The same, key off | no text |
 | The player calls the Landowner, test data with a second `TextOutput` without `all` | pass: only he reads it; the `%s` stays as it is |
+| The same call with `dinput8.dll` beside WoL's own `uhc.dll` | pass: the key applied, the text waits and prints at the call |
 
 The AI does not call this levy by itself, so the test sent player 2's orders for it, with the tech data as WoL ships it.
 The units of a called levy are asked for by the PC of the player who called: in the films that order was sent by hand
