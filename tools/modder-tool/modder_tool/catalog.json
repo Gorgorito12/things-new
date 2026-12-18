@@ -2970,9 +2970,10 @@
    "key": "moveStartAnimation",
    "group": "Interface",
    "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
-   "description": "Play a one-shot animation from the unit's anim file before sending a ground move order. Set the proto, the tactic and the anim name. The selected units must all match and be idle. Add the named animation to the unit's anim file and keep its normal walk, jog and run entries. An optional fourth argument names an arrival clip played when the unit returns to idle.",
+   "description": "Play a one-shot animation from the unit's anim file before sending a ground move order. Set the proto, the tactic and the anim name. The selected units must all match and be idle. Add the named animation to the unit's anim file and keep its normal walk, jog and run entries. An optional fourth argument names an arrival clip played when the unit returns to idle. Repeat for other proto/tactic pairs. After the arrival name you can add both left and right start clips. These play for destinations outside the forward 30 degrees on either side. For the flat Plasencia pm_ rig only, append pmSteps after both directional clips for turns in place and blending interrupted poses. Use one line per proto and tactic.",
    "example": [
-    "LeatherCannon Bombard Bombard_push_start Bombard_push_stop"
+    "LeatherCannon Bombard Bombard_push_start Bombard_push_stop",
+    "IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -3069,7 +3070,8 @@
    "criticalSoundSet"
   ],
   "repeated": [
-   "dodgeChance"
+   "dodgeChance",
+   "moveStartAnimation"
   ],
   "titles": [
    "Paths",

@@ -11939,6 +11939,40 @@ must match the proto and tactic and be idle. Multiplayer is unverified.
 Add a fourth argument to play an arrival clip when a unit finishes moving and returns to idle.
 If it switches straight from movement to another action, that action takes precedence.
 
+Repeat the line for other units or tactics. The first matching line wins. A mixed selection
+keeps its ordinary move. Each selected unit must match the same line.
+
+Two more arguments name the left and right start clips. For example, a unit with those
+animations can use this line.
+
+```cfg
+moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right
+```
+
+Each unit chooses its clip from its facing and the first destination. A destination within
+30 degrees of straight ahead uses the regular start. A later ground order during the start
+replaces the destination and keeps the current clip. During the walk the game steers normally.
+With directional starts, the arrival clip waits for 100 ms of idle time so closely spaced
+moves can continue without another start. These clips do not play on stationary turns.
+
+For the Plasencia model with the flat `pm_00` through `pm_23` skeleton, append `pmSteps`
+to the six arguments to animate turns in place.
+
+```cfg
+moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps
+```
+
+At rest the figure bends, makes contact with both hands, then takes two, four or six
+steps around the pivot. The wheels roll in opposite directions. The figure lowers the
+prop and lets go after the turn. The full gesture takes 1.24 to 1.94 seconds of game
+time. The selection ellipse follows the game heading immediately.
+During other stationary actions the figure takes a shorter turn from its current
+stance. A sudden change between clips blends the figure into the next pose over
+0.45 seconds, or 0.55 seconds on the way to a ground move. These visual blends
+add no commands or waiting time. Transport changes use the animations and durations
+in the unit's tactics file.
+Use the option only on this rig and leave it off for units with another root rotation override.
+
 In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leather-cannon/README.txt)
 from Packs to install the model, animations, data and this configuration together.
 

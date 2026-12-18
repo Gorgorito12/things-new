@@ -6682,6 +6682,25 @@ A fourth argument can name an arrival clip. The world tick watches the units fro
 command and sends the clip once a unit that actually travelled returns to Idle in the configured
 tactic. An action other than Move, MoveByGroup or Idle ends the watch.
 
+The optional directional start pair uses the cross and dot products of the horizontal
+forward vector and the first waypoint. A 30 degree cone keeps the straight start.
+With this pair the arrival watcher tolerates a 100 ms idle gap between waypoints.
+
+The optional seventh argument `pmSteps` registers a shared Granny sample observer for
+a flat 24-bone character rig. The world tick discovers matching units twice a second.
+For each stationary unit in the configured tactic it tracks heading changes across
+the wrap at 180 degrees. In Idle the observer holds the displayed heading through
+the reach and lift. It eases the root through the arc and offsets the wheels against
+the parent rotation. A two-segment solver follows the two hand contacts of the
+flat rig and alternates the planted foot. A new turn during the pivot can reuse
+the raised pose. During another stationary action a short turn uses the last hip
+position to choose between the rear stance and a side step with weight transfer.
+The observer saves the 24 displayed character transforms per unit. A hip discontinuity
+or a move from the side starts a 450 or 550 ms blend with staggered feet. An interrupted
+blend starts from the last rendered pose. The overlay drops stale snapshots and
+resets on a tactic change. It sends no commands. The transport rig uses authored
+transition clips from the tactic file. See `grannyhooks.cpp` for the shared callback.
+
 ### autoScout
 
 **Who scouts.** The data decides: a unit scouts while its current tactic is the key's (`AutoScout` by default). The
