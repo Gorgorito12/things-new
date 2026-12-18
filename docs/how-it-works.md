@@ -5511,6 +5511,49 @@ so the file is looked for first, and a missing one leaves x2.
 | 0x9A1E8B | `cmp eax,2` / `jne 9A1F16h` (9 B) | 0x9A1E9A, `push ecx`; below 2, 0x9A1F16 |
 | 0x99FC72 | `cmp eax,2` / `jne 99FCFDh` (9 B) | 0x99FC81, `push ecx`; below 2, 0x99FCFD |
 
+### sliderArt
+
+**Stock** (capstone). Every slider has the same pictures, whatever the interface file says. The constructor loads the two
+track pictures by name, `slider_background_vertical_18` into `[slider+1BCh]` (0x5BE44C) and `slider_background_horizontal_18`
+into `[slider+1C0h]` (0x5BE46C). The thumb's handle `[slider+1B8h]` starts at -1, and the first drawing loads
+`slider_pip_vertical` or `slider_pip_horizontal` when it is negative (test 0x46B72B, load 0x5BE5DC). The exe has no string for
+`sliderPipArt`, `sliderAreaArt` or `sliderPipTextureCoords`, which the stock interface files write: they are ignored.
+
+**The change.** The head of the family's attribute reader 0x5CDFCD, `thiscall(slider, XML node)`, the slot +A8h of its three
+classes (0xB8AC80, 0xB91170, 0xB920D8). It runs once per gadget, after the constructor and before the first drawing. The hook
+reads `barTrackArt` and `barThumbArt` with the game's own reader 0x6288D7 and writes the handle of each picture (0x58E3EB)
+into the fields above, so the thumb's lazy load finds it set. A slider without the attributes is left as it is. The lookup
+gives a handle for a file that does not exist too, so the file is looked for first. The names are new ones on purpose:
+honouring `sliderPipArt` would change the bars of the files that already write it.
+
+| Site | Stolen | Continues at |
+|---|---|---|
+| 0x5CDFCD | `push esi` / `push edi` / `mov edi,[esp+0Ch]` (6 B) | 0x5CDFD3, `push edi` |
+
+**Why it is safe.** Nothing runs per frame. ECX is kept; EAX and EDX are written by the stock code before it reads them.
+
+**The pictures.** A vertical bar draws the left 0.5625 of the track's picture over its whole width (texture coordinates 0, 0,
+0.5625, 1 at 0x5BE873), and all of the thumb's.
+
+### wheelScrollsText
+
+**Stock** (capstone). A wheel step is an event of type 1, with 120 per step in `[event+20h]`, up positive. The UI turns it into
+the gadget event 12h (up) or 13h (down) at 0x6D0C3E and looks for a reader (0x436198). The `formatText` gadgets have none, so
+the bar of a text (textScrollBar, its handle in `[text+158h]`) answers clicks and drags only.
+
+**The change.** The hook stands at 0x6D0C3E, before the search. From the gadget under the cursor (`[manager+84h]`) it goes up
+through the parents to a `formatText` (vtables 0xB889A0 and 0xB90ED0). If that text has a bar that is shown and has a range
+(`[bar+140h]` - `[bar+144h]`, in rows), it moves the position `[bar+13Ch]` (0 to 1) by the rows asked for and calls the bar's
+"value changed" (vtable +1Ch, 0x4353BA), as a drag does. The step ends there, through the stock exit 0x6D0C61 of a step that
+had a reader. Any other step goes on as in the stock game.
+
+| Site | Stolen | Continues at |
+|---|---|---|
+| 0x6D0C3E | `mov ecx,[0C66244h]` (6 B) | 0x6D0C44, or 0x6D0C61 when a text moved |
+
+**Why it is safe.** The only way in is the `je` at 0x43AAED. EBX, ESI, EDI and EBP are kept; EAX, ECX and EDX are written before
+they are read. It runs once per wheel step.
+
 ### levyMessages
 
 Calling a levy is the action CommandResearch (type 38h, start 0x9D543F, the order `commandResearch(command, unit)`): it

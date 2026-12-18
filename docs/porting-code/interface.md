@@ -18,6 +18,8 @@ Contents:
 - [minUIStats](#minuistats)
 - [playerIcon](#playericon)
 - [cardCountBadges](#cardcountbadges)
+- [sliderArt](#sliderart)
+- [wheelScrollsText](#wheelscrollstext)
 - [matchPortraitFix](#matchportraitfix)
 - [randomMapPick](#randommappick)
 - [loadingScreenCount](#loadingscreencount)
@@ -6016,6 +6018,344 @@ UhcCardBadgeDeckHook PROC
 noBadge:
     jmp deckNoBadge
 UhcCardBadgeDeckHook ENDP
+
+END
+```
+
+## sliderArt
+
+Contract: [sliderArt](../porting-to-another-dll.md#sliderart).
+
+Sites: `RandomMapStringFree` `0x4010CA` (16 B), `SliderThumbTest` `0x46B72B` (13 B), `TextureByName` `0x58E3EB` (11 B), `SliderTrackLoad` `0x5BE44B` (73 B), `SliderThumbLoad` `0x5BE5DC` (52 B), `SliderAttributes` `0x5CDFCD` (14 B), `SliderAttributeText` `0x6288D7` (32 B).
+
+### src/features/sliderart.cpp
+
+```cpp
+// sliderArt [log]: a slider or a scroll bar of an interface file with pictures of its own.
+//
+// The game gives every slider the same pictures: the constructor loads the track's (`slider_background_vertical_18` at
+// 0x5BE44C, the horizontal one at 0x5BE46C) and the first drawing the thumb's (`slider_pip_vertical` or `_horizontal`,
+// 0x5BE5DC, only while its handle is negative). No attribute of the interface files changes them.
+//
+// Two new attributes do, on any gadget of the slider family: barTrackArt="<path>" and barThumbArt="<path>", under art\ and
+// without the extension. The hook stands at the head of the family's attribute reader 0x5CDFCD, which the three classes
+// share and which runs once per gadget, after the constructor and before the slider is drawn. A slider without the
+// attributes is left as it is; a picture whose file is missing leaves the game's own and logs one line. Display only.
+#include <windows.h>
+
+#include <cstdint>
+#include <set>
+#include <string>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../startup.h"
+
+namespace {
+
+using TextureByNameFn = std::int32_t(__thiscall*)(void* manager, const wchar_t* path, int, int, int);
+const auto kTextureByName = reinterpret_cast<TextureByNameFn>(0x0058E3EB);
+constexpr std::uint32_t kAppGlobal = 0x00C66044;
+constexpr std::size_t kTextureMgrOffset = 0x6A8;
+
+// An attribute of a gadget's XML node, as the game's own string (one pointer, null when empty); false when it is absent.
+using AttributeTextFn = bool(__thiscall*)(void* node, const char* name, wchar_t** text, int);
+const auto kAttributeText = reinterpret_cast<AttributeTextFn>(0x006288D7);
+using StringFreeFn = void(__thiscall*)(wchar_t** text);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(0x004010CA);
+
+// The slider's texture handles.
+constexpr std::size_t kThumb = 0x1B8;  // -1 until the first drawing loads the game's own
+constexpr std::size_t kTrackVertical = 0x1BC;
+constexpr std::size_t kTrackHorizontal = 0x1C0;
+
+bool g_log = false;
+
+// The handle of the picture the attribute names, or -1: no attribute, an empty one or no such file.
+std::int32_t Picture(void* node, const char* attribute) {
+  wchar_t* text = nullptr;
+  std::int32_t picture = -1;
+  if (kAttributeText(node, attribute, &text, 0) && text != nullptr && *text != L'\0') {
+    const std::wstring path = text;
+    const std::wstring file = uhc::ExeFolder() + L"art\\" + path + L".ddt";
+    char* app = *reinterpret_cast<char**>(kAppGlobal);
+    if (GetFileAttributesW(file.c_str()) == INVALID_FILE_ATTRIBUTES) {
+      static std::set<std::wstring> logged;
+      if (logged.insert(path).second) {
+        uhc::Log(L"sliderArt: %hs: no file art\\%ls.ddt; that slider keeps the game's picture", attribute, path.c_str());
+      }
+    } else if (app != nullptr) {
+      picture = kTextureByName(app + kTextureMgrOffset, path.c_str(), 0, 0, -1);
+      if (g_log) {
+        uhc::Log(L"sliderArt: %hs=\"%ls\": texture ID %d", attribute, path.c_str(), picture);
+      }
+    }
+  }
+  kStringFree(&text);
+  return picture;
+}
+
+}  // namespace
+
+extern "C" {
+
+void __stdcall UhcSliderArt(char* slider, void* node) {
+  const std::int32_t track = Picture(node, "barTrackArt");
+  if (track >= 0) {
+    *reinterpret_cast<std::int32_t*>(slider + kTrackVertical) = track;
+    *reinterpret_cast<std::int32_t*>(slider + kTrackHorizontal) = track;
+  }
+  const std::int32_t thumb = Picture(node, "barThumbArt");
+  if (thumb >= 0) {
+    *reinterpret_cast<std::int32_t*>(slider + kThumb) = thumb;
+  }
+}
+
+void UhcSliderArtHook();
+
+}  // extern "C"
+
+namespace uhc {
+
+Outcome ApplySliderArt(const Config& config) {
+  const char* key = "sliderArt";
+  const Config::Args* args = config.First(key);
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else {
+      Log(L"%hs: unexpected argument %hs (expected: [log]); feature not applied", key, arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll(key, {&sites::kSliderAttributes, &sites::kSliderAttributeText, &sites::kSliderTrackLoad,
+                       &sites::kSliderThumbLoad, &sites::kSliderThumbTest, &sites::kRandomMapStringFree,
+                       &sites::kTextureByName})) {
+    return Outcome::kFailed;
+  }
+  return WriteJmp(0x005CDFCD, reinterpret_cast<const void*>(&UhcSliderArtHook), 6) ? Outcome::kApplied : Outcome::kFailed;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/sliderart_hooks.asm
+
+```asm
+; sliderArt (src/features/sliderart.cpp). The head of the slider family's attribute reader 0x5CDFCD, thiscall(slider, XML
+; node), ret 4: push esi / push edi / mov edi,[esp+0Ch], re-executed here. On entry ECX = the slider and [esp+4] = the node;
+; EAX and EDX are free (the stock code loads each before it reads it) and no flag is live.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcSliderArt PROTO STDCALL slider:DWORD, node:DWORD
+
+.const
+sliderContinue DWORD 005CDFD3h
+
+.code
+
+UhcSliderArtHook PROC
+    TRACE_ONCE "sliderArt (0x5CDFCD)"
+    push ecx
+    push DWORD PTR [esp+8]       ; the node
+    push ecx
+    call UhcSliderArt
+    pop ecx
+    push esi
+    push edi
+    mov edi, [esp+0Ch]
+    jmp sliderContinue
+UhcSliderArtHook ENDP
+
+END
+```
+
+## wheelScrollsText
+
+Contract: [wheelScrollsText](../porting-to-another-dll.md#wheelscrollstext).
+
+Sites: `UiHover` `0x40532A` (15 B), `WheelEvent` `0x6D0C3E` (24 B), `WheelEventEnd` `0x6D0C61` (12 B), `TextBarMade` `0x6D4FA7` (9 B), `SliderWheelStep` `0xAB9951` (44 B), `SliderChangedSlot` `0xB8ABF4` (4 B), `SliderChangedSlot2` `0xB910E4` (4 B).
+
+### src/features/wheeltext.cpp
+
+```cpp
+// wheelScrollsText [rows] [log]: the mouse wheel scrolls the text under the cursor.
+//
+// A `formatText` gadget with textScrollBar has a bar that can be clicked and dragged, but no wheel: the UI turns a wheel step
+// into a scroll event (0x6D0C3E) for lists and edit boxes only, and the text has no reader for it.
+//
+// The hook stands where the UI receives a wheel step, before it looks for a reader. When the cursor is over a text whose bar
+// is in use (the text does not fit), the bar moves by `rows` rows per step (default 3) and the step ends there; any other
+// step goes on as in the stock game (the camera's zoom, a list). The bar's position is the one a drag writes, and its own
+// "value changed" function moves the text. Display only.
+#include <windows.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../uigadgets.h"
+
+namespace {
+
+constexpr std::uint32_t kFormatText = 0x00B889A0;   // the two vtables of the formatText gadgets
+constexpr std::uint32_t kFormatText2 = 0x00B90ED0;
+constexpr std::size_t kParent = 0x14;     // any gadget: its parent's handle
+constexpr std::size_t kHover = 0x84;      // the gadget manager: the handle of the gadget under the cursor
+constexpr std::size_t kTextBar = 0x158;   // formatText: the handle of its scroll bar
+constexpr std::size_t kPosition = 0x13C;  // slider: the position, 0 to 1
+constexpr std::size_t kMaximum = 0x140;
+constexpr std::size_t kMinimum = 0x144;
+constexpr std::size_t kValueChanged = 0x1C;  // slider vtable: the position changed, what the drag calls
+constexpr std::size_t kSteps = 0x20;         // the wheel event: 120 per step, up positive
+constexpr int kMaxParents = 8;
+
+int g_rows = 3;
+bool g_log = false;
+
+template <typename T>
+T& At(void* base, std::size_t offset) {
+  return *reinterpret_cast<T*>(static_cast<char*>(base) + offset);
+}
+
+// The scroll bar of the text under the cursor, or null.
+void* BarUnderCursor() {
+  void* manager = uhc::ui::Manager();
+  if (manager == nullptr) {
+    return nullptr;
+  }
+  void* gadget = uhc::ui::Gadget(At<std::int32_t>(manager, kHover), uhc::ui::kAnyGadget);
+  for (int i = 0; gadget != nullptr && i < kMaxParents; ++i) {
+    const std::uint32_t type = At<std::uint32_t>(gadget, 0);
+    if (type == kFormatText || type == kFormatText2) {
+      return uhc::ui::Gadget(At<std::int32_t>(gadget, kTextBar), uhc::ui::kAnyGadget);
+    }
+    gadget = uhc::ui::Gadget(At<std::int32_t>(gadget, kParent), uhc::ui::kAnyGadget);
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+extern "C" {
+
+// True when the step moved a text: the UI does nothing more with it.
+bool __stdcall UhcWheelScrollsText(void* event) {
+  void* bar = BarUnderCursor();
+  if (g_log) {
+    void* manager = uhc::ui::Manager();
+    void* hover = manager == nullptr ? nullptr : uhc::ui::Gadget(At<std::int32_t>(manager, kHover), 0);
+    uhc::Log(L"wheelScrollsText: step %d, cursor over a gadget of class %08X, bar %ls", At<std::int32_t>(event, kSteps),
+             hover == nullptr ? 0 : At<std::uint32_t>(hover, 0), bar == nullptr ? L"none" : L"found");
+  }
+  if (bar == nullptr || uhc::ui::ShownState(uhc::ui::HandleOf(bar)) != 1) {
+    return false;
+  }
+  const float range = At<float>(bar, kMaximum) - At<float>(bar, kMinimum);
+  if (!(range > 0.0f)) {
+    return false;
+  }
+  const float steps = static_cast<float>(At<std::int32_t>(event, kSteps)) / 120.0f;
+  float& position = At<float>(bar, kPosition);
+  const float before = position;
+  position = std::clamp(before - steps * static_cast<float>(g_rows) / range, 0.0f, 1.0f);
+  if (g_log) {
+    uhc::Log(L"wheelScrollsText: range %.2f, position %.4f to %.4f", range, before, position);
+  }
+  if (position != before) {
+    using ValueChangedFn = void(__thiscall*)(void* slider);
+    reinterpret_cast<ValueChangedFn>(*reinterpret_cast<std::uint32_t*>(At<char*>(bar, 0) + kValueChanged))(bar);
+  }
+  return true;
+}
+
+void UhcWheelTextHook();
+
+}  // extern "C"
+
+namespace uhc {
+
+Outcome ApplyWheelScrollsText(const Config& config) {
+  const char* key = "wheelScrollsText";
+  const Config::Args* args = config.First(key);
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    char* end = nullptr;
+    const long rows = std::strtol(arg.c_str(), &end, 10);
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else if (!arg.empty() && *end == '\0' && rows >= 1 && rows <= 20) {
+      g_rows = static_cast<int>(rows);
+    } else {
+      Log(L"%hs: unexpected argument %hs (expected: [rows 1-20] [log]); feature not applied", key, arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!ui::VerifyUiGadgets(key) || !ui::VerifyUiShow(key) ||
+      !VerifyAll(key, {&sites::kWheelEvent, &sites::kWheelEventEnd, &sites::kUiHover, &sites::kTextBarMade,
+                       &sites::kSliderWheelStep, &sites::kSliderChangedSlot, &sites::kSliderChangedSlot2})) {
+    return Outcome::kFailed;
+  }
+  if (!WriteJmp(0x006D0C3E, reinterpret_cast<const void*>(&UhcWheelTextHook), 6)) {
+    return Outcome::kFailed;
+  }
+  Log(L"%hs: %d rows per wheel step", key, g_rows);
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/wheeltext_hooks.asm
+
+```asm
+; wheelScrollsText (src/features/wheeltext.cpp). 0x6D0C3E, the UI's case for a wheel step (reached only from 0x43AAED):
+; mov ecx,[0C66244h], re-executed here. EDI = the event; EBX, ESI, EBP and EDI stay as they are, and EAX, ECX and EDX are free
+; (the stock code loads each before it reads it). When the step moved a text, the hook leaves through 0x6D0C61, the stock exit
+; of a step that had a reader (pop edi / esi / ebp, mov al,1, pop ebx, add esp,34h, ret 8).
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcWheelScrollsText PROTO STDCALL event:DWORD
+
+.const
+wheelContinue DWORD 006D0C44h
+wheelHandled  DWORD 006D0C61h
+uiGlobal      DWORD 00C66244h
+
+.code
+
+UhcWheelTextHook PROC
+    TRACE_ONCE "wheelScrollsText (0x6D0C3E)"
+    push edi
+    call UhcWheelScrollsText
+    test al, al
+    jne handled
+    mov ecx, uiGlobal
+    mov ecx, [ecx]
+    jmp wheelContinue
+handled:
+    jmp wheelHandled
+UhcWheelTextHook ENDP
 
 END
 ```

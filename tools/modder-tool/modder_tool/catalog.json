@@ -3036,6 +3036,52 @@
    "aliases": []
   },
   {
+   "key": "sliderArt",
+   "group": "Interface",
+   "summary": "A slider or a scroll bar of an interface file (data\\ui*.xml) can have pictures of its own.",
+   "description": "A slider or a scroll bar of an interface file (data\\ui*.xml) can have pictures of its own. Two new attributes on any gadget of that family, vertscrollbar included: barTrackArt=\"<path>\" and barThumbArt=\"<path>\", the .ddt under art\\, without the extension. A vertical bar shows the left 0.5625 of the track's picture over its whole width, and all of the thumb's. A slider without them keeps the game's pictures, and so does one whose file is missing (the log names it). Interface only. Add \"log\" to log each picture.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#sliderart",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "changelog-box",
+     "optional": true,
+     "why": "the latest changes box, whose thin scroll bar uses it"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "wheelScrollsText",
+   "group": "Interface",
+   "summary": "The mouse wheel scrolls the text under the cursor, when that text has a scroll bar (textScrollBar in a data\\ui*.xml) and does not fit in its box; anywhere else the wheel...",
+   "description": "The mouse wheel scrolls the text under the cursor, when that text has a scroll bar (textScrollBar in a data\\ui*.xml) and does not fit in its box; anywhere else the wheel does what it did. The number is the rows per wheel step, 1 to 20 (3 if none is given). Interface only. Add \"log\" to log each step.",
+   "example": [
+    "3"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#wheelscrollstext",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "changelog-box",
+     "optional": true,
+     "why": "a text with a scroll bar on the home screen"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "randomCivLobby",
    "group": "Interface",
    "summary": "In a LAN lobby, the Home Cities dialog starts with \"Random\".",
@@ -3265,8 +3311,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 201,
-  "in_catalog": 195,
+  "handled_keys": 203,
+  "in_catalog": 197,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

@@ -221,6 +221,8 @@ PAGES = {
         "minUIStats": ["src/features/minuistats.cpp", "src/hooks/minuistats_hooks.asm"],
         "playerIcon": ["src/features/playericon.cpp", "src/hooks/playericon_hooks.asm"],
         "cardCountBadges": ["src/features/cardcountbadges.cpp", "src/hooks/cardcountbadges_hooks.asm"],
+        "sliderArt": ["src/features/sliderart.cpp", "src/hooks/sliderart_hooks.asm"],
+        "wheelScrollsText": ["src/features/wheeltext.cpp", "src/hooks/wheeltext_hooks.asm"],
         "matchPortraitFix": ["src/features/matchportrait.cpp", "src/hooks/matchportrait_hooks.asm"],
         "randomMapPick": ["src/features/randommappick.cpp", "src/hooks/randommappick_hooks.asm"],
         "loadingScreenCount": ["src/features/loadingscreens.cpp"],
