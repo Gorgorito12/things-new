@@ -14,7 +14,7 @@
  "check_needs": {
   "file": "data/techtreey.xml",
   "text": "IMShip",
-  "why": "the pack needs WoL's data of 2026-12-09 or later"
+  "why": "the public 1.2.0e has no IMShip* techs; put protoy.xml and techtreey.xml of WoL's development data (2026-12-09 or later) in <folder>/data and run check.py --source <folder> --pack immigrant-shipments"
  },
  "options": [],
  "keys": [

@@ -71,7 +71,7 @@
   },
   "immigrant-shipments": {
    "path": "wol-fixes/immigrant-shipments/pack.json",
-   "sha256": "8276d27d651d6622db8297d10b48d90ab63e2769b6e036270fc727e1e1f8a159"
+   "sha256": "776aa8fbd579fa36926f5d621db1a49f5ec83e5c2632032cf6ce54c7ec2817c1"
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
