@@ -6,7 +6,7 @@ what each feature does in WoL (the `wol.cfg` line, the data, the log, the videos
 [modding guide](modding-guide.md#5-feature-reference). For the engine internals, see
 [how-it-works.md](how-it-works.md).
 
-This page covers every key the modding guide marks **new**, 73 keys in all:
+This page covers every key the modding guide marks **new**, 110 keys in all:
 
 | Theme | Keys | Code |
 |---|---|---|

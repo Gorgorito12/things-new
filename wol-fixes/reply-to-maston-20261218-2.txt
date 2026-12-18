@@ -17,6 +17,14 @@ One block per Discord thread. Everything here is for the next build.
    title. The menus open over it, so Credits is no longer dimmed. It only edits uipregamenew.xml, and you keep writing
    the text in the same two strings. If you use the campaign pack, apply that one first.
 
+   "Does it scale if data is too big?" Yes, now it does. If the text does not fit, a thin scroll bar shows on the right:
+   click it, drag it, or turn the mouse wheel over the text. If it fits, there is no bar. Keep the text under 8,192
+   characters: from there on the game shows the line breaks as a written "\n". We saw no drop in performance. The thin
+   bar and the wheel need two keys, sliderArt and wheelScrollsText (Engine Ext Manager turns them on with the pack);
+   without them you get the game's normal wide red bar, which works the same.
+
+   We tested the wheel with simulated steps only, so please try it with a real mouse.
+
 3. "Infinite tech on protocommand" (#136): the game already has this, no key needed.
 
    Add <usemultiple/> to the command in protounitcommands.xml (you already use it on FourOfAKind) and the levy can be
@@ -35,3 +43,25 @@ One block per Discord thread. Everything here is for the next build.
    building. If an infinite tech makes itself unobtainable at the end (like SaudiMELevy), only the first one counts and
    the others are refunded, so remove that effect if you want all of them to count. All players need the key and the same
    data.
+
+5. King of the Hill base protection (#138): new key kothBaseProtection.
+
+       kothBaseProtection 50 0
+
+   Only in King of the Hill: enemy damage does nothing to units and buildings within 50 m of a player's first Town
+   Center, and allies are protected there too. The second number is a time limit in seconds (0 = the whole match).
+   Animals, treasure guards and triggers still work there. If that Town Center is lost, the protection ends. All players
+   need the key with the same numbers.
+
+6. The mixed farm (#139): it works with gatherBoth.
+
+   Keep the villagers' normal line and add one for the resource next to it:
+
+       <Rate type="Farm">0.5</Rate>
+       <Rate resource="Food" type="Farm">0.5</Rate>
+
+   They then gather food only (use your own rates), and your existing WorkRate upgrades now apply to it too; that part
+   needs the next build. Any herdable with a rate for the building can fatten there at the same time.
+
+   About the two sides: it comes from the building's model. Villagers go to the attach points named CORN, and everything
+   else to the ones named ANIMAL. The game does this for Farm and for the buildings listed in enableRectFarmAnim.

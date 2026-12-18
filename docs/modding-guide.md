@@ -10506,7 +10506,9 @@ kothBaseProtection [radius] [seconds] [log]
   of the game).
 - **Simulation:** yes. Every player needs the same line.
 - **Cost:** it runs at every hit. Without the hill: a few compares, and once per second of game time, at the first hit, a
-  look at the list of units. The `perfprobe.py` comparison is pending.
+  look at the list of units. Measured (2026-12-18, 120 Hussars against 120 Uhlans with no hill, 30 s, 3 runs each, in
+  turns): median 646 fps with the key and 656 without, and the runs overlap (623 to 654, 640 to 667). Not measured in a
+  big fight inside the protected zone.
 - **Log:** `kothBaseProtection: in King of the Hill, no enemy damage within 50 m of a player's first Town Center`. With
   `log`, the first 200 cancelled hits of a match: `unit 10 (House) of player 2 takes nothing from player 1: it is near
   the first Town Center of player 2`.
