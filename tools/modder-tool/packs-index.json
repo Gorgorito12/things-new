@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "1635920f1d984fc03e9378e3c9a50d445d384a3a55f68e7971abb23426f3848b"
+  "sha256": "683f2d014075c4dfc83aa9b4259bca403b3de3b70b23a12322bdbf2b68da34e5"
  },
  "packs": {
   "_common": {
@@ -31,7 +31,7 @@
   },
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",
-   "sha256": "5c1b5532fc38b75363d987559bf666f6bbef8b7a6070f14343bb3d2fe9b95e53"
+   "sha256": "acff4daa6cdf60dd0b93d45e8272db0c23d3db106ced67b52b1d1e5acdc1d998"
   },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",

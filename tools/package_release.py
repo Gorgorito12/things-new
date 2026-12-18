@@ -405,6 +405,8 @@ showButtonHotkeys [log]       train, build and unit mode buttons show their hotk
 civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
 levyMessages [log]            a levy's TextOutput shows when it is called, not when its tech becomes active
 cardCountBadges [log]         a home city card shows x3 to x9, the times it can be sent, not only x2
+sliderArt [log]               barTrackArt="<path>" and barThumbArt="<path>" on a slider or scroll bar of an interface
+                              file: its own pictures
 wheelScrollsText [rows] [log]  the mouse wheel scrolls the text under the cursor, if it has a scroll bar
 researchInAllSelected [log]   <Flag>ResearchInAllSelected</Flag>: a click on that tech or levy starts it in
                               every selected building that can (a tech needs YPInfiniteTech too)

@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 14:37 | [`cardCountBadges`](#cardcountbadges) | Added. A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). |
 | Friday 2026-12-18 14:28 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
@@ -11055,6 +11056,7 @@ What the panels and the fog of war show.
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 | [`levyMessages`](#levymessages) | The chat text of a levy shows when the levy is called, not when it becomes available. | **new** | Nothing: the levies' own `TextOutput` effects. | confirmed (single player, UI) |
 | [`cardCountBadges`](#cardcountbadges) | A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | **new** | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). | confirmed (single player, UI) |
+| [`sliderArt`](#sliderart) | A slider or scroll bar of an interface file with pictures of its own. | **new** | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. | confirmed (single player, UI) |
 | [`wheelScrollsText`](#wheelscrollstext) | The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | **new** | Nothing. | confirmed with simulated wheel steps (single player, UI); a real mouse not tried |
 
 #### cardCountBadges
@@ -11107,6 +11109,52 @@ cardCountBadges [log]
 - **Status:** confirmed in WoL on 2026-12-18, in single player, at 1920 × 1080 and 1024 × 768: the three screens with
   cards of 2 to 10 and 16 sends, sending cards, without the pictures and with the key off. Not tested: multiplayer, and
   beside WoL's own DLL.
+
+#### sliderArt
+
+*A scroll bar can have its own look: two attributes name its pictures.*
+
+**Added:** Friday 2026-12-18 15:43 · **Filmed in WoL:** Friday 2026-12-18 15:43
+
+![The thin bar, and the game's](media/sliderArt-wol.gif)
+
+*In WoL's home screen, with the pack `changelog-box` and a long test text:* a click on the track and a drag of the thumb.
+[Full video (MP4)](media/sliderArt-wol.mp4).
+
+![The same bar, key off](media/sliderArt-wol-control.gif)
+
+*Key off, the same file:* the game draws its own wide bar, which works the same.
+[Full video (MP4)](media/sliderArt-wol-control.mp4).
+
+```
+sliderArt [log]
+```
+
+- **In WoL today:** every slider has the same pictures. The game loads `ui\file_system\slider_background_vertical_18` and
+  `slider_pip_vertical` (or the horizontal ones) by itself. `sliderPipArt`, `sliderAreaArt` and `sliderPipTextureCoords`,
+  which several files write, are not read by the game at all.
+- **Effect:** `barTrackArt` and `barThumbArt` on a slider or a `vertscrollbar` name the pictures of that one, as a path
+  under `art\` without the extension:
+
+  ```xml
+  <vertscrollbar slidervertical="" barTrackArt="ui\uhc\changelog_track" barThumbArt="ui\uhc\changelog_thumb"/>
+  ```
+
+- **Everything else stays:** a slider without the two attributes keeps the game's pictures. The old attributes are still
+  ignored, so the bars of the game lobby's chat and of the vote dialog do not change.
+- **The pictures:** a vertical bar shows the left 0.5625 of the track's picture over its whole width, and all of the
+  thumb's. The game gives the bar of a text 20 units of width (of 1024), so a thin bar is a picture that is mostly
+  transparent. Save them without mipmaps.
+- **A missing picture** leaves the game's own, and the log says so once:
+  `sliderArt: barTrackArt: no file art\<path>.ddt; that slider keeps the game's picture`. The file must be loose in `art\`.
+- **WoL needs:** the two attributes and the `.ddt`. The pack [`changelog-box`](#the-latest-changes-box-of-the-home-screen)
+  brings both for its box.
+- **Simulation:** none. Interface only: players may set it differently.
+- **Log:** `hook reached: sliderArt (0x5CDFCD)`. With `log`, one line per picture.
+- **Status:** confirmed in the real WoL (2026-12-18, single player, UI), with `UHC.dll` at 1920 × 1080 and 1024 × 768, and with
+  `dinput8.dll` beside WoL's own DLL at 1920 × 1080. The History screen and an empty game lobby were the same to the
+  pixel with the key on and off. Not tested: a lobby with chat lines, a slider that is not a text's bar, a horizontal one,
+  multiplayer, performance.
 
 #### wheelScrollsText
 
@@ -14278,8 +14326,9 @@ the Market's Improve, Buy and Sell are hidden until the research is done.
 ### The latest changes box of the home screen
 
 The box at the bottom right of the home screen ("Current Version: ..." and "What's new: ...") in the look of the map
-descriptions: the same dark panel, frame and fonts, with the version as a gold title. Asked for by the WoL team. It is the
-pack `wol-fixes/changelog-box`, data only, with no DLL key.
+descriptions: the same dark panel, frame and fonts, with the version as a gold title. A long text scrolls, with a thin bar or
+the mouse wheel. Asked for by the WoL team. It is the pack `wol-fixes/changelog-box`, with the keys
+[`sliderArt`](#sliderart) and [`wheelScrollsText`](#wheelscrollstext).
 
 ![The latest changes box, before and after](media/changelog-box-before-after.png)
 
@@ -14291,13 +14340,21 @@ pack `wol-fixes/changelog-box`, data only, with no DLL key.
 [Full video (MP4)](media/changelog-box-wol.mp4).
 
 - **The edit:** `python wol-fixes/changelog-box/apply_fix.py "<WoL folder>"` changes three gadgets of
-  `data\uipregamenew.xml`, `Current version`, `latest changes` and `latest changes background`. Every texture and font is
-  one the game has.
-- **The text** stays in the strings 5000040 (the version) and 5000041 (the changes). At 1920 × 1080 there is room for 18
-  rows of about 810 pixels.
+  `data\uipregamenew.xml`, `Current version`, `latest changes` and `latest changes background`, and moves them inside the
+  main menu: the menu covers the whole screen and would take the bar's clicks. It adds the bar's two pictures,
+  `art\ui\uhc\changelog_track.ddt` and `changelog_thumb.ddt`; every other texture and font is one the game has.
+- **The text** stays in the strings 5000040 (the version) and 5000041 (the changes). At 1920 × 1080 the box shows 19 rows
+  at a time; a text that does not fit gets the bar, one that fits shows none.
+- **How long the text can be:** every row of a text of 400 lines and 57,794 characters could be reached. Line breaks work up
+  to 8,191 characters: from 8,192 the game shows them as a written `\n`. WoL 1.2.0e's text has 266.
+- **Without the keys:** without `sliderArt` the game draws its own wide red bar, which works the same; without
+  `wheelScrollsText` the wheel does nothing there.
+- **The text is 20 units narrower**, the width the game keeps for the bar even when it does not show: one line of WoL
+  1.2.0e's text now ends on the next row.
 - **With the campaign pack** (`wol-fixes/campaign`), which replaces that file whole: the campaign pack first, then this
   one. In the other order the campaign pack refuses and writes nothing.
-- **Status:** confirmed in game on 2026-12-18, at 1920 × 1080 and 1024 × 768, and with the campaign pack.
+- **Status:** confirmed in the real WoL (2026-12-18, single player, UI) at 1920 × 1080 and 1024 × 768, with WoL 1.2.0e's text and
+  with long test texts. The wheel was tested with simulated steps only, not with a real mouse.
 
 ### Five politicians in the European age-up
 

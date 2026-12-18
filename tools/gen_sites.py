@@ -2020,6 +2020,15 @@ SITES = [
     ("CardBadgeList", 0x9A1E8B, 0x17),
     ("CardBadgeDeck", 0x99FC72, 0x17),
     ("CardBadgeBind", 0x593D42, 0x10),
+    # sliderArt: the head of the slider family's attribute reader (vtable slots 0xB8AC80, 0xB91170, 0xB920D8; thiscall(slider,
+    # node), ret 4: push esi / push edi / mov edi,[esp+0Ch] / push edi / mov esi,ecx / call 6293D3h, the base's reader); the
+    # attribute's text 0x6288D7 (thiscall(node, const char* name, string* out, int), ret 0Ch); the constructor's loads of the
+    # two track pictures into +1BCh and +1C0h; the first drawing's load of the thumb into +1B8h and its test for < 0
+    ("SliderAttributes", 0x5CDFCD, 0x0E),
+    ("SliderAttributeText", 0x6288D7, 0x20),
+    ("SliderTrackLoad", 0x5BE44B, 0x49),
+    ("SliderThumbLoad", 0x5BE5DC, 0x34),
+    ("SliderThumbTest", 0x46B72B, 0x0D),
     # wheelScrollsText: the UI's wheel case (mov ecx,[0C66244h] / mov ecx,[ecx+44h] / xor eax,eax / cmp [edi+20h],ebx / ...) and
     # its exit for a step that had a reader (6D0C61h, pop edi ... ret 8); the manager's gadget under the cursor (mov
     # ecx,[ecx+84h]); the text's bar (mov [esi+158h],ebx); the slider's own step (the position +13Ch, the range +140h and

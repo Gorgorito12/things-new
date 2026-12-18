@@ -130,6 +130,7 @@ set(UHC_SOURCES
   src/features/matchportrait.cpp
   src/features/randommappick.cpp
   src/features/cardcountbadges.cpp
+  src/features/sliderart.cpp
   src/features/wheeltext.cpp
   src/features/randomciv.cpp
   src/features/lifespan.cpp
@@ -344,6 +345,7 @@ set(UHC_SOURCES
   src/hooks/matchportrait_hooks.asm
   src/hooks/randommappick_hooks.asm
   src/hooks/cardcountbadges_hooks.asm
+  src/hooks/sliderart_hooks.asm
   src/hooks/wheeltext_hooks.asm
   src/hooks/randomciv_hooks.asm
   src/hooks/detonation_hooks.asm
