@@ -6064,6 +6064,12 @@ partisans [log]
   is loaded. A building keeps **when** it last gave, not how long it has left, and its wait is asked again at each
   destruction: a tech that shortens the wait also frees a building that is already waiting, as soon as the new wait has
   passed since it gave.
+- **Trying it against the AI:** the guerrilla belongs to the civ of the player who **loses** the building. In a skirmish
+  the AI never has the civ of the human player (the game leaves that civ out of the personality list, and a random AI
+  does not get it either), so with the tags on one civ only, and you playing it, your buildings give their guerrilla and
+  the AI's give nothing. To see the AI's, play another civ and pick a personality of the civ with the tags (for the
+  Spanish, Isabella II), or give the tags to the AI's civ too. When you storm a base in one go, the cooldown and the
+  order count too: the buildings that have a guerrilla wait, or have already fallen, and the later ones give nothing.
 - **`<PartisanCooldown>` (the tag of 2026-12-01):** no longer read. With the key on, the log says, once per civ,
   `partisans: civ 22 (Spanish): <PartisanCooldown> is no longer read: the cooldown is now the attribute cooldown="S" of
   <PartisanNearby>, as in <PartisanNearby cooldown="60">30</PartisanNearby>; ignored`.
@@ -6091,7 +6097,10 @@ partisans [log]
   49.4)` or `no gather point: they stay beside it`; a building waiting `partisans:   unit 1 (Barracks, 4.0 m): on
   cooldown, 40.0 s left`; when nothing comes out, why: `...; nothing (none in range)` or `partisans:   nothing: all 2 on
   cooldown`. A guerrilla held back says why: `partisans: unit 26 (HouseMed) of
-  player 1 died: no guerrilla (not finished, build 4 %)`, or `(the kill's first flag is set, build 100 %)`.
+  player 1 died: no guerrilla (not finished, build 4 %)`, or `(the kill's first flag is set, build 100 %)`. A building
+  (not a wall) of a civ without a guerrilla says so too (since 2026-12-18): `partisans: unit 13 (House) of player 2
+  (civ 16, French) died: no guerrilla: the civ has no <Partisans> and no <PartisanNearby>, and this building has no
+  <CivPartisan> line for it`.
 - **Tested in WoL (2026-11-27), the nearby mode v2, skirmishes on test maps, player 1 Spanish, player 2 the Serbian AI
   (`wolPetar`), the pack applied with `--nearby 30` and test data in the test copy (restored after), posted input and
   triggers only:**

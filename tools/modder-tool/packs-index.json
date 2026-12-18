@@ -59,7 +59,7 @@
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
-   "sha256": "8ff1163d819f257783f500c94f005d50a6ddd2b66548b8c7aa836a0e87d3ef49"
+   "sha256": "74d3303434df385429d0ec64d3c3c2f76d7ce08b09db717b3013b14bab93bfaf"
   },
   "hammer-fanning": {
    "path": "wol-fixes/hammer-fanning/pack.json",
