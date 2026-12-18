@@ -3610,6 +3610,33 @@ inline constexpr Site kLevyRunCommand{"LevyRunCommand", 0x008D281F, kLevyRunComm
 inline constexpr std::uint8_t kLevyTechStatusBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x19, 0x83, 0xF8, 0x10, 0x7D, 0x14, 0x8B, 0x0C, 0x81, 0x85, 0xC9, 0x74, 0x0D, 0x8B, 0x44, 0x24, 0x08, 0x50, 0xE8, 0xC2, 0x2A, 0x00, 0x00, 0xC2, 0x08, 0x00};
 inline constexpr Site kLevyTechStatus{"LevyTechStatus", 0x0094ADAA, kLevyTechStatusBytes, sizeof(kLevyTechStatusBytes)};
 
+inline constexpr std::uint8_t kResearchByIdHeadBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x85, 0xC0};
+inline constexpr Site kResearchByIdHead{"ResearchByIdHead", 0x007DF3F9, kResearchByIdHeadBytes, sizeof(kResearchByIdHeadBytes)};
+
+inline constexpr std::uint8_t kCommandResearchHeadBytes[] = {0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x85, 0xC9};
+inline constexpr Site kCommandResearchHead{"CommandResearchHead", 0x007DB932, kCommandResearchHeadBytes, sizeof(kCommandResearchHeadBytes)};
+
+inline constexpr std::uint8_t kResearchSelectedLoopBytes[] = {0x6A, 0x01, 0x57, 0x55, 0x8B, 0xCE, 0xE8, 0x84, 0xF3, 0xDA, 0xFF, 0x50, 0xE8, 0x74, 0xFD, 0xFF, 0xFF, 0x83, 0xC4, 0x10};
+inline constexpr Site kResearchSelectedLoop{"ResearchSelectedLoop", 0x007DF674, kResearchSelectedLoopBytes, sizeof(kResearchSelectedLoopBytes)};
+
+inline constexpr std::uint8_t kCommandOrderCallBytes[] = {0x52, 0x50, 0x57, 0xE8, 0x1B, 0x4B, 0x05, 0x00};
+inline constexpr Site kCommandOrderCall{"CommandOrderCall", 0x007DB97C, kCommandOrderCallBytes, sizeof(kCommandOrderCallBytes)};
+
+inline constexpr std::uint8_t kSelectedItemBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x7C, 0x11, 0x3B, 0x41, 0x08, 0x7D, 0x0C, 0x8B, 0x49, 0x04, 0x8D, 0x04, 0x40, 0x8D, 0x04, 0x81, 0xC2, 0x04, 0x00};
+inline constexpr Site kSelectedItem{"SelectedItem", 0x004BA9AE, kSelectedItemBytes, sizeof(kSelectedItemBytes)};
+
+inline constexpr std::uint8_t kCommandRunningBytes[] = {0x55, 0x56, 0x57, 0x33, 0xF6, 0x39, 0x71, 0x14, 0x8D, 0x79, 0x14};
+inline constexpr Site kCommandRunning{"CommandRunning", 0x004C60AA, kCommandRunningBytes, sizeof(kCommandRunningBytes)};
+
+inline constexpr std::uint8_t kCommandUsedBytes[] = {0x56, 0x8B, 0x31, 0x85, 0xF6, 0x0F, 0x84, 0x7F, 0x24, 0x02, 0x00};
+inline constexpr Site kCommandUsed{"CommandUsed", 0x00447F3C, kCommandUsedBytes, sizeof(kCommandUsedBytes)};
+
+inline constexpr std::uint8_t kResearchingMarkBytes[] = {0x51, 0x83, 0x79, 0x08, 0x0D, 0x76, 0x0E};
+inline constexpr Site kResearchingMark{"ResearchingMark", 0x0094C4A5, kResearchingMarkBytes, sizeof(kResearchingMarkBytes)};
+
+inline constexpr std::uint8_t kResearchProgressBytes[] = {0x51, 0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x08, 0x0D, 0x76, 0x16};
+inline constexpr Site kResearchProgress{"ResearchProgress", 0x0094C285, kResearchProgressBytes, sizeof(kResearchProgressBytes)};
+
 inline constexpr std::uint8_t kResearchLimitCheckBytes[] = {0x8B, 0x0E, 0x8A, 0x56, 0x21, 0x3A, 0x51, 0x32, 0x0F, 0x82, 0xD6, 0x6B, 0xE3, 0xFF};
 inline constexpr Site kResearchLimitCheck{"ResearchLimitCheck", 0x0068FDD4, kResearchLimitCheckBytes, sizeof(kResearchLimitCheckBytes)};
 
@@ -4109,6 +4136,7 @@ Outcome ApplyRoundRobinTrain(const Config& config);
 Outcome ApplyIncreasingTrainBlocks(const Config& config);
 Outcome ApplyCivNotDeleteable(const Config& config);
 Outcome ApplyLevyMessages(const Config& config);
+Outcome ApplyResearchInAllSelected(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
 Outcome ApplyVeterancyBonus(const Config& config);
 Outcome ApplyKillSpawn(const Config& config);
@@ -4356,6 +4384,9 @@ inline constexpr Feature kFeatures[] = {
     {"civNotDeleteable", ApplyCivNotDeleteable},
     // No order constraint: the only key that writes 0x7FBC8D, 0x94D120 and 0x9D5743.
     {"levyMessages", ApplyLevyMessages},
+    // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
+    // through the shared flag hook.
+    {"researchInAllSelected", ApplyResearchInAllSelected},
     {"pillageGold", ApplyPillageGold},
     {"veterancyBonus", ApplyVeterancyBonus},
     // After veterancyBonus: both observe the killing blows (killobservers.h), in this order.
@@ -4600,7 +4631,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "levymessages", "nextbuildfree", "ageupbartechs", "researchlimit",
+    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "nextbuildfree", "ageupbartechs", "researchlimit",
 };
 
 }  // namespace uhc

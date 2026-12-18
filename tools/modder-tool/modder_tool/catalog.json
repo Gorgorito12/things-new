@@ -2798,6 +2798,21 @@
    "aliases": []
   },
   {
+   "key": "researchInAllSelected",
+   "group": "Techs and transforms",
+   "summary": "A click on a tech or a levy starts it in every selected building that can, as a click on a unit trains one in each.",
+   "description": "A click on a tech or a levy starts it in every selected building that can, as a click on a unit trains one in each. Only for techs with <Flag>ResearchInAllSelected</Flag> in the techtree; for a command of protounitcommands.xml, the flag goes on its <associatedtech>. Each building pays its own, and those that cannot be paid for are refused as usual. A tech also needs YPInfiniteTech; with both flags it can run in several buildings at once and be queued again. A tech researched once keeps its one building. Changes the simulation: every player needs the same setting. Add \"log\" to log each order.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#researchinallselected",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "researchLimit",
    "group": "Techs and transforms",
    "summary": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount...",
@@ -3214,8 +3229,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 198,
-  "in_catalog": 192,
+  "handled_keys": 199,
+  "in_catalog": 193,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

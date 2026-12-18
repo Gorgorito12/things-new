@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 14:26 | [`researchInAllSelected`](#researchinallselected) | Added. A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | The flag on the techs that want it. |
 | Friday 2026-12-18 13:07 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
 | Friday 2026-12-18 13:04 | [`matchPortraitFix`](bug-fixes.md#matchportraitfix) | Added. In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | Nothing: the portrait is the civ's `<smallportraittexture>`. |
 | Friday 2026-12-18 12:52 | [`levyMessages`](#levymessages) | Added. The chat text of a levy shows when the levy is called, not when it becomes available. | Nothing: the levies' own `TextOutput` effects. |
@@ -9960,6 +9961,7 @@ What happens when a tech activates or a unit changes proto.
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
 | [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
+| [`researchInAllSelected`](#researchinallselected) | A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | **new** | The flag on the techs that want it. | confirmed (single player) |
 
 #### researchLimit
 
@@ -10040,6 +10042,81 @@ researchLimit [notext] [log]
     the player has no home city there; a skirmish is the next test), Mexico's San Patricio in game, the AI researching
     a limited tech, the native and trade route panels (no click there for a greyed button: a greyed button shows no
     counter), the minimised interface, multiplayer, a video, and the A/B performance run.
+
+#### researchInAllSelected
+
+*One click on a tech or a levy starts it in every selected building, as a click on a unit trains one in each.*
+
+**Added:** Friday 2026-12-18 14:26 · **Filmed in WoL:** Friday 2026-12-18 14:26
+
+![researchInAllSelected in WoL](media/researchInAllSelected-wol.gif)
+
+*In WoL, with the key, the minimised interface (Germans, three German Houses selected, test data: the flag on
+`FiremenGER` and `<usemultiple/>` on its command):* one click on the Firemen button starts it in the three houses; each pays
+its 60 food and 60 gold and calls its 3 firemen. The second click does the same again.
+[Full video (MP4)](media/researchInAllSelected-wol.mp4).
+
+![researchInAllSelected in WoL, key off](media/researchInAllSelected-wol-control.gif)
+
+*Key off, the same match and data:* each click calls the firemen of one house only.
+[Full video (MP4)](media/researchInAllSelected-wol-control.mp4).
+
+```
+researchInAllSelected [log]
+```
+
+- **The request:** JTMaston's "Multi tech-power click stack": "if we have multiple german houses selected and click the
+  tech it should start researching in all of them instead of the last one selected just like unit training".
+- **What to write:** the flag in the techtree. For a levy, which is a command of `protounitcommands.xml`, it goes on the
+  tech of its `<associatedtech>`:
+
+  ```xml
+  <Tech name ='FiremenGER' type ='Normal'>
+      ...
+      <Flag>ResearchInAllSelected</Flag>
+  </Tech>
+  ```
+
+  A tech that buildings research themselves (a `<Tech>` row of the proto) needs `<Flag>YPInfiniteTech</Flag>` too.
+- **Effect:** the building clicked takes the order as always, then every other selected building of the player that is
+  finished, has that tech or command and can start it now. Buildings of other types in the selection are left out, and
+  so is one where the levy is already being called or was used. An unflagged tech or levy keeps its one building.
+- **The cost:** each building pays its own when its order runs. With resources for only some of them, those start and the
+  others are refused, as any click without the resources.
+- **Infinite techs (`YPInfiniteTech`):** without the key, such a tech too runs in one building of the player at a time
+  ("... is not ready to research"). With the key and the flag it runs in several, and more clicks queue it again in each,
+  as units. Its effects apply once per research, so `TupiParty` in two Town Centers sends its archers twice; a price that
+  each research raises goes up once per research, after they were paid. If the tech's own effects make it unobtainable
+  when it is done (WoL's Krupp Factory spawns, `SaudiMELevy`), the first one to finish counts and the game cancels the
+  others and gives their cost back; take that effect out of the tech if every building's should count.
+- **Techs researched once:** the flag changes nothing, since two buildings cannot research the same one; the log says so
+  once per tech. A tech with `UniqueProtoUnitInstance` is kept per building by the game and starts in each.
+- **Hotkeys:** a tech's hotkey (`researchTechInSelected`) already went through the selected buildings; the key does not
+  double it.
+- **Simulation:** yes, for infinite techs (they can run in several buildings): every player needs the key and the same
+  techtree. Everything else is the game's own orders, sent from the PC that clicked. Saved games hold nothing new.
+- **Log** (with `log`): `researchInAllSelected: tech 8112 has the ResearchInAllSelected flag` while the data loads, then
+  `researchInAllSelected: command 146 ordered in unit 8 and 2 more`.
+
+Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese and Germans against the AI `wolOtto`):
+
+| Test | Result |
+|---|---|
+| Click on the Firemen button, three German Houses selected | pass: 3 started, 180 food and 180 gold paid, 9 firemen |
+| The same, key off | one house, 3 firemen |
+| Levy, two Town Centers, resources for one | pass: the first calls it, the second is refused |
+| The levy again while it runs in both | pass: nothing started twice |
+| An unflagged levy, two Town Centers | pass: one only |
+| `TupiParty` (infinite), two Town Centers, then six more orders by text and hotkey | pass: one more in each per order; each research sent its 5 archers |
+| `Gangsaw` (researched once) with the flag, two Markets | pass: one only, one log line |
+| `WOLKruppSpawnFalconet` (closes itself when done), two factories | pass: both start, neither is left in the queue |
+| `SaudiMELevy` (closes itself when done, 100 gold), two Town Centers with 650 gold | pass: both pay and start; one counts, the other is cancelled and its 100 gold comes back |
+| `Gangsaw` with `UniqueProtoUnitInstance` as well, two Markets | pass: both research it |
+| The order for a building that is not selected | pass: that building only |
+| A match against the AI `wolNapoleon` (French) on Arabia, 4 minutes, saved and loaded halfway | pass: no crash, no AI script error |
+| `dinput8.dll` beside WoL's own `uhc.dll`: firemen, levy, both infinite techs | pass |
+Not tested: multiplayer, the native and the trade route panel (they send the same order), an unfinished building in the
+selection, a game saved while one of these techs runs in several buildings.
 
 #### hcTargetTechs
 
