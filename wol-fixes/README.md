@@ -94,3 +94,4 @@ its files byte for byte and GitHub serves the bytes that were hashed and tested.
 | `check_exit`, `check_modes`, `status_ignore` | How its `--check` reads: an exit code; the option sets to try (a pack applied in another mode); check lines that are not a failure. |
 | `requires_external` | What a console-only pack needs (fonts). |
 | `notes`, `check_skip` | A note for the Packs tab; a reason to skip the round trip in `check.py`. |
+| `check_needs` | `{"file", "text", "why"}`: `check.py` skips the round trip, and says the pack was not tested, while that file of its WoL folder lacks the text. For a pack that needs newer WoL data. |

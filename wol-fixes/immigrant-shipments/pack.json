@@ -11,6 +11,11 @@
  ],
  "backup": "immigrant-shipments-backup",
  "no_cfg_flag": true,
+ "check_needs": {
+  "file": "data/techtreey.xml",
+  "text": "IMShip",
+  "why": "the pack needs WoL's data of 2026-12-09 or later"
+ },
  "options": [],
  "keys": [
   {
