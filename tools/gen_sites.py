@@ -2011,6 +2011,15 @@ SITES = [
     ("RandomMapGetText", 0x51850C, 0x10),
     ("RandomMapStringInit", 0x401A12, 0x10),
     ("RandomMapStringFree", 0x4010CA, 0x10),
+    # cardCountBadges: the in-game card panel's badge (mov eax,[esp+84h], the card / cmp [eax+4],0 / jge / mov
+    # ecx,[ebx+408h], infinity / jmp / cmp [eax+20h],1 / jle / mov ecx,[ebx+404h], x2 / push ecx / mov ecx,esi / call
+    # 593D42h); the card lists' (cmp eax,2 / jne 9A1F16h / mov ecx,[ebx+1E8h], x2 / push ecx / mov ecx,esi / call
+    # 593D42h); the deck's rows' (the same with 99FCFDh and [ebx+43Ch]); the head of 0x593D42 (thiscall(gadget, texture
+    # handle), ret 4)
+    ("CardBadgePanel", 0x9A5309, 0x2D),
+    ("CardBadgeList", 0x9A1E8B, 0x17),
+    ("CardBadgeDeck", 0x99FC72, 0x17),
+    ("CardBadgeBind", 0x593D42, 0x10),
     # randomCivLobby: the head of BMPGameSetupPage::homeCitySelected 0x8B9752 (thiscall(page+5A8h, record&), ret 4:
     # push ebp / push esi / mov esi,ecx / or ebp,-1), where every home city pick of the lobby passes (the mod's own page keeps
     # it); the head of the lobby's network bool setter 0xA26341 (thiscall(settings, id, bool), ret 8: mov ecx,[ecx+8] /

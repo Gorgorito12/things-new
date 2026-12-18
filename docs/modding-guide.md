@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 14:37 | [`cardCountBadges`](#cardcountbadges) | Added. A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). |
 | Friday 2026-12-18 14:28 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
 | Friday 2026-12-18 13:04 | [`matchPortraitFix`](bug-fixes.md#matchportraitfix) | Added. In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | Nothing: the portrait is the civ's `<smallportraittexture>`. |
 | Friday 2026-12-18 12:52 | [`levyMessages`](#levymessages) | Added. The chat text of a levy shows when the levy is called, not when it becomes available. | Nothing: the levies' own `TextOutput` effects. |
@@ -10966,6 +10967,58 @@ What the panels and the fog of war show.
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 | [`levyMessages`](#levymessages) | The chat text of a levy shows when the levy is called, not when it becomes available. | **new** | Nothing: the levies' own `TextOutput` effects. | confirmed (single player, UI) |
+| [`cardCountBadges`](#cardcountbadges) | A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | **new** | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). | confirmed (single player, UI) |
+
+#### cardCountBadges
+
+*A home city card shows how many times it can be sent, x3 to x9; the game has only x2.*
+
+**Added:** Friday 2026-12-18 14:37 · **Filmed in WoL:** Friday 2026-12-18 14:37
+
+![cardCountBadges in WoL](media/cardCountBadges-wol.gif)
+
+*In WoL, in a match, with test card counts:* the card of 3 sends is sent twice and then the card of 5; the numbers go
+down, and the last send of a card has no badge. [Full video (MP4)](media/cardCountBadges-wol.mp4).
+
+![cardCountBadges in WoL, key off](media/cardCountBadges-wol-control.gif)
+
+*Key off, the same match and sends:* every card with two sends or more left says x2.
+[Full video (MP4)](media/cardCountBadges-wol-control.mp4).
+
+![The deck screens, with the key and without it](media/cardCountBadges-decks.png)
+
+*The deck's rows in "Build a Deck", with the key (above) and without it (below):* without it only the card of exactly 2
+sends has a badge. The cards of 9, 10 and 16 sends show x9.
+
+![The Brazilian Bandeirantes card](media/cardCountBadges-brazil.png)
+
+*WoL's own data, "View All Cards", with the key:* the Brazilian `HCShipBandeirantes1`, 9 sends.
+
+```
+cardCountBadges [log]
+```
+
+- **In WoL today:** the game has two pictures for a card that can be sent more than once, x2 and infinity. In a match x2
+  shows on any card with more than one send left. "View All Cards" and "Build a Deck" show it only for a card of exactly
+  2, so a card of 3 or more has no badge there.
+- **Effect:** the card shows its own number, x3 to x9, in the same corner, size and lettering as x2. In a match it is the
+  sends left, and goes down with each one. On the two other screens it is the card's `<maxcount>`. 10 sends or more show
+  x9. The infinity badge, x2 and the small resource pictures do not change.
+- **Where it shows:** the card panel of a match, "View All Cards", and both halves of "Build a Deck".
+- **WoL needs:** the folder `art\ui\uhc\badges\` of the release zip (Engine Ext Manager copies it with the Art folder box).
+  A picture that is not there leaves x2 on its cards, and the log says which are missing. The pictures were drawn from the
+  game's x2 (`tools/make_badges.py`).
+- **WoL's cards today (1.2.0e):** one card has more than 2 sends, `HCShipBandeirantes1` (9). The key is there for new ones:
+  `<maxcount>4</maxcount>` in `homecity<civ>.xml` is enough.
+- **The tooltip, for the team:** the card's tooltip still says "This Card may be sent twice only." for any number above 1.
+  It is WoL's text, not the game's code: the game puts the number in the string 36867 of `stringtabley.xml`. With
+  `This Card may be sent %d times` there, the tooltip should agree with the badge (read in the code, not tried).
+- **Simulation:** none. Interface only: players may set it differently.
+- **Log:** `hook reached: cardCountBadges panel (0x9A5328)`, `... card list (0x9A1E8B)` and `... deck rows (0x99FC72)`. With
+  `log`, one line for the first card of each number: `cardCountBadges: first card with 16 sends: x9, texture ID 10294`.
+- **Status:** confirmed in WoL on 2026-12-18, in single player, at 1920 × 1080 and 1024 × 768: the three screens with
+  cards of 2 to 10 and 16 sends, sending cards, without the pictures and with the key off. Not tested: multiplayer, and
+  beside WoL's own DLL.
 
 #### levyMessages
 
@@ -14098,6 +14151,30 @@ the Market's Improve, Buy and Sell are hidden until the research is done.
 - **Status:** confirmed (2026-11-12 and 2026-11-13, single player): on a Market, with the Ethiopians (a
   scenario) and the Dutch (a skirmish); the edit on 2026-11-13, a Market and a Consulate (Ethiopians with the
   Japanese consulate tech, a scenario).
+
+### The latest changes box of the home screen
+
+The box at the bottom right of the home screen ("Current Version: ..." and "What's new: ...") in the look of the map
+descriptions: the same dark panel, frame and fonts, with the version as a gold title. Asked for by the WoL team. It is the
+pack `wol-fixes/changelog-box`, data only, with no DLL key.
+
+![The latest changes box, before and after](media/changelog-box-before-after.png)
+
+*Above, WoL 1.2.0e; below, with the pack.*
+
+![The submenus over the box](media/changelog-box-wol.gif)
+
+*With the pack:* each submenu of the main menu opens over the box, Credits included, which the shade of WoL's box dims.
+[Full video (MP4)](media/changelog-box-wol.mp4).
+
+- **The edit:** `python wol-fixes/changelog-box/apply_fix.py "<WoL folder>"` changes three gadgets of
+  `data\uipregamenew.xml`, `Current version`, `latest changes` and `latest changes background`. Every texture and font is
+  one the game has.
+- **The text** stays in the strings 5000040 (the version) and 5000041 (the changes). At 1920 × 1080 there is room for 18
+  rows of about 810 pixels.
+- **With the campaign pack** (`wol-fixes/campaign`), which replaces that file whole: the campaign pack first, then this
+  one. In the other order the campaign pack refuses and writes nothing.
+- **Status:** confirmed in game on 2026-12-18, at 1920 × 1080 and 1024 × 768, and with the campaign pack.
 
 ### Five politicians in the European age-up
 

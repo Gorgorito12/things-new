@@ -5452,6 +5452,32 @@ copy resolved by 0x470446 with a stand-in proto that has the flag. The civ is, i
 home city it is built for; else the local player's (0x407E8A, 0x4539D3); else, outside a game, the first civ keyed `E`.
 The copy is cached per (ID, civ).
 
+### cardCountBadges
+
+**Stock** (capstone, checked in game). The object `[[0xC66234]+920h]` holds the handles of the home city's small pictures,
+loaded by name at 0x5C1F1B..0x5C1F69: `+194h` `2ships_hc_icon`, `+198h` `2x_hc_icon`, `+19Ch` `infinity_hc_icon`. Three
+panels copy them when they are built, and no other code reads `+198h`:
+
+| Panel | Copy of x2 | Where it is chosen | Stock rule |
+|---|---|---|---|
+| In a match (FUN_009A5205) | `[panel+404h]` | 0x9A5309..0x9A532E | x2 when the sends left, `[card+20h]`, are more than 1 |
+| The card tree: "View All Cards", and the cards to choose from in "Build a Deck" (FUN_009A1DC9) | `[panel+1E8h]` | 0x9A1E54..0x9A1E9A | x2 when `<maxcount>`, `[card+4]`, is exactly 2 |
+| The deck's rows in "Build a Deck" | `[panel+43Ch]` | 0x99FC38..0x99FC81 | the same as the card tree |
+
+A negative `<maxcount>` takes the infinity picture in all three. The picture goes to the badge's gadget by its handle
+(0x593D42).
+
+**The change.** Each hook stands on the load of the x2 handle (with the compare before it in the two lists) and asks
+`UhcCardBadge(number, x2)`: 2 gives the stock handle; 3 to 9 the handle of `ui\uhc\badges\<n>x_hc_icon`, asked once with
+the game's own lookup 0x58E3EB; 10 or more the one of 9. The lookup answers a handle for a file that does not exist too,
+so the file is looked for first, and a missing one leaves x2.
+
+| Site | Stolen | Continues at |
+|---|---|---|
+| 0x9A5328 | `mov ecx,[ebx+404h]` (6 B) | 0x9A532E, `push ecx` |
+| 0x9A1E8B | `cmp eax,2` / `jne 9A1F16h` (9 B) | 0x9A1E9A, `push ecx`; below 2, 0x9A1F16 |
+| 0x99FC72 | `cmp eax,2` / `jne 99FCFDh` (9 B) | 0x99FC81, `push ecx`; below 2, 0x99FCFD |
+
 ### levyMessages
 
 Calling a levy is the action CommandResearch (type 38h, start 0x9D543F, the order `commandResearch(command, unit)`): it

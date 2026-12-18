@@ -2985,6 +2985,25 @@
    "aliases": []
   },
   {
+   "key": "cardCountBadges",
+   "group": "Interface",
+   "summary": "A home city card that can be sent 3 to 9 times shows its own number, x3 to x9, in the top-left corner; 10 sends or more show x9.",
+   "description": "A home city card that can be sent 3 to 9 times shows its own number, x3 to x9, in the top-left corner; 10 sends or more show x9. In a match the number is the sends left, and goes down with each one. Without the key the game has only x2: in a match for any number, and in \"View All Cards\" and \"Build a Deck\" for a card of exactly 2. Needs the pictures art\\ui\\uhc\\badges\\3x_hc_icon.ddt to 9x_hc_icon.ddt (in the release zip); without them those cards show x2. Interface only. Add \"log\" to log the first card of each number.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#cardcountbadges",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "art"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "randomCivLobby",
    "group": "Interface",
    "summary": "In a LAN lobby, the Home Cities dialog starts with \"Random\".",
@@ -3214,8 +3233,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 198,
-  "in_catalog": 192,
+  "handled_keys": 199,
+  "in_catalog": 193,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

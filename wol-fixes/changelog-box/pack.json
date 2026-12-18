@@ -1,0 +1,26 @@
+{
+ "contract": 1,
+ "name": "changelog-box",
+ "title": "Latest changes box",
+ "description": "The home screen's latest changes in the panel, frame and fonts of the map descriptions.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "changelog-box-backup",
+ "check_exit": true,
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "edits": [
+  "data/uipregamenew.xml"
+ ],
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "7e4fef2cb9d8049b525f1623f9da0a27877109bd7d389025e51446c50f21fafd",
+  "README.txt": "d514cc0c71066e85f632dda4b6d0904de48751cd3faef66f289b3a72b21935c6"
+ },
+ "size": 9538
+}

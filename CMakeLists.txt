@@ -129,6 +129,7 @@ set(UHC_SOURCES
   src/features/playericon.cpp
   src/features/matchportrait.cpp
   src/features/randommappick.cpp
+  src/features/cardcountbadges.cpp
   src/features/randomciv.cpp
   src/features/lifespan.cpp
   src/features/limits.cpp
@@ -340,6 +341,7 @@ set(UHC_SOURCES
   src/hooks/playericon_hooks.asm
   src/hooks/matchportrait_hooks.asm
   src/hooks/randommappick_hooks.asm
+  src/hooks/cardcountbadges_hooks.asm
   src/hooks/randomciv_hooks.asm
   src/hooks/detonation_hooks.asm
   src/hooks/xslog_hooks.asm

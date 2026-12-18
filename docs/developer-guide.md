@@ -824,6 +824,7 @@ The steps by hand:
                                filled) and the rank marks
        art\ui\uhc\health_overheal.ddt  the portrait bar's overheal end, of tools/bars (aoe3-blender-tools' make_bar.py)
        art\ui\uhc\pie\     tools/pie: the 32 frames of nurseryFactor's small progress pie (make_pie.py)
+       art\ui\uhc\badges\  tools/badges: cardCountBadges' card badges x3 to x9 (tools/make_badges.py)
        dxvk\d3d9.dll, dxvk\LICENSE.txt   DXVK 3.1.1 (x32) and its zlib license, for rendererOption
        README.txt          the modder's quick start
        LICENSE.txt
