@@ -3933,7 +3933,7 @@ END
 
 Contract: [researchLimit](../porting-to-another-dll.md#researchlimit).
 
-Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`canresearch.h`](helpers.md#can-research-test), [`researchpay.h`](helpers.md#research-payment), [`techdefcopy.h`](helpers.md#per-player-tech-definitions), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes).
+Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`canresearch.h`](helpers.md#can-research-test), [`researchpay.h`](helpers.md#research-payment), [`techdefcopy.h`](helpers.md#per-player-tech-definitions), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `TechTreeSetDirty` `0x506A41` (30 B), `ResearchLimitCheck` `0x68FDD4` (14 B), `TechEntryLookup` `0x94ADAA` (35 B), `ResearchLimitActivate` `0x94CF80` (14 B).
 
@@ -4000,6 +4000,7 @@ Sites: `TechTreeSetDirty` `0x506A41` (30 B), `ResearchLimitCheck` `0x68FDD4` (14
 #include "../techflags.h"
 #include "../techrollover.h"
 #include "../techsubtypes.h"
+#include "../worldtick.h"
 
 namespace {
 
@@ -4179,6 +4180,10 @@ void Sync() {
   g_lastTime = now;
   g_lastStep = step;
 }
+
+// Sync takes a jump of more than one step for another game, so it has to run at every step: asked only by the panel and
+// the payments, it would forget the queued researches whenever nothing asked for two steps, and differently per machine.
+void Tick(char*, std::int32_t) { Sync(); }
 
 std::int32_t CountOf(const char* node) { return Field<std::uint8_t>(node, kNodeCount); }
 
@@ -4478,7 +4483,7 @@ Outcome ApplyResearchLimit(const Config& config) {
                        &sites::kResearchLimitActivate}) ||
       !AddTechTechSubtype("ResearchLimit", &ParseLimit, &OnLimit) || !AddTechFlagHandler(key, &ReadFlag) ||
       !AddResearchPayer(key, &Claim, &Started) || !AddResearchRefundObserver(key, &Refunded) ||
-      !AddCanResearchFilter(key, &Refuse) || !AddButtonCornerText(key, &CornerText, true) ||
+      !AddCanResearchFilter(key, &Refuse) || !AddWorldTick(&Tick) || !AddButtonCornerText(key, &CornerText, true) ||
       (g_text && !AddTechRolloverLine(key, &RolloverLine))) {
     return Outcome::kFailed;
   }

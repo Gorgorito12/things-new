@@ -330,6 +330,8 @@ inline constexpr Feature kFeatures[] = {
     {"transformUpdatesLOS", ApplyTransformUpdatesLos},
     {"broadsideMuzzleLimit", ApplyBroadsideMuzzleLimit},
     {"broadsideSoundSet", ApplyBroadsideSoundSet},
+    // No order constraint: the only keys that write 0x4CE9E3 and 0x4C139A. They share one tag handler and one reset on a
+    // data load, which the first of the two to apply registers.
     {"broadsideArc", ApplyBroadsideArc},
     {"broadsideBothSides", ApplyBroadsideBothSides},
     {"abilitySlots", ApplyAbilitySlots},
@@ -398,6 +400,8 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: it writes 0x8D8C88..0x8D8CBC, between the two blocks that shipmentCounts and
     // freeUnitsPerBuilding verify (0x8D8C62..0x8D8C6E and 0x8D8CBD..0x8D8D2C).
     {"betterfreedynamicunit", ApplyBetterFreeDynamicUnit},
+    // No order constraint: the only key that writes 0x8D8E02 and 0x8D8F51; the head of 0x600BE1 is only verified, here
+    // and by others. sharedBuildLimit hooks the limit test these calls reach, not the calls.
     {"ifTechObtainableOverLimit", ApplyIfTechObtainableOverLimit},
     {"nowalkfarm", ApplyNoWalkFarm},
     {"repairWallGlobal", ApplyRepairWallGlobal},
@@ -411,6 +415,7 @@ inline constexpr Feature kFeatures[] = {
     {"impactBoneFix", ApplyImpactBoneFix},
     {"customImpactTypes", ApplyCustomImpactTypes},
     {"selectionLimit", ApplySelectionLimit},
+    // No order constraint: the only key that writes 0x538A3D, 0x538A57 and 0x648D4C.
     {"loadingScreenCount", ApplyLoadingScreenCount},
     {"modelCacheLimit", ApplyModelCacheLimit},
     {"dmgPartBoneFix", ApplyDmgPartBoneFix},
@@ -531,7 +536,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree", "ageupbartechs",
+    "increasingtrainblocks", "civnotdeleteable", "nextbuildfree", "ageupbartechs", "researchlimit",
 };
 
 }  // namespace uhc

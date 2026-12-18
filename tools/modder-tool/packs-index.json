@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "eedf21248ff599dc322fceb0566979713e5cf8426f4d4e612c8dcc6fd4d5b5e1"
+  "sha256": "d6a81324944b98bbd9791ae48664bc0c26d9a09a93da9da4867eecbc06117144"
  },
  "packs": {
   "_common": {
@@ -71,7 +71,7 @@
   },
   "immigrant-shipments": {
    "path": "wol-fixes/immigrant-shipments/pack.json",
-   "sha256": "9c317f2de33ef9f4230ccdc34cb75fdc99f6255bc66a030285804a8c31ad4cf0"
+   "sha256": "55ecdf9ba5618db5cdf1f219758d53d9f35e9dbe1883798a368fb5c1ec577366"
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",

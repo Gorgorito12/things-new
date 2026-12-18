@@ -2766,6 +2766,26 @@
    "aliases": []
   },
   {
+   "key": "researchLimit",
+   "group": "Techs and transforms",
+   "summary": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount...",
+   "description": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount: relativity='Absolute' adds amount uses, 'Assign' raises them to at least amount. Every tech such an effect names starts each game with 0 uses: a player researches it only while his researches of it (done and queued) are fewer than his uses; at 0 its button is greyed. <Flag>ShowResearchLimit</Flag> on that tech shows the uses left in the top-left corner of its button, and its rollover gets a line (\"notext\" leaves the rollover alone). HomeCity and YPInfiniteTech techs are never limited. Changes the simulation: every player needs the same setting. Add \"log\" to log the uses.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#researchlimit",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "immigrant-shipments"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "autoScout",
    "group": "Interface",
    "summary": "A unit whose current tactic is named AutoScout (or the first argument) explores the map on its own: it goes to the nearest ground its player has not explored that it can...",
@@ -3147,8 +3167,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 194,
-  "in_catalog": 188,
+  "handled_keys": 195,
+  "in_catalog": 189,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
