@@ -3164,11 +3164,26 @@
    "perf": "",
    "needs": [],
    "aliases": []
+  },
+  {
+   "key": "levyMessages",
+   "group": "Interface",
+   "summary": "The text of a levy shows when the levy is called, not when it becomes available.",
+   "description": "The text of a levy shows when the levy is called, not when it becomes available. For a command of protounitcommands.xml that runs spawnUnits and has an <associatedtech>: that tech's <Effect type=\"TextOutput\"> prints when the called units arrive, and nothing prints when the tech becomes active. all=\"true\" tells the other players, without it the player who called; a tech may have both. Interface only. Add \"log\" to log each levy.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#levymessages",
+   "perf": "",
+   "needs": [],
+   "aliases": []
   }
  ],
  "stats": {
-  "handled_keys": 195,
-  "in_catalog": 189,
+  "handled_keys": 196,
+  "in_catalog": 190,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

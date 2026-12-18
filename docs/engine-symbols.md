@@ -2432,3 +2432,17 @@ AI, trigger and `uiDeleteSelectedUnit` handlers), `ev_ec54b985…` (0x82F923 and
 | Interface "can delete" test | FUN_0082D4BC; the bit read at 0x82D4FB (`mov ecx,[eax+50h] / mov dl,[ecx+5] / and edx,80h`), then 0x82D507 `mov [esp+0Ch],edx / ja 82D518h` | confirmed (`cs`, in game) | [O] Callers 0x7E52AE (the `uiDeleteSelectedUnit` handler 0x7E5197, which shows the question, strings 0xA2A7 / 0x8CB4) and 0x82F2E4. Answering 0 there: no question, no order; the delete button stays. |
 | `kbIsPlayerHuman` | 0x883AEC: `[player+4FCh] != 1` | confirmed (REA, in game) | [O] 1 for a computer player. The key reads it for the order's issuer. |
 | Foundation | `[unit+68h]` the build data, `[bd+8]` the build fraction; 0x44DDB4 is true when there is no build data or the fraction is 1 or more | confirmed (`cs`, in game) | [O] A placed House foundation read 0.000 (its builder deleted) and was deleted with its cost back. |
+
+## Called commands: the levies (2026-12-18, `levyMessages`)
+
+Evidence: capstone (`cs`) on the stock exe and `trace_exec.py` in game (WoL, single player). [O] observed.
+
+| Name | Address / layout | Status | Notes |
+|---|---|---|---|
+| Order of a levy's button | `commandResearch(int commandID, int unitID)` | in game | [O] The console command does what the button does: cost and research points of the linked tech, then the units. `spawnUnits(proto, count, unit)` by itself is free and instant. |
+| CommandResearch start | 0x9D543F | confirmed (`cs`, in game) | [O] Reads the record `[db+2968h]` + 4Ch × ID and its tech `[rec+20h]`; pays; action `+64h` player, `+68h` tech, `+6Ch` command, `+78h` the record's `+28h`. |
+| CommandResearch states | 0x9D5586 (vtable slot 0xB973DC), the end at 0x9D571C | confirmed (`cs`, in game) | [O] With `[action+78h]` = 0 it marks the command as used in the building (0x9D53F0), then calls the runner at 0x9D5743. The linked tech is never activated. |
+| Command runner | 0x8D281F, `bool thiscall(player, commandID, unit)`, `ret 8` | confirmed (`cs`, in game) | [O] `[rec+0]` the command's wide text; with `[rec+29h]` the unit's ID is formatted into it. |
+| TextOutput effect | vtable 0xB96A40, apply 0x7FBC8D (slot 15), `thiscall(effect, player, techID, a, b)`, `ret 10h` | confirmed (`cs`, in game) | [O] Does nothing while `[game+0AB0h]` is set. Flag 10h of `[effect+9]` is `all='true'`: every player but the effect's own, `%s` his name; without it, only that player, and the text is printed as it is (a `%s` is not filled in). |
+| "has been researched" | 0x94D11C (string 4AC6h) | confirmed (`cs`) | [O] Skipped for the flags 0Bh, 12h and 37h (`YPNoTextMessage`), with bit 2 of the activation's argument, and for a tech with no name. |
+| Activation from a trigger | `trTechSetStatus` through 0x98017C | in game | [O] It passes 2: the effects whose byte `+8` is 2 (TextOutput) do not run. |

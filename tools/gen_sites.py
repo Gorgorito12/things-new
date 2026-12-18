@@ -2720,6 +2720,17 @@ SITES = [
     ("NotDeleteableSimCmd", 0x7CD002, 0x15),
     ("NotDeleteableSimTest", 0x7CD017, 0x0B),
     ("NotDeleteableUiTest", 0x82D4FB, 0x12),
+    # levyMessages: the TextOutput effect's apply 0x7FBC8D (mov eax,[0C66234h], 5 B, replaced / sub esp,8 / cmp byte
+    # [eax+0AB0h],0; slot 15 of the effect vtable 0xB96A40, verify only); the activation's test of YPNoTextMessage
+    # (push 37h / mov ecx,esi / call 44D863h at 0x94D120, redirected); the end of a called command (mov eax,[esi+6Ch] /
+    # push edx / push eax / mov ecx,edi / call 8D281Fh at 0x9D5743, redirected), the runner 0x8D281F with its command
+    # table [db+2968h], 4Ch bytes a record, and the tech status by player and tech 0x94ADAA, verify only.
+    ("LevyTextApply", 0x7FBC8D, 0x0F),
+    ("LevyTextVtable", 0xB96A7C, 0x04),
+    ("LevyResearchedTest", 0x94D11C, 0x0D),
+    ("LevyDoneCall", 0x9D573C, 0x0C),
+    ("LevyRunCommand", 0x8D281F, 0x3F),
+    ("LevyTechStatus", 0x94ADAA, 0x21),
     # researchLimit: the stock ResearchLimit compares it relies on, verify only: the can-research test's cold chunk
     # 0x68FDD4 (mov ecx,[esi] / mov dl,[esi+21h] / cmp dl,[ecx+32h] / jb 4C69B8h) and the activation 0x94CF80
     # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.

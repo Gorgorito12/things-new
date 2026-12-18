@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 12:52 | [`levyMessages`](#levymessages) | Added. The chat text of a levy shows when the levy is called, not when it becomes available. | Nothing: the levies' own `TextOutput` effects. |
 | Thursday 2026-12-17 15:25 | [`ageUpBarTechs`](#ageupbartechs) | Added. A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | The flag on the techs that want it (WoL's Nation States politicians). |
 | Thursday 2026-12-17 14:58 | [`nextBuildFree`](#nextbuildfree) | Added. A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. |
 | Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
@@ -10959,6 +10960,65 @@ What the panels and the fog of war show.
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
+| [`levyMessages`](#levymessages) | The chat text of a levy shows when the levy is called, not when it becomes available. | **new** | Nothing: the levies' own `TextOutput` effects. | confirmed (single player, UI) |
+
+#### levyMessages
+
+*The chat text of a levy shows when the levy is called, not when it becomes available.*
+
+**Added:** Friday 2026-12-18 12:52 · **Filmed in WoL:** Friday 2026-12-18 12:52
+
+![levyMessages in WoL](media/levyMessages-wol.gif)
+
+*In WoL, with the key, the minimised interface:* player 2's Boyar levy becomes available and nothing shows; he calls
+it, and "A Boyar rose to arms to defend ... village!" shows when the Boyar arrives. [Full video (MP4)](media/levyMessages-wol.mp4).
+
+![levyMessages in WoL, key off](media/levyMessages-wol-control.gif)
+
+*Key off, the same match:* the text shows when the levy becomes available, and the call shows nothing.
+[Full video (MP4)](media/levyMessages-wol-control.mp4).
+
+```
+levyMessages [log]
+```
+
+- **The request:** JTMaston's "Levy bug" (#133): WoL's levies, such as the Landowners, "show up in the chat ... when they
+  become available instead of when calling the levy".
+- **Why it happened:** a levy is a command of `protounitcommands.xml` (`spawnUnits(...)`) with an `<associatedtech>`.
+  Calling it pays and waits for that tech but never makes it active, so the tech's `TextOutput` never runs at the call.
+  It runs when the tech becomes active, which is what shows the button. For the Minutemen and the Landowners that is
+  while the match loads, where nobody sees it; for the Boyars and the Voivods it is at the age-up, as a false alarm.
+  So the stock Levy has the same fault: its text never shows.
+- **Effect:** for every command that runs `spawnUnits` and has an `<associatedtech>`, the tech's `TextOutput` effects
+  show when the called units arrive, and neither they nor "... has been researched" show when the tech becomes active.
+  Every other tech keeps its texts as they are.
+- **Who reads it:** as the game does it. `<Effect all='true' type='TextOutput'>` tells every player but the one who
+  called, with his name in the `%s`. Without `all='true'` only the player who called reads it, and the game does not
+  fill in the `%s`: use a text without it. A tech can have both lines.
+- **A new levy** needs nothing more than its `TextOutput` effect; `YPNoTextMessage` is no longer needed on these techs.
+- **WoL's data, for the team:** `Serenos` and `SerenosAdvanced` use the string 9000154, "Prussian Levy"; "Serenos levied
+  in %s colony!" is 9001454. `Firemen` has its text (9005279) in a comment, and `FiremenAdvanced`, `FiremenGER`,
+  `KonigsbergFortifications` and `HanseaticLegion` have none: with the key they can have one.
+- **Simulation:** none. Display only; saved games are not changed.
+- **Log** (with `log`): `levyMessages: player 2: the levy tech 8705 became active; its text waits for the call`, then
+  `levyMessages: player 2 called a levy (command 149, tech 8705): 1 text(s) printed`.
+
+Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese against the German AI `wolOtto`):
+
+| Test | Result |
+|---|---|
+| Player 2's `LandOwnerToBoyar` becomes active in the match, key on | pass: no text |
+| The same, key off | the fault: "A Boyar rose to arms to defend Otto Von Bismarck village!" with no levy called |
+| Player 2 calls the Boyar levy (the button's own order), key on | pass: the text shows to player 1 |
+| The same, key off | no text |
+| The player calls the Landowner, test data with a second `TextOutput` without `all` | pass: only he reads it; the `%s` stays as it is |
+| Cost and wait of the levy, key on and off | the same: the key only prints |
+
+The AI does not call this levy by itself, so the test sent player 2's orders for it, with the tech data as WoL ships it.
+The units of a called levy are asked for by the PC of the player who called: in the films that order was sent by hand
+too, at the end of the levy's 10 seconds. A levy called by the player's own button path brings its unit as stock.
+
+**Not run:** a match with two people, a saved game (the key keeps nothing in it) and the normal interface.
 
 #### nativePreview
 

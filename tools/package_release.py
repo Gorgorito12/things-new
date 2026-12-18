@@ -398,6 +398,7 @@ cultureUI [file.xml]          the minimised in-game interface takes textures by 
                               as X_<suffix> where art\\ui\\ingame\\X_<suffix>.ddt exists
 showButtonHotkeys [log]       train and build buttons show their hotkey in the top-left corner
 civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
+levyMessages [log]            a levy's TextOutput shows when it is called, not when its tech becomes active
 incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in a formatText
                               gadget: what the shown player gathered and trickled over the
                               last seconds (default 20), per second or per minute

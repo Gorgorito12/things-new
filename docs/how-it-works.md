@@ -5370,6 +5370,26 @@ copy resolved by 0x470446 with a stand-in proto that has the flag. The civ is, i
 home city it is built for; else the local player's (0x407E8A, 0x4539D3); else, outside a game, the first civ keyed `E`.
 The copy is cached per (ID, civ).
 
+### levyMessages
+
+Calling a levy is the action CommandResearch (type 38h, start 0x9D543F, the order `commandResearch(command, unit)`): it
+takes the cost and research points of the command's `<associatedtech>` (`[record+20h]`, records of 4Ch bytes in
+`[db+2968h]`) and, at its end (0x9D571C in the state function 0x9D5586), runs the command's text through 0x8D281F. It never
+activates the tech. A tech's `TextOutput` effect (vtable 0xB96A40, apply 0x7FBC8D) runs only when the tech becomes active
+(0x94CF27), which is what makes the command available: while the match loads for a starting tech, in the middle of it for
+a levy that an age turns on. So the text came at the wrong moment, or where nobody could see it.
+
+- **0x7FBC8D** (the effect's apply, 5 bytes): for a tech linked to a command whose text starts with `spawnUnits`, it
+  returns at once. Triggers already activate techs without these texts (the effect's byte `+8` is 2, a bit of the
+  activation's last argument).
+- **0x94D120** (the activation's test of the flag `YPNoTextMessage`, the call of 0x44D863): true for such a tech, so
+  "... has been researched" is left out too.
+- **0x9D5743** (the call of 0x8D281F): runs the command, then each `TextOutput` effect of the tech's definition
+  (`[def+24h]`, count `[def+28h]`) through the stock apply with the caller as its player.
+
+The commands are read from the records each time (a few hundred, only when a text or the line would print), so a data
+reload needs nothing. Nothing is saved, and the simulation does not change.
+
 **The card rollovers.** FUN_007103CE ("Build a Deck" 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E),
 FUN_00710991 (the card tree, "View All Cards", 0x9A23EF) and the home city tech rollover FUN_00710239 (the purchase
 dialog's 0x710F96 at 0x710FC4, the selection panel's shipment queue 0x69C4DF) are cdecl and take the home city as their
