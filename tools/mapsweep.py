@@ -406,8 +406,10 @@ def save_and_load(bed, tag, first, evidence):
         saved_at = T.game_time(proc) or 0
         world = T.D.world(proc)
         T.run_commands(bed, [f'loadGame("{name}")'])
-        # The loaded game is a new world, and it comes back paused behind a "Game Paused" dialog.
-        T.wait_until(lambda: T.D.world(proc) and T.D.world(proc) != world, 240, 1, "the saved game to load")
+        # The loaded game is a new world, and it comes back paused behind a "Game Paused" dialog. The new
+        # world can get the old one's address; its clock is then back before saved_at, read after the save.
+        T.wait_until(lambda: T.D.world(proc) and (T.D.world(proc) != world or (T.game_time(proc) or saved_at) < saved_at),
+                     240, 1, "the saved game to load")
         time.sleep(10)
         deadline, last, moving, still = time.time() + 180, None, 0, 0
         while time.time() < deadline:
