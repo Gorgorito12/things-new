@@ -174,6 +174,11 @@ game's ports, so they cannot join each other, and the features are tested in sin
 
 **Real WoL copy (2026-11-02).** `C:\AoE3-UHC-WoLReal` is a copy of the Wars of Liberty mod (from `C:\WoL-Test`) running **our** `UHC.dll`, for the WoL migration ([`docs/wol-migration.md`](wol-migration.md): bed, skirmish clicks, progress, key table). Pass `--bed C:\AoE3-UHC-WoLReal`:
 - WoL's exe reads `Startup\wol.cfg` (not `uhc.cfg`), `AI4\`, `RM4\` and `My Games\Wars of Liberty`; `testbed.py profile` prints them and `deploy`/`map`/`scenario` follow them;
+- Beside WoL's own DLL, `Startup\wol.cfg` must be WoL's whole file: with a short test cfg there, matches close the
+  game at its start (0x7C252C, 8 of 9 on 2026-12-18), with any of our keys or none. Our keys go in `engine-ext.cfg`.
+- With `skirmish --map uhcsheep` and a random AI, about 3 starts in 8 end at once ("Victory is yours!", the clock at 0):
+  the same rate with 11 keys and with only `multipleInstances` and `perfStats` (2026-12-18, 8 starts each; cause not
+  known). Start again; `mapsweep.py --ai <personality>` on a real map did not show it.
 - WoL's DLL is kept as `uhc.dll.wol-orig`; `wolai.upl`/`wolPlugin.upl` are WoL's binaries, loaded by `customSyscalls` in the bed, never shipped;
 - `C:\WoL-Test` is the control with WoL's own DLL (A/B runs, memory probes); never touch Steam's `Wars of Liberty` folder (`testbed.py safety check wol`);
 - the profile is shared with the user's real WoL (backup `NewProfile3.xml.bak-uhc-20261102`); use ESOC maps in skirmishes (the `*NEW*` maps are broken).
