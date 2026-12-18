@@ -464,3 +464,5 @@ cardCountBadges-wol-control 0 12 1 1030:250:145:70
 changelog-box-wol 1 14 1.2
 researchInAllSelected-wol 5 24 2
 researchInAllSelected-wol-control 5 24 2
+wheelScrollsText-wol 1 12 2
+wheelScrollsText-wol-control 1 12 2

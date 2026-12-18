@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 14:37 | [`cardCountBadges`](#cardcountbadges) | Added. A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). |
 | Friday 2026-12-18 14:28 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
 | Friday 2026-12-18 14:26 | [`researchInAllSelected`](#researchinallselected) | Added. A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | The flag on the techs that want it. |
@@ -517,8 +518,8 @@ A tool for testing, not for WoL's players: nothing needs porting.
   same folder still refuse each other, because they would share that folder's files (`UHC.log`, the
   `perfExecFile` file, …). Only one of the two copies needs the key.
 - **`background` and your mouse:** this copy also ignores the real mouse and keyboard: it does not follow the
-  cursor, real clicks and keys do not reach it, and it cannot move or confine your cursor. Only messages posted by a
-  test tool reach it. Don't use it to play.
+  cursor, real clicks, wheel steps and keys do not reach it, and it cannot move or confine your cursor. Only messages
+  sent by a test tool reach it (wheel steps too, with `SendMessage`). Don't use it to play.
 - **`background`:** this copy's windows open behind every other window, stay there and never take the
   focus. The copy cannot cover another window or receive the clicks and keys meant for it. This is
   for unattended tests driven through `perfExecFile`
@@ -11054,6 +11055,7 @@ What the panels and the fog of war show.
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 | [`levyMessages`](#levymessages) | The chat text of a levy shows when the levy is called, not when it becomes available. | **new** | Nothing: the levies' own `TextOutput` effects. | confirmed (single player, UI) |
 | [`cardCountBadges`](#cardcountbadges) | A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | **new** | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). | confirmed (single player, UI) |
+| [`wheelScrollsText`](#wheelscrollstext) | The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | **new** | Nothing. | confirmed with simulated wheel steps (single player, UI); a real mouse not tried |
 
 #### cardCountBadges
 
@@ -11105,6 +11107,39 @@ cardCountBadges [log]
 - **Status:** confirmed in WoL on 2026-12-18, in single player, at 1920 × 1080 and 1024 × 768: the three screens with
   cards of 2 to 10 and 16 sends, sending cards, without the pictures and with the key off. Not tested: multiplayer, and
   beside WoL's own DLL.
+
+#### wheelScrollsText
+
+*The mouse wheel scrolls a text that has a scroll bar; in the game only a click or a drag does.*
+
+**Added:** Friday 2026-12-18 15:43 · **Filmed in WoL:** Friday 2026-12-18 15:43
+
+![The wheel over a long text](media/wheelScrollsText-wol.gif)
+
+*In WoL's home screen, with the pack `changelog-box` and a long test text:* wheel steps down and up over the text.
+[Full video (MP4)](media/wheelScrollsText-wol.mp4).
+
+![The same steps, key off](media/wheelScrollsText-wol-control.gif)
+
+*Key off, the same steps:* the text does not move. [Full video (MP4)](media/wheelScrollsText-wol-control.mp4).
+
+```
+wheelScrollsText [rows] [log]
+```
+
+- **In WoL today:** a text with a scroll bar (`textScrollBar` in a `data\ui*.xml`) moves with its arrows, its track and its
+  thumb, not with the wheel.
+- **Effect:** with the cursor over such a text, or over its bar, each wheel step moves it `rows` rows (1 to 20, 3 if none is
+  given). When the text fits in its box, and anywhere else, the wheel does what it did.
+- **Where it shows:** the latest changes of the home screen with the pack `changelog-box`, and the two texts of the History
+  screen (Help and Tools), which WoL has already.
+- **WoL needs:** nothing.
+- **Simulation:** none. Interface only: players may set it differently.
+- **Log:** `hook reached: wheelScrollsText (0x6D0C3E)`. With `log`, one or two lines per wheel step.
+- **Status:** confirmed in the real WoL (2026-12-18, single player, UI) with wheel steps sent to the game's window, at 1920 × 1080
+  and 1024 × 768, and with `dinput8.dll` beside WoL's own DLL. In a match the wheel still zooms. **Not tested:** a real
+  mouse, whose steps reach the game through DirectInput, and not as the window messages of the test; another number of
+  rows than 3; multiplayer; performance.
 
 #### levyMessages
 

@@ -2644,6 +2644,27 @@ inline constexpr Site kCardBadgeDeck{"CardBadgeDeck", 0x0099FC72, kCardBadgeDeck
 inline constexpr std::uint8_t kCardBadgeBindBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x48, 0x44, 0xF6, 0x41, 0x04, 0x01};
 inline constexpr Site kCardBadgeBind{"CardBadgeBind", 0x00593D42, kCardBadgeBindBytes, sizeof(kCardBadgeBindBytes)};
 
+inline constexpr std::uint8_t kWheelEventBytes[] = {0x8B, 0x0D, 0x44, 0x62, 0xC6, 0x00, 0x8B, 0x49, 0x44, 0x33, 0xC0, 0x39, 0x5F, 0x20, 0x57, 0x0F, 0x9E, 0xC0, 0x83, 0xC0, 0x12, 0x50, 0xE8, 0x3F};
+inline constexpr Site kWheelEvent{"WheelEvent", 0x006D0C3E, kWheelEventBytes, sizeof(kWheelEventBytes)};
+
+inline constexpr std::uint8_t kWheelEventEndBytes[] = {0x5F, 0x5E, 0x5D, 0xB0, 0x01, 0x5B, 0x83, 0xC4, 0x34, 0xC2, 0x08, 0x00};
+inline constexpr Site kWheelEventEnd{"WheelEventEnd", 0x006D0C61, kWheelEventEndBytes, sizeof(kWheelEventEndBytes)};
+
+inline constexpr std::uint8_t kUiHoverBytes[] = {0x8B, 0x89, 0x84, 0x00, 0x00, 0x00, 0x8B, 0x44, 0x24, 0x04, 0x89, 0x08, 0xC2, 0x04, 0x00};
+inline constexpr Site kUiHover{"UiHover", 0x0040532A, kUiHoverBytes, sizeof(kUiHoverBytes)};
+
+inline constexpr std::uint8_t kTextBarMadeBytes[] = {0x8B, 0x18, 0x53, 0x89, 0x9E, 0x58, 0x01, 0x00, 0x00};
+inline constexpr Site kTextBarMade{"TextBarMade", 0x006D4FA7, kTextBarMadeBytes, sizeof(kTextBarMadeBytes)};
+
+inline constexpr std::uint8_t kSliderWheelStepBytes[] = {0xD9, 0x81, 0x3C, 0x01, 0x00, 0x00, 0xD8, 0x64, 0x24, 0x08, 0xD9, 0x91, 0x3C, 0x01, 0x00, 0x00, 0xD8, 0x1D, 0xE4, 0x4B, 0xB8, 0x00, 0xDF, 0xE0, 0xF6, 0xC4, 0x05, 0x7A, 0x3A, 0x8B, 0x11, 0xC7, 0x81, 0x3C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x52, 0x1C};
+inline constexpr Site kSliderWheelStep{"SliderWheelStep", 0x00AB9951, kSliderWheelStepBytes, sizeof(kSliderWheelStepBytes)};
+
+inline constexpr std::uint8_t kSliderChangedSlotBytes[] = {0xBA, 0x53, 0x43, 0x00};
+inline constexpr Site kSliderChangedSlot{"SliderChangedSlot", 0x00B8ABF4, kSliderChangedSlotBytes, sizeof(kSliderChangedSlotBytes)};
+
+inline constexpr std::uint8_t kSliderChangedSlot2Bytes[] = {0xBA, 0x53, 0x43, 0x00};
+inline constexpr Site kSliderChangedSlot2{"SliderChangedSlot2", 0x00B910E4, kSliderChangedSlot2Bytes, sizeof(kSliderChangedSlot2Bytes)};
+
 inline constexpr std::uint8_t kRandomCivHcSelectedBytes[] = {0x55, 0x56, 0x8B, 0xF1, 0x83, 0xCD, 0xFF};
 inline constexpr Site kRandomCivHcSelected{"RandomCivHcSelected", 0x008B9752, kRandomCivHcSelectedBytes, sizeof(kRandomCivHcSelectedBytes)};
 
@@ -4250,6 +4271,7 @@ Outcome ApplyTechRenameEffect(const Config& config);
 Outcome ApplyTechAgeRequirement(const Config& config);
 Outcome ApplyCardAge(const Config& config);
 Outcome ApplyCardCountBadges(const Config& config);
+Outcome ApplyWheelScrollsText(const Config& config);
 Outcome ApplyTechIcon(const Config& config);
 Outcome ApplyNoCorpseDopples(const Config& config);
 Outcome ApplyDanceBonusCivs(const Config& config);
@@ -4502,6 +4524,8 @@ inline constexpr Feature kFeatures[] = {
     {"cardAge", ApplyCardAge},
     // Three sites of its own in the card gadgets' fills; no other key writes or verifies them.
     {"cardCountBadges", ApplyCardCountBadges},
+    // No order constraint: its one site, the UI's wheel case, is its own.
+    {"wheelScrollsText", ApplyWheelScrollsText},
     // Shares AddTechTechSubtype and src/techdefcopy.h with techAgeRequirement / techRenameEffect, in either order; it
     // has no hook of its own.
     {"techIcon", ApplyTechIcon},
@@ -4670,7 +4694,7 @@ inline constexpr const char* kHandledKeys[] = {
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "wheelscrollstext", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "nextbuildfree", "ageupbartechs", "researchlimit",
