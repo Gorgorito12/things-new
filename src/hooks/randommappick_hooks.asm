@@ -9,6 +9,10 @@ option casemap :none
 include common.inc
 
 UhcRandomMapPick PROTO STDCALL rng:DWORD, stream:DWORD, names:DWORD, fits:DWORD, last:DWORD
+UhcRandomMapHostLaunch PROTO STDCALL session:DWORD
+
+.data
+launchNext dd 00A2AF5Eh    ; mov [esi+0D0h],eax, then the message's constructor
 
 .code
 
@@ -25,5 +29,18 @@ UhcRandomMapPickHook PROC
     call UhcRandomMapPick
     ret 0Ch
 UhcRandomMapPickHook ENDP
+
+; In 0xA2AEBF, the host's launch, once every test has passed and before it builds the message with all the settings
+; (push 14h / lea ecx,[esp+30h], replaced here). ESI = the session; EAX is stored by the next instruction.
+UhcRandomMapHostLaunchHook PROC
+    TRACE_ONCE "randomMapPick host launch (0xA2AF58)"
+    pushad
+    push esi
+    call UhcRandomMapHostLaunch
+    popad
+    push 14h
+    lea ecx, [esp+30h]
+    jmp launchNext
+UhcRandomMapHostLaunchHook ENDP
 
 END

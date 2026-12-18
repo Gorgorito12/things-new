@@ -382,7 +382,7 @@
    "key": "randomMapPick",
    "group": "Bug fixes",
    "summary": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they...",
-   "description": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they are kept in uhc-recent-maps.txt). A number from 0 to 50 changes how many; never more than half of the set. A map the set lists twice counts once. Multiplayer games keep the stock draw, which every player makes from the shared seed.",
+   "description": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they are kept in uhc-recent-maps.txt). A number from 0 to 50 changes how many; never more than half of the set. A map the set lists twice counts once. In a LAN or online lobby only the host needs the key: it shares a seed that does not give one of its own recent maps.",
    "example": [
     "5"
    ],

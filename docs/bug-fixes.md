@@ -24,7 +24,7 @@ Grouped as in the modding guide.
 | [`modelCacheLimit`](#modelcachelimit) | Stops the game from unloading 3D models that units still use, the cause of the Granny crashes in big games (WoL #78). | **new** (or a 4-byte patch of WoL's exe) | The two data fixes in `wol-fixes/art-dmg-bones-20261123/`. | confirmed (single player) |
 | [`dmgPartBoneFix`](#dmgpartbonefix) | Stops the game from reloading a 3D model in use when a damage template names a bone the model lacks, the other cause of the Granny crashes (WoL #78). | **new** (or a 1-byte patch of WoL's exe) | Nothing; `wol-fixes/art-dmg-bones-20261123/` fixes the data itself. | confirmed (single player) |
 | [`civlessPlayerGuard`](#civlessplayerguard) | At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. Every player needs it. | **new** | Nothing. | confirmed (single player, LAN hosted alone) |
-| [`randomMapPick`](#randommappick) | A random map set does not give again the last maps it gave, also after a restart of the game. Single player. | **new** | Nothing. | confirmed (single player) |
+| [`randomMapPick`](#randommappick) | A random map set does not give again the last maps it gave, also after a restart of the game. In a lobby, the host's. | **new** | Nothing. | confirmed (single player; a LAN game hosted alone) |
 
 #### compatMode
 
@@ -150,7 +150,7 @@ dmgPartBoneFix [log]
 
 *When you play on a random map set, the maps you just played don't come up again, even after restarting the game.*
 
-**Added:** Friday 2026-12-18 13:01 · **Filmed in WoL:** Friday 2026-12-18 13:07
+**Added:** Friday 2026-12-18 13:01 · **Filmed in WoL:** Friday 2026-12-18 14:28
 
 ![randomMapPick in WoL](media/randomMapPick-wol.gif)
 
@@ -162,6 +162,16 @@ game, one skirmish each. The map is never the last one: Texas, Amazonia, Texas, 
 
 *In WoL, key off (the same set, four starts too):* Amazonia comes up twice in a row: Amazonia, Amazonia, Texas, Amazonia.
 [Full video (MP4)](media/randomMapPick-wol-control.mp4).
+
+![randomMapPick on a LAN in WoL](media/randomMapPick-lan-wol.gif)
+
+*In WoL, with `randomMapPick`, LAN games hosted alone (a set cut down to Texas and Mongolia):* four starts; the map is
+never the last one: Mongolia, Texas, Mongolia, Texas. [Full video (MP4)](media/randomMapPick-lan-wol.mp4).
+
+![randomMapPick on a LAN in WoL, key off](media/randomMapPick-lan-wol-control.gif)
+
+*In WoL, key off (the same LAN games):* each map comes up twice in a row:
+Texas, Texas, Mongolia, Mongolia. [Full video (MP4)](media/randomMapPick-lan-wol-control.mp4).
 
 ```
 randomMapPick [<recent>]      default 5, from 0 to 50
@@ -179,19 +189,30 @@ randomMapPick [<recent>]      default 5, from 0 to 50
   the rest have the same chance. Never more than half of the maps that fit the number of players are left out, so a set
   of 2 maps alternates. With `0`, nothing is left out, and only the maps listed twice change. The maps are kept in `uhc-recent-maps.txt`, next to the log; delete it
   to start again.
-- **Multiplayer:** not changed. There every player's game makes the draw by itself from the seed the host shares, so
-  a different draw on one computer would put the players on different maps. A LAN game hosted alone counts as
-  multiplayer.
+- **Multiplayer (LAN):** only the host needs the key, and its own recent maps count. Every player's game makes the
+  stock draw by itself from the seed the host shares, so the draw itself cannot change. Instead, when everyone is
+  Ready, the host's game works out which map the seed gives; if it is a recent one, it shares another seed. All the
+  players then draw the same map. A player who has the key also remembers the maps of the lobby games they play.
 - **WoL needs:** nothing.
 - **Log:** `randomMapPick: the last 5 maps taken are left out, 3 known` at startup; at each draw, `randomMapPick: texas,
-  from 87 maps that fit, 3 recent ones left out`, or `a multiplayer game, the stock draw stays`.
-- **Simulation:** it chooses the map before the match exists, in single player only.
+  from 87 maps that fit, 3 recent ones left out`. On a lobby's host, `randomMapPick: host: seed 15852 gives texas, from 2
+  maps that fit, 1 recent ones left out` (or `seed 24985 (the lobby's own)` when it did not have to change), and at every
+  player's draw `randomMapPick: texas, from 2 maps that fit, the stock draw of a multiplayer game`: the two must name the
+  same map.
+- **Simulation:** it chooses the map, or the lobby's seed, before the match exists.
 - **Status:** confirmed in WoL on 2026-12-18, in single player:
   - three starts on Normal Maps: Dakota Badlands V, bayou, GANVolta, with 0, 1 and 2 maps left out of 87 (the set lists
     89, two of them twice), so the list is kept between starts; a set of two maps, four starts: they alternate;
   - a game recorded with the key plays back on its map, with no new draw; a normal map (Amazonia): no draw;
   - `randomMapPick 0`: nothing left out; `99` and `abc`: refused, `the number of recent maps to leave out must be 0 to 50`;
-  - a LAN game hosted alone: the stock draw; as `dinput8.dll` beside WoL's own DLL: the same key works, with its list in
+  - LAN games hosted alone with one AI, a set of two maps, four starts: texas, mongolia, texas, mongolia; on the third
+    the host changed the seed. The map the host worked out was the map drawn every time. Without the key, each map came
+    twice in a row (the film);
+  - the same on the whole of Normal Maps with `randomMapPick 50` (39 of 79 maps left out), five starts: no recent map,
+    one seed changed; and as `dinput8.dll` beside WoL's own DLL, two starts;
+  - **not tested: a lobby with two or more people;** that the new seed reaches the others follows from the code (it goes
+    out before the message with all the settings, which the game sends just before the launch);
+  - as `dinput8.dll` beside WoL's own DLL: the same key works, with its list in
     `engine-ext`.
 
 ### Combat

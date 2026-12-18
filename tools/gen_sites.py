@@ -1999,6 +1999,18 @@ SITES = [
     ("RandomMapDraw", 0x4228DF, 0x40),
     ("RandomMapSession", 0x404E8B, 5),
     ("RandomMapIsMultiplayer", 0x70A49D, 0x10),
+    # randomMapPick on a lobby's host: the launch 0xA2AEBF from its last tests to the launch message (the hook is at
+    # 0xA2AF58: push 14h / lea ecx,[esp+30h]), the match start up to the draw, the seed of all streams, and the functions
+    # the host's side calls as FUN_0070904B does
+    ("RandomMapLaunch", 0xA2AF42, 0x51),
+    ("RandomMapStart", 0x709190, 0x50),
+    ("RandomMapSeedAll", 0x7052A8, 0x20),
+    ("RandomMapFindSet", 0x831673, 0x40),
+    ("RandomMapGetInt", 0x402E6A, 0x10),
+    ("RandomMapSend", 0xA2B475, 0x84),
+    ("RandomMapGetText", 0x51850C, 0x10),
+    ("RandomMapStringInit", 0x401A12, 0x10),
+    ("RandomMapStringFree", 0x4010CA, 0x10),
     # randomCivLobby: the head of BMPGameSetupPage::homeCitySelected 0x8B9752 (thiscall(page+5A8h, record&), ret 4:
     # push ebp / push esi / mov esi,ecx / or ebp,-1), where every home city pick of the lobby passes (the mod's own page keeps
     # it); the head of the lobby's network bool setter 0xA26341 (thiscall(settings, id, bool), ret 8: mov ecx,[ecx+8] /

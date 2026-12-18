@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Friday 2026-12-18 13:07 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
+| Friday 2026-12-18 14:28 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
 | Friday 2026-12-18 13:04 | [`matchPortraitFix`](bug-fixes.md#matchportraitfix) | Added. In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | Nothing: the portrait is the civ's `<smallportraittexture>`. |
 | Friday 2026-12-18 12:52 | [`levyMessages`](#levymessages) | Added. The chat text of a levy shows when the levy is called, not when it becomes available. | Nothing: the levies' own `TextOutput` effects. |
 | Friday 2026-12-18 12:38 | [`showButtonHotkeys`](#showbuttonhotkeys) | Filmed in WoL, with a control. Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |

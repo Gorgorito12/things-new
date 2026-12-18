@@ -4495,19 +4495,34 @@ and `random-civ-a1-20261201.json` in `rea/evidence/age3y-b1a1dab7/`), then in ga
   reads each map's flags ([0xDCB4AC], the numbers of players it allows), counts those with a bit of the mask, draws
   0..count-1 (0x833BA6 → 0x4228DF) and walks to that map. Only then do all the streams take `GameRandomSeed`.
 - In a lobby game the order is the opposite: 0x7052C3 gives every stream the shared `GameRandomSeed` first, then each
-  player's game makes the same draw.
+  player's game makes the same draw. It is the first draw of stream 2 after the seed, so the place is
+  `((seed * 343FDh + 269EC3h) >> 16 & 7FFFh) % count`: for the seed 27933 and 81 places that is 43, the place drawn.
+- The lobby has no launch button. When the last player is Ready, the host runs 0xA2AEBF (session): it checks that it is
+  the host and that no launch runs (`[session+0C8h]`), sends message 14h with all the settings, then message 8, the
+  launch. On message 8 (0xA2CD5C) each machine closes the settings (`[session+4Ah]`) and tells its lobby page; about 7 s
+  later 0x7052C3 takes the seed. A setting that arrives is applied without a test of that mark (0xA2D088, 0xA419D7).
 
 **The hook.** The call at 0x833BA6 goes to `UhcRandomMapPickHook`, which passes the generator, the stream, the set
 (EDI), the mask (`[esp+24h]` of the caller) and the last place to `UhcRandomMapPick`. In a multiplayer game (the
-session's vtable +6Ch, the question FUN_0070A488 asks) it runs the stock draw. Otherwise it lists the maps that fit,
+session's vtable +6Ch, the question FUN_0070A488 asks) it runs the stock draw and only remembers the map. Otherwise it lists the maps that fit,
 by name and once each, removes the recent ones, draws among the rest with the same function and stream, and answers the
 place of the chosen map in the stock order. The generator advances by one draw, as in stock.
 
+**The host's side.** `UhcRandomMapHostLaunchHook`, in 0xA2AEBF after its tests and before message 14h is built, calls
+`UhcRandomMapHostLaunch` with the session. It reads the map file (setting 0Ah), the mask (29h) and the seed (13h) from the
+settings `[session+5Ch]`, finds the set (0x831673) and runs FUN_00833AC4 with the draw's hook in a listing mode, which
+draws nothing. It leaves out the recent maps as in single player, then walks the seeds 0..7FFFh from the shared one, an odd
+step at a time, to the first whose place is allowed. A new seed goes out through the setter 0xA2B475 (session, 13h), which
+applies it on the host and sends it to each player; message 14h then carries it again.
+
 | Site | Stolen | Hook does | Continues at |
 |---|---|---|---|
+| 0xA2AF58 | `push 14h / lea ecx,[esp+30h]` | `jmp UhcRandomMapHostLaunchHook`: the helper, then the stolen bytes | 0xA2AF5E |
 | 0x833BA6 | `call 4228DFh` | `call UhcRandomMapPickHook` | 0x833BAB, the walk to the map |
 
-**Why it is safe.** The answer is always a place the stock walk accepts (0..count-1 of the maps that fit). The caller
+**Why it is safe.** In a lobby nobody's draw changes, only the number that all of them start from, and a seed the lobby
+refuses leaves the old one. A second launch cannot start from the setter's observers: `[session+0C8h]` is set before the
+hook. The answer is always a place the stock walk accepts (0..count-1 of the maps that fit). The caller
 reloads ECX, EDX, EBX and EBP after the call. The file name of the chosen map goes into the game's settings (0x70921D)
 before the world is made, so a saved or recorded game names the map, not the set.
 
