@@ -25,19 +25,18 @@ python -I tools/gen_sites.py "<Steam>\Age Of Empires 3\bin\age3y.exe"   # regene
 
 Add a site to the `SITES` list in `tools/gen_sites.py` and regenerate before a feature uses it. The script refuses any exe that is not the stock build.
 
-Before the commit of every new key, changed `src/`, changed pack or new test video. The first three write files the checks read, so run them first, in this order; the two checks take seconds:
+Before the commit of every new key, changed `src/`, changed pack or new test video, and after every merge:
 
 ```
-python -I tools/porting_code.py     # docs/porting-code/*.md from src/; a new key goes in its PAGES
-python -I tools/guide_dates.py      # the day, date and time of each feature in the modding guide (a new video counts as new)
-python -I tools/modder-tool/make_catalog.py    # the key catalog, the pack hashes and packs-index.json
-python -I tools/export_public.py --check
-python -I tools/modder-tool/check.py --quick   # every key in Engine Ext Manager's catalog, every pack.json well formed
+python -I tools/check.py --fix      # writes docs/porting-code/, the guide's dates, the catalog and the pack hashes, then checks
+git config core.hooksPath tools/githooks    # once per clone: the same checks (without --fix) stop a commit that fails them
 ```
+
+A new key goes in `PAGES` of `tools/porting_code.py`. Never edit by hand what these scripts write: change its source. `.claude/settings.json` denies it, and asks the user before every `git push`.
 
 Before a release: `python -I tools/modder-tool/check.py` (the full run: every pack applied and removed byte for byte on a scratch copy of the game files, read from `C:\AoE3-UHC-WoLReal`); `make_release.py` runs it and builds nothing when it fails.
 
-A merge conflict in `catalog.json` or `packs-index.json` is never solved by hand: take either side and run `make_catalog.py`.
+A merge conflict in a generated file or in the guide's dates is never solved by hand: take either side and run `check.py --fix`. In the guide, keep the text of both sides.
 
 ## Testing
 
@@ -74,6 +73,7 @@ The copies differ per PC, so list them first (`C:\AoE3-UHC*`, `C:\WoL-Test`) and
 - `examples/Startup/uhc.cfg`: every implemented key, commented. The release template and Engine Ext Manager's catalog come from it.
 - `wol-fixes/` (not exported): WoL's optional packs, with their contract in `wol-fixes/README.md`, the final checks and the replies to its team.
 - `tools/`: usage in `tools/README.md`. `tools/modder-tool/` (not exported): Engine Ext Manager, the modders' program, with its own `README.md`.
+- `REVIEW.md`: what a code review looks for here. `.github/workflows/checks.yml`: `check.py` and a Release build at every pull request.
 - `README.md`: short. Key status lives in the modding guide and `docs/bug-fixes.md`.
 - `reference/AoE3UnHardcoded/` (gitignored): the original. **It has no license:** read it for addresses and behavior, never copy its code. Zydis (MIT) is the only clearly reusable dependency.
 - `rea/` (gitignored): snapshots and evidence, named `<target>-<sha8>`, and the video masters.

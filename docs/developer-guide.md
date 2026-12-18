@@ -29,6 +29,18 @@ dumpbin /exports build\Release\UHC.dll
   ([how-it-works.md](how-it-works.md#beside-another-dll)).
 - `dumpbin /exports` must list `_UHCMain@0`, the exact name the loader asks for.
 
+### The checks
+
+`python -I tools/check.py` runs the checks that need no game, in about 5 seconds; `--fix` writes the generated files
+first. They run by themselves in two places:
+
+- **At every commit and merge**, once this clone has `git config core.hooksPath tools/githooks` (its worktrees share
+  it). A commit that fails them is stopped, whoever makes it: an agent, GitHub Desktop or you. They read the files in
+  the folder, not only the staged ones. A clean merge that git stopped is finished with `check.py --fix`, `git add` and
+  `git commit`.
+- **At every pull request and on `main`**, in `.github/workflows/checks.yml`, with a Release build and its exports. The
+  dates are left out there, since they need the whole history.
+
 **Layout:**
 
 | Path | What |
@@ -514,13 +526,13 @@ The worked example is `healNonIdle` (`src/features/heal.cpp`, `src/hooks/heal_ho
      refuses a section without it). A key that fixes a bug of the game or of WoL's data, or only makes the
      game faster, goes the same way in [bug-fixes.md](bug-fixes.md) instead ("Bug fixes", under the
      guide's theme, or "Performance");
-   - `python -I tools/guide_dates.py`, for the day, date and time of the feature in the guide;
    - its source files in `PAGES` of `tools/porting_code.py`, under a section named as its heading in
-     section 4 of [porting-to-another-dll.md](porting-to-another-dll.md), then
-     `python -I tools/porting_code.py`;
+     section 4 of [porting-to-another-dll.md](porting-to-another-dll.md);
    - the key in the key list of `README.txt`, in `tools/package_release.py`;
    - a line in [examples/Startup/uhc.cfg](../examples/Startup/uhc.cfg), commented;
-   - `python -I tools/export_public.py --check`.
+   - last, `python -I tools/check.py --fix`: it writes the porting pages, the feature's date in the guide, the key
+     catalog and the pack hashes, then runs every check ([the checks](#the-checks)). Add what it changes to the same
+     commit.
 
 Test data goes in the test copy only. For example, add a marker unit type with
 `tools/xmbedit.py add-unittype`.
@@ -620,7 +632,8 @@ where it is explained; the rules written nowhere else are spelled out here.
 **Process**
 - [ ] **Scope:** if a part turns out much more expensive than planned, deliver what works and
   document the rest as pending instead of stretching the task.
-- [ ] **One commit per key;** each commit builds and exports `_UHCMain@0` ([section 1](#1-build)).
+- [ ] **One commit per key;** each commit passes [the checks](#the-checks), builds and exports `_UHCMain@0`
+  ([section 1](#1-build)).
 - [ ] **Test data backed up** before any edit, with an `*.orig`-style suffix as the existing test
   copies do (`protoy.xml.uhc-orig`, `*.wol-orig`; [test data](#driving-the-game-unattended)).
 - [ ] **Docs updated:** [section 3](#3-adding-a-feature-step-by-step), step 9, and the doc list in
