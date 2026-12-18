@@ -92,7 +92,8 @@ listings differ. `python -I tools/testbed.py safety record` / `safety check` doe
 
 ### The test copies
 
-Moved here from `CLAUDE.md` (2026-11-04), so that file stays short.
+Not every PC has all of these: list `C:\AoE3-UHC*` and `C:\WoL-Test` first. A missing one is made again with the
+`robocopy` line of its entry.
 
 `C:\AoE3-UHC-Test` is a robocopy of the Steam `bin\` folder, with two changes:
 - `age3y.exe` is replaced by the Knights and Barbarians exe (stock + UHC loader, `d21d0173…`);
@@ -215,6 +216,23 @@ them back. Two more settings tests change, read at startup too: `optionminimized
 grey). Put them back as you found them, and remember that copies started while your edit was there loaded it as well
 and will write it back when they exit.
 
+
+### Test videos
+
+Every new feature is filmed, and so is a control with the key off.
+- **The feature shows on screen:** the units it acts on selected (`record --select`), a still camera (`--frame`),
+  `--perf`, `normalZoom` set by console before the game loads, `--crop` at native pixels, `--master` into
+  `rea/media-masters/`, and the GIF from `tools/make_gifs.py` (next section). Vary the civ, public civs only.
+- **A change that makes a video or picture wrong replaces it in the same commit.** When a key's behaviour, tags, cfg
+  options or look change (a rule, a removed tag, a new UI version), check every GIF, MP4 and picture of its section in
+  the modding guide, `bug-fixes.md` and the packs' READMEs: re-film it, or delete it with its MP4, its `tools/gifs.txt`
+  cut and its caption. A video kept on purpose (a "before" comparison, an option that still works) gets a caption that
+  says when it was filmed and what changed. Then nothing outside `tools/gifs.txt` may name a deleted file (`git grep`),
+  and no unreferenced copy is left in `docs/media`.
+- **An aura is filmed with its ring,** the one of `tools/rings` (drawn by aoe3-blender-tools' `make_rings.py --folder
+  uhc_rings`) copied to `art/effects/uhc_rings` in the bed and removed after, in a scene with a Town Center. The ring
+  marks only what gets the effect: if a frame cannot show that, change the scene. Say in the control's caption when
+  the ring is there with the key off.
 
 ### GIFs
 
@@ -563,7 +581,7 @@ where it is explained; the rules written nowhere else are spelled out here.
   `applied` and their `hook reached` lines.
 - [ ] **Unit tests:** there is no test target yet. Once there is one, pure C++ logic (cfg and
   argument parsing, calculations) gets unit tests that run without the game.
-- [ ] **The AI still plays** after data or combat changes ([CLAUDE.md](../CLAUDE.md#commands),
+- [ ] **The AI still plays** after data or combat changes ([AGENTS.md](../AGENTS.md#testing),
   "Check the AI after data or combat changes").
 - [ ] **Engine Ext Manager:** the key or pack appears and works in Engine Ext Manager (`check.py` passes): a key is
   documented in `examples/Startup/uhc.cfg` and `catalog.json` is regenerated
@@ -606,7 +624,7 @@ where it is explained; the rules written nowhere else are spelled out here.
 - [ ] **Test data backed up** before any edit, with an `*.orig`-style suffix as the existing test
   copies do (`protoy.xml.uhc-orig`, `*.wol-orig`; [test data](#driving-the-game-unattended)).
 - [ ] **Docs updated:** [section 3](#3-adding-a-feature-step-by-step), step 9, and the doc list in
-  [CLAUDE.md](../CLAUDE.md#layout).
+  [AGENTS.md](../AGENTS.md#layout).
 - [ ] **Status words** as already defined: `unverified` / `confirmed` / `mismatch`
   ([conventions](#5-conventions)), and in the feature tables `confirmed (single player)` and the
   like (the tables of the [modding guide](modding-guide.md#5-feature-reference)).
@@ -634,20 +652,20 @@ where it is explained; the rules written nowhere else are spelled out here.
 
 ### Static analysis: REA and Ghidra
 
-This project used [REA](https://github.com/morluto/rea) (npm package `rea-agents`, 6.7.0) as an
+This project used [REA](https://github.com/morluto/rea) (npm package `rea-agents`, 7.0.0) as an
 MCP server, with Ghidra as its provider. Any disassembler or decompiler works the same way on
 these addresses.
 
 **Setup:**
-- Ghidra 12.1.x. REA 6.7 accepts only 12.1; do not upgrade to 12.2.
-- JDK 21. On Windows, REA finds Java only through `JAVA_HOME`.
+- Ghidra 12.2 or a newer 12.x: REA 7 accepts nothing older.
+- JDK 25. On Windows, REA finds Java only through `JAVA_HOME`.
 - Environment for the REA server: `GHIDRA_INSTALL_DIR`, `JAVA_HOME`,
   `REA_ANALYSIS_PROVIDER=ghidra`, a long startup timeout (`REA_GHIDRA_STARTUP_TIMEOUT_MS`) and
   enough memory (`GHIDRA_HEADLESS_MAXMEM=8G`).
 
 **Using it:**
-- The first analysis of the 11.6 MB exe takes 15 to 30 minutes. Do not cancel it: cancelling
-  discards the database.
+- `open_binary` returns in seconds and the analysis of the 11.6 MB exe runs on the first query, about 150 s (measured
+  2026-11-30). Do not cancel it: cancelling discards the database.
 - On Windows the Ghidra mode is read-only: functions cannot be renamed, so record names in the
   docs.
 - Useful operations: string search, cross-references, `resolve_containing_procedure`,

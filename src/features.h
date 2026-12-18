@@ -309,6 +309,7 @@ inline constexpr Feature kFeatures[] = {
     {"techPrereqRecheck", ApplyTechPrereqRecheck},
     // After techPrereqRecheck, which verifies the stock bytes of the evaluator head this key writes.
     {"orPrereqsQty", ApplyOrPrereqsQty},
+    // It verifies the call 0x6AB264: a key that needs that place hooks the callee, not the call.
     {"maintainWaitForPop", ApplyMaintainWaitForPop},
     {"transformUpdatesLOS", ApplyTransformUpdatesLos},
     {"broadsideMuzzleLimit", ApplyBroadsideMuzzleLimit},
@@ -376,6 +377,8 @@ inline constexpr Feature kFeatures[] = {
     {"kbUnitSyscalls", ApplyKbUnitSyscalls},
     {"customProtoUnitCommands", ApplyCustomProtoUnitCommands},
     {"multiarmor", ApplyMultiArmor},
+    // No order constraint: it writes 0x8D8C88..0x8D8CBC, between the two blocks that shipmentCounts and
+    // freeUnitsPerBuilding verify (0x8D8C62..0x8D8C6E and 0x8D8CBD..0x8D8D2C).
     {"betterfreedynamicunit", ApplyBetterFreeDynamicUnit},
     {"nowalkfarm", ApplyNoWalkFarm},
     {"repairWallGlobal", ApplyRepairWallGlobal},
@@ -394,7 +397,8 @@ inline constexpr Feature kFeatures[] = {
     {"faithResource", ApplyFaithResource},
     {"enableAllTeams", ApplyEnableAllTeams},
     {"startingTC", ApplyStartingTc},
-    // After startingTC: both use the FirstTC proto hook at 0x506B3B, which the first one writes.
+    // After startingTC: both use the FirstTC proto hook at 0x506B3B, which the first one writes, and both read firstTC.
+    // After hcShipmentPointFallback: firstTC adds FirstTC to its list (AddFirstTcShipmentPoint).
     {"civFirstTC", ApplyCivFirstTc},
     // No order constraint: the only key that writes 0x52B485. Its second walk of the civs.xml loader runs the civ tag
     // handlers of civtags.h too, whichever key installed them.
@@ -430,8 +434,10 @@ inline constexpr Feature kFeatures[] = {
     {"minUIStats", ApplyMinUiStats},
     // After showGatherRate, which verifies the bytes of the call this key redirects.
     {"resourceGatherAuras", ApplyResourceGatherAuras},
+    // After showGatherRate: it writes 0x4ED03E, inside the bytes 0x4ED02A..0x4ED04F that key verifies.
     {"resourceDebt", ApplyResourceDebt},
-    // After resourceDebt and the keys that verify the heads of the inventory add and the inventory recreate.
+    // After resourceDebt and the keys that verify the heads of the inventory add and the inventory recreate, which it
+    // writes (unitResourceAuras, transformInventory).
     {"linkedResource", ApplyLinkedResource},
     // After resourceDebt, linkedResource, unitResourceAuras and pillageGold, which verify the stock bytes of the add
     // 0x49A98A whose head this key writes.
@@ -448,7 +454,8 @@ inline constexpr Feature kFeatures[] = {
     {"garrisonConvert", ApplyGarrisonConvert},
     {"auraStacking", ApplyAuraStacking},
     // Last of the new keys: it redirects the four calls of the BuildingWorkRate getter, which
-    // liveBuildingWorkRate and noTrainNearEnemyTC verify as stock bytes.
+    // liveBuildingWorkRate and noTrainNearEnemyTC verify as stock bytes. It shares g_uhcBwrTrainGetter with
+    // noTrainNearEnemyTC.
     {"buildingWorkRateAuras", ApplyBuildingWorkRateAuras},
     // After the keys that verify the sites it writes as stock bytes; before the plugins, as a plugin may read its log.
     {"dataLint", ApplyDataLint},
