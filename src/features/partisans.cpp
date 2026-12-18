@@ -713,7 +713,7 @@ void StockSpawn(char* unit, char* copy, const Guerrilla& g) {
   *count = oldCount;
 }
 
-// Says why a dead building (not a wall) gave nothing: a civ without a guerrilla looks like a key that does not work.
+// Says why a player's dead building (not a wall) gave nothing: a civ without a guerrilla looks like a key that does not work.
 // `nearby`: its civ has the nearby mode, so the kill or the build held it back.
 void LogNoGuerrilla(const char* database, const char* unit, const Guerrilla& g, bool nearby) {
   const char* copy = Field<const char*>(unit, 0x5C);
@@ -722,6 +722,9 @@ void LogNoGuerrilla(const char* database, const char* unit, const Guerrilla& g, 
     return;
   }
   const char* player = Field<const char*>(unit, 0x44);
+  if (Field<std::int32_t>(player, 0) == 0) {
+    return;  // player 0's treasures are typed Building too
+  }
   const std::int32_t civId = CivIdOf(player);
   const wchar_t* why = nearby ? L"a foundation, a delete or a trigger's kill sets off nothing"
                        : g.on ? L"this building's count is 0"

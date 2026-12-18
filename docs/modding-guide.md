@@ -11021,7 +11021,10 @@ The AI does not call this levy by itself, so the test sent player 2's orders for
 The units of a called levy are asked for by the PC of the player who called: in the films that order was sent by hand
 too, at the end of the levy's 10 seconds. The local player's own call brought its unit by itself.
 
-**Not run:** a match with two people, a saved game (the key keeps nothing in it) and the normal interface.
+A 12-minute skirmish against the same AI on ESOC Arkansas, saved and loaded halfway: no XS error. After the load the log
+says again that the levies' texts wait for the call.
+
+**Not run:** a match with two people, a levy called after a load, and the normal interface.
 
 #### nativePreview
 
