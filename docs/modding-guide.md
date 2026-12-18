@@ -14099,6 +14099,30 @@ the Market's Improve, Buy and Sell are hidden until the research is done.
   scenario) and the Dutch (a skirmish); the edit on 2026-11-13, a Market and a Consulate (Ethiopians with the
   Japanese consulate tech, a scenario).
 
+### The latest changes box of the home screen
+
+The box at the bottom right of the home screen ("Current Version: ..." and "What's new: ...") in the look of the map
+descriptions: the same dark panel, frame and fonts, with the version as a gold title. Asked for by the WoL team. It is the
+pack `wol-fixes/changelog-box`, data only, with no DLL key.
+
+![The latest changes box, before and after](media/changelog-box-before-after.png)
+
+*Above, WoL 1.2.0e; below, with the pack.*
+
+![The submenus over the box](media/changelog-box-wol.gif)
+
+*With the pack:* each submenu of the main menu opens over the box, Credits included, which the shade of WoL's box dims.
+[Full video (MP4)](media/changelog-box-wol.mp4).
+
+- **The edit:** `python wol-fixes/changelog-box/apply_fix.py "<WoL folder>"` changes three gadgets of
+  `data\uipregamenew.xml`, `Current version`, `latest changes` and `latest changes background`. Every texture and font is
+  one the game has.
+- **The text** stays in the strings 5000040 (the version) and 5000041 (the changes). At 1920 × 1080 there is room for 18
+  rows of about 810 pixels.
+- **With the campaign pack** (`wol-fixes/campaign`), which replaces that file whole: the campaign pack first, then this
+  one. In the other order the campaign pack refuses and writes nothing.
+- **Status:** confirmed in game on 2026-12-18, at 1920 × 1080 and 1024 × 768, and with the campaign pack.
+
 ### Five politicians in the European age-up
 
 JTMaston's #62 asks for up to five age-up choices, as in DE. The exe already holds five; WoL's European

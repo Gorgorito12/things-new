@@ -29,6 +29,10 @@
    "path": "wol-fixes/campaign-historical/pack.json",
    "sha256": "44a276adee1f06ae0b25b07f250f7754c814936718806b64a14860b612b4b696"
   },
+  "changelog-box": {
+   "path": "wol-fixes/changelog-box/pack.json",
+   "sha256": "5c1b5532fc38b75363d987559bf666f6bbef8b7a6070f14343bb3d2fe9b95e53"
+  },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",
    "sha256": "d37743167007187e685c0851425358c3b449803b8c7155113592facba62059f5"

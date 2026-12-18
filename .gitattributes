@@ -28,6 +28,7 @@
 /wol-fixes/min-ui/** -text
 /wol-fixes/oil-panel/** -text
 /wol-fixes/options-menu/** -text
+/wol-fixes/changelog-box/** -text
 /wol-fixes/politician-ui/** -text
 /wol-fixes/immigrant-shipments/** -text
 /wol-fixes/research-on-the-move/** -text
