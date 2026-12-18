@@ -5498,6 +5498,30 @@ a levy that an age turns on. So the text came at the wrong moment, or where nobo
 The commands are read from the records each time (a few hundred, only when a text or the line would print), so a data
 reload needs nothing. Nothing is saved, and the simulation does not change.
 
+### researchInAllSelected
+
+The panel's button of a tech runs `researchByID(tech, unit, player)` (0x7DF3F9) and that of a command with an
+`<associatedtech>` runs `commandResearch(command, unit)` (0x7DB932), both with the one building the panel shows, from the
+command panel, the native panel and the trade route panel. Each sends one order, checked and paid when it runs. The
+hotkey command `researchTechInSelected("X")` (0x7DF54D) already goes through the selection.
+
+- **0x7DF3F9 and 0x7DB932** (the heads, 5 and 6 bytes): the stock handler runs first, for the building clicked. Then, if
+  the tech has the flag and that building is in the local player's selection, the same stock order goes out for every
+  other selected building of the player that is finished, has the tech or the command in its proto (`[proto+E8h]`, kinds
+  1 and 2) and passes the panel's own tests: 0x4C5725 and 0x4C6968 for a tech; for a command, the linked tech active
+  (0x480476), not in progress there (0x4C60AA), not used there (0x447F3C), and its prerequisite command used. The call
+  from `researchTechInSelected` (return address 0x7DF685) is left alone: it loops already.
+- **0x94C4A5 and 0x94C285** (the heads, 5 and 8 bytes): the first marks a tech as being researched, the second writes its
+  progress, and the can-research test refuses a tech with either. Stock leaves both alone only for
+  `UniqueProtoUnitInstance`. A flagged tech with `YPInfiniteTech` gets the same: the mark is not set and the progress is
+  written as 0, so it can run in several buildings and be queued again in one. Clearing the mark is stock's, at the
+  research's first update. The 0 matters for a game saved without the key while the tech ran: its progress byte
+  (`[status+20h]`) is in the save, and left alone it would keep the tech "not ready" for the rest of the match.
+
+**Why it is safe.** Only stock orders are sent, from the PC that clicked, so every PC runs the same ones. The second pair of
+hooks is a rule of the match and depends only on the data, so every player needs the key and the same techtree. Nothing is
+saved.
+
 **The card rollovers.** FUN_007103CE ("Build a Deck" 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E),
 FUN_00710991 (the card tree, "View All Cards", 0x9A23EF) and the home city tech rollover FUN_00710239 (the purchase
 dialog's 0x710F96 at 0x710FC4, the selection panel's shipment queue 0x69C4DF) are cdecl and take the home city as their

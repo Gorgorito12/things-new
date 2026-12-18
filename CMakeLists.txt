@@ -189,6 +189,7 @@ set(UHC_SOURCES
   src/features/increasingblocks.cpp
   src/features/civnotdeleteable.cpp
   src/features/levymessages.cpp
+  src/features/researchinallselected.cpp
   src/features/nextbuildfree.cpp
   src/features/transform.cpp
   src/features/transformspan.cpp
@@ -356,6 +357,7 @@ set(UHC_SOURCES
   src/hooks/increasingblocks_hooks.asm
   src/hooks/civnotdeleteable_hooks.asm
   src/hooks/levymessages_hooks.asm
+  src/hooks/researchall_hooks.asm
   src/hooks/nextbuildfree_hooks.asm
   src/hooks/trainqueue_hooks.asm
   src/hooks/killobservers_hooks.asm

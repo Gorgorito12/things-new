@@ -462,3 +462,5 @@ randomMapPick-lan-wol-control 0 28 2.4
 cardCountBadges-wol 0 12 1 1030:250:145:70
 cardCountBadges-wol-control 0 12 1 1030:250:145:70
 changelog-box-wol 1 14 1.2
+researchInAllSelected-wol 5 24 2
+researchInAllSelected-wol-control 5 24 2

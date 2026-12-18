@@ -2780,6 +2780,21 @@ SITES = [
     ("LevyDoneCall", 0x9D573C, 0x0C),
     ("LevyRunCommand", 0x8D281F, 0x3F),
     ("LevyTechStatus", 0x94ADAA, 0x21),
+    # researchInAllSelected: the heads of researchByID 0x7DF3F9 (mov eax,[0C66234h], 5 B, replaced / test eax,eax) and
+    # commandResearch 0x7DB932 (mov ecx,[0C66234h], 6 B, replaced / test ecx,ecx). Verify only: researchTechInSelected's
+    # call 0x7DF680, the order call 0x7DB97F (push edx / push eax / push edi / call 83049Fh), the selection's item
+    # 0x4BA9AE, the test of a command in progress 0x4C60AA and the search of the used commands 0x447F3C. The two heads
+    # that mark a tech as being researched: 0x94C4A5 (push ecx / cmp dword [ecx+8],0Dh, 5 B, replaced / jbe) and
+    # 0x94C285 (push ecx / push esi / mov esi,ecx / cmp dword [esi+8],0Dh, 8 B, replaced / jbe).
+    ("ResearchByIdHead", 0x7DF3F9, 0x07),
+    ("CommandResearchHead", 0x7DB932, 0x08),
+    ("ResearchSelectedLoop", 0x7DF674, 0x14),
+    ("CommandOrderCall", 0x7DB97C, 0x08),
+    ("SelectedItem", 0x4BA9AE, 0x19),
+    ("CommandRunning", 0x4C60AA, 0x0B),
+    ("CommandUsed", 0x447F3C, 0x0B),
+    ("ResearchingMark", 0x94C4A5, 0x07),
+    ("ResearchProgress", 0x94C285, 0x0A),
     # researchLimit: the stock ResearchLimit compares it relies on, verify only: the can-research test's cold chunk
     # 0x68FDD4 (mov ecx,[esi] / mov dl,[esi+21h] / cmp dl,[ecx+32h] / jb 4C69B8h) and the activation 0x94CF80
     # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
