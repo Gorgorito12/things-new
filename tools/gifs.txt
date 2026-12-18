@@ -432,9 +432,8 @@ techAgeRequirement-wol 0 12 1 800:36:0:0+800:300:300:260
 techAgeRequirement-wol-control 0 12 1 800:36:0:0+800:300:300:260
 freeUnitsPerBuilding-wol 6 30 2.5
 freeUnitsPerBuilding-wol-control 6 30 2.5
-showButtonHotkeys-wol 0 16 1.4
-showButtonHotkeys-wol-control 0 14 1.2
-showButtonHotkeys-wol-min 0 12 1
+showButtonHotkeys-wol 1 18 1.5 800:320:560:400+800:200:1120:922
+showButtonHotkeys-wol-control 1 18 1.5 800:320:560:400+800:200:1120:922
 civSpecificTechText-wol 0 6 1
 civSpecificTechText-wol-control 0 6 1
 gatherBoth-wol 0 36 3 800:60:0:0+800:520:480:300+800:110:500:965

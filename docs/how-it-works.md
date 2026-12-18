@@ -5344,11 +5344,15 @@ keymap and reset with it. Each of the three panels that lay out train and build 
 FUN_0046188E, the native panel FUN_009ACAF4, the trade route panel FUN_009B687E) sets a button's click command and then
 its shift-click; a `jmp` over the shift-click's `lea` (0x4625D3, 0x9AE07D, 0x9B7EBF) reads the click
 (`trainInSelectedByID(<proto>, 1)` or `uiBuildMode(<proto>)`) with EDI the button, and records the proto's key for that
-gadget. Those three hooks and the draw slot are the shared button corner text (`buttoncorners.*`,
+gadget. The modes of the selected units (limber, bombard) are laid out by another function, 0x996B04..0x996FB5, on buttons
+of the command panel's own grid, so it has a fourth `jmp`, at 0x996EF5, which reads the mode's ID at `[esp+20h]` (the
+click command, `squadMode(<mode>, ...)`, is empty for the mode in use). A mode's key comes from the cache its tooltip
+reads, `[db+5D40h]`, by 0x7F0277. Without that hook a mode's button kept the letter of the train or build button shown
+there before. Those four hooks and the draw slot are the shared button corner text (`buttoncorners.*`,
 `hooks/buttoncorners_hooks.asm`, `AddButtonCornerText`), which researchLimit also writes on research buttons. The
 button class's vtable 0xB90A30, slot `+10h`, points at a function that runs the stock gadget draw 0x443036 and then,
 for a recorded button, a text drawable of its own (made by the UI manager `[[0C66244h]+44h]` vtable `+14h(1)`,
-font `Arial Outlined 12` from the font manager 0x58EBA5, colour 0x5BF372, text 0x593DA0), sized to the letter's box
+a smaller copy of the font `Arial Outlined 12`, below, colour 0x5BF372, text 0x593DA0), sized to the letter's box
 (vtable `+10h`) and placed at the button's corner `[g+30h]`, `[g+34h]` (vtable `+18h`, the call the gadget draw uses
 for its own text). The tooltip lookup FUN_008F8F5E also searches the context `game` (the hook of customHotkeyContexts
 at 0x8F9696, written by either key). The key lookup FUN_00AB481D finds the proto's `tis("X")` in each keymap command
@@ -5358,6 +5362,12 @@ The lookup's one call of that test, 0xAB490B, calls a case-blind search with the
 test's other callers keep the exact compare. **Why it is safe:** UI text on the UI thread; a record holds the gadget's handle
 `[g+0Ch]`, whose generation changes when a panel is rebuilt, so a new gadget at an old address shows nothing until
 the panel lays it out.
+
+**The letters' font.** The font files have no outlined font smaller than `Arial Outlined 12`, and for a name they lack the
+lookup 0x58EBA5 gives `Arial 10` (0x5C4537), with no outline. So the first letter drawn adds a font to the manager
+(`[0C66044h]+8DECh`): the 24h bytes of values of `Arial Outlined 12` (`[font+10h]`, after the resolution's override), with
+4/5 of its height (14 becomes 11 at 1920 x 1080), through 0x544811, which the credits screen calls at 0x8A3233 for fonts
+of its own. A font is its number in the manager's list, so it is looked up by name (0x58EB1F) for each new drawable.
 
 ### civSpecificTechText
 

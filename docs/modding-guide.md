@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 12:38 | [`showButtonHotkeys`](#showbuttonhotkeys) | Filmed in WoL, with a control. Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |
 | Thursday 2026-12-17 15:25 | [`ageUpBarTechs`](#ageupbartechs) | Added. A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | The flag on the techs that want it (WoL's Nation States politicians). |
 | Thursday 2026-12-17 14:58 | [`nextBuildFree`](#nextbuildfree) | Added. A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. |
 | Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
@@ -48,7 +49,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-11-30 20:43 | [`roundRobinTrain`](#roundrobintrain) | Added. `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. | The tags in `civs.xml`. |
 | Monday 2026-11-30 20:43 | [`increasingTrainBlocks`](#increasingtrainblocks) | Added. `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. |
 | Monday 2026-11-30 20:25 | [`gatherBoth`](#gatherboth) | Filmed in WoL, with a control. A building (or a herd animal, or a hunt) that holds two resources is gathered for both at once, the gather rate split between them. | The marker `AbstractGatherBoth` and an `<InitialResource>` per resource on the building; for pens, their tactic switch removed. |
-| Monday 2026-11-30 09:25 | [`showButtonHotkeys`](#showbuttonhotkeys) | Added. Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | Nothing. |
 | Monday 2026-11-30 09:25 | [`civSpecificTechText`](#civspecifictechtext) | Added. The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | The blocks in the tech strings of `stringtabley.xml`. |
 | Monday 2026-11-30 08:47 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | Added. The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | The effect in the cards or techs that want it. |
 | Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
@@ -9955,18 +9955,12 @@ What happens when a tech activates or a unit changes proto.
 
 **Added:** Thursday 2026-12-10 19:49
 
-![researchLimit in WoL: the uses left over the colony's shipment buttons](media/researchLimit-wol-panel.png)
+![researchLimit in WoL: the uses left over a colony's research buttons](media/researchLimit-wol-panel.png)
 
-*In WoL, with `researchLimit log` and the pack `wol-fixes/immigrant-shipments` (2026-12-10, a scenario on a test map,
-Ethiopians with an Italian Colony, after the Italian Age III age-up set by a trigger):* the Farrapo and Legione Agricola
-shipments show `1` in their top-left corner. The Prussian next to them is not a limited tech: no number.
-
-![researchLimit in WoL, step by step](media/researchLimit-wol.png)
-
-*The same test, step by step (the colonies' command panels):* before any age-up with the Italians both shipments are
-greyed with a red `0`; the Age III age-up gives one use each; once Farrapo is researched it is back to `0` while
-Legione Agricola keeps its `1`; the Age IV age-up adds one more each; the "Colonia Tovar" card gives the German Colony's
-three shipments at least one use each.
+*In WoL, the minimised interface, with `researchLimit log` (2026-12-18, British with an Italian Colony on a test map, test
+data that limits two of the colony's improvements):* the first improvement was given one use by the Italian Age III
+age-up, set by a trigger, and shows a green `1`; the second was given none: greyed, with a red `0`. With the pack
+`wol-fixes/immigrant-shipments` the colony's unit shipments show the same numbers.
 
 ```
 researchLimit [notext] [log]
@@ -10957,7 +10951,7 @@ What the panels and the fog of war show.
 | [`incomeRates`](#incomerates) | A text for the resource panel, `{uhcIncome(food)}`: what the player's gatherers, AutoGather units and trickles bring in per second, as DE's panel shows its gather rates. | **new** | The text in the panel's layout (the oil panel pack, `wol-fixes/oil-panel/` with `--rates`, has it under each amount and in the tooltips). | confirmed (single player, UI) |
 | [`selectFattened`](#selectfattened) | A button and a hotkey select the player's livestock that has reached its maximum food, on the whole map; the button shows how many there are and hides at none. | **new** | The button and the hotkey: `wol-fixes/select-fattened`. | confirmed (single player, UI); hotkey not tested in game |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
-| [`showButtonHotkeys`](#showbuttonhotkeys) | Each train and build button shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
+| [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 
 #### nativePreview
@@ -12927,23 +12921,21 @@ samples), the bind 0x407D27 itself 0.3 % and 0.4 %: no cost that shows.
 
 #### showButtonHotkeys
 
-*Every button that trains a unit or places a building shows its hotkey, a small letter in its top-left corner.*
+*Every button that trains a unit, places a building or sets a unit's mode (Limber, Bombard) shows its hotkey, a small letter in its top-left corner.*
 
-**Added:** Monday 2026-11-30 09:25 · **Filmed in WoL:** Monday 2026-11-30 09:25
+**Added:** Monday 2026-11-30 09:25 · **Filmed in WoL:** Friday 2026-12-18 12:38
 
 ![showButtonHotkeys in WoL](media/showButtonHotkeys-wol.gif)
 
-*In WoL, British, the normal interface, a skirmish (the player's profile moves the Market from `M` to `Z`):* a Town
-Center (the Settler's `V`), a Settler's build buttons (`Z` for the remapped Market, `-` for walls), then a Trading Post
-on a Tupinamba socket (the native panel: `B` on its archer). [Full video (MP4)](media/showButtonHotkeys-wol.mp4).
-
-![showButtonHotkeys in WoL, minimised interface](media/showButtonHotkeys-wol-min.gif)
-
-*The same in the minimised interface (another skirmish, British).* [Full video (MP4)](media/showButtonHotkeys-wol-min.mp4).
+*In WoL, British, a skirmish on a test map (2026-12-18):* a Town Center (the Settler's `V`), a Settler's build buttons, a
+Barracks, then a Steel Gun: `A-B` (Bombard) and `A-L` (Limber) stay when Bombard is clicked and the mode in use
+changes; last, a Trebuchet, whose two modes have no key: no letter. [Full video (MP4)](media/showButtonHotkeys-wol.mp4).
 
 ![showButtonHotkeys in WoL, key off](media/showButtonHotkeys-wol-control.gif)
 
-*Key off (Ethiopians, a test scenario):* the stock buttons, no letters. [Full video (MP4)](media/showButtonHotkeys-wol-control.mp4).
+*Key off (the same map and selections):* the stock buttons, no letters. [Full video (MP4)](media/showButtonHotkeys-wol-control.mp4).
+
+![The unit modes' letters](media/showButtonHotkeys-modes.png)
 
 ```
 showButtonHotkeys [log]
@@ -12953,10 +12945,12 @@ showButtonHotkeys [log]
   and buildings build hotkeys to be displayed in a corner over their icons." The look (a white letter with a black
   outline, top left) was approved on 2026-11-30 from the mock-ups.
 - **Effect:** a button whose click trains a unit (`trainInSelectedByID`) or places a building (`uiBuildMode`) shows
-  that proto's key in its top-left corner, in the game's font `Arial Outlined 12` (white, a black outline; about 9 px
-  high at 1920 x 1080, it follows the screen like every game font). The corner is free on every button: the age mark
-  is bottom right, a price or "Free" in the middle. Upper case; `shift-`, `control-` and `alt-` become `S-`, `C-`
-  and `A-` (`S-A`); a named key keeps its first three letters (`Spa`); no key, no letter.
+  that proto's key in its top-left corner, and the button of a unit's mode (`squadMode`) that mode's key, in the
+  game's font `Arial Outlined 12` (white, a black outline) at 4/5 of its size; it follows the screen like every game
+  font. It was the full size until 2026-12-18: JTMaston asked for letters about 20% smaller. The same size serves
+  [`researchLimit`](#researchlimit)'s numbers. The corner is free on every button: the age mark is bottom right, a
+  price or "Free" in the middle. Upper case; `shift-`, `control-` and `alt-` become `S-`, `C-` and `A-` (`S-A`); a
+  named key keeps its first three letters (`Spa`); no key, no letter.
 - **Which key:** the one the button's tooltip already names, `Settler (V)`: the game looks each proto's key up once,
   in the applied keymap (WoL's `DefaultKeyMapY.xml`, then the player's changes from the hotkey menu, saved in the
   profile), and reads it again when the keymap is applied again. So a changed key shows at once, with no setting:
@@ -12968,14 +12962,20 @@ showButtonHotkeys [log]
 - **Case** (2026-12-13): the game matches a proto's `tis("X")` to the keymap's text letter for letter, case included,
   while the command itself finds its proto in any case. WoL's keymap writes `tis("HouseBrazil")` and the proto is
   `Housebrazil`, so the Bolivian Pongo's house built on `E` while its button and tooltip named no key. With this
-  key the match ignores case: the house shows `E` (picture below). In WoL's keymap of 2026-12-13, 28 names differ
+  key the match ignores case: the house shows `E`. In WoL's keymap of 2026-12-13, 28 names differ
   from their proto in case only (`HouseBrazil`, `NAMilitia` for `NAmilitia`, `AfricanVillager`, `logcabin`, ...); all
   now show their key. Only the key lookup's own call of the text search changes (0xAB490B).
+- **Unit modes** (2026-12-18, JTMaston's report): a cannon's Limber and Bombard buttons show `A-L` and `A-B` (`Alt+L`,
+  `Alt+B`), the keys their tooltips name, from the keymap's `setSquadMode("Limber")`; the mode in use keeps its letter.
+  A mode with no key in the keymap shows none. Before, these buttons were not laid out by the key, so they kept the
+  letter of the train or build button that the same place of the panel had shown last: the `V` on the canister shot
+  after a Town Center, and no `A-L` on Limber. To give a mode a letter, bind it in `DefaultKeyMapY.xml`:
+  `<command>setSquadMode("<name in battle.xml>")</command>`.
 - **Panels:** the command panel (normal and minimised interface), the native panel of a Trading Post on a native
-  socket and the trade route panel. Not on techs, the Commands row or the big buttons (out of scope).
+  socket and the trade route panel. The unit modes are in the command panel. Not on techs, the Commands row or the big buttons (out of scope).
 - **Simulation:** none. Interface only: players may set it differently.
 - **Log** (with `log`): `showButtonHotkeys: uiBuildMode(444): Z`, one line per command whose key changes, and
-  `: no key` for a train or build button without one (before 2026-12-10 the line also named the button:
+  `squadMode(4: A-L` for a unit mode, and `: no key` for a train, build or mode button without one (before 2026-12-10 the line also named the button:
   `button 2074, uiBuildMode(444): Z`). `hook reached: button corners command panel (0x4625D3)` and `... button corners
   draw (vtable 0xB90A30 +10h)`: the button hooks are shared with [`researchLimit`](#researchlimit) (2026-12-10), so the
   two keys go in the same cfg when two DLLs run.
@@ -12995,16 +12995,18 @@ Tests (2026-11-30, a copy of WoL, single player, posted input only):
 | Key off | pass: no letters |
 | Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`), Ethiopians | pass: applied, hooks reached, the letters in place |
 | The AI (an AI in the British skirmishes) | pass: no XS error; 31 units at 450 s |
+| Unit modes (2026-12-18), British, minimised interface, skirmish on a test map: a Steel Gun and a Falconet | pass: `A-B` and `A-L` with Limber in use and, after a click on Bombard, with Bombard in use |
+| A mode with no key, right after a Town Center, a Settler and a cannon: a Trebuchet (`TrebuchetUnpack`, `TrebuchetPack`) | pass: no letter; with the DLL before the fix, the Town Center's `V` stayed on its first button, and a cannon picked after a Settler showed `G` and `E` |
+| Letter size (2026-12-18), the same map: Town Center, Settler, Barracks (`L`, none, `I`), and `researchLimit`'s numbers | pass: the outlined font at height 11 instead of 14 (1920 x 1080; log `button corners: font Arial at height 11, from Arial Outlined 12 (height 14)`), the black outline kept |
+| Our `dinput8.dll` beside WoL's own `UHC.dll` again (2026-12-18), British | pass: applied, the four button hooks reached, the same letters |
 | Case (2026-12-13), Bolivians, skirmish: the Pongo (`Mitayo`) | pass: `uiBuildMode(1498): E` on the house (`Housebrazil`), hook 0xAB490B reached; control, the DLL before the fix: `uiBuildMode(1498): no key`, and `E` still started a house |
 
 **Where the player sees it** (the screens of the interface rules):
 
 | Screen | |
 |---|---|
-| The game, normal interface | ![](media/showButtonHotkeys-normal-towncenter.png) ![](media/showButtonHotkeys-normal-build-remapped.png) ![](media/showButtonHotkeys-normal-native.png) |
-| The game, minimised interface | ![](media/showButtonHotkeys-min-towncenter.png) ![](media/showButtonHotkeys-min-build.png) |
+| The game, minimised interface | ![](media/showButtonHotkeys-min-towncenter.png) ![](media/showButtonHotkeys-min-build.png) ![](media/showButtonHotkeys-min-barracks.png) |
 | The tooltip | ![](media/showButtonHotkeys-tooltip-game-context.png) |
-| The Pongo's buttons (Bolivians, the case fix) | ![](media/showButtonHotkeys-case-housebrazil.png) |
 | Key off | ![](media/showButtonHotkeys-control-build.png) |
 | Beside WoL's DLL | ![](media/showButtonHotkeys-beside-wol-dll.png) |
 | Home city, deck builder, "View All Cards", tech tree | not applicable: cards and techs have no train or build hotkey |
