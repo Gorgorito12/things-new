@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 13:07 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
 | Friday 2026-12-18 13:04 | [`matchPortraitFix`](bug-fixes.md#matchportraitfix) | Added. In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | Nothing: the portrait is the civ's `<smallportraittexture>`. |
 | Thursday 2026-12-17 15:25 | [`ageUpBarTechs`](#ageupbartechs) | Added. A research of a tech with `<Flag>AgeUpBar</Flag>` fills the age-up bar at the top of the screen, as an age-up does, in whichever building it runs. | The flag on the techs that want it (WoL's Nation States politicians). |
 | Thursday 2026-12-17 14:58 | [`nextBuildFree`](#nextbuildfree) | Added. A tech gives a player free builds: the first foundation he places of a unit type costs nothing, and comes back if it is deleted or destroyed unfinished. | The `Data` effect in `techtreey.xml`, the type on the buildings, and the icons in `art\ui\uhc\freebuild`. |

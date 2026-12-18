@@ -4483,6 +4483,34 @@ and `random-civ-a1-20261201.json` in `rea/evidence/age3y-b1a1dab7/`), then in ga
 - The bool setter's hook returns at once for any setting but a Ready of the local slot.
 - The verified bytes: every site above and the functions the helpers call (sites `RandomCiv*`).
 
+### randomMapPick
+
+**Stock.** Read with capstone, then traced in game (2026-12-18).
+- The generator 0xC66588 has 8 streams (`[rng+4]`, 12 bytes each), all seeded at startup with the system clock in
+  milliseconds: two starts 21.2 s apart gave 241151525 and 241172660.
+- The single player setup draws a `GameRandomSeed` (0x7A4164), which replaces the one saved in the profile. It plays no
+  part in the choice of the map.
+- At the start of a match FUN_0070904B gives each AI with a random personality one draw of stream 2, then calls
+  FUN_00833AC4(stream 2, the set, out name, mask) at 0x7091DB when the map file is a set (0x831673). That function
+  reads each map's flags ([0xDCB4AC], the numbers of players it allows), counts those with a bit of the mask, draws
+  0..count-1 (0x833BA6 → 0x4228DF) and walks to that map. Only then do all the streams take `GameRandomSeed`.
+- In a lobby game the order is the opposite: 0x7052C3 gives every stream the shared `GameRandomSeed` first, then each
+  player's game makes the same draw.
+
+**The hook.** The call at 0x833BA6 goes to `UhcRandomMapPickHook`, which passes the generator, the stream, the set
+(EDI), the mask (`[esp+24h]` of the caller) and the last place to `UhcRandomMapPick`. In a multiplayer game (the
+session's vtable +6Ch, the question FUN_0070A488 asks) it runs the stock draw. Otherwise it lists the maps that fit,
+by name and once each, removes the recent ones, draws among the rest with the same function and stream, and answers the
+place of the chosen map in the stock order. The generator advances by one draw, as in stock.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x833BA6 | `call 4228DFh` | `call UhcRandomMapPickHook` | 0x833BAB, the walk to the map |
+
+**Why it is safe.** The answer is always a place the stock walk accepts (0..count-1 of the maps that fit). The caller
+reloads ECX, EDX, EBX and EBP after the call. The file name of the chosen map goes into the game's settings (0x70921D)
+before the world is made, so a saved or recorded game names the map, not the set.
+
 ### civlessPlayerGuard
 
 **Stock.** At the game start, the player setup gives each player its civ with FUN_008D53EE

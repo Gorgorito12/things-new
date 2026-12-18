@@ -338,6 +338,8 @@ playerIcon <avatarId>         LAN lobby: your slot shows that avatar of data\\av
                               kept over civ changes
 matchPortraitFix              match chat: a player with no avatar shows the civ's portrait, not
                               the same monk for everyone
+randomMapPick [N]             single player: a random map set does not repeat its last N maps
+                              (5), also after a restart
 randomCivLobby                LAN lobby: "Random" in the Home Cities dialog; the civ is drawn
                               when you are Ready and goes out as a normal pick
 civlessPlayerGuard            game start: a player whose civ cannot be set gets one from the
