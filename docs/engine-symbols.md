@@ -106,7 +106,7 @@ Database (`[game+140h]`):
 | `+5E64h` | farm check at 0x73D427 | new | cs |
 | `+5E68h` | read by TacticSwitching #2 | new | cs |
 | `+5F4Ch` | sacred-field proto ID | confirmed | cs, FarmAnim #3 |
-| `+607Ch` | rect-farm proto ID | new | cs, RectFarm #1/#3/#4 |
+| `+607Ch` | `Farm` (the native farm) proto ID | confirmed | cs, RectFarm #1/#3/#4; name read in game 2026-12-18. Also `+5E5Ch` Plantation, `+5E60h` ypTradeMarketAsian, `+5E70h` ypRicePaddy, `+6098h` FirePit |
 | `+6098h` | read by FarmAnim #2 | new | cs |
 
 The "new" rows are offsets observed in stock code next to the patch sites. Their exact meaning is unverified unless stated.
@@ -1578,7 +1578,7 @@ capstone (`cs`) and in game (WoL copy, scenarios and a Persian skirmish). Observ
 | Gather move done (event 9) | event handler vtable `+44h` 0x4EC904: `[event+1Ch]` 5 → 0x6A8A84, 9 → 0x4EDA75, 10 → 0x4F599A, else 0x48CF88 | confirmed (`cs`, in game) | Event 9, after special target protos (`[db+5E58h]`, `5E5Ch`, `5E60h` → 0x4E3069; `607Ch`, `5E70h` → 0x6A8A55): the gatherer's vtable `+CCh(target, [action+24h])` (0x48C3E1 `jmp eax`) in range and state 0 → `setState(5)` at 0x4EDB7B (REA `ev_7de77bed…`). A Settler's setState(5) came from here (return 0x4EDB87, caller 0x48CEAE, unit update 0x482F9A). A building never walks, so never gets it: its Gather action waited in state FFh (37,908 updates a minute, no other setState). Site `GatherArrivedState`; `buildingGather` repeats the test. |
 | Gather action setState | vtable `+34h` 0x4ED249, `thiscall(action, byte state)` | `cs` | Jump table 0x4EDA68 / 0x4EDA48: 0 → 0x4EECED, 5 (gathering) → 0x4ED2C5, 6 → 0x4ED876, 7 → 0x4EDFD6, 9 and 0Ah → 0x50DC29, 0Ch → 0x586DBE, others 0x50DC4F. |
 | Gather action save | vtable `+5Ch` 0x9DD0B6 | REA | Saves `+64h`, `+68h`, `+6Ch`, `+74h`, the vector `+78h`, `+70h`, `+84h`, `+88h`, `+94h`, the bytes `+A4h`..`+A7h`, `+A0h`, `+8Ch`. |
-| Full herdable walk-away | 0x6A8C47..0x6A8CA8 (cold part of the gather tick) | confirmed (`cs`, in game) | Full (`bl` = 1 from 0x49A5E6), the target LivestockPen (`[db+6030h]`), the paddy (`[db+607Ch]`) or of abstract type 5Bh: 0x4E3A37(mgr, targetId, 6.0f, 0) at 0x6A8C9C, then return; else `setState(0Ah)` (0x6A8CB1). In game the full herdable sits in Gather state 0Ch 6 to 10 m from the target. Site `HerdWalkAwayCall` (`herdWalkAwayFix`). |
+| Full herdable walk-away | 0x6A8C47..0x6A8CA8 (cold part of the gather tick) | confirmed (`cs`, in game) | Full (`bl` = 1 from 0x49A5E6), the target LivestockPen (`[db+6030h]`), the `Farm` (`[db+607Ch]`) or of abstract type 5Bh: 0x4E3A37(mgr, targetId, 6.0f, 0) at 0x6A8C9C, then return; else `setState(0Ah)` (0x6A8CB1). In game the full herdable sits in Gather state 0Ch 6 to 10 m from the target. Site `HerdWalkAwayCall` (`herdWalkAwayFix`). |
 | Held amount | 0x4E5979, `float thiscall(unit, resource)` | confirmed (`cs`) | `[[unit+B4h]+94h]+4` list, values XORed with the keys 0xC6DF14 + 4·resource (count 0xC6DF38), read by 0x44EFFF. In game a sheep fattened to 300.0 food and stopped. |
 
 ### Two resources in one inventory, and what a gatherer takes (for WoL #125 "Double gathering", survey G0, 2026-11-30)

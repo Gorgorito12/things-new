@@ -749,25 +749,26 @@ neither native nor listed means none; a unit whose proto (`[[unit+5Ch]+8]`) is i
 
 ### enableFarmAnim, enableRectFarmAnim and farmingRadius
 
-The gather code compares a target's proto ID with cached IDs in chains: Mill `[db+5E58h]`, Farm
-`[db+5E5Ch]`, Plantation `[db+5E60h]`, Rice Paddy `[db+607Ch]` and others, each `je` going to the
+The gather code compares a target's proto ID with cached IDs in chains: Mill `[db+5E58h]`,
+Plantation `[db+5E5Ch]`, `ypTradeMarketAsian` `[db+5E60h]`, the native `Farm` `[db+607Ch]`, `ypRicePaddy` `[db+5E70h]` and
+others (names read in game on 2026-12-18; these notes called `[db+607Ch]` the Rice Paddy before), each `je` going to the
 branch for that kind. A null proto goes to a cold stub (`or eax,-1`) that jumps back **to the
 compare**, so the compares themselves cannot be hooked; the sites are before or after them:
 
-| Site | Replaced | Listed Mill-like | Listed Rice Paddy-like |
+| Site | Replaced | Listed Mill-like | Listed Farm-like |
 |---|---|---|---|
-| 1 `0x4EDA85` | `mov edx,[ebp+140h]` | `0x4E3069` with EDX = db, EBX = Mill ID, ECX = ESI, EAX = proto | `0x6A8A55`, EBX = Rice Paddy ID |
-| 2 `0x50DE33` | `jne 4EDD6Ch` | `0x6A8E67` (the equal path) | `0x50DF51`, EBX = Rice Paddy ID, ECX = EDI, EDX = game |
+| 1 `0x4EDA85` | `mov edx,[ebp+140h]` | `0x4E3069` with EDX = db, EBX = Mill ID, ECX = ESI, EAX = proto | `0x6A8A55`, EBX = Farm ID |
+| 2 `0x50DE33` | `jne 4EDD6Ch` | `0x6A8E67` (the equal path) | `0x50DF51`, EBX = Farm ID, ECX = EDI, EDX = game |
 | 3 `0x73D41A` | `jne 73D427h; mov eax,[eax+5F4Ch]` | `0x73D49B` (both kinds) | same |
 | 4 `0x8CEC9F` | `call 4E2C50h` | `0x8CED20` (both kinds) | same |
 | 5 `0x9DDB79` | `cmp ecx,[eax+5E58h]` | the compare made equal (`cmp eax,eax`), so `sete dl` sets the Mill flag | — |
 | 6 `0x4EE07F`, 7 `0x4EE2FE` | `je 586DFFh` / `je 586E11h` | the `je` target | — |
 | 8 `0x6A8FE1` | `call 44CB0Ah; cmp eax,ebx; jne 6A900Ch` | `0x6A8FEA` | — |
 | R1 `0x9DDD80` | four loads, `cmp ecx,[eax+607Ch]` | — | `0x9DDD9E` (the equal path) |
-| R2 `0x4741F0` | `je 4743DDh` (after `test esi,esi`) | — | `0x689BBE` with `[esp+14h]` = `[ebx+18h]`, EBP = Rice Paddy ID, ECX = EBX, EAX = proto |
-| R3 `0x4EEDB4`, R4 `0x4EEE9E` | `mov ecx,[0C66234h]` | — | `0x4EEE18` / `0x4ED756`, EDX = db, EBP = Rice Paddy ID, ECX = EDI |
+| R2 `0x4741F0` | `je 4743DDh` (after `test esi,esi`) | — | `0x689BBE` with `[esp+14h]` = `[ebx+18h]`, EBP = Farm ID, ECX = EBX, EAX = proto |
+| R3 `0x4EEDB4`, R4 `0x4EEE9E` | `mov ecx,[0C66234h]` | — | `0x4EEE18` / `0x4ED756`, EDX = db, EBP = Farm ID, ECX = EDI |
 
-The registers listed are the ones stock has on its own branch for a Mill or a Rice Paddy (traced
+The registers listed are the ones stock has on its own branch for a Mill or a Farm (traced
 from each chain's `je`), so the code after sees what it would see for those buildings. Every other
 proto re-executes the replaced instructions. `UhcFarmKind` answers 1, 2 or 0 through
 `ProtoIdList` (`src/namelists.*`).
@@ -777,6 +778,18 @@ gatherer's offset twice with the synced random 0x422648 (stream 2, from EBP to X
 at `0x9DE06B` from EDX). For a farm proto with a radius (`[[edi+5Ch]+4]`), the hook makes the
 first draw with its X, stores it at `[esp+14h]` like stock, loads Z into EDX and continues at
 `0x9DE06B`; EAX, ECX and EDX are free there (the draws overwrite them).
+
+**Where each gatherer stands.** FUN_009DDADE (the gather action; target in EDI) writes the spot to `[action+94h]`:
+
+| Target | Spot |
+|---|---|
+| `Farm` `[db+607Ch]` and the protos of `enableRectFarmAnim` | The attach points of the building's model named `CORN` for a villager (abstract type 16h, `AbstractVillager`), `ANIMAL` for any other gatherer (0x9C43DE with a flag from 0x9DDDDA). It takes the nearest one that is free and that the gatherer can reach. |
+| `ypRicePaddy` `[db+5E70h]` | The `CORN` points for everyone (0x9C4510). |
+| Mill, Plantation, `ypTradeMarketAsian` and the protos of `enableFarmAnim` | One of 8 directions drawn at random, half the building's size plus a random 0 to 4.5 m (`farmingRadius`) from the centre. |
+| Any other building (a Livestock Pen) | One of 4 sides drawn at random. |
+
+The two names are registered at 0x52154E (`CORN`, ID at 0xDC14C0) and 0x521562 (`ANIMAL`, 0xDC14C8). A taken point is
+kept in the building's list `[target+94h]`, count `+98h` (0x9C1452 tests it, 0x471967 writes it).
 
 ### trainSingleAbstractType
 
@@ -7112,7 +7125,11 @@ then the hook re-executes the three instructions and goes on at 0x4ECEA6 or 0x6A
 whole tick and the hook leaves through the epilogue 0x4ED224:
 - **Active resources:** every resource the target holds above 1e-6 for which the gatherer has a rate. If the gather
   action has `<Rate resource=...>` entries for the target, a resource's rate is its own entry (0x8EF4E9, for the
-  current and the base proto); else every resource takes the plain rate (0x487C45). A herdable (proto action flag 4)
+  current and the base proto); else every resource takes the plain rate (0x487C45). A `WorkRate` effect reads and writes
+  the first entry of the building's type, whatever its resource (0x49EBB3, 0x5FA2FC). When that entry is a plain one (a
+  tactics file's line counts), the resource entries never see the effect, so the key multiplies their current rate by the
+  plain entry's rate now over its rate in the base proto. When it is a resource entry, the effect already changed it and
+  nothing is multiplied. A herdable (proto action flag 4)
   skips a resource it has no `CarryCapacity` for or is full of.
 - **The split:** each active resource gets its rate divided by the number of active resources, then the stock formula,
   ((cur - base) + k x base) x `[world+318h]` x the Gathering dance (0x4ECD39) x the `resourceGatherAuras` factor for
@@ -7150,7 +7167,7 @@ nine herdables fattening): 587.7 and 643.2 fps on, 600.3 and 584.6 off (within t
 ### herdWalkAwayFix
 
 **The walk-away.** In the gather tick's cold path, a herdable gathering into its own inventory that is full and whose
-target is the LivestockPen proto (`[db+6030h]`), the paddy (`[db+607Ch]`) or of the abstract type 5Bh
+target is the LivestockPen proto (`[db+6030h]`), the `Farm` (`[db+607Ch]`) or of the abstract type 5Bh
 (`AbstractTypeHerdableMagnet`, 0x44CAC4) is sent away: 0x6A8C8B..0x6A8C9C `push 0 / push 6.0f / push targetId / call
 4E3A37h`, the flee move (`thiscall(mgr, targetId, distance, flag)`, `ret 0Ch`, a point away from the unit with the
 synced RNG), then the tick returns; any other full herdable ends its action (state 0Ah, 0x6A8CAB).

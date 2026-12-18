@@ -262,7 +262,7 @@ enableAllTeams                Team 3 and Team 4 in the single-player setup
 twoScoutCivs Civ ...          these civs get the two-hero interface
 nativeCivs Civ ...            these civs count as native civs (dances, council)
 bigButtonCivs, noBigButtonBlds   the native big button for more civs / not on buildings
-enableFarmAnim, enableRectFarmAnim   gatherers work these buildings like a Mill / Rice Paddy
+enableFarmAnim, enableRectFarmAnim   gatherers work these buildings like a Mill / a native Farm
 farmingRadius I X Z ...       per enableFarmAnim entry, the gatherers' area (stock 4.5)
 trainSingleAbstractType [T]   units of type T leave training one at a time
 wonderCivUnitType Proto ...   these units may start a wonder civ's age-up

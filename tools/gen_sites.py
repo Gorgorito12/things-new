@@ -96,11 +96,11 @@ SITES = [
     ("FarmAnim6", 0x4EE07F, 6),    # je 586DFFh
     ("FarmAnim7", 0x4EE2FE, 6),    # je 586E11h
     ("FarmAnim8", 0x6A8FE1, 9),    # call 44CB0Ah / cmp eax,ebx / jne 6A900Ch
-    # enableRectFarmAnim: the same for the cached Rice Paddy ID [db+607Ch]
+    # enableRectFarmAnim: the same for the cached native Farm ID [db+607Ch]
     ("RectFarm1", 0x9DDD80, 0x18), # four loads and cmp ecx,[eax+607Ch]
     ("RectFarm2", 0x4741F0, 6),    # je 4743DDh after test esi,esi
-    ("RectFarm3", 0x4EEDB4, 6),    # mov ecx,[0C66234h], before the Rice Paddy compare
-    ("RectFarm4", 0x4EEE9E, 6),    # mov ecx,[0C66234h], before the Rice Paddy compare
+    ("RectFarm3", 0x4EEDB4, 6),    # mov ecx,[0C66234h], before the Farm compare
+    ("RectFarm4", 0x4EEE9E, 6),    # mov ecx,[0C66234h], before the Farm compare
     # farmingRadius: mov ecx,[0C0BBE0h], the 4.5 X of the gatherer spread
     ("FarmRadius", 0x9DE04D, 6),
     # wonderCivUnitType: call 44CAC4h (is type 16h) in the two wonder age-up placement tests

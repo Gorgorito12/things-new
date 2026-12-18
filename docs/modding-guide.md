@@ -178,7 +178,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Wednesday 2026-11-04 13:58 | [`nativeCivs`](#nativecivs) | Filmed in WoL, with a control. WallMapu, Tupinamba and Tawantinsuyu count as native civs: fire pit, dances and council age-up. | Those civs' data. |
 | Wednesday 2026-11-04 13:58 | [`wonderCivUnitType`](#wondercivunittype) | Filmed in WoL, with a control. `Rangatira` may start the Maori age-up. | Nothing. |
 | Wednesday 2026-11-04 13:58 | [`multiarmor`](#multiarmor) | Filmed in WoL, with a control. A proto keeps one armor per damage type, and `Armor` tech effects change the one their `damagetype` names. | Several `<Armor>` lines on the protos. |
-| Wednesday 2026-11-04 13:58 | [`enableFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`enableRectFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`farmingRadius`](#enablefarmanim-enablerectfarmanim-and-farmingradius) | Filmed in WoL, with a control. Mill and Rice Paddy gathering on WoL's farm buildings, and a gather area per building. | Nothing. |
+| Wednesday 2026-11-04 13:58 | [`enableFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`enableRectFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`farmingRadius`](#enablefarmanim-enablerectfarmanim-and-farmingradius) | Filmed in WoL, with a control. Mill and Farm gathering on WoL's farm buildings, and a gather area per building. | Nothing. |
 | Wednesday 2026-11-04 13:58 | [`nowalkfarm`](#nowalkfarm) | Filmed in WoL, with a control. Gatherers on a farm keep the spot they take. | Nothing. |
 | Wednesday 2026-11-04 13:58 | [`marketUnits`](#marketunits) | Filmed in WoL, with a control. Owning a unit of a listed proto (`WOLMarketGreek`, `SoukCaravan`, …) counts as owning a Market. | Nothing. |
 | Wednesday 2026-11-04 13:58 | [`trainSingleAbstractType`](#trainsingleabstracttype) | Filmed in WoL, with a control. Marked units leave a training building one at a time, not as a batch. | `AbstractTrainLimitOne` on the protos (36 have it). |
@@ -6642,7 +6642,7 @@ Resources, gatherers, and what pays for them.
 | [`resourceGatherAuras`](#resourcegatherauras) | Auras can change the gather rate of one kind of target (`MineGatherRate`, …) or one resource (`GoldGatherRate`, …). | **new** | A `<ModifyType>` with those names. | confirmed |
 | [`resourceDebt`](#resourcedebt) | Only trickles and the rates of units may take a stockpile below 0. | **new** | A negative `ResourceTrickleRate` and `MinimumResourceTrickleRate`, or a negative AutoGather. | confirmed |
 | [`cratePriority`](#cratepriority) | The order in which a civ's units gather crates, instead of the exe's hardcoded one. | **new** | One line per civ in `wol.cfg`. | confirmed |
-| [`enableFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`enableRectFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`farmingRadius`](#enablefarmanim-enablerectfarmanim-and-farmingradius) | Mill and Rice Paddy gathering on WoL's farm buildings, and a gather area per building. | **in `wol.cfg`** | Nothing. | confirmed |
+| [`enableFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`enableRectFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius), [`farmingRadius`](#enablefarmanim-enablerectfarmanim-and-farmingradius) | Mill and Farm gathering on WoL's farm buildings, and a gather area per building. | **in `wol.cfg`** | Nothing. | confirmed |
 | [`nowalkfarm`](#nowalkfarm) | Gatherers on a farm keep the spot they take. | **in `wol.cfg`** | Nothing. | confirmed |
 | [`faithResource`](#faithresource) | Optional: resource 4 becomes faith, gathered by villagers praying at their church or mosque, cut from the home city's skill points; a faith Gather plays its own animation. | **new** | The opt-in pack `wol-fixes/faith/` (and `wol-fixes/faith-panel/` for the panel row). | confirmed (single player) |
 | [`marketUnits`](#marketunits) | Owning a unit of a listed proto (`WOLMarketGreek`, `SoukCaravan`, …) counts as owning a Market. | **in `wol.cfg`** | Nothing. | confirmed |
@@ -6860,6 +6860,28 @@ gatherBoth [UnitType] [log]
   `WorkRateSpecific` case, subtype 90 goes to its default, 0x8FAEF4: tested, the line stayed at 0.70). WoL's
   `techtreey.xml` has 208 such `Data` effects (for example `SelectiveBreeding`'s on `LivestockPen`, and others on
   `Ranch`, `NABarn`, `ypVillage`, `HuntingLodge`), against 812 with `Data2`: by the code they change nothing today.
+- **Techs on the plain line:** an ordinary `WorkRate` effect (`unittype ='SomeEstate'`, `Data`) changes the plain line only:
+  the game takes the first line of that type. When the action has a plain line and `resource=` lines for the building, the
+  gatherer uses the `resource=` lines, and each is multiplied by what the techs made of the plain one (x2 on the plain
+  line: x2 on each). So keep the plain line, add the `resource=` lines next to it, and the existing upgrades work with no
+  change in `techtreey.xml`. A plain line in the unit's tactics counts too (`settler.tactics` has one for `Farm`). Before
+  2026-12-18 those upgrades did nothing to a gatherer with `resource=` lines.
+- **A mixed farm** (villagers on food only, any herdable on it): mark the building and give it both resources as above,
+  then, in the Gather action of the villagers, next to their plain line:
+
+  ```xml
+  <Rate type="Farm">0.500000</Rate>                   <!-- stays: the upgrades change this one -->
+  <Rate resource="Food" type="Farm">0.500000</Rate>   <!-- added: food only, at the whole rate -->
+  ```
+
+  A herdable needs a rate for the building and fattens on what it has a `<CarryCapacity>` for. WoL's food herdables have
+  a `Farm` line already; `WoolSheep`, `MerinoRam` and `KarakulSheep` need one (`<Rate type="Farm">0.40</Rate>`).
+- **Villagers on one side, herdables on the other:** this comes from the building's model, not from the gather rates. The
+  game sends villagers to the model's attach points named `CORN` and every other gatherer to those named `ANIMAL`, each
+  to the nearest free one. It does so for `Farm`, and for the buildings listed in
+  [`enableRectFarmAnim`](#enablefarmanim-enablerectfarmanim-and-farmingradius). Around a Mill, a Plantation or a pen,
+  everyone takes a random place around the building. So another building needs a model with both sets of points and its
+  name in `enableRectFarmAnim`.
 - **When one runs out:** the other gets the whole rate and the gatherers stay; when both are gone they look for another
   target as stock, and a `DieAtZeroResources` unit dies.
 - **Herdables at a pen:** a herdable fattens on every resource the pen holds that it has a rate and a `<CarryCapacity>`
@@ -6928,6 +6950,17 @@ gatherBoth [UnitType] [log]
 - **Log:** `gatherBoth: units of unittype AbstractGatherBoth let gatherers collect all held resources at once`; with
   `log`, the first 200 gather ticks: `unit 1 (Settler) -> unit 0 (Mill) [split, stockpile]: r0=0.250/s + r2=0.250/s`
   (`per-res` with `resource=` lines, `herd` for a herdable; r0 gold, r2 food).
+- **The mixed farm, tested** (2026-12-18, single player, WoL copy, `tools/gatherboth_testdata.py --mixed`: two native Farms
+  with food and gold; every unit sent with the normal right click):
+  - Settlers with the food line gather food only, 0.50/s each, and an ordinary `WorkRate` x2 tech takes them to 1.00/s;
+    an `ypSettlerAsian` with the plain line alone keeps the split, 0.25/s of each;
+  - `Sheep`, `Cow` (with a `<CarryCapacity>` for gold it fattens on both), `ypGoat`, `WoolSheep` (gold), `Zebu`, `Pig`,
+    `Hen` and `Llama` were all assigned and fattened, on the same Farms as the villagers; the same tech doubles the
+    `Sheep` and the `Cow`, its two other targets;
+  - three Settlers on the Plantation above (`resource=` lines 0.70 gold and 0.30 food): 1.03 gold/s and 0.43 food/s, and
+    2.09 and 0.44 after the `WorkRateSpecific` gold x2 tech, the same as on 2026-11-30. An ordinary `WorkRate` x2 tech on
+    top, which did nothing to them before, now doubles both: 4.12 and 0.88;
+  - saved, the game started again and loaded: the same rates.
 - **Status:** confirmed (2026-11-30, single player, WoL copy, scenario route with three players and a skirmish against a
   German AI, test data of `tools/gatherboth_testdata.py`; measured from memory over 30 to 40 s of game time):
   - a Mill with Gold 999 (infinite, plain Settler line 0.5): 3 Settlers gave 0.734 food and 0.734 gold a second (0.25
@@ -7741,7 +7774,7 @@ cratePriority all Gold Wood Food
 
 #### enableFarmAnim, enableRectFarmAnim and farmingRadius
 
-*A mod's farm buildings get Mill or Rice Paddy gathering, and their own work area.*
+*A mod's farm buildings get the gathering of the Mill or of the native Farm, and their own work area.*
 
 **Added:** Tuesday 2026-11-03 06:49 · **Filmed in WoL:** Wednesday 2026-11-04 13:58
 
@@ -7768,15 +7801,16 @@ farmingRadius Index X Z [Index X Z ...]
 ```
 
 - **Effect:** gatherers on a building of an `enableFarmAnim` proto are placed and animated as on a
-  Mill (they spread over the area around it); on an `enableRectFarmAnim` proto, as on a Rice
-  Paddy (they work in its rows). `farmingRadius` gives, per `enableFarmAnim` entry (`Index` counts
+  Mill (they spread over the area around it); on an `enableRectFarmAnim` proto, as on the
+  native `Farm`: each takes a point of the building's model, the villagers the points named `CORN` (its rows) and
+  the herdables those named `ANIMAL`, so a model with both sets keeps them apart. `farmingRadius` gives, per `enableFarmAnim` entry (`Index` counts
   that line's protos from 1), the X and Z extent of that spread (4.5 x 4.5 in the exe; up to 100). WoL's
   lines are `enableFarmAnim Fazenda OlivePlantation WOLPlantationIroquois WOLPasture Fountain`,
   `enableRectFarmAnim WOLFarmIroquois` and `farmingRadius 1 10.0 10.0 5 2.0 2.0`.
 - **WoL needs:** the building still needs a gather action in its tactics: these keys change where and how
   gatherers work, not whether the building can be gathered. A building whose tactics only modify other
   gatherers (`ModifyGather...`), as `Fazenda.tactics` does, gets no gatherers.
-- **Log:** `enableFarmAnim/enableRectFarmAnim: N proto(s) work like a Mill, M like a Rice Paddy`;
+- **Log:** `enableFarmAnim/enableRectFarmAnim: N proto(s) work like a Mill, M like a Farm`;
   when `protoy.xml` is read, `enableFarmAnim: K of N protos found in the data` (and each unknown
   name); `farmingRadius: N farm proto(s) get their own gather area`, or `needs enableFarmAnim`,
   `needs triples ...`, `bad triple ...` (not applied); `hook reached: enableFarmAnim site 1
@@ -7789,7 +7823,7 @@ farmingRadius Index X Z [Index X Z ...]
   `farmingRadius` 12 widened the spread from about 5 m to 11.9 m. Sites 3 and 8 did not run in
   that test.
 - **Fixed from the original DLL:** upstream reloads EBP before site 1 instead of keeping it, jumps to the
-  Mill and Rice Paddy branches without the registers those branches have, and at site 5 skips the
+  Mill and Farm branches without the registers those branches have, and at site 5 skips the
   Mill flag the code after it reads.
 
 #### nowalkfarm
