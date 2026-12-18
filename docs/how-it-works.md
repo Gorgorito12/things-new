@@ -5472,8 +5472,10 @@ hotkey command `researchTechInSelected("X")` (0x7DF54D) already goes through the
   from `researchTechInSelected` (return address 0x7DF685) is left alone: it loops already.
 - **0x94C4A5 and 0x94C285** (the heads, 5 and 8 bytes): the first marks a tech as being researched, the second writes its
   progress, and the can-research test refuses a tech with either. Stock leaves both alone only for
-  `UniqueProtoUnitInstance`. A flagged tech with `YPInfiniteTech` gets the same: nothing is set, so it can run in several
-  buildings and be queued again in one. Clearing is always stock's.
+  `UniqueProtoUnitInstance`. A flagged tech with `YPInfiniteTech` gets the same: the mark is not set and the progress is
+  written as 0, so it can run in several buildings and be queued again in one. Clearing the mark is stock's, at the
+  research's first update. The 0 matters for a game saved without the key while the tech ran: its progress byte
+  (`[status+20h]`) is in the save, and left alone it would keep the tech "not ready" for the rest of the match.
 
 **Why it is safe.** Only stock orders are sent, from the PC that clicked, so every PC runs the same ones. The second pair of
 hooks is a rule of the match and depends only on the data, so every player needs the key and the same techtree. Nothing is

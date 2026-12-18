@@ -10094,7 +10094,10 @@ researchInAllSelected [log]
 - **Hotkeys:** a tech's hotkey (`researchTechInSelected`) already went through the selected buildings; the key does not
   double it.
 - **Simulation:** yes, for infinite techs (they can run in several buildings): every player needs the key and the same
-  techtree. Everything else is the game's own orders, sent from the PC that clicked. Saved games hold nothing new.
+  techtree. Everything else is the game's own orders, sent from the PC that clicked.
+- **Saved games:** nothing new is stored, so a save loads with or without the key. With the key off, what was already
+  running or queued in several buildings still finishes in each. Until the last one ends, a click on the tech answers
+  "... is not ready to research" and costs nothing; after that, one building at a time again.
 - **Log** (with `log`): `researchInAllSelected: tech 8112 has the ResearchInAllSelected flag` while the data loads, then
   `researchInAllSelected: command 146 ordered in unit 8 and 2 more`.
 
@@ -10115,8 +10118,14 @@ Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese an
 | The order for a building that is not selected | pass: that building only |
 | A match against the AI `wolNapoleon` (French) on Arabia, 4 minutes, saved and loaded halfway | pass: no crash, no AI script error |
 | `dinput8.dll` beside WoL's own `uhc.dll`: firemen, levy, both infinite techs | pass |
-Not tested: multiplayer, the native and the trade route panel (they send the same order), an unfinished building in the
-selection, a game saved while one of these techs runs in several buildings.
+| An unfinished Market selected with a finished one, `Gangsaw` (made infinite) and the firemen ordered | pass: nothing queued in the unfinished one, only the other's cost paid; once built, it takes the tech |
+| Saved and loaded while `TupiParty` runs in two Town Centers, two more and a levy queued in each | pass: all 6 researches and both levies finish (30 archers, 12 minutemen), nothing paid again, a new click starts both |
+| The same save loaded with the key off | no crash, the 30 archers come, then a click starts one Town Center |
+| Saved with the key off while `TupiParty` runs, loaded with the key on | pass: a click during the research and one after it start both |
+| Saved with the key off while `TupiParty` waits behind Settlers, loaded with the key on | pass: refused at no cost until its turn comes, as in stock; then a click starts both |
+| `HuntingDogs` with the flag but not infinite, `PlacerMines` infinite but without the flag, two Markets, key on and off | pass: the same with both: one Market, the same progress, the same answer to a second click and to one after the end |
+
+Not tested: multiplayer, the native and the trade route panel (they send the same order).
 
 #### hcTargetTechs
 

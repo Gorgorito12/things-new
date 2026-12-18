@@ -5297,7 +5297,9 @@ Sites: `CommandUsed` `0x447F3C` (11 B), `SelectedItem` `0x4BA9AE` (25 B), `Comma
 // with either, with "is not ready to research". Both functions leave a tech with UniqueProtoUnitInstance (bit 0Dh)
 // alone, which is what lets it run in several buildings. The key hooks their heads and gives a marked tech with
 // YPInfiniteTech (bit 1Dh) the same treatment: neither is set, so each selected building takes it and a further click
-// queues it again, up to the queue's length. Clearing them is stock's, so a research saved without the key ends well.
+// queues it again, up to the queue's length. Clearing the bit is stock's (the research's first update does it). The
+// progress is written as 0 at each update, because a game saved without the key holds the one its research had, and
+// nothing else would clear it: the tech would stay "not ready" for the rest of the match.
 // This is a rule of the match: every player needs the key and the same data.
 //
 // A marked tech that can be researched once keeps its one building. A command is kept per building by stock.
@@ -5515,7 +5517,7 @@ bool ResearchedOnce(const char* game, std::int32_t player, std::int32_t tech) {
 
 }  // namespace
 
-// From the hooks of the mark and of the progress: true leaves the tech's status as it is.
+// From the hooks of the mark and of the progress: true keeps the tech free for other buildings.
 extern "C" bool __stdcall UhcResearchInParallel(const char* status) {
   const char* def = status == nullptr ? nullptr : Field<const char*>(status, 0);
   return def != nullptr && Flagged(Field<std::int32_t>(def, 0)) && HasBit(status, kInfinite);
@@ -5698,6 +5700,7 @@ UhcResearchProgressHook PROC
     pop ecx
     test al, al
     je stock
+    mov byte ptr [ecx+20h], 0   ; also drops the progress a game saved without the key holds
     xor al, al
     ret 4
 stock:

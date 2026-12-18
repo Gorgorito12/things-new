@@ -89,6 +89,7 @@ UhcResearchProgressHook PROC
     pop ecx
     test al, al
     je stock
+    mov byte ptr [ecx+20h], 0   ; also drops the progress a game saved without the key holds
     xor al, al
     ret 4
 stock:
