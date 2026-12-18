@@ -457,4 +457,6 @@ matchPortraitFix-wol 0 12 1 800:560:0:330
 matchPortraitFix-wol-control 0 12 1 800:560:0:330
 randomMapPick-wol 0 16 1.5
 randomMapPick-wol-control 0 16 1.5
+cardCountBadges-wol 0 12 1 1030:250:145:70
+cardCountBadges-wol-control 0 12 1 1030:250:145:70
 changelog-box-wol 1 14 1.2

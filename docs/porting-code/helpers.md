@@ -2605,6 +2605,18 @@ inline constexpr Site kRandomMapSession{"RandomMapSession", 0x00404E8B, kRandomM
 inline constexpr std::uint8_t kRandomMapIsMultiplayerBytes[] = {0xE8, 0xE9, 0xA9, 0xCF, 0xFF, 0x8B, 0x10, 0x8B, 0xC8, 0xFF, 0x52, 0x6C, 0x84, 0xC0, 0x75, 0x16};
 inline constexpr Site kRandomMapIsMultiplayer{"RandomMapIsMultiplayer", 0x0070A49D, kRandomMapIsMultiplayerBytes, sizeof(kRandomMapIsMultiplayerBytes)};
 
+inline constexpr std::uint8_t kCardBadgePanelBytes[] = {0x8B, 0x84, 0x24, 0x84, 0x00, 0x00, 0x00, 0x83, 0x78, 0x04, 0x00, 0x7D, 0x08, 0x8B, 0x8B, 0x08, 0x04, 0x00, 0x00, 0xEB, 0x10, 0x83, 0x78, 0x20, 0x01, 0x0F, 0x8E, 0x82, 0x00, 0x00, 0x00, 0x8B, 0x8B, 0x04, 0x04, 0x00, 0x00, 0x51, 0x8B, 0xCE, 0xE8, 0x0C, 0xEA, 0xBE, 0xFF};
+inline constexpr Site kCardBadgePanel{"CardBadgePanel", 0x009A5309, kCardBadgePanelBytes, sizeof(kCardBadgePanelBytes)};
+
+inline constexpr std::uint8_t kCardBadgeListBytes[] = {0x83, 0xF8, 0x02, 0x0F, 0x85, 0x82, 0x00, 0x00, 0x00, 0x8B, 0x8B, 0xE8, 0x01, 0x00, 0x00, 0x51, 0x8B, 0xCE, 0xE8, 0xA0, 0x1E, 0xBF, 0xFF};
+inline constexpr Site kCardBadgeList{"CardBadgeList", 0x009A1E8B, kCardBadgeListBytes, sizeof(kCardBadgeListBytes)};
+
+inline constexpr std::uint8_t kCardBadgeDeckBytes[] = {0x83, 0xF8, 0x02, 0x0F, 0x85, 0x82, 0x00, 0x00, 0x00, 0x8B, 0x8B, 0x3C, 0x04, 0x00, 0x00, 0x51, 0x8B, 0xCE, 0xE8, 0xB9, 0x40, 0xBF, 0xFF};
+inline constexpr Site kCardBadgeDeck{"CardBadgeDeck", 0x0099FC72, kCardBadgeDeckBytes, sizeof(kCardBadgeDeckBytes)};
+
+inline constexpr std::uint8_t kCardBadgeBindBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x48, 0x44, 0xF6, 0x41, 0x04, 0x01};
+inline constexpr Site kCardBadgeBind{"CardBadgeBind", 0x00593D42, kCardBadgeBindBytes, sizeof(kCardBadgeBindBytes)};
+
 inline constexpr std::uint8_t kRandomCivHcSelectedBytes[] = {0x55, 0x56, 0x8B, 0xF1, 0x83, 0xCD, 0xFF};
 inline constexpr Site kRandomCivHcSelected{"RandomCivHcSelected", 0x008B9752, kRandomCivHcSelectedBytes, sizeof(kRandomCivHcSelectedBytes)};
 
@@ -4182,6 +4194,7 @@ Outcome ApplySnareOnlyHitUnit(const Config& config);
 Outcome ApplyTechRenameEffect(const Config& config);
 Outcome ApplyTechAgeRequirement(const Config& config);
 Outcome ApplyCardAge(const Config& config);
+Outcome ApplyCardCountBadges(const Config& config);
 Outcome ApplyTechIcon(const Config& config);
 Outcome ApplyNoCorpseDopples(const Config& config);
 Outcome ApplyDanceBonusCivs(const Config& config);
@@ -4429,6 +4442,8 @@ inline constexpr Feature kFeatures[] = {
     // After ageFiveShipments: shares the card-panel row/column hooks (InstallCardPanelPlacement) and clamps to 0..4
     // when ageFiveShipments is active, else 0..3.
     {"cardAge", ApplyCardAge},
+    // Three sites of its own in the card gadgets' fills; no other key writes or verifies them.
+    {"cardCountBadges", ApplyCardCountBadges},
     // Shares AddTechTechSubtype and src/techdefcopy.h with techAgeRequirement / techRenameEffect, in either order; it
     // has no hook of its own.
     {"techIcon", ApplyTechIcon},
@@ -4597,7 +4612,7 @@ inline constexpr const char* kHandledKeys[] = {
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "levymessages", "nextbuildfree", "ageupbartechs", "researchlimit",

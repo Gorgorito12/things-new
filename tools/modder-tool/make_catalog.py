@@ -121,6 +121,7 @@ NEEDS = {
     "veterancyBonus": [{"kind": "art"}],
     "overhealHitpointBars": [{"kind": "art"}],
     "nurseryFactor": [{"kind": "art"}],
+    "cardCountBadges": [{"kind": "art"}],
     "multiLaunchpoint": [{"kind": "art"}],
     "faithResource": [_pack("faith", refuse=True)],
     "minUIStats": [_pack("min-ui")],

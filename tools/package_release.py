@@ -20,6 +20,7 @@ The zip holds one folder, UHC-<version>/, with:
   art/effects/uhc_rings/  the aura rings of tools/rings, for a game's art folder
   art/ui/uhc/health_overheal.ddt  the orange end of the portrait HP bar (tools/bars, overhealHitpointBars)
   art/ui/uhc/pie/pie_00.ddt ... pie_31.ddt  the small progress pie after a panel row (tools/pie, nurseryFactor)
+  art/ui/uhc/badges/3x_hc_icon.ddt ... 9x_hc_icon.ddt  the card badges x3 to x9 (tools/badges, cardCountBadges)
   art/ui/uhc/stat_icon_launchpoints.ddt  the cannon of an attack row's "x6" (tools/icons, multiLaunchpoint)
   dxvk/d3d9.dll, dxvk/LICENSE.txt   DXVK 3.1.1 (32-bit) and its zlib license, for rendererOption
   LICENSE.txt
@@ -403,6 +404,7 @@ cultureUI [file.xml]          the minimised in-game interface takes textures by 
 showButtonHotkeys [log]       train, build and unit mode buttons show their hotkey in the top-left corner
 civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
 levyMessages [log]            a levy's TextOutput shows when it is called, not when its tech becomes active
+cardCountBadges [log]         a home city card shows x3 to x9, the times it can be sent, not only x2
 incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in a formatText
                               gadget: what the shown player gathered and trickled over the
                               last seconds (default 20), per second or per minute
@@ -609,6 +611,8 @@ def main_dinput8(argv, force):
             z.write(bar, f"{top}/art/ui/uhc/{bar.name}")
         for frame in sorted((ROOT / "tools" / "pie").glob("*.ddt")):
             z.write(frame, f"{top}/art/ui/uhc/pie/{frame.name}")
+        for badge in sorted((ROOT / "tools" / "badges").glob("*.ddt")):
+            z.write(badge, f"{top}/art/ui/uhc/badges/{badge.name}")
         for icon in sorted((ROOT / "tools" / "icons").glob("*.ddt")):
             z.write(icon, f"{top}/art/ui/uhc/{icon.name}")
         z.writestr(f"{top}/dxvk/d3d9.dll", dxvk_dll)
@@ -650,6 +654,8 @@ def main(argv):
             z.write(bar, f"{top}/art/ui/uhc/{bar.name}")
         for frame in sorted((ROOT / "tools" / "pie").glob("*.ddt")):
             z.write(frame, f"{top}/art/ui/uhc/pie/{frame.name}")
+        for badge in sorted((ROOT / "tools" / "badges").glob("*.ddt")):
+            z.write(badge, f"{top}/art/ui/uhc/badges/{badge.name}")
         for icon in sorted((ROOT / "tools" / "icons").glob("*.ddt")):
             z.write(icon, f"{top}/art/ui/uhc/{icon.name}")
         z.writestr(f"{top}/dxvk/d3d9.dll", dxvk_dll)
