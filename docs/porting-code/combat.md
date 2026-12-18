@@ -752,7 +752,8 @@ Sites: `TakeDamageEntry` `0x49B3D9` (14 B), `SnareTargetCheck` `0x4DD1DE` (35 B)
 
 ```cpp
 // One wrapper around TakeDamage FUN_0049B3D9 (float thiscall(unit, 13 arguments), ret 34h), shared by every key
-// that acts on a hit (damageOverTime, damagePropagation): a single jmp at its entry, whichever of those keys are on.
+// that acts on a hit (damageOverTime, damagePropagation, kothBaseProtection): a single jmp at its entry, whichever of
+// those keys are on.
 #pragma once
 
 #include <cstdint>
@@ -778,7 +779,8 @@ struct TakeDamageArgs {
   static bool Flag(std::int32_t value) { return (value & 0xFF) != 0; }
 };
 
-// The stock TakeDamage, below the wrapper: no handler or observer sees this call. Returns the damage dealt.
+// The stock TakeDamage, below the wrapper: no handler or observer sees this call, only the guards. Returns the damage
+// dealt.
 float TakeDamageStock(char* unit, const TakeDamageArgs& args);
 
 // Asked in the order the keys added them (their kFeatures order); the first that returns true has dealt the hit
@@ -787,9 +789,15 @@ using TakeDamageHandler = bool (*)(char* unit, const TakeDamageArgs& args, float
 // Called after the hit (stock or a handler's) with the original arguments and the damage dealt.
 using TakeDamageObserver = void (*)(char* unit, const TakeDamageArgs& args, float dealt);
 
+// Asked by TakeDamageStock before the stock call, so it sees every hit: the game's, a handler's shares and the ticks a
+// key deals. The first that returns true cancels that hit: 0 damage, and none of its effects on the unit. It runs at
+// every hit of the game: cheapest test first.
+using TakeDamageGuard = bool (*)(const char* unit, const TakeDamageArgs& args);
+
 // Each writes the wrapper's jmp the first time (after checking the site's stock bytes) and adds its callback.
 bool AddTakeDamageHandler(TakeDamageHandler handler);
 bool AddTakeDamageObserver(TakeDamageObserver observer);
+bool AddTakeDamageGuard(TakeDamageGuard guard);
 
 }  // namespace uhc
 ```
@@ -818,6 +826,8 @@ uhc::TakeDamageHandler g_handlers[kMax] = {};
 std::size_t g_handlerCount = 0;
 uhc::TakeDamageObserver g_observers[kMax] = {};
 std::size_t g_observerCount = 0;
+uhc::TakeDamageGuard g_guards[kMax] = {};
+std::size_t g_guardCount = 0;
 bool g_installed = false;
 
 }  // namespace
@@ -870,6 +880,11 @@ bool Install() {
 namespace uhc {
 
 float TakeDamageStock(char* unit, const TakeDamageArgs& a) {
+  for (std::size_t i = 0; i < g_guardCount; ++i) {
+    if (g_guards[i](unit, a)) {
+      return 0.0f;
+    }
+  }
   return reinterpret_cast<StockFn>(&UhcTakeDamageStock)(unit, nullptr, a.player, a.proto, a.action, a.attacker,
                                                          a.multiplier, a.damage, a.cap, a.p8, a.p9, a.p10, a.p11,
                                                          a.p12, a.p13);
@@ -896,6 +911,18 @@ bool AddTakeDamageObserver(TakeDamageObserver observer) {
     return false;
   }
   g_observers[g_observerCount++] = observer;
+  return true;
+}
+
+bool AddTakeDamageGuard(TakeDamageGuard guard) {
+  if (g_guardCount == kMax) {
+    Log(L"TakeDamage: more than %u guards", static_cast<unsigned>(kMax));
+    return false;
+  }
+  if (!Install()) {
+    return false;
+  }
+  g_guards[g_guardCount++] = guard;
   return true;
 }
 

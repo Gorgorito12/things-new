@@ -23,7 +23,7 @@ hook and an `Add…` function: a new key registers there.
 
 ## Combat and damage
 
-- `AddTakeDamageHandler` and `AddTakeDamageObserver` (`takedamage.*`, `hooks/takedamage_hooks.asm`): TakeDamage's entry 0x49B3D9; `damagePropagation` deals the hit as a handler, `damageOverTime` attaches as an observer; `TakeDamageStock` is the trampoline for damage a key deals itself.
+- `AddTakeDamageHandler` and `AddTakeDamageObserver` (`takedamage.*`, `hooks/takedamage_hooks.asm`): TakeDamage's entry 0x49B3D9; `damagePropagation` deals the hit as a handler, `damageOverTime` attaches as an observer; `TakeDamageStock` is the trampoline for damage a key deals itself. `AddTakeDamageGuard`: asked inside `TakeDamageStock`, so it sees the game's hits and those the keys deal; true cancels the hit (`kothBaseProtection`).
 - the attack applier's head 0x49BE95, hooked by `spreadAnyAccuracy` (`spread_hooks.asm`): every projectile hit and landing goes through it, so a key that needs that site extends that hook.
 - `AddPreLaunchObserver`, `AddPostLaunchObserver` and `SetLaunchProjectileCountProvider` (`launchhook.*`, `hooks/launchhook_hooks.asm`): the attack step's call 0x48F88D of the launch; `numberOfShots` gives the projectile count, `multiLaunchpoint` observes each shot.
 - `AddRofFilter` (`rofreads.*`, `hooks/rofreads_hooks.asm`): the five reads of an attack's tactics ROF, 0x48A821, 0x48A99A and 0x48EA0C (after an attack that did not fire), 0x48F8B5 (after a shot) and 0x4A1189 (a cycle begins); `containedUnitsROF` and `numberOfShots` filter them, each with its gate (`SetRofGate`), and `retargetInAction` logs the shots there with `log`.

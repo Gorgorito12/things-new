@@ -176,6 +176,7 @@ set(UHC_SOURCES
   src/features/researchlimit.cpp
   src/features/hctechsinunits.cpp
   src/features/kothtimer.cpp
+  src/features/kothbaseprotection.cpp
   src/features/teams.cpp
   src/features/techrename.cpp
   src/features/techagereq.cpp

@@ -263,7 +263,7 @@ enableAllTeams                Team 3 and Team 4 in the single-player setup
 twoScoutCivs Civ ...          these civs get the two-hero interface
 nativeCivs Civ ...            these civs count as native civs (dances, council)
 bigButtonCivs, noBigButtonBlds   the native big button for more civs / not on buildings
-enableFarmAnim, enableRectFarmAnim   gatherers work these buildings like a Mill / Rice Paddy
+enableFarmAnim, enableRectFarmAnim   gatherers work these buildings like a Mill / a native Farm
 farmingRadius I X Z ...       per enableFarmAnim entry, the gatherers' area (stock 4.5)
 trainSingleAbstractType [T]   units of type T leave training one at a time
 wonderCivUnitType Proto ...   these units may start a wonder civ's age-up
@@ -315,6 +315,8 @@ shipmentCounts [log]          cards shipped per player and card age, kept in sav
 freeUnitsPerBuilding [log]    Data subtype FreeHomeCityUnitPerBuilding: amount units per `per`
                               finished buildings of a type, counted when the effect applies
 kothTimer [players|teams] N=s ...   King of the Hill time by the number of players or teams
+kothBaseProtection [radius] [seconds] [log]   King of the Hill: no enemy damage near a player's
+                              first Town Center (50 m, the whole match)
 maintainWaitForPop [UnitType] [log]  marked buildings keep a finished auto-produced unit
                               (Maintain action) until there is population room
 transformUpdatesLOS [log]     units transformed by a tech or revolution get the new LOS
