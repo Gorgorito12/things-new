@@ -2223,8 +2223,9 @@ Code: [buildings](porting-code/buildings.md#trainbatchsize). It needs `AddProtoT
 Code: [buildings](porting-code/buildings.md#donotqueue). It needs `AddProtoTagHandler`, in the
 [helpers](porting-code/helpers.md#proto-tags).
 
-- **Site:** the `call` at `0x9CE81A`, of `0x494894`.
-- **Test:** the tag on a unit: with others queued, it goes first and comes out first.
+- **Sites:** a 5-byte `jmp` at `0x9CA1F0`, the head of the test whether a queued action may advance: the key replaces the
+  whole function. For the shipments, the `call` at `0x85AD38`, of `0x857204`.
+- **Test:** the tag on a unit: with others queued, it trains at once beside them and holds nothing up.
 
 ### researchOnTheMove
 
