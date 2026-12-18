@@ -2703,6 +2703,23 @@
    "aliases": []
   },
   {
+   "key": "kothBaseProtection",
+   "group": "Techs and transforms",
+   "summary": "King of the Hill only (a match with the hill, ypKingsHill, in it): enemy damage does nothing to the units and buildings of a player and of its allies within a radius of...",
+   "description": "King of the Hill only (a match with the hill, ypKingsHill, in it): enemy damage does nothing to the units and buildings of a player and of its allies within a radius of the player's first Town Center, while that Town Center stands. First the radius in metres (default 50), then for how many seconds of the match (default 0: all of it). Gaia's animals and guards, triggers and the player's own damage work as always. Changes the simulation: every player needs the same setting. Add \"log\" to log the hits that did nothing.",
+   "example": [
+    "50 0"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#kothbaseprotection",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "transformChecks",
    "group": "Techs and transforms",
    "summary": "Buttons whose command is uiTransformSelectedUnit(\"<proto>\") turn grey when none of the selected units can transform, and the tooltip says why (the target's placement...",
@@ -3214,8 +3231,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 198,
-  "in_catalog": 192,
+  "handled_keys": 199,
+  "in_catalog": 193,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

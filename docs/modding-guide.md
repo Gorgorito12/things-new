@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
 | Friday 2026-12-18 13:07 | [`randomMapPick`](bug-fixes.md#randommappick) | Filmed in WoL, with a control. A random map set does not give again the last maps it gave, also after a restart of the game. | Nothing. |
 | Friday 2026-12-18 13:04 | [`matchPortraitFix`](bug-fixes.md#matchportraitfix) | Added. In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | Nothing: the portrait is the civ's `<smallportraittexture>`. |
 | Friday 2026-12-18 12:52 | [`levyMessages`](#levymessages) | Added. The chat text of a levy shows when the levy is called, not when it becomes available. | Nothing: the levies' own `TextOutput` effects. |
@@ -9957,6 +9958,7 @@ What happens when a tech activates or a unit changes proto.
 | [`shipmentCounts`](#shipmentcounts) | Counts the home city cards each player ships of each age, the age that enables the card (each once it arrives, kept in saved games), for the `Data` effect `FreeHomeCityUnitByShipmentCount` (one unit per card, one age or a range) and the XS calls `xsGetShipmentCount` and `xsGetShipmentCountRange`. | **new** | The effect in the cards or techs that want it. | confirmed (single player) |
 | [`freeUnitsPerBuilding`](#freeunitsperbuilding) | The `Data` effect `FreeHomeCityUnitPerBuilding` sends X units of a unit for every A finished buildings of a type the player has when the effect applies (7 Houses, `per='3'`, `amount='2'`: 4 units), at the home city gather point. | **new** | The effect in the cards or techs that want it. | confirmed (single player) |
 | [`kothTimer`](#kothtimer) | The King of the Hill time comes from a table by the number of players, or of teams. | **new** | Nothing. | confirmed (single player) |
+| [`kothBaseProtection`](#kothbaseprotection) | In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | **new** | Nothing. | confirmed (single player) |
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
 | [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
@@ -10338,6 +10340,72 @@ kothTimer teams 2=900 3=600 4=480
   - Key off, 3 players: 600 s (10:00).
   - `players 2=abc 0=5`: not applied, logged.
   - Not tested: a real King of the Hill game started from the setup screen, 4 or more players, multiplayer.
+
+#### kothBaseProtection
+
+*In King of the Hill, enemies cannot hurt the units and buildings near a player's first Town Center, so the fight stays at the hill.*
+
+**Added:** Friday 2026-12-18 15:25 · **Filmed in WoL:** Friday 2026-12-18 15:25
+
+![kothBaseProtection in WoL](media/kothBaseProtection-wol.gif)
+
+*In WoL, with `kothBaseProtection 50 0 log` (a King of the Hill skirmish on a test map, the minimised interface, player 1
+Dutch, player 2 Spanish):* eight Hussars, selected, shoot a House of player 2 that is 40 m from its first Town Center, at the
+top right. The House stays at 1200 of 1200, and the log lines at the bottom show the cancelled hits. At twice the speed.
+[Full video (MP4)](media/kothBaseProtection-wol.mp4).
+
+![kothBaseProtection in WoL, key off](media/kothBaseProtection-wol-control.gif)
+
+*In WoL, key off (the same match and the same eight Hussars):* they began before the recording, so the House starts at 560
+of 1200; it falls about ten seconds later. [Full video (MP4)](media/kothBaseProtection-wol-control.mp4).
+
+```
+kothBaseProtection [radius] [seconds] [log]
+```
+
+- **Arguments:** the radius in metres, 1 to 1000 (default 50). Then for how many seconds of the match it works, 0 to 86400
+  (default 0: the whole match). Anything else: the key is not applied.
+- **What it protects:** the units and buildings of a player, and of its allies, whose centre is within the radius of the
+  centre of that player's first Town Center. All damage from an enemy player is cancelled there: shots, melee, siege,
+  area damage, and the ticks of `damageOverTime`. A hit that deals nothing does not poison either.
+- **What still works there:**
+  - the units inside can hit the enemies who come in: those are not near their own Town Center;
+  - Gaia: animals and treasure guards;
+  - triggers that damage or kill, and deleting one's own units;
+  - effects that are not damage, such as a conversion or a stun.
+- **Only in King of the Hill:** the key looks for the hill (`ypKingsHill`) in the match. WoL's random maps place it only in
+  that mode. A scenario with that unit counts as King of the Hill too.
+- **When the first Town Center is gone** (deleted by its owner, or destroyed by a trigger or after the time limit), the
+  protection of that base ends, and another Town Center does not take its place. The same while it is packed into a
+  unit that moves. In a Nomad start it begins when the first Town Center is finished.
+- **Off:** stock damage.
+- **Saved games:** nothing to save: the hill and the first Town Center are in the save (tested, also loaded after a restart
+  of the game).
+- **Simulation:** yes. Every player needs the same line.
+- **Cost:** it runs at every hit. Without the hill: a few compares, and once per second of game time, at the first hit, a
+  look at the list of units. The `perfprobe.py` comparison is pending.
+- **Log:** `kothBaseProtection: in King of the Hill, no enemy damage within 50 m of a player's first Town Center`. With
+  `log`, the first 200 cancelled hits of a match: `unit 10 (House) of player 2 takes nothing from player 1: it is near
+  the first Town Center of player 2`.
+- **Status:** confirmed (2026-12-18, single player, WoL copy, test map with two players, against a German AI):
+  - a King of the Hill game picked in the skirmish setup: 6 Falconets and 8 Hussars against two houses inside the radius and
+    two outside. Inside, 1200 of 1200 hit points after 45 s of attack; outside, 1200 to 600 and 1200 to 1140;
+  - trigger effects inside the radius work: `Damage Unit Percent` (1200 to 600), `Damage Unit` (1200 to 900) and `Kill`
+    (5 Settlers);
+  - saved, the game closed and started again, loaded: the hits inside are still cancelled;
+  - player 2's first Town Center removed by a trigger: 6 Hussars destroyed the house 36 m from it;
+  - `50 60`: a house attacked without a pause kept 1200 hit points up to 60 s, then was destroyed;
+  - a match without the hill, the key on: a house inside fell from 1200 to 840 in 20 s;
+  - the AI plays on (no XS error);
+  - three players, player 1 against 2 and 3: player 2's house and Priest near player 3's first Town Center keep all their
+    hit points against 3 Falconets (shots with area damage) and 2 Hussars, 58 and 93 hits cancelled;
+  - with [`damageOverTime`](#damageovertime), a Hussar poisoned in the open (2.7 hit points a second) loses nothing more from
+    50 m of its own first Town Center, and loses again once it is out;
+  - Gaia still hurts: a Wolf and a Grizzly Bear, both of the treasure guards' type `Guardian`, hurt and killed Settlers
+    about 30 m from their Town Center;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and `wol.cfg`), with
+    [`damagePropagation`](#damagepropagation) sharing the hits of two houses, one inside and one outside: 8 Hussars on
+    either house take half of each hit from the outside one, and the inside one keeps its 1200 hit points.
 
 #### shipmentCounts
 

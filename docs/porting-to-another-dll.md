@@ -1214,6 +1214,19 @@ Code: [techs](porting-code/techs.md#kothtimer).
 - **Data only:** the stock formula's four tags in `DefaultVP.xml` already give a linear time by players and teams.
 - **Test:** a King of the Hill game with 2 and 3 players: the panel shows the table's times.
 
+### kothBaseProtection
+
+Code: [techs](porting-code/techs.md#kothbaseprotection), and the TakeDamage wrapper in
+[combat](porting-code/combat.md#damageovertime) (`takedamage.h`, `takedamage.cpp`, `takedamage_hooks.asm`).
+
+- **The hook** is that wrapper's, at `0x49B3D9`. The key has none of its own: `AddTakeDamageGuard` adds a test before the
+  stock call; true returns 0.
+- **The mode:** look for the hill, a unit whose `[[unit+5Ch]+4]` is `[db+5F88h]`. Do not read `[0xCF07BD]`: a loaded game
+  does not set it.
+- **The base:** the unit `[player+4F0h]`, of the owner and of the owner's allies.
+- **Test:** in a match with the hill, cavalry on a house 35 m from the enemy's Town Center deals nothing, and destroys it
+  once that Town Center is gone.
+
 ### shipmentCounts
 
 Code: [techs](porting-code/techs.md#shipmentcounts). It needs the Player target of the shared tech subtypes

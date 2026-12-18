@@ -201,6 +201,7 @@ PAGES = {
         "ageUpBarTechs": ["src/features/ageupbar.cpp", "src/hooks/ageupbar_hooks.asm"],
         "researchLimit": ["src/features/researchlimit.cpp"],
         "kothTimer": ["src/features/kothtimer.cpp", "src/hooks/kothtimer_hooks.asm"],
+        "kothBaseProtection": ["src/features/kothbaseprotection.cpp"],
         "transformUpdatesLOS": ["src/features/transform.cpp", "src/hooks/transform_hooks.asm"],
         "transformSpan": ["src/features/transformspan.cpp"],
         "transformInventory": ["src/features/transforminv.cpp", "src/hooks/transforminv_hooks.asm"],

@@ -1319,6 +1319,9 @@ SITES = [
     ("KothTotalTime", 0x9F02DD, 0x48),
     ("KothStartCall", 0x948F93, 0x12),
     ("KothSetEnd", 0x948A4C, 0x1C),
+    # kothBaseProtection, verify only: the hill's update takes its unit's proto ID, [[unit+5Ch]+4], and compares it with
+    # ypKingsHill's, [db+5F88h]
+    ("KothHillProto", 0x6A7AF2, 0x20),
     # cratePriority: the only calls of the crate rank FUN_004DBF40 (thiscall(db, resource, civ), ret 8)
     # and of the next crate FUN_00501786 (thiscall(player, proto, int* next, int* resource), ret 0Ch),
     # and that one's read of the civ: mov ecx,[esi+4] / mov ecx,[ecx+44h]

@@ -1744,6 +1744,9 @@ inline constexpr Site kKothStartCall{"KothStartCall", 0x00948F93, kKothStartCall
 inline constexpr std::uint8_t kKothSetEndBytes[] = {0x8D, 0x48, 0x04, 0x8B, 0x01, 0xFF, 0x50, 0x38, 0x8B, 0xCE, 0xC1, 0xE1, 0x06, 0x2B, 0xCE, 0x03, 0xC9, 0x2B, 0xCE, 0x8D, 0x14, 0xC8, 0x89, 0x97, 0x80, 0x00, 0x00, 0x00};
 inline constexpr Site kKothSetEnd{"KothSetEnd", 0x00948A4C, kKothSetEndBytes, sizeof(kKothSetEndBytes)};
 
+inline constexpr std::uint8_t kKothHillProtoBytes[] = {0x8B, 0x7F, 0x10, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x7F, 0x5C, 0x8B, 0x88, 0x40, 0x01, 0x00, 0x00, 0x8B, 0x7F, 0x04, 0x3B, 0xB9, 0x88, 0x5F, 0x00, 0x00, 0x0F, 0x85, 0x90, 0x21, 0xE2, 0xFF};
+inline constexpr Site kKothHillProto{"KothHillProto", 0x006A7AF2, kKothHillProtoBytes, sizeof(kKothHillProtoBytes)};
+
 inline constexpr std::uint8_t kCrateRankCallBytes[] = {0xE8, 0xFF, 0x1E, 0x04, 0x00};
 inline constexpr Site kCrateRankCall{"CrateRankCall", 0x0049A03C, kCrateRankCallBytes, sizeof(kCrateRankCallBytes)};
 
@@ -4160,6 +4163,7 @@ Outcome ApplyAgeFiveShipments(const Config& config);
 bool AgeFiveShipmentsActive();
 bool InstallCardPanelPlacement(const char* feature, bool ageFive, bool outOfOrder);
 Outcome ApplyKothTimer(const Config& config);
+Outcome ApplyKothBaseProtection(const Config& config);
 Outcome ApplyMaintainWaitForPop(const Config& config);
 Outcome ApplyTransformUpdatesLos(const Config& config);
 Outcome ApplyBroadsideMuzzleLimit(const Config& config);
@@ -4349,6 +4353,8 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x465D67; it reads its flag through the shared flag hook.
     {"ageUpBarTechs", ApplyAgeUpBarTechs},
     {"kothTimer", ApplyKothTimer},
+    // No order constraint: a guard below the shared TakeDamage wrapper (takedamage.h), so it sees every key's hits.
+    {"kothBaseProtection", ApplyKothBaseProtection},
     {"unitTypeTechs", ApplyUnitTypeTechs},
     {"trainBatchSize", ApplyTrainBatchSize},
     {"roundRobinTrain", ApplyRoundRobinTrain},
@@ -4591,7 +4597,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",

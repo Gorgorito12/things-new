@@ -2069,6 +2069,26 @@ returns it with `ret`. With no table it returns 80000000h, and the hook restores
 **Why it is safe.** The function keeps its contract (thiscall, no arguments, EAX); EAX, ECX and EDX are free. The counts
 come from the game's player array, the same on every machine, and the time is an integer as stock's.
 
+### kothBaseProtection
+
+**Where it acts.** Every hit ends in TakeDamage (0x49B3D9), behind the shared wrapper (`src/takedamage.*`). The key adds a
+guard to `TakeDamageStock`, the trampoline below that wrapper. So it sees the game's hits, the shares `damagePropagation`
+deals and the ticks of `damageOverTime`. A guarded hit returns 0 before the stock code runs: no hit points, no flinch, no
+alert, and no poison, because `damageOverTime` attaches only to a hit that dealt damage.
+
+**The tests, in order.** The attacking player is above 0 (Gaia and triggers pass 0 or −1); the match has the hill; the game
+time is below the limit; the attacker's player is an enemy of the unit's owner (0x484D2D). Then, for the owner and each
+of its allies, the unit `[player+4F0h]`: alive, built (0x44DDB4), of the type `Building`, and its centre within the radius
+of the unit's centre, on the ground plane.
+
+**The mode.** Not the byte `[0xCF07BD]`: the load of a saved game does not write it, and game setting 27h does not come
+back either (read in game). In a loaded network game it could differ between the machines. The hill is a unit of the
+world, so it is in the save. The key looks for a unit of the proto `[db+5F88h]` at the first hit of each second of game
+time and keeps the answer for that second.
+
+**Why it is safe.** It only reads the game's state, the same on every machine, and stores nothing in the match, so a saved
+game needs nothing. `[player+4F0h]` is written once (0x67ABD4) and is saved with the player.
+
 ### shipmentCounts
 
 **Where a card is sent.** The send FUN_0085A724 (`thiscall(hc, …, cardIndex)`, from the command at 0x7D4C9B) checks the

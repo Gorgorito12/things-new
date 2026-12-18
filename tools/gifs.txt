@@ -56,6 +56,8 @@ hcShipmentPointFallback-wol-control 2 22 2
 healNonIdle-wol 3 26 2
 healNonIdle-wol-control 3 22 2
 kbUnitSyscalls-wol 2 38 3
+kothBaseProtection-wol 0 20 2
+kothBaseProtection-wol-control 0 20 2
 lifespanAfterConstruction-wol 1 48 3
 lifespanAfterConstruction-wol-control 1 30 2
 liveBuildingWorkRate-trainpoints-wol 2 40 3

@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "360807f0b760918a1c0ea996fe95f1377c2c6e53137068f18e909fd459301d99"
+  "sha256": "d687eef8c244c365a5e9c8c3d9a99a3f40f5cd484b63442d82854fd4d0899a16"
  },
  "packs": {
   "_common": {
