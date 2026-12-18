@@ -1684,6 +1684,10 @@ REA (Ghidra 12.1.4) and capstone (`cs`) on the stock exe; bundles `rea/evidence/
 | Civ portrait | FUN_00774D56 `thiscall(slot)`, plain `ret`; called only at 0x776FFC and 0x7773DD | confirmed (`cs`) | `[civ+D0h]` on `[slot+28h]`, or the random civ's `[db+5D78h]`. |
 | Lobby settings strings | get 0xA263C7(id, string*) → 0x518B57 on `[obj+20h]`; set 0xA26361(id, string*), `ret 8` | confirmed (`cs`, in game) | The setter sends through FUN_00A2B475; int get 0xA2639F, bool get 0xA263B3. |
 | Avatar table | `[[0xC66234]+140h]` → 0x7EEEE7 → lookup 0x7A77EF(string*) | confirmed (`cs`) | An empty name gives the first entry. Loaded from `avatar_*.xml` (FUN_007A7875: `<avatar id>` with `image`, `portrait`, `tier`, `minLevel`, `type`, `civ`). |
+| Player's avatar in a match | `[player+0D8h]` the path (game string), `[player+0DCh]` its texture ID, -1 for none | confirmed (`cs`, in game 2026-12-18) | Written at the start of a match by FUN_0070904B (0x709822) and FUN_0070A488 from the avatar table; the save keeps the path, the load makes the ID (0x8DB7C1, 0x8D2DA1). |
+| Chat line's picture | around 0x644A72 | confirmed (`cs`, trace) | An AI: its personality's picture (0x470CB8 → 0x7E9870). Others: `[player+0DCh]` (0x644ADA), and when it is -1 the civ's small portrait `[civ+0D0h]` (0x644B06). |
+| Civ's small portrait | `[civ+0D0h]`, texture ID of `<smallportraittexture>`; coordinates at +0D4h..+0E0h | confirmed (`cs`) | Written by the civ loader at 0x52D143. |
+| Texture ID → path | `[0xC66044]+6B8h`: `[+0]` names, `[+4]` count, `[+0Ch]` IDs, same index | confirmed (`cs` 0x467DCD, read in game) | Handle 10329 is `ui\eso\avatars\avatary52-sm`. The index is not the ID. |
 | Game string | one pointer to the characters, header 10h bytes before; ctor 0x401A12(const wchar_t*) `ret 4`, dtor 0x4010CA, empty ctor 0x40133F | confirmed (`cs`) | |
 
 ### Main menu to the LAN / Direct IP screen (for `lanAutoStart`, 2026-11-14)

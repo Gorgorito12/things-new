@@ -2575,6 +2575,21 @@ inline constexpr Site kPlayerIconStringCtor{"PlayerIconStringCtor", 0x00401A12, 
 inline constexpr std::uint8_t kPlayerIconStringDtorBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x85, 0xC0};
 inline constexpr Site kPlayerIconStringDtor{"PlayerIconStringDtor", 0x004010CA, kPlayerIconStringDtorBytes, sizeof(kPlayerIconStringDtorBytes)};
 
+inline constexpr std::uint8_t kMatchPortraitCallABytes[] = {0xE8, 0x0B, 0xE0, 0x09, 0x00, 0x85, 0xC0, 0x74, 0x40};
+inline constexpr Site kMatchPortraitCallA{"MatchPortraitCallA", 0x007097DF, kMatchPortraitCallABytes, sizeof(kMatchPortraitCallABytes)};
+
+inline constexpr std::uint8_t kMatchPortraitCallBBytes[] = {0xE8, 0xA7, 0xCD, 0x09, 0x00, 0x3B, 0xC3, 0x74, 0x36};
+inline constexpr Site kMatchPortraitCallB{"MatchPortraitCallB", 0x0070AA43, kMatchPortraitCallBBytes, sizeof(kMatchPortraitCallBBytes)};
+
+inline constexpr std::uint8_t kMatchPortraitLookupBytes[] = {0x51, 0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x14, 0x8B, 0xF1, 0x33, 0xDB, 0x8B, 0xCF, 0x89, 0x5C, 0x24, 0x0C, 0xE8, 0xF9, 0xA1, 0xC5, 0xFF, 0x85, 0xC0, 0x7E, 0x2E};
+inline constexpr Site kMatchPortraitLookup{"MatchPortraitLookup", 0x007A77EF, kMatchPortraitLookupBytes, sizeof(kMatchPortraitLookupBytes)};
+
+inline constexpr std::uint8_t kMatchPortraitChatBytes[] = {0x8B, 0xBE, 0xDC, 0x00, 0x00, 0x00, 0x83, 0xFF, 0xFF, 0x74, 0x21, 0x8B, 0x0D, 0x44, 0x60, 0xC6, 0x00, 0x6A, 0x01, 0x57, 0x81, 0xC1, 0xA8, 0x06, 0x00, 0x00, 0xE8, 0x7D, 0xC9, 0xDB, 0xFF, 0x85, 0xC0, 0x74, 0x04, 0x8B, 0xDF, 0xEB, 0x40, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0xB8, 0x40, 0x01, 0x00, 0x00, 0x6A, 0x00, 0x8B, 0xCE, 0xE8, 0x6F, 0xC8, 0x28, 0x00, 0x50, 0x8B, 0xCF, 0xE8, 0x11, 0x11, 0xDC, 0xFF, 0x85, 0xC0, 0x74, 0x4B, 0x8B, 0xB0, 0xD0, 0x00, 0x00, 0x00};
+inline constexpr Site kMatchPortraitChat{"MatchPortraitChat", 0x00644ADA, kMatchPortraitChatBytes, sizeof(kMatchPortraitChatBytes)};
+
+inline constexpr std::uint8_t kMatchPortraitSizeBytes[] = {0x8B, 0x4C, 0x24, 0x10, 0x8B, 0x54, 0x24, 0x14, 0x8D, 0x44, 0x24, 0x24};
+inline constexpr Site kMatchPortraitSize{"MatchPortraitSize", 0x00644B6C, kMatchPortraitSizeBytes, sizeof(kMatchPortraitSizeBytes)};
+
 inline constexpr std::uint8_t kRandomCivHcSelectedBytes[] = {0x55, 0x56, 0x8B, 0xF1, 0x83, 0xCD, 0xFF};
 inline constexpr Site kRandomCivHcSelected{"RandomCivHcSelected", 0x008B9752, kRandomCivHcSelectedBytes, sizeof(kRandomCivHcSelectedBytes)};
 
@@ -4154,6 +4169,7 @@ Outcome ApplyLanAutoStart(const Config& config);
 Outcome ApplyEditorSearch(const Config& config);
 Outcome ApplyEditorAutosave(const Config& config);
 Outcome ApplyPlayerIcon(const Config& config);
+Outcome ApplyMatchPortraitFix(const Config& config);
 Outcome ApplyRandomCivLobby(const Config& config);
 Outcome ApplyCivlessPlayerGuard(const Config& config);
 Outcome ApplyPlugins(const Config& config);
@@ -4490,6 +4506,8 @@ inline constexpr Feature kFeatures[] = {
     // After rendererOption: it observes the Present of whichever Direct3DCreate9 the game gets (d3d9hooks.h).
     {"lanAutoStart", ApplyLanAutoStart},
     {"playerIcon", ApplyPlayerIcon},
+    // No order constraint: the two avatar lookup calls at the start of a match, 0x7097DF and 0x70AA43.
+    {"matchPortraitFix", ApplyMatchPortraitFix},
     // Its own hooks: the head of homeCitySelected 0x8B9752, the Ready setter 0x7736F0, the picker loader 0x712F4D and
     // the picker's row fill vtable slot 0xBF5C30.
     {"randomCivLobby", ApplyRandomCivLobby},
@@ -4528,7 +4546,7 @@ inline constexpr const char* kHandledKeys[] = {
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "nextbuildfree", "ageupbartechs", "researchlimit",

@@ -1980,6 +1980,16 @@ SITES = [
     ("PlayerIconSettingSet", 0xA26361, 0x0B),
     ("PlayerIconStringCtor", 0x401A12, 8),
     ("PlayerIconStringDtor", 0x4010CA, 7),
+    # matchPortraitFix: the two calls of the avatar lookup 0x7A77EF at the start of a match, each with what follows up
+    # to the test of its answer (call / test eax,eax / je 709828h; call / cmp eax,ebx / je 70AA82h); the lookup itself
+    # (thiscall(table, string*), ret 4: an empty name takes the first entry); the chat line's picture: the player's
+    # texture [esi+0DCh], and from 0x644B06 the civ's [eax+0D0h] when it is -1
+    ("MatchPortraitCallA", 0x7097DF, 9),
+    ("MatchPortraitCallB", 0x70AA43, 9),
+    ("MatchPortraitLookup", 0x7A77EF, 0x1B),
+    ("MatchPortraitChat", 0x644ADA, 0x4D),
+    # matchPortraitFix: the picture's size before the draw (mov ecx,[esp+10h] / mov edx,[esp+14h] / lea eax,[esp+24h])
+    ("MatchPortraitSize", 0x644B6C, 0x0C),
     # randomCivLobby: the head of BMPGameSetupPage::homeCitySelected 0x8B9752 (thiscall(page+5A8h, record&), ret 4:
     # push ebp / push esi / mov esi,ecx / or ebp,-1), where every home city pick of the lobby passes (the mod's own page keeps
     # it); the head of the lobby's network bool setter 0xA26341 (thiscall(settings, id, bool), ret 8: mov ecx,[ecx+8] /

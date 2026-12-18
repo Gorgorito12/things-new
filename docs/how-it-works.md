@@ -4375,6 +4375,35 @@ then `UhcPlayerIconAfterPortrait(slot)`:
 - The verified bytes: both calls, the heads of FUN_00774D56, the handler and its AvatarID case, the getter, the setter
   and the string functions (sites `PlayerIcon*`).
 
+### matchPortraitFix
+
+**Stock.** Read with capstone, then traced in game (2026-12-18; read and write breakpoints on the two fields below).
+- The chat line of a player is built in the function around 0x644A72. For an AI (`[player]` with a personality,
+  0x470CB8 → 0x7E9870) it takes the personality's picture. For anyone else it draws the texture ID `[player+0DCh]`
+  (0x644ADA) and, when that is -1, the small portrait of the player's civ, `[civ+0D0h]` (0x644B06..0x644B21).
+- FUN_0070904B (the start of a match) and FUN_0070A488 read each player's AvatarID setting and look it up in the avatar
+  table with 0x7A77EF (`thiscall(table, string*)`, `ret 4`). An empty name takes the branch 0x7A7838, which returns the
+  table's **first** entry. The caller writes its path in `[player+0D8h]` and its texture ID in `[player+0DCh]`, so the
+  civ's portrait is never reached. With no answer, the caller skips both writes (0x709828, 0x70AA82).
+- The save writes the path `[player+0D8h]`; the load makes the ID from it (0x8DB7C1, 0x8D2DA1), and an empty path leaves
+  the ID at -1.
+
+**The change.** The calls 0x7097DF and 0x70AA43 go to `UhcMatchPortraitLookup`, with the stock function's convention: a
+name that is not empty goes to the stock lookup, an empty one answers null. The portrait, and the loaded game, are
+stock code. The chat draws a picture at its texture's own size, read at 0x644B41: a 128 × 128 portrait came out twice as
+large as the 64 × 64 avatars, so `UhcMatchPortraitSizeHook` caps both sides at 64 before the draw.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x7097DF | `call 7A77EFh` | `call UhcMatchPortraitLookup` | 0x7097E4, the test of the answer |
+| 0x70AA43 | `call 7A77EFh` | the same | 0x70AA48 |
+| 0x644B6C | `mov ecx,[esp+10h]` / `mov edx,[esp+14h]` (8 B) | the same, each capped at 64 | 0x644B74 |
+
+**Why it is safe.** Both callers test the answer for null, a case the stock lookup has too (a name that is not in the
+table). The two fields are read by the chat line, the save and the load; nothing in the simulation reads them: a trace
+on two players' fields while the chat, tribute, summary and objectives dialogs and the menu were opened caught only the
+save.
+
 ### randomCivLobby
 
 **Stock: how a LAN player gets a civ.** Read with REA and capstone (2026-12-01; bundles `random-civ-a0-20261201.json`

@@ -1422,6 +1422,7 @@ transformInventory [all] [scale] [<UnitType>] [log]
 | [`steadyHitpointBars`](#steadyhitpointbars) | The floating HP bars stay at one height over each unit instead of jumping when it attacks, gallops or idles. | **new** | Nothing. | confirmed (single player, UI) |
 | [`multiplierDecimals`](#multiplierdecimals) | The attack rows' bonus multipliers show two decimals, as the data has them: `1.25x` instead of a rounded `1.3x`, in both panels and their tooltips. | **new** (WoL's DLL writes the same digit) | Nothing. | confirmed (single player, UI) |
 | [`politicianPlacesFix`](#politicianplacesfix) | The age-up dialog shows only as many politicians as its layout has places, instead of crashing on a fifth politician with WoL's four-place dialog. | **new** | Nothing; a fifth place in `uipoliticianEuropeandlg.xml` shows five. | confirmed (single player, UI) |
+| [`matchPortraitFix`](#matchportraitfix) | In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | **new** | Nothing: the portrait is the civ's `<smallportraittexture>`. | confirmed (single player, UI) |
 
 #### noCorpseDopples
 
@@ -1739,6 +1740,45 @@ politicianPlacesFix [log]
   `ageUpBuildings` on and the dialog opened twice; with the five-place file, five showed. A bad argument logged
   `unknown option` and `FAILED`. 497 fps and no frame over 50 ms while the dialog was open. Not tested: a revolution,
   multiplayer.
+
+#### matchPortraitFix
+
+*Your chat lines in a match show your civ's portrait instead of a Chinese monk.*
+
+**Added:** Friday 2026-12-18 13:04 · **Filmed in WoL:** Friday 2026-12-18 13:04
+
+![matchPortraitFix in WoL](media/matchPortraitFix-wol.gif)
+
+*In WoL, with `matchPortraitFix`:* an AI and then the player, who is Chinese, send a chat line. The player's line has
+the Chinese portrait; the AI's has the picture of its personality, as always.
+[Full video (MP4)](media/matchPortraitFix-wol.mp4).
+
+![matchPortraitFix in WoL, key off](media/matchPortraitFix-wol-control.gif)
+
+*In WoL, key off (the same map and messages):* the player's line has the monk. [Full video (MP4)](media/matchPortraitFix-wol-control.mp4).
+
+```
+matchPortraitFix
+```
+
+- **In WoL today:** the monk shows beside each chat line of a human player, whatever the civ. The game has a setting for
+  a player's avatar that only the old online service filled. When a match starts, the game looks the empty name up and
+  gets the first avatar of its table, `ui\eso\avatars\avatarY52-sm`, the monk. The chat already knows how to show the
+  civ's portrait for a player with no avatar, but it never gets there.
+- **Effect:** a player with no avatar stays with no avatar, and the chat shows the `<smallportraittexture>` of the
+  player's civ in `civs.xml`, the same picture as in the lobby, at the size of the other chat pictures (WoL's portraits
+  are 128 × 128, the avatars 64 × 64). An avatar that is set (by
+  [`playerIcon`](modding-guide.md#playericon)) still shows.
+- **Where it shows:** only the chat. The AI's lines have their personality's picture with or without the key. The player
+  summary shows flags, and the tribute, objectives and chat dialogs and the menu do not read the avatar either.
+- **WoL needs:** nothing.
+- **Saved games:** a game saved with the key shows the right portrait after it is loaded. A game saved without it has
+  the monk written in it, and keeps it.
+- **Log:** `hook reached: matchPortraitFix: a player with no avatar shows the civ's portrait`, at the start of a match.
+- **Simulation:** no, display only.
+- **Status:** confirmed in WoL on 2026-12-18, in single player: the player's and an AI's chat line, with the key and
+  without it, and a line typed after loading a saved game in a new start of the game. In a LAN game hosted alone, with
+  `playerIcon` and an avatar of its own: the chat shows that avatar. Also as `dinput8.dll` beside WoL's own DLL.
 
 ## Performance
 
