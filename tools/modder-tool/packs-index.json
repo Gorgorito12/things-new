@@ -67,7 +67,7 @@
   },
   "hammer-fanning": {
    "path": "wol-fixes/hammer-fanning/pack.json",
-   "sha256": "e50c2c649302a04ae2ef5950aa85d7e4c9bcf4bf30ce862ea23961a314c9df5e"
+   "sha256": "e561e3d8226eae6fc9ac5961c635e25b9146381b4c39dfa45e7600eca2149922"
   },
   "homecity-models": {
    "path": "wol-fixes/homecity-models/pack.json",

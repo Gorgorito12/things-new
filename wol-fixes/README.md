@@ -5,7 +5,8 @@ feature of the DLL, with a backup and a `--restore`. They run from the console (
 Python 3.12 or newer) or from Engine Ext Manager ([`tools/modder-tool`](../tools/modder-tool/README.md)), which
 downloads them from the release. Each pack's `README.txt` says what it changes and why.
 
-The other folders hold notes, final checks and replies for the WoL team.
+The other folders hold notes for the WoL team. The replies to it and the final checks up to 2026-12-18 are in the history:
+[`wol-fixes` at `004004db`](https://github.com/Gorgorito12/things-new/tree/004004db9fd569046fd24b4dfe0a562a33179d96/wol-fixes).
 
 ## The file packs (`_common/zipfix.py`)
 
