@@ -15,7 +15,7 @@ configuration, and any cannon files that already exist in the copy.
 4. Rebuild any compiled `.xmb` files for the edited XML and tactics, or move the stale copies out of the game
    folder so the game can read the loose data. Keep them with your backup for removal.
 5. For the half-second rammer stow and the pickup on arrival, install Engine Extensions beside WoL's DLL.
-   Add this line to `engine-ext/engine-ext.cfg`. The engine uses one active `moveStartAnimation` entry.
+   Add this line to `engine-ext/engine-ext.cfg`. The key takes one line per unit.
 
    ```cfg
    moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop

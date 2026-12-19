@@ -26,15 +26,16 @@
  ],
  "keys": [
   {
-   "line": "moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop"
+   "line": "moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop",
+   "mode": "multi"
   }
  ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "5a42455c353b99f70b05d4f7c794774e89db1fe756b8fb065d7e6083d3e49b59",
-  "README.txt": "d0fd422ee0362d2b66b7353f578f08f0928d3e08e1a193f09df9b26518db2518",
-  "MANUAL.md": "2a8796b10b8fef1d629d00f8a7e34d84ff1d92f7612c1fd67f383eade8e089a5",
+  "apply_fix.py": "b5e3fd150b6796b914773ebe74c1fd5c73726f35ef1b4f9b11f9b1560f205c0a",
+  "README.txt": "db75e64f32bfafe9ee3dd9be60462aeaa27e44a9a279306e8de5060dcfa4beff",
+  "MANUAL.md": "3f1b367e9359dc9e5351e95f18c8d391fd4bfabf701edaf701851a55ab7cb43d",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2": "201ea82d073e34d8fd373b95ce2e59a2edf1e22ab3671ff032254df10f4426fc",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2.precomp": "57dff1267353e65db2bd4479f91b6d04fdf74ce46fb267229797294f433c6d7a",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon.ddt": "9229a03198bf2dca4012da8ca6d3e420854f1de82dd87f2806ec50e3806f92cb",
@@ -89,6 +90,6 @@
   "files/data/merge/leather-cannon-strings-en.xml": "976ece71c9751f63867f436532ede645c116e531ebc5077946be541b7507d4d2",
   "files/data/tactics/leather_cannon.tactics": "3583f6d3f4fdc8ff233698591cbcab3f820047930d90dd2110ca23f2811a28e2"
  },
- "size": 3306586,
+ "size": 3306573,
  "manual": "MANUAL.md"
 }
