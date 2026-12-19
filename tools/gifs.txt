@@ -484,3 +484,5 @@ moveStartAnimation-plasencia-wol 7.5 12 1
 moveStartAnimation-plasencia-wol-control 7.5 12 1
 moveStartAnimation-pmSteps-wol 0.3 12 1
 moveStartAnimation-pmSteps-wol-control 0.3 12 1
+returningProjectile-wol 2.5 9 1
+returningProjectile-wol-control 2.5 9 1

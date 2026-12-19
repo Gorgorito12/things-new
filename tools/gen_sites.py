@@ -2871,6 +2871,14 @@ SITES = [
     ("AgeBarDraw", 0x465D67, 0x0C),
     ("AgeBarTcQuery", 0x465D29, 0x06),
     ("AgeBarQueueCall", 0x465FA1, 0x05),
+    # returningProjectile: in the projectile launch FUN_004995C7, the call of the unit creation 0x498ACC that makes the
+    # projectile unit (call 498ACCh, 5 B, replaced; EBX = the unit action, EDI = the shooter) and the mov ebp,eax it
+    # continues at (0x4996A0). Verify only: the projectile object setup 0x4999E5, the virtual 110h of every stock unit
+    # (thiscall(unit, shooter ID, action ID, tactics action, target ID), ret 10h), and the flight setter 0x4A5725
+    # (thiscall(projectile, vec3* aim, speed, arc height, int, int), ret 14h).
+    ("ReturnProjectileCreate", 0x49969B, 0x07),
+    ("ProjectileSetup", 0x4999E5, 0x17),
+    ("ProjectileFlight", 0x4A5725, 0x14),
 ]
 
 def main():
