@@ -1398,6 +1398,18 @@ part is `dealt × share / (1 − share)`, given as damage, so without armor; wit
 p8 = 1 (no second alert or sound), p11 = 0 (no flinch) and p12 = −2 (no impact). The sum is returned. A flag keeps a hit set off
 inside a share (a blast at the unit's death) from being shared again.
 
+**Damage types.** `<ShieldDamageType>` goes through the shared action tag hook (`actiontags.h`) and is kept by {proto ID,
+action name}. The names become bits of the database's damage type list (`[db+44h]`, count `[db+48h]`) at the first hit. A
+hit's type is the byte `[[action+24h]+5]`; a hit with no action has none, so an aura limited to types leaves it alone.
+Carriers are filtered by type before the largest share is chosen.
+
+**Techs.** The share of a hit is read from the carrier's action, `[tactics+ACh]` (the player's copy), not from the modifier: the
+aura update writes the value into a modifier only when it makes it (a dancer's apart), so a tech would miss the units already
+covered. `ShieldShare` (`techsubtypes.h`) changes that field through `0x7F892A`. `MaximumRange` is stock, on the range array
+`[action+18h]`, but a unit's action copies its range to `[action+24h]` when it is set up (`0x4B3190`): the `call` of the scan in
+the aura update (`0x9D0443`) goes to a wrapper that, for a Shield aura, copies it again (`0x4946D6`) and then runs the scan
+`0x9CFF9A`. Nothing is saved: the techs' effects run again after a load.
+
 ### damagePropagation
 
 **What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×

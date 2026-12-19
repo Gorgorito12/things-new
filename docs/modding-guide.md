@@ -31,12 +31,12 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
 | Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
-| Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
@@ -1985,7 +1985,7 @@ kbUnitSyscalls
 
 *A unit protects the allies around it: part of every hit an enemy lands on them is taken by the protector instead.*
 
-**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Friday 2026-12-18 18:48
+**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Saturday 2026-12-19 08:36
 
 ![shieldAuras in WoL](media/shieldAuras-wol.gif)
 
@@ -1999,6 +1999,19 @@ has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shield
 *In WoL, key off (the same data and map):* the game does not know `Shield`, so the Skirmisher loses the whole 21 at each shot and
 the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
 [Full video (MP4)](media/shieldAuras-wol-control.mp4).
+
+![A tech that changes the share, in WoL](media/shieldAuras-techs-wol.gif)
+
+*In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
+interface, player 1 Ethiopians):* at 18 s a test tech with `ShieldShare` doubles the Envoy's share. The log lines go from 15.75 and
+5.25 of each shot of 21 to 10.50 and 10.50, and the Envoy's panel says `Aura protecting 3 units`, then 2 when one dies. At
+46 s the Skirmisher under fire has 90.0 of 132 and the Envoy 119.5 of 220. [Full video (MP4)](media/shieldAuras-techs-wol.mp4).
+
+![The same tech in WoL, key off](media/shieldAuras-techs-wol-control.gif)
+
+*In WoL, key off (the same data, map and tech):* the game knows neither the aura's type nor the tech's subtype: each shot costs the
+Skirmisher the whole 21, the Envoy keeps its 220, and its panel has no aura line. At 45 s the second Skirmisher dies. The
+rings come from the aura, not from the key. [Full video (MP4)](media/shieldAuras-techs-wol-control.mp4).
 
 ```
 shieldAuras [stack] [armor] [log]
@@ -2021,6 +2034,22 @@ shieldAuras [stack] [armor] [log]
 
 and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 
+- **Which hits (optional):** `<ShieldDamageType>Ranged, Siege</ShieldDamageType>` in the same action, after its `<Name>`,
+  shares only the hits of those damage types (the names of `damagetypes.xml`; the tag can also be repeated). Without it, all.
+  With several carriers, only those that share the hit's type are compared.
+- **Techs:** `ShieldShare` is a new `Data` subtype for the share, and the game's own `MaximumRange` changes the radius. Both
+  reach the units already on the map at once, with this key on:
+
+  ```xml
+  <!-- 0.25 becomes 0.50, and the radius 12 m becomes 24 m -->
+  <Effect type="Data" amount="2.00" subtype="ShieldShare" action="ShieldAura" relativity="BasePercent">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  <Effect type="Data" amount="12.00" subtype="MaximumRange" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  Without the key, the game gives a live aura its radius only once, when the unit appears. An aura with `<Active>0</Active>`
+  starts with a tech's `ActionEnable`.
 - **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
   targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
   the mercenary wagon, and 32 m on its battleship.
@@ -2039,7 +2068,8 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 - **Whom it protects:** the carrier's own player's units, not those of a team ally: the game's auras reach the same player, or
   enemies with `<TargetEnemy>`, and an enemy is never paid for.
 - **The rest is the game's own aura:** `<Active>0</Active>` until a tech turns it on, the model on the protected units. [`auraStacking`](#aurastacking) adds `<ForbidUnitType>` to leave units out, as DE does with its Guardians.
-- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras.
+- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras, and
+  `protecting 5 units` on the carrier.
 - **What DE does not say:** its code for this is not readable, so the armor of the carrier, several carriers and the minimum of 5 %
   are our choice, not DE's; the two options cover the other readings.
 - **Changes the simulation:** every player needs the same setting and data.
@@ -2051,9 +2081,15 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   (132 and 44 of a hit of 176) and an Outpost; a cavalry unit, not of the aura's type, and an infantryman 30 m away took
   whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing; the same in
   `dinput8.dll` beside WoL's own DLL (`engine-ext.cfg`).
-  Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
+  2026-12-19, on test maps: an aura of `Ranged` shared a Crossbowman's hits and not an Uhlan's, one of `Hand, Siege` a
+  Falconet's shell (132 and 88 of 220) and not a Crossbowman's arrows; `ShieldShare` turned 15.75 and 5.25 into 10.50 and 10.50
+  from the next shot, `MaximumRange` took the aura of an Envoy already there from 12 to 24 m; `ActionEnable` turned
+  one on; three Outlaws of player 0 (21.00 and 7.00 of 28); a carrier converted by the enemy stopped paying at once, and a unit converted by the enemy took its old side's whole
+  hits; a save and a load kept the techs' share and radius.
+  Not tested: multiplayer and recorded games.
 - **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
-  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both.
+  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both. Measured before the additions of
+  2026-12-19 (types, techs, reflect, allies), not after.
 
 #### auraStacking
 

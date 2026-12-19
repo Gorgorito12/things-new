@@ -3560,6 +3560,9 @@ bool ItemAuras(const char* unit, std::wstring* out) {
   if (uhc::unitinfo::ShieldAura(unit, &part)) {
     *out += (out->empty() ? L"" : L" ") + part;
   }
+  if (uhc::unitinfo::ShieldCarrier(unit, &part)) {
+    *out += (out->empty() ? L"" : L" ") + part;
+  }
   if (uhc::unitinfo::ResourceAura(unit, &part)) {
     *out += (out->empty() ? L"" : L" ") + part;
   }

@@ -40,6 +40,7 @@ float BuildWorkFactor(const char* worker);                  // bwrauras.cpp: the
 bool WorkAura(const char* unit, std::wstring* out);         // bwrauras.cpp: "+20% work"
 bool GatherAura(const char* unit, std::wstring* out);       // gatherauras.cpp: "+20% gold"
 bool ShieldAura(const char* unit, std::wstring* out);       // shieldauras.cpp: "25% shielded"
+bool ShieldCarrier(const char* unit, std::wstring* out);    // shieldauras.cpp: "protecting 5 units"
 bool ResourceAura(const char* unit, std::wstring* out);     // unitresource.cpp: "pays 0.10 <wood>/s", "-0.05 <wood>/s"
 
 }  // namespace uhc::unitinfo

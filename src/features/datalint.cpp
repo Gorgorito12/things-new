@@ -94,6 +94,7 @@ constexpr KnownTag kKnownTags[] = {
     {L"AttachSnare", "damageOverTime"},
     {L"AttachTickText", "damageOverTime"},
     {L"TargetLock", "attackTargetLock"},
+    {L"ShieldDamageType", "shieldAuras"},
     {L"MaxSpread", "spreadAnyAccuracy"},
     {L"DirectionalAttack", "directionalAttack"},
     {L"DirectionalFiringRange", "directionalAttack"},

@@ -1886,7 +1886,10 @@ Code: [combat](porting-code/combat.md#snarevalues). It needs `AddActionTagHandle
 
 ### shieldAuras
 
-- **Files:** `features/shieldauras.cpp`, with the helpers `takedamage.*`, `modifytypes.*` and `modifiers.h`. No hook of its own.
+- **Files:** `features/shieldauras.cpp`, with the helpers `takedamage.*`, `modifytypes.*`, `modifiers.h`,
+  `actiontags.*` and `techsubtypes.*`. One hook of its own: the `call` at `0x9D0443` (of the scan `0x9CFF9A`,
+  `thiscall(action, list)`, `ret 4`) goes to `UhcShieldScanHook`, which first copies the action's range again, so a
+  `MaximumRange` tech reaches the auras already on the map.
 - **Add the name** `Shield` to your `<ModifyType>` parser as a stat the game does not use (ours is 49h), and call the handler
   from your hook at TakeDamage's entry, before the stock call; when it returns true, skip that call and return its `dealt`.
 - **Deal both parts through the stock function below your hook,** or the carrier's part is shared again.

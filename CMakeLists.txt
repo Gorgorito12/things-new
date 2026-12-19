@@ -362,6 +362,7 @@ set(UHC_SOURCES
   src/hooks/sharedlimit_hooks.asm
   src/hooks/pillage_hooks.asm
   src/hooks/aurastacking_hooks.asm
+  src/hooks/shieldauras_hooks.asm
   src/hooks/displayrange_hooks.asm
   src/hooks/trainbatch_hooks.asm
   src/hooks/roundrobintrain_hooks.asm
