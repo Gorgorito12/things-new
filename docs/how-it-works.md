@@ -4874,6 +4874,24 @@ An override ROF (`[[ua+6Ch]+28h]`) is not divided: the stock code uses it in pla
   code on every machine, and the log never feeds back.
 - Not covered: the panel's ROF text and the AI's own damage estimate read the data's ROF.
 
+### desperateFight
+
+**The interval.** A filter of the shared ROF reads (`rofreads.h`, the five reads of the tactics ROF described under
+`containedUnitsROF`), after `containedUnitsROF` and `numberOfShots`: the value those two give is divided by the factor.
+The read at an attack's start (0x4A1189) also sets the rate of its animation, so the swing or the shot plays faster too.
+The filter's gate is open only while some proto has the tag or a tech gave the ability to one; a unit without it costs
+one look at a table by proto ID.
+
+**The factor.** At each read: hit points `[unit+64h]` over the 100 % of the unit (the max of 0x480408, or
+`overhealHitpointBars`' reference for a unit it marks). The steps are kept sorted, lowest threshold first, and the first
+one above the unit's share decides. Nothing is stored on the unit, so a save, a transform or a conversion need nothing,
+and every machine reads the same hit points at the same step.
+
+**The tech switch** (`protoswitch.h`, shared with the other passive abilities). The Data subtype runs on the player's copy
+of the proto, and the new state is kept by that copy's address, with its proto ID as a guard, as `dodgeAnyUnit` does. The
+table is cleared when the data loads, which every match start and every load of a saved game do, and the game then runs
+the techs' effects again.
+
 ### numberOfShots
 
 **Stock.** An attack (vtable 0xB96278) fires one shot per cycle. A cycle begins at 0x4A1185: `[ua+78h]` = now, and the

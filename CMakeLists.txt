@@ -217,6 +217,7 @@ set(UHC_SOURCES
   src/features/workratetype.cpp
   src/features/gatherscale.cpp
   src/features/containedrof.cpp
+  src/features/desperatefight.cpp
   src/features/shots.cpp
   src/features/multilaunchpoint.cpp
   src/features/inventorybars.cpp

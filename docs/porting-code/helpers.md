@@ -39,6 +39,7 @@ Contents:
 - [Can-research test](#can-research-test)
 - [Tech rollover](#tech-rollover)
 - [Button corner texts](#button-corner-texts)
+- [On/off switch of a passive ability](#onoff-switch-of-a-passive-ability)
 - [ROF reads](#rof-reads)
 - [Floating bars](#floating-bars)
 - [UI gadgets](#ui-gadgets)
@@ -4199,6 +4200,7 @@ Outcome ApplyContainedUnitsROF(const Config& config);
 Outcome ApplyNumberOfShots(const Config& config);
 Outcome ApplyMultiLaunchpoint(const Config& config);
 Outcome ApplyRetargetInAction(const Config& config);
+Outcome ApplyDesperateFight(const Config& config);
 Outcome ApplyHandReachCharge(const Config& config);
 Outcome ApplyHandChargeRetarget(const Config& config);
 Outcome ApplyAttackOrderApproach(const Config& config);
@@ -4431,6 +4433,8 @@ inline constexpr Feature kFeatures[] = {
     {"multiLaunchpoint", ApplyMultiLaunchpoint},
     // After numberOfShots: it asks that key whether a burst has shots left, and its "log" ROF filter runs after it.
     {"retargetInAction", ApplyRetargetInAction},
+    // After containedUnitsROF and numberOfShots: its filter on the shared ROF reads runs on their result.
+    {"desperateFight", ApplyDesperateFight},
     // No order constraint: the only keys that write 0x4B2B89 and 0x48D8A6 (inside the attack update's state 0, apart from
     // turretArc's switch 0x48A65A and retargetInAction's 0x487838 / 0x48A359); they call 0x489ECC, stealthTargeting's
     // head, as a function and write nothing there. The two share the hook at 0x48D8A6 (handcharge.cpp installs it once).
@@ -4712,7 +4716,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "desperatefight", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -9995,6 +9999,60 @@ UhcCornerModeHook ENDP
 END
 ```
 
+## On/off switch of a passive ability
+
+### src/protoswitch.h
+
+```cpp
+// An on/off switch per player for a passive ability that a proto tag gives (desperateFight): the tag says whether the
+// proto starts with it, and a Data tech subtype turns it on or off on one player's copy of the proto (techsubtypes.h).
+// Filled while the data loads and by the techs, which run again after a saved game loads; cleared on every data load.
+#pragma once
+
+#include <cstdint>
+#include <unordered_map>
+
+namespace uhc {
+
+class ProtoSwitch {
+ public:
+  // The effect on the player's copy: `tagOn` is the tag's own state, the base of the effect. Returns the new state.
+  bool Change(const char* proto, bool tagOn, float amount, std::uint8_t relativity, bool unapply) {
+    using EffectValueFn = void(__cdecl*)(std::uint8_t, float*, float, float, bool);
+    const std::int32_t id = Id(proto);
+    const float base = tagOn ? 1.0f : 0.0f;
+    auto [found, added] = copies_.try_emplace(proto, Copy{id, base});
+    if (!added && found->second.id != id) {
+      found->second = Copy{id, base};  // the address was another proto's copy before
+    }
+    reinterpret_cast<EffectValueFn>(0x007F892A)(relativity, &found->second.value, base, amount, unapply);
+    return found->second.value > 0.0f;
+  }
+
+  bool On(const char* proto, bool tagOn) const {
+    if (copies_.empty()) {
+      return tagOn;
+    }
+    const auto found = copies_.find(proto);
+    return found == copies_.end() || found->second.id != Id(proto) ? tagOn : found->second.value > 0.0f;
+  }
+
+  bool Empty() const { return copies_.empty(); }
+  void Clear() { copies_.clear(); }
+
+ private:
+  struct Copy {
+    std::int32_t id;  // the proto ID the copy had: a reused address with another ID is ignored
+    float value;
+  };
+  static std::int32_t Id(const char* proto) { return *reinterpret_cast<const std::int32_t*>(proto + 8); }
+
+  std::unordered_map<const char*, Copy> copies_;
+};
+
+}  // namespace uhc
+```
+
 ## ROF reads
 
 ### src/rofreads.h
@@ -10060,7 +10118,7 @@ std::int32_t g_uhcRofGate = 0;
 
 namespace {
 
-constexpr std::size_t kMaxFilters = 4;
+constexpr std::size_t kMaxFilters = 6;
 
 struct Slot {
   uhc::RofFilter filter;

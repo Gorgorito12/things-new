@@ -50,6 +50,7 @@ PAGES = {
         "Can-research test": ["src/canresearch.h", "src/canresearch.cpp", "src/hooks/canresearch_hooks.asm"],
         "Tech rollover": ["src/techrollover.h", "src/techrollover.cpp", "src/hooks/techrollover_hooks.asm"],
         "Button corner texts": ["src/buttoncorners.h", "src/buttoncorners.cpp", "src/hooks/buttoncorners_hooks.asm"],
+        "On/off switch of a passive ability": ["src/protoswitch.h"],
         "ROF reads": ["src/rofreads.h", "src/rofreads.cpp", "src/hooks/rofreads_hooks.asm"],
         "Floating bars": ["src/floatingbars.h", "src/floatingbars.cpp", "src/hooks/floatingbars_hooks.asm"],
         "UI gadgets": ["src/uigadgets.h", "src/uigadgets.cpp"],
@@ -107,6 +108,7 @@ PAGES = {
                            "src/features/damageovertime.cpp"],
         "damagePropagation": ["src/features/damagepropagation.cpp", "src/hooks/dmgprop_hooks.asm"],
         "spreadAnyAccuracy": ["src/features/spread.cpp", "src/hooks/spread_hooks.asm"],
+        "desperateFight": ["src/features/desperatefight.cpp"],
         "containedUnitsROF": ["src/features/containedrof.cpp", "src/hooks/containedrof_hooks.asm"],
         "numberOfShots": ["src/launchhook.h", "src/launchhook.cpp", "src/hooks/launchhook_hooks.asm",
                           "src/features/shots.cpp", "src/hooks/shots_hooks.asm"],
@@ -252,7 +254,7 @@ HELPER_OF = {
     "canresearch.h": "can-research-test", "techrollover.h": "tech-rollover", "buttoncorners.h": "button-corner-texts",
     "rofreads.h": "rof-reads", "floatingbars.h": "floating-bars", "progresspie.h": "progress-pie",
     "statpanelrows.h": "stat-panel-rows-the-normal-interface", "garrisonobservers.h": "garrison-entries",
-    "rolloverciv.h": "rollover-civ",
+    "rolloverciv.h": "rollover-civ", "protoswitch.h": "onoff-switch-of-a-passive-ability",
 }
 LANG = {".cpp": "cpp", ".h": "cpp", ".asm": "asm", ".inc": "asm"}
 

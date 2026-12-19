@@ -1627,6 +1627,21 @@
    "aliases": []
   },
   {
+   "key": "desperateFight",
+   "group": "Combat",
+   "summary": "<DesperateFight below=\"0.5\">1.25</DesperateFight> in a proto: while the unit has less than that share of its hit points, it attacks that many times as often, melee and...",
+   "description": "<DesperateFight below=\"0.5\">1.25</DesperateFight> in a proto: while the unit has less than that share of its hit points, it attacks that many times as often, melee and ranged. One tag per threshold (up to 8); the lowest one it is under decides. An empty <DesperateFight/> means below 0.5 x1.25 and below 0.3 x1.5. With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype DesperateFight, 1 on, 0 off (on a proto with no tag, with those same values). Changes the simulation: every player needs the same setting and data. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#desperatefight",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "containedUnitsROF",
    "group": "Combat",
    "summary": "An attack whose <ScaleByContainedUnits> has target=\"ROF\" (an empty tag is enough) fires faster with the units inside: its ROF is divided by their number, at most...",
@@ -3311,8 +3326,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 203,
-  "in_catalog": 197,
+  "handled_keys": 204,
+  "in_catalog": 198,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

@@ -426,6 +426,8 @@ nurseryFactor [log]           NurseryFactor* units keep a factor that grows with
                               AutoGather rate and a shipment
 containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fires faster with
                               the units inside (ROF / count, at most DamageFactorCap)
+desperateFight [log]          <DesperateFight below="0.5">1.25: attacks come faster under a share of the hit
+                              points, by proto tag or tech
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
