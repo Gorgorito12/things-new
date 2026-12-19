@@ -14238,7 +14238,7 @@ English and Spanish) delivers it:
   finishes (the settled table of the aim file), so no foot is left in the air. To reload he walks in to the breech
   (0.5 s), does the same reload as from the saddle and walks back. Every clip passed aoe3-blender-tools'
   `check_anim.py` (0 failures, with the rule that keeps his palms in front of his chest). Nothing trains it yet (see
-  the questions in `reply-to-maston-20261124-gcamel.txt`).
+  the questions in [`reply-to-maston-20261124-gcamel.txt`](https://github.com/Gorgorito12/things-new/blob/004004db9fd569046fd24b4dfe0a562a33179d96/wol-fixes/reply-to-maston-20261124-gcamel.txt)).
 - **Round 6** (JTMaston, 2026-11-25: "the arc's bisector perpendicular to the camel's spine"; the user chose 120
   degrees, approved as a script with stills and as a preview on 2026-11-26): the deployed gun rests pointing out over
   the camel's right side (+90, square to its spine) and turns from +30 to +150; the gunner works it from the camel's

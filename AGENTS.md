@@ -72,7 +72,7 @@ The copies differ per PC, so list them first (`C:\AoE3-UHC*`, `C:\WoL-Test`) and
   - `performance.md`: what limits CPU and GPU use, the A/B measurements, the benchmark harness and the dev keys (`perfStats`, `perfAutoExec`, `perfExecFile`, `perfFileLog`), which are left out of `uhc.cfg` on purpose;
   - `animation-script-guide.md`, and notes on one subject each: `observer-mode.md`, `unit-panel-catalog.md`, `nursery-design.md`, `wol-campaign.md`, `wol-maps.md`, `improvement-ideas.md` (2026-11-02, not revisited), `design-20261120.md`.
 - `examples/Startup/uhc.cfg`: every implemented key, commented. The release template and Engine Ext Manager's catalog come from it.
-- `wol-fixes/` (not exported): WoL's optional packs, with their contract in `wol-fixes/README.md`, the final checks and the replies to its team.
+- `wol-fixes/` (not exported): WoL's optional packs, with their contract in `wol-fixes/README.md`. Replies to its team and logs of final checks go in `rea/wol-archive/` (local), never here; the ones up to 2026-12-18 are also in git at `004004db`.
 - `tools/`: usage in `tools/README.md`. `tools/modder-tool/` (not exported): Engine Ext Manager, the modders' program, with its own `README.md`.
 - `REVIEW.md`: what a code review looks for here. `.github/workflows/checks.yml`: `check.py` and a Release build at every pull request.
 - `README.md`: short. Key status lives in the modding guide and `docs/bug-fixes.md`.
