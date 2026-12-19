@@ -1,17 +1,21 @@
-// doNotQueue: <DoNotQueue/> in a proto trains it ahead of what waits in the building.
+// doNotQueue: <DoNotQueue/> in a proto trains it outside the building's queue, as the other edition does: it
+// advances from the moment it is queued, beside whatever the building is training or researching, and holds
+// nothing up.
 //
-// The queue routine 0x9CE2BE adds each new Train action at the end of the unit's action list with
-// 0x494894 (the call at 0x9CE81A). The list is at [manager+14h]: +0 the count, +8 the pointers. It
-// also holds the unit's other actions (idle, Maintain...), and the building works on the first Train or
-// Research action of the list. After the stock add, the hook moves the new action before the first
-// of them, behind any action of a tagged proto, so those keep their order. An action already training
-// waits with its progress, and goes on when the tagged one is done. The proto IDs are read once and are
-// the same for every player.
+// A building's Train (0Dh) and Research (0Ch) actions sit in its action list [manager+14h] (+0 the count, +8 the
+// pointers), in the order they were queued. Their updates (Train 0x9EA28B, Research 0x9E648B) ask 0x9CA1F0
+// (thiscall(manager, action), ret 4) whether the action may advance. Stock: yes when the world byte
+// [world+6910h] is clear; yes when the action's slot 58h says it is not queued (a Research of a tech with the flag
+// DoNotQueue; Train's slot 58h is always true); otherwise only the first queued action of the list advances
+// (with Research and Train kept apart for a trainer of the type at [0xD6F4A8] whose player passes 0x466BEC).
+// The hook replaces that function with the same rules, plus two: a Train action of a tagged proto is not queued,
+// and the search for the first queued action skips it, so the units behind it go on. The proto IDs are read once
+// and are the same for every player. Nothing is stored: a saved game needs nothing more.
 //
 // Shipments: the home city holds a queue of the cards sent, {data, count, capacity} at [hc+288h]. Only the
 // first entry advances, and the send 0x85A724 adds at the end with 0x857204 (the call at 0x85AD38). A card
-// whose tech has the stock flag DoNotQueue moves in the same way: before the first card without the flag.
-// What was on its way keeps its progress, as the entry holds it.
+// whose tech has the stock flag DoNotQueue moves before the first card without the flag. What was on its way
+// keeps its progress, as the entry holds it.
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -44,11 +48,15 @@ struct ShipEntry {
 };
 static_assert(sizeof(ShipEntry) == 0x18);
 
-using AddActionFn = bool(__thiscall*)(char* manager, char* action, std::int32_t a, std::int32_t b, std::int32_t c);
+using IsQueuedFn = bool(__thiscall*)(char* action);
+using IsAFn = bool(__thiscall*)(const char* proto, std::int32_t type);
+using PlayerTestFn = bool(__thiscall*)(const char* object, std::int32_t unitId);
+const auto kIsA = reinterpret_cast<IsAFn>(0x0044D7FA);
+const auto kPlayerTest = reinterpret_cast<PlayerTestFn>(0x00466BEC);
+constexpr std::uintptr_t kSplitType = 0x00D6F4A8;  // pointer to the type ID that keeps Research and Train apart
 using ShipAddFn = std::int32_t(__thiscall*)(char* queue, const void* entry);
 using PlayerTechFn = const char*(__thiscall*)(const char* player, std::int32_t tech);
 using TechFlagFn = bool(__thiscall*)(const char* tech, std::int32_t bit);
-const auto kAddAction = reinterpret_cast<AddActionFn>(0x00494894);
 const auto kShipAdd = reinterpret_cast<ShipAddFn>(0x00857204);
 const auto kPlayerTech = reinterpret_cast<PlayerTechFn>(0x00511924);
 const auto kTechFlag = reinterpret_cast<TechFlagFn>(0x0044D863);
@@ -77,42 +85,65 @@ std::int32_t TrainProto(const char* action) {
 
 bool Tagged(const char* action) { return g_protos.count(TrainProto(action)) != 0; }
 
-bool InQueue(const char* action) {
-  const auto type = static_cast<std::uint8_t>(action[0x60]);
-  return type == kResearchAction || type == kTrainAction;
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : *reinterpret_cast<const char* const*>(game + 0x13C);
 }
 
-// Replaces the call of the add in the queue routine.
-bool __fastcall AddAction(char* manager, void*, char* action, std::int32_t a, std::int32_t b, std::int32_t c) {
-  if (!kAddAction(manager, action, a, b, c)) {
+// Replaces 0x9CA1F0: may this Train or Research action of the manager's list advance now?
+bool __fastcall MayAdvance(char* manager, void*, char* action) {
+  static bool reached = false;
+  if (!reached) {
+    reached = true;
+    uhc::Log(L"hook reached: doNotQueue queue test (0x9CA1F0)");
+  }
+  if (action == nullptr) {
     return false;
   }
-  if (!Tagged(action)) {
+  const char* world = World();
+  if (world == nullptr || world[0x6910] == 0) {
     return true;
+  }
+  if (Tagged(action)) {
+    static const char* logged = nullptr;  // one line per action, not per tick
+    if (g_log && action != logged && g_logLines < kMaxLogLines) {
+      logged = action;
+      ++g_logLines;
+      uhc::Log(L"doNotQueue: proto %d advances outside the queue (%d actions in the list)", TrainProto(action),
+               *reinterpret_cast<const std::int32_t*>(manager + kActionList));
+    }
+    return true;
+  }
+  const auto isQueued = reinterpret_cast<IsQueuedFn>((*reinterpret_cast<void* const* const*>(action))[0x58 / 4]);
+  if (!isQueued(action)) {
+    return true;
+  }
+  // Which actions of the list this one waits behind: both kinds, or, for a trainer of the split type, its own kind.
+  bool research = true;
+  bool train = true;
+  const auto type = static_cast<std::uint8_t>(action[0x60]);
+  const char* trainer = *reinterpret_cast<const char* const*>(action + 0x10);
+  if ((type == kResearchAction || type == kTrainAction) && trainer != nullptr &&
+      kIsA(*reinterpret_cast<const char* const*>(trainer + 0x5C), **reinterpret_cast<const std::int32_t* const*>(kSplitType)) &&
+      kPlayerTest(*reinterpret_cast<const char* const*>(world + 0xB0), *reinterpret_cast<const std::int32_t*>(trainer + 0x10))) {
+    if (type == kResearchAction) {
+      train = false;
+    } else {
+      research = false;
+    }
   }
   const std::int32_t count = *reinterpret_cast<const std::int32_t*>(manager + kActionList);
-  char** list = *reinterpret_cast<char***>(manager + kActionList + 8);
-  std::int32_t from = count - 1;
-  while (from >= 0 && list[from] != action) {
-    --from;
-  }
-  std::int32_t to = 0;
-  while (to < from && !InQueue(list[to])) {
-    ++to;
-  }
-  while (to < from && Tagged(list[to])) {
-    ++to;
-  }
-  if (from < 0 || to >= from) {
-    return true;
-  }
-  for (std::int32_t i = from; i > to; --i) {
-    list[i] = list[i - 1];
-  }
-  list[to] = action;
-  if (g_log && g_logLines < kMaxLogLines) {
-    ++g_logLines;
-    uhc::Log(L"doNotQueue: proto %d goes from place %d to place %d of %d", TrainProto(action), from, to, count);
+  char* const* list = *reinterpret_cast<char* const* const*>(manager + kActionList + 8);
+  for (std::int32_t i = 0; i < count; ++i) {
+    char* other = list[i];
+    if (other == nullptr || Tagged(other)) {
+      continue;
+    }
+    const auto otherType = static_cast<std::uint8_t>(other[0x60]);
+    const bool counts = (research && otherType == kResearchAction) || (train && otherType == kTrainAction);
+    if (counts) {
+      return other == action;
+    }
   }
   return true;
 }
@@ -196,13 +227,13 @@ Outcome ApplyDoNotQueue(const Config& config) {
     }
     g_log = true;
   }
-  if (!VerifyAll("doNotQueue", {&sites::kTrainQueueAddCall, &sites::kShipQueueAddCall}) ||
+  if (!VerifyAll("doNotQueue", {&sites::kQueueMayAdvanceHead, &sites::kShipQueueAddCall}) ||
       !AddProtoTagHandler("DoNotQueue", &ReadDoNotQueue) ||
-      !WriteCall(sites::kTrainQueueAddCall.va, reinterpret_cast<const void*>(&AddAction)) ||
+      !WriteJmp(sites::kQueueMayAdvanceHead.va, reinterpret_cast<const void*>(&MayAdvance), 5) ||
       !WriteCall(sites::kShipQueueAddCall.va, reinterpret_cast<const void*>(&AddCard))) {
     return Outcome::kFailed;
   }
-  Log(L"doNotQueue: the proto tag DoNotQueue and the cards with the tech flag DoNotQueue are on");
+  Log(L"doNotQueue: units with the proto tag DoNotQueue train outside the queue; cards with the tech flag DoNotQueue go first");
   return Outcome::kApplied;
 }
 

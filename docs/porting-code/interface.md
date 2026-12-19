@@ -17,6 +17,12 @@ Contents:
 - [attackTypeIcons](#attacktypeicons)
 - [minUIStats](#minuistats)
 - [playerIcon](#playericon)
+- [cardCountBadges](#cardcountbadges)
+- [sliderArt](#sliderart)
+- [wheelScrollsText](#wheelscrollstext)
+- [matchPortraitFix](#matchportraitfix)
+- [randomMapPick](#randommappick)
+- [loadingScreenCount](#loadingscreencount)
 - [randomCivLobby](#randomcivlobby)
 - [autoScout](#autoscout)
 - [moveStartAnimation](#movestartanimation)
@@ -1037,12 +1043,13 @@ Contract: [noCorpseDopples](../porting-to-another-dll.md#nocorpsedopples).
 
 Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `NoCorpseDoppleAliveCall` `0x4868FA` (21 B), `NoCorpseDoppleSkip` `0x486A30` (23 B), `DoppleUpdateCall` `0x49198B` (5 B), `NoCorpseDoppleCreate` `0x49534D` (36 B), `DoppleInitProto` `0x4E4701` (6 B), `NoCorpseDoppleGaiaCheck` `0x4F1088` (17 B).
+Sites: `NoCorpseDoppleAliveCall` `0x4868FA` (21 B), `NoCorpseDoppleSkip` `0x486A30` (23 B), `NoCorpseFogFlags` `0x486B1A` (80 B), `NoCorpseFogKeepNone` `0x486BF6` (5 B), `NoCorpseFogTest` `0x48A9EF` (59 B), `DoppleUpdateCall` `0x49198B` (5 B), `NoCorpseDoppleCreate` `0x49534D` (36 B), `DoppleInitProto` `0x4E4701` (6 B), `NoCorpseDoppleGaiaCheck` `0x4F1088` (17 B), `NoCorpseFogRules` `0x55F5B2` (30 B), `NoCorpseFogFalse` `0x55F6DD` (8 B).
 
 ### src/features/dopples.cpp
 
 ```cpp
-// noCorpseDopples [UnitType] [expire=<seconds>] [log]: a dead unit of the marker type leaves no dopple.
+// noCorpseDopples [UnitType] [expire=<seconds>] [keepFog] [log]: a dead unit of the marker type leaves no
+// dopple, and is not drawn under the fog of war.
 //
 // A dopple is the copy of a unit that a player keeps seeing under the fog of war after the unit
 // left his view. The per-unit visibility update FUN_0048679A creates one when a unit leaves a
@@ -1067,6 +1074,27 @@ Sites: `NoCorpseDoppleAliveCall` `0x4868FA` (21 B), `NoCorpseDoppleSkip` `0x486A
 // out); the call at 0x49198B goes to a wrapper that also says true past that age. [dopple+0] is the game time
 // it was made and [dopple+12Ch] its proto ID. Simulation time and data only, in the simulation update, so
 // every machine ends the same dopples.
+//
+// The carcass itself: a hunt is usually not Doppled but VisibleUnderFogOnlyAfterSeen (some mods' boars also
+// VisibleUnderFogIfGaia), so the unit (not a copy) stays drawn under the fog once seen, dead or alive. The
+// visibility update computes the unit's masks in FUN_00486B1A (thiscall(proto, ...), ret 38h), which gets the
+// isAlive result as its argument 3 and the unit's "seen by" mask &[[unit+B4h]+B4h] as its argument 8. It
+// turns VisibleUnderFog (flag 8), a live gaia DoppleOnlyWhenDead (55h) unit and a gaia VisibleUnderFogIfGaia
+// (9) unit into "kept under the fog" (0x486B51..0x486BF6), and keeps a VisibleUnderFogOnlyAfterSeen (79h)
+// unit for every player in the "seen by" mask (0x486D59, 0x486DBC, 0x49329C, each reading no mask when the
+// argument is 0). The fog flags hook at 0x486B51, for a dead unit of the marker type called from the unit
+// update (return address 0x48691E; the dopples' own caller 0x4A9D7F is left alone), zeroes argument 8 and
+// skips to "not kept" (0x486BF6): the carcass then counts as in view only where a player sees it now, like
+// any unit without those flags. The engine updates a carcass's visibility when sight around it changes
+// (checked in game: its "in view" bit for the player goes when he leaves, comes back when he returns). A live
+// one keeps the stock flags.
+//
+// FUN_0048A9EF (bool thiscall(unit, player)) asks the same question for some callers from the stored masks:
+// true when the unit is in his view, else the rules at 0x55F5B2 (VisibleUnderFog, IfGaia, and for a player
+// who saw it OnlyAfterSeen or Doppled). The rules hook there returns false for a dead unit of the marker type,
+// so those callers agree. It was not reached in the tests (the render does not ask it). keepFog leaves both
+// hooks out (the dopple skip only). Both read simulation data only (the proto, the stock alive result, vtable
+// slot A4h), so every machine computes the same masks.
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -1096,6 +1124,10 @@ const auto kProtoById = reinterpret_cast<ProtoByIdFn>(0x0045316E);
 const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
 
 std::uint32_t g_expireMs = 0;
+bool g_fogLog = false;
+// Units already logged by the fog hook, which asks every frame.
+std::vector<std::int32_t> g_fogLogged;
+std::vector<std::int32_t> g_fogLoggedProtos;
 // By proto ID: 0 not asked yet, 1 marked, 2 not. Cleared on each database load.
 std::vector<std::uint8_t> g_marked;
 
@@ -1120,7 +1152,11 @@ extern std::int32_t g_uhcNoCorpseDoppleLog;
 
 namespace {
 
-void NewDatabase(char*) { g_marked.clear(); }
+void NewDatabase(char*) {
+  g_marked.clear();
+  g_fogLogged.clear();
+  g_fogLoggedProtos.clear();
+}
 
 bool IsMarked(const char* database, std::int32_t protoId) {
   if (protoId < 0 || g_uhcNoCorpseDoppleType < 0) {
@@ -1169,6 +1205,65 @@ std::int32_t g_uhcNoCorpseDoppleType = -1;  // marker unittype ID, set on each d
 std::int32_t g_uhcNoCorpseDoppleLog = 0;    // 1 with "noCorpseDopples ... log"
 
 void UhcNoCorpseDoppleHook();
+void UhcNoCorpseFogHook();
+void UhcNoCorpseFogFlagsHook();
+
+using IsAliveFn = bool(__thiscall*)(const char* unit);
+
+// Called by the fog hook for a unit no longer in a player's view: nonzero hides it.
+std::int32_t __stdcall UhcNoCorpseFogHidden(const char* unit) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* game = *reinterpret_cast<char* const*>(kGameGlobal);
+  const char* database = game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+  if (proto == nullptr || database == nullptr || !IsMarked(database, Field<std::int32_t>(proto, 0x04))) {
+    return 0;
+  }
+  const auto isAlive = reinterpret_cast<IsAliveFn>(Field<const void*>(Field<const char*>(unit, 0x00), 0xA4));
+  if (isAlive(unit)) {
+    return 0;
+  }
+  if (g_fogLog && g_logged < kMaxLogLines) {
+    const std::int32_t id = Field<std::int32_t>(unit, 0x10);
+    bool seen = false;
+    for (std::int32_t logged : g_fogLogged) {
+      seen = seen || logged == id;
+    }
+    if (!seen) {
+      g_fogLogged.push_back(id);
+      ++g_logged;
+      uhc::Log(L"noCorpseDopples: unit %d (%hs) is dead and out of view; not drawn under the fog", id,
+               ProtoName(unit));
+    }
+  }
+  return 1;
+}
+
+// Called by the fog flags hook for a dead unit: nonzero when its proto is of the marker type.
+std::int32_t __stdcall UhcNoCorpseFogMarked(const char* proto) {
+  const char* game = *reinterpret_cast<char* const*>(kGameGlobal);
+  const char* database = game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+  if (proto == nullptr || database == nullptr) {
+    return 0;
+  }
+  const std::int32_t protoId = Field<std::int32_t>(proto, 0x04);
+  if (!IsMarked(database, protoId)) {
+    return 0;
+  }
+  if (g_fogLog && g_logged < kMaxLogLines) {
+    bool seen = false;
+    for (std::int32_t logged : g_fogLoggedProtos) {
+      seen = seen || logged == protoId;
+    }
+    if (!seen) {
+      g_fogLoggedProtos.push_back(protoId);
+      ++g_logged;
+      const char* name = Field<const char*>(proto, 0x10);
+      uhc::Log(L"noCorpseDopples: a dead %hs is not kept under the fog (first one; the next ones are not logged)",
+               name == nullptr ? "?" : name);
+    }
+  }
+  return 1;
+}
 
 // Called by the hook for every dopple it skips (only with "log"). `player` lost sight of `unit`.
 void __stdcall UhcNoCorpseDoppleLog(const char* unit, std::int32_t player) {
@@ -1195,9 +1290,12 @@ Outcome ApplyNoCorpseDopples(const Config& config) {
   std::string typeName = "AbstractNoCorpseDopple";
   bool typeGiven = false;
   bool log = false;
+  bool fog = true;
   for (const std::string& arg : *args) {
     if (_stricmp(arg.c_str(), "log") == 0) {
       log = true;
+    } else if (_stricmp(arg.c_str(), "keepFog") == 0) {
+      fog = false;
     } else if (_strnicmp(arg.c_str(), "expire=", 7) == 0) {
       const float seconds = static_cast<float>(std::atof(arg.c_str() + 7));
       if (!(seconds > 0.0f) || seconds > kMaxExpireSeconds) {
@@ -1210,7 +1308,7 @@ Outcome ApplyNoCorpseDopples(const Config& config) {
       typeName = arg;
       typeGiven = true;
     } else {
-      Log(L"noCorpseDopples: unexpected argument %hs (expected: [UnitType] [expire=<seconds>] [log]); feature not applied",
+      Log(L"noCorpseDopples: unexpected argument %hs (expected: [UnitType] [expire=<seconds>] [keepFog] [log]); feature not applied",
           arg.c_str());
       return Outcome::kFailed;
     }
@@ -1223,20 +1321,34 @@ Outcome ApplyNoCorpseDopples(const Config& config) {
   if (g_expireMs != 0 && !VerifyAll("noCorpseDopples expire", {&sites::kDoppleUpdateCall, &sites::kDoppleInitProto})) {
     return Outcome::kFailed;
   }
+  if (fog && !VerifyAll("noCorpseDopples fog", {&sites::kNoCorpseFogTest, &sites::kNoCorpseFogRules,
+                                                 &sites::kNoCorpseFogFalse, &sites::kNoCorpseFogFlags,
+                                                 &sites::kNoCorpseFogKeepNone})) {
+    return Outcome::kFailed;
+  }
   if (!RequestAbstractUnitType(typeName.c_str(), &g_uhcNoCorpseDoppleType)) {
     return Outcome::kFailed;
   }
   g_uhcNoCorpseDoppleLog = log ? 1 : 0;
+  g_fogLog = log;
   // Replaces mov eax,[esp+2Ch] / mov ecx,[esp+54h] at 0x49534D; the hook re-executes them.
   if (!WriteJmp(sites::kNoCorpseDoppleCreate.va, reinterpret_cast<const void*>(&UhcNoCorpseDoppleHook), 8)) {
     return Outcome::kFailed;
   }
-  if (g_expireMs != 0 && (!OnDatabaseLoad(&NewDatabase) ||
-                          !WriteCall(sites::kDoppleUpdateCall.va, reinterpret_cast<const void*>(&DoppleUpdate)))) {
+  if ((g_expireMs != 0 || fog) && !OnDatabaseLoad(&NewDatabase)) {
     return Outcome::kFailed;
   }
-  Log(L"noCorpseDopples: dead units of unittype %hs leave no dopple in the fog of war%ls (multiplayer unverified)",
-      typeName.c_str(), log ? L", every skipped dopple logged" : L"");
+  if (g_expireMs != 0 && !WriteCall(sites::kDoppleUpdateCall.va, reinterpret_cast<const void*>(&DoppleUpdate))) {
+    return Outcome::kFailed;
+  }
+  // Replaces cmp ecx,20h / jge 55F6DDh at 0x55F5B2; the hook continues after them (the jge never jumps).
+  // Replaces cmp dword [edi+54h],8 / jbe at 0x486B51; the hook re-executes them.
+  if (fog && (!WriteJmp(sites::kNoCorpseFogRules.va, reinterpret_cast<const void*>(&UhcNoCorpseFogHook), 9) ||
+              !WriteJmp(sites::kNoCorpseFogFlags.va + 0x37, reinterpret_cast<const void*>(&UhcNoCorpseFogFlagsHook), 6))) {
+    return Outcome::kFailed;
+  }
+  Log(L"noCorpseDopples: dead units of unittype %hs leave no dopple%ls in the fog of war%ls (multiplayer unverified)",
+      typeName.c_str(), fog ? L" and are not drawn" : L"", log ? L", every skipped dopple logged" : L"");
   return Outcome::kApplied;
 }
 
@@ -1258,11 +1370,18 @@ EXTERNDEF g_uhcNoCorpseDoppleType:SDWORD   ; marker unittype ID, set on each dat
 EXTERNDEF g_uhcNoCorpseDoppleLog:SDWORD    ; 1 with "noCorpseDopples ... log"
 
 UhcNoCorpseDoppleLog PROTO STDCALL unit:DWORD, player:DWORD
+UhcNoCorpseFogHidden PROTO STDCALL unit:DWORD
+UhcNoCorpseFogMarked PROTO STDCALL protoPtr:DWORD
 
 .data
 protoIsType     dd 0044D7FAh    ; bool thiscall(proto, int unitTypeId): proto IDs and abstract types
 doppleCreate    dd 00495355h    ; mov edx,[esi+10h] / push eax / ... / call 4DB3D0h (create the dopples)
 noDopple        dd 00486A30h    ; the stock exit when no dopple is made: on to the next player
+fogRules        dd 0055F5BBh    ; mov edi,1 / shl edi,cl / mov ebx,eax / ...: the fog rules
+fogFalse        dd 0055F6DDh    ; pop edi / pop esi / xor al,al / pop ebx / ret 4
+flagsFogTest    dd 00486B57h    ; mov ecx,[edi+50h] / mov dl,[ecx+1] / and edx,1 / ...
+flagsDoppleTest dd 00486B6Ah    ; push 55h / ...: the DoppleOnlyWhenDead test
+flagsKeepNone   dd 00486BF6h    ; mov byte ptr [esp+38h],0: not kept under the fog
 
 .code
 
@@ -1305,6 +1424,74 @@ stock:
     mov ecx, dword ptr [esp+54h]    ; stolen 0x495351
     jmp doppleCreate
 UhcNoCorpseDoppleHook ENDP
+
+; Replaces 0x55F5B2..0x55F5BA (cmp ecx,20h / jge 55F6DDh), the entry of the fog rules of
+; FUN_0048A9EF (bool thiscall(unit, player), "visible or remembered under fog"). It is entered
+; only from 0x48AA1C, when unit ESI is not in player ECX's view right now (ECX in 0..31, checked
+; at 0x48AA00, so the stolen cmp/jge never jumps). EAX = the unit's visibility record [unit+B4h],
+; EDX = 1 << player; the rules read EAX, ECX and ESI. A unit whose proto is of the marker type and
+; that is not alive returns false at once, through the stock exit 0x55F6DD (pop edi/esi, al = 0,
+; pop ebx, ret 4): the VisibleUnderFog, VisibleUnderFogIfGaia, VisibleUnderFogOnlyAfterSeen and
+; Doppled rules do not keep it under the fog. Any other unit runs the stock rules.
+UhcNoCorpseFogHook PROC
+    TRACE_ONCE "noCorpseDopples fog (0x55F5B2)"
+    cmp g_uhcNoCorpseDoppleType, 0
+    jl fogStock
+    push eax
+    push ecx
+    push edx
+    push esi
+    call UhcNoCorpseFogHidden       ; stdcall(unit): nonzero for a dead unit of the marker type
+    test eax, eax
+    pop edx
+    pop ecx
+    pop eax
+    jne fogHidden
+fogStock:
+    jmp fogRules
+fogHidden:
+    jmp fogFalse
+UhcNoCorpseFogHook ENDP
+
+; Replaces 0x486B51..0x486B56 (cmp dword [edi+54h],8 / jbe 486B6Ah) in FUN_00486B1A, the
+; visibility computation (thiscall(proto, ...), ret 38h; EDI = the proto). Its unit caller, the
+; visibility update FUN_0048679A (return address 0x48691E), passes the stock isAlive result as
+; argument 3, the byte [esp+38h] here, and the unit's "seen by" mask &[[unit+B4h]+B4h] as argument
+; 8, [esp+4Ch] here. From here to 0x486BF6 the stock code turns argument 3 into "kept under the
+; fog": 1 for VisibleUnderFog, a live gaia DoppleOnlyWhenDead unit or a gaia VisibleUnderFogIfGaia
+; unit, else 0 (0x486BF6). Later each VisibleUnderFogOnlyAfterSeen test (0x486D59, 0x486DBC,
+; 0x49329C) keeps the unit for a player whose bit is in that mask, and reads no mask when the
+; argument is 0 (0x493345, 0x4933AC, 0x67DAB9), as for the dopples' caller 0x4A9D7F. For a dead
+; unit whose proto is of the marker type the hook zeroes argument 8 and goes to 0x486BF6: the unit
+; is kept by no flag and is seen only where a player sees it. Dopples and every other unit run the
+; stock tests. EAX, ECX and EDX are kept.
+UhcNoCorpseFogFlagsHook PROC
+    TRACE_ONCE "noCorpseDopples fog flags (0x486B51)"
+    cmp g_uhcNoCorpseDoppleType, 0
+    jl flagsStock
+    cmp dword ptr [esp+2Ch], 0048691Eh  ; called by the unit visibility update
+    jne flagsStock
+    cmp byte ptr [esp+38h], 0       ; alive
+    jne flagsStock
+    push eax
+    push ecx
+    push edx
+    push edi
+    call UhcNoCorpseFogMarked       ; stdcall(proto): nonzero for a proto of the marker type
+    test eax, eax
+    pop edx
+    pop ecx
+    pop eax
+    je flagsStock
+    mov dword ptr [esp+4Ch], 0      ; no "seen by" mask: VisibleUnderFogOnlyAfterSeen keeps nothing
+    jmp flagsKeepNone               ; 0x486BF6: mov byte [esp+38h],0
+flagsStock:
+    cmp dword ptr [edi+54h], 8      ; stolen 0x486B51
+    jbe flagsNoFog
+    jmp flagsFogTest                ; 0x486B57: the VisibleUnderFog bit
+flagsNoFog:
+    jmp flagsDoppleTest             ; 0x486B6A: DoppleOnlyWhenDead
+UhcNoCorpseFogFlagsHook ENDP
 
 END
 ```
@@ -1642,7 +1829,7 @@ Contract: [inventoryBars](../porting-to-another-dll.md#inventorybars).
 
 Besides the core helpers, it needs: [`floatingbars.h`](helpers.md#floating-bars), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `IsA` `0x44D7FA` (105 B), `IsATrue` `0x44F139` (5 B), `InventoryNoHpBar` `0x452EC5` (100 B), `VisualSize` `0x4605C1` (16 B), `SteadyBarFallback` `0x460633` (73 B).
+Sites: `IsA` `0x44D7FA` (105 B), `IsATrue` `0x44F139` (5 B), `InventoryNoHpBar` `0x452EC5` (100 B), `ProtoFlag` `0x45EE02` (53 B), `VisualSize` `0x4605C1` (16 B), `SteadyBarFallback` `0x460633` (73 B).
 
 ### src/features/inventorybars.cpp
 
@@ -1650,7 +1837,8 @@ Sites: `IsA` `0x44D7FA` (105 B), `IsATrue` `0x44F139` (5 B), `InventoryNoHpBar` 
 // inventoryBars [UnitType] [always] [noSites] [trees] [other=RRGGBB] [log]: while Alt is held, a unit with a resource
 // inventory shows a second floating bar under its HP bar: what it still holds, as a share of what it was created with,
 // in the colour of the resource it holds most of (other=: the colour of a resource that is not gold, wood or food).
-// Mines, bushes and carcasses, which have no HP bar, get one too unless noSites; trees only with trees.
+// Mines, bushes and carcasses, which have no HP bar, get one too unless noSites; trees only with trees. A proto with
+// the UnlimitedSupply flag (a mill, a plantation) gets none: what it holds never runs out.
 //
 // Stock: holding Alt shows the HP bar of every unit whose proto has the HP bar flag (proto flag 5), with the profile
 // option 57h on (FUN_00451F9D: the modifier query 0x473E37(2) into BL at 0x452EBD, read at 0x511D80). Each unit with
@@ -1692,6 +1880,11 @@ constexpr unsigned kMaxLogLines = 40;
 
 using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t typeId);
 const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
+// FUN_0045EE02, thiscall(proto, bit): a proto flag. 24h is UnlimitedSupply (the gather tick skips the take, 0x4ED062):
+// a mill, a plantation, a rice paddy never runs out, so a bar of what it holds says nothing.
+using ProtoFlagFn = bool(__thiscall*)(const char* proto, std::int32_t bit);
+const auto kProtoFlag = reinterpret_cast<ProtoFlagFn>(0x0045EE02);
+constexpr std::int32_t kProtoFlagUnlimited = 0x24;
 
 // ARGB per resource ID: 0 Gold, 1 Wood, 2 Food; any other (Fame, XP, a mod's own) the last one.
 constexpr std::uint32_t kColours[] = {0xFFFFD23C, 0xFFB4783C, 0xFFE8503C};
@@ -1743,6 +1936,15 @@ void QueueInventoryBar(const char* unit, const float* position, bool altHeld) {
     return;
   }
   if (g_typeGiven && (g_type < 0 || !kProtoIsType(proto, g_type))) {
+    return;
+  }
+  if (kProtoFlag(proto, kProtoFlagUnlimited)) {
+    if (g_log && g_logLines < kMaxLogLines && g_loggedProtos.insert(Field<std::int32_t>(proto, 0x04)).second) {
+      ++g_logLines;
+      const char* name = Field<const char*>(proto, 0x10);
+      uhc::Log(L"inventoryBars: unit %d (%hs) has UnlimitedSupply: no bar; logged once per proto",
+               Field<std::int32_t>(unit, 0x10), name == nullptr ? "?" : name);
+    }
     return;
   }
   const std::int32_t count = static_cast<std::int32_t>(Global(kResourceCount));
@@ -1910,7 +2112,7 @@ Outcome ApplyInventoryBars(const Config& config) {
     }
   }
   if (!VerifyAll("inventoryBars", {&sites::kIsA, &sites::kIsATrue, &sites::kInventoryNoHpBar,
-                                   &sites::kSteadyBarFallback, &sites::kVisualSize}) ||
+                                   &sites::kSteadyBarFallback, &sites::kVisualSize, &sites::kProtoFlag}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || (g_typeGiven && !RequestAbstractUnitType(g_typeName.c_str(), &g_type)) ||
       !RequestAbstractUnitType("Tree", &g_treeType) ||
       !AddFloatingBarQueued(&BarQueued, "inventoryBars") || !AddFloatingBarKind(kKind, &BarVertices, "inventoryBars")) {
@@ -3353,6 +3555,9 @@ bool ItemAuras(const char* unit, std::wstring* out) {
     *out += part;
   }
   if (uhc::unitinfo::GatherAura(unit, &part)) {
+    *out += (out->empty() ? L"" : L" ") + part;
+  }
+  if (uhc::unitinfo::ShieldAura(unit, &part)) {
     *out += (out->empty() ? L"" : L" ") + part;
   }
   if (uhc::unitinfo::ResourceAura(unit, &part)) {
@@ -5627,6 +5832,1069 @@ UhcPlayerIconHook PROC
 UhcPlayerIconHook ENDP
 
 END
+```
+
+## cardCountBadges
+
+Contract: [cardCountBadges](../porting-to-another-dll.md#cardcountbadges).
+
+Sites: `TextureByName` `0x58E3EB` (11 B), `CardBadgeBind` `0x593D42` (16 B), `CardBadgeDeck` `0x99FC72` (23 B), `CardBadgeList` `0x9A1E8B` (23 B), `CardBadgePanel` `0x9A5309` (45 B).
+
+### src/features/cardcountbadges.cpp
+
+```cpp
+// cardCountBadges [log]: a home city card that can be sent 3 to 9 times shows its own number, x3 to x9.
+//
+// The game has two pictures for it, x2 (`ui\home_city\2x_hc_icon`) and infinity. In a match the panel draws x2 on every
+// card with more than one send left (0x9A5328). The card lists, "View All Cards" and the cards to choose from in "Build a
+// Deck" (0x9A1E8B), and the deck's own rows there (0x99FC72) draw x2 only when <maxcount> is exactly 2, so a card sent 3
+// times or more shows nothing.
+//
+// The three places now ask UhcCardBadge for the picture of the number. The pictures are `art\ui\uhc\badges\3x_hc_icon.ddt` to
+// `9x_hc_icon.ddt`; 10 sends or more show x9. A picture that is not in the folder leaves the stock x2. Display only.
+#include <windows.h>
+
+#include <array>
+#include <cstdint>
+#include <string>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../startup.h"
+
+namespace {
+
+using TextureByNameFn = std::int32_t(__thiscall*)(void* manager, const wchar_t* path, int, int, int);
+const auto kTextureByName = reinterpret_cast<TextureByNameFn>(0x0058E3EB);
+constexpr std::uint32_t kAppGlobal = 0x00C66044;
+constexpr std::size_t kTextureMgrOffset = 0x6A8;
+
+constexpr int kFirst = 3;
+constexpr int kLast = 9;
+constexpr std::int32_t kNotAsked = -2;
+constexpr std::int32_t kNoPicture = -1;
+
+bool g_log = false;
+std::array<std::int32_t, kLast + 1> g_pictures{};  // by number: the texture's handle, or one of the two above
+
+std::wstring PicturePath(int number) { return L"ui\\uhc\\badges\\" + std::to_wstring(number) + L"x_hc_icon"; }
+
+bool HasFile(int number) {
+  const std::wstring file = uhc::ExeFolder() + L"art\\" + PicturePath(number) + L".ddt";
+  return GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+}  // namespace
+
+extern "C" {
+
+// The picture for a card with `count` sends (2 or more); `stock` is the x2 one.
+std::int32_t __stdcall UhcCardBadge(int count, std::int32_t stock) {
+  if (count < kFirst) {
+    return stock;
+  }
+  const int number = count > kLast ? kLast : count;
+  std::int32_t& picture = g_pictures[number];
+  if (picture == kNotAsked) {
+    char* app = *reinterpret_cast<char**>(kAppGlobal);
+    if (app == nullptr) {
+      return stock;
+    }
+    picture = HasFile(number) ? kTextureByName(app + kTextureMgrOffset, PicturePath(number).c_str(), 0, 0, -1) : kNoPicture;
+    if (g_log) {
+      uhc::Log(L"cardCountBadges: first card with %d sends: x%d, texture ID %d", count, number, picture);
+    }
+  }
+  return picture >= 0 ? picture : stock;
+}
+
+void UhcCardBadgePanelHook();
+void UhcCardBadgeListHook();
+void UhcCardBadgeDeckHook();
+
+}  // extern "C"
+
+namespace uhc {
+
+Outcome ApplyCardCountBadges(const Config& config) {
+  const char* key = "cardCountBadges";
+  const Config::Args* args = config.First(key);
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else {
+      Log(L"%hs: unexpected argument %hs (expected: [log]); feature not applied", key, arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll(key, {&sites::kCardBadgePanel, &sites::kCardBadgeList, &sites::kCardBadgeDeck, &sites::kCardBadgeBind,
+                       &sites::kTextureByName})) {
+    return Outcome::kFailed;
+  }
+  g_pictures.fill(kNotAsked);
+  std::wstring missing;
+  for (int number = kFirst; number <= kLast; ++number) {
+    if (!HasFile(number)) {
+      missing += L" x" + std::to_wstring(number);
+    }
+  }
+  if (!missing.empty()) {
+    Log(L"%hs: no picture in art\\ui\\uhc\\badges for%ls; those cards show x2", key, missing.c_str());
+  }
+  if (!WriteJmp(0x009A5328, reinterpret_cast<const void*>(&UhcCardBadgePanelHook), 6) ||
+      !WriteJmp(0x009A1E8B, reinterpret_cast<const void*>(&UhcCardBadgeListHook), 9) ||
+      !WriteJmp(0x0099FC72, reinterpret_cast<const void*>(&UhcCardBadgeDeckHook), 9)) {
+    return Outcome::kFailed;
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/cardcountbadges_hooks.asm
+
+```asm
+; cardCountBadges (src/features/cardcountbadges.cpp). The three hooks stand where a card's "x2" picture is loaded into ECX and
+; put there the picture of the card's own number.
+;   0x9A5328, the in-game home city panel (FUN_009A5205): mov ecx,[ebx+404h]. EAX = the card, more than one send left.
+;   0x9A1E8B, the card lists (FUN_009A1DC9): cmp eax,2 / jne 9A1F16h. EAX = the card's <maxcount>, not negative.
+;   0x99FC72, the deck's rows in "Build a Deck": cmp eax,2 / jne 99FCFDh. EAX as in the card lists.
+; EAX, ECX and EDX are free at the three: the stock code after them loads each before it reads it.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcCardBadge PROTO STDCALL count:DWORD, stock:DWORD
+
+.const
+panelContinue DWORD 009A532Eh
+listContinue  DWORD 009A1E9Ah
+listNoBadge   DWORD 009A1F16h
+deckContinue  DWORD 0099FC81h
+deckNoBadge   DWORD 0099FCFDh
+
+.code
+
+UhcCardBadgePanelHook PROC
+    TRACE_ONCE "cardCountBadges panel (0x9A5328)"
+    mov ecx, [ebx+404h]          ; the x2 picture
+    mov eax, [eax+20h]           ; the sends left
+    push ecx
+    push eax
+    call UhcCardBadge
+    mov ecx, eax
+    jmp panelContinue
+UhcCardBadgePanelHook ENDP
+
+UhcCardBadgeListHook PROC
+    TRACE_ONCE "cardCountBadges card list (0x9A1E8B)"
+    cmp eax, 2
+    jl noBadge
+    mov ecx, [ebx+1E8h]          ; the x2 picture
+    push ecx
+    push eax
+    call UhcCardBadge
+    mov ecx, eax
+    jmp listContinue
+noBadge:
+    jmp listNoBadge
+UhcCardBadgeListHook ENDP
+
+UhcCardBadgeDeckHook PROC
+    TRACE_ONCE "cardCountBadges deck rows (0x99FC72)"
+    cmp eax, 2
+    jl noBadge
+    mov ecx, [ebx+43Ch]          ; the x2 picture
+    push ecx
+    push eax
+    call UhcCardBadge
+    mov ecx, eax
+    jmp deckContinue
+noBadge:
+    jmp deckNoBadge
+UhcCardBadgeDeckHook ENDP
+
+END
+```
+
+## sliderArt
+
+Contract: [sliderArt](../porting-to-another-dll.md#sliderart).
+
+Sites: `RandomMapStringFree` `0x4010CA` (16 B), `SliderThumbTest` `0x46B72B` (13 B), `TextureByName` `0x58E3EB` (11 B), `SliderTrackLoad` `0x5BE44B` (73 B), `SliderThumbLoad` `0x5BE5DC` (52 B), `SliderAttributes` `0x5CDFCD` (14 B), `SliderAttributeText` `0x6288D7` (32 B).
+
+### src/features/sliderart.cpp
+
+```cpp
+// sliderArt [log]: a slider or a scroll bar of an interface file with pictures of its own.
+//
+// The game gives every slider the same pictures: the constructor loads the track's (`slider_background_vertical_18` at
+// 0x5BE44C, the horizontal one at 0x5BE46C) and the first drawing the thumb's (`slider_pip_vertical` or `_horizontal`,
+// 0x5BE5DC, only while its handle is negative). No attribute of the interface files changes them.
+//
+// Two new attributes do, on any gadget of the slider family: barTrackArt="<path>" and barThumbArt="<path>", under art\ and
+// without the extension. The hook stands at the head of the family's attribute reader 0x5CDFCD, which the three classes
+// share and which runs once per gadget, after the constructor and before the slider is drawn. A slider without the
+// attributes is left as it is; a picture whose file is missing leaves the game's own and logs one line. Display only.
+#include <windows.h>
+
+#include <cstdint>
+#include <set>
+#include <string>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../startup.h"
+
+namespace {
+
+using TextureByNameFn = std::int32_t(__thiscall*)(void* manager, const wchar_t* path, int, int, int);
+const auto kTextureByName = reinterpret_cast<TextureByNameFn>(0x0058E3EB);
+constexpr std::uint32_t kAppGlobal = 0x00C66044;
+constexpr std::size_t kTextureMgrOffset = 0x6A8;
+
+// An attribute of a gadget's XML node, as the game's own string (one pointer, null when empty); false when it is absent.
+using AttributeTextFn = bool(__thiscall*)(void* node, const char* name, wchar_t** text, int);
+const auto kAttributeText = reinterpret_cast<AttributeTextFn>(0x006288D7);
+using StringFreeFn = void(__thiscall*)(wchar_t** text);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(0x004010CA);
+
+// The slider's texture handles.
+constexpr std::size_t kThumb = 0x1B8;  // -1 until the first drawing loads the game's own
+constexpr std::size_t kTrackVertical = 0x1BC;
+constexpr std::size_t kTrackHorizontal = 0x1C0;
+
+bool g_log = false;
+
+// The handle of the picture the attribute names, or -1: no attribute, an empty one or no such file.
+std::int32_t Picture(void* node, const char* attribute) {
+  wchar_t* text = nullptr;
+  std::int32_t picture = -1;
+  if (kAttributeText(node, attribute, &text, 0) && text != nullptr && *text != L'\0') {
+    const std::wstring path = text;
+    const std::wstring file = uhc::ExeFolder() + L"art\\" + path + L".ddt";
+    char* app = *reinterpret_cast<char**>(kAppGlobal);
+    if (GetFileAttributesW(file.c_str()) == INVALID_FILE_ATTRIBUTES) {
+      static std::set<std::wstring> logged;
+      if (logged.insert(path).second) {
+        uhc::Log(L"sliderArt: %hs: no file art\\%ls.ddt; that slider keeps the game's picture", attribute, path.c_str());
+      }
+    } else if (app != nullptr) {
+      picture = kTextureByName(app + kTextureMgrOffset, path.c_str(), 0, 0, -1);
+      if (g_log) {
+        uhc::Log(L"sliderArt: %hs=\"%ls\": texture ID %d", attribute, path.c_str(), picture);
+      }
+    }
+  }
+  kStringFree(&text);
+  return picture;
+}
+
+}  // namespace
+
+extern "C" {
+
+void __stdcall UhcSliderArt(char* slider, void* node) {
+  const std::int32_t track = Picture(node, "barTrackArt");
+  if (track >= 0) {
+    *reinterpret_cast<std::int32_t*>(slider + kTrackVertical) = track;
+    *reinterpret_cast<std::int32_t*>(slider + kTrackHorizontal) = track;
+  }
+  const std::int32_t thumb = Picture(node, "barThumbArt");
+  if (thumb >= 0) {
+    *reinterpret_cast<std::int32_t*>(slider + kThumb) = thumb;
+  }
+}
+
+void UhcSliderArtHook();
+
+}  // extern "C"
+
+namespace uhc {
+
+Outcome ApplySliderArt(const Config& config) {
+  const char* key = "sliderArt";
+  const Config::Args* args = config.First(key);
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else {
+      Log(L"%hs: unexpected argument %hs (expected: [log]); feature not applied", key, arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!VerifyAll(key, {&sites::kSliderAttributes, &sites::kSliderAttributeText, &sites::kSliderTrackLoad,
+                       &sites::kSliderThumbLoad, &sites::kSliderThumbTest, &sites::kRandomMapStringFree,
+                       &sites::kTextureByName})) {
+    return Outcome::kFailed;
+  }
+  return WriteJmp(0x005CDFCD, reinterpret_cast<const void*>(&UhcSliderArtHook), 6) ? Outcome::kApplied : Outcome::kFailed;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/sliderart_hooks.asm
+
+```asm
+; sliderArt (src/features/sliderart.cpp). The head of the slider family's attribute reader 0x5CDFCD, thiscall(slider, XML
+; node), ret 4: push esi / push edi / mov edi,[esp+0Ch], re-executed here. On entry ECX = the slider and [esp+4] = the node;
+; EAX and EDX are free (the stock code loads each before it reads it) and no flag is live.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcSliderArt PROTO STDCALL slider:DWORD, node:DWORD
+
+.const
+sliderContinue DWORD 005CDFD3h
+
+.code
+
+UhcSliderArtHook PROC
+    TRACE_ONCE "sliderArt (0x5CDFCD)"
+    push ecx
+    push DWORD PTR [esp+8]       ; the node
+    push ecx
+    call UhcSliderArt
+    pop ecx
+    push esi
+    push edi
+    mov edi, [esp+0Ch]
+    jmp sliderContinue
+UhcSliderArtHook ENDP
+
+END
+```
+
+## wheelScrollsText
+
+Contract: [wheelScrollsText](../porting-to-another-dll.md#wheelscrollstext).
+
+Sites: `UiHover` `0x40532A` (15 B), `WheelEvent` `0x6D0C3E` (24 B), `WheelEventEnd` `0x6D0C61` (12 B), `TextBarMade` `0x6D4FA7` (9 B), `SliderWheelStep` `0xAB9951` (44 B), `SliderChangedSlot` `0xB8ABF4` (4 B), `SliderChangedSlot2` `0xB910E4` (4 B).
+
+### src/features/wheeltext.cpp
+
+```cpp
+// wheelScrollsText [rows] [log]: the mouse wheel scrolls the text under the cursor.
+//
+// A `formatText` gadget with textScrollBar has a bar that can be clicked and dragged, but no wheel: the UI turns a wheel step
+// into a scroll event (0x6D0C3E) for lists and edit boxes only, and the text has no reader for it.
+//
+// The hook stands where the UI receives a wheel step, before it looks for a reader. When the cursor is over a text whose bar
+// is in use (the text does not fit), the bar moves by `rows` rows per step (default 3) and the step ends there; any other
+// step goes on as in the stock game (the camera's zoom, a list). The bar's position is the one a drag writes, and its own
+// "value changed" function moves the text. Display only.
+#include <windows.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../uigadgets.h"
+
+namespace {
+
+constexpr std::uint32_t kFormatText = 0x00B889A0;   // the two vtables of the formatText gadgets
+constexpr std::uint32_t kFormatText2 = 0x00B90ED0;
+constexpr std::size_t kParent = 0x14;     // any gadget: its parent's handle
+constexpr std::size_t kHover = 0x84;      // the gadget manager: the handle of the gadget under the cursor
+constexpr std::size_t kTextBar = 0x158;   // formatText: the handle of its scroll bar
+constexpr std::size_t kPosition = 0x13C;  // slider: the position, 0 to 1
+constexpr std::size_t kMaximum = 0x140;
+constexpr std::size_t kMinimum = 0x144;
+constexpr std::size_t kValueChanged = 0x1C;  // slider vtable: the position changed, what the drag calls
+constexpr std::size_t kSteps = 0x20;         // the wheel event: 120 per step, up positive
+constexpr int kMaxParents = 8;
+
+int g_rows = 3;
+bool g_log = false;
+
+template <typename T>
+T& At(void* base, std::size_t offset) {
+  return *reinterpret_cast<T*>(static_cast<char*>(base) + offset);
+}
+
+// The scroll bar of the text under the cursor, or null.
+void* BarUnderCursor() {
+  void* manager = uhc::ui::Manager();
+  if (manager == nullptr) {
+    return nullptr;
+  }
+  void* gadget = uhc::ui::Gadget(At<std::int32_t>(manager, kHover), uhc::ui::kAnyGadget);
+  for (int i = 0; gadget != nullptr && i < kMaxParents; ++i) {
+    const std::uint32_t type = At<std::uint32_t>(gadget, 0);
+    if (type == kFormatText || type == kFormatText2) {
+      return uhc::ui::Gadget(At<std::int32_t>(gadget, kTextBar), uhc::ui::kAnyGadget);
+    }
+    gadget = uhc::ui::Gadget(At<std::int32_t>(gadget, kParent), uhc::ui::kAnyGadget);
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+extern "C" {
+
+// True when the step moved a text: the UI does nothing more with it.
+bool __stdcall UhcWheelScrollsText(void* event) {
+  void* bar = BarUnderCursor();
+  if (g_log) {
+    void* manager = uhc::ui::Manager();
+    void* hover = manager == nullptr ? nullptr : uhc::ui::Gadget(At<std::int32_t>(manager, kHover), 0);
+    uhc::Log(L"wheelScrollsText: step %d, cursor over a gadget of class %08X, bar %ls", At<std::int32_t>(event, kSteps),
+             hover == nullptr ? 0 : At<std::uint32_t>(hover, 0), bar == nullptr ? L"none" : L"found");
+  }
+  if (bar == nullptr || uhc::ui::ShownState(uhc::ui::HandleOf(bar)) != 1) {
+    return false;
+  }
+  const float range = At<float>(bar, kMaximum) - At<float>(bar, kMinimum);
+  if (!(range > 0.0f)) {
+    return false;
+  }
+  const float steps = static_cast<float>(At<std::int32_t>(event, kSteps)) / 120.0f;
+  float& position = At<float>(bar, kPosition);
+  const float before = position;
+  position = std::clamp(before - steps * static_cast<float>(g_rows) / range, 0.0f, 1.0f);
+  if (g_log) {
+    uhc::Log(L"wheelScrollsText: range %.2f, position %.4f to %.4f", range, before, position);
+  }
+  if (position != before) {
+    using ValueChangedFn = void(__thiscall*)(void* slider);
+    reinterpret_cast<ValueChangedFn>(*reinterpret_cast<std::uint32_t*>(At<char*>(bar, 0) + kValueChanged))(bar);
+  }
+  return true;
+}
+
+void UhcWheelTextHook();
+
+}  // extern "C"
+
+namespace uhc {
+
+Outcome ApplyWheelScrollsText(const Config& config) {
+  const char* key = "wheelScrollsText";
+  const Config::Args* args = config.First(key);
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    char* end = nullptr;
+    const long rows = std::strtol(arg.c_str(), &end, 10);
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else if (!arg.empty() && *end == '\0' && rows >= 1 && rows <= 20) {
+      g_rows = static_cast<int>(rows);
+    } else {
+      Log(L"%hs: unexpected argument %hs (expected: [rows 1-20] [log]); feature not applied", key, arg.c_str());
+      return Outcome::kFailed;
+    }
+  }
+  if (!ui::VerifyUiGadgets(key) || !ui::VerifyUiShow(key) ||
+      !VerifyAll(key, {&sites::kWheelEvent, &sites::kWheelEventEnd, &sites::kUiHover, &sites::kTextBarMade,
+                       &sites::kSliderWheelStep, &sites::kSliderChangedSlot, &sites::kSliderChangedSlot2})) {
+    return Outcome::kFailed;
+  }
+  if (!WriteJmp(0x006D0C3E, reinterpret_cast<const void*>(&UhcWheelTextHook), 6)) {
+    return Outcome::kFailed;
+  }
+  Log(L"%hs: %d rows per wheel step", key, g_rows);
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/wheeltext_hooks.asm
+
+```asm
+; wheelScrollsText (src/features/wheeltext.cpp). 0x6D0C3E, the UI's case for a wheel step (reached only from 0x43AAED):
+; mov ecx,[0C66244h], re-executed here. EDI = the event; EBX, ESI, EBP and EDI stay as they are, and EAX, ECX and EDX are free
+; (the stock code loads each before it reads it). When the step moved a text, the hook leaves through 0x6D0C61, the stock exit
+; of a step that had a reader (pop edi / esi / ebp, mov al,1, pop ebx, add esp,34h, ret 8).
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcWheelScrollsText PROTO STDCALL event:DWORD
+
+.const
+wheelContinue DWORD 006D0C44h
+wheelHandled  DWORD 006D0C61h
+uiGlobal      DWORD 00C66244h
+
+.code
+
+UhcWheelTextHook PROC
+    TRACE_ONCE "wheelScrollsText (0x6D0C3E)"
+    push edi
+    call UhcWheelScrollsText
+    test al, al
+    jne handled
+    mov ecx, uiGlobal
+    mov ecx, [ecx]
+    jmp wheelContinue
+handled:
+    jmp wheelHandled
+UhcWheelTextHook ENDP
+
+END
+```
+
+## matchPortraitFix
+
+Contract: [matchPortraitFix](../porting-to-another-dll.md#matchportraitfix).
+
+Sites: `MatchPortraitChat` `0x644ADA` (77 B), `MatchPortraitSize` `0x644B6C` (12 B), `MatchPortraitCallA` `0x7097DF` (9 B), `MatchPortraitCallB` `0x70AA43` (9 B), `MatchPortraitLookup` `0x7A77EF` (27 B).
+
+### src/features/matchportrait.cpp
+
+```cpp
+// matchPortraitFix: a player with no avatar shows the civ's portrait in the match's chat.
+//
+// The chat line of a human player draws the texture [player+0DCh] (0x644ADA) and, when that is -1, the small portrait of
+// the player's civ, [civ+0D0h] (0x644B06). An AI's line takes its personality's picture before either (0x644A90).
+//
+// When a match starts, FUN_0070904B (and FUN_0070A488, its multiplayer twin) read each player's AvatarID setting and
+// look it up in the avatar table (0x7A77EF). Only the online service ever wrote that setting, and the lookup of an
+// empty name returns the table's first entry, so every player gets the same picture, the monk of avatarY52, and the
+// civ's portrait is never reached.
+//
+// The two calls of the lookup (0x7097DF and 0x70AA43) go through a function that answers "no avatar" for an empty name:
+// the callers then leave [player+0DCh] at -1 and the path [player+0D8h] empty, and the chat draws the civ's portrait. A
+// saved game keeps that path, so the loaded game does the same; a game saved without the key keeps the stock picture.
+//
+// The chat draws the picture at its texture's own size. The avatars are 64 x 64 and a civ's portrait may be larger, so
+// a hook at 0x644B6C caps the size at 64.
+#include <windows.h>
+
+#include <cstdint>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+namespace uhc {
+namespace {
+
+using LookupFn = void*(__thiscall*)(void* table, const wchar_t* const* name);
+const auto kLookup = reinterpret_cast<LookupFn>(0x007A77EF);
+
+constexpr std::uint32_t kLookupCallA = 0x007097DF;
+constexpr std::uint32_t kLookupCallB = 0x0070AA43;
+
+bool g_logged = false;
+
+}  // namespace
+
+extern "C" {
+
+void* __fastcall UhcMatchPortraitLookup(void* table, void*, const wchar_t* const* name) {
+  if (name != nullptr && *name != nullptr && **name != L'\0') {
+    return kLookup(table, name);
+  }
+  if (!g_logged) {
+    g_logged = true;
+    Log(L"hook reached: matchPortraitFix: a player with no avatar shows the civ's portrait");
+  }
+  return nullptr;
+}
+
+void UhcMatchPortraitSizeHook();
+
+}  // extern "C"
+
+Outcome ApplyMatchPortraitFix(const Config& config) {
+  if (config.First("matchPortraitFix") == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  if (!VerifyAll("matchPortraitFix", {&sites::kMatchPortraitCallA, &sites::kMatchPortraitCallB,
+                                      &sites::kMatchPortraitLookup, &sites::kMatchPortraitChat,
+                                      &sites::kMatchPortraitSize})) {
+    return Outcome::kFailed;
+  }
+  if (!WriteCall(kLookupCallA, reinterpret_cast<const void*>(&UhcMatchPortraitLookup)) ||
+      !WriteCall(kLookupCallB, reinterpret_cast<const void*>(&UhcMatchPortraitLookup)) ||
+      !WriteJmp(sites::kMatchPortraitSize.va, reinterpret_cast<const void*>(&UhcMatchPortraitSizeHook), 8)) {
+    return Outcome::kFailed;
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/matchportrait_hooks.asm
+
+```asm
+; matchPortraitFix (src/features/matchportrait.cpp). The chat line draws its picture at the texture's own size, read at
+; 0x644B41 into [esp+10h] (height) and [esp+14h] (width). The avatars are 64 x 64; a civ's portrait may be larger. The
+; hook replaces 0x644B6C `mov ecx,[esp+10h]` / `mov edx,[esp+14h]` (8 bytes, a jump target only at its first byte), caps
+; both at 64 and goes on at 0x644B74, which reads neither EAX nor the flags before writing them.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+.data
+chatPortraitBack dd 00644B74h
+
+.code
+
+UhcMatchPortraitSizeHook PROC
+    TRACE_ONCE "matchPortraitFix chat picture size (0x644B6C)"
+    mov ecx, [esp+10h]
+    cmp ecx, 64
+    jle heightOk
+    mov ecx, 64
+    mov [esp+10h], ecx
+heightOk:
+    mov edx, [esp+14h]
+    cmp edx, 64
+    jle widthOk
+    mov edx, 64
+    mov [esp+14h], edx
+widthOk:
+    jmp chatPortraitBack
+UhcMatchPortraitSizeHook ENDP
+
+END
+```
+
+## randomMapPick
+
+Contract: [randomMapPick](../porting-to-another-dll.md#randommappick).
+
+Sites: `RandomMapStringFree` `0x4010CA` (16 B), `RandomMapStringInit` `0x401A12` (16 B), `RandomMapGetInt` `0x402E6A` (16 B), `RandomMapSession` `0x404E8B` (5 B), `RandomMapDraw` `0x4228DF` (64 B), `RandomMapGetText` `0x51850C` (16 B), `RandomMapSeedAll` `0x7052A8` (32 B), `RandomMapStart` `0x709190` (80 B), `RandomMapIsMultiplayer` `0x70A49D` (16 B), `RandomMapFindSet` `0x831673` (64 B), `RandomMapPick` `0x833B93` (24 B), `RandomMapWalk` `0x833BAB` (50 B), `RandomMapLaunch` `0xA2AF42` (81 B), `RandomMapSend` `0xA2B475` (132 B).
+
+### src/features/randommappick.cpp
+
+```cpp
+// randomMapPick [recent]: a map set (Normal Maps, Land Maps, ...) does not give a map again before <recent> others.
+//
+// At the start of a match FUN_00833AC4(stream, set, out name, mask) takes a map from the set: it counts the maps whose
+// flags, [0xDCB4AC][i], have a bit of the mask (the map allows this number of players), draws 0..count-1 from stream 2
+// of the generator 0xC66588 (0x833BA6, 0x4228DF) and walks the set to that map. In a single player game the stream
+// still has the clock's milliseconds the game started with, moved by one draw per AI with a random personality, so the
+// draw is even; but nothing remembers the maps already played, and a set of 72 repeats one within 10 games half of
+// the time.
+//
+// The key replaces that one draw. It leaves out the last <recent> maps taken (by name, at most half of the maps that
+// fit), counts a map the set lists twice once, and draws among the rest with the same stock function and stream. The
+// names are kept in kRecentMapsFile, so the next start of the game knows them.
+//
+// In a multiplayer game every player makes this draw by itself, as the first one after all streams take the seed the
+// host shares (game setting 13h), so the draw stays stock there. The host chooses the seed instead: when everyone is
+// ready, 0xA2AEBF sends all the settings again and then the launch. Just before that, the key works out which map the
+// seed gives and, when it is a recent one, sets another seed through the lobby's own setter. Only the host needs the key.
+#include <windows.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cwchar>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../hostfiles.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../startup.h"
+
+namespace uhc {
+namespace {
+
+using DrawFn = int(__thiscall*)(void* rng, int stream, int low, int high);
+using SessionFn = void*(__cdecl*)();
+using IsMultiplayerFn = bool(__thiscall*)(void* session);
+const auto kDraw = reinterpret_cast<DrawFn>(0x004228DF);
+const auto kSession = reinterpret_cast<SessionFn>(0x00404E8B);
+
+// The lobby's settings and the map sets, called as FUN_0070904B does before the draw.
+using GetIntFn = bool(__thiscall*)(void* settings, int id, std::int32_t* value);
+using SendFn = bool(__thiscall*)(void* session, int id, const void* value, int size);
+using GetTextFn = bool(__thiscall*)(void* settings, int id, wchar_t* text, int size);
+using StringInitFn = void(__thiscall*)(const wchar_t** string, const wchar_t* text);
+using StringFreeFn = void(__thiscall*)(const wchar_t** string);
+using FindSetFn = void*(__thiscall*)(void* game, const wchar_t* const* name);
+using PickFn = bool(__thiscall*)(void* game, int stream, void* set, const wchar_t** name, std::uint32_t mask);
+const auto kGetInt = reinterpret_cast<GetIntFn>(0x00402E6A);
+const auto kSend = reinterpret_cast<SendFn>(0x00A2B475);
+const auto kGetText = reinterpret_cast<GetTextFn>(0x0051850C);
+const auto kStringInit = reinterpret_cast<StringInitFn>(0x00401A12);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(0x004010CA);
+const auto kFindSet = reinterpret_cast<FindSetFn>(0x00831673);
+const auto kPick = reinterpret_cast<PickFn>(0x00833AC4);
+
+constexpr int kSettingMapFile = 0x0A;
+constexpr int kSettingSeed = 0x13;
+constexpr int kSettingMask = 0x29;
+constexpr int kMapStream = 2;
+constexpr int kSeeds = 0x8000;  // the lobby's own seed is 0..7FFFh
+
+constexpr int kMaxRecent = 50;
+
+// The set's list of names, as FUN_00833AC4 walks it.
+struct MapNames {
+  int unknown;
+  const wchar_t* const* names;
+  int count;
+};
+
+int g_recent = 5;
+std::vector<std::wstring> g_taken;  // the maps taken, oldest first
+
+std::wstring RecentPath() { return ExeFolder() + kRecentMapsFile; }
+
+void LoadTaken() {
+  std::FILE* file = nullptr;
+  if (_wfopen_s(&file, RecentPath().c_str(), L"r, ccs=UTF-8") != 0 || file == nullptr) {
+    return;
+  }
+  wchar_t line[260];
+  while (std::fgetws(line, 260, file) != nullptr) {
+    std::wstring name = line;
+    while (!name.empty() && (name.back() == L'\n' || name.back() == L'\r')) {
+      name.pop_back();
+    }
+    if (!name.empty()) {
+      g_taken.push_back(name);
+    }
+  }
+  std::fclose(file);
+}
+
+void SaveTaken() {
+  std::FILE* file = nullptr;
+  if (_wfopen_s(&file, RecentPath().c_str(), L"w, ccs=UTF-8") != 0 || file == nullptr) {
+    Log(L"randomMapPick: cannot write %ls", RecentPath().c_str());
+    return;
+  }
+  for (const std::wstring& name : g_taken) {
+    std::fputws((name + L"\n").c_str(), file);
+  }
+  std::fclose(file);
+}
+
+bool SameName(const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }
+
+bool IsMultiplayer() {
+  void* const session = kSession();
+  return (*reinterpret_cast<IsMultiplayerFn**>(session))[0x6C / 4](session);
+}
+
+struct Choice {
+  std::wstring name;
+  int place;  // its place among the maps that fit, which is what the stock draw answers
+};
+
+// The maps of `set` that fit the mask, each name once; `places` takes how many places the stock draw has.
+std::vector<Choice> MapsThatFit(const MapNames* set, std::uint32_t mask, int* places) {
+  const auto* const flags = *reinterpret_cast<const std::uint32_t* const*>(0x00DCB4AC);
+  std::vector<Choice> maps;
+  int place = 0;
+  for (int i = 0; i < set->count; ++i) {
+    if ((flags[i] & mask) == 0) {
+      continue;
+    }
+    const std::wstring name = set->names[i] != nullptr ? set->names[i] : L"";
+    if (std::none_of(maps.begin(), maps.end(), [&](const Choice& c) { return SameName(c.name, name); })) {
+      maps.push_back({name, place});
+    }
+    ++place;
+  }
+  *places = place;
+  return maps;
+}
+
+// Takes the recent maps out of `maps`, never more than half of them; answers how many.
+int LeaveOutRecent(std::vector<Choice>* maps) {
+  const int most = (std::min)(g_recent, static_cast<int>(maps->size()) / 2);
+  int left = 0;
+  for (auto it = g_taken.rbegin(); it != g_taken.rend() && left < most; ++it) {
+    const auto found = std::find_if(maps->begin(), maps->end(), [&](const Choice& c) { return SameName(c.name, *it); });
+    if (found != maps->end()) {
+      maps->erase(found);
+      ++left;
+    }
+  }
+  return left;
+}
+
+void Remember(const std::wstring& taken) {
+  g_taken.erase(std::remove_if(g_taken.begin(), g_taken.end(),
+                               [&](const std::wstring& name) { return SameName(name, taken); }),
+                g_taken.end());
+  g_taken.push_back(taken);
+  if (g_taken.size() > kMaxRecent) {
+    g_taken.erase(g_taken.begin(), g_taken.end() - kMaxRecent);
+  }
+  SaveTaken();
+}
+
+// While set, the hook of the draw only lists the maps: nothing is drawn and no stream moves.
+struct Peek {
+  std::vector<Choice> maps;
+  int places = 0;
+};
+Peek* g_peek = nullptr;
+
+// The first draw of a stream that starts at `seed`, as 0x4228DF makes it for 0..places-1.
+int PlaceOfSeed(std::int32_t seed, int places) {
+  const std::uint32_t next = static_cast<std::uint32_t>(seed) * 0x343FDu + 0x269EC3u;
+  return static_cast<int>((next >> 16) & 0x7FFFu) % places;
+}
+
+}  // namespace
+
+extern "C" {
+
+// In place of draw(stream, 0, high): the place, among the maps of `set` whose flags have a bit of `mask`.
+int __stdcall UhcRandomMapPick(void* rng, int stream, const MapNames* set, std::uint32_t mask, int high) {
+  int places = 0;
+  std::vector<Choice> maps = MapsThatFit(set, mask, &places);
+  if (g_peek != nullptr) {
+    g_peek->maps = std::move(maps);
+    g_peek->places = places;
+    return 0;
+  }
+  if (maps.empty()) {
+    return kDraw(rng, stream, 0, high);
+  }
+  const int total = static_cast<int>(maps.size());
+  if (IsMultiplayer()) {
+    const int place = kDraw(rng, stream, 0, high);
+    const auto* const flags = *reinterpret_cast<const std::uint32_t* const*>(0x00DCB4AC);
+    for (int i = 0, at = 0; i < set->count; ++i) {
+      if ((flags[i] & mask) != 0 && at++ == place && set->names[i] != nullptr) {
+        Log(L"randomMapPick: %ls, from %d maps that fit, the stock draw of a multiplayer game", set->names[i], total);
+        Remember(set->names[i]);
+        break;
+      }
+    }
+    return place;
+  }
+  const int left = LeaveOutRecent(&maps);
+  const Choice& choice = maps[kDraw(rng, stream, 0, static_cast<int>(maps.size()) - 1)];
+  Log(L"randomMapPick: %ls, from %d maps that fit, %d recent ones left out", choice.name.c_str(), total, left);
+  Remember(choice.name);
+  return choice.place;
+}
+
+// On the host, when everyone is ready and before the settings and the launch go out: another seed when the shared one
+// gives a recent map, or the second entry of a map the set lists twice.
+void __stdcall UhcRandomMapHostLaunch(void* session) {
+  void* const game = *reinterpret_cast<void**>(0x00C66234);
+  void* const settings = *reinterpret_cast<void**>(static_cast<char*>(session) + 0x5C);
+  if (game == nullptr || settings == nullptr) {
+    return;
+  }
+  wchar_t file[0x104] = L"";
+  std::int32_t seed = -1;
+  if (!kGetText(settings, kSettingMapFile, file, 0x104) || !kGetInt(settings, kSettingSeed, &seed)) {
+    return;
+  }
+  const wchar_t* name = nullptr;
+  kStringInit(&name, file);
+  void* const set = kFindSet(game, &name);
+  kStringFree(&name);
+  if (set == nullptr) {
+    return;  // one map, not a set
+  }
+  auto mask = *reinterpret_cast<std::int32_t*>(static_cast<char*>(game) + 0xC48);
+  kGetInt(settings, kSettingMask, &mask);
+  Peek peek;
+  const wchar_t* first = nullptr;
+  g_peek = &peek;
+  kPick(game, kMapStream, set, &first, static_cast<std::uint32_t>(mask));
+  g_peek = nullptr;
+  kStringFree(&first);
+  if (peek.places < 2) {
+    return;
+  }
+  const int total = static_cast<int>(peek.maps.size());
+  const int left = LeaveOutRecent(&peek.maps);
+  std::int32_t chosen = seed;
+  for (int i = 0; i < kSeeds; ++i) {
+    const int place = PlaceOfSeed(chosen, peek.places);
+    const auto found =
+        std::find_if(peek.maps.begin(), peek.maps.end(), [&](const Choice& c) { return c.place == place; });
+    if (found != peek.maps.end()) {
+      const bool sent = chosen == seed || kSend(session, kSettingSeed, &chosen, sizeof(chosen));
+      Log(L"randomMapPick: host: seed %d%ls gives %ls, from %d maps that fit, %d recent ones left out%ls", chosen,
+          chosen == seed ? L" (the lobby's own)" : L"", found->name.c_str(), total, left,
+          sent ? L"" : L"; the lobby refused it");
+      return;
+    }
+    chosen = (chosen + 0x2F3D) & (kSeeds - 1);  // an odd step goes through every seed once
+  }
+}
+
+void UhcRandomMapPickHook();
+void UhcRandomMapHostLaunchHook();
+
+}  // extern "C"
+
+Outcome ApplyRandomMapPick(const Config& config) {
+  const auto* args = config.First("randomMapPick");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  if (!args->empty()) {
+    char* end = nullptr;
+    const long recent = std::strtol((*args)[0].c_str(), &end, 10);
+    if (args->size() != 1 || *end != '\0' || recent < 0 || recent > kMaxRecent) {
+      Log(L"randomMapPick: the number of recent maps to leave out must be 0 to %d", kMaxRecent);
+      return Outcome::kFailed;
+    }
+    g_recent = static_cast<int>(recent);
+  }
+  if (!VerifyAll("randomMapPick", {&sites::kRandomMapPick, &sites::kRandomMapWalk, &sites::kRandomMapDraw,
+                                   &sites::kRandomMapSession, &sites::kRandomMapIsMultiplayer, &sites::kRandomMapLaunch,
+                                   &sites::kRandomMapStart, &sites::kRandomMapSeedAll, &sites::kRandomMapFindSet,
+                                   &sites::kRandomMapGetInt, &sites::kRandomMapSend,
+                                   &sites::kRandomMapGetText, &sites::kRandomMapStringInit,
+                                   &sites::kRandomMapStringFree})) {
+    return Outcome::kFailed;
+  }
+  LoadTaken();
+  if (!WriteCall(0x00833BA6, reinterpret_cast<const void*>(&UhcRandomMapPickHook)) ||
+      !WriteJmp(0x00A2AF58, reinterpret_cast<const void*>(&UhcRandomMapHostLaunchHook), 6)) {
+    return Outcome::kFailed;
+  }
+  Log(L"randomMapPick: the last %d maps taken are left out, %d known", g_recent, static_cast<int>(g_taken.size()));
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/randommappick_hooks.asm
+
+```asm
+; randomMapPick (src/features/randommappick.cpp). The draw of a map from a set, the call of 0x4228DF at 0x833BA6 (ECX =
+; the generator, [esp] = stream, 0, count-1; EDI = the set's list of names, the mask of FUN_00833AC4 at [esp+30h] before
+; the call), calls this hook instead. The helper makes the draw; the hook returns as the stock `ret 0Ch` does, with the
+; place in EAX. The caller reloads ECX, EDX, EBX and EBP after the call.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcRandomMapPick PROTO STDCALL rng:DWORD, stream:DWORD, names:DWORD, fits:DWORD, last:DWORD
+UhcRandomMapHostLaunch PROTO STDCALL session:DWORD
+
+.data
+launchNext dd 00A2AF5Eh    ; mov [esi+0D0h],eax, then the message's constructor
+
+.code
+
+UhcRandomMapPickHook PROC
+    TRACE_ONCE "randomMapPick map draw (0x833BA6)"
+    mov eax, [esp+0Ch]           ; count - 1
+    mov edx, [esp+34h]           ; the mask
+    push eax
+    push edx
+    push edi
+    mov eax, [esp+10h]           ; the stream, [esp+4] before the three pushes
+    push eax
+    push ecx
+    call UhcRandomMapPick
+    ret 0Ch
+UhcRandomMapPickHook ENDP
+
+; In 0xA2AEBF, the host's launch, once every test has passed and before it builds the message with all the settings
+; (push 14h / lea ecx,[esp+30h], replaced here). ESI = the session; EAX is stored by the next instruction.
+UhcRandomMapHostLaunchHook PROC
+    TRACE_ONCE "randomMapPick host launch (0xA2AF58)"
+    pushad
+    push esi
+    call UhcRandomMapHostLaunch
+    popad
+    push 14h
+    lea ecx, [esp+30h]
+    jmp launchNext
+UhcRandomMapHostLaunchHook ENDP
+
+END
+```
+
+## loadingScreenCount
+
+Contract: [loadingScreenCount](../porting-to-another-dll.md#loadingscreencount).
+
+Sites: `LoadingScreenModulo` `0x538A3D` (5 B), `LoadingScreenClampCmp` `0x538A57` (3 B), `LoadingScreenClampMov` `0x648D4C` (5 B).
+
+### src/features/loadingscreens.cpp
+
+```cpp
+// loadingScreenCount N: the loading screen picks one of N pictures, loading1024y0 to loading1024y<N-1>
+// (stock 3). The pick at 0x538A37 is `rand() % 3` (`mov ecx,3` / `idiv ecx`, imm32 at 0x538A3E), and the
+// index is then clamped to 0..2: `cmp esi,2` / `jg` (imm8 at 0x538A59) to the cold block 0x648D4C,
+// `mov esi,2` (imm32 at 0x648D4D). The index fills the format string "loading1024y%ld" (0xBE0764).
+// Each immediate is rewritten; no hook. The compare's immediate is a signed byte, hence at most 128.
+#include <cstdint>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+namespace uhc {
+
+Outcome ApplyLoadingScreenCount(const Config& config) {
+  if (!config.Has("loadingScreenCount")) {
+    return Outcome::kNotConfigured;
+  }
+  const auto value = config.Int("loadingScreenCount");
+  constexpr int kMax = 128;
+  if (!value || *value < 1 || *value > kMax) {
+    Log(L"loadingScreenCount: needs a number from 1 to %d (stock 3)", kMax);
+    return Outcome::kFailed;
+  }
+  if (!VerifyAll("loadingScreenCount",
+                 {&sites::kLoadingScreenModulo, &sites::kLoadingScreenClampCmp, &sites::kLoadingScreenClampMov})) {
+    return Outcome::kFailed;
+  }
+  const auto last = static_cast<std::uint8_t>(*value - 1);
+  if (!WriteDword(sites::kLoadingScreenModulo.va + 1, static_cast<std::uint32_t>(*value)) ||
+      !WriteBytes(sites::kLoadingScreenClampCmp.va + 2, &last, 1) ||
+      !WriteDword(sites::kLoadingScreenClampMov.va + 1, last)) {
+    return Outcome::kFailed;
+  }
+  Log(L"loadingScreenCount: loading1024y0 to loading1024y%d (stock 3 pictures)", *value - 1);
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
 ```
 
 ## randomCivLobby

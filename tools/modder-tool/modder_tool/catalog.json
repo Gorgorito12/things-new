@@ -302,8 +302,8 @@
   {
    "key": "noCorpseDopples",
    "group": "Bug fixes",
-   "summary": "A dead unit (a hunt's carcass, a corpse) whose proto lists this unit type leaves no dopple, the frozen copy a player keeps seeing in the fog of war: it simply disappears...",
-   "description": "A dead unit (a hunt's carcass, a corpse) whose proto lists this unit type leaves no dopple, the frozen copy a player keeps seeing in the fog of war: it simply disappears from the fog. Live units are still doppled. Only units with <Flag>Doppled</Flag> have dopples; Huntable covers every hunt with no data change. \"expire=<seconds>\" also ends every dopple of those units that long after it was made, so an animal killed out of sight does not stay in the fog; changes the simulation: every player needs the same line. Add \"log\" to log every skipped or ended dopple.",
+   "summary": "A dead unit (a hunt's carcass, a corpse) whose proto lists this unit type leaves no dopple, the frozen copy a player keeps seeing in the fog of war, and is not drawn...",
+   "description": "A dead unit (a hunt's carcass, a corpse) whose proto lists this unit type leaves no dopple, the frozen copy a player keeps seeing in the fog of war, and is not drawn under the fog by the flags VisibleUnderFog, VisibleUnderFogIfGaia and VisibleUnderFogOnlyAfterSeen: it is seen only while a player sees it, and simply disappears from the fog. Live units keep their dopples and flags. Huntable covers every hunt with no data change. \"keepFog\" leaves those flags alone (dopples only). \"expire=<seconds>\" also ends every dopple of those units that long after it was made, so an animal killed out of sight does not stay in the fog; changes the simulation: every player needs the same line. Add \"log\" to log every skipped or ended dopple.",
    "example": [
     "Huntable"
    ],
@@ -359,6 +359,38 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "bug-fixes.md#multiplierdecimals",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "matchPortraitFix",
+   "group": "Bug fixes",
+   "summary": "In a match, a chat line of a player who has no avatar shows the portrait of their civ.",
+   "description": "In a match, a chat line of a player who has no avatar shows the portrait of their civ. Without the key it shows the first avatar of the game's table, the same monk for everyone. An avatar that is set still shows, and an AI's line keeps its personality's picture. Display only. A game saved without the key keeps the monk.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "bug-fixes.md#matchportraitfix",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "randomMapPick",
+   "group": "Bug fixes",
+   "summary": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they...",
+   "description": "In a single player game on a random map set (Normal Maps, Land Maps, ...), the last maps the sets gave are left out of the draw, also after a restart of the game (they are kept in uhc-recent-maps.txt). A number from 0 to 50 changes how many; never more than half of the set. A map the set lists twice counts once. In a LAN or online lobby only the host needs the key: it shares a seed that does not give one of its own recent maps.",
+   "example": [
+    "5"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "bug-fixes.md#randommappick",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -655,6 +687,23 @@
    "dinput8_only": true,
    "simulation": null,
    "guide": "modding-guide.md#preloaddll",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "loadingScreenCount",
+   "group": "Game files and startup",
+   "summary": "The loading screen picks one of N pictures, loading1024y0 to loading1024y<N-1> (1 to 128; stock 3).",
+   "description": "The loading screen picks one of N pictures, loading1024y0 to loading1024y<N-1> (1 to 128; stock 3).",
+   "example": [
+    "3"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#loadingscreencount",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -1267,6 +1316,21 @@
    "aliases": []
   },
   {
+   "key": "ageUpBarTechs",
+   "group": "Civs",
+   "summary": "A research of a tech with <Flag>AgeUpBar</Flag> fills the age-up bar at the top of the screen, as an age-up in a Town Center does, in any unit of the listed types...",
+   "description": "A research of a tech with <Flag>AgeUpBar</Flag> fills the age-up bar at the top of the screen, as an age-up in a Town Center does, in any unit of the listed types (Building by default). Display only. \"log\" logs the flagged techs and the first time the bar shows one.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#ageupbartechs",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "healNonIdle",
    "group": "Healing and hit points",
    "summary": "Healers whose proto lists this unit type also heal busy units (moving, fighting or doing something else).",
@@ -1533,6 +1597,21 @@
    "aliases": []
   },
   {
+   "key": "attackTargetLock",
+   "group": "Combat",
+   "summary": "An attack that waits for its next shot drops its target when that one leaves the attack's range, and one that prepares a shot (a thrower getting its grenade ready)...",
+   "description": "An attack that waits for its next shot drops its target when that one leaves the attack's range, and one that prepares a shot (a thrower getting its grenade ready) starts again with the hand attack when the target comes close. With <TargetLock>M</TargetLock> (metres, 0 to 100; empty = 4) in the action (its tactics <action> or its <ProtoAction>), the attack holds its target up to M metres past its range, waits and prepares the shot where it stands, and fires it. Farther than that, or when the target is out of the player's sight, the attack is dropped; a new order ends it at once. Without the tag nothing limits the distance while a shot is being prepared, so against fast targets a small M drops shots that would have been fired: use a larger one (10 or more) to keep them. Changes the simulation: every player needs the same setting. Add \"log\" to log the tags and what the lock did.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#attacktargetlock",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "turretArc",
    "group": "Combat",
    "summary": "An attack with <Turret tracking=\"always\" maxTurnAnglePerSecond=\"240\">90</Turret> (the game parses the tag and ignores it) turns its gun on the mount toward what it fires...",
@@ -1609,6 +1688,21 @@
      "kind": "art"
     }
    ],
+   "aliases": []
+  },
+  {
+   "key": "shieldAuras",
+   "group": "Combat",
+   "summary": "An AutoRangedModify action with <ModifyType>Shield</ModifyType>: the aura's carrier takes the share <ModifyMultiplier> (0.25: 25 %, at most 0.95) of the damage the units...",
+   "description": "An AutoRangedModify action with <ModifyType>Shield</ModifyType>: the aura's carrier takes the share <ModifyMultiplier> (0.25: 25 %, at most 0.95) of the damage the units it reaches receive from an enemy; they take the rest. The carrier loses its share as dealt; with \"armor\" it takes it as a hit of its own, with its own armor. Of several carriers the one with the largest share pays; with \"stack\" each pays its share of what the others left. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the shared hits.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#shieldauras",
+   "perf": "",
+   "needs": [],
    "aliases": []
   },
   {
@@ -1803,6 +1897,36 @@
    "aliases": []
   },
   {
+   "key": "desperateFight",
+   "group": "Combat",
+   "summary": "<DesperateFight below=\"0.5\">1.25</DesperateFight> in a proto: while the unit has less than that share of its hit points, it attacks that many times as often, melee and...",
+   "description": "<DesperateFight below=\"0.5\">1.25</DesperateFight> in a proto: while the unit has less than that share of its hit points, it attacks that many times as often, melee and ranged. One tag per threshold (up to 8); the lowest one it is under decides. An empty <DesperateFight/> means below 0.5 x1.25 and below 0.3 x1.5. With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype DesperateFight, 1 on, 0 off (on a proto with no tag, with those same values). Changes the simulation: every player needs the same setting and data. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#desperatefight",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "lowHitpointHeal",
+   "group": "Combat",
+   "summary": "<LowHitpointHeal below=\"0.1\" cooldown=\"300\">1</LowHitpointHeal> in a proto: when the unit is left with less than that share of its hit points, it heals at once to the...",
+   "description": "<LowHitpointHeal below=\"0.1\" cooldown=\"300\">1</LowHitpointHeal> in a proto: when the unit is left with less than that share of its hit points, it heals at once to the share in the text (1: all of them), then not again for that many seconds of game time. What is left out takes the values shown, so <LowHitpointHeal/> is enough. A hit that kills still kills. With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype LowHitpointHeal, 1 on, 0 off (on a proto with no tag, with the values shown). The cooldown is kept in saved games. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each heal.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#lowhitpointheal",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "broadsideMuzzleLimit",
    "group": "Combat",
    "summary": "Ships whose proto lists this unit type (a new marker, a stock type or a proto name) fire from up to N muzzles per side in a broadside (BroadsideAttack actions) instead...",
@@ -1830,6 +1954,36 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#broadsidesoundset",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "broadsideArc",
+   "group": "Combat",
+   "summary": "A BroadsideAttack action (a ship's cannon volley) with <BroadsideArc>15</BroadsideArc> fires each cannon only when the line from its muzzle to the target is within that...",
+   "description": "A BroadsideAttack action (a ship's cannon volley) with <BroadsideArc>15</BroadsideArc> fires each cannon only when the line from its muzzle to the target is within that many degrees (1 to 90) of its side's beam. Stock ships turn to put their target abeam, but fire every cannon of a side at once, whatever the angle, even at a target dead ahead; a cannon that does not bear now waits until the turn brings it round. In the tactics <action> (after its <name>) or a <ProtoAction>. Add \"log\" to log the tags and each cannon's angle.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#broadsidearc",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "broadsideBothSides",
+   "group": "Combat",
+   "summary": "A BroadsideAttack action with <BroadsideBothSides>1</BroadsideBothSides> also fires its other side, at the best target the game's own target priority finds on that side...",
+   "description": "A BroadsideAttack action with <BroadsideBothSides>1</BroadsideBothSides> also fires its other side, at the best target the game's own target priority finds on that side, in range and seen (within the action's <BroadsideArc> of the beam, when it has one). Stock ships fire one side only, at their one target. Both sides keep the stock timing. Add \"log\" to log the tags and each volley of the other side.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#broadsidebothsides",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -2213,7 +2367,7 @@
    "key": "sharedBuildLimit",
    "group": "Buildings and training",
    "summary": "Protos share a build limit.",
-   "description": "Protos share a build limit. In a proto: <SharedBuildLimitUnit>Name</SharedBuildLimitUnit> whose limit applies, <SharedBuildLimitUnitType weight=\"N\">Type</SharedBuildLimitUnitType> what counts toward it (repeatable), <TeamBuildLimit>1</TeamBuildLimit> the team counts. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos and each change of room.",
+   "description": "Protos share a build limit. In a proto: <SharedBuildLimitUnit>Name</SharedBuildLimitUnit> whose limit applies, <SharedBuildLimitUnitType weight=\"N\">Type</SharedBuildLimitUnitType> what counts toward it (repeatable), <TeamBuildLimit>1</TeamBuildLimit> the team counts. Several <SharedBuildLimitUnit>: the sum of the limits of those the player has enabled, or the highest with <SharedBuildLimitMax>1</SharedBuildLimitMax>. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos and each change of room.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -2227,8 +2381,8 @@
   {
    "key": "doNotQueue",
    "group": "Buildings and training",
-   "summary": "<DoNotQueue/> in a proto trains it ahead of what waits in the building; what was training waits with its progress.",
-   "description": "<DoNotQueue/> in a proto trains it ahead of what waits in the building; what was training waits with its progress. A card whose tech has <Flag>DoNotQueue</Flag> goes ahead of the shipments on their way in the same way. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos and each move.",
+   "summary": "<DoNotQueue/> in a proto trains it outside the building's queue: it starts as soon as it is queued, trains beside what the building is working on, and holds nothing up.",
+   "description": "<DoNotQueue/> in a proto trains it outside the building's queue: it starts as soon as it is queued, trains beside what the building is working on, and holds nothing up. A card whose tech has <Flag>DoNotQueue</Flag> goes ahead of the shipments waiting to ship; the one on its way keeps its progress. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the protos, each tagged unit and each card moved.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -2431,6 +2585,23 @@
    "aliases": []
   },
   {
+   "key": "ifTechObtainableOverLimit",
+   "group": "Buildings and training",
+   "summary": "A home city card with <Flag>YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable</Flag> delivers its FreeHomeCityUnitIfTechObtainable units even over their build limit...",
+   "description": "A home city card with <Flag>YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable</Flag> delivers its FreeHomeCityUnitIfTechObtainable units even over their build limit (stock Legacy delivers none of them then). Name the gate techs (the effects' tech='...') it does this for; none: every gate. Changes the simulation: every player needs the same setting and data. Add \"log\" for each batch.",
+   "example": [
+    "AAUniversalStartingTechs"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#iftechobtainableoverlimit",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "repairWallGlobal",
    "group": "Buildings and training",
    "summary": "Adds the UI syscall repairWallGlobal(): repair every wall of the local player.",
@@ -2509,6 +2680,27 @@
    "aliases": []
   },
   {
+   "key": "nextBuildFree",
+   "group": "Buildings and training",
+   "summary": "A tech effect type='Data' subtype='NextBuildIsFree' unittype='<Type>' on a Player target gives that player amount free builds: while he has one, every building of that...",
+   "description": "A tech effect type='Data' subtype='NextBuildIsFree' unittype='<Type>' on a Player target gives that player amount free builds: while he has one, every building of that type costs him nothing, and the first foundation of it he places takes it. Deleted or destroyed before it is finished, that foundation gives nothing back and the free build returns. A free building's build button shows art\\ui\\uhc\\freebuild\\free_<food|wood|gold> in its top-right corner (\"noicon\": none). Changes the simulation: every player needs the same setting. Add \"log\" to log the free builds.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#nextbuildfree",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the NextBuildIsFree effect in data\\techtreey.xml, its unit type on the buildings and the icons art\\ui\\uhc\\freebuild\\free_*.ddt"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "freeUnitsPerBuilding",
    "group": "Techs and transforms",
    "summary": "The Data subtype FreeHomeCityUnitPerBuilding (on a Player target) sends amount units of unittype (a proto) for every `per` (default 1) finished, living units of building...",
@@ -2566,6 +2758,23 @@
    "dinput8_only": false,
    "simulation": null,
    "guide": "modding-guide.md#kothtimer",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "kothBaseProtection",
+   "group": "Techs and transforms",
+   "summary": "King of the Hill only (a match with the hill, ypKingsHill, in it): enemy damage does nothing to the units and buildings of a player and of its allies within a radius of...",
+   "description": "King of the Hill only (a match with the hill, ypKingsHill, in it): enemy damage does nothing to the units and buildings of a player and of its allies within a radius of the player's first Town Center, while that Town Center stands. First the radius in metres (default 50), then for how many seconds of the match (default 0: all of it). Gaia's animals and guards, triggers and the player's own damage work as always. Changes the simulation: every player needs the same setting. Add \"log\" to log the hits that did nothing.",
+   "example": [
+    "50 0"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#kothbaseprotection",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -2666,6 +2875,56 @@
    "aliases": []
   },
   {
+   "key": "researchInAllSelected",
+   "group": "Techs and transforms",
+   "summary": "A click on a tech or a levy starts it in every selected building that can, as a click on a unit trains one in each.",
+   "description": "A click on a tech or a levy starts it in every selected building that can, as a click on a unit trains one in each. Only for techs with <Flag>ResearchInAllSelected</Flag> in the techtree; for a command of protounitcommands.xml, the flag goes on its <associatedtech>. Each building pays its own, and those that cannot be paid for are refused as usual. A tech also needs YPInfiniteTech; with both flags it can run in several buildings at once and be queued again. A tech researched once keeps its one building. Changes the simulation: every player needs the same setting. Add \"log\" to log each order.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#researchinallselected",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "timedTechs",
+   "group": "Techs and transforms",
+   "summary": "A tech whose effect ends by itself, after which it can be researched again.",
+   "description": "A tech whose effect ends by itself, after which it can be researched again. In the techtree, as children of the <Tech>: <EffectDuration>60</EffectDuration>, the game seconds it lasts, and, if wanted, <BuildingPopulation>10</BuildingPopulation>, population room that only the building that researched it gives meanwhile. With YPInfiniteTech each building has its own time and room; without it the tech is the player's, one at a time, and its <Effects> are undone at the end too. A lost building takes its room with it, a captured one gives it to its new owner; nobody dies when the room goes. The tech's rollover and the building's panel show the time left (\"notext\" leaves them as they were). Changes the simulation: every player needs the same setting. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#timedtechs",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "researchLimit",
+   "group": "Techs and transforms",
+   "summary": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount...",
+   "description": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount: relativity='Absolute' adds amount uses, 'Assign' raises them to at least amount. Every tech such an effect names starts each game with 0 uses: a player researches it only while his researches of it (done and queued) are fewer than his uses; at 0 its button is greyed. <Flag>ShowResearchLimit</Flag> on that tech shows the uses left in the top-left corner of its button, and its rollover gets a line (\"notext\" leaves the rollover alone). HomeCity and YPInfiniteTech techs are never limited. Changes the simulation: every player needs the same setting. Add \"log\" to log the uses.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#researchlimit",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "immigrant-shipments"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "autoScout",
    "group": "Interface",
    "summary": "A unit whose current tactic is named AutoScout (or the first argument) explores the map on its own: it goes to the nearest ground its player has not explored that it can...",
@@ -2761,7 +3020,7 @@
    "key": "inventoryBars",
    "group": "Interface",
    "summary": "While Alt is held, a unit with resources shows a second bar under its HP bar: what it holds as a share of its InitialResource, in the colour of the resource (gold, wood...",
-   "description": "While Alt is held, a unit with resources shows a second bar under its HP bar: what it holds as a share of its InitialResource, in the colour of the resource (gold, wood, food; any other other=RRGGBB). Mines, bushes and carcasses, which have no HP bar, get one too, unless \"noSites\"; trees only with \"trees\". A unit type or proto name: only those units. \"always\": with every HP bar, Alt or not. Display only. Add \"log\" to log one unit per proto.",
+   "description": "While Alt is held, a unit with resources shows a second bar under its HP bar: what it holds as a share of its InitialResource, in the colour of the resource (gold, wood, food; any other other=RRGGBB). Mines, bushes and carcasses, which have no HP bar, get one too, unless \"noSites\"; trees only with \"trees\". A unit type or proto name: only those units. \"always\": with every HP bar, Alt or not. Units with the UnlimitedSupply flag (mills, plantations) never show one. Display only. Add \"log\" to log one unit per proto.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -2828,6 +3087,71 @@
      "kind": "manual",
      "link": "docs",
      "why": "data\\avatar_*.xml and the icons; tools/make_avatar_table.py lists WoL's own"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "cardCountBadges",
+   "group": "Interface",
+   "summary": "A home city card that can be sent 3 to 9 times shows its own number, x3 to x9, in the top-left corner; 10 sends or more show x9.",
+   "description": "A home city card that can be sent 3 to 9 times shows its own number, x3 to x9, in the top-left corner; 10 sends or more show x9. In a match the number is the sends left, and goes down with each one. Without the key the game has only x2: in a match for any number, and in \"View All Cards\" and \"Build a Deck\" for a card of exactly 2. Needs the pictures art\\ui\\uhc\\badges\\3x_hc_icon.ddt to 9x_hc_icon.ddt (in the release zip); without them those cards show x2. Interface only. Add \"log\" to log the first card of each number.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#cardcountbadges",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "art"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "sliderArt",
+   "group": "Interface",
+   "summary": "A slider or a scroll bar of an interface file (data\\ui*.xml) can have pictures of its own.",
+   "description": "A slider or a scroll bar of an interface file (data\\ui*.xml) can have pictures of its own. Two new attributes on any gadget of that family, vertscrollbar included: barTrackArt=\"<path>\" and barThumbArt=\"<path>\", the .ddt under art\\, without the extension. A vertical bar shows the left 0.5625 of the track's picture over its whole width, and all of the thumb's. A slider without them keeps the game's pictures, and so does one whose file is missing (the log names it). Interface only. Add \"log\" to log each picture.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#sliderart",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "changelog-box",
+     "optional": true,
+     "why": "the latest changes box, whose thin scroll bar uses it"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "wheelScrollsText",
+   "group": "Interface",
+   "summary": "The mouse wheel scrolls the text under the cursor, when that text has a scroll bar (textScrollBar in a data\\ui*.xml) and does not fit in its box; anywhere else the wheel...",
+   "description": "The mouse wheel scrolls the text under the cursor, when that text has a scroll bar (textScrollBar in a data\\ui*.xml) and does not fit in its box; anywhere else the wheel does what it did. The number is the rows per wheel step, 1 to 20 (3 if none is given). Interface only. Add \"log\" to log each step.",
+   "example": [
+    "3"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#wheelscrollstext",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "changelog-box",
+     "optional": true,
+     "why": "a text with a scroll bar on the home screen"
     }
    ],
    "aliases": []
@@ -3019,8 +3343,8 @@
   {
    "key": "showButtonHotkeys",
    "group": "Interface",
-   "summary": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner...",
-   "description": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel shows its hotkey in its top-left corner: the key the button's tooltip names, from the applied keymap (DefaultKeyMapY.xml and the player's own changes), in white with a black outline. The context \"game\" is searched for a unit's key too, so its tooltip names a key bound only there. Interface only. Add \"log\" to log each button's key.",
+   "summary": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel, and each button of a unit's modes (limber...",
+   "description": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel, and each button of a unit's modes (limber, bombard), shows its hotkey in its top-left corner: the key the button's tooltip names, from the applied keymap (DefaultKeyMapY.xml and the player's own changes), in white with a black outline. The context \"game\" is searched for a unit's key too, so its tooltip names a key bound only there, and a keymap name matches its proto in any case (tis(\"HouseBrazil\") finds Housebrazil's key, as the command itself does). Interface only. Add \"log\" to log each button's key.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -3045,11 +3369,26 @@
    "perf": "",
    "needs": [],
    "aliases": []
+  },
+  {
+   "key": "levyMessages",
+   "group": "Interface",
+   "summary": "The text of a levy shows when the levy is called, not when it becomes available.",
+   "description": "The text of a levy shows when the levy is called, not when it becomes available. For a command of protounitcommands.xml that runs spawnUnits and has an <associatedtech>: that tech's <Effect type=\"TextOutput\"> prints when the called units arrive, and nothing prints when the tech becomes active. all=\"true\" tells the other players, without it the player who called; a tech may have both. Interface only. Add \"log\" to log each levy.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#levymessages",
+   "perf": "",
+   "needs": [],
+   "aliases": []
   }
  ],
  "stats": {
-  "handled_keys": 188,
-  "in_catalog": 182,
+  "handled_keys": 208,
+  "in_catalog": 202,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
