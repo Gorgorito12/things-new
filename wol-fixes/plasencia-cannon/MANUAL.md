@@ -1,0 +1,31 @@
+# Install the Plasencia Mountain Gun by hand
+
+Work on a copy of Wars of Liberty with the game closed. Before editing, back up `data/protoy.xml`, the
+configuration, and any file that already exists under `art/WoL/units/immigrants/plasencia/` in the copy.
+
+1. Copy [`files/art/`](files/art/) into the game's `art/` directory, keeping its subdirectories. Copy
+   [`plasencia500.tactics`](files/data/tactics/plasencia500.tactics) to `data/tactics/`.
+2. In `data/protoy.xml`, in the unit `IMPlasenciaCannon`, change `<Tactics>dynamitecannon.tactics</Tactics>` to
+   `<Tactics>plasencia500.tactics</Tactics>`. Nothing else of the unit changes: its `AnimFile` already names
+   `WoL\units\immigrants\plasencia\cannon.xml`.
+3. Rebuild any compiled `.xmb` file of `protoy.xml` and of the tactics, or move the stale copies out of the game
+   folder so the game reads the loose data. Keep them with your backup for removal.
+4. For the start, stop and side clips of the march and the steps of a turn on the spot, install Engine Extensions
+   beside WoL's DLL and add this line to `engine-ext/engine-ext.cfg`. The key takes one line per unit.
+
+   ```cfg
+   moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps
+   ```
+
+Keep the Windows line endings of `cannon.xml`: saved with Unix line endings, the game shows no unit at all (seen
+on 2026-12-18).
+
+Place the unit from the Scenario Editor to try it. With Engine Extensions, check the launch log for
+`moveStartAnimation: applied`.
+
+To remove a manual install, restore the backed-up table, XMBs and configuration, and remove the files you added.
+
+## What it looks like
+
+The march, its starts to either side and the turns on the spot are filmed in the modding guide, under
+`moveStartAnimation`.

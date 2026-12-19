@@ -1,0 +1,75 @@
+{
+ "contract": 1,
+ "name": "plasencia-cannon",
+ "title": "Plasencia Mountain Gun",
+ "description": "Gives WoL's Plasencia cannon its own model, gunner, mule and animations: firing, reload, hand-pushed march with turns, limbering, deaths, a bored gesture and a cheer.",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "MANUAL.md",
+  "files/"
+ ],
+ "backup": "plasencia-cannon-backup",
+ "depends": [
+  "_common"
+ ],
+ "no_cfg_flag": true,
+ "check_exit": true,
+ "options": [],
+ "edits": [
+  "data/protoy.xml",
+  "data/protoy.xml.xmb",
+  "data/tactics/plasencia500.tactics.xmb"
+ ],
+ "keys": [
+  {
+   "line": "moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps",
+   "mode": "multi"
+  }
+ ],
+ "version": "0.13.3",
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "5424b26390d216fb1a82261ab2b8dedc50dd8e7bc0b8138665cbd1e4c8bd0dd0",
+  "README.txt": "027786dc8f4caa475504151b1c0ece4bec9b89815cf35de67757e5f803a1c24d",
+  "MANUAL.md": "8ee301f1cceba75d50d8f372555ddbdd01444ae95eb6a1d099982d85db8de707",
+  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "a728a00a361b898ad61773634401f9ce0d8c30ca1332462e688b0fd444d304dd",
+  "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
+  "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
+  "files/art/WoL/units/immigrants/plasencia/p500_harnessed.gr2": "90d5706d7f13b964dcc04b828cc2f75c4ba44961d2af4338af2d1fc92a962b7c",
+  "files/art/WoL/units/immigrants/plasencia/p500_hat.ddt": "69266f8474f02289252f824ffde0f9e347fa3ed970b7e2ce2081adcfec874311",
+  "files/art/WoL/units/immigrants/plasencia/p500_hat_b.ddt": "74a4e64e3a6483d94035df9a4bfee31f1f9464f7aaea8df1c2e3417fb5de43aa",
+  "files/art/WoL/units/immigrants/plasencia/p500_horse.ddt": "d4723ae6ee8e163cda5a3079014110eeec3428d0fc7081ed5a0bf5388d0dcd01",
+  "files/art/WoL/units/immigrants/plasencia/p500_horse_b.ddt": "5c67a5fb3e875415cc7bc839cfca6df74c6e387322c195d9e1328d8e19ddc06e",
+  "files/art/WoL/units/immigrants/plasencia/p500_props.gr2": "d73ec923c805065b8a0c8e64526e8522dd18433d8bd3cb69dc3e8bf99c6fd298",
+  "files/art/WoL/units/immigrants/plasencia/p500_soldier.ddt": "2f9a951900cca95492b620d213e8796ced240598597c41ab21464a47ac59bcb3",
+  "files/art/WoL/units/immigrants/plasencia/p500_soldier_b.ddt": "b7a9bdf7e14242c50aeac299487b12fa2734e92bc9c036b66d72882d42524378",
+  "files/art/WoL/units/immigrants/plasencia/p500_steel.ddt": "4380cbc97a410a72950b7e9dfac04a0c12d6c285b9420c0c33d095a4e03dd79a",
+  "files/art/WoL/units/immigrants/plasencia/p500_steel_b.ddt": "e0967baaeff79ab07d8baf8d0d143e4dd41b3f62156031de4b173bf85b87c913",
+  "files/art/WoL/units/immigrants/plasencia/p500_travel.gr2": "9b62c8ceffd5926b591ffcf9e02dafe372638bf4f6004a482327435c03d75eea",
+  "files/art/WoL/units/immigrants/plasencia/p500_trot.gr2": "902408595459636103f1427fc9d55d9fbb12a807c9feb900ada212a77f06e770",
+  "files/art/WoL/units/immigrants/plasencia/p500_unit.gr2": "4f5023d156ec0f03945f287ad3b19bd0c878261f2154418c5a0d23fb9b084785",
+  "files/art/WoL/units/immigrants/plasencia/plas500xx_cannon.ddt": "771ecea7f29a276ca99874f26f8e712f95c863ebc7d00db62e33ea1f42f4f2f0",
+  "files/art/WoL/units/immigrants/plasencia/plas500xx_cannon_b.ddt": "6cf8358ace72d54fbe02c16f3b02254d614a38319884cd0bf2d27fa3328dc4d0",
+  "files/art/WoL/units/immigrants/plasencia/plas500xx_spokes.ddt": "629ec4f09ace9c89b25ddbc6c5cfd42574db018d2919986e46068101e433d548",
+  "files/art/WoL/units/immigrants/plasencia/plas500xx_spokes_b.ddt": "25a64652ca59eb4acd365628ba60650d76c599ef92a9cd02a5c14d3b36620bde",
+  "files/art/WoL/units/immigrants/plasencia/pm_act.gr2": "1f20d76fdc920806084c05a77c6a445eeacd1adf84775357449b63b00d3dce7d",
+  "files/art/WoL/units/immigrants/plasencia/pm_back.gr2": "c42a2783c3e0249e435da45e5192e6d4de56ab5b59bba0bebdef4ff6f23b0e36",
+  "files/art/WoL/units/immigrants/plasencia/pm_bored.gr2": "7a7539524e482e35c2d61ee9a03259acd6b38b03fa595088f78ed8a04b92d22f",
+  "files/art/WoL/units/immigrants/plasencia/pm_cheer.gr2": "956f51ab6874d8b54e7ad62c2e48c52117dff8a0ba3f22cfb0c6d0c009f2d5e2",
+  "files/art/WoL/units/immigrants/plasencia/pm_die.gr2": "8183f702759c486d8b7ef8c5cfb0db7c40ebedccddcb77c58f516220940fb38d",
+  "files/art/WoL/units/immigrants/plasencia/pm_die_tow.gr2": "7afd772be41847eb22511065fed2769d785df66b3473c811bd657fbcff2f8909",
+  "files/art/WoL/units/immigrants/plasencia/pm_left.gr2": "9bf47a5591268073ff36696369bb084d138092bc9b60eb35b60f93b7dd6d1bf0",
+  "files/art/WoL/units/immigrants/plasencia/pm_limber.gr2": "a250f75e16838a72f81de8845262c48d97afd81f55ef7a334f99f5730c245f65",
+  "files/art/WoL/units/immigrants/plasencia/pm_rest.gr2": "d77c96b9c1fc3f5dc148ab9155837c8d989d377de6bb608e8bd88cc2cd0b15bf",
+  "files/art/WoL/units/immigrants/plasencia/pm_right.gr2": "b7a4dce019e0608020be180e9ce9528b1ec600e3bf980dc4e77d75b19279ef7b",
+  "files/art/WoL/units/immigrants/plasencia/pm_roll.gr2": "3238fce1a8c1cd716f2a9c8882da3e832d16209d9bbd5587464d14070a96f2ee",
+  "files/art/WoL/units/immigrants/plasencia/pm_start.gr2": "16ea172683a7e7b58ea178dc31835166c008dc1464cb2cc02582fdd6238e5585",
+  "files/art/WoL/units/immigrants/plasencia/pm_stop.gr2": "13837eb97eaf6d85cccb20a03f191a34e8c85dd5069b83a3f1157bf84ede15e9",
+  "files/art/WoL/units/immigrants/plasencia/pm_unlimber.gr2": "9d4dfd922b2d50f3a21609667c045cd8e37a4da6716e584506b836560a59f050",
+  "files/data/tactics/plasencia500.tactics": "7bd0b3ac5a9cfc1faa5c8fdc67293c7fdce29652217ead8080678834bbe41049"
+ },
+ "manual": "MANUAL.md",
+ "size": 4161811
+}

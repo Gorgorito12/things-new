@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "b17d0f0ad3e507b4bc9870a4719075958675b39e8f685b2de7c17fc1462681e0"
+  "sha256": "c8e76a17baf24ab11f00cb8eb21e9cb7ee56baea4255fa2ab7fb70d7ee0fecea"
  },
  "packs": {
   "_common": {
@@ -79,7 +79,7 @@
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
-   "sha256": "746ee4b612f7cb2f53302215ba5fdd8ce9c41f2550fb6082dac39bd6570c0900"
+   "sha256": "e79719b73c107a7b35d9aaa9cc2325d687a4bf6a912190917373c5e1ef55be46"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
@@ -116,6 +116,10 @@
   "paraguayan-works": {
    "path": "wol-fixes/paraguayan-works/pack.json",
    "sha256": "85ba4f78375f9cdffa301d00e88ccc4c12698b13f097b2dde3a82535cf2a7286"
+  },
+  "plasencia-cannon": {
+   "path": "wol-fixes/plasencia-cannon/pack.json",
+   "sha256": "abc1f5e71c2b9c9adc4af68579dd132dc35ff9d8129a08c08132a93a7c893338"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
