@@ -2036,6 +2036,15 @@ inline constexpr Site kPowerShotsNoShot{"PowerShotsNoShot", 0x0048CF7B, kPowerSh
 inline constexpr std::uint8_t kPowerShotsFireBytes[] = {0x8B, 0x4D, 0x04, 0x6A, 0x09, 0x83, 0xEC, 0x04};
 inline constexpr Site kPowerShotsFire{"PowerShotsFire", 0x0048F7F1, kPowerShotsFireBytes, sizeof(kPowerShotsFireBytes)};
 
+inline constexpr std::uint8_t kAttackChoiceCompareBytes[] = {0x3B, 0x01, 0x0F, 0x85, 0xB9, 0xAD, 0x05, 0x00, 0x3B, 0xFB};
+inline constexpr Site kAttackChoiceCompare{"AttackChoiceCompare", 0x0048A585, kAttackChoiceCompareBytes, sizeof(kAttackChoiceCompareBytes)};
+
+inline constexpr std::uint8_t kAttackChoiceOtherBytes[] = {0xF6, 0x05, 0x4C, 0xFF, 0xCA, 0x00, 0x01};
+inline constexpr Site kAttackChoiceOther{"AttackChoiceOther", 0x004E5346, kAttackChoiceOtherBytes, sizeof(kAttackChoiceOtherBytes)};
+
+inline constexpr std::uint8_t kAttackInRangeBytes[] = {0x83, 0x7E, 0x34, 0x01, 0x8A, 0xD8, 0x76, 0x12};
+inline constexpr Site kAttackInRange{"AttackInRange", 0x0048A5CD, kAttackInRangeBytes, sizeof(kAttackInRangeBytes)};
+
 inline constexpr std::uint8_t kTurretFaceHeadBytes[] = {0x83, 0xEC, 0x18, 0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x8B, 0x80, 0x8C, 0x00, 0x00, 0x00};
 inline constexpr Site kTurretFaceHead{"TurretFaceHead", 0x0048AA9F, kTurretFaceHeadBytes, sizeof(kTurretFaceHeadBytes)};
 

@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `attackTargetLock`, `turretArc` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -867,6 +867,21 @@ Code: [combat](porting-code/combat.md#powershots). It needs `AddActionTagHandler
 - **No range of WoL's DLL overlaps** 0x4B7766..0x4B7772, 0x48EA3D..0x48EAA1, 0x48F7F1 or 0x48CF7B (`wol-memdiff.txt`).
 - **Test:** the explorer's "Hammer Fanning" (`SharpshooterAttack`, three Attack tags) on a 5000 HP guardian: 2250 damage
   a use with `<PowerShots>3`, 750 without; with `retargetInAction` three 270 HP guardians fall in one use.
+
+### attackTargetLock
+
+Code: [combat](porting-code/combat.md#attacktargetlock). It needs `AddActionTagHandler` for `<TargetLock>`.
+
+- **Hook 1** at `0x48A585`, 8 bytes (`3B 01 0F 85 B9 AD 05 00`: `cmp eax,[ecx] / jne 4E5346h`), in the attack update
+  FUN_0048A330. Entry: EAX = the name index of the attack the tactic would use now, ECX = the action under way, ESI = the
+  unit action, EDI = the target, EBX = 0. The same index: `jmp 48A58Dh`. Another one: `jmp 48A58Dh` too for a tagged
+  action in state `[esi+61h]` 1 with flag 15h set (its shot not fired yet), else `jmp 4E5346h`. Save EAX, ECX and EDX.
+- **Hook 2** at `0x48A5CD`, 6 bytes (`83 7E 34 01 8A D8`: `cmp dword ptr [esi+34h],1 / mov bl,al`), after the range
+  question of vtable `+CCh`. The hook moves AL to BL; for a "no" on a tagged action in state 1, 0Ch or 15h it asks the same
+  function with `[esi+24h]` + M: a "yes" sets BL = 1; a "no" in state 1 with flag 15h set leaves through `jmp 48BFC7h`
+  (setState(0) and the update's epilogue). Otherwise it does the compare again and `jmp 48A5D3h`, where a `jbe` reads its
+  flags.
+- **Must preserve:** EBX, ESI, EDI and the frame; after hook 2, EAX, ECX and EDX are dead.
 
 ### turretArc
 

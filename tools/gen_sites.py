@@ -1603,6 +1603,14 @@ SITES = [
     ("PowerShotsReady", 0x4B7766, 0x0D),
     ("PowerShotsNoShot", 0x48CF7B, 0x0D),
     ("PowerShotsFire", 0x48F7F1, 8),
+    # attackTargetLock: in the attack update FUN_0048A330, after 0x48A570 chose the attack for the target: cmp
+    # eax,[ecx] / jne 4E5346h (replaced, 8 B; no branch lands inside) / cmp edi,ebx (the continuation 0x48A58D); and
+    # 0x4E5346, the order for another attack (test byte ptr [0CAFF4Ch],1), verified, not written.
+    ("AttackChoiceCompare", 0x48A585, 0x0A),
+    ("AttackChoiceOther", 0x4E5346, 0x07),
+    # attackTargetLock: the same update after the range question 0x48A5C8: cmp dword ptr [esi+34h],1 / mov bl,al
+    # (replaced, 6 B; the jmp at 0x48A7C7 lands on its head) / jbe 48A5E7h (the continuation 0x48A5D3).
+    ("AttackInRange", 0x48A5CD, 0x08),
     # turretArc: the head of FUN_0048AA9F (the unit turns to face a point): sub esp,18h / push esi / mov esi,ecx (6 B,
     # replaced; no branch lands inside) / mov eax,[esi] / mov eax,[eax+8Ch] (the continuation 0x48AAA5).
     ("TurretFaceHead", 0x48AA9F, 0x0E),

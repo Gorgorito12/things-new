@@ -470,3 +470,5 @@ sliderArt-wol 1 12 2
 sliderArt-wol-control 1 12 2
 wheelScrollsText-wol 1 12 2
 wheelScrollsText-wol-control 1 12 2
+attackTargetLock-wol 5 12 1
+attackTargetLock-wol-control 5 12 1

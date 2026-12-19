@@ -114,6 +114,7 @@ PAGES = {
         "retargetInAction": ["src/features/retarget.cpp", "src/hooks/retarget_hooks.asm"],
         "handReachCharge and handChargeRetarget": ["src/features/handcharge.cpp", "src/hooks/handcharge_hooks.asm"],
         "powerShots": ["src/features/powershots.cpp", "src/hooks/powershots_hooks.asm"],
+        "attackTargetLock": ["src/features/targetlock.cpp", "src/hooks/targetlock_hooks.asm"],
         "turretArc": ["src/attackactions.h", "src/grannyhooks.h", "src/grannyhooks.cpp", "src/features/turretarc.cpp",
                       "src/hooks/turretarc_hooks.asm"],
         "accuracyTechs": ["src/features/accuracy.cpp"],
