@@ -430,7 +430,7 @@ nurseryFactor [log]           NurseryFactor* units keep a factor that grows with
 containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fires faster with
                               the units inside (ROF / count, at most DamageFactorCap)
 desperateFight [log]          <DesperateFight below="0.5">1.25: attacks come faster under a share of the hit
-                              points, by proto tag or tech
+                              points, by proto tag or tech; a tech may change both numbers
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
@@ -486,6 +486,7 @@ detonationDeath [log]         <DetonationProtoAction> fires an action when a uni
                               <DetonateBuilding> in a tech: its building detonates when the research ends
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
+                              (over, uses, survive and killReduces are optional)
 passiveAbilities [log]        <PassiveAbility name="..." stat="Damage" below="0.5">1.25: passive abilities by
                               proto tag: stats by hit points, for units around, on a kill or a death
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy

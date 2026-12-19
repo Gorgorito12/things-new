@@ -594,7 +594,11 @@ proto tags and the tech subtypes of the [helpers](porting-code/helpers.md#hit-po
 - **No site of its own:** the shared add-HP hook (`0x4823A3`, 8 B), which calls the loss observers for a negative amount,
   and the world tick (`0x481A57`). Never heal inside the first: the loss is not applied yet.
 - **The heal:** `0x4820A1` (`thiscall(unit, float, 0)`), after the step, for a unit with hit points above 0.
-- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal.
+- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal, word 2 the uses (low
+  byte) and the tenths of a second kills took off (the rest), word 3 a spread heal's hit points as a float. The transform
+  in place (`0x9C754C`) drops it: copy the words before and write them after.
+- **`survive`:** the stock cap argument of TakeDamage (`0x49B3D9`, the 7th) lowered to the unit's hit points less 1.
+- **`killReduces`:** the killing blow at `0x4D4F37`, with the attacker.
 - **Test:** `Damage Unit Percent` 95 on a Halberdier: back to 100 % in the same step; again 5 s later: it stays at 5 %.
 
 ### passiveAbilities
@@ -787,8 +791,10 @@ Code: [combat](porting-code/combat.md#desperatefight), with the ROF reads, the p
 - **No site of its own:** a filter of the five ROF reads of `containedUnitsROF` (`0x4A1189`, `0x48F8B5`, `0x48A821`,
   `0x48A99A`, `0x48EA0C`). It divides the interval by the factor of the unit's share of hit points, `[unit+64h]` over the
   `float` of `0x480408`.
-- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtype `DesperateFight` through the tech subtype hooks; the
-  value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtypes `DesperateFight`, `DesperateFightFactor` and
+  `DesperateFightBelow` through the tech subtype hooks; the value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **Ships:** a 12-byte `jmp` at `0x4CEE84` (`8B 8E 84 00 00 00 DB 86 84 00 00 00`: `mov ecx,[esi+84h] / fild dword ptr
+  [esi+84h]`, ESI the broadside's unit action), continue at `0x4CEE90` with ECX and the FPU's top holding the new ROF in ms.
 - **Test:** a Skirmisher at 20 % of its hit points shoots a building every 2 s instead of 3.
 
 ### numberOfShots

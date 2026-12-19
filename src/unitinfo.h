@@ -10,6 +10,10 @@ bool Veterancy(const char* unit, std::wstring* out);       // veterancy.cpp: "Ra
 bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp: "2 stacks, 6 s"
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
+bool DesperateFight(const char* unit, std::wstring* out);  // desperatefight.cpp: "Attack speed x1.5" while active
+bool LowHitpointHeal(const char* unit, std::wstring* out);  // lowhitpointheal.cpp: "Heal ready", "Heal in 142s"
+float AttackSpeed(const char* unit);  // desperatefight.cpp: how many times as often its attacks come now, 1 without it
+float PassiveAttackRate(const char* unit);  // passiveabilities.cpp: the same, of its ROF abilities
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
 bool Passives(const char* unit, std::wstring* out);        // passiveabilities.cpp: "Berserker x1.25, Last Stand 42s"
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources

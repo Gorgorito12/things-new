@@ -2087,6 +2087,9 @@ inline constexpr Site kRofAnim{"RofAnim", 0x004A1185, kRofAnimBytes, sizeof(kRof
 inline constexpr std::uint8_t kRofDelayBytes[] = {0x51, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x56, 0x8B, 0xF1, 0x8B, 0x88, 0x3C, 0x01, 0x00, 0x00, 0x8B, 0x91, 0x08, 0x01, 0x00, 0x00, 0x8B, 0x4E, 0x04, 0x85, 0xC9, 0x8B, 0x44, 0x24, 0x0C, 0x89, 0x96, 0xB8, 0x00, 0x00, 0x00, 0x89, 0x86, 0xBC, 0x00, 0x00, 0x00};
 inline constexpr Site kRofDelay{"RofDelay", 0x0048FA69, kRofDelayBytes, sizeof(kRofDelayBytes)};
 
+inline constexpr std::uint8_t kRofBroadsideBytes[] = {0x8B, 0x8E, 0x84, 0x00, 0x00, 0x00, 0xDB, 0x86, 0x84, 0x00, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x8C, 0x09, 0x95, 0x1D, 0x00, 0xD9, 0x05, 0xEC, 0x0A, 0xBA, 0x00, 0x33, 0xFF};
+inline constexpr Site kRofBroadside{"RofBroadside", 0x004CEE84, kRofBroadsideBytes, sizeof(kRofBroadsideBytes)};
+
 inline constexpr std::uint8_t kShotsLaunchCallBytes[] = {0x8B, 0x55, 0x6C, 0x52, 0x6A, 0x18, 0x8B, 0xCD, 0x83, 0xEC, 0x04, 0x8B, 0x44, 0x24, 0x04, 0x8B, 0xD1, 0x3B, 0x42, 0x34, 0x73, 0x20, 0x56, 0x8B, 0xC8, 0x83, 0xE1, 0x07, 0xBE, 0x01, 0x00, 0x00, 0x00, 0xD3, 0xE6, 0x8B, 0x4A, 0x30, 0xC1, 0xE8, 0x03, 0x0F, 0xB6, 0x14, 0x08, 0x23, 0xF2, 0x89, 0x74, 0x24, 0x08, 0x5E, 0x77, 0x07, 0x32, 0xC0, 0x83, 0xC4, 0x08, 0xEB, 0x05, 0xB0, 0x01, 0x83, 0xC4, 0x08, 0x8B, 0x55, 0x10, 0x50, 0x8B, 0x84, 0x24, 0xCC, 0x02, 0x00, 0x00, 0x8B, 0x48, 0x28, 0x51, 0x57, 0x52, 0x8B, 0xCD, 0xE8, 0x90, 0x9B, 0x00, 0x00, 0x8B, 0x45, 0x6C};
 inline constexpr Site kShotsLaunchCall{"ShotsLaunchCall", 0x0048F838, kShotsLaunchCallBytes, sizeof(kShotsLaunchCallBytes)};
 
@@ -5322,7 +5325,7 @@ std::int32_t TransformUnit(char* unit, std::int32_t proto);
 
 namespace {
 
-constexpr std::size_t kMaxObservers = 4;
+constexpr std::size_t kMaxObservers = 8;
 constexpr std::size_t kMaxReaders = 4;
 constexpr std::uint32_t kEffectCall = 0x007FBC79;  // the TransformUnit effect's apply
 constexpr std::uint32_t kOtherCalls[] = {0x007FBEF2, 0x008C2D08, 0x008EB78A, 0x008F05F5, 0x009BB6D5, 0x009C7C16};
@@ -8281,6 +8284,10 @@ bool Veterancy(const char* unit, std::wstring* out);       // veterancy.cpp: "Ra
 bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp: "2 stacks, 6 s"
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
+bool DesperateFight(const char* unit, std::wstring* out);  // desperatefight.cpp: "Attack speed x1.5" while active
+bool LowHitpointHeal(const char* unit, std::wstring* out);  // lowhitpointheal.cpp: "Heal ready", "Heal in 142s"
+float AttackSpeed(const char* unit);  // desperatefight.cpp: how many times as often its attacks come now, 1 without it
+float PassiveAttackRate(const char* unit);  // passiveabilities.cpp: the same, of its ROF abilities
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
 bool Passives(const char* unit, std::wstring* out);        // passiveabilities.cpp: "Berserker x1.25, Last Stand 42s"
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
@@ -8680,10 +8687,11 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
 // free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
-// game time of the unit's last heal, word 0 'LHH' << 8 | 1), 73h timedTechs (on a building: a tech whose population
-// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room), 74h
-// passiveAbilities (one per ability at work on the unit: word 0 50h to 52h << 24 | the hash of its name, then the
-// modifier's ID, its factor and the end, or the game time of the last trigger and how many there were).
+// game time of the unit's last heal, its uses, the time kills took off and a spread heal, word 0 'LHH' << 8 | 1), 73h
+// timedTechs (on a building: a tech whose population room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the
+// end in game time and the room), 74h passiveAbilities (one per ability at work on the unit: word 0 50h to 52h << 24 |
+// the hash of its name, then the modifier's ID, its factor and the end, or the game time of the last trigger and how many
+// there were).
 #pragma once
 
 #include <cstdint>
@@ -10185,11 +10193,13 @@ END
 // An on/off switch per player for a passive ability that a proto tag gives (desperateFight, lowHitpointHeal): the tag
 // says whether the proto starts with it, and a Data tech subtype turns it on or off on one player's copy of the proto
 // (techsubtypes.h). Filled while the data loads and by the techs, which run again after a saved game loads; cleared on
-// every data load.
+// every data load. ProtoValues is the same for the numbers of the ability: techs change them on one player's copy.
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <unordered_map>
+#include <utility>
 
 namespace uhc {
 
@@ -10227,6 +10237,44 @@ class ProtoSwitch {
   static std::int32_t Id(const char* proto) { return *reinterpret_cast<const std::int32_t*>(proto + 8); }
 
   std::unordered_map<const char*, Copy> copies_;
+};
+
+// Numbers of an ability that techs change, each named by a small index of the key's own. The effect works as stock's:
+// its relativity (Absolute adds, Percent multiplies, BasePercent adds a share of the base, Assign sets) on the value
+// the tag gives, which is the base.
+class ProtoValues {
+ public:
+  float Change(const char* proto, std::int32_t index, float tagValue, float amount, std::uint8_t relativity,
+               bool unapply) {
+    using EffectValueFn = void(__cdecl*)(std::uint8_t, float*, float, float, bool);
+    const std::int32_t id = Id(proto);
+    auto [found, added] = values_.try_emplace(std::pair(proto, index), Value{id, tagValue});
+    if (!added && found->second.id != id) {
+      found->second = Value{id, tagValue};
+    }
+    reinterpret_cast<EffectValueFn>(0x007F892A)(relativity, &found->second.value, tagValue, amount, unapply);
+    return found->second.value;
+  }
+
+  float Get(const char* proto, std::int32_t index, float tagValue) const {
+    if (values_.empty()) {
+      return tagValue;
+    }
+    const auto found = values_.find(std::pair(proto, index));
+    return found == values_.end() || found->second.id != Id(proto) ? tagValue : found->second.value;
+  }
+
+  bool Empty() const { return values_.empty(); }
+  void Clear() { values_.clear(); }
+
+ private:
+  struct Value {
+    std::int32_t id;
+    float value;
+  };
+  static std::int32_t Id(const char* proto) { return *reinterpret_cast<const std::int32_t*>(proto + 8); }
+
+  std::map<std::pair<const char*, std::int32_t>, Value> values_;
 };
 
 }  // namespace uhc
@@ -10958,7 +11006,9 @@ enum class RofRead : std::int32_t {
   kNoShotB = 1,     // 0x48A99A: the same, its other branch
   kNoShotC = 2,     // 0x48EA0C: the attack step, the same case
   kAfterShot = 3,   // 0x48F8B5: after a shot (ranged and melee); [unitAction+68h] already counts it
-  kAttackStart = 4  // 0x4A1189: an attack cycle begins ([unitAction+78h] = now) and sets its animation rate
+  kAttackStart = 4, // 0x4A1189: an attack cycle begins ([unitAction+78h] = now) and sets its animation rate
+  kBroadside = 5    // 0x4CEE84: the times of a ship's next volley, each cannon 0.25 to 1.75 ROF after the one before;
+                    // only for the filters of AddBroadsideRofFilter
 };
 
 // Gets the attack's unit action ([+4] its tactics action, [+10h] its unit), the value so far in ms (above 0) and
@@ -10969,6 +11019,10 @@ using RofFilter = std::int32_t(__stdcall*)(const char* unitAction, std::int32_t 
 // Writes the five hooks the first time (after checking the sites' stock bytes) and adds filter. A filter only
 // runs while some key has set its gate (SetRofGate); with every gate at 0 the hooks only re-do the stock code.
 bool AddRofFilter(RofFilter filter, const char* feature);
+
+// The same for a ship's broadside, which is another action (type 29h) with its own schedule: filter also gets the read
+// kBroadside, with the same gate. After AddRofFilter. The other filters do not see it, as before it was hooked.
+bool AddBroadsideRofFilter(RofFilter filter, const char* feature);
 
 // Each key keeps one gate: true when its data has something to change (a table entry, a tag).
 void SetRofGate(RofFilter filter, bool on);
@@ -10997,6 +11051,7 @@ void UhcRofWaitBHook();
 void UhcRofWaitCHook();
 void UhcRofShotHook();
 void UhcRofAnimHook();
+void UhcRofBroadsideHook();
 
 // Above 0 while some filter's gate is on: the hooks skip the call otherwise.
 std::int32_t g_uhcRofGate = 0;
@@ -11009,11 +11064,13 @@ constexpr std::size_t kMaxFilters = 6;
 struct Slot {
   uhc::RofFilter filter;
   bool gate;
+  bool broadside;
 };
 
 Slot g_filters[kMaxFilters] = {};
 std::size_t g_count = 0;
 bool g_installed = false;
+bool g_broadsideInstalled = false;
 
 }  // namespace
 
@@ -11022,7 +11079,7 @@ extern "C" std::int32_t __stdcall UhcRofRead(const char* unitAction, std::int32_
     return rof;
   }
   for (std::size_t i = 0; i < g_count; ++i) {
-    if (g_filters[i].gate) {
+    if (g_filters[i].gate && (read != static_cast<std::int32_t>(uhc::RofRead::kBroadside) || g_filters[i].broadside)) {
       rof = g_filters[i].filter(unitAction, rof, static_cast<uhc::RofRead>(read));
       if (rof < 1) {
         rof = 1;
@@ -11066,7 +11123,24 @@ bool AddRofFilter(RofFilter filter, const char* feature) {
     }
     g_installed = true;
   }
-  g_filters[g_count++] = Slot{filter, false};
+  g_filters[g_count++] = Slot{filter, false, false};
+  return true;
+}
+
+bool AddBroadsideRofFilter(RofFilter filter, const char* feature) {
+  if (!g_broadsideInstalled) {
+    // mov ecx,[esi+84h] / fild dword ptr [esi+84h] (12 B) at 0x4CEE84.
+    if (!VerifyAll(feature, {&sites::kRofBroadside}) ||
+        !WriteJmp(0x004CEE84, reinterpret_cast<const void*>(&UhcRofBroadsideHook), 12)) {
+      return false;
+    }
+    g_broadsideInstalled = true;
+  }
+  for (std::size_t i = 0; i < g_count; ++i) {
+    if (g_filters[i].filter == filter) {
+      g_filters[i].broadside = true;
+    }
+  }
   return true;
 }
 
@@ -11099,6 +11173,7 @@ waitB           dd 0048A99Fh    ; jbe 4B33D5h
 waitC           dd 0048EA11h    ; jbe 4A857Fh
 shotNext        dd 0048F8BAh    ; jbe 48F8BEh
 animNext        dd 004A118Fh    ; test eax,eax (the override ROF [[esi+6Ch]+28h])
+broadsideNext   dd 004CEE90h    ; test ecx,ecx
 
 .code
 
@@ -11201,6 +11276,28 @@ done:
     mov eax, dword ptr [esi+6Ch]        ; stolen 0x4A118C
     jmp animNext
 UhcRofAnimHook ENDP
+
+; Replaces mov ecx,[esi+84h] / fild dword ptr [esi+84h] (12 bytes) at 0x4CEE84, where a ship's broadside gets the
+; times of its next volley: ESI = the unit action, [esi+84h] its ROF in ms, EBX = now. The stock code reads ECX's sign,
+; then draws each cannon's delay from the value on the FPU stack; the number of draws does not depend on it.
+UhcRofBroadsideHook PROC
+    TRACE_ONCE "ROF read: broadside (0x4CEE84)"
+    mov ecx, dword ptr [esi+84h]        ; stolen 0x4CEE84
+    cmp g_uhcRofGate, 0
+    je done
+    pushad
+    push 5                              ; RofRead::kBroadside
+    push ecx
+    push esi
+    call UhcRofRead
+    mov dword ptr [esp+18h], eax        ; popad's ECX
+    popad
+done:
+    push ecx
+    fild dword ptr [esp]                ; stolen 0x4CEE8A, of the value to use
+    pop ecx
+    jmp broadsideNext
+UhcRofBroadsideHook ENDP
 
 END
 ```

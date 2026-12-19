@@ -1575,6 +1575,10 @@ SITES = [
     ("RofShot", 0x48F8AE, 0x40),
     ("RofAnim", 0x4A1185, 0x1A),
     ("RofDelay", 0x48FA69, 0x2A),
+    # desperateFight, ships: the schedule of a broadside's volley FUN_004CEE48, mov ecx,[esi+84h] / fild [esi+84h]
+    # (the action's copy of the ROF, replaced, 12 B at 0x4CEE84; its two branches land on the first byte) / test
+    # ecx,ecx / jl 6A83A1h / fld 0.25 / xor edi,edi
+    ("RofBroadside", 0x4CEE84, 0x1C),
     # numberOfShots projectiles: the attack step's ranged shot, mov edx,[ebp+6Ch] / push edx (the launch's fifth
     # argument) / the inlined test of tactics flag 18h / mov edx,[ebp+10h] / push eax / mov eax,[esp+2CCh] / mov
     # ecx,[eax+28h] / push ecx / push edi / push edx / mov ecx,ebp / call 499422h (replaced, 5 B at 0x48F88D) / mov

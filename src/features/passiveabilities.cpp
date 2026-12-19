@@ -1131,6 +1131,7 @@ Outcome ApplyPassiveAbilities(const Config& config) {
       !OnDatabaseLoad(&Reset) || !AddProtoTagHandler("PassiveAbility", &ReadTag) ||
       !AddTechProtoSubtype("PassiveAbility", &ParseEffect, &ChangeByTech) ||
       !AddRofFilter(&AttackInterval, "passiveAbilities") ||
+      !AddBroadsideRofFilter(&AttackInterval, "passiveAbilities") ||
       !AddTransformObserver({&BeforeTransform, &AfterTransform}) || !AddKillObserver(&OnKill) ||
       !AddDeathObserver(&OnDeath) || !AddHpLossObserver(&HpLoss) || !InstallOverhealAddHook() || !AddWorldTick(&Tick) ||
       !WriteCall(kArmorCall, reinterpret_cast<const void*>(&ArmorCall))) {
@@ -1145,6 +1146,12 @@ Outcome ApplyPassiveAbilities(const Config& config) {
 }  // namespace uhc
 
 namespace uhc::unitinfo {
+
+// How many times as often the unit attacks now, by its ROF abilities and those of the units around it.
+float PassiveAttackRate(const char* unit) {
+  float rate = 1.0f;
+  return g_applied && unit != nullptr && Factors(unit, kStatAttackRate, &rate) && rate > 0.0f ? rate : 1.0f;
+}
 
 // The abilities that act on the unit now, and the wait of those that had their turn: "Berserker x1.25, Second Phase 142s".
 bool Passives(const char* unit, std::wstring* out) {

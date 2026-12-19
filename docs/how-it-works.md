@@ -4943,6 +4943,11 @@ The read at an attack's start (0x4A1189) also sets the rate of its animation, so
 The filter's gate is open only while some proto has the tag or a tech gave the ability to one; a unit without it costs
 one look at a table by proto ID.
 
+**A ship's broadside** is another action, with its own copy of the ROF (`[ua+84h]`) and no reads in common with the five.
+FUN_004CEE48 draws each cannon's delay from 0.25 to 1.75 times it. A hook on its read (0x4CEE84, 12 bytes, in `rofreads.*`)
+gives it the filtered value, so the sync random stream has the same number of draws. Only a filter added with
+`AddBroadsideRofFilter` is asked there: `containedUnitsROF` never reached broadsides, and still does not.
+
 **The factor.** At each read: hit points `[unit+64h]` over the 100 % of the unit (the max of 0x480408, or
 `overhealHitpointBars`' reference for a unit it marks). The steps are kept sorted, lowest threshold first, and the first
 one above the unit's share decides. Nothing is stored on the unit, so a save, a transform or a conversion need nothing,
@@ -4951,7 +4956,12 @@ and every machine reads the same hit points at the same step.
 **The tech switch** (`protoswitch.h`, shared with the other passive abilities). The Data subtype runs on the player's copy
 of the proto, and the new state is kept by that copy's address, with its proto ID as a guard, as `dodgeAnyUnit` does. The
 table is cleared when the data loads, which every match start and every load of a saved game do, and the game then runs
-the techs' effects again.
+the techs' effects again. `ProtoValues`, beside it, does the same for the ability's numbers, one value per copy and per
+index of the key's own: `DesperateFightFactor` and `DesperateFightBelow` use two indices per step. As a tech can put one
+threshold past another, the lowest one above the unit's share is looked for at each read instead of trusting the order.
+
+**The panel.** `unitinfo::AttackSpeed` works the factor out again for the unit on show; `minUIStats` divides the ROF of its
+`rof` item and of its attack rows by it, and the item `desperateFight` writes it.
 
 ### numberOfShots
 
@@ -8915,7 +8925,22 @@ game saves and loads. It is the only copy. When another game is running (another
 count jumping) or a tech turned the ability on, one walk over the units notes those that have it, so a unit that was
 already under its threshold is seen without a new loss.
 
-**The tech switch** is `desperateFight`'s (`protoswitch.h`).
+**The tech switch** and the techs' numbers are `desperateFight`'s (`protoswitch.h`).
+
+**The options.** The other three words of the marker hold them: word 2 the number of heals (low byte) and the tenths of a
+second that kills took off the wait, word 3 the hit points a spread heal (`over`) gives in all, 0 when there is none.
+- `over`: each step gives the part that belongs to the whole quarters of a second that passed since the heal began, so the
+  amount does not depend on the length of the steps, and a load goes on where it was.
+- `survive`: `AddTakeDamageLimit` (`takedamage.h`) puts the unit's hit points less 1 in the stock cap argument while the
+  heal is ready. TakeDamage works the damage out first, with its random rolls, then caps it, and only then tests for a
+  kill (0x4D4837): the random stream is the same, and no experience, kill observer or death follows. A second hit of the
+  same step finds the unit at 1 and the heal still ready, so it is capped too (to 0.00001). A death that is no damage (the
+  trigger Kill, the Delete key) does not pass here.
+- `killReduces`: a killing-blow observer (`killobservers.h`) adds to word 2 of the attacker's marker.
+
+**A transform in place** releases the action manager, and the marker with it. An observer (`transformcalls.h`) keeps the
+three words on a stack before the transform and writes them back after it, whatever the new proto is, so a unit that
+turns back into its first proto still waits.
 
 ### passiveAbilities
 
