@@ -47,8 +47,8 @@ The layout (1024 x 768 layout units; the panel is x 342..700, its centre x 521)
                    right, the mirror (632..698):          line of sight + speed / train time + garrison
                  between them: the unit's name (412..516) and the player's name (526..630), the same
                  width either side of the centre
-    y 688..702   under the unit's name: uhcRow2 (Done in, Builds, Regen, Overheal, Poison, Aura, Attack speed:
-                 the last one since 2026-12-19). Under the player's name nothing:
+    y 688..702   under the unit's name: uhcRow2 (Done in, Builds, Regen, Overheal, Poison, Aura, Attack speed,
+                 Heal ready / Heal in: the last two since 2026-12-19). Under the player's name nothing:
                  a long name ("Otto Von Bismarck (Germans)") takes two lines there.
     y 700..714   "Hitpoints:" at x 410 | (shield) resists at x 583: the key's own gadgets over the
                  original ones, which it hides while its own show (<replace> in minuirows.xml)

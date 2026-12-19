@@ -22,9 +22,9 @@
  ],
  "hashes": {
   "apply_fix.py": "e29fadd53bbed9f41cc3b8c331afdbf03491144be7847f563bd88acd352cde6b",
-  "README.txt": "7a4cf46dda631ec8f501fa13bad79a23f103f06efa2f65dfc9e9f7bc5357e64d",
+  "README.txt": "dec97dd2222bac1382764bd71e845b3855778852a928744f9a72096806ad8122",
   "proposed-uiunitselectionmin.xml": "e7df1149c5701b5cb5e52ed14132298318fdfacf6563ba6b8aa5e830b1a7556b",
-  "minuirows.xml": "90b8050c1c7a8de7e72aa9d68b654fe49cd69fdc62c9d4463c24e258db768027",
+  "minuirows.xml": "1683e41cc92a1d65ff8ed1f980eb12a94610a80f27347a1be53a80340cb9d061",
   "art/ui/ingame/stat_icon_armor.ddt": "2dbf46121c200d5d9d9c40b90bfc9f3fe0bdbe2526bf05cf62b10d9684219f47",
   "art/ui/ingame/stat_icon_building.ddt": "42b21fd8bdcb18ecc4889028b1f576cbd3e466045badbac33dccccd4296109a8",
   "art/ui/ingame/stat_icon_heavy_infantry.ddt": "fc01e93f56d59a7106625110603a301cd200f256ae1b9c183cb2d26574140e39",
@@ -38,7 +38,7 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "85800f5eb105d72c38f20784df12d3d7c305dfd99437193a4640bdbefd963a38",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "196ee9948eee4415d6ee21d1f1137ed853d4bf300d7061d8f3a2b39b01f89219"
  },
- "size": 110342,
+ "size": 110454,
  "edits": [
   "data/uiunitselectionmin.xml"
  ],

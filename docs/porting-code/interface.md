@@ -3374,6 +3374,7 @@ bool ItemOverheal(const char* unit, std::wstring* out) {
 
 bool ItemVeterancy(const char* unit, std::wstring* out) { return uhc::unitinfo::Veterancy(unit, out); }
 bool ItemDesperateFight(const char* unit, std::wstring* out) { return uhc::unitinfo::DesperateFight(unit, out); }
+bool ItemLowHitpointHeal(const char* unit, std::wstring* out) { return uhc::unitinfo::LowHitpointHeal(unit, out); }
 bool ItemPoison(const char* unit, std::wstring* out) { return uhc::unitinfo::Poison(unit, out); }
 bool ItemRandomCost(const char* unit, std::wstring* out) { return uhc::unitinfo::RandomCost(unit, out); }
 bool ItemShipments(const char* unit, std::wstring* out) { return uhc::unitinfo::ShipmentCounts(unit, out); }
@@ -3617,6 +3618,7 @@ const ItemInfo kItems[] = {
     {"overheal", L"uhcOverheal", &ItemOverheal, &ItemRef<&ItemOverheal>},
     {"veterancy", L"uhcVeterancy", &ItemVeterancy, &ItemRef<&ItemVeterancy>},
     {"desperateFight", L"uhcDesperateFight", &ItemDesperateFight, &ItemRef<&ItemDesperateFight>},
+    {"lowHitpointHeal", L"uhcLowHitpointHeal", &ItemLowHitpointHeal, &ItemRef<&ItemLowHitpointHeal>},
     {"poison", L"uhcPoison", &ItemPoison, &ItemRef<&ItemPoison>},
     {"randomCost", L"uhcRandomCost", &ItemRandomCost, &ItemRef<&ItemRandomCost>},
     {"shipments", L"uhcShipments", &ItemShipments, &ItemRef<&ItemShipments>},
@@ -3813,7 +3815,7 @@ const char kDefaultRows[] =
     "<row gadget='unitselectionpanel-uhcTrainGarrison' text='[icon:ui\\ingame\\stat_icon_traintime]{trainPoints}|"
     "[icon:ui\\cursors\\cursor_garrison]{garrison}' tip='Train time (seconds), garrison'/>"
     "<row gadget='unitselectionpanel-uhcRow2' text='Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|"
-    "Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}'/>"
+    "Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}|{lowHitpointHeal}'/>"
     "<row gadget='unitselectionpanel-uhcHitpoints' "
     "text='&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}' tipId='68852'/>"
     "<row gadget='unitselectionpanel-uhcResists' text='[icon:ui\\ingame\\stat_icon_armor] {armor}' tipId='35758'/>"

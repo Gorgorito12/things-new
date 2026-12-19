@@ -32,9 +32,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
 | Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
+| Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
-| Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
 | Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
@@ -3642,7 +3642,7 @@ Attacks, armor, and what a hit does.
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
-| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. Options: a heal bit by bit, a limit of uses, surviving a deadly hit, kills that shorten the wait. The unit panel shows it. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -6540,21 +6540,42 @@ damagePropagation [log]
 
 *A unit about to die heals completely, once every few minutes.*
 
-**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Friday 2026-12-18 19:02
+**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Saturday 2026-12-19 09:22
 
 ![lowHitpointHeal in WoL](media/lowHitpointHeal-wol.gif)
 
 *In WoL, with `lowHitpointHeal log` and `<LowHitpointHeal/>` on the `Hussar` (a skirmish on a test map, the minimised
-interface, British against a German AI):* a British Hussar, selected, fights six German Crossbowmen. At 19.2 s of game time
-it is left with 23.6 of its 320 hit points and is back at 320 at once (the line at the bottom). It goes on and kills five
-of them; the next time it falls under 10 % the cooldown still has 280 s to go, and it dies. At two and a half times the
-speed.
-[Full video (MP4)](media/lowHitpointHeal-wol.mp4).
+interface, Chinese against a German AI):* a Hussar, selected, fights six enemy Crossbowmen, with `Heal ready` under its
+name. At 15 s of game time it is left with 30.2 of its 352 hit points and is back at 352 at once (the line at the bottom);
+the panel then counts down `Heal in 299s`. It goes on, kills the last of them and ends with 162. At two and a half times
+the speed. [Full video (MP4)](media/lowHitpointHeal-wol.mp4).
 
 ![lowHitpointHeal in WoL, key off](media/lowHitpointHeal-wol-control.gif)
 
-*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It falls at about 23 s of game
-time, after killing two of them. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It is down to 32.4 hit points at
+20 s of game time and dies at about 29 s, with four of them alive. At twice the speed.
+[Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+
+![lowHitpointHeal in WoL: survive](media/lowHitpointHeal-survive-wol.gif)
+
+*In WoL, `survive="1"` (Chinese against a German AI):* two enemy forts (`FortFrontier`) fire 150 of damage every 3 s at a
+`Lancer`, selected, and a `Hussar`. Both have the heal ready, with `below="0.04"`; only the Lancer has `survive`. The third
+ball, at 8.7 s of game time, would kill each: the Lancer is left at 1 and heals to 315, the Hussar dies. With its wait
+running, the Lancer dies of the next deadly ball, at about 15 s. [Full video (MP4)](media/lowHitpointHeal-survive-wol.mp4).
+
+![lowHitpointHeal in WoL: over and uses](media/lowHitpointHeal-over-wol.gif)
+
+*In WoL, `over` and `uses` (Chinese against a German AI):* at 9 s of game time a trigger takes 95 % of three units' hit
+points. The `Skirmisher` (no options) and the `Musketeer` (`uses="1" cooldown="3"`) are full at once; the `Pikeman`
+(`over="10"`), selected, gets there in 10 s, with `Healing` in the panel. At 16 s the Musketeer is hurt again: its only use
+is spent, and it stays at 7.5. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-over-wol.mp4).
+
+![lowHitpointHeal in WoL: killReduces](media/lowHitpointHeal-kills-wol.gif)
+
+*In WoL, `cooldown="60" killReduces="10"` (Chinese against a German AI):* a `Cuirassier` that has just healed destroys
+enemy Houses, left at 10 % by a trigger. Each one that falls takes 10 s off its wait: the panel goes from `Heal in 50s` to
+39 at 13 s of game time, and from 29 to 18 at 25 s. At two and a half times the speed.
+[Full video (MP4)](media/lowHitpointHeal-kills-wol.mp4).
 
 ```
 lowHitpointHeal [log]
@@ -6566,11 +6587,23 @@ lowHitpointHeal [log]
 <LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>    <!-- the same, written out -->
 <LowHitpointHeal below="0.2" cooldown="600">0.5</LowHitpointHeal>  <!-- below 20 %: heals to 50 %, every 10 minutes -->
 <LowHitpointHeal active="0"/>                                  <!-- off until a tech turns it on -->
+
+<!-- options, all off when left out (2026-12-19); any of them can go together -->
+<LowHitpointHeal over="10"/>                                   <!-- the heal takes 10 seconds -->
+<LowHitpointHeal uses="1"/>                                    <!-- once in the unit's life -->
+<LowHitpointHeal survive="1"/>                                 <!-- a deadly hit leaves 1 hit point, and it heals -->
+<LowHitpointHeal killReduces="20"/>                            <!-- each kill takes 20 s off the wait -->
 ```
 
 ```xml
 <!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
 <Effect type='Data' amount='1.00' subtype='LowHitpointHeal' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+<!-- changes its numbers: the cooldown to 60 % of the tag's, the threshold 10 points higher -->
+<Effect type='Data' amount='0.60' subtype='LowHitpointHealCooldown' relativity='BasePercent'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.10' subtype='LowHitpointHealBelow' relativity='Absolute'>
   <Target type='ProtoUnit'>Halberdier</Target></Effect>
 ```
 
@@ -6580,17 +6613,34 @@ lowHitpointHeal [log]
 - **When it heals:** at the end of the step in which the unit loses the hit points, whatever took them: melee, shots, area
   damage, poison ([`damageOverTime`](#damageovertime)), a trigger. Several hits in the same step count together.
 - **A hit that kills still kills:** the unit must be left with hit points. Units with few hit points, or against strong
-  attacks, can go from above the threshold to dead in one hit: raise `below` for them.
+  attacks, can go from above the threshold to dead in one hit: raise `below` for them, or use `survive`.
+- **The options** (2026-12-19):
+  - `over` (seconds, up to 3600): the hit points come bit by bit, four times a second. The amount is fixed when the heal
+    begins, and the unit takes damage meanwhile, so it can end lower, or die. The cooldown counts from the start.
+  - `uses` (up to 255): how many times a unit can heal in its life. The cooldown still counts between them.
+  - `survive`: while the heal is ready, a hit that would kill the unit leaves it with 1 hit point and it heals at the end of
+    the step. For the game nothing died: the attacker gets no experience, and no key counts a kill. It works for hits, area
+    damage and the triggers that damage a unit; the trigger Kill and the Delete key still kill. An explorer or hero with it
+    is not knocked out while the heal is ready. With `cooldown="0"` too, no hit ever kills the unit.
+  - `killReduces` (seconds): each unit of another player that it kills takes that much off its current wait. Kills made
+    before its first heal do not count.
 - **During the cooldown** the unit takes damage as any other. If it is still alive and under the threshold when the cooldown
   ends, it heals then, with no new hit.
 - **Not healed:** a knocked out explorer or hero, and a building that is not finished.
-- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
-  no tag it uses the default ones. A unit already under the threshold heals as soon as the tech is in.
+- **By tech:** `LowHitpointHeal` turns the ability on or off for a player's units. On a proto with no tag it uses the default
+  values. A unit already under the threshold heals as soon as the tech is in. `LowHitpointHealBelow`, `LowHitpointHealTo` (the
+  share it heals to) and `LowHitpointHealCooldown` (seconds) change the numbers (2026-12-19), with the relativities of any
+  `Data` effect; a new cooldown counts for a unit that is already waiting. They do not turn the ability on, and the options
+  above stay the tag's.
+- **In the panel** (2026-12-19), [`minUIStats`](#minuistats) writes under the unit's name `Heal ready`, `Heal in 142s`,
+  `Healing` (with `over`) or `Heal used` (with `uses`). The [`min-ui`](../wol-fixes/min-ui/README.txt) pack has the row; in
+  your own `minuirows.xml` the item is `{lowHitpointHeal}`.
 - **With other keys:** for a unit marked by [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without
   the overheal. With [`desperateFight`](#desperatefight), the healed unit goes back to its normal rate.
-- **A transform** into another proto (`TransformUnit`) ends the cooldown: the game drops what the unit carries.
-- **Not covered:** nothing on the unit shows the heal or its cooldown.
-- **Saved games:** the cooldown goes on after a load.
+- **A transform** into another proto (`TransformUnit`, a revolution) keeps the wait, the uses and a heal under way
+  (2026-12-19), also when the new proto has no ability and the unit turns back later.
+- **Not covered:** nothing on the unit itself shows the heal or its cooldown.
+- **Saved games:** the cooldown, the uses and a heal under way go on after a load.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `lowHitpointHeal: applied`. With `log`, the tags read, each heal and each wait (up to 400): `20.0 s: unit 22
   (Halberdier) of player 1 heals from 10.0 to 200.0 of 200.0; not again for 300 s`. A wrong tag is named in the log and
@@ -12525,13 +12575,13 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     ones the minimized panel already shows: the 4th attack on, `Gatherers`, `Group Health`. Each row is one line,
     label and value, with the label's colour and the big panel's tooltip;
   - building armor: the stock `Resists` gadgets show any proto with an armor above 0, not only type `Unit`;
-  - 32 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
+  - 33 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
     `{currentUnitLOS}`: `{uhcHitpoints}`, `{uhcSpeed}` (live), `{uhcBaseSpeed}`, `{uhcLOS}`, `{uhcArmor}` (with its
     icon), `{uhcArmorValue}`, `{uhcGarrison}`, `{uhcTrainPoints}`, `{uhcBuildPoints}`, `{uhcROF}`, `{uhcRange}`,
     `{uhcMinRange}`, `{uhcArea}`, `{uhcProjectiles}`, `{uhcCost}`, `{uhcPopulation}`, `{uhcBounty}`, `{uhcBuildLimit}`, `{uhcInventory}`,
     `{uhcLifespan}`, `{uhcOverheal}`, `{uhcVeterancy}`, `{uhcPoison}`, `{uhcRandomCost}`, `{uhcShipments}`,
     `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`,
-    `{uhcDesperateFight}` (these two since 2026-12-19, with the items `desperateFight` and
+    `{uhcDesperateFight}`, `{uhcLowHitpointHeal}` (these two since 2026-12-19, with the items `desperateFight` and
     `lowHitpointHeal`).
   - **Batch 2 (2026-11-17):** the items `rof`, `range`, `minRange`, `area` (per attack: the distinct values, each with
     the damage type's icon; `range` leaves out hand attacks), `cost` (the player's proto, with techs), `population`,
@@ -12555,7 +12605,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     <row gadget="unitselectionpanel-uhcPop" text="[icon:ui\ingame\stat_icon_building]{population}" tip="Population"/>
     <row gadget="unitselectionpanel-uhcSight" text="[icon:ui\ingame\stat_icon_los]{los}|[icon:ui\ingame\stat_icon_speed]{speed}" tip="Line of sight, speed"/>
     <row gadget="unitselectionpanel-uhcTrainGarrison" text="[icon:ui\ingame\stat_icon_traintime]{trainPoints}|[icon:ui\cursors\cursor_garrison]{garrison}" tip="Train time (seconds), garrison"/>
-    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}"/>
+    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}|{lowHitpointHeal}"/>
     <row gadget="unitselectionpanel-uhcHitpoints" text="&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}" tipId="68852"/>
     <row gadget="unitselectionpanel-uhcResists" text="[icon:ui\ingame\stat_icon_armor] {armor}" tipId="35758"/>
     <replace row="unitselectionpanel-uhcHitpoints" stock="unitselectionpanel-unitHitPointsLabel,unitselectionpanel-unitHitPointsValue"/>
@@ -12764,7 +12814,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
   Escopetero's attack row showed its 4 projectiles (with the first rule, the tags as written; since the second rule
   that is `projectiles="data"`).
 - **Log:** `minUIStats: 7 rows and the normal interface's stat rows from ...\minuirows.xml; building armor shown in the
-  minimized panel's resists; 32 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
+  minimized panel's resists; 33 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
   gadgets; 0 stock labels; attack rows: the original ones written by the key, ROF after the damage, ability attacks
   only when enabled`, `data refs: 30 added after the game's 116`, then `hook reached: data refs registration (0x5D3229)`,
   `unit panel tail (0x4C8281)`, `minUIStats stat fill gate (0x4D725C)`, once per panel `minUIStats: panel ...: 5 of 5

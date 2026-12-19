@@ -188,7 +188,7 @@ The `{uhc...}` refs built: `uhcHitpoints`, `uhcSpeed`, `uhcBaseSpeed`, `uhcLOS`,
 `buildProgress`, `buildRate`, `regen` and `auras` (30 in all), from the engine's own build tick, the per-player
 regeneration records and our aura keys' state; the analysis of what else touches those places is in
 how-it-works.md, minUIStats, "Coexistence". Not built: a separate bonus list (in the attack rows already) and the
-Regeneration dance. The design as written before the build follows. **On 2026-12-19:** `desperateFight`.
+Regeneration dance. The design as written before the build follows. **On 2026-12-19:** `desperateFight` and `lowHitpointHeal`.
 
 ### Mechanism
 

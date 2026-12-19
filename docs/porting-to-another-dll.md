@@ -594,7 +594,11 @@ proto tags and the tech subtypes of the [helpers](porting-code/helpers.md#hit-po
 - **No site of its own:** the shared add-HP hook (`0x4823A3`, 8 B), which calls the loss observers for a negative amount,
   and the world tick (`0x481A57`). Never heal inside the first: the loss is not applied yet.
 - **The heal:** `0x4820A1` (`thiscall(unit, float, 0)`), after the step, for a unit with hit points above 0.
-- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal.
+- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal, word 2 the uses (low
+  byte) and the tenths of a second kills took off (the rest), word 3 a spread heal's hit points as a float. The transform
+  in place (`0x9C754C`) drops it: copy the words before and write them after.
+- **`survive`:** the stock cap argument of TakeDamage (`0x49B3D9`, the 7th) lowered to the unit's hit points less 1.
+- **`killReduces`:** the killing blow at `0x4D4F37`, with the attacker.
 - **Test:** `Damage Unit Percent` 95 on a Halberdier: back to 100 % in the same step; again 5 s later: it stays at 5 %.
 
 ### impactBoneFix

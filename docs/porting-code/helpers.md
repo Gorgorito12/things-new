@@ -5289,7 +5289,7 @@ std::int32_t TransformUnit(char* unit, std::int32_t proto);
 
 namespace {
 
-constexpr std::size_t kMaxObservers = 4;
+constexpr std::size_t kMaxObservers = 8;
 constexpr std::size_t kMaxReaders = 4;
 constexpr std::uint32_t kEffectCall = 0x007FBC79;  // the TransformUnit effect's apply
 constexpr std::uint32_t kOtherCalls[] = {0x007FBEF2, 0x008C2D08, 0x008EB78A, 0x008F05F5, 0x009BB6D5, 0x009C7C16};
@@ -8249,6 +8249,7 @@ bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
 bool DesperateFight(const char* unit, std::wstring* out);  // desperatefight.cpp: "Attack speed x1.5" while active
+bool LowHitpointHeal(const char* unit, std::wstring* out);  // lowhitpointheal.cpp: "Heal ready", "Heal in 142s"
 float AttackSpeed(const char* unit);  // desperatefight.cpp: how many times as often its attacks come now, 1 without it
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
@@ -8647,8 +8648,9 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
 // free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
-// game time of the unit's last heal, word 0 'LHH' << 8 | 1), 73h timedTechs (on a building: a tech whose population
-// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room).
+// game time of the unit's last heal, its uses, the time kills took off and a spread heal, word 0 'LHH' << 8 | 1), 73h
+// timedTechs (on a building: a tech whose population room it gives for a time; word 0 'TT' << 16 | 1, then
+// the tech, the end in game time and the room).
 #pragma once
 
 #include <cstdint>
