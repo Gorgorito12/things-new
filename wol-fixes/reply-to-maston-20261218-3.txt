@@ -1,0 +1,30 @@
+Reply to JTMaston and Punchline, round of 2026-12-18, part 3: the mechanics
+=======================================================================
+One block per Discord thread. Everything here is for the next build.
+
+@@A@@
+@@B@@
+@@C@@
+@@D@@
+5. Deflection (#144): new key shieldAuras.
+
+   In DE, Deflection does not turn shots away. It is an aura: the unit takes part of the damage that the units around it
+   receive, usually 25% within 12 m. We built the same, with the same tags as DE, so you can copy the action:
+
+       <action>
+           <name>ShieldAura</name>
+           <type>AutoRangedModify</type>
+           <persistent>1</persistent>
+           <maxrange>12</maxrange>
+           <modifyabstracttype>AbstractInfantry</modifyabstracttype>
+           <modifytype>Shield</modifytype>
+           <modifymultiplier>0.25</modifymultiplier>
+       </action>
+
+   and <action>ShieldAura</action> in the unit's tactics. A shot of 21 then costs the soldier 15.75 and the protector 5.25.
+   The protector can die of it. It protects the units of its own player, not those of an ally.
+
+   DE does not say two things, so we made them options. With several protectors only the one with the largest share pays;
+   "shieldAuras stack" makes them all pay. The protector's armor does not count; "shieldAuras armor" makes it count.
+
+   Which units should have it, and with what share?

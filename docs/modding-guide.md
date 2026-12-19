@@ -2045,7 +2045,8 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 - **Tested in WoL (2026-12-18, single player, skirmishes against a German AI and a random one):** the shares above, read from the
   log and from the units' HP, with one carrier (0.25), three (0.40, 0.25, 0.25) and `stack armor`; Crossbowmen, a Falconet
   (132 and 44 of a hit of 176) and an Outpost; a cavalry unit, not of the aura's type, and an infantryman 30 m away took
-  whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing.
+  whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing; the same in
+  `dinput8.dll` beside WoL's own DLL (`engine-ext.cfg`).
   Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
 
 #### auraStacking
