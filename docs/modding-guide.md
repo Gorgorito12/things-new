@@ -31,11 +31,11 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
-| Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
@@ -3622,7 +3622,7 @@ Attacks, armor, and what a hit does.
 | [`spreadAnyAccuracy`](#spreadanyaccuracy) | Reads `<maxspread>` and `<spreadfactor>`, which 317 of WoL's tactics files have and the exe ignores, for every miss, and makes every shot of marked units, `InstantBallistics` included, scatter like that whatever their accuracy and hit what it lands on. | **new** | The tags are there; the unit type or proto name of the units that should always scatter, in the cfg. | confirmed (single player) |
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
-| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. The unit panel shows it. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
@@ -4671,21 +4671,29 @@ containedUnitsROF [log]
 
 *A unit close to death fights harder: it attacks faster under half of its hit points, and faster still under 30 %.*
 
-**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Friday 2026-12-18 18:53
+**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Saturday 2026-12-19 09:22
 
 ![desperateFight in WoL](media/desperateFight-wol.gif)
 
 *In WoL, with `desperateFight log` and `<DesperateFight/>` on the `Halberdier` (a skirmish on a test map, the minimised
-interface, British against a German AI):* three pairs of British Halberdiers, selected, throw torches at a German House
-each. The pair at the top left has 20 % of its hit points (a throw every 2 s), the middle one 40 % (2.4 s) and the one at
-the bottom right 100 % (3 s). The House of the first pair falls at about 37 s of game time and the next one about five seconds later;
-the third still stands with 120 hit points when the video ends. At two and a half times the speed.
-[Full video (MP4)](media/desperateFight-wol.mp4).
+interface, Chinese against a German AI):* three pairs of Halberdiers throw torches at an enemy House each. The pair at the
+top left, selected, has 20 % of its hit points (a throw every 2 s; the panel says `Attack speed x1.5` and 2 beside the
+siege attack), the middle one 40 % (2.4 s) and the one at the bottom right 100 % (3 s). The House of the first pair falls
+at about 36 s of game time and the next one at about 41 s; the third still has 48 hit points at 46 s. At two and a half
+times the speed. [Full video (MP4)](media/desperateFight-wol.mp4).
 
 ![desperateFight in WoL, key off](media/desperateFight-wol-control.gif)
 
-*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, and the three Houses go down
-together: at 48 s of game time each has 120 hit points left. The same speed. [Full video (MP4)](media/desperateFight-wol-control.mp4).
+*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, the panel says 3, and the three
+Houses lose the same: at 42.4 s of game time they have 228, 228 and 192 hit points left. The same speed.
+[Full video (MP4)](media/desperateFight-wol-control.mp4).
+
+![desperateFight in WoL: a tech changes the factor](media/desperateFight-tech-wol.gif)
+
+*In WoL, a tech with `DesperateFightFactor` (Chinese against a German AI):* a `Dragoon` at 45 % of its hit points fires at
+a House every 2.4 s, `Attack speed x1.25` in the panel. At 20 s of game time a tech sets the factor of the step of 50 % to
+2: the panel changes to `x2` and 1.50, and the Dragoon fires every 1.5 s. At twice the speed.
+[Full video (MP4)](media/desperateFight-tech-wol.mp4).
 
 ```
 desperateFight [log]
@@ -4705,6 +4713,12 @@ desperateFight [log]
 <!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
 <Effect type='Data' amount='1.00' subtype='DesperateFight' relativity='Absolute'>
   <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+<!-- changes its numbers: here the step of 30 % goes from x1.5 to x1.75, and the step of 50 % starts at 60 % -->
+<Effect type='Data' amount='0.25' subtype='DesperateFightFactor' relativity='Absolute' step='0.3'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.60' subtype='DesperateFightBelow' relativity='Assign' step='0.5'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
 ```
 
 - **The values:** `below` is a share of the unit's hit points, above 0 and up to 1. The text is how many times as often it
@@ -4712,14 +4726,23 @@ desperateFight [log]
   is under decides, so the factors do not multiply. The request names the thresholds but no amounts: 1.25 and 1.5 are
   ours, so change them as you need.
 - **What gets faster:** every attack with a ROF, melee and ranged, and its animation. The damage of each hit stays the same.
+  A ship's broadside too (2026-12-19): the game fires its cannons at random moments, on average one ROF apart, and the
+  factor shortens those gaps. Before that date a ship with the tag kept its normal rate.
 - **It follows the hit points:** a healed unit goes back to its normal rate at its next attack.
-- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
-  no tag it uses the default ones.
+- **By tech:** `DesperateFight` turns the ability on or off for a player's units. On a proto with no tag it uses the default
+  values. `DesperateFightFactor` and `DesperateFightBelow` (2026-12-19) change its factors and thresholds, with the
+  relativities of any `Data` effect (`Absolute` adds, `Percent` multiplies, `BasePercent` adds a share of the tag's value,
+  `Assign` sets). `step` names the threshold as the data writes it, also after a tech moved it; without `step` the effect
+  changes every threshold. A `step` the unit does not have changes nothing and is named in the log. They do not turn the
+  ability on.
+- **In the panel** (2026-12-19), [`minUIStats`](#minuistats) writes `Attack speed x1.5` under the unit's name while the ability
+  acts, and the ROF beside each attack is the real one at that moment. The [`min-ui`](../wol-fixes/min-ui/README.txt) pack
+  has the row; in your own `minuirows.xml` the item is `{desperateFight}`.
 - **With other keys:** [`containedUnitsROF`](#containedunitsrof) and [`numberOfShots`](#numberofshots) change the interval
   first, then this factor divides it. Rate of fire techs and auras still multiply the result. For a unit marked by
   [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without the overheal.
-- **Not covered:** the panel still shows the data's ROF, and nothing on the unit tells that the ability is active. An attack
-  whose ROF comes from something other than its action (an ability's own) is not changed.
+- **Not covered:** nothing on the unit itself tells that the ability is active. An attack whose ROF comes from something other
+  than its action (an ability's own) is not changed.
 - **Saved games:** nothing to save; a tech's effect is applied again by the game when it loads.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `desperateFight: applied`. With `log`, the tags read and each change of a unit's rate (up to 400): `unit 16
@@ -4737,12 +4760,21 @@ desperateFight [log]
   - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`) and with `containedUnitsROF` and
     `numberOfShots` on: 14 shots in 29 s at 20 % of the hit points;
   - a wrong tag (`below="2"`) is named in the log and the unit has no ability.
-- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold.
+- **Also confirmed** (2026-12-19, single player, WoL copy, an AI of a random civ):
+  - techs on a `Dragoon`: the step of 50 % moved to 80 % and the one of 30 % raised to x2; at half its hit points it then
+    fired every 2.4 s and at 20 % every 1.5 s, instead of 3 s. An effect with a `step` it does not have changed nothing;
+  - bursts: a `Skirmisher` with three shots 0.4 s apart, at 20 % of its hit points, waits 266 ms between them;
+  - ships: a `Galley`'s broadside at 25 % of its hit points fires on average every 1333 ms, not 2000;
+  - the panel: `Attack speed x1.25`, with 2.40 beside an attack of 3 s, and `x1.5`, with 2;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`), and after loading a save: the same.
 - **Performance** (2026-12-18, `legacybench.py`, 120 Hussars against 120 Uhlans with both abilities, `desperateFight` and
   `lowHitpointHeal` on and off, three 30 s runs each, in turns): while both armies are whole (seconds 2 to 8) 590 to 615 fps
   with the keys and 596 to 621 without, the update 0.57 to 0.61 ms and 0.56 to 0.59. Later the runs with the keys are slower
   (median 631 and 692 fps), as the healed units live on and fight; one frame of 65 to 95 ms falls at the same second in two runs
   with the keys and in one without.
+  Measured again on 2026-12-19, with the techs' numbers, the panel's text and the options in the DLL (the same fight, three runs
+  each in turns; games of other sessions were open from the fourth run on): 596 to 609 fps with the keys and 605 to 635 without in
+  seconds 2 to 8, about 3 % less, the update 0.54 to 0.55 ms and 0.51 to 0.55; later, median 712 to 764 and 702 to 716 fps.
 
 #### numberOfShots
 
@@ -6583,8 +6615,26 @@ lowHitpointHeal [log]
   - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
     320, not to 640;
   - the AI plays on (no XS error).
-- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too.
-- **Performance:** measured together with [`desperateFight`](#desperatefight): no cost while the armies are equal.
+- **Also confirmed** (2026-12-19, single player, WoL copy, an AI of a random civ):
+  - `survive`, with a `FortFrontier` firing: a Hussar at 52 of 352 and an Explorer at 100 of 400 took a deadly shot, were
+    left at 1 and went to full in the same step. The next deadly shot, 9 s later and with the wait running, killed the
+    Hussar and knocked out the Explorer. A trigger's 100 % damage also left a Hussar at 1; the trigger Kill and the Delete
+    key killed it with the heal ready;
+  - `over="10"`: a Halberdier went from 10 to 200 in 10 s, 4.75 every quarter of a second. Saved at 4.4 s of it and loaded,
+    in the same game and after starting it again, it ended at full at the same moment;
+  - `uses="1"`: an Uhlan healed once, and at 10 % with its cooldown over it stayed there;
+  - `killReduces="10"`: a Hussar that killed a Settler had 10 s less to wait;
+  - techs on a `Dragoon` (cooldown 40 to 10 s, below 0.1 to 0.3, heals to half): it healed at 25 % to half, and again
+    exactly 10 s later;
+  - a transform during the cooldown: a Pikeman that healed at 8 s became a Musketeer at 14 s, a Longbowman (no ability) at
+    20 s and a Pikeman again at 24 s, under the threshold from 16 s on. It healed at 38 s, when its 30 s ended;
+  - with `DetonationHitpointThreshold` 0.2 and `below="0.4"`: a Dopplesoldner left at 35 % healed; one left at 15 % by one hit
+    detonated and was not healed;
+  - ships: a Galley and a Caravel healed, the second one with `over="4"`, under fire;
+  - beside WoL's DLL, with save and load: the same.
+- **Not tested:** `survive` against poison.
+- **Performance:** measured together with [`desperateFight`](#desperatefight): about 3 % of the frame rate at most, with 240 units
+  that have both abilities. `survive` and `killReduces` were not in that fight.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
@@ -12475,12 +12525,14 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     ones the minimized panel already shows: the 4th attack on, `Gatherers`, `Group Health`. Each row is one line,
     label and value, with the label's colour and the big panel's tooltip;
   - building armor: the stock `Resists` gadgets show any proto with an armor above 0, not only type `Unit`;
-  - 31 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
+  - 32 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
     `{currentUnitLOS}`: `{uhcHitpoints}`, `{uhcSpeed}` (live), `{uhcBaseSpeed}`, `{uhcLOS}`, `{uhcArmor}` (with its
     icon), `{uhcArmorValue}`, `{uhcGarrison}`, `{uhcTrainPoints}`, `{uhcBuildPoints}`, `{uhcROF}`, `{uhcRange}`,
     `{uhcMinRange}`, `{uhcArea}`, `{uhcProjectiles}`, `{uhcCost}`, `{uhcPopulation}`, `{uhcBounty}`, `{uhcBuildLimit}`, `{uhcInventory}`,
     `{uhcLifespan}`, `{uhcOverheal}`, `{uhcVeterancy}`, `{uhcPoison}`, `{uhcRandomCost}`, `{uhcShipments}`,
-    `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`.
+    `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`,
+    `{uhcDesperateFight}` (these two since 2026-12-19, with the items `desperateFight` and
+    `lowHitpointHeal`).
   - **Batch 2 (2026-11-17):** the items `rof`, `range`, `minRange`, `area` (per attack: the distinct values, each with
     the damage type's icon; `range` leaves out hand attacks), `cost` (the player's proto, with techs), `population`,
     `bounty` (the XP a kill gives), `buildLimit`, `inventory` (what a mine, bush or animal holds), `lifespan` (seconds
@@ -12503,7 +12555,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     <row gadget="unitselectionpanel-uhcPop" text="[icon:ui\ingame\stat_icon_building]{population}" tip="Population"/>
     <row gadget="unitselectionpanel-uhcSight" text="[icon:ui\ingame\stat_icon_los]{los}|[icon:ui\ingame\stat_icon_speed]{speed}" tip="Line of sight, speed"/>
     <row gadget="unitselectionpanel-uhcTrainGarrison" text="[icon:ui\ingame\stat_icon_traintime]{trainPoints}|[icon:ui\cursors\cursor_garrison]{garrison}" tip="Train time (seconds), garrison"/>
-    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}"/>
+    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}"/>
     <row gadget="unitselectionpanel-uhcHitpoints" text="&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}" tipId="68852"/>
     <row gadget="unitselectionpanel-uhcResists" text="[icon:ui\ingame\stat_icon_armor] {armor}" tipId="35758"/>
     <replace row="unitselectionpanel-uhcHitpoints" stock="unitselectionpanel-unitHitPointsLabel,unitselectionpanel-unitHitPointsValue"/>
@@ -12712,7 +12764,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
   Escopetero's attack row showed its 4 projectiles (with the first rule, the tags as written; since the second rule
   that is `projectiles="data"`).
 - **Log:** `minUIStats: 7 rows and the normal interface's stat rows from ...\minuirows.xml; building armor shown in the
-  minimized panel's resists; 31 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
+  minimized panel's resists; 32 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
   gadgets; 0 stock labels; attack rows: the original ones written by the key, ROF after the damage, ability attacks
   only when enabled`, `data refs: 30 added after the game's 116`, then `hook reached: data refs registration (0x5D3229)`,
   `unit panel tail (0x4C8281)`, `minUIStats stat fill gate (0x4D725C)`, once per panel `minUIStats: panel ...: 5 of 5

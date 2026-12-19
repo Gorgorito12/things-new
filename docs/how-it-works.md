@@ -4902,6 +4902,11 @@ The read at an attack's start (0x4A1189) also sets the rate of its animation, so
 The filter's gate is open only while some proto has the tag or a tech gave the ability to one; a unit without it costs
 one look at a table by proto ID.
 
+**A ship's broadside** is another action, with its own copy of the ROF (`[ua+84h]`) and no reads in common with the five.
+FUN_004CEE48 draws each cannon's delay from 0.25 to 1.75 times it. A hook on its read (0x4CEE84, 12 bytes, in `rofreads.*`)
+gives it the filtered value, so the sync random stream has the same number of draws. Only a filter added with
+`AddBroadsideRofFilter` is asked there: `containedUnitsROF` never reached broadsides, and still does not.
+
 **The factor.** At each read: hit points `[unit+64h]` over the 100 % of the unit (the max of 0x480408, or
 `overhealHitpointBars`' reference for a unit it marks). The steps are kept sorted, lowest threshold first, and the first
 one above the unit's share decides. Nothing is stored on the unit, so a save, a transform or a conversion need nothing,
@@ -4910,7 +4915,12 @@ and every machine reads the same hit points at the same step.
 **The tech switch** (`protoswitch.h`, shared with the other passive abilities). The Data subtype runs on the player's copy
 of the proto, and the new state is kept by that copy's address, with its proto ID as a guard, as `dodgeAnyUnit` does. The
 table is cleared when the data loads, which every match start and every load of a saved game do, and the game then runs
-the techs' effects again.
+the techs' effects again. `ProtoValues`, beside it, does the same for the ability's numbers, one value per copy and per
+index of the key's own: `DesperateFightFactor` and `DesperateFightBelow` use two indices per step. As a tech can put one
+threshold past another, the lowest one above the unit's share is looked for at each read instead of trusting the order.
+
+**The panel.** `unitinfo::AttackSpeed` works the factor out again for the unit on show; `minUIStats` divides the ROF of its
+`rof` item and of its attack rows by it, and the item `desperateFight` writes it.
 
 ### numberOfShots
 

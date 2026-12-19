@@ -776,8 +776,10 @@ Code: [combat](porting-code/combat.md#desperatefight), with the ROF reads, the p
 - **No site of its own:** a filter of the five ROF reads of `containedUnitsROF` (`0x4A1189`, `0x48F8B5`, `0x48A821`,
   `0x48A99A`, `0x48EA0C`). It divides the interval by the factor of the unit's share of hit points, `[unit+64h]` over the
   `float` of `0x480408`.
-- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtype `DesperateFight` through the tech subtype hooks; the
-  value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtypes `DesperateFight`, `DesperateFightFactor` and
+  `DesperateFightBelow` through the tech subtype hooks; the value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **Ships:** a 12-byte `jmp` at `0x4CEE84` (`8B 8E 84 00 00 00 DB 86 84 00 00 00`: `mov ecx,[esi+84h] / fild dword ptr
+  [esi+84h]`, ESI the broadside's unit action), continue at `0x4CEE90` with ECX and the FPU's top holding the new ROF in ms.
 - **Test:** a Skirmisher at 20 % of its hit points shoots a building every 2 s instead of 3.
 
 ### numberOfShots

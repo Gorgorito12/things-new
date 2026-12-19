@@ -13,6 +13,7 @@ void UhcRofWaitBHook();
 void UhcRofWaitCHook();
 void UhcRofShotHook();
 void UhcRofAnimHook();
+void UhcRofBroadsideHook();
 
 // Above 0 while some filter's gate is on: the hooks skip the call otherwise.
 std::int32_t g_uhcRofGate = 0;
@@ -25,11 +26,13 @@ constexpr std::size_t kMaxFilters = 6;
 struct Slot {
   uhc::RofFilter filter;
   bool gate;
+  bool broadside;
 };
 
 Slot g_filters[kMaxFilters] = {};
 std::size_t g_count = 0;
 bool g_installed = false;
+bool g_broadsideInstalled = false;
 
 }  // namespace
 
@@ -38,7 +41,7 @@ extern "C" std::int32_t __stdcall UhcRofRead(const char* unitAction, std::int32_
     return rof;
   }
   for (std::size_t i = 0; i < g_count; ++i) {
-    if (g_filters[i].gate) {
+    if (g_filters[i].gate && (read != static_cast<std::int32_t>(uhc::RofRead::kBroadside) || g_filters[i].broadside)) {
       rof = g_filters[i].filter(unitAction, rof, static_cast<uhc::RofRead>(read));
       if (rof < 1) {
         rof = 1;
@@ -82,7 +85,24 @@ bool AddRofFilter(RofFilter filter, const char* feature) {
     }
     g_installed = true;
   }
-  g_filters[g_count++] = Slot{filter, false};
+  g_filters[g_count++] = Slot{filter, false, false};
+  return true;
+}
+
+bool AddBroadsideRofFilter(RofFilter filter, const char* feature) {
+  if (!g_broadsideInstalled) {
+    // mov ecx,[esi+84h] / fild dword ptr [esi+84h] (12 B) at 0x4CEE84.
+    if (!VerifyAll(feature, {&sites::kRofBroadside}) ||
+        !WriteJmp(0x004CEE84, reinterpret_cast<const void*>(&UhcRofBroadsideHook), 12)) {
+      return false;
+    }
+    g_broadsideInstalled = true;
+  }
+  for (std::size_t i = 0; i < g_count; ++i) {
+    if (g_filters[i].filter == filter) {
+      g_filters[i].broadside = true;
+    }
+  }
   return true;
 }
 
