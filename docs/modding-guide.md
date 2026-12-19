@@ -2509,7 +2509,8 @@ politicianEnablesTech [log] [flag <u> <v>]
   (with `--strings`), and Mexicans at 1920 × 1080. Every tooltip, click and accept worked, and the Age V politicians
   (no tags) looked as with the key off. The longest name, "Resurrectionist Congregation", fits on one line. At 1024 ×
   768 the icons are drawn 22 × 30 px, a little taller than wide, as the layout's size stretches them, like the flags at
-  4:3. Not tested: multiplayer, a saved game, a revolution.
+  4:3. A game saved and loaded from inside its own match keeps the techs in the dialog (2026-12-18, Colombians; before
+  that date every politician lost them until the game was started again). Not tested: multiplayer, a revolution.
 
 #### ageUpBarTechs
 
