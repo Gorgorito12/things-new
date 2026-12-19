@@ -1586,6 +1586,12 @@ SITES = [
     # ...) and one of its returns, add esp,0D4h / ret 14h (five arguments)
     ("ShotsLaunchCall", 0x48F838, 0x5D),
     ("ShotsLaunch", 0x499422, 0x1D),
+    # movingAttack: a shot fired while the unit walks, through ShotsLaunch. Verify only: the unit's launch offset
+    # 0x484564(unit, float[3]), the effect by name 0x4828E6(manager, name, matrix, 0, 1, 0) and the sound set by name
+    # 0x4AA24C(game, position, name, extra).
+    ("MovingAttackLaunchOffset", 0x484564, 0x11),
+    ("MovingAttackPlayEffect", 0x4828E6, 0x0F),
+    ("MovingAttackPlaySound", 0x4AA24C, 0x0E),
     ("ShotsLaunchRet", 0x4999DA, 9),
     # numberOfShots, no reload between a burst's shots: the head of the reload animation's start FUN_004976CB,
     # sub esp,8 / push esi / mov esi,ecx (replaced, 6 B) / mov eax,[esi+10h], its continuation (no branch lands

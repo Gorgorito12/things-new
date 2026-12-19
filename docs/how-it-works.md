@@ -8973,6 +8973,29 @@ the game time of the last trigger, in the marker.
 **A transform** in place (0x9C754C) drops modifiers and markers. The waits are carried over by the transform observer; the
 factors come back at the next look.
 
+### movingAttack
+
+**Why a unit that walks does not fire.** An attack is an action of the unit, as a move is, and the unit carries out one at a
+time. Actions that run beside the move exist (TruckAttack, auras), but a ranged attack's states, its aim and its animation
+belong to the main action. So the key leaves the move alone and calls the projectile launch 0x499422 itself after the
+world update, as TruckAttack does (0x9EC6B6).
+
+**The unit action** that the launch wants is a zeroed block of ours with the five fields it reads: the tactics action, the
+unit, the target, and two empty IDs. The projectile, its accuracy, the damage, the bonuses and the kill are the game's.
+
+**The target** is the nearest enemy that the unit's player sees, of the type its tactic attacks on its own
+(`AutoAttackType`), in range of the attack that 0x489ECC picks for it, the stock choice; equal distances go to the lowest ID.
+
+**The wait is the game's own** (`[mgr+0B8h]`, `[mgr+0BCh]`, written by 0x48FA69). Before it was shared, nothing kept a unit
+from firing on the move and again as it stopped. The game saves it, so the key saves nothing. The interval goes through
+the shared ROF filters (`rofreads.h`), so `containedUnitsROF`, `numberOfShots` and the abilities count here too.
+
+**Cost.** A fourth of the unit table each 50 ms of game time; a unit that is not moving costs two reads, and only one
+whose wait is over looks for a target.
+
+**Smoke and sound** are tags of the attack's animation, which does not play. The tag names them instead, and only a player who
+sees the unit gets them, so they stay out of the simulation.
+
 ### impactBoneFix
 
 A hit on a unit with a damage template picks one of its impact points (FUN_0049ABA1) and plays the projectile's

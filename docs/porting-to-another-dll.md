@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `passiveAbilities`, `attackTargetLock` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `passiveAbilities`, `attackTargetLock` | [combat](porting-code/combat.md), `movingAttack` |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -611,6 +611,18 @@ the ROF reads, the world tick, the saved markers, the proto tags and the tech su
   stack arguments, `ret 8`, the armor in `ST0`). It calls the getter and applies the two armor stats.
 - **Markers:** stat 74h; modifiers of ours: stats 4Ah, 4Bh and 4Ch. No other code may use them.
 - **Test:** `stat="Damage" below="0.5"` 1.5 on a Halberdier, `Damage Unit Percent` 60: its hits on a House go from 36 to 54.
+
+### movingAttack
+
+Code: [combat](porting-code/combat.md#movingattack), with the world tick, the proto tags, the tech subtypes and the ROF
+filters of the [helpers](porting-code/helpers.md#hit-point-losses).
+
+- **No site of its own:** the world tick (`0x481A57`). Everything else is called.
+- **The shot:** `0x499422` (`bool thiscall(unitAction, unit, target, float unread, byte, launchData)`) with a zeroed unit
+  action of your own: `+4` the tactics action, `+8` = -1, `+10h` the unit, `+14h` the target's ID, `+58h` = -1; no launch data.
+- **Which units:** the current action `[[unit+58h]+24h]` of type 8 or 9 (`+60h`): a move order, alone or in a group.
+- **The wait:** read `[[unit+58h]+0B8h]` and `+0BCh`, write them with `0x48FA69`. Without it, a unit that stops fires twice.
+- **Test:** a mounted unit with a pistol rides past enemies: they lose hit points and it does not stop.
 
 ### impactBoneFix
 

@@ -1942,6 +1942,21 @@
    "aliases": []
   },
   {
+   "key": "movingAttack",
+   "group": "Combat",
+   "summary": "<MovingAttack damage=\"1\" rate=\"1\" effect=\"pistolshot_right\" sound=\"PistolShot\"/> in a proto: the unit fires its ranged attack at the nearest enemy in range while it...",
+   "description": "<MovingAttack damage=\"1\" rate=\"1\" effect=\"pistolshot_right\" sound=\"PistolShot\"/> in a proto: the unit fires its ranged attack at the nearest enemy in range while it walks, without stopping. damage and rate are shares of the standing attack's: damage=\"0.5\" is half the damage, rate=\"0.5\" half as often. A shot on the move and a standing one share the same wait, so stopping gains nothing. The text may name the actions it can fire, comma separated (any ranged one without it); tactic=\"Name\" ties it to one tactic; effect and sound name the particle and the sound set of a shot (none without them). With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype MovingAttack, 1 on, 0 off; with field=\"damage\" or field=\"rate\" it changes that value. The unit's walk plays as always: there is no firing gesture. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each shot.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#movingattack",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "broadsideMuzzleLimit",
    "group": "Combat",
    "summary": "Ships whose proto lists this unit type (a new marker, a stock type or a proto name) fire from up to N muzzles per side in a broadside (BroadsideAttack actions) instead...",
@@ -3435,8 +3450,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 210,
-  "in_catalog": 204,
+  "handled_keys": 211,
+  "in_catalog": 205,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
