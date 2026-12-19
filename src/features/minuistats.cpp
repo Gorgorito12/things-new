@@ -539,10 +539,12 @@ bool PerAttack(const char* unit, std::wstring* out, Fn value) {
 // Hand attacks (damage type 0) have a melee reach, not a range worth a row.
 bool Ranged(const char* action) { return Field<std::uint8_t>(Field<const char*>(action, 0x24), 5) != 0; }
 
-// ROF [action+34h], ms (<ROF> x 1000); ranges at [[action+18h]+4] (min) and +8 (max); area byte [[action+24h]+6].
+// ROF [action+34h], ms (<ROF> x 1000), shown divided by desperateFight's factor; ranges at [[action+18h]+4] (min) and
+// +8 (max); area byte [[action+24h]+6].
 bool ItemRof(const char* unit, std::wstring* out) {
-  return PerAttack(unit, out, [](const char* a, float* v) {
-    *v = static_cast<float>(Field<std::int32_t>(a, 0x34)) / 1000.0f;
+  const float speed = uhc::unitinfo::AttackSpeed(unit) * uhc::unitinfo::PassiveAttackRate(unit);
+  return PerAttack(unit, out, [speed](const char* a, float* v) {
+    *v = static_cast<float>(Field<std::int32_t>(a, 0x34)) / 1000.0f / speed;
     return *v > 0.0f;
   });
 }
@@ -791,6 +793,9 @@ bool ItemOverheal(const char* unit, std::wstring* out) {
 }
 
 bool ItemVeterancy(const char* unit, std::wstring* out) { return uhc::unitinfo::Veterancy(unit, out); }
+bool ItemDesperateFight(const char* unit, std::wstring* out) { return uhc::unitinfo::DesperateFight(unit, out); }
+bool ItemLowHitpointHeal(const char* unit, std::wstring* out) { return uhc::unitinfo::LowHitpointHeal(unit, out); }
+bool ItemPassives(const char* unit, std::wstring* out) { return uhc::unitinfo::Passives(unit, out); }
 bool ItemPoison(const char* unit, std::wstring* out) { return uhc::unitinfo::Poison(unit, out); }
 bool ItemRandomCost(const char* unit, std::wstring* out) { return uhc::unitinfo::RandomCost(unit, out); }
 bool ItemShipments(const char* unit, std::wstring* out) { return uhc::unitinfo::ShipmentCounts(unit, out); }
@@ -980,6 +985,9 @@ bool ItemAuras(const char* unit, std::wstring* out) {
   if (uhc::unitinfo::ShieldAura(unit, &part)) {
     *out += (out->empty() ? L"" : L" ") + part;
   }
+  if (uhc::unitinfo::ShieldCarrier(unit, &part)) {
+    *out += (out->empty() ? L"" : L" ") + part;
+  }
   if (uhc::unitinfo::ResourceAura(unit, &part)) {
     *out += (out->empty() ? L"" : L" ") + part;
   }
@@ -1033,6 +1041,9 @@ const ItemInfo kItems[] = {
     {"lifespan", L"uhcLifespan", &ItemLifespan, &ItemRef<&ItemLifespan>},
     {"overheal", L"uhcOverheal", &ItemOverheal, &ItemRef<&ItemOverheal>},
     {"veterancy", L"uhcVeterancy", &ItemVeterancy, &ItemRef<&ItemVeterancy>},
+    {"desperateFight", L"uhcDesperateFight", &ItemDesperateFight, &ItemRef<&ItemDesperateFight>},
+    {"lowHitpointHeal", L"uhcLowHitpointHeal", &ItemLowHitpointHeal, &ItemRef<&ItemLowHitpointHeal>},
+    {"passives", L"uhcPassives", &ItemPassives, &ItemRef<&ItemPassives>},
     {"poison", L"uhcPoison", &ItemPoison, &ItemRef<&ItemPoison>},
     {"randomCost", L"uhcRandomCost", &ItemRandomCost, &ItemRef<&ItemRandomCost>},
     {"shipments", L"uhcShipments", &ItemShipments, &ItemRef<&ItemShipments>},
@@ -1229,7 +1240,8 @@ const char kDefaultRows[] =
     "<row gadget='unitselectionpanel-uhcTrainGarrison' text='[icon:ui\\ingame\\stat_icon_traintime]{trainPoints}|"
     "[icon:ui\\cursors\\cursor_garrison]{garrison}' tip='Train time (seconds), garrison'/>"
     "<row gadget='unitselectionpanel-uhcRow2' text='Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|"
-    "Overheal {overheal}|Poison {poison}|Aura {auras}'/>"
+    "Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}|{lowHitpointHeal}|"
+    "{passives}'/>"
     "<row gadget='unitselectionpanel-uhcHitpoints' "
     "text='&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}' tipId='68852'/>"
     "<row gadget='unitselectionpanel-uhcResists' text='[icon:ui\\ingame\\stat_icon_armor] {armor}' tipId='35758'/>"
@@ -2355,6 +2367,7 @@ const std::wstring kTipLine = L"<ttf><ttb>";
 // that is not, the matching stops (rows left as written, less the multipliers' zeros).
 void MarkAttacks(const char* unit, std::vector<std::uint32_t>* kinds) {
   const std::vector<const char*> actions = Attacks(unit, true, false);
+  const float speed = uhc::unitinfo::AttackSpeed(unit) * uhc::unitinfo::PassiveAttackRate(unit);
   size_t next = 0;
   for (size_t i = 0; i < g_stat.size(); ++i) {
     if ((*kinds)[i] != kAttack) {
@@ -2385,7 +2398,7 @@ void MarkAttacks(const char* unit, std::vector<std::uint32_t>* kinds) {
       (*kinds)[i] = kDropped;
       continue;
     }
-    const float rof = static_cast<float>(Field<std::int32_t>(action, 0x34)) / 1000.0f;
+    const float rof = static_cast<float>(Field<std::int32_t>(action, 0x34)) / 1000.0f / speed;
     const size_t icon = row.value.find(L"\">");
     if (icon == std::wstring::npos) {
       continue;

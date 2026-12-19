@@ -33,6 +33,7 @@ set(UHC_SOURCES
   src/deathobservers.cpp
   src/ghostobservers.cpp
   src/killobservers.cpp
+  src/researchend.cpp
   src/garrisonobservers.cpp
   src/unitpanel.cpp
   src/statpanelrows.cpp
@@ -72,6 +73,8 @@ set(UHC_SOURCES
   src/features/unittypetechs.cpp
   src/features/detonation.cpp
   src/features/lowhitpointheal.cpp
+  src/features/passiveabilities.cpp
+  src/features/movingattack.cpp
   src/features/annexfacing.cpp
   src/features/hctargets.cpp
   src/features/percivfx.cpp
@@ -187,6 +190,7 @@ set(UHC_SOURCES
   src/features/techicon.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
+  src/aurafilter.cpp
   src/features/aurastacking.cpp
   src/features/trainbatch.cpp
   src/features/roundrobintrain.cpp
@@ -363,7 +367,8 @@ set(UHC_SOURCES
   src/hooks/randomcost_hooks.asm
   src/hooks/sharedlimit_hooks.asm
   src/hooks/pillage_hooks.asm
-  src/hooks/aurastacking_hooks.asm
+  src/hooks/aurafilter_hooks.asm
+  src/hooks/shieldauras_hooks.asm
   src/hooks/displayrange_hooks.asm
   src/hooks/trainbatch_hooks.asm
   src/hooks/roundrobintrain_hooks.asm

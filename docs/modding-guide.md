@@ -31,13 +31,16 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
+| Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
+| Saturday 2026-12-19 09:20 | [`movingAttack`](#movingattack) | Added. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
+| Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Saturday 2026-12-19 08:30 | [`returningProjectile`](#returningprojectile) | Added. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
+| Saturday 2026-12-19 08:30 | [`passiveAbilities`](#passiveabilities) | Added. Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. |
+| Saturday 2026-12-19 07:58 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
-| Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
-| Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
-| Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
@@ -102,7 +105,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-11-22 11:56 | [`scenarioCivs`](#scenariocivs) | Added. Reads a second civ file, `data\scenariocivs.xml`, after `civs.xml`: its civs come after the others (no ID moves), show in the scenario editor's list and not in the skirmish and lobby lists. | The file, with `<civ>` elements in `civs.xml`'s format. |
 | Saturday 2026-11-21 15:50 | [`autoScout`](#autoscout) | Filmed in WoL, with a control. A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. |
 | Saturday 2026-11-21 15:25 | [`overhealDecay`](#overhealdecay) | Filmed in WoL, with a control. The HP of those units above `InitialHitpoints` goes back down to it over time, at each proto's `<OverhealDecay>` rate (2 % a second by default), except while an own unit of a chosen type is near. | `overhealHitpointBars`; `<OverhealDecay>` where the default does not fit. |
-| Saturday 2026-11-21 15:25 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Saturday 2026-11-21 15:06 | [`veterancyBonus`](#veterancybonus) | Filmed in WoL, with a control. `<VeterancyBonus>` rows make a proto stronger with its kills, a row with `tech=` only while the player has that tech; defaults by unit type, by civilization, added rows and rank names in `veterancy.xml`. | The rows on the protos that want them. |
 | Saturday 2026-11-21 12:11 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Filmed in WoL, with a control. Lets a ship's broadside fire from up to N muzzles per side instead of 6. | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. |
 | Saturday 2026-11-21 12:00 | [`overhealSources`](#overhealsources) | Filmed in WoL, with a control. Only heal actions with `<CanOverheal>1</CanOverheal>` heal those units above `InitialHitpoints`, up to their `<OverhealCap>`, and techs can turn it on or off; every other heal stops there. | `overhealHitpointBars`, and the tags on the `Heal` actions that may overheal. |
@@ -1986,7 +1988,7 @@ kbUnitSyscalls
 
 *A unit protects the allies around it: part of every hit an enemy lands on them is taken by the protector instead.*
 
-**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Friday 2026-12-18 18:48
+**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Saturday 2026-12-19 08:36
 
 ![shieldAuras in WoL](media/shieldAuras-wol.gif)
 
@@ -2000,6 +2002,46 @@ has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shield
 *In WoL, key off (the same data and map):* the game does not know `Shield`, so the Skirmisher loses the whole 21 at each shot and
 the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
 [Full video (MP4)](media/shieldAuras-wol-control.mp4).
+
+![Team allies in WoL](media/shieldAuras-allies-wol.gif)
+
+*In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
+interface, player 1 Ethiopians; the Skirmishers are player 3's, its ally; a test tech with `ShieldAllies` is on):* the ally's
+Skirmishers wear the ring of player 1's Envoy, whose panel counts them. Each shot of the enemy Outpost costs the one it aims at 15.75
+and the Envoy 5.25. At 44 s the second one under fire has 53.2 of 132 left and the Envoy 149.8 of 220.
+[Full video (MP4)](media/shieldAuras-allies-wol.mp4).
+
+![Team allies in WoL, without it](media/shieldAuras-allies-wol-control.gif)
+
+*In WoL, the same scene and key without the tech:* the aura leaves the ally's units alone: no rings and no line in the panel. Each shot
+costs 21, the Envoy keeps its 220, and at 48 s the second Skirmisher is dead.
+[Full video (MP4)](media/shieldAuras-allies-wol-control.mp4).
+
+![The reflect in WoL](media/shieldAuras-reflect-wol.gif)
+
+*In WoL, with `shieldAuras log` (a scenario of a test map without AI, the minimised interface, player 1 Ethiopians; a test tech with
+`ShieldReflect` at 0.5 is on):* each shot of the Outpost, 21 after armor, costs the Skirmisher 15.75 and the Envoy 5.25, and the next log
+line gives the 10.50 that go back to the Outpost. The Skirmishers shoot at it too, so its HP falls by more than that: 1659.8 of
+2000 at 23 s, 1274.4 at 53 s. [Full video (MP4)](media/shieldAuras-reflect-wol.mp4).
+
+![The reflect in WoL, without it](media/shieldAuras-reflect-wol-control.gif)
+
+*In WoL, the same scene and key without the tech:* the shots are shared as before and nothing goes back; the Outpost loses only what the
+Skirmishers do to it, 1630.4 left at 32 s and 1498.4 at 48 s.
+[Full video (MP4)](media/shieldAuras-reflect-wol-control.mp4).
+
+![A tech that changes the share, in WoL](media/shieldAuras-techs-wol.gif)
+
+*In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
+interface, player 1 Ethiopians):* at 18 s a test tech with `ShieldShare` doubles the Envoy's share. The log lines go from 15.75 and
+5.25 of each shot of 21 to 10.50 and 10.50, and the Envoy's panel says `Aura protecting 3 units`, then 2 when one dies. At
+46 s the Skirmisher under fire has 90.0 of 132 and the Envoy 119.5 of 220. [Full video (MP4)](media/shieldAuras-techs-wol.mp4).
+
+![The same tech in WoL, key off](media/shieldAuras-techs-wol-control.gif)
+
+*In WoL, key off (the same data, map and tech):* the game knows neither the aura's type nor the tech's subtype: each shot costs the
+Skirmisher the whole 21, the Envoy keeps its 220, and its panel has no aura line. At 45 s the second Skirmisher dies. The
+rings come from the aura, not from the key. [Full video (MP4)](media/shieldAuras-techs-wol-control.mp4).
 
 ```
 shieldAuras [stack] [armor] [log]
@@ -2022,6 +2064,46 @@ shieldAuras [stack] [armor] [log]
 
 and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 
+- **Which hits (optional):** `<ShieldDamageType>Ranged, Siege</ShieldDamageType>` in the same action, after its `<Name>`,
+  shares only the hits of those damage types (the names of `damagetypes.xml`; the tag can also be repeated). Without it, all.
+  With several carriers, only those that share the hit's type are compared.
+- **Techs:** `ShieldShare` is a new `Data` subtype for the share, and the game's own `MaximumRange` changes the radius. Both
+  reach the units already on the map at once, with this key on:
+
+  ```xml
+  <!-- 0.25 becomes 0.50, and the radius 12 m becomes 24 m -->
+  <Effect type="Data" amount="2.00" subtype="ShieldShare" action="ShieldAura" relativity="BasePercent">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  <Effect type="Data" amount="12.00" subtype="MaximumRange" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  Without the key, the game gives a live aura its radius only once, when the unit appears. An aura with `<Active>0</Active>`
+  starts with a tech's `ActionEnable`.
+- **Reflect (optional, off by default):** `<ShieldReflect>0.5</ShieldReflect>` in the action deals that part of each shared hit, the
+  unit's and the carrier's parts together, back to the attacker. A tech turns it on or changes it with the new `Data` subtype
+  `ShieldReflect`:
+
+  ```xml
+  <Effect type="Data" amount="0.50" subtype="ShieldReflect" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  - The attacker takes it as dealt, without its armor, at any distance: a Falconet or an Outpost too.
+  - It is the carrier's damage: a kill counts for the carrier and its player.
+  - It is never shared or reflected again, so two carriers facing each other do not loop.
+  - Of several carriers that pay, the largest reflect counts, once. A hit that the aura does not share is not reflected.
+  - An attacker that died, is inside a building or is no longer an enemy when its shot lands takes nothing.
+- **Team allies (optional, off by default):** `<ShieldAllies>1</ShieldAllies>` in the action, or a tech with the new `Data` subtype
+  `ShieldAllies`, makes the aura protect the units of allied players as well, of the same types and within the same radius:
+
+  ```xml
+  <Effect type="Data" amount="1.00" subtype="ShieldAllies" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  The alliance is checked at every hit, so it ends with the alliance. Player 0's units are never protected.
+  [`auraStacking`](#aurastacking)'s `<ForbidUnitType>` leaves out allied units too.
 - **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
   targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
   the mercenary wagon, and 32 m on its battleship.
@@ -2037,10 +2119,11 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 - **What is shared:** the hits of enemies and of treasure guardians, area attacks included (each unit hit shares its own). Not
   shared: the ticks of [`damageOverTime`](#damageovertime), hits from the owner or an ally, and a hit on a building that
   [`damagePropagation`](#damagepropagation) already shares.
-- **Whom it protects:** the carrier's own player's units, not those of a team ally: the game's auras reach the same player, or
-  enemies with `<TargetEnemy>`, and an enemy is never paid for.
+- **Whom it protects:** the carrier's own player's units, and with `<ShieldAllies>` those of its allies; the game's auras reach only
+  the same player, or enemies with `<TargetEnemy>`, and an enemy is never paid for.
 - **The rest is the game's own aura:** `<Active>0</Active>` until a tech turns it on, the model on the protected units. [`auraStacking`](#aurastacking) adds `<ForbidUnitType>` to leave units out, as DE does with its Guardians.
-- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras.
+- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras, and
+  `protecting 5 units` on the carrier.
 - **What DE does not say:** its code for this is not readable, so the armor of the carrier, several carriers and the minimum of 5 %
   are our choice, not DE's; the two options cover the other readings.
 - **Changes the simulation:** every player needs the same setting and data.
@@ -2052,9 +2135,21 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   (132 and 44 of a hit of 176) and an Outpost; a cavalry unit, not of the aura's type, and an infantryman 30 m away took
   whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing; the same in
   `dinput8.dll` beside WoL's own DLL (`engine-ext.cfg`).
-  Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
+  2026-12-19, on test maps: an aura of `Ranged` shared a Crossbowman's hits and not an Uhlan's, one of `Hand, Siege` a
+  Falconet's shell (132 and 88 of 220) and not a Crossbowman's arrows; `ShieldShare` turned 15.75 and 5.25 into 10.50 and 10.50
+  from the next shot, `MaximumRange` took the aura of an Envoy already there from 12 to 24 m; `ActionEnable` turned
+  one on; three Outlaws of player 0 (21.00 and 7.00 of 28); a carrier converted by the enemy stopped paying at once, and a unit converted by the enemy took its old side's whole
+  hits; a save and a load kept the techs' share and radius.
+  The reflect: Crossbowmen took 6.30 for hits of 12.60 and an Outpost 10.50 for 21; a Falconet with 10 HP left died of its own
+  shell and the kill was the carrier's; two groups with a reflecting carrier each, 18 units a side, fought without a loop or a
+  crash; a Falconet that died with a shell in the air took nothing.
+  Allies, three players: a Skirmisher of the ally beside a carrier with the tag, or with the tech, lost 15.75 of 21 and the
+  carrier 5.25; beside a carrier without either, the whole 21. With `auraStacking` on and `<ForbidUnitType>Skirmisher</ForbidUnitType>`,
+  the aura left out the Skirmishers of both players and protected the ally's Crossbowman.
+  Not tested: multiplayer, recorded games, and an attacker that enters a building while its shot is in the air.
 - **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
-  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both.
+  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both. Measured before the additions of
+  2026-12-19 (types, techs, reflect, allies), not after.
 
 #### auraStacking
 
@@ -3623,12 +3718,13 @@ Attacks, armor, and what a hit does.
 | [`spreadAnyAccuracy`](#spreadanyaccuracy) | Reads `<maxspread>` and `<spreadfactor>`, which 317 of WoL's tactics files have and the exe ignores, for every miss, and makes every shot of marked units, `InstantBallistics` included, scatter like that whatever their accuracy and hit what it lands on. | **new** | The tags are there; the unit type or proto name of the units that should always scatter, in the cfg. | confirmed (single player) |
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
-| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. The unit panel shows it. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
+| [`movingAttack`](#movingattack) | A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | **new** | The tag on the protos, or a `Data` tech (a card). | confirmed (single player) |
 | [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
 | [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
@@ -3644,7 +3740,8 @@ Attacks, armor, and what a hit does.
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
-| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. Options: a heal bit by bit, a limit of uses, surviving a deadly hit, kills that shorten the wait. The unit panel shows it. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`passiveAbilities`](#passiveabilities) | Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | **new** | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -3652,7 +3749,32 @@ Attacks, armor, and what a hit does.
 
 *A unit can deal area damage around itself when it dies, and the blast shows on the unit that dies, over the whole of a building.*
 
-**Added:** Thursday 2026-11-05 10:21 · **Filmed in WoL:** Saturday 2026-11-21 15:25
+**Added:** Thursday 2026-11-05 10:21 · **Filmed in WoL:** Saturday 2026-12-19 07:58
+
+![detonationDeath falloff in WoL](media/detonationDeath-falloff-wol.gif)
+
+*In WoL, with `detonationDeath log` (2026-12-19, Canadians; a `FrenchHouse` whose blast is 300 Siege, `DamageArea` 12,
+`GAIASelfAllyEnemy`, the dynamite effect):* a trigger destroys the house in the middle. Everything around it is hurt, own,
+enemy and Gaia's alike, and the closer it stands the more it loses: own house at 4.5 m, 74 % of the blast (220.9 HP); Gaia
+wagon at 4.6 m, 73 % (174.9, its siege armor counted); own wagon at 6.8 m, 60 % (143.2); Gaia wagon at 8.6 m, 49 % (118.4); own
+wagon at 10.6 m, 38 % (90.1); enemy house at 11.3 m, 33 % (100.0). [Full video (MP4)](media/detonationDeath-falloff-wol.mp4).
+
+![detonationDeath falloff in WoL, key off](media/detonationDeath-falloff-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the house falls, nothing explodes and nobody loses HP.
+[Full video (MP4)](media/detonationDeath-falloff-wol-control.mp4).
+
+![detonationDeath with a tech button in WoL](media/detonationDeath-tech-wol.gif)
+
+*In WoL, with `detonationDeath log` (2026-12-19, Canadians; the Scorched Earth example below, on a `FrenchHouse`):* a click on
+the button, 100 gold, 5 seconds in the queue, and the house blows up (`a tech of its own`). The own wagon at 4.9 m loses 170.4
+HP, the own house at 10.0 m 123.2 and the enemy house at 12.0 m 87.9; the two enemy halberdiers had walked out of reach.
+[Full video (MP4)](media/detonationDeath-tech-wol.mp4).
+
+![detonationDeath with a tech button in WoL, key off](media/detonationDeath-tech-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the research ends and the house stays.
+[Full video (MP4)](media/detonationDeath-tech-wol-control.mp4).
 
 ![detonationDeath on a building in WoL](media/detonationDeath-building-wol.gif)
 
@@ -3783,7 +3905,39 @@ detonationDeath [log]
   (since 2026-11-13; before, a trigger `Kill` counted as a delete): it detonates like a death, without
   `<DetonationCommand>`, and the log line ends in `(a trigger's Kill)`.
 - **Chains:** a unit that dies from a blast fires too, later in the same pass of the game's kill queue, not inside the blast.
-- **Friendly fire:** `DamageFlags` decides it, as on any attack. {FF}
+- **The closer, the more damage (2026-12-19):** the game's area damage already does this, so there is no tag of ours for it.
+  With nothing else written, a victim takes 100 % at the centre of the unit that dies, down in a straight line to 0 at
+  `DamageArea` × 1.41 (29 % at `DamageArea` itself, so units a bit past it are hit too). Two stock tags of the action in the
+  tactics file choose another shape, and a stock proto flag turns it off:
+
+  | What you want | What to write | Share of the damage at 3 / 6 / 9 / 12 / 15 m, `DamageArea` 12 |
+  |---|---|---|
+  | The game's own falloff | nothing | 82 / 65 / 47 / 29 / 12 % |
+  | Half the damage at 6 m, nothing from 12 m on | `<OuterDamageAreaDistance>6</OuterDamageAreaDistance>` `<OuterDamageAreaFactor>0.5</OuterDamageAreaFactor>` | 75 / 50 / 25 / 0 / 0 % |
+  | A share of 30 % at the edge, and nothing past it | `<DamageArea>` 12.1, `<OuterDamageAreaDistance>12</OuterDamageAreaDistance>` `<OuterDamageAreaFactor>0.3</OuterDamageAreaFactor>` | 83 / 65 / 48 / 30 / 0 % |
+  | The same damage everywhere | `<Flag>AreaDamageConstant</Flag>` in the proto of the unit that dies | 100 % up to `DamageArea` × 1.41 |
+
+  From the centre to `OuterDamageAreaDistance` the share goes in a straight line from 100 % to `OuterDamageAreaFactor`; from
+  there to `DamageArea`, in another line, to 0. With `OuterDamageAreaDistance` nothing past `DamageArea` is hit.
+- **From where it is measured:** from the **centre** of the unit that dies to the **edge** of the victim (for a building, its wall).
+  So a wide building uses up part of the way: the wall of a `Barracks` is 4 m from its centre, so a unit that touches it is
+  already at 4 m. Add the building's `ObstructionRadiusX` to the distances you have in mind.
+- **Friend and foe:** `<DamageFlags>` decides who is hurt, as on any attack. To hurt everybody:
+
+  ```xml
+  <DamageFlags>GAIASelfAllyEnemy</DamageFlags>
+  ```
+
+  Leaving `<DamageFlags>` out does the same. The words add up, and **your own units need both `Self` and `Ally`**: with `Self`
+  alone they take nothing. Units and buildings follow the same rule, and the unit that dies never counts.
+
+  | `<DamageFlags>` | Own | Allied | Enemy | Gaia |
+  |---|---|---|---|---|
+  | `GAIASelfAllyEnemy`, or no tag | yes | yes | yes | yes |
+  | `SelfAllyEnemy` | yes | yes | yes | no |
+  | `GAIAEnemy` (most attacks) | no | no | yes | yes |
+  | `AllyEnemy` | no | yes | yes | no |
+  | `SelfEnemy` | **no** | no | yes | no |
 - **On screen (2026-11-13):** the blast plays the action's own `<impacteffect>` (the one in its tactics file) where the
   unit stood, as when a shot lands on the ground there: a mortar's impact effect, or the dynamite of WoL's miners and engineers, gives a mortar explosion
   with its sound, on grass, dirt, snow or water as the ground is. An action without `<impacteffect>` (`Build`) shows
@@ -3827,12 +3981,76 @@ detonationDeath [log]
   Only `<DetonationProtoAction>` is needed for any of them: a threshold or a command without it does nothing.
   `<DetonationImpactEffect>` (above, "On screen") and `<DetonationOnKnockout>` (above, `KnockoutDeath`) are the fifth
   and sixth; they too need `<DetonationProtoAction>`.
-  at an HP ratio) and `DetonationHitpointDecay`. Without the threshold, one tag is the whole of it: there is no flag to set.
+- **A tech that blows up its building (2026-12-19):** `<DetonateBuilding>1</DetonateBuilding>` in a `<Tech>`. When its research
+  ends, the building that researched it dies and fires its `<DetonationProtoAction>`. The cost, the icon, the rollover and the
+  time of the button are the tech's. Full example below.
+  - **Every building can use it** with the stock `<Flag>YPInfiniteTech</Flag>`: without it, the button is gone for the whole
+    civ after the first one. With `<Flag>ResearchInAllSelected</Flag>` (the key
+    [`researchInAllSelected`](#researchinallselected)) one click starts it in every building selected, each paying its cost.
+  - **Cancelling** the research in the queue refunds it, as for any tech.
+  - **Put the button only on protos with `<DetonationProtoAction>`.** In a building that has none, or whose action is not active
+    for its player, the research ends, the cost is spent, the building stays and the log says why.
+  - **Only a research in a building counts.** The same tech given by a shipment, a trigger or another tech's `TechStatus` detonates
+    nothing. Nor does a levy-style command of `protounitcommands.xml` with an `<associatedtech>`: the game never activates that
+    tech, it only charges it. The `<Tech>` row in the proto does the levy's job here.
 - **Multiplayer:** it changes the simulation: every player needs the same setting and data.
-- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout are on`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, and with `log`: `detonationDeath: proto 294 fires Build` and
+
+**Scorched Earth, the whole of it.** A button in the `House` that blows it up after 5 seconds, for 100 gold, and hurts friend and
+foe. Four places to edit; no new art (the dynamite icon and effect are WoL's):
+
+```xml
+<!-- 1. tactics\house.tactics: the blast. A new action, in no <tactic>, so the house never attacks with it -->
+<action>
+    <name stringid="38118">ScorchedEarth</name>
+    <type>Attack</type>
+    <rate type="All">1.0</rate>
+    <impacteffect>effects\impacts\dynamite</impacteffect>
+    <!-- optional, another falloff: <outerdamageareadistance>6.0</outerdamageareadistance> <outerdamageareafactor>0.5</outerdamageareafactor> -->
+</action>
+
+<!-- 2. protoy.xml, in <Unit name="House">: which action is its blast, its damage, and the button -->
+<DetonationProtoAction>ScorchedEarth</DetonationProtoAction>
+<Tech row="0" page="1" column="0">ScorchedEarth</Tech>
+<ProtoAction>
+    <Name>ScorchedEarth</Name>
+    <Damage>300.000000</Damage>
+    <DamageType>Siege</DamageType>
+    <DamageArea>12.000000</DamageArea>
+    <DamageFlags>GAIASelfAllyEnemy</DamageFlags>
+</ProtoAction>
+
+<!-- 3. techtreey.xml: the button itself (give it a DBID and string IDs of yours) -->
+<Tech name='ScorchedEarth' type='Normal'>
+    <DBID>57576401</DBID>
+    <DisplayNameID>957601</DisplayNameID>
+    <Cost resourcetype='Gold'>100.0000</Cost>
+    <ResearchPoints>5.0000</ResearchPoints>
+    <Status>OBTAINABLE</Status>
+    <Icon>WoL\ui\techs\euros\dynamite</Icon>
+    <RolloverTextID>957602</RolloverTextID>
+    <Flag>YPInfiniteTech</Flag>
+    <Flag>ResearchInAllSelected</Flag>
+    <DetonateBuilding>1</DetonateBuilding>
+</Tech>
+
+<!-- 4. stringtabley.xml -->
+<String _locID='957601'>Scorched Earth</String>
+<String _locID='957602'>Blows this building up. It damages every unit and building nearby, yours included: the closer, the more damage.</String>
+```
+
+- **It also fires when the enemy destroys the house:** that is what `<DetonationProtoAction>` does. The tag on the proto is needed
+  for the button too.
+- **For one civ only:** give the tech `<Status>UNOBTAINABLE</Status>` and make it obtainable in that civ's start tech; and, so the
+  other civs' houses do not blow up when they fall, add `<active>0</active>` to the action and turn it on with
+  `ActionEnable` in the same start tech ("One civ only" above).
+- **A proto with no `<Tactics>`** (`HouseMed`) needs one first: an action that its tactics file does not list does nothing.
+- **A free button that acts at once** needs no tech: `<DetonationCommand>` below, on a command that deletes the unit.
+
+- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout and the tech tag DetonateBuilding are on`, at the first research that ends in a building `detonationDeath: tech 10542 (ScorchedEarth) detonates the building that researches it`, with `log` `unit 65, proto 3084 researched tech 10542: kill queued` and a blast line ending in `(a tech of its own)`, and without `log` `… but its proto has no <DetonationProtoAction> it can fire: it stays` / `but its blast's action is not active for its player: it stays`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, with `log` `detonationDeath: proto 294 fires Build`, and for each blast
+  `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 4 points over its footprint`; kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen), followed by one line per victim:
+  `detonationDeath:   unit 7 (CoveredWagon) of player 2 at 2.6 m: 85 % of the blast, 67.7 damage` (up to 400 in a match).
 - **Performance:** every loss of hit points asks the tag table once (a map lookup by proto ID), and the decay walks only
   the decaying units each world update. Measured with `perfprobe.py` (60 s, 30 Pikemen against 30, no tag on them): key on 1467 fps, main thread 79 %, longest frame 2.5 s (the load) and no frame over 50 ms after it; key off 1444 fps, 81 %, 3.7 s. With 30 Musketeers of 4000 HP against 30 that carry a threshold and a decay of 100 HP/s the game ran at 640 fps against 1461 and the render time tripled: that is the decaying units themselves (the HP setter's damage visuals on 30 units every update), not the hook, which runs on untagged units at no measurable cost.
-  `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 9 points over its footprint`). Kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen.
 ![detonationDeath threshold and decay in WoL](media/detonationDeath-threshold-wol.gif)
 
 *In WoL, with `detonationDeath log` (2026-11-21, a scenario; a Musketeer of 4000 HP, threshold 0.25, decay 100,
@@ -3858,6 +4076,23 @@ blast drawn at 1 point`. [Full video (MP4)](media/detonationDeath-command-wol.mp
 with no line.
 [Full video (MP4)](media/detonationDeath-command-wol-control.mp4).
 
+- **Tested in WoL (2026-12-19, the tech button, the falloff and `DamageFlags`; Canadians against the French):** the videos above, and with
+  the log of every victim:
+  - three houses selected and one click: the three blow up 5 seconds later;
+  - a game saved with the research running and loaded from inside the match: the house blows up when it ends, and so does another
+    house that starts it after the load;
+  - the same tech set active by a trigger: nothing. In a house with no `<DetonationProtoAction>`, and in one whose action has
+    `<active>0</active>`: the house stays and the log says why;
+  - the falloff with no tag, with `OuterDamageAreaDistance` 6 and factor 0.5, and with `AreaDamageConstant`: the shares of the table;
+  - `DamageFlags`: own, enemy and Gaia units and houses for every row of the table, and allied ones (a `Diplomacy` trigger) with
+    `GAIASelfAllyEnemy`; the other cells of the Allied column follow from the code;
+  - with `shieldAuras`: a Halberdier beside a 25 % carrier takes 181.2 and the carrier 60.4, together the 241.5 of its distance;
+  - with [`timedTechs`](#timedtechs), which now shares the hook: a house with 10 room for a while that blows up gives the room back at
+    once, and another one keeps it until its time is over;
+  - beside WoL's own `uhc.dll` (our `dinput8.dll`): the button works the same;
+  - a match against an AI on ESOC Arkansas, saved and loaded, with the test data on: no XS error.
+
+  Not tested: multiplayer, and `damagePropagation` together with a blast.
 - **Tested in WoL (2026-11-21, the blast on the unit that dies, JTMaston's #86):** the two videos above. The damage is
   the same as before the change: with the build of 2026-11-20 and the same data and scene, the eleven wagons ended at the
   same HP to the tenth (217.6 to 243.2). The area damage was read in REA: it draws nothing on the units it hits (they
@@ -4027,7 +4262,7 @@ criticalSoundSet <UnitType> <SoundSet>   one line per unit type; the first match
   the tags at 50 % under four Musketeers rolled 197 times and dodged 106.
 - **Their tech subtypes (2026-11-05):** `subtype='EnableDodge'` (`Assign` 0 off, else on; base: the tag) and
   `subtype='DodgeChance'` (the percent; base: the tag's, or 15) as `Data` effects on a proto change that for one
-  player's copy. The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. The log calls those rolls `CanDodgeAttacks, by tech`. In WoL
+  player's copy. The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. The log calls those rolls `CanDodgeAttacks, by tech`. In WoL
   (2026-11-05) `DodgeChance` 90 (`Assign`) on player 1: its Pikemen rolled 78 times at 90.0 %, player 2's 116 times
   at the tag's 50.0 %.
 - **WoL needs:** a type or proto name in the cfg (`dodgeAnyUnit Settler`, `dodgeAnyUnit AbstractInfantry`)
@@ -4673,21 +4908,29 @@ containedUnitsROF [log]
 
 *A unit close to death fights harder: it attacks faster under half of its hit points, and faster still under 30 %.*
 
-**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Friday 2026-12-18 18:53
+**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Saturday 2026-12-19 09:22
 
 ![desperateFight in WoL](media/desperateFight-wol.gif)
 
 *In WoL, with `desperateFight log` and `<DesperateFight/>` on the `Halberdier` (a skirmish on a test map, the minimised
-interface, British against a German AI):* three pairs of British Halberdiers, selected, throw torches at a German House
-each. The pair at the top left has 20 % of its hit points (a throw every 2 s), the middle one 40 % (2.4 s) and the one at
-the bottom right 100 % (3 s). The House of the first pair falls at about 37 s of game time and the next one about five seconds later;
-the third still stands with 120 hit points when the video ends. At two and a half times the speed.
-[Full video (MP4)](media/desperateFight-wol.mp4).
+interface, Chinese against a German AI):* three pairs of Halberdiers throw torches at an enemy House each. The pair at the
+top left, selected, has 20 % of its hit points (a throw every 2 s; the panel says `Attack speed x1.5` and 2 beside the
+siege attack), the middle one 40 % (2.4 s) and the one at the bottom right 100 % (3 s). The House of the first pair falls
+at about 36 s of game time and the next one at about 41 s; the third still has 48 hit points at 46 s. At two and a half
+times the speed. [Full video (MP4)](media/desperateFight-wol.mp4).
 
 ![desperateFight in WoL, key off](media/desperateFight-wol-control.gif)
 
-*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, and the three Houses go down
-together: at 48 s of game time each has 120 hit points left. The same speed. [Full video (MP4)](media/desperateFight-wol-control.mp4).
+*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, the panel says 3, and the three
+Houses lose the same: at 42.4 s of game time they have 228, 228 and 192 hit points left. The same speed.
+[Full video (MP4)](media/desperateFight-wol-control.mp4).
+
+![desperateFight in WoL: a tech changes the factor](media/desperateFight-tech-wol.gif)
+
+*In WoL, a tech with `DesperateFightFactor` (Chinese against a German AI):* a `Dragoon` at 45 % of its hit points fires at
+a House every 2.4 s, `Attack speed x1.25` in the panel. At 20 s of game time a tech sets the factor of the step of 50 % to
+2: the panel changes to `x2` and 1.50, and the Dragoon fires every 1.5 s. At twice the speed.
+[Full video (MP4)](media/desperateFight-tech-wol.mp4).
 
 ```
 desperateFight [log]
@@ -4707,6 +4950,12 @@ desperateFight [log]
 <!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
 <Effect type='Data' amount='1.00' subtype='DesperateFight' relativity='Absolute'>
   <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+<!-- changes its numbers: here the step of 30 % goes from x1.5 to x1.75, and the step of 50 % starts at 60 % -->
+<Effect type='Data' amount='0.25' subtype='DesperateFightFactor' relativity='Absolute' step='0.3'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.60' subtype='DesperateFightBelow' relativity='Assign' step='0.5'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
 ```
 
 - **The values:** `below` is a share of the unit's hit points, above 0 and up to 1. The text is how many times as often it
@@ -4714,14 +4963,23 @@ desperateFight [log]
   is under decides, so the factors do not multiply. The request names the thresholds but no amounts: 1.25 and 1.5 are
   ours, so change them as you need.
 - **What gets faster:** every attack with a ROF, melee and ranged, and its animation. The damage of each hit stays the same.
+  A ship's broadside too (2026-12-19): the game fires its cannons at random moments, on average one ROF apart, and the
+  factor shortens those gaps. Before that date a ship with the tag kept its normal rate.
 - **It follows the hit points:** a healed unit goes back to its normal rate at its next attack.
-- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
-  no tag it uses the default ones.
+- **By tech:** `DesperateFight` turns the ability on or off for a player's units. On a proto with no tag it uses the default
+  values. `DesperateFightFactor` and `DesperateFightBelow` (2026-12-19) change its factors and thresholds, with the
+  relativities of any `Data` effect (`Absolute` adds, `Percent` multiplies, `BasePercent` adds a share of the tag's value,
+  `Assign` sets). `step` names the threshold as the data writes it, also after a tech moved it; without `step` the effect
+  changes every threshold. A `step` the unit does not have changes nothing and is named in the log. They do not turn the
+  ability on.
+- **In the panel** (2026-12-19), [`minUIStats`](#minuistats) writes `Attack speed x1.5` under the unit's name while the ability
+  acts, and the ROF beside each attack is the real one at that moment. The [`min-ui`](../wol-fixes/min-ui/README.txt) pack
+  has the row; in your own `minuirows.xml` the item is `{desperateFight}`.
 - **With other keys:** [`containedUnitsROF`](#containedunitsrof) and [`numberOfShots`](#numberofshots) change the interval
   first, then this factor divides it. Rate of fire techs and auras still multiply the result. For a unit marked by
   [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without the overheal.
-- **Not covered:** the panel still shows the data's ROF, and nothing on the unit tells that the ability is active. An attack
-  whose ROF comes from something other than its action (an ability's own) is not changed.
+- **Not covered:** nothing on the unit itself tells that the ability is active. An attack whose ROF comes from something other
+  than its action (an ability's own) is not changed.
 - **Saved games:** nothing to save; a tech's effect is applied again by the game when it loads.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `desperateFight: applied`. With `log`, the tags read and each change of a unit's rate (up to 400): `unit 16
@@ -4739,12 +4997,21 @@ desperateFight [log]
   - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`) and with `containedUnitsROF` and
     `numberOfShots` on: 14 shots in 29 s at 20 % of the hit points;
   - a wrong tag (`below="2"`) is named in the log and the unit has no ability.
-- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold.
+- **Also confirmed** (2026-12-19, single player, WoL copy, an AI of a random civ):
+  - techs on a `Dragoon`: the step of 50 % moved to 80 % and the one of 30 % raised to x2; at half its hit points it then
+    fired every 2.4 s and at 20 % every 1.5 s, instead of 3 s. An effect with a `step` it does not have changed nothing;
+  - bursts: a `Skirmisher` with three shots 0.4 s apart, at 20 % of its hit points, waits 266 ms between them;
+  - ships: a `Galley`'s broadside at 25 % of its hit points fires on average every 1333 ms, not 2000;
+  - the panel: `Attack speed x1.25`, with 2.40 beside an attack of 3 s, and `x1.5`, with 2;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`), and after loading a save: the same.
 - **Performance** (2026-12-18, `legacybench.py`, 120 Hussars against 120 Uhlans with both abilities, `desperateFight` and
   `lowHitpointHeal` on and off, three 30 s runs each, in turns): while both armies are whole (seconds 2 to 8) 590 to 615 fps
   with the keys and 596 to 621 without, the update 0.57 to 0.61 ms and 0.56 to 0.59. Later the runs with the keys are slower
   (median 631 and 692 fps), as the healed units live on and fight; one frame of 65 to 95 ms falls at the same second in two runs
   with the keys and in one without.
+  Measured again on 2026-12-19, with the techs' numbers, the panel's text and the options in the DLL (the same fight, three runs
+  each in turns; games of other sessions were open from the fourth run on): 596 to 609 fps with the keys and 605 to 635 without in
+  seconds 2 to 8, about 3 % less, the update 0.54 to 0.55 ms and 0.51 to 0.55; later, median 712 to 764 and 702 to 716 fps.
 
 #### numberOfShots
 
@@ -5249,6 +5516,83 @@ powerShots [log]
     a flash is already about half a pistol's length ahead of the muzzle, the particles' own speed (8 m/s,
     `musket_fire_A.particle`; inferred).
   - Not tested: multiplayer, beside WoL's DLL.
+
+#### movingAttack
+
+*A unit that shoots while it walks or rides, without stopping.*
+
+**Added:** Saturday 2026-12-19 09:20
+
+![movingAttack in WoL](media/movingAttack-wol.gif)
+
+*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-19, a scene with no AI, the minimised
+interface):* four Dragoons, selected, are ordered to a point far behind three pairs of Pikemen. They never stop: each fires
+at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. Five of the six
+Pikemen are hurt by the time they are past. There is no firing gesture. At normal speed.
+[Full video (MP4)](media/movingAttack-wol.mp4).
+
+![movingAttack in WoL, key off](media/movingAttack-wol-control.gif)
+
+*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Pikeman loses a hit point.
+[Full video (MP4)](media/movingAttack-wol-control.mp4).
+
+```
+movingAttack [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<MovingAttack effect="pistolshot_right" sound="PistolShot"/>      <!-- its normal ranged attack, with smoke and sound -->
+<MovingAttack damage="0.5" rate="0.5"/>                            <!-- on the move: half the damage, half as often -->
+<MovingAttack tactic="Volley">VolleyAttack</MovingAttack>          <!-- only that attack, only in that tactic -->
+<MovingAttack active="0"/>                                         <!-- off until a tech (a card) turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: a card that gives it to a player's Dragoons, and another that raises its damage on the move -->
+<Effect type='Data' amount='1.00' subtype='MovingAttack' relativity='Absolute'>
+  <Target type='ProtoUnit'>Dragoon</Target></Effect>
+<Effect type='Data' amount='1.25' subtype='MovingAttack' field='damage' relativity='Percent'>
+  <Target type='ProtoUnit'>Dragoon</Target></Effect>
+```
+
+- **When it fires:** while the unit carries out a move order, alone or in a group. Standing, it fights as always. It does not
+  aim at the unit you order it to attack: that is a normal attack order, and it stops for it.
+- **At whom:** the nearest enemy its player sees, in range, of the types its tactic attacks on its own (`<AutoAttackType>`).
+- **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
+- **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
+- **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
+- **How it looks:** the unit goes on with its walk animation: there is **no firing gesture**. `effect` names a particle
+  and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
+  attack animation, in its anim file.
+- **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
+  It works on a proto with no tag too, with the defaults and no smoke.
+- **For a while only (an active ability):** put the effect in a tech with `<EffectDuration>` ([`timedTechs`](#timedtechs)), with
+  `relativity='Absolute'`: the game never undoes an `Assign`. Or give the unit a tactic for it and name it in `tactic`.
+- **With other keys:** what changes the rate of fire counts here too ([`containedUnitsROF`](#containedunitsrof),
+  [`desperateFight`](#desperatefight), [`passiveAbilities`](#passiveabilities)).
+- **Saved games:** it goes on after a load, with its techs. A shot fired on the move that is still in the air when the game is
+  saved does no damage after the load (seen with Grenadiers).
+- **Performance:** measured together with [`passiveAbilities`](#passiveabilities), in a full match of 8 players: no difference
+  above that between runs.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `movingAttack: applied`. With `log`, the tags read, the techs, and each shot (up to 400): `10.65 s: unit 13 (Dragoon) of
+  player 1 fires StaggerRangedAttack at unit 15, 10.1 m away; next in 3000 ms`.
+- **Status:** confirmed (2026-12-19, single player, WoL copy):
+  - damage on a Crossbowman: 17.6 a shot standing, 8.8 on the move with `damage="0.5"`, 35.2 after a tech set it to 2;
+  - the shared wait: a Dragoon that fired on the move and then stopped in range fired its next shot 3.4 s later;
+  - `rate="0.5"`: a Ruyter fired every 6 s instead of 3;
+  - a `CavalryArcher` with `active="0"` and a `Crossbowman` with no tag fired on the move only after a tech turned it on; a
+    Skirmisher whose tag names an attack it does not have never did;
+  - `tactic="Defend"`: a Ruyter fired on the move in that tactic, and passed 6 m from three Settlers in another one without
+    a shot;
+  - with `desperateFight` (x1.5) and `passiveAbilities` (ROF x2) at work: a shot every second on the move;
+  - saved and loaded: it went on firing, with the tech's damage;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and `wol.cfg`): the same 8.8 and 35.2;
+  - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
+  - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
+    met an enemy in it, so none fired.
+- **Not tested:** multiplayer and ships.
 
 #### attackTargetLock
 
@@ -6079,7 +6423,7 @@ log my.xml`), optional, holds rows by unit type and the names of the ranks:
 - **Techs (2026-11-05):** two `Data` effects on a proto act on one player's copy: `subtype='VeterancyEnable'`
   (`relativity='Assign'` and amount 0 turns the rows off for that player, anything else on; base 1) and
   `subtype='VeterancyBonus'` (a factor on what every row adds: a row of 1.5 with amount 2 gives ×2.0, with 0.5 gives
-  ×1.25; base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. Ranks already granted are game modifiers and stay as they were; the
+  ×1.25; base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. Ranks already granted are game modifiers and stay as they were; the
   factor shows in the log as `, x2`. In WoL (2026-11-05) the Pikeman with a row of 1.5 at 1 kill and the tech of
   amount 2 (`Assign`) on player 1: player 1's Pikemen logged `rank 1, x2` and player 2's `rank 1, x1.5`; with
   `VeterancyEnable` 0 player 1's logged no rank. A tech cannot add or change the rows themselves. A tech that
@@ -6588,21 +6932,42 @@ damagePropagation [log]
 
 *A unit about to die heals completely, once every few minutes.*
 
-**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Friday 2026-12-18 19:02
+**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Saturday 2026-12-19 09:22
 
 ![lowHitpointHeal in WoL](media/lowHitpointHeal-wol.gif)
 
 *In WoL, with `lowHitpointHeal log` and `<LowHitpointHeal/>` on the `Hussar` (a skirmish on a test map, the minimised
-interface, British against a German AI):* a British Hussar, selected, fights six German Crossbowmen. At 19.2 s of game time
-it is left with 23.6 of its 320 hit points and is back at 320 at once (the line at the bottom). It goes on and kills five
-of them; the next time it falls under 10 % the cooldown still has 280 s to go, and it dies. At two and a half times the
-speed.
-[Full video (MP4)](media/lowHitpointHeal-wol.mp4).
+interface, Chinese against a German AI):* a Hussar, selected, fights six enemy Crossbowmen, with `Heal ready` under its
+name. At 15 s of game time it is left with 30.2 of its 352 hit points and is back at 352 at once (the line at the bottom);
+the panel then counts down `Heal in 299s`. It goes on, kills the last of them and ends with 162. At two and a half times
+the speed. [Full video (MP4)](media/lowHitpointHeal-wol.mp4).
 
 ![lowHitpointHeal in WoL, key off](media/lowHitpointHeal-wol-control.gif)
 
-*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It falls at about 23 s of game
-time, after killing two of them. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It is down to 32.4 hit points at
+20 s of game time and dies at about 29 s, with four of them alive. At twice the speed.
+[Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+
+![lowHitpointHeal in WoL: survive](media/lowHitpointHeal-survive-wol.gif)
+
+*In WoL, `survive="1"` (Chinese against a German AI):* two enemy forts (`FortFrontier`) fire 150 of damage every 3 s at a
+`Lancer`, selected, and a `Hussar`. Both have the heal ready, with `below="0.04"`; only the Lancer has `survive`. The third
+ball, at 8.7 s of game time, would kill each: the Lancer is left at 1 and heals to 315, the Hussar dies. With its wait
+running, the Lancer dies of the next deadly ball, at about 15 s. [Full video (MP4)](media/lowHitpointHeal-survive-wol.mp4).
+
+![lowHitpointHeal in WoL: over and uses](media/lowHitpointHeal-over-wol.gif)
+
+*In WoL, `over` and `uses` (Chinese against a German AI):* at 9 s of game time a trigger takes 95 % of three units' hit
+points. The `Skirmisher` (no options) and the `Musketeer` (`uses="1" cooldown="3"`) are full at once; the `Pikeman`
+(`over="10"`), selected, gets there in 10 s, with `Healing` in the panel. At 16 s the Musketeer is hurt again: its only use
+is spent, and it stays at 7.5. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-over-wol.mp4).
+
+![lowHitpointHeal in WoL: killReduces](media/lowHitpointHeal-kills-wol.gif)
+
+*In WoL, `cooldown="60" killReduces="10"` (Chinese against a German AI):* a `Cuirassier` that has just healed destroys
+enemy Houses, left at 10 % by a trigger. Each one that falls takes 10 s off its wait: the panel goes from `Heal in 50s` to
+39 at 13 s of game time, and from 29 to 18 at 25 s. At two and a half times the speed.
+[Full video (MP4)](media/lowHitpointHeal-kills-wol.mp4).
 
 ```
 lowHitpointHeal [log]
@@ -6614,11 +6979,23 @@ lowHitpointHeal [log]
 <LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>    <!-- the same, written out -->
 <LowHitpointHeal below="0.2" cooldown="600">0.5</LowHitpointHeal>  <!-- below 20 %: heals to 50 %, every 10 minutes -->
 <LowHitpointHeal active="0"/>                                  <!-- off until a tech turns it on -->
+
+<!-- options, all off when left out (2026-12-19); any of them can go together -->
+<LowHitpointHeal over="10"/>                                   <!-- the heal takes 10 seconds -->
+<LowHitpointHeal uses="1"/>                                    <!-- once in the unit's life -->
+<LowHitpointHeal survive="1"/>                                 <!-- a deadly hit leaves 1 hit point, and it heals -->
+<LowHitpointHeal killReduces="20"/>                            <!-- each kill takes 20 s off the wait -->
 ```
 
 ```xml
 <!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
 <Effect type='Data' amount='1.00' subtype='LowHitpointHeal' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+<!-- changes its numbers: the cooldown to 60 % of the tag's, the threshold 10 points higher -->
+<Effect type='Data' amount='0.60' subtype='LowHitpointHealCooldown' relativity='BasePercent'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.10' subtype='LowHitpointHealBelow' relativity='Absolute'>
   <Target type='ProtoUnit'>Halberdier</Target></Effect>
 ```
 
@@ -6628,17 +7005,34 @@ lowHitpointHeal [log]
 - **When it heals:** at the end of the step in which the unit loses the hit points, whatever took them: melee, shots, area
   damage, poison ([`damageOverTime`](#damageovertime)), a trigger. Several hits in the same step count together.
 - **A hit that kills still kills:** the unit must be left with hit points. Units with few hit points, or against strong
-  attacks, can go from above the threshold to dead in one hit: raise `below` for them.
+  attacks, can go from above the threshold to dead in one hit: raise `below` for them, or use `survive`.
+- **The options** (2026-12-19):
+  - `over` (seconds, up to 3600): the hit points come bit by bit, four times a second. The amount is fixed when the heal
+    begins, and the unit takes damage meanwhile, so it can end lower, or die. The cooldown counts from the start.
+  - `uses` (up to 255): how many times a unit can heal in its life. The cooldown still counts between them.
+  - `survive`: while the heal is ready, a hit that would kill the unit leaves it with 1 hit point and it heals at the end of
+    the step. For the game nothing died: the attacker gets no experience, and no key counts a kill. It works for hits, area
+    damage and the triggers that damage a unit; the trigger Kill and the Delete key still kill. An explorer or hero with it
+    is not knocked out while the heal is ready. With `cooldown="0"` too, no hit ever kills the unit.
+  - `killReduces` (seconds): each unit of another player that it kills takes that much off its current wait. Kills made
+    before its first heal do not count.
 - **During the cooldown** the unit takes damage as any other. If it is still alive and under the threshold when the cooldown
   ends, it heals then, with no new hit.
 - **Not healed:** a knocked out explorer or hero, and a building that is not finished.
-- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
-  no tag it uses the default ones. A unit already under the threshold heals as soon as the tech is in.
+- **By tech:** `LowHitpointHeal` turns the ability on or off for a player's units. On a proto with no tag it uses the default
+  values. A unit already under the threshold heals as soon as the tech is in. `LowHitpointHealBelow`, `LowHitpointHealTo` (the
+  share it heals to) and `LowHitpointHealCooldown` (seconds) change the numbers (2026-12-19), with the relativities of any
+  `Data` effect; a new cooldown counts for a unit that is already waiting. They do not turn the ability on, and the options
+  above stay the tag's.
+- **In the panel** (2026-12-19), [`minUIStats`](#minuistats) writes under the unit's name `Heal ready`, `Heal in 142s`,
+  `Healing` (with `over`) or `Heal used` (with `uses`). The [`min-ui`](../wol-fixes/min-ui/README.txt) pack has the row; in
+  your own `minuirows.xml` the item is `{lowHitpointHeal}`.
 - **With other keys:** for a unit marked by [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without
   the overheal. With [`desperateFight`](#desperatefight), the healed unit goes back to its normal rate.
-- **A transform** into another proto (`TransformUnit`) ends the cooldown: the game drops what the unit carries.
-- **Not covered:** nothing on the unit shows the heal or its cooldown.
-- **Saved games:** the cooldown goes on after a load.
+- **A transform** into another proto (`TransformUnit`, a revolution) keeps the wait, the uses and a heal under way
+  (2026-12-19), also when the new proto has no ability and the unit turns back later.
+- **Not covered:** nothing on the unit itself shows the heal or its cooldown.
+- **Saved games:** the cooldown, the uses and a heal under way go on after a load.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `lowHitpointHeal: applied`. With `log`, the tags read, each heal and each wait (up to 400): `20.0 s: unit 22
   (Halberdier) of player 1 heals from 10.0 to 200.0 of 200.0; not again for 300 s`. A wrong tag is named in the log and
@@ -6663,8 +7057,180 @@ lowHitpointHeal [log]
   - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
     320, not to 640;
   - the AI plays on (no XS error).
-- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too.
-- **Performance:** measured together with [`desperateFight`](#desperatefight): no cost while the armies are equal.
+- **Also confirmed** (2026-12-19, single player, WoL copy, an AI of a random civ):
+  - `survive`, with a `FortFrontier` firing: a Hussar at 52 of 352 and an Explorer at 100 of 400 took a deadly shot, were
+    left at 1 and went to full in the same step. The next deadly shot, 9 s later and with the wait running, killed the
+    Hussar and knocked out the Explorer. A trigger's 100 % damage also left a Hussar at 1; the trigger Kill and the Delete
+    key killed it with the heal ready;
+  - `over="10"`: a Halberdier went from 10 to 200 in 10 s, 4.75 every quarter of a second. Saved at 4.4 s of it and loaded,
+    in the same game and after starting it again, it ended at full at the same moment;
+  - `uses="1"`: an Uhlan healed once, and at 10 % with its cooldown over it stayed there;
+  - `killReduces="10"`: a Hussar that killed a Settler had 10 s less to wait;
+  - techs on a `Dragoon` (cooldown 40 to 10 s, below 0.1 to 0.3, heals to half): it healed at 25 % to half, and again
+    exactly 10 s later;
+  - a transform during the cooldown: a Pikeman that healed at 8 s became a Musketeer at 14 s, a Longbowman (no ability) at
+    20 s and a Pikeman again at 24 s, under the threshold from 16 s on. It healed at 38 s, when its 30 s ended;
+  - with `DetonationHitpointThreshold` 0.2 and `below="0.4"`: a Dopplesoldner left at 35 % healed; one left at 15 % by one hit
+    detonated and was not healed;
+  - ships: a Galley and a Caravel healed, the second one with `over="4"`, under fire;
+  - beside WoL's DLL, with save and load: the same.
+- **Not tested:** `survive` against poison.
+- **Performance:** measured together with [`desperateFight`](#desperatefight): about 3 % of the frame rate at most, with 240 units
+  that have both abilities. `survive` and `killReduces` were not in that fight.
+
+#### passiveAbilities
+
+*Passive abilities you write yourself, such as a unit that hits harder when it is nearly dead, or a hero with a second life.*
+
+**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Saturday 2026-12-19 08:27
+
+![passiveAbilities, thresholds, in WoL](media/passiveAbilities-stats-wol.gif)
+
+*In WoL, with `passiveAbilities log` (2026-12-19, a skirmish on a test map, the minimised interface, Maori; the `Spearman` has
+the two abilities of the example below):* three Spearmen, each on a House of 1200 hit points. The one at 100 % of its hit points
+has Fresh Troops and hits for 52.5. The one at 80 % has nothing and hits for the normal 35. The one at 20 %, selected, shows
+`Last Stand x1.65`: it hits for 35 too, but more often. After 27 s the Houses are at 780, 920 and 745. The two icons of the
+Abilities row are the game's and WoL's own. At twice the speed.
+[Full video (MP4)](media/passiveAbilities-stats-wol.mp4).
+
+![passiveAbilities, thresholds, in WoL, key off](media/passiveAbilities-stats-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* all three hit for 35 at the same rate, and the three Houses end at 920. The icons
+stay, because they are data, but do nothing. [Full video (MP4)](media/passiveAbilities-stats-wol-control.mp4).
+
+![passiveAbilities, a rally, in WoL](media/passiveAbilities-rally-wol.gif)
+
+*In WoL, with `passiveAbilities log` (the same match):* three Marksmen burn a House beside a Rangatira, 8 hit points a torch. At
+90 s a trigger takes the Rangatira to 160 of its 400 hit points, under the 50 % of its Rally: the Marksmen within 14 m show
+`Rally x2` and each torch takes 16. At one and a half times the speed.
+[Full video (MP4)](media/passiveAbilities-rally-wol.mp4).
+
+![passiveAbilities, a rally, in WoL, key off](media/passiveAbilities-rally-wol-control.gif)
+
+*In WoL, key off (the same data and scene, with the Rangatira hurt at 28 s):* it falls to 160 hit points and nothing changes: the
+Marksmen's torches go on taking 8 each. [Full video (MP4)](media/passiveAbilities-rally-wol-control.mp4).
+
+![passiveAbilities, events, in WoL](media/passiveAbilities-events-wol.gif)
+
+*In WoL, with `passiveAbilities log` (the same match):* a Rangatira against five Halberdiers at half their hit points. At 15.3 s
+it is left with 92 of 400: Second Phase heals it to 332 and a blast with the mortar's effect hurts everyone around, and the
+Halberdier it kills gives it Bloodlust (40 hit points more, and double damage for 10 s). A second kill at 20.3 s heals 40
+again. The panel counts down `Second Phase` from 300 s. It is knocked out in the end, with two Halberdiers dead and the other
+three under 60 of 200. At twice the speed.
+[Full video (MP4)](media/passiveAbilities-events-wol.mp4).
+
+![passiveAbilities, events, in WoL, key off](media/passiveAbilities-events-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the Rangatira is knocked out in seconds and the five Halberdiers live. [Full video (MP4)](media/passiveAbilities-events-wol-control.mp4).
+
+```
+passiveAbilities [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit>; as many as you want (up to 16) -->
+<PassiveAbility name="Berserker" stat="Damage" below="0.5">1.25</PassiveAbility>          <!-- +25 % damage under 50 % -->
+<PassiveAbility name="FreshTroops" stat="Damage" above="0.95">1.2</PassiveAbility>        <!-- +20 % damage at 95 % or more -->
+<PassiveAbility name="LastStand" stat="Armor" below="0.5" ramp="1">1.5</PassiveAbility>   <!-- from x1 at 50 % to x1.5 at 0 % -->
+<PassiveAbility name="Rally" stat="ROF" below="0.3" radius="12" unittype="AbstractInfantry">1.25</PassiveAbility>
+                                                  <!-- under 30 %, your infantry within 12 m attacks 25 % faster -->
+<PassiveAbility name="SecondPhase" on="low" below="0.1" cooldown="300" heal="1" blast="BlastAction"/>
+                                                  <!-- under 10 %: heals, and damages what is around it; every 5 minutes -->
+<PassiveAbility name="Bloodlust" on="kill" stat="Damage" duration="8" heal="0.1">1.5</PassiveAbility>
+                                                  <!-- each kill: 10 % of its hit points, and +50 % damage for 8 s -->
+<PassiveAbility name="Vengeance" on="allyDeath" radius="15" unittype="AbstractInfantry" stat="ROF" duration="5" cooldown="20">1.5</PassiveAbility>
+<PassiveAbility name="Elite" stat="Damage" above="0" active="0">1.1</PassiveAbility>       <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: field is what the tech changes; the rest is a normal Data effect -->
+<Effect type='Data' amount='1.00' subtype='PassiveAbility' ability='Elite' field='active' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.10' subtype='PassiveAbility' ability='Berserker' field='value' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>                                    <!-- 1.25 becomes 1.35 -->
+```
+
+**A name and an icon of its own**, with the game's own data and nothing new in the DLL (the spearman of the first video):
+
+```xml
+<!-- stringtabley.xml -->
+<String _locID ='995001'>Fresh Troops</String>
+<String _locID ='995002'>+50 % damage at 95 % of the hit points or more.</String>
+<!-- data\abilities\powers.xml -->
+<power name='FreshTroops' type='UnitAction'><displaynameid>995001</displaynameid><rolloverid>995002</rolloverid>
+  <icon>War of the Triple Alliance\Icons\Natives\maori_wharenui\haka_aura</icon></power>
+<!-- data\abilities\abilities.xml: the proto's name in lower case -->
+<polyspearman><ability>FreshTroops<alwaysdisabledingrid>true</alwaysdisabledingrid></ability></polyspearman>
+<!-- protoy.xml: the row of abilities, and the name for the panel -->
+<Command column='1' page='11' row='1'>Abilities</Command>
+<PassiveAbility name="FreshTroops" nameid="995001" stat="Damage" above="0.95">1.5</PassiveAbility>
+```
+
+**Abilities that last while a condition holds** (no `on`):
+
+| Attribute | What it is |
+|---|---|
+| `name` | Required. The log, the techs and the panel use it. |
+| `stat`, and the text | The stat and its factor: 1.25 is +25 %. `Damage`, `MaxHP`, `ROF` (attacks that many times as often), `Armor`, `DamageTaken` (0.8: takes 20 % less), and any other `<ModifyType>` name, such as `Speed` or `LOS`. |
+| `below`, `above` | The threshold, a share from 0 to 1: under it, or at it and over. Both together make a band. |
+| `ramp="1"` | The factor grows with the distance to the threshold instead of coming all at once, in steps of 5 %. |
+| `trigger="lifespan"` | The share of its `<Lifespan>` that is left, instead of its hit points. |
+| `radius`, `unittype` | With both, the units of that type around it, of the same player, get the factor, and the unit itself does not. It ends about half a second after they leave or the carrier dies. Two carriers do not add up. |
+
+**Abilities that happen** (`on`):
+
+| Attribute | What it is |
+|---|---|
+| `on="low"` | It falls under `below`. With `trigger="lifespan"`, its lifespan does. |
+| `on="kill"` | It deals a killing blow. |
+| `on="allyDeath"` | A unit of `unittype` (any, without it) of its player dies within `radius`. |
+| `cooldown`, `uses` | Seconds of game time before the next time, and how many times at most. Without them, every time. |
+| `heal` | That share of its hit points, at once, up to 100 %. |
+| `stat` with `duration` | The factor in the text, for that many seconds. |
+| `blast`, `impacteffect` | One of the unit's own actions, with a `DamageArea`, hits around it: its damage, area and `DamageFlags`. It shows that action's impact effect, or the one named here (`effects\impacts\mortar`). Both work alone. |
+| `lifespan` | Seconds added to its life, for a unit with a `<Lifespan>`. |
+| `transform` | It becomes that proto. The wait goes on if the new one has an ability of the same name. |
+
+- **Both kinds:** `active="0"` starts without it, until a tech turns it on. `nameid` is a string for the panel.
+- **Armor:** `Armor` multiplies the armor the unit has against that damage, up to 95 %. A unit with none against it gets
+  nothing, so `DamageTaken` is the one that always works.
+- **Techs:** `field` is `active`, `value` (the text), `below`, `above`, `radius`, `cooldown`, `duration`, `heal`, `lifespan` or
+  `uses`; without it, `active`. Only for that player. The tag must be on the proto, with `active="0"` if it starts off.
+- **Performance** (2026-12-19, `legacybench.py`, a saved match of 8 players with 200 units each, all fighting and nearly all
+  with abilities): with this key, `shieldAuras`, `desperateFight`, `lowHitpointHeal`, `detonationDeath` and `movingAttack`
+  on, 403, 414 and 417 fps; with the six off, 419, 426 and 408. That is 1.5 % less on average, inside the 4 % between the
+  runs without them. One of the runs with them had a single frame of 81 ms; no other frame passed 50 ms.
+- **On the panel:** with [`minUIStats`](#minuistats), `{passives}` is the abilities at work and the waits: `Last Stand x1.65`,
+  `Second Phase 287s`. The pack `wol-fixes/min-ui` shows it. The panel's damage has the factor already,
+  and so has the rate of fire beside each attack.
+- **Ships:** `stat="ROF"` reaches a ship's broadside too. A Galley whose ability a tech turned on (x2) went from 48 to 92
+  damage a second; the enemy's, without it, stayed at 45 to 47 (2026-12-19).
+- **With `desperateFight`**, the two factors multiply: a Dragoon with x1.5 and x2 fires every second, not every 3.
+- **When it looks:** a unit's share is read four times a second of game time, and the events at the end of the step.
+- **A hit that kills still kills.** For one that survives it, see [`lowHitpointHeal`](#lowhitpointheal).
+- **Not at work:** on a knocked out hero, and on a building that is not finished.
+- **Saved games:** factors, waits and uses go on after a load.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `passiveAbilities: applied`. With `log`, the tags read and each change (up to 600 lines). A wrong tag is named in
+  the log, with the reason, and ignored.
+- **Status:** confirmed (2026-12-19, single player, WoL copy, its own AI):
+  - hits on a House: 54 in place of 36 (`Damage` 1.5 under 50 %), 45.6 in place of 30.4 (at 95 % or more), and back to 30.4
+    when the unit was hurt; `ROF` 2, a shot every 1.5 s in place of 3;
+  - `Armor` 3 with `ramp` under 80 %, at 50 % and 47 % of its hit points: 34 % and 36 % armor in place of 20 %; `DamageTaken`
+    0.5: 22 in place of 44; `MaxHP` 1.5: 76 hit points became 114;
+  - a rally: 30 in place of 20 while the hurt carrier lived, 20 again after its death;
+  - `low` at 8.0, 23.2 and 38.2 s with a cooldown of 15 s, each with its blast; `kill`; `allyDeath` with `uses="2"`, twice of
+    three deaths;
+  - a lifespan of 50 s: `Damage` 2 in its second half, and 20 s more once, at a fifth of it;
+  - a transform during the cooldown: the new unit, with an ability of the same name, waited;
+  - techs at 25 s: one turned on, a value changed from 1.5 to 2.5, and a name that does not exist told in the log;
+  - saved and loaded with a factor, a rally and a wait at work: the same hits after it, none doubled;
+  - an Outpost at 40 % as the carrier of a rally: the Musketeer beside it took 40 in place of 20 from a House;
+  - `below` and `above` together (30 % to 60 %): x3 at 50 %, x1 at 25 %; `Speed` and `LOS` at 40 %;
+  - techs that turn an ability on at 12 s and off at 30 s: 54 in place of 36, and 36 again;
+  - an Explorer knocked out by 5000 damage: nothing happened. A `blast` that names no action of the unit: the log says so;
+  - a Pikeman and a Halberdier with factors at work, converted: they kept them with their new owner;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`): the same numbers.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
@@ -9161,7 +9727,7 @@ sharedBuildLimit [log]
   not exist in the stock data: `customAbstractTypes` is not needed, the key registers it.
 - **`subtype='EnableSharedBuildLimit'`** (a `Data` tech effect on a proto, 2026-11-05): `relativity='Assign'` with
   amount 0 turns the share off for that player's copy of the proto, which then keeps its own limit; anything else
-  turns it on again (base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. The other edition's `SharedBuildLimitUnit` and
+  turns it on again (base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. The other edition's `SharedBuildLimitUnit` and
   `AddSharedBuildLimitUnitType` subtypes carry a name, which a `Data` effect's amount cannot: not built. In WoL
   (2026-11-05) a tech with amount 0 on the villager of the settler test above logged `1 -> 0` and the same order
   trained all 3 (8 villagers), with no `room` line.
@@ -9859,7 +10425,7 @@ trainBatchSize [log]
 - **Above the default:** with 8, eight clicks share one action. A Shift+click still asks for 5.
 - **A tech changes it per player (2026-11-05):** the effect `<Effect type='Data' subtype='TrainBatchSize' amount='3'
   relativity='Absolute'><Target type='ProtoUnit'>X</Target></Effect>` changes the size for that player's copy of the
-  proto, from the tag's size (or the stock 5 without a tag). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. Another
+  proto, from the tag's size (or the stock 5 without a tag). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. Another
   player's units keep the tag. With `log`: `trainBatchSize: proto 1842, tech subtype TrainBatchSize, relativity 1,
   amount 3: 1 -> 4`. In WoL (2026-11-05) that tech on the villager with `DontTrainInBatches` gave
   `queues up to 4 per action (stock 5)` and an order for 3 was one action.
@@ -10609,7 +11175,8 @@ timedTechs [notext] [log]
   [`researchInAllSelected`](#researchinallselected) and its flag, one click starts it in all the selected houses.
 - **Without it, the tech is the player's:** one house at a time, and nobody can research it again until the time ends.
   Its `<Effects>` end too, undone as the game undoes a tech's, so this works for any effect the game can undo:
-  `<EffectDuration>` alone makes a temporary bonus for the whole army. It also runs when another effect activates the
+  `<EffectDuration>` alone makes a temporary bonus for the whole army. Write such effects with `Absolute`, `Percent` or
+  `BasePercent`: the game never undoes `relativity ='Assign'`, so its value would stay for good. It also runs when another effect activates the
   tech (`<Effect type ='TechStatus' status ='active'>X</Effect>` in a card, say).
 - **The `<Effects>` of a tech with `YPInfiniteTech` are not undone:** they pile up at each research, so only the room ends.
   A home city card's own tech (`HomeCity`) never ends either: let it activate a timed one.
@@ -12555,12 +13122,14 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     ones the minimized panel already shows: the 4th attack on, `Gatherers`, `Group Health`. Each row is one line,
     label and value, with the label's colour and the big panel's tooltip;
   - building armor: the stock `Resists` gadgets show any proto with an armor above 0, not only type `Unit`;
-  - 31 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
+  - 34 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
     `{currentUnitLOS}`: `{uhcHitpoints}`, `{uhcSpeed}` (live), `{uhcBaseSpeed}`, `{uhcLOS}`, `{uhcArmor}` (with its
     icon), `{uhcArmorValue}`, `{uhcGarrison}`, `{uhcTrainPoints}`, `{uhcBuildPoints}`, `{uhcROF}`, `{uhcRange}`,
     `{uhcMinRange}`, `{uhcArea}`, `{uhcProjectiles}`, `{uhcCost}`, `{uhcPopulation}`, `{uhcBounty}`, `{uhcBuildLimit}`, `{uhcInventory}`,
     `{uhcLifespan}`, `{uhcOverheal}`, `{uhcVeterancy}`, `{uhcPoison}`, `{uhcRandomCost}`, `{uhcShipments}`,
-    `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`.
+    `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`,
+    `{uhcDesperateFight}`, `{uhcLowHitpointHeal}` (these two since 2026-12-19, with the items `desperateFight` and
+    `lowHitpointHeal`).
   - **Batch 2 (2026-11-17):** the items `rof`, `range`, `minRange`, `area` (per attack: the distinct values, each with
     the damage type's icon; `range` leaves out hand attacks), `cost` (the player's proto, with techs), `population`,
     `bounty` (the XP a kill gives), `buildLimit`, `inventory` (what a mine, bush or animal holds), `lifespan` (seconds
@@ -12583,7 +13152,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     <row gadget="unitselectionpanel-uhcPop" text="[icon:ui\ingame\stat_icon_building]{population}" tip="Population"/>
     <row gadget="unitselectionpanel-uhcSight" text="[icon:ui\ingame\stat_icon_los]{los}|[icon:ui\ingame\stat_icon_speed]{speed}" tip="Line of sight, speed"/>
     <row gadget="unitselectionpanel-uhcTrainGarrison" text="[icon:ui\ingame\stat_icon_traintime]{trainPoints}|[icon:ui\cursors\cursor_garrison]{garrison}" tip="Train time (seconds), garrison"/>
-    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}"/>
+    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}|{lowHitpointHeal}|{passives}"/>
     <row gadget="unitselectionpanel-uhcHitpoints" text="&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}" tipId="68852"/>
     <row gadget="unitselectionpanel-uhcResists" text="[icon:ui\ingame\stat_icon_armor] {armor}" tipId="35758"/>
     <replace row="unitselectionpanel-uhcHitpoints" stock="unitselectionpanel-unitHitPointsLabel,unitselectionpanel-unitHitPointsValue"/>
@@ -12792,7 +13361,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
   Escopetero's attack row showed its 4 projectiles (with the first rule, the tags as written; since the second rule
   that is `projectiles="data"`).
 - **Log:** `minUIStats: 7 rows and the normal interface's stat rows from ...\minuirows.xml; building armor shown in the
-  minimized panel's resists; 31 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
+  minimized panel's resists; 34 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
   gadgets; 0 stock labels; attack rows: the original ones written by the key, ROF after the damage, ability attacks
   only when enabled`, `data refs: 30 added after the game's 116`, then `hook reached: data refs registration (0x5D3229)`,
   `unit panel tail (0x4C8281)`, `minUIStats stat fill gate (0x4D725C)`, once per panel `minUIStats: panel ...: 5 of 5

@@ -1359,6 +1359,22 @@ records live on the stack for the length of the call. Evidence (`rea/evidence/ag
 and capstone over the exe's bytes for the callers and the out-of-line blocks 0x4DD628 and 0x64A32F): `ev_ca755380…` (FUN_004CB11C), `ev_204bff62…`
 (FUN_0049C1E5), `ev_eaca0080…` (FUN_005FE922, the entry's two particle sets), `ev_6061959a…` (FUN_0058F017).
 
+**A tech that detonates its building (2026-12-19).** `<DetonateBuilding>` is read through `AddTechTagHandler`; the names are kept
+and looked up as IDs (0x600BE1) at the first research that ends after a data load, because a save loaded from inside a match
+reads the protos again but not the techtree. The shared research end (`researchend.cpp`, the call 0x9E637B) gives the tech and
+the building. It runs inside the update of that building's own action, so the key does not remove the unit there: it asks the
+kill queue 0x4B4DC2 with the combat flags, as the threshold does, and the death observer fires the blast in the same drain as
+any other death. The building is left alone when its blast could not fire (no tag, no such action, an action not active).
+
+**The distance and the owners (2026-12-19).** The stock area damage works both out, so the key adds nothing to them. The share
+of each victim is `1 - d / (DamageArea * sqrt 2)`, with `d` from the point to the victim by vtable slot B8h (to the edge of a
+building's footprint); with the action's `<OuterDamageAreaDistance>` `[action+8Ch]` and `<OuterDamageAreaFactor>`
+`[action+90h]` it is two straight lines, 1 to the factor at that distance and the factor to 0 at `DamageArea`
+(0x4CDCEF..0x4CDD2B). The attacker's proto flag 3Fh, `AreaDamageConstant` (parser 0x5F69D1, 0x6B094F), gives 1. The share goes
+to TakeDamage once, as its multiplier; a key that deals the hit itself ([shieldAuras](#shieldauras)) scales that same
+multiplier, so it is never applied twice. The owners are the test 0x49AEE0 of `DamageFlags`. With `log`, a TakeDamage observer that
+only looks while a blast is dealing its damage writes each victim's distance, share and damage.
+
 A unit killed by the blast only joins the queue, and the drain reads the count again on each turn, so a chain runs in order
 and does not recurse. A proto's action is found by comparing the names of the database's list `[db+1FD8h]` for the IDs its action set
 has, and the ID is kept. The action is the one in the player's copy of the proto.
@@ -1397,6 +1413,31 @@ with the multiplier (or the damage) and the cap scaled, so its armor, the kill a
 part is `dealt × share / (1 − share)`, given as damage, so without armor; with `armor` it is the scaled hit instead. Both with
 p8 = 1 (no second alert or sound), p11 = 0 (no flinch) and p12 = −2 (no impact). The sum is returned. A flag keeps a hit set off
 inside a share (a blast at the unit's death) from being shared again.
+
+**Damage types.** `<ShieldDamageType>` goes through the shared action tag hook (`actiontags.h`) and is kept by {proto ID,
+action name}. The names become bits of the database's damage type list (`[db+44h]`, count `[db+48h]`) at the first hit. A
+hit's type is the byte `[[action+24h]+5]`; a hit with no action has none, so an aura limited to types leaves it alone.
+Carriers are filtered by type before the largest share is chosen.
+
+**Techs.** The share of a hit is read from the carrier's action, `[tactics+ACh]` (the player's copy), not from the modifier: the
+aura update writes the value into a modifier only when it makes it (a dancer's apart), so a tech would miss the units already
+covered. `ShieldShare` (`techsubtypes.h`) changes that field through `0x7F892A`. `MaximumRange` is stock, on the range array
+`[action+18h]`, but a unit's action copies its range to `[action+24h]` when it is set up (`0x4B3190`): the `call` of the scan in
+the aura update (`0x9D0443`) goes to a wrapper that, for a Shield aura, copies it again (`0x4946D6`) and then runs the scan
+`0x9CFF9A`. Nothing is saved: the techs' effects run again after a load.
+
+**Reflect.** After the shares, with the same flag on, `sum × <ShieldReflect>` goes to the attacker through the stock function below
+the handlers, so it is never shared or reflected again. Its arguments are the carrier's player, proto and unit ID, no action,
+the damage as given (no armor), p8 = p9 = 1, p11 = 0, p12 = −2 and p13 = 1. The attacker is looked up by the hit's unit ID: one that is
+gone, dead, contained (`[unit+6Ch]`), a projectile (proto flag 0Ah) or no longer an enemy of the carrier's player is left
+alone. Its death goes through the game's kill queue, after the update, so the attack in progress still has its unit. The tag's
+value is kept with the damage types; the `ShieldReflect` subtype's, per player's copy of the action.
+
+**Allies.** The scan returns the units of every player; it is the filter `0x9D0238` that keeps only the owner's (`0x9D0291`). Its one
+call, `0x9D0633`, is a shared hook (`aurafilter.h`, with `auraStacking`): when the stock filter refuses a unit and the aura covers
+allies, the key asks for an ally (`0x4707EC` with the other player's ID, not player 0) and runs the filter's other tests again:
+alive (vtable `+A4h`, `0x4802C6`), built (`0x44DDB4`), and the proto ID or abstract type of the action (`[tactics+9Eh]`,
+`[tactics+9Ch]`). From there the target is as any other for the game. The alliance and the switch are asked again at each hit.
 
 ### damagePropagation
 
@@ -4902,6 +4943,11 @@ The read at an attack's start (0x4A1189) also sets the rate of its animation, so
 The filter's gate is open only while some proto has the tag or a tech gave the ability to one; a unit without it costs
 one look at a table by proto ID.
 
+**A ship's broadside** is another action, with its own copy of the ROF (`[ua+84h]`) and no reads in common with the five.
+FUN_004CEE48 draws each cannon's delay from 0.25 to 1.75 times it. A hook on its read (0x4CEE84, 12 bytes, in `rofreads.*`)
+gives it the filtered value, so the sync random stream has the same number of draws. Only a filter added with
+`AddBroadsideRofFilter` is asked there: `containedUnitsROF` never reached broadsides, and still does not.
+
 **The factor.** At each read: hit points `[unit+64h]` over the 100 % of the unit (the max of 0x480408, or
 `overhealHitpointBars`' reference for a unit it marks). The steps are kept sorted, lowest threshold first, and the first
 one above the unit's share decides. Nothing is stored on the unit, so a save, a transform or a conversion need nothing,
@@ -4910,7 +4956,12 @@ and every machine reads the same hit points at the same step.
 **The tech switch** (`protoswitch.h`, shared with the other passive abilities). The Data subtype runs on the player's copy
 of the proto, and the new state is kept by that copy's address, with its proto ID as a guard, as `dodgeAnyUnit` does. The
 table is cleared when the data loads, which every match start and every load of a saved game do, and the game then runs
-the techs' effects again.
+the techs' effects again. `ProtoValues`, beside it, does the same for the ability's numbers, one value per copy and per
+index of the key's own: `DesperateFightFactor` and `DesperateFightBelow` use two indices per step. As a tech can put one
+threshold past another, the lowest one above the unit's share is looked for at each read instead of trusting the order.
+
+**The panel.** `unitinfo::AttackSpeed` works the factor out again for the unit on show; `minUIStats` divides the ROF of its
+`rof` item and of its attack rows by it, and the item `desperateFight` writes it.
 
 ### numberOfShots
 
@@ -5711,8 +5762,8 @@ Stock has no time limit for a tech, and a building's population room is always i
 looked at again. A `PopulationCapAddition` effect changes the proto, so every unit of it.
 
 - **0x9E637B** (the call of the activation 0x94CF27 at the end of a Research action, 5 bytes): the only place that has both
-  the tech and the building, `[action+10h]`. The wrapper runs the stock activation, then, for a tech with
-  `<BuildingPopulation>`, adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
+  the tech and the building, `[action+10h]`. The call is shared (`researchend.cpp`,
+  `AddResearchEndObserver`): it runs the stock activation, then, for a tech with `<BuildingPopulation>`, the key adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
   game time, the room).
 - **After each world update**, for each marker: the room is taken back when the time is over, when the unit is gone or
   when a transform in place ended its markers; a unit with a new owner takes its room to them. The raw room is saved by
@@ -8874,7 +8925,76 @@ game saves and loads. It is the only copy. When another game is running (another
 count jumping) or a tech turned the ability on, one walk over the units notes those that have it, so a unit that was
 already under its threshold is seen without a new loss.
 
-**The tech switch** is `desperateFight`'s (`protoswitch.h`).
+**The tech switch** and the techs' numbers are `desperateFight`'s (`protoswitch.h`).
+
+**The options.** The other three words of the marker hold them: word 2 the number of heals (low byte) and the tenths of a
+second that kills took off the wait, word 3 the hit points a spread heal (`over`) gives in all, 0 when there is none.
+- `over`: each step gives the part that belongs to the whole quarters of a second that passed since the heal began, so the
+  amount does not depend on the length of the steps, and a load goes on where it was.
+- `survive`: `AddTakeDamageLimit` (`takedamage.h`) puts the unit's hit points less 1 in the stock cap argument while the
+  heal is ready. TakeDamage works the damage out first, with its random rolls, then caps it, and only then tests for a
+  kill (0x4D4837): the random stream is the same, and no experience, kill observer or death follows. A second hit of the
+  same step finds the unit at 1 and the heal still ready, so it is capped too (to 0.00001). A death that is no damage (the
+  trigger Kill, the Delete key) does not pass here.
+- `killReduces`: a killing-blow observer (`killobservers.h`) adds to word 2 of the attacker's marker.
+
+**A transform in place** releases the action manager, and the marker with it. An observer (`transformcalls.h`) keeps the
+three words on a stack before the transform and writes them back after it, whatever the new proto is, so a unit that
+turns back into its first proto still waits.
+
+### passiveAbilities
+
+**The tags** are read per proto ID. A tech effect gives the player's copy of the proto its own list, made from the tags the
+first time (`g_copies`, keyed by the copy and checked by its ID, as `garrisonConvert`). The effect's own attributes
+(`ability`, `field`) come from its XML (`AddTechProtoSubtype`).
+
+**A factor is a stat modifier of the game** (0x4DD22D, operation 2, no time limit), so it multiplies with auras and powers,
+the panel reads it, and the game saves it. Changing a modifier's value in place does not make the game recompute the
+unit's stat record unless its state bit 37 is set, so a new factor ends the old modifier (0x9C05B8, by ID) and creates
+another. A marker of stat 74h per ability keeps the modifier's ID and the factor given; nothing is created while the factor
+stays the same, and the 5 % steps of `ramp` keep that rare.
+
+**Three stats are modifiers of ours,** numbers no stock code reads:
+- `Armor` (4Bh) and `DamageTaken` (4Ah). The stock Armor modifier multiplies only the armor that the unit's tactic gives
+  (0x69FECC), not the proto's. Both are applied to what the armor getter 0x49B323 returns, at its only call, 0x49B146, in the
+  damage of an action on a unit. `multiarmor` hooks the inside of the getter, so they work together.
+- `ROF` (4Ch). The stock one multiplies only the wait after an attack (0x48FA69); the animation hides it: in game, a
+  Skirmisher with 0.5 fired every 3 s as before. Through the five shared ROF reads (`rofreads.h`) it fires every 1.5 s.
+
+**Who is looked at.** A fifth of the unit table each 50 ms of game time, in table order, so each unit four times a second; a
+unit without abilities costs one lookup. A carrier of a `radius` ability queries the units near it (0x4A1C55) and renews
+their factor for 600 ms; the ones nobody renewed lose it.
+
+**Events** are noted where they happen and handled after the step, in ID order: the loss of hit points (`hploss.h`), the
+killing blow (`killobservers.h`), the death in the kill queue (`deathobservers.h`). What an effect causes, a blast that
+kills for example, waits for the next step. The blast is the stock area damage 0x4C9D89, as in `detonationDeath`. The wait is
+the game time of the last trigger, in the marker.
+
+**A transform** in place (0x9C754C) drops modifiers and markers. The waits are carried over by the transform observer; the
+factors come back at the next look.
+
+### movingAttack
+
+**Why a unit that walks does not fire.** An attack is an action of the unit, as a move is, and the unit carries out one at a
+time. Actions that run beside the move exist (TruckAttack, auras), but a ranged attack's states, its aim and its animation
+belong to the main action. So the key leaves the move alone and calls the projectile launch 0x499422 itself after the
+world update, as TruckAttack does (0x9EC6B6).
+
+**The unit action** that the launch wants is a zeroed block of ours with the five fields it reads: the tactics action, the
+unit, the target, and two empty IDs. The projectile, its accuracy, the damage, the bonuses and the kill are the game's.
+
+**The target** is the nearest enemy that the unit's player sees, of the type its tactic attacks on its own
+(`AutoAttackType`), in range of the attack that 0x489ECC picks for it, the stock choice; equal distances go to the lowest ID.
+
+**The wait is the game's own** (`[mgr+0B8h]`, `[mgr+0BCh]`, written by 0x48FA69). Before it was shared, nothing kept a unit
+from firing on the move and again as it stopped. The game saves it, so the key saves nothing. The interval goes through
+the shared ROF filters (`rofreads.h`), so `containedUnitsROF`, `numberOfShots` and the abilities count here too.
+
+**Cost.** A fourth of the unit table each 50 ms of game time; a unit that is not moving costs two reads, and only one
+whose wait is over looks for a target.
+
+**Smoke and sound** are tags of the attack's animation, which does not play. The tag names them instead, and only a player who
+sees the unit gets them, so they stay out of the simulation.
 
 ### impactBoneFix
 

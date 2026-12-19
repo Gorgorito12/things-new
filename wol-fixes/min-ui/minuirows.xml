@@ -31,6 +31,8 @@
        bounty (the XP a kill gives), buildLimit, inventory (what a mine, bush or animal holds),
        lifespan (seconds left, "40s"), and what other keys know, shown only when that key is on:
        overheal (overhealHitpointBars), veterancy (veterancyBonus), poison (damageOverTime),
+       desperateFight ("Attack speed x1.5" while a low unit attacks faster; rof and rofIcon then show the real
+       rate), lowHitpointHeal ("Heal ready", "Heal in 142s", "Healing", "Heal used"),
        randomCost (randomCost: the price range), shipments (shipmentCounts: the owner's cards per
        age), gatherRate (showGatherRate), auras (our aura keys acting on the unit: buildingWorkRateAuras,
        resourceGatherAuras, unitResourceAuras; the game's own auras show only in the values they change);
@@ -98,7 +100,7 @@
   <row gadget="unitselectionpanel-uhcSight" text="[icon:ui\ingame\stat_icon_los]{los}|[icon:ui\ingame\stat_icon_speed]{speed}" tip="Line of sight, speed"/>
   <row gadget="unitselectionpanel-uhcTrainGarrison" text="[icon:ui\ingame\stat_icon_traintime]{trainPoints}|[icon:ui\cursors\cursor_garrison]{garrison}" tip="Train time (seconds), garrison"/>
   <!-- Under the unit's name: what the unit is doing or what acts on it. -->
-  <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}"/>
+  <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}|{lowHitpointHeal}|{passives}"/>
   <!-- The hit points (the word, from the string table, in the labels' yellow) and the resists (a shield), in
        gadgets of their own over the original ones; while they show, the original label and value are hidden
        (<replace>), so without the key the layout shows the original "Hitpoints:" and "Resists:" rows in their

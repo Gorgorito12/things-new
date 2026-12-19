@@ -10,7 +10,8 @@
 - guide_dates.py: the dates of each feature in docs/modding-guide.md and docs/bug-fixes.md;
 - modder-tool/make_catalog.py: the key catalog, the pack hashes and packs-index.json.
 
-The checks are those three with --check, export_public.py --check and modder-tool/check.py --quick. They read the files
+The checks are those three with --check, export_public.py --check, modder-tool/check.py --quick, and that no tracked file
+keeps the conflict markers of a merge (README.md did, on 2026-12-19, and nothing saw it). They read the files
 in the working folder, not what is staged. tools/githooks runs this at every commit and merge
 (git config core.hooksPath tools/githooks, once per clone) and .github/workflows/checks.yml at every pull request.
 """
@@ -35,6 +36,12 @@ def run(command):
     return done.returncode, done.stdout.strip()
 
 
+def conflict_markers():
+    done = subprocess.run(["git", "grep", "-nIE", r"^(<{7}|>{7}) "], cwd=ROOT, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    return (0 if done.returncode == 1 else 1), done.stdout.strip()  # git grep gives 1 when nothing matches
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description="The checks before a commit.")
     ap.add_argument("--fix", action="store_true", help="write the generated files first")
@@ -52,6 +59,8 @@ def main(argv):
     checks = [[g, "--check"] for g in generators] + OTHERS
     with concurrent.futures.ThreadPoolExecutor(len(checks)) as pool:
         results = list(pool.map(run, checks))
+    checks.append(["conflict markers of a merge"])
+    results.append(conflict_markers())
     failed = stale = 0
     for command, (code, text) in zip(checks, results):
         if code:

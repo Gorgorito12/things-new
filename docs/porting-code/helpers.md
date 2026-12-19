@@ -36,10 +36,12 @@ Contents:
 - [State kept for a saved game](#state-kept-for-a-saved-game)
 - [Direct3D hooks](#direct3d-hooks)
 - [Research payment](#research-payment)
+- [Research end](#research-end)
 - [Can-research test](#can-research-test)
 - [Tech rollover](#tech-rollover)
 - [Button corner texts](#button-corner-texts)
 - [On/off switch of a passive ability](#onoff-switch-of-a-passive-ability)
+- [Aura filter](#aura-filter)
 - [Hit point losses](#hit-point-losses)
 - [ROF reads](#rof-reads)
 - [Floating bars](#floating-bars)
@@ -2004,6 +2006,15 @@ inline constexpr Site kArmorStore{"ArmorStore", 0x005F5EB7, kArmorStoreBytes, si
 inline constexpr std::uint8_t kArmorGetterBytes[] = {0x38, 0x98, 0xD3, 0x01, 0x00, 0x00, 0xC7, 0x44, 0x24, 0x08, 0x00, 0x00, 0x00, 0x00, 0x75, 0x0A, 0x8B, 0x80, 0xC4, 0x00, 0x00, 0x00};
 inline constexpr Site kArmorGetter{"ArmorGetter", 0x0049B32F, kArmorGetterBytes, sizeof(kArmorGetterBytes)};
 
+inline constexpr std::uint8_t kArmorGetterHeadBytes[] = {0x51, 0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x5C};
+inline constexpr Site kArmorGetterHead{"ArmorGetterHead", 0x0049B323, kArmorGetterHeadBytes, sizeof(kArmorGetterHeadBytes)};
+
+inline constexpr std::uint8_t kArmorGetterCallBytes[] = {0xE8, 0xD8, 0x01, 0x00, 0x00};
+inline constexpr Site kArmorGetterCall{"ArmorGetterCall", 0x0049B146, kArmorGetterCallBytes, sizeof(kArmorGetterCallBytes)};
+
+inline constexpr std::uint8_t kRemoveModifierBytes[] = {0x8B, 0x49, 0x58, 0x85, 0xC9, 0x0F, 0x85, 0xB2, 0x9A, 0x00, 0x00, 0x32, 0xC0, 0xC2, 0x04, 0x00};
+inline constexpr Site kRemoveModifier{"RemoveModifier", 0x009C05B8, kRemoveModifierBytes, sizeof(kRemoveModifierBytes)};
+
 inline constexpr std::uint8_t kProtoDtorHeadBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x04, 0xF4, 0xB9, 0x00};
 inline constexpr Site kProtoDtorHead{"ProtoDtorHead", 0x0058633D, kProtoDtorHeadBytes, sizeof(kProtoDtorHeadBytes)};
 
@@ -2076,11 +2087,23 @@ inline constexpr Site kRofAnim{"RofAnim", 0x004A1185, kRofAnimBytes, sizeof(kRof
 inline constexpr std::uint8_t kRofDelayBytes[] = {0x51, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x56, 0x8B, 0xF1, 0x8B, 0x88, 0x3C, 0x01, 0x00, 0x00, 0x8B, 0x91, 0x08, 0x01, 0x00, 0x00, 0x8B, 0x4E, 0x04, 0x85, 0xC9, 0x8B, 0x44, 0x24, 0x0C, 0x89, 0x96, 0xB8, 0x00, 0x00, 0x00, 0x89, 0x86, 0xBC, 0x00, 0x00, 0x00};
 inline constexpr Site kRofDelay{"RofDelay", 0x0048FA69, kRofDelayBytes, sizeof(kRofDelayBytes)};
 
+inline constexpr std::uint8_t kRofBroadsideBytes[] = {0x8B, 0x8E, 0x84, 0x00, 0x00, 0x00, 0xDB, 0x86, 0x84, 0x00, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x8C, 0x09, 0x95, 0x1D, 0x00, 0xD9, 0x05, 0xEC, 0x0A, 0xBA, 0x00, 0x33, 0xFF};
+inline constexpr Site kRofBroadside{"RofBroadside", 0x004CEE84, kRofBroadsideBytes, sizeof(kRofBroadsideBytes)};
+
 inline constexpr std::uint8_t kShotsLaunchCallBytes[] = {0x8B, 0x55, 0x6C, 0x52, 0x6A, 0x18, 0x8B, 0xCD, 0x83, 0xEC, 0x04, 0x8B, 0x44, 0x24, 0x04, 0x8B, 0xD1, 0x3B, 0x42, 0x34, 0x73, 0x20, 0x56, 0x8B, 0xC8, 0x83, 0xE1, 0x07, 0xBE, 0x01, 0x00, 0x00, 0x00, 0xD3, 0xE6, 0x8B, 0x4A, 0x30, 0xC1, 0xE8, 0x03, 0x0F, 0xB6, 0x14, 0x08, 0x23, 0xF2, 0x89, 0x74, 0x24, 0x08, 0x5E, 0x77, 0x07, 0x32, 0xC0, 0x83, 0xC4, 0x08, 0xEB, 0x05, 0xB0, 0x01, 0x83, 0xC4, 0x08, 0x8B, 0x55, 0x10, 0x50, 0x8B, 0x84, 0x24, 0xCC, 0x02, 0x00, 0x00, 0x8B, 0x48, 0x28, 0x51, 0x57, 0x52, 0x8B, 0xCD, 0xE8, 0x90, 0x9B, 0x00, 0x00, 0x8B, 0x45, 0x6C};
 inline constexpr Site kShotsLaunchCall{"ShotsLaunchCall", 0x0048F838, kShotsLaunchCallBytes, sizeof(kShotsLaunchCallBytes)};
 
 inline constexpr std::uint8_t kShotsLaunchBytes[] = {0x81, 0xEC, 0xD4, 0x00, 0x00, 0x00, 0x53, 0x57, 0x8B, 0xBC, 0x24, 0xE0, 0x00, 0x00, 0x00, 0x85, 0xFF, 0x8B, 0xD9, 0x89, 0x5C, 0x24, 0x10, 0x0F, 0x84, 0x1C, 0xB8, 0x20, 0x00};
 inline constexpr Site kShotsLaunch{"ShotsLaunch", 0x00499422, kShotsLaunchBytes, sizeof(kShotsLaunchBytes)};
+
+inline constexpr std::uint8_t kMovingAttackLaunchOffsetBytes[] = {0x83, 0xEC, 0x18, 0x56, 0x8B, 0xF1, 0x8B, 0x4E, 0x60, 0x85, 0xC9, 0x0F, 0x84, 0x3F, 0x12, 0x03, 0x00};
+inline constexpr Site kMovingAttackLaunchOffset{"MovingAttackLaunchOffset", 0x00484564, kMovingAttackLaunchOffsetBytes, sizeof(kMovingAttackLaunchOffsetBytes)};
+
+inline constexpr std::uint8_t kMovingAttackPlayEffectBytes[] = {0x83, 0xEC, 0x18, 0x53, 0x56, 0x8B, 0x74, 0x24, 0x24, 0x8B, 0xD9, 0x8B, 0xCE, 0xE8, 0x07};
+inline constexpr Site kMovingAttackPlayEffect{"MovingAttackPlayEffect", 0x004828E6, kMovingAttackPlayEffectBytes, sizeof(kMovingAttackPlayEffectBytes)};
+
+inline constexpr std::uint8_t kMovingAttackPlaySoundBytes[] = {0x8B, 0x89, 0x50, 0x09, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xD6, 0x6B, 0x1B, 0x00};
+inline constexpr Site kMovingAttackPlaySound{"MovingAttackPlaySound", 0x004AA24C, kMovingAttackPlaySoundBytes, sizeof(kMovingAttackPlaySoundBytes)};
 
 inline constexpr std::uint8_t kShotsLaunchRetBytes[] = {0x81, 0xC4, 0xD4, 0x00, 0x00, 0x00, 0xC2, 0x14, 0x00};
 inline constexpr Site kShotsLaunchRet{"ShotsLaunchRet", 0x004999DA, kShotsLaunchRetBytes, sizeof(kShotsLaunchRetBytes)};
@@ -2168,6 +2191,12 @@ inline constexpr Site kShieldAuraVtable{"ShieldAuraVtable", 0x009CFF87, kShieldA
 
 inline constexpr std::uint8_t kShieldAuraTargetsBytes[] = {0x89, 0x0C, 0xF8, 0x8B, 0x55, 0x00, 0x89, 0x5C, 0xFA, 0x04};
 inline constexpr Site kShieldAuraTargets{"ShieldAuraTargets", 0x009D069F, kShieldAuraTargetsBytes, sizeof(kShieldAuraTargetsBytes)};
+
+inline constexpr std::uint8_t kShieldAuraShareBytes[] = {0x8B, 0x46, 0x04, 0x8B, 0x88, 0xAC, 0x00, 0x00, 0x00};
+inline constexpr Site kShieldAuraShare{"ShieldAuraShare", 0x009D0381, kShieldAuraShareBytes, sizeof(kShieldAuraShareBytes)};
+
+inline constexpr std::uint8_t kAuraScanCallBytes[] = {0xE8, 0x52, 0xFB, 0xFF, 0xFF};
+inline constexpr Site kAuraScanCall{"AuraScanCall", 0x009D0443, kAuraScanCallBytes, sizeof(kAuraScanCallBytes)};
 
 inline constexpr std::uint8_t kAuraModelBlockBytes[] = {0x8B, 0x80, 0xA4, 0x00, 0x00, 0x00, 0x83, 0xF8, 0xFF};
 inline constexpr Site kAuraModelBlock{"AuraModelBlock", 0x009D053F, kAuraModelBlockBytes, sizeof(kAuraModelBlockBytes)};
@@ -4264,6 +4293,8 @@ Outcome ApplyHcTargetTechs(const Config& config);
 Outcome ApplyPerCivEffects(const Config& config);
 Outcome ApplyDetonationDeath(const Config& config);
 Outcome ApplyLowHitpointHeal(const Config& config);
+Outcome ApplyPassiveAbilities(const Config& config);
+Outcome ApplyMovingAttack(const Config& config);
 Outcome ApplyAnnexFacing(const Config& config);
 Outcome ApplyDeadReplacementAtZeroInventory(const Config& config);
 Outcome ApplyAccuracyTechs(const Config& config);
@@ -4527,7 +4558,7 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
     // through the shared flag hook.
     {"researchInAllSelected", ApplyResearchInAllSelected},
-    // No order constraint: the only key that writes the call 0x9E637B; the rest goes through shared hooks (the tech
+    // No order constraint: everything goes through shared hooks (the research end of researchend.h, the tech
     // tags, the can-research test, the world tick, the tech rollover and the unit panel's row).
     {"timedTechs", ApplyTimedTechs},
     {"pillageGold", ApplyPillageGold},
@@ -4683,6 +4714,11 @@ inline constexpr Feature kFeatures[] = {
     // After overhealSources, which verifies the stock bytes of the shared add-HP hook, and after detonationDeath and
     // damageOverTime: its world tick runs after theirs, so it sees what they took in the step.
     {"lowHitpointHeal", ApplyLowHitpointHeal},
+    // The same two reasons as lowHitpointHeal. No other key writes 0x49B146, the armor getter's call; multiarmor's hook
+    // is inside the getter, after the head this key checks.
+    {"passiveAbilities", ApplyPassiveAbilities},
+    // No order constraint: it writes no site; the launch it calls (0x499422) is never hooked at its head.
+    {"movingAttack", ApplyMovingAttack},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -4720,6 +4756,7 @@ inline constexpr Feature kFeatures[] = {
     {"moveStartAnimation", ApplyMoveStart},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
+    // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.
     {"auraStacking", ApplyAuraStacking},
     // Last of the new keys: it redirects the four calls of the BuildingWorkRate getter, which
     // liveBuildingWorkRate and noTrainNearEnemyTC verify as stock bytes. It shares g_uhcBwrTrainGetter with
@@ -4774,7 +4811,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal", "passiveabilities", "movingattack",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -5300,7 +5337,7 @@ std::int32_t TransformUnit(char* unit, std::int32_t proto);
 
 namespace {
 
-constexpr std::size_t kMaxObservers = 4;
+constexpr std::size_t kMaxObservers = 8;
 constexpr std::size_t kMaxReaders = 4;
 constexpr std::uint32_t kEffectCall = 0x007FBC79;  // the TransformUnit effect's apply
 constexpr std::uint32_t kOtherCalls[] = {0x007FBEF2, 0x008C2D08, 0x008EB78A, 0x008F05F5, 0x009BB6D5, 0x009C7C16};
@@ -8259,7 +8296,12 @@ bool Veterancy(const char* unit, std::wstring* out);       // veterancy.cpp: "Ra
 bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp: "2 stacks, 6 s"
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
+bool DesperateFight(const char* unit, std::wstring* out);  // desperatefight.cpp: "Attack speed x1.5" while active
+bool LowHitpointHeal(const char* unit, std::wstring* out);  // lowhitpointheal.cpp: "Heal ready", "Heal in 142s"
+float AttackSpeed(const char* unit);  // desperatefight.cpp: how many times as often its attacks come now, 1 without it
+float PassiveAttackRate(const char* unit);  // passiveabilities.cpp: the same, of its ROF abilities
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
+bool Passives(const char* unit, std::wstring* out);        // passiveabilities.cpp: "Berserker x1.25, Last Stand 42s"
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
 bool OverhealOn(const char* proto);                         // overheal.cpp: the key is on and marks this proto
 // overheal.cpp: the minimized panel's hit points text as that key makes it ("%d/%d" with its max, coloured above
@@ -8289,6 +8331,7 @@ float BuildWorkFactor(const char* worker);                  // bwrauras.cpp: the
 bool WorkAura(const char* unit, std::wstring* out);         // bwrauras.cpp: "+20% work"
 bool GatherAura(const char* unit, std::wstring* out);       // gatherauras.cpp: "+20% gold"
 bool ShieldAura(const char* unit, std::wstring* out);       // shieldauras.cpp: "25% shielded"
+bool ShieldCarrier(const char* unit, std::wstring* out);    // shieldauras.cpp: "protecting 5 units"
 bool ResourceAura(const char* unit, std::wstring* out);     // unitresource.cpp: "pays 0.10 <wood>/s", "-0.05 <wood>/s"
 
 }  // namespace uhc::unitinfo
@@ -8656,8 +8699,11 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
 // free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
-// game time of the unit's last heal, word 0 'LHH' << 8 | 1), 73h timedTechs (on a building: a tech whose population
-// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room).
+// game time of the unit's last heal, its uses, the time kills took off and a spread heal, word 0 'LHH' << 8 | 1), 73h
+// timedTechs (on a building: a tech whose population room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the
+// end in game time and the room), 74h passiveAbilities (one per ability at work on the unit: word 0 50h to 52h << 24 |
+// the hash of its name, then the modifier's ID, its factor and the end, or the game time of the last trigger and how many
+// there were).
 #pragma once
 
 #include <cstdint>
@@ -9221,6 +9267,97 @@ UhcCommandResearchPayHook PROC
 UhcCommandResearchPayHook ENDP
 
 END
+```
+
+## Research end
+
+### src/researchend.h
+
+```cpp
+// The end of a research in a building: the call 0x9E637B of the tech activation 0x94CF27 in the Research action's last
+// state, the one place that still knows the building. One call is written there, shared by every key that acts on that
+// building (timedTechs, detonationDeath). A tech that becomes active another way (a shipment, a TechStatus effect, a
+// trigger) does not pass here, nor does a command with an <associatedtech> (the levies: action CommandResearch).
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// Called after the stock activation, in the order the keys added them (their kFeatures order): `tech` is the tech's ID,
+// `unit` the building that researched it (never null), `activated` what the activation returned. It runs inside the
+// update of the building's own action: ask the kill queue rather than removing the unit here.
+using ResearchEndObserver = void (*)(std::int32_t tech, char* unit, bool activated);
+
+// Writes the call the first time (after checking the site's stock bytes) and adds the observer.
+bool AddResearchEndObserver(ResearchEndObserver observer);
+
+}  // namespace uhc
+```
+
+### src/researchend.cpp
+
+```cpp
+#include "researchend.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+namespace {
+
+constexpr std::uint32_t kActivateCall = 0x009E637B;
+constexpr std::size_t kMaxObservers = 4;
+
+using ActivateFn = bool(__thiscall*)(char* entry, char* player, char* unit, std::int32_t, std::uint8_t* ok,
+                                     std::int32_t flags);
+const auto kActivate = reinterpret_cast<ActivateFn>(0x0094CF27);
+
+uhc::ResearchEndObserver g_observers[kMaxObservers] = {};
+std::size_t g_count = 0;
+bool g_installed = false;
+
+bool __fastcall ActivateInBuilding(char* entry, void*, char* player, char* unit, std::int32_t a3, std::uint8_t* ok,
+                                   std::int32_t flags) {
+  static bool reached = false;
+  if (!reached) {
+    reached = true;
+    uhc::Log(L"hook reached: research end (0x9E637B)");
+  }
+  const char* definition = entry == nullptr ? nullptr : *reinterpret_cast<const char* const*>(entry);
+  const std::int32_t tech = definition == nullptr ? -1 : *reinterpret_cast<const std::int32_t*>(definition);
+  const bool result = kActivate(entry, player, unit, a3, ok, flags);
+  if (unit != nullptr) {
+    for (std::size_t i = 0; i < g_count; ++i) {
+      g_observers[i](tech, unit, result);
+    }
+  }
+  return result;
+}
+
+}  // namespace
+
+namespace uhc {
+
+bool AddResearchEndObserver(ResearchEndObserver observer) {
+  if (g_count == kMaxObservers) {
+    Log(L"research end: more than %u observers", static_cast<unsigned>(kMaxObservers));
+    return false;
+  }
+  if (!g_installed) {
+    if (!VerifyAll("research end", {&sites::kTimedTechActivateCall}) ||
+        !WriteCall(kActivateCall, reinterpret_cast<const void*>(&ActivateInBuilding))) {
+      return false;
+    }
+    g_installed = true;
+  }
+  g_observers[g_count++] = observer;
+  return true;
+}
+
+}  // namespace uhc
 ```
 
 ## Can-research test
@@ -10068,11 +10205,13 @@ END
 // An on/off switch per player for a passive ability that a proto tag gives (desperateFight, lowHitpointHeal): the tag
 // says whether the proto starts with it, and a Data tech subtype turns it on or off on one player's copy of the proto
 // (techsubtypes.h). Filled while the data loads and by the techs, which run again after a saved game loads; cleared on
-// every data load.
+// every data load. ProtoValues is the same for the numbers of the ability: techs change them on one player's copy.
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <unordered_map>
+#include <utility>
 
 namespace uhc {
 
@@ -10112,7 +10251,145 @@ class ProtoSwitch {
   std::unordered_map<const char*, Copy> copies_;
 };
 
+// Numbers of an ability that techs change, each named by a small index of the key's own. The effect works as stock's:
+// its relativity (Absolute adds, Percent multiplies, BasePercent adds a share of the base, Assign sets) on the value
+// the tag gives, which is the base.
+class ProtoValues {
+ public:
+  float Change(const char* proto, std::int32_t index, float tagValue, float amount, std::uint8_t relativity,
+               bool unapply) {
+    using EffectValueFn = void(__cdecl*)(std::uint8_t, float*, float, float, bool);
+    const std::int32_t id = Id(proto);
+    auto [found, added] = values_.try_emplace(std::pair(proto, index), Value{id, tagValue});
+    if (!added && found->second.id != id) {
+      found->second = Value{id, tagValue};
+    }
+    reinterpret_cast<EffectValueFn>(0x007F892A)(relativity, &found->second.value, tagValue, amount, unapply);
+    return found->second.value;
+  }
+
+  float Get(const char* proto, std::int32_t index, float tagValue) const {
+    if (values_.empty()) {
+      return tagValue;
+    }
+    const auto found = values_.find(std::pair(proto, index));
+    return found == values_.end() || found->second.id != Id(proto) ? tagValue : found->second.value;
+  }
+
+  bool Empty() const { return values_.empty(); }
+  void Clear() { values_.clear(); }
+
+ private:
+  struct Value {
+    std::int32_t id;
+    float value;
+  };
+  static std::int32_t Id(const char* proto) { return *reinterpret_cast<const std::int32_t*>(proto + 8); }
+
+  std::map<std::pair<const char*, std::int32_t>, Value> values_;
+};
+
 }  // namespace uhc
+```
+
+## Aura filter
+
+### src/aurafilter.h
+
+```cpp
+// The one call 0x9D0633 of the stock aura filter 0x9D0238, in the aura update FUN_009D033E: which of the units in range
+// an AutoRangedModify action takes. Shared by auraStacking (<ForbidUnitType>) and shieldAuras (allies).
+#pragma once
+
+namespace uhc {
+
+// Runs for each unit in range that the action does not hold yet, at every update of the aura: cheapest test first.
+// `accepted` is the stock filter's answer, or that of the filter added before; returns the new one. The update gives an
+// accepted target its modifier and keeps it until it leaves the range or dies.
+using AuraFilter = bool (*)(const char* action, const char* target, bool accepted);
+
+// Redirects the call the first time, after checking the site's stock bytes. The filters run in kFeatures order.
+bool AddAuraFilter(AuraFilter filter);
+
+}  // namespace uhc
+```
+
+### src/aurafilter.cpp
+
+```cpp
+#include "aurafilter.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+extern "C" void UhcAuraFilterHook();  // hooks/aurafilter_hooks.asm
+
+namespace {
+
+using FilterFn = bool(__thiscall*)(const char* action, const char* target);
+const auto kFilter = reinterpret_cast<FilterFn>(0x009D0238);
+
+constexpr std::size_t kMaxFilters = 4;
+uhc::AuraFilter g_filters[kMaxFilters] = {};
+std::size_t g_filterCount = 0;
+
+}  // namespace
+
+// Instead of the filter 0x9D0238, at its one call 0x9D0633.
+extern "C" bool __stdcall UhcAuraFilter(const char* action, const char* target) {
+  bool accepted = kFilter(action, target);
+  for (std::size_t i = 0; i < g_filterCount; ++i) {
+    accepted = g_filters[i](action, target, accepted);
+  }
+  return accepted;
+}
+
+namespace uhc {
+
+bool AddAuraFilter(AuraFilter filter) {
+  if (g_filterCount == kMaxFilters) {
+    Log(L"aura filter: more than %u filters", static_cast<unsigned>(kMaxFilters));
+    return false;
+  }
+  if (g_filterCount == 0 &&
+      (!VerifyAll("aura filter", {&sites::kAuraFilterCall, &sites::kAuraFilter}) ||
+       !WriteCall(sites::kAuraFilterCall.va, reinterpret_cast<const void*>(&UhcAuraFilterHook)))) {
+    return false;
+  }
+  g_filters[g_filterCount++] = filter;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/aurafilter_hooks.asm
+
+```asm
+; The shared aura filter (src/aurafilter.cpp). One hook in the aura update FUN_009D033E.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcAuraFilter PROTO STDCALL action:DWORD, target:DWORD
+
+.code
+
+; Replaces the target of the call at 0x9D0633: the filter 0x9D0238, thiscall(action, target), ret 4.
+; The update reads AL. The C++ code calls the stock filter itself.
+UhcAuraFilterHook PROC
+    TRACE_ONCE "aura filter (0x9D0633)"
+    mov eax, dword ptr [esp+4]
+    invoke UhcAuraFilter, ecx, eax
+    ret 4
+UhcAuraFilterHook ENDP
+
+END
 ```
 
 ## Hit point losses
@@ -10741,7 +11018,9 @@ enum class RofRead : std::int32_t {
   kNoShotB = 1,     // 0x48A99A: the same, its other branch
   kNoShotC = 2,     // 0x48EA0C: the attack step, the same case
   kAfterShot = 3,   // 0x48F8B5: after a shot (ranged and melee); [unitAction+68h] already counts it
-  kAttackStart = 4  // 0x4A1189: an attack cycle begins ([unitAction+78h] = now) and sets its animation rate
+  kAttackStart = 4, // 0x4A1189: an attack cycle begins ([unitAction+78h] = now) and sets its animation rate
+  kBroadside = 5    // 0x4CEE84: the times of a ship's next volley, each cannon 0.25 to 1.75 ROF after the one before;
+                    // only for the filters of AddBroadsideRofFilter
 };
 
 // Gets the attack's unit action ([+4] its tactics action, [+10h] its unit), the value so far in ms (above 0) and
@@ -10752,6 +11031,10 @@ using RofFilter = std::int32_t(__stdcall*)(const char* unitAction, std::int32_t 
 // Writes the five hooks the first time (after checking the sites' stock bytes) and adds filter. A filter only
 // runs while some key has set its gate (SetRofGate); with every gate at 0 the hooks only re-do the stock code.
 bool AddRofFilter(RofFilter filter, const char* feature);
+
+// The same for a ship's broadside, which is another action (type 29h) with its own schedule: filter also gets the read
+// kBroadside, with the same gate. After AddRofFilter. The other filters do not see it, as before it was hooked.
+bool AddBroadsideRofFilter(RofFilter filter, const char* feature);
 
 // Each key keeps one gate: true when its data has something to change (a table entry, a tag).
 void SetRofGate(RofFilter filter, bool on);
@@ -10780,6 +11063,7 @@ void UhcRofWaitBHook();
 void UhcRofWaitCHook();
 void UhcRofShotHook();
 void UhcRofAnimHook();
+void UhcRofBroadsideHook();
 
 // Above 0 while some filter's gate is on: the hooks skip the call otherwise.
 std::int32_t g_uhcRofGate = 0;
@@ -10792,11 +11076,13 @@ constexpr std::size_t kMaxFilters = 6;
 struct Slot {
   uhc::RofFilter filter;
   bool gate;
+  bool broadside;
 };
 
 Slot g_filters[kMaxFilters] = {};
 std::size_t g_count = 0;
 bool g_installed = false;
+bool g_broadsideInstalled = false;
 
 }  // namespace
 
@@ -10805,7 +11091,7 @@ extern "C" std::int32_t __stdcall UhcRofRead(const char* unitAction, std::int32_
     return rof;
   }
   for (std::size_t i = 0; i < g_count; ++i) {
-    if (g_filters[i].gate) {
+    if (g_filters[i].gate && (read != static_cast<std::int32_t>(uhc::RofRead::kBroadside) || g_filters[i].broadside)) {
       rof = g_filters[i].filter(unitAction, rof, static_cast<uhc::RofRead>(read));
       if (rof < 1) {
         rof = 1;
@@ -10849,7 +11135,24 @@ bool AddRofFilter(RofFilter filter, const char* feature) {
     }
     g_installed = true;
   }
-  g_filters[g_count++] = Slot{filter, false};
+  g_filters[g_count++] = Slot{filter, false, false};
+  return true;
+}
+
+bool AddBroadsideRofFilter(RofFilter filter, const char* feature) {
+  if (!g_broadsideInstalled) {
+    // mov ecx,[esi+84h] / fild dword ptr [esi+84h] (12 B) at 0x4CEE84.
+    if (!VerifyAll(feature, {&sites::kRofBroadside}) ||
+        !WriteJmp(0x004CEE84, reinterpret_cast<const void*>(&UhcRofBroadsideHook), 12)) {
+      return false;
+    }
+    g_broadsideInstalled = true;
+  }
+  for (std::size_t i = 0; i < g_count; ++i) {
+    if (g_filters[i].filter == filter) {
+      g_filters[i].broadside = true;
+    }
+  }
   return true;
 }
 
@@ -10882,6 +11185,7 @@ waitB           dd 0048A99Fh    ; jbe 4B33D5h
 waitC           dd 0048EA11h    ; jbe 4A857Fh
 shotNext        dd 0048F8BAh    ; jbe 48F8BEh
 animNext        dd 004A118Fh    ; test eax,eax (the override ROF [[esi+6Ch]+28h])
+broadsideNext   dd 004CEE90h    ; test ecx,ecx
 
 .code
 
@@ -10984,6 +11288,28 @@ done:
     mov eax, dword ptr [esi+6Ch]        ; stolen 0x4A118C
     jmp animNext
 UhcRofAnimHook ENDP
+
+; Replaces mov ecx,[esi+84h] / fild dword ptr [esi+84h] (12 bytes) at 0x4CEE84, where a ship's broadside gets the
+; times of its next volley: ESI = the unit action, [esi+84h] its ROF in ms, EBX = now. The stock code reads ECX's sign,
+; then draws each cannon's delay from the value on the FPU stack; the number of draws does not depend on it.
+UhcRofBroadsideHook PROC
+    TRACE_ONCE "ROF read: broadside (0x4CEE84)"
+    mov ecx, dword ptr [esi+84h]        ; stolen 0x4CEE84
+    cmp g_uhcRofGate, 0
+    je done
+    pushad
+    push 5                              ; RofRead::kBroadside
+    push ecx
+    push esi
+    call UhcRofRead
+    mov dword ptr [esp+18h], eax        ; popad's ECX
+    popad
+done:
+    push ecx
+    fild dword ptr [esp]                ; stolen 0x4CEE8A, of the value to use
+    pop ecx
+    jmp broadsideNext
+UhcRofBroadsideHook ENDP
 
 END
 ```

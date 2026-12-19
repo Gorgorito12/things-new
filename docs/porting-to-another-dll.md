@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `attackTargetLock` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `passiveAbilities`, `attackTargetLock` | [combat](porting-code/combat.md), `movingAttack` |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -594,8 +594,35 @@ proto tags and the tech subtypes of the [helpers](porting-code/helpers.md#hit-po
 - **No site of its own:** the shared add-HP hook (`0x4823A3`, 8 B), which calls the loss observers for a negative amount,
   and the world tick (`0x481A57`). Never heal inside the first: the loss is not applied yet.
 - **The heal:** `0x4820A1` (`thiscall(unit, float, 0)`), after the step, for a unit with hit points above 0.
-- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal.
+- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal, word 2 the uses (low
+  byte) and the tenths of a second kills took off (the rest), word 3 a spread heal's hit points as a float. The transform
+  in place (`0x9C754C`) drops it: copy the words before and write them after.
+- **`survive`:** the stock cap argument of TakeDamage (`0x49B3D9`, the 7th) lowered to the unit's hit points less 1.
+- **`killReduces`:** the killing blow at `0x4D4F37`, with the attacker.
 - **Test:** `Damage Unit Percent` 95 on a Halberdier: back to 100 % in the same step; again 5 s later: it stays at 5 %.
+
+### passiveAbilities
+
+Code: [combat](porting-code/combat.md#passiveabilities), with the hit point losses, the kill, death and transform observers,
+the ROF reads, the world tick, the saved markers, the proto tags and the tech subtypes of the
+[helpers](porting-code/helpers.md#hit-point-losses).
+
+- **Site:** the `call 49B323h` at `0x49B146` (5 B) calls our function instead, with the same frame (`ECX` = the unit, two
+  stack arguments, `ret 8`, the armor in `ST0`). It calls the getter and applies the two armor stats.
+- **Markers:** stat 74h; modifiers of ours: stats 4Ah, 4Bh and 4Ch. No other code may use them.
+- **Test:** `stat="Damage" below="0.5"` 1.5 on a Halberdier, `Damage Unit Percent` 60: its hits on a House go from 36 to 54.
+
+### movingAttack
+
+Code: [combat](porting-code/combat.md#movingattack), with the world tick, the proto tags, the tech subtypes and the ROF
+filters of the [helpers](porting-code/helpers.md#hit-point-losses).
+
+- **No site of its own:** the world tick (`0x481A57`). Everything else is called.
+- **The shot:** `0x499422` (`bool thiscall(unitAction, unit, target, float unread, byte, launchData)`) with a zeroed unit
+  action of your own: `+4` the tactics action, `+8` = -1, `+10h` the unit, `+14h` the target's ID, `+58h` = -1; no launch data.
+- **Which units:** the current action `[[unit+58h]+24h]` of type 8 or 9 (`+60h`): a move order, alone or in a group.
+- **The wait:** read `[[unit+58h]+0B8h]` and `+0BCh`, write them with `0x48FA69`. Without it, a unit that stops fires twice.
+- **Test:** a mounted unit with a pistol rides past enemies: they lose hit points and it does not stop.
 
 ### impactBoneFix
 
@@ -776,8 +803,10 @@ Code: [combat](porting-code/combat.md#desperatefight), with the ROF reads, the p
 - **No site of its own:** a filter of the five ROF reads of `containedUnitsROF` (`0x4A1189`, `0x48F8B5`, `0x48A821`,
   `0x48A99A`, `0x48EA0C`). It divides the interval by the factor of the unit's share of hit points, `[unit+64h]` over the
   `float` of `0x480408`.
-- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtype `DesperateFight` through the tech subtype hooks; the
-  value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtypes `DesperateFight`, `DesperateFightFactor` and
+  `DesperateFightBelow` through the tech subtype hooks; the value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **Ships:** a 12-byte `jmp` at `0x4CEE84` (`8B 8E 84 00 00 00 DB 86 84 00 00 00`: `mov ecx,[esi+84h] / fild dword ptr
+  [esi+84h]`, ESI the broadside's unit action), continue at `0x4CEE90` with ECX and the FPU's top holding the new ROF in ms.
 - **Test:** a Skirmisher at 20 % of its hit points shoots a building every 2 s instead of 3.
 
 ### numberOfShots
@@ -1886,10 +1915,16 @@ Code: [combat](porting-code/combat.md#snarevalues). It needs `AddActionTagHandle
 
 ### shieldAuras
 
-- **Files:** `features/shieldauras.cpp`, with the helpers `takedamage.*`, `modifytypes.*` and `modifiers.h`. No hook of its own.
+- **Files:** `features/shieldauras.cpp`, with the helpers `takedamage.*`, `modifytypes.*`, `modifiers.h`,
+  `actiontags.*` and `techsubtypes.*`. One hook of its own: the `call` at `0x9D0443` (of the scan `0x9CFF9A`,
+  `thiscall(action, list)`, `ret 4`) goes to `UhcShieldScanHook`, which first copies the action's range again, so a
+  `MaximumRange` tech reaches the auras already on the map.
 - **Add the name** `Shield` to your `<ModifyType>` parser as a stat the game does not use (ours is 49h), and call the handler
   from your hook at TakeDamage's entry, before the stock call; when it returns true, skip that call and return its `dealt`.
-- **Deal both parts through the stock function below your hook,** or the carrier's part is shared again.
+- **Deal both parts through the stock function below your hook,** or the carrier's part is shared again. The reflected damage
+  too, or two reflecting carriers never end.
+- **Allies:** the filter call `0x9D0633` (see [auraStacking](#aurastacking)): one wrapper for both features. When the stock filter
+  refuses a unit of an ally, run its other tests yourself.
 
 ### auraStacking
 
@@ -1897,7 +1932,7 @@ Code: [combat](porting-code/combat.md#aurastacking). It needs `AddActionTagHandl
 [helpers](porting-code/helpers.md).
 
 - **Filter:** the `call` at `0x9D0633` (`E8 00 FC FF FF`, of the filter `0x9D0238`, `bool thiscall(action, target)`,
-  `ret 4`), its only call in the aura update FUN_009D033E, goes to `UhcAuraFilterHook`. It calls the stock filter, then
+  `ret 4`), its only call in the aura update FUN_009D033E, goes to `UhcAuraFilterHook`, shared with `shieldAuras`. It calls the stock filter, then
   refuses a target of a `<ForbidUnitType>` (or `<ForbidAbstractType>`) type. Verify only the filter's head (6 B).
 - **Not stacking is stock:** `<ModifyExclusive>1</ModifyExclusive>` sets action flag 21h; the aura passes it to the
   creator `0x4DD22D`, the modifier keeps it as state bit 16h, and the stat sum `0x4B3C7D` stops after it, so five carriers

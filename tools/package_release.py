@@ -430,7 +430,7 @@ nurseryFactor [log]           NurseryFactor* units keep a factor that grows with
 containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fires faster with
                               the units inside (ROF / count, at most DamageFactorCap)
 desperateFight [log]          <DesperateFight below="0.5">1.25: attacks come faster under a share of the hit
-                              points, by proto tag or tech
+                              points, by proto tag or tech; a tech may change both numbers
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
@@ -482,9 +482,15 @@ pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gol
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
 perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) only for that civ
-detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
+detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies;
+                              <DetonateBuilding> in a tech: its building detonates when the research ends
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
+                              (over, uses, survive and killReduces are optional)
+passiveAbilities [log]        <PassiveAbility name="..." stat="Damage" below="0.5">1.25: passive abilities by
+                              proto tag: stats by hit points, for units around, on a kill or a death
+movingAttack [log]            <MovingAttack damage="1" rate="1">: a unit fires its ranged attack while it walks, by
+                              proto tag or tech
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)
