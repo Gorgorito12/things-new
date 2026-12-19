@@ -5258,6 +5258,30 @@ tactics `<action>` (the later one wins), kept by `{proto ID, action name index}`
 - Cost: a compare of a global per attack update and, for a target out of range or another attack only, a map lookup and
   one range question.
 
+### returningProjectile
+
+**The launch (2026-12-19, REA and capstone on the stock exe).** A shot's projectile unit is made by one call, 0x49969B
+in FUN_004995C7: `FUN_00498ACC(world, proto, player, &start, &direction, 0, -1, 0, -1)`, with the unit action in EBX and
+the shooter in EDI. The hook calls the function itself, hands the new unit to `UhcReturnProjectileCreated` and leaves
+through 0x4996A0, the stock continuation. An action is tagged by its proto ID and its action name index, read through
+`AddActionTagHandler`.
+
+**The way out.** The key keeps one record a tagged shot: the projectile unit, the thrower's ID and player, the tactics
+action and the game time. A world tick (`AddWorldTick`) looks at each record: the projectile object is
+`[[unit+B4h]+CCh]`, and it flies while bit 1 of `[+30h]` is set. The last position seen while it flew is where it
+landed.
+
+**The way back.** A unit of the return proto is created with the same function, for the thrower's player, and set up
+as the launch does it: the unit's virtual 110h (0x4999E5) with the thrower as its shooter, no target and no action ID,
+then mode `[+20h]` = 2, the engine's miss, and the flight setter FUN_004A5725 with the aim point (the thrower's position
+plus `height`), the speed (the length over the time left, or −1 for the proto's own) and the arc height. Mode 2 never
+reaches the attack applier FUN_0049BE95. The engine would end such a shot on the ground with its terrain effect; the key
+removes the unit first (0x4726B2), when it is within one tick's travel plus 0.3 m of its aim, so nothing is played.
+
+**What it does not do.** It does not follow a thrower that moves, it does not hide the weapon in the hand (the pack's
+attachment clips do), and it keeps no flight across a save or a data load: the records are dropped when the world's
+step count jumps or its time goes back.
+
 ### turretArc
 
 **What the engine has (2026-11-24, REA on the stock exe, capstone sweeps, read breakpoints and the key's own log in
