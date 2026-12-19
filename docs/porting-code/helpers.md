@@ -2005,6 +2005,15 @@ inline constexpr Site kArmorStore{"ArmorStore", 0x005F5EB7, kArmorStoreBytes, si
 inline constexpr std::uint8_t kArmorGetterBytes[] = {0x38, 0x98, 0xD3, 0x01, 0x00, 0x00, 0xC7, 0x44, 0x24, 0x08, 0x00, 0x00, 0x00, 0x00, 0x75, 0x0A, 0x8B, 0x80, 0xC4, 0x00, 0x00, 0x00};
 inline constexpr Site kArmorGetter{"ArmorGetter", 0x0049B32F, kArmorGetterBytes, sizeof(kArmorGetterBytes)};
 
+inline constexpr std::uint8_t kArmorGetterHeadBytes[] = {0x51, 0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x5C};
+inline constexpr Site kArmorGetterHead{"ArmorGetterHead", 0x0049B323, kArmorGetterHeadBytes, sizeof(kArmorGetterHeadBytes)};
+
+inline constexpr std::uint8_t kArmorGetterCallBytes[] = {0xE8, 0xD8, 0x01, 0x00, 0x00};
+inline constexpr Site kArmorGetterCall{"ArmorGetterCall", 0x0049B146, kArmorGetterCallBytes, sizeof(kArmorGetterCallBytes)};
+
+inline constexpr std::uint8_t kRemoveModifierBytes[] = {0x8B, 0x49, 0x58, 0x85, 0xC9, 0x0F, 0x85, 0xB2, 0x9A, 0x00, 0x00, 0x32, 0xC0, 0xC2, 0x04, 0x00};
+inline constexpr Site kRemoveModifier{"RemoveModifier", 0x009C05B8, kRemoveModifierBytes, sizeof(kRemoveModifierBytes)};
+
 inline constexpr std::uint8_t kProtoDtorHeadBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x04, 0xF4, 0xB9, 0x00};
 inline constexpr Site kProtoDtorHead{"ProtoDtorHead", 0x0058633D, kProtoDtorHeadBytes, sizeof(kProtoDtorHeadBytes)};
 
@@ -3802,6 +3811,15 @@ inline constexpr Site kAgeBarTcQuery{"AgeBarTcQuery", 0x00465D29, kAgeBarTcQuery
 inline constexpr std::uint8_t kAgeBarQueueCallBytes[] = {0xE8, 0x59, 0x8D, 0xFF, 0xFF};
 inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQueueCallBytes, sizeof(kAgeBarQueueCallBytes)};
 
+inline constexpr std::uint8_t kReturnProjectileCreateBytes[] = {0xE8, 0x2C, 0xF4, 0xFF, 0xFF, 0x8B, 0xE8};
+inline constexpr Site kReturnProjectileCreate{"ReturnProjectileCreate", 0x0049969B, kReturnProjectileCreateBytes, sizeof(kReturnProjectileCreateBytes)};
+
+inline constexpr std::uint8_t kProjectileSetupBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x88, 0xCC, 0x00, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x85, 0x49, 0x65, 0x20, 0x00};
+inline constexpr Site kProjectileSetup{"ProjectileSetup", 0x004999E5, kProjectileSetupBytes, sizeof(kProjectileSetupBytes)};
+
+inline constexpr std::uint8_t kProjectileFlightBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x18, 0x53, 0x33, 0xDB, 0x39, 0x98, 0x3C, 0x01, 0x00, 0x00, 0x56, 0x8B, 0xF1};
+inline constexpr Site kProjectileFlight{"ProjectileFlight", 0x004A5725, kProjectileFlightBytes, sizeof(kProjectileFlightBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -4256,6 +4274,7 @@ Outcome ApplyHcTargetTechs(const Config& config);
 Outcome ApplyPerCivEffects(const Config& config);
 Outcome ApplyDetonationDeath(const Config& config);
 Outcome ApplyLowHitpointHeal(const Config& config);
+Outcome ApplyPassiveAbilities(const Config& config);
 Outcome ApplyAnnexFacing(const Config& config);
 Outcome ApplyDeadReplacementAtZeroInventory(const Config& config);
 Outcome ApplyAccuracyTechs(const Config& config);
@@ -4400,6 +4419,7 @@ Outcome ApplyTruckAttackResourceFix(const Config& config);
 Outcome ApplyFallenHeroTacticsFix(const Config& config);
 Outcome ApplyImpactBoneFix(const Config& config);
 Outcome ApplyCustomImpactTypes(const Config& config);
+Outcome ApplyReturningProjectile(const Config& config);
 // dance.cpp: the four fire pit dance gates, shared by danceBonusCivs and nativeCivs.
 bool InstallDanceGates(const char* feature);
 bool AddDanceCivs(const std::vector<std::string>& names, const char* feature);
@@ -4459,6 +4479,10 @@ inline constexpr Feature kFeatures[] = {
     {"dodgeAnyUnit/dodgeChance/dodgeSoundSet/criticalSoundSet", ApplyDodge},
     // After damageOverTime: both read action tags through the shared hook (actiontags.h), in this order.
     {"spreadAnyAccuracy", ApplySpreadAnyAccuracy},
+    // After spreadAnyAccuracy: both read action tags through the shared hook (actiontags.h) and tick after each world
+    // update (worldtick.h), in this order. Its own hook is the launch's unit creation call 0x49969B, which no other
+    // key verifies.
+    {"returningProjectile", ApplyReturningProjectile},
     {"liveBuildingWorkRate", ApplyLiveBuildingWorkRate},
     {"workRateByAbstractType", ApplyWorkRateByAbstractType},
     {"autoGatherScaleByContained", ApplyAutoGatherScaleByContained},
@@ -4670,6 +4694,9 @@ inline constexpr Feature kFeatures[] = {
     // After overhealSources, which verifies the stock bytes of the shared add-HP hook, and after detonationDeath and
     // damageOverTime: its world tick runs after theirs, so it sees what they took in the step.
     {"lowHitpointHeal", ApplyLowHitpointHeal},
+    // The same two reasons as lowHitpointHeal. No other key writes 0x49B146, the armor getter's call; multiarmor's hook
+    // is inside the getter, after the head this key checks.
+    {"passiveAbilities", ApplyPassiveAbilities},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -4761,7 +4788,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal", "passiveabilities",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -4770,7 +4797,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit",
+    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };
 
 }  // namespace uhc
@@ -8247,6 +8274,7 @@ bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
+bool Passives(const char* unit, std::wstring* out);        // passiveabilities.cpp: "Berserker x1.25, Last Stand 42s"
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
 bool OverhealOn(const char* proto);                         // overheal.cpp: the key is on and marks this proto
 // overheal.cpp: the minimized panel's hit points text as that key makes it ("%d/%d" with its max, coloured above
@@ -8644,7 +8672,9 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
 // free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
 // game time of the unit's last heal, word 0 'LHH' << 8 | 1), 73h timedTechs (on a building: a tech whose population
-// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room).
+// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room), 74h
+// passiveAbilities (one per ability at work on the unit: word 0 50h to 52h << 24 | the hash of its name, then the
+// modifier's ID, its factor and the end, or the game time of the last trigger and how many there were).
 #pragma once
 
 #include <cstdint>

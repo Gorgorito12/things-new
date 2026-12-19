@@ -1928,6 +1928,15 @@ inline constexpr Site kArmorStore{"ArmorStore", 0x005F5EB7, kArmorStoreBytes, si
 inline constexpr std::uint8_t kArmorGetterBytes[] = {0x38, 0x98, 0xD3, 0x01, 0x00, 0x00, 0xC7, 0x44, 0x24, 0x08, 0x00, 0x00, 0x00, 0x00, 0x75, 0x0A, 0x8B, 0x80, 0xC4, 0x00, 0x00, 0x00};
 inline constexpr Site kArmorGetter{"ArmorGetter", 0x0049B32F, kArmorGetterBytes, sizeof(kArmorGetterBytes)};
 
+inline constexpr std::uint8_t kArmorGetterHeadBytes[] = {0x51, 0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x5C};
+inline constexpr Site kArmorGetterHead{"ArmorGetterHead", 0x0049B323, kArmorGetterHeadBytes, sizeof(kArmorGetterHeadBytes)};
+
+inline constexpr std::uint8_t kArmorGetterCallBytes[] = {0xE8, 0xD8, 0x01, 0x00, 0x00};
+inline constexpr Site kArmorGetterCall{"ArmorGetterCall", 0x0049B146, kArmorGetterCallBytes, sizeof(kArmorGetterCallBytes)};
+
+inline constexpr std::uint8_t kRemoveModifierBytes[] = {0x8B, 0x49, 0x58, 0x85, 0xC9, 0x0F, 0x85, 0xB2, 0x9A, 0x00, 0x00, 0x32, 0xC0, 0xC2, 0x04, 0x00};
+inline constexpr Site kRemoveModifier{"RemoveModifier", 0x009C05B8, kRemoveModifierBytes, sizeof(kRemoveModifierBytes)};
+
 inline constexpr std::uint8_t kProtoDtorHeadBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x04, 0xF4, 0xB9, 0x00};
 inline constexpr Site kProtoDtorHead{"ProtoDtorHead", 0x0058633D, kProtoDtorHeadBytes, sizeof(kProtoDtorHeadBytes)};
 
@@ -3724,5 +3733,14 @@ inline constexpr Site kAgeBarTcQuery{"AgeBarTcQuery", 0x00465D29, kAgeBarTcQuery
 
 inline constexpr std::uint8_t kAgeBarQueueCallBytes[] = {0xE8, 0x59, 0x8D, 0xFF, 0xFF};
 inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQueueCallBytes, sizeof(kAgeBarQueueCallBytes)};
+
+inline constexpr std::uint8_t kReturnProjectileCreateBytes[] = {0xE8, 0x2C, 0xF4, 0xFF, 0xFF, 0x8B, 0xE8};
+inline constexpr Site kReturnProjectileCreate{"ReturnProjectileCreate", 0x0049969B, kReturnProjectileCreateBytes, sizeof(kReturnProjectileCreateBytes)};
+
+inline constexpr std::uint8_t kProjectileSetupBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x88, 0xCC, 0x00, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x85, 0x49, 0x65, 0x20, 0x00};
+inline constexpr Site kProjectileSetup{"ProjectileSetup", 0x004999E5, kProjectileSetupBytes, sizeof(kProjectileSetupBytes)};
+
+inline constexpr std::uint8_t kProjectileFlightBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x18, 0x53, 0x33, 0xDB, 0x39, 0x98, 0x3C, 0x01, 0x00, 0x00, 0x56, 0x8B, 0xF1};
+inline constexpr Site kProjectileFlight{"ProjectileFlight", 0x004A5725, kProjectileFlightBytes, sizeof(kProjectileFlightBytes)};
 
 }  // namespace uhc::sites

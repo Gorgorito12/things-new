@@ -791,6 +791,7 @@ bool ItemOverheal(const char* unit, std::wstring* out) {
 }
 
 bool ItemVeterancy(const char* unit, std::wstring* out) { return uhc::unitinfo::Veterancy(unit, out); }
+bool ItemPassives(const char* unit, std::wstring* out) { return uhc::unitinfo::Passives(unit, out); }
 bool ItemPoison(const char* unit, std::wstring* out) { return uhc::unitinfo::Poison(unit, out); }
 bool ItemRandomCost(const char* unit, std::wstring* out) { return uhc::unitinfo::RandomCost(unit, out); }
 bool ItemShipments(const char* unit, std::wstring* out) { return uhc::unitinfo::ShipmentCounts(unit, out); }
@@ -1033,6 +1034,7 @@ const ItemInfo kItems[] = {
     {"lifespan", L"uhcLifespan", &ItemLifespan, &ItemRef<&ItemLifespan>},
     {"overheal", L"uhcOverheal", &ItemOverheal, &ItemRef<&ItemOverheal>},
     {"veterancy", L"uhcVeterancy", &ItemVeterancy, &ItemRef<&ItemVeterancy>},
+    {"passives", L"uhcPassives", &ItemPassives, &ItemRef<&ItemPassives>},
     {"poison", L"uhcPoison", &ItemPoison, &ItemRef<&ItemPoison>},
     {"randomCost", L"uhcRandomCost", &ItemRandomCost, &ItemRef<&ItemRandomCost>},
     {"shipments", L"uhcShipments", &ItemShipments, &ItemRef<&ItemShipments>},
@@ -1229,7 +1231,7 @@ const char kDefaultRows[] =
     "<row gadget='unitselectionpanel-uhcTrainGarrison' text='[icon:ui\\ingame\\stat_icon_traintime]{trainPoints}|"
     "[icon:ui\\cursors\\cursor_garrison]{garrison}' tip='Train time (seconds), garrison'/>"
     "<row gadget='unitselectionpanel-uhcRow2' text='Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|"
-    "Overheal {overheal}|Poison {poison}|Aura {auras}'/>"
+    "Overheal {overheal}|Poison {poison}|Aura {auras}|{passives}'/>"
     "<row gadget='unitselectionpanel-uhcHitpoints' "
     "text='&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}' tipId='68852'/>"
     "<row gadget='unitselectionpanel-uhcResists' text='[icon:ui\\ingame\\stat_icon_armor] {armor}' tipId='35758'/>"

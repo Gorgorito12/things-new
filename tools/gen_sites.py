@@ -1512,6 +1512,12 @@ SITES = [
     # proto, BL = the damage type: cmp [eax+1D3h],bl / mov [esp+8],0 / jne / mov eax,[eax+0C4h]
     # (22 B), then mov [esp+8],eax at 0x49B345
     ("ArmorGetter", 0x49B32F, 0x16),
+    # passiveAbilities: the getter's head, verify only (multiarmor writes after it), and its only call, in the damage
+    # of an action on a unit (replaced)
+    ("ArmorGetterHead", 0x49B323, 0x0C),
+    ("ArmorGetterCall", 0x49B146, 5),
+    # passiveAbilities, verify only: ends a unit's stat modifier, thiscall(unit, modifier ID), ret 4
+    ("RemoveModifier", 0x9C05B8, 0x10),
     # multiarmor: BProtoUnit destructor 0x58633D (push esi / mov esi,ecx / mov [esi],0B9F404h) and
     # the proto copy 0x67E011 (thiscall(dst, src, bool), ret 8: sub esp,0Ch / push ebp /
     # mov ebp,[esp+14h]), which clones a proto for a player
@@ -2872,6 +2878,14 @@ SITES = [
     ("AgeBarDraw", 0x465D67, 0x0C),
     ("AgeBarTcQuery", 0x465D29, 0x06),
     ("AgeBarQueueCall", 0x465FA1, 0x05),
+    # returningProjectile: in the projectile launch FUN_004995C7, the call of the unit creation 0x498ACC that makes the
+    # projectile unit (call 498ACCh, 5 B, replaced; EBX = the unit action, EDI = the shooter) and the mov ebp,eax it
+    # continues at (0x4996A0). Verify only: the projectile object setup 0x4999E5, the virtual 110h of every stock unit
+    # (thiscall(unit, shooter ID, action ID, tactics action, target ID), ret 10h), and the flight setter 0x4A5725
+    # (thiscall(projectile, vec3* aim, speed, arc height, int, int), ret 14h).
+    ("ReturnProjectileCreate", 0x49969B, 0x07),
+    ("ProjectileSetup", 0x4999E5, 0x17),
+    ("ProjectileFlight", 0x4A5725, 0x14),
 ]
 
 def main():

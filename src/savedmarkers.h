@@ -18,7 +18,9 @@
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
 // free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
 // game time of the unit's last heal, word 0 'LHH' << 8 | 1), 73h timedTechs (on a building: a tech whose population
-// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room).
+// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room), 74h
+// passiveAbilities (one per ability at work on the unit: word 0 50h to 52h << 24 | the hash of its name, then the
+// modifier's ID, its factor and the end, or the game time of the last trigger and how many there were).
 #pragma once
 
 #include <cstdint>

@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `attackTargetLock` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `passiveAbilities`, `attackTargetLock` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -596,6 +596,17 @@ proto tags and the tech subtypes of the [helpers](porting-code/helpers.md#hit-po
 - **The heal:** `0x4820A1` (`thiscall(unit, float, 0)`), after the step, for a unit with hit points above 0.
 - **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal.
 - **Test:** `Damage Unit Percent` 95 on a Halberdier: back to 100 % in the same step; again 5 s later: it stays at 5 %.
+
+### passiveAbilities
+
+Code: [combat](porting-code/combat.md#passiveabilities), with the hit point losses, the kill, death and transform observers,
+the ROF reads, the world tick, the saved markers, the proto tags and the tech subtypes of the
+[helpers](porting-code/helpers.md#hit-point-losses).
+
+- **Site:** the `call 49B323h` at `0x49B146` (5 B) calls our function instead, with the same frame (`ECX` = the unit, two
+  stack arguments, `ret 8`, the armor in `ST0`). It calls the getter and applies the two armor stats.
+- **Markers:** stat 74h; modifiers of ours: stats 4Ah, 4Bh and 4Ch. No other code may use them.
+- **Test:** `stat="Damage" below="0.5"` 1.5 on a Halberdier, `Damage Unit Percent` 60: its hits on a House go from 36 to 54.
 
 ### impactBoneFix
 

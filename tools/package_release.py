@@ -448,6 +448,8 @@ powerShots [log]              an ability's attack with <PowerShots>N fires at ea
                               its animation, up to N shots a use, instead of one
 attackTargetLock [log]        an attack with <TargetLock>M holds its target up to M metres past
                               its range while it waits for its shot and prepares it
+returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that proto thrown back
+                              to the thrower when its projectile lands, with no damage
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
@@ -484,6 +486,8 @@ detonationDeath [log]         <DetonationProtoAction> fires an action when a uni
                               <DetonateBuilding> in a tech: its building detonates when the research ends
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
+passiveAbilities [log]        <PassiveAbility name="..." stat="Damage" below="0.5">1.25: passive abilities by
+                              proto tag: stats by hit points, for units around, on a kill or a death
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)

@@ -5274,6 +5274,30 @@ tactics `<action>` (the later one wins), kept by `{proto ID, action name index}`
 - Cost: a compare of a global per attack update and, for a target out of range or another attack only, a map lookup and
   one range question.
 
+### returningProjectile
+
+**The launch (2026-12-19, REA and capstone on the stock exe).** A shot's projectile unit is made by one call, 0x49969B
+in FUN_004995C7: `FUN_00498ACC(world, proto, player, &start, &direction, 0, -1, 0, -1)`, with the unit action in EBX and
+the shooter in EDI. The hook calls the function itself, hands the new unit to `UhcReturnProjectileCreated` and leaves
+through 0x4996A0, the stock continuation. An action is tagged by its proto ID and its action name index, read through
+`AddActionTagHandler`.
+
+**The way out.** The key keeps one record a tagged shot: the projectile unit, the thrower's ID and player, the tactics
+action and the game time. A world tick (`AddWorldTick`) looks at each record: the projectile object is
+`[[unit+B4h]+CCh]`, and it flies while bit 1 of `[+30h]` is set. The last position seen while it flew is where it
+landed.
+
+**The way back.** A unit of the return proto is created with the same function, for the thrower's player, and set up
+as the launch does it: the unit's virtual 110h (0x4999E5) with the thrower as its shooter, no target and no action ID,
+then mode `[+20h]` = 2, the engine's miss, and the flight setter FUN_004A5725 with the aim point (the thrower's position
+plus `height`), the speed (the length over the time left, or −1 for the proto's own) and the arc height. Mode 2 never
+reaches the attack applier FUN_0049BE95. The engine would end such a shot on the ground with its terrain effect; the key
+removes the unit first (0x4726B2), when it is within one tick's travel plus 0.3 m of its aim, so nothing is played.
+
+**What it does not do.** It does not follow a thrower that moves, it does not hide the weapon in the hand (the pack's
+attachment clips do), and it keeps no flight across a save or a data load: the records are dropped when the world's
+step count jumps or its time goes back.
+
 ### turretArc
 
 **What the engine has (2026-11-24, REA on the stock exe, capstone sweeps, read breakpoints and the key's own log in
@@ -8867,6 +8891,37 @@ count jumping) or a tech turned the ability on, one walk over the units notes th
 already under its threshold is seen without a new loss.
 
 **The tech switch** is `desperateFight`'s (`protoswitch.h`).
+
+### passiveAbilities
+
+**The tags** are read per proto ID. A tech effect gives the player's copy of the proto its own list, made from the tags the
+first time (`g_copies`, keyed by the copy and checked by its ID, as `garrisonConvert`). The effect's own attributes
+(`ability`, `field`) come from its XML (`AddTechProtoSubtype`).
+
+**A factor is a stat modifier of the game** (0x4DD22D, operation 2, no time limit), so it multiplies with auras and powers,
+the panel reads it, and the game saves it. Changing a modifier's value in place does not make the game recompute the
+unit's stat record unless its state bit 37 is set, so a new factor ends the old modifier (0x9C05B8, by ID) and creates
+another. A marker of stat 74h per ability keeps the modifier's ID and the factor given; nothing is created while the factor
+stays the same, and the 5 % steps of `ramp` keep that rare.
+
+**Three stats are modifiers of ours,** numbers no stock code reads:
+- `Armor` (4Bh) and `DamageTaken` (4Ah). The stock Armor modifier multiplies only the armor that the unit's tactic gives
+  (0x69FECC), not the proto's. Both are applied to what the armor getter 0x49B323 returns, at its only call, 0x49B146, in the
+  damage of an action on a unit. `multiarmor` hooks the inside of the getter, so they work together.
+- `ROF` (4Ch). The stock one multiplies only the wait after an attack (0x48FA69); the animation hides it: in game, a
+  Skirmisher with 0.5 fired every 3 s as before. Through the five shared ROF reads (`rofreads.h`) it fires every 1.5 s.
+
+**Who is looked at.** A fifth of the unit table each 50 ms of game time, in table order, so each unit four times a second; a
+unit without abilities costs one lookup. A carrier of a `radius` ability queries the units near it (0x4A1C55) and renews
+their factor for 600 ms; the ones nobody renewed lose it.
+
+**Events** are noted where they happen and handled after the step, in ID order: the loss of hit points (`hploss.h`), the
+killing blow (`killobservers.h`), the death in the kill queue (`deathobservers.h`). What an effect causes, a blast that
+kills for example, waits for the next step. The blast is the stock area damage 0x4C9D89, as in `detonationDeath`. The wait is
+the game time of the last trigger, in the marker.
+
+**A transform** in place (0x9C754C) drops modifiers and markers. The waits are carried over by the transform observer; the
+factors come back at the next look.
 
 ### impactBoneFix
 

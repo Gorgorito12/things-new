@@ -73,6 +73,7 @@ set(UHC_SOURCES
   src/features/unittypetechs.cpp
   src/features/detonation.cpp
   src/features/lowhitpointheal.cpp
+  src/features/passiveabilities.cpp
   src/features/annexfacing.cpp
   src/features/hctargets.cpp
   src/features/percivfx.cpp
@@ -212,6 +213,7 @@ set(UHC_SOURCES
   src/features/truckattack.cpp
   src/features/impactbones.cpp
   src/features/impacttypes.cpp
+  src/features/returnprojectile.cpp
   src/features/unitlists.cpp
   src/features/wonderpanel.cpp
   src/features/veterancy.cpp
@@ -245,6 +247,7 @@ set(UHC_SOURCES
   src/hooks/foundation_hooks.asm
   src/hooks/truckattack_hooks.asm
   src/hooks/impactbone_hooks.asm
+  src/hooks/returnprojectile_hooks.asm
   src/hooks/dmgpartbone_hooks.asm
   src/hooks/faith_hooks.asm
   src/hooks/incomerates_hooks.asm
