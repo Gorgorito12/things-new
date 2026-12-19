@@ -2052,6 +2052,8 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing; the same in
   `dinput8.dll` beside WoL's own DLL (`engine-ext.cfg`).
   Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
+- **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
+  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both.
 
 #### auraStacking
 
@@ -4735,8 +4737,12 @@ desperateFight [log]
   - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`) and with `containedUnitsROF` and
     `numberOfShots` on: 14 shots in 29 s at 20 % of the hit points;
   - a wrong tag (`below="2"`) is named in the log and the unit has no ability.
-- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold. The `perfprobe.py`
-  comparison is pending.
+- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold.
+- **Performance** (2026-12-18, `legacybench.py`, 120 Hussars against 120 Uhlans with both abilities, `desperateFight` and
+  `lowHitpointHeal` on and off, three 30 s runs each, in turns): while both armies are whole (seconds 2 to 8) 590 to 615 fps
+  with the keys and 596 to 621 without, the update 0.57 to 0.61 ms and 0.56 to 0.59. Later the runs with the keys are slower
+  (median 631 and 692 fps), as the healed units live on and fight; one frame of 65 to 95 ms falls at the same second in two runs
+  with the keys and in one without.
 
 #### numberOfShots
 
@@ -5309,6 +5315,8 @@ attackTargetLock [log]
   (`ypConsulateYoungGarde`) still changes to its hand attack; 224 tagged throwers against a German AI, saved in the middle
   of the fight and loaded; and `dinput8.dll` beside WoL's DLL with WoL's whole `wol.cfg`. Not tested: a stun in the middle
   of a throw.
+- **Performance** (2026-12-18, `legacybench.py`, a saved fight of 220 tagged throwers, three 30 s runs each, in turns): median 621
+  fps with the key (596 to 644) and 626 without (613 to 643); the update 0.49 and 0.48 ms.
 
 #### turretArc
 
@@ -6575,8 +6583,8 @@ lowHitpointHeal [log]
   - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
     320, not to 640;
   - the AI plays on (no XS error).
-- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too. The
-  `perfprobe.py` comparison is pending.
+- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too.
+- **Performance:** measured together with [`desperateFight`](#desperatefight): no cost while the armies are equal.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
