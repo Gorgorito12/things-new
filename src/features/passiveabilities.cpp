@@ -36,6 +36,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <map>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -207,7 +208,10 @@ std::set<std::int32_t> g_low;           // unit IDs that lost hit points and hav
 std::vector<std::int32_t> g_kills;      // unit IDs, one entry per kill
 std::vector<Death> g_deaths;
 std::set<std::int32_t> g_mourners;      // unit IDs with an on="allyDeath" ability
-std::set<std::int32_t> g_spread;        // unit IDs with a spread factor
+// The units with a spread factor, each with a time before which none of its factors can end, and the earliest of those
+// times: the end is looked for then, not at every step.
+std::map<std::int32_t, std::uint32_t> g_spread;
+std::uint32_t g_spreadNext = 0xFFFFFFFF;
 const char* g_world = nullptr;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
@@ -434,22 +438,32 @@ void Spread(const char* world, char* carrier, Ability& ability, std::uint32_t no
         continue;
       }
     }
-    SetFactor(unit, kSpreadMark, ability, factor, now + kSpreadHoldMs);
-    g_spread.insert(id);
+    const std::uint32_t until = now + kSpreadHoldMs;
+    SetFactor(unit, kSpreadMark, ability, factor, until);
+    if (g_spread.try_emplace(id, until).second) {  // a unit already there keeps its time, which is earlier
+      g_spreadNext = (std::min)(g_spreadNext, until);
+    }
   }
 }
 
 // Ends the spread factors no carrier renewed. The marker has the modifier; the ability's name is not needed.
 void EndSpread(const char* world, std::uint32_t now) {
+  constexpr std::uint32_t kNever = 0xFFFFFFFF;
+  std::uint32_t next = kNever;
   for (auto it = g_spread.begin(); it != g_spread.end();) {
-    char* unit = UnitById(world, *it);
-    bool left = false;
+    if (now < it->second) {
+      next = (std::min)(next, it->second);
+      ++it;
+      continue;
+    }
+    char* unit = UnitById(world, it->first);
+    std::uint32_t left = kNever;  // when the first of its other factors may end
     if (unit != nullptr) {
       std::vector<char*> over;  // ended after the walk: the call works on the list that is walked
       uhc::markers::ForEach(unit, kStat, [&](char* marker) {
         if ((uhc::markers::Word(marker, 0) & 0xFF000000) == kSpreadMark) {
           if (now < uhc::markers::Word(marker, 3)) {
-            left = true;
+            left = (std::min)(left, uhc::markers::Word(marker, 3));
           } else {
             over.push_back(marker);
           }
@@ -465,8 +479,15 @@ void EndSpread(const char* world, std::uint32_t now) {
         }
       }
     }
-    it = left ? std::next(it) : g_spread.erase(it);
+    if (left == kNever) {
+      it = g_spread.erase(it);
+    } else {
+      it->second = left;
+      next = (std::min)(next, left);
+      ++it;
+    }
   }
+  g_spreadNext = next;
 }
 
 // ---- Event abilities ----
@@ -693,7 +714,8 @@ void FindSpread(const char* world) {
       if ((uhc::markers::Word(marker, 0) & 0xFF000000) != kSpreadMark) {
         return true;
       }
-      g_spread.insert(Id(units[i]));
+      g_spread[Id(units[i])] = 0;
+      g_spreadNext = 0;
       return false;
     });
   }
@@ -705,6 +727,7 @@ void Forget() {
   g_deaths.clear();
   g_mourners.clear();
   g_spread.clear();
+  g_spreadNext = 0xFFFFFFFF;
 }
 
 void Tick(char* world, std::int32_t) {
@@ -770,7 +793,7 @@ void Tick(char* world, std::int32_t) {
     LookAtSlice(world, g_nextSlice % kSlices, now);
   }
   g_nextSlice = last + 1;
-  if (!g_spread.empty()) {
+  if (!g_spread.empty() && now >= g_spreadNext) {
     EndSpread(world, now);
   }
 }

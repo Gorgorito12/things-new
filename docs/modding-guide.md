@@ -5573,6 +5573,8 @@ movingAttack [log]
   [`desperateFight`](#desperatefight), [`passiveAbilities`](#passiveabilities)).
 - **Saved games:** it goes on after a load, with its techs. A shot fired on the move that is still in the air when the game is
   saved does no damage after the load (seen with Grenadiers).
+- **Performance:** measured together with [`passiveAbilities`](#passiveabilities), in a full match of 8 players: no difference
+  above that between runs.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `movingAttack: applied`. With `log`, the tags read, the techs, and each shot (up to 400): `10.65 s: unit 13 (Dragoon) of
   player 1 fires StaggerRangedAttack at unit 15, 10.1 m away; next in 3000 ms`.
@@ -7194,6 +7196,10 @@ passiveAbilities [log]
   nothing, so `DamageTaken` is the one that always works.
 - **Techs:** `field` is `active`, `value` (the text), `below`, `above`, `radius`, `cooldown`, `duration`, `heal`, `lifespan` or
   `uses`; without it, `active`. Only for that player. The tag must be on the proto, with `active="0"` if it starts off.
+- **Performance** (2026-12-19, `legacybench.py`, a saved match of 8 players with 200 units each, all fighting and nearly all
+  with abilities): with this key, `shieldAuras`, `desperateFight`, `lowHitpointHeal`, `detonationDeath` and `movingAttack`
+  on, 403, 414 and 417 fps; with the six off, 419, 426 and 408. That is 1.5 % less on average, inside the 4 % between the
+  runs without them. One of the runs with them had a single frame of 81 ms; no other frame passed 50 ms.
 - **On the panel:** with [`minUIStats`](#minuistats), `{passives}` is the abilities at work and the waits: `Last Stand x1.65`,
   `Second Phase 287s`. The pack `wol-fixes/min-ui` shows it. The panel's damage has the factor already,
   and so has the rate of fire beside each attack.

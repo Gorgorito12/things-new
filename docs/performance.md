@@ -2097,6 +2097,27 @@ The granny analysis of the old stacks is `granny.py` / `grannyeip.py` in the sam
 with its main thread at 100 % (in `MultiByteToWideChar` / `CompareStringW`) and had to be killed. It is not known
 whether the tracer caused it.
 
+## Unit abilities in a full match (2026-12-19)
+
+`legacybench.py` on a saved scenario of 8 players in two teams, 200 units each, every group 20 m from an enemy one: 45 s from the
+first second of the fight, three runs with and three without `passiveAbilities`, `shieldAuras`, `desperateFight`,
+`lowHitpointHeal`, `detonationDeath` and `movingAttack`, in turns, nothing else running. The values in the data are nearly
+neutral (x1.05), so both sides fight the same battle. Means of the whole run:
+
+| | Run 1 | Run 2 | Run 3 | Mean |
+|---|---|---|---|---|
+| Keys on, fps | 402.9 | 414.1 | 417.2 | 411.4 |
+| Keys off, fps | 419.2 | 425.7 | 408.1 | 417.7 |
+| Keys on, update ms | 1.35 | 1.31 | 1.31 | 1.32 |
+| Keys off, update ms | 1.29 | 1.26 | 1.32 | 1.29 |
+
+The difference, 1.5 %, is smaller than the 4 % between the runs without the keys. Run 1 with the keys had one frame of
+80.6 ms, the only one over 50 ms.
+
+Before these runs, the samples of one put the DLL at 0.85 % of the main thread, against 0.1 to 0.2 % without the keys. Almost
+half of it was `passiveAbilities` looking, at every step, for spread factors that had ended; it now keeps when the next
+one can end and looks only then.
+
 ## Next steps
 
 1. **The remaining stutter work** (found 2026-11-11, §9): Oodle1 decompression of `.gr2` files met for the first
