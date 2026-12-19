@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
@@ -1976,6 +1977,77 @@ kbUnitSyscalls
   mine and a bush at full showed "full". `kbUnitGetNumberTargeters` was reached but gave 0 in that
   window (every gatherer was already working its target).
 
+#### shieldAuras
+
+*A unit protects the allies around it: part of every hit an enemy lands on them is taken by the protector instead.*
+
+**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Friday 2026-12-18 18:48
+
+![shieldAuras in WoL](media/shieldAuras-wol.gif)
+
+*In WoL, with `shieldAuras log` (a skirmish on a test map, the minimised interface, player 1 Chinese against Germans; in the
+test copy the Envoy's tactics have the aura below):* an enemy Outpost shoots at the Skirmishers, 21 a shot after their armor.
+The one it aims at loses 15.75 and the Envoy behind them 5.25, each time; the log lines at the bottom name both. At 34 s it
+has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shieldAuras-wol.mp4).
+
+![shieldAuras in WoL, key off](media/shieldAuras-wol-control.gif)
+
+*In WoL, key off (the same data and map):* the game does not know `Shield`, so the Skirmisher loses the whole 21 at each shot and
+the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
+[Full video (MP4)](media/shieldAuras-wol-control.mp4).
+
+```
+shieldAuras [stack] [armor] [log]
+```
+
+```xml
+<!-- in the carrier's .tactics; the numbers are DE's usual ones -->
+<action>
+    <name>ShieldAura</name>
+    <type>AutoRangedModify</type>
+    <persistent>1</persistent>
+    <maxrange>12</maxrange>
+    <modifyabstracttype>AbstractInfantry</modifyabstracttype>   <!-- or modifyprotoid: whom it protects -->
+    <modifytype>Shield</modifytype>
+    <modifymultiplier>0.25</modifymultiplier>                   <!-- the share the carrier takes: 25 % -->
+    <modelattachment>effects\ypack_auras\daimyopower.xml</modelattachment>   <!-- optional: a ring on the protected -->
+    <modelattachmentbone>bonethatdoesntexist</modelattachmentbone>
+</action>
+```
+
+and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
+
+- **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
+  targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
+  the mercenary wagon, and 32 m on its battleship.
+- **A hit of 12.6** on a Skirmisher next to a carrier of 0.25: the Skirmisher loses 9.45 and the carrier 3.15. The hit is worked
+  out on the unit hit, with its armor; the carrier loses its share as it is, whatever its own armor.
+- **`armor`:** the carrier takes the share of the hit as a hit of its own, with its own armor and the attacker's bonuses against
+  it. The same hit then costs a carrier with no ranged armor 4.50 (18 before armor × 0.25).
+- **Several carriers:** only the one with the largest share pays; with equal shares, the one with the most HP. With **`stack`** every
+  carrier pays its share of what the others left: 0.40, 0.25 and 0.25 leave the unit 0.6 × 0.75 × 0.75 = 34 % of the hit.
+- **The unit hit always takes at least 5 %** of a hit; a `<ModifyMultiplier>` above 0.95 counts as 0.95.
+- **The carrier can die of it,** and the kill is the attacker's. It is not protected by its own aura, but another carrier can
+  protect it when its type fits. A carrier that is garrisoned, dead or of an enemy does not pay.
+- **What is shared:** the hits of enemies and of treasure guardians, area attacks included (each unit hit shares its own). Not
+  shared: the ticks of [`damageOverTime`](#damageovertime), hits from the owner or an ally, and a hit on a building that
+  [`damagePropagation`](#damagepropagation) already shares.
+- **Whom it protects:** the carrier's own player's units, not those of a team ally: the game's auras reach the same player, or
+  enemies with `<TargetEnemy>`, and an enemy is never paid for.
+- **The rest is the game's own aura:** `<Active>0</Active>` until a tech turns it on, the model on the protected units. [`auraStacking`](#aurastacking) adds `<ForbidUnitType>` to leave units out, as DE does with its Guardians.
+- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras.
+- **What DE does not say:** its code for this is not readable, so the armor of the carrier, several carriers and the minimum of 5 %
+  are our choice, not DE's; the two options cover the other readings.
+- **Changes the simulation:** every player needs the same setting and data.
+- **Saved games:** nothing of the key's own is saved; the aura and its modifiers are the game's.
+- **Log:** `shieldAuras: applied`, the first shared hit, and with `log` each one (400 lines):
+  `unit 12 (Skirmisher) hit by player 2 (unit 15): 9.45 to it, 3.15 to carrier 13 (Halberdier), share 0.250 of 1 aura(s)`.
+- **Tested in WoL (2026-12-18, single player, skirmishes against a German AI and a random one):** the shares above, read from the
+  log and from the units' HP, with one carrier (0.25), three (0.40, 0.25, 0.25) and `stack armor`; Crossbowmen, a Falconet
+  (132 and 44 of a hit of 176) and an Outpost; a cavalry unit, not of the aura's type, and an infantryman 30 m away took
+  whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing.
+  Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
+
 #### auraStacking
 
 *An aura can skip chosen units; that several carriers of one aura do not multiply is the game's own `<ModifyExclusive>`.*
@@ -3559,6 +3631,7 @@ Attacks, armor, and what a hit does.
 | [`killSpawn`](#killspawn) | A civ turns the enemies it kills into livestock: `<killSpawn>` in civs.xml lists the animals and their weights, with a chance and the victims' types; a `Data` tech can change the chance. | **new** | The tags on the civ in `civs.xml`. | confirmed (single player) |
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
+| [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 

@@ -2152,6 +2152,12 @@ inline constexpr Site kUnitResourceAuraEntry{"UnitResourceAuraEntry", 0x009D033E
 inline constexpr std::uint8_t kAuraScanBytes[] = {0x51, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x85, 0xC0, 0x0F, 0x84, 0x96, 0x00, 0x00, 0x00, 0x56, 0x8B};
 inline constexpr Site kAuraScan{"AuraScan", 0x009CFF9A, kAuraScanBytes, sizeof(kAuraScanBytes)};
 
+inline constexpr std::uint8_t kShieldAuraVtableBytes[] = {0xC7, 0x06, 0x68, 0x71, 0xB9, 0x00};
+inline constexpr Site kShieldAuraVtable{"ShieldAuraVtable", 0x009CFF87, kShieldAuraVtableBytes, sizeof(kShieldAuraVtableBytes)};
+
+inline constexpr std::uint8_t kShieldAuraTargetsBytes[] = {0x89, 0x0C, 0xF8, 0x8B, 0x55, 0x00, 0x89, 0x5C, 0xFA, 0x04};
+inline constexpr Site kShieldAuraTargets{"ShieldAuraTargets", 0x009D069F, kShieldAuraTargetsBytes, sizeof(kShieldAuraTargetsBytes)};
+
 inline constexpr std::uint8_t kAuraModelBlockBytes[] = {0x8B, 0x80, 0xA4, 0x00, 0x00, 0x00, 0x83, 0xF8, 0xFF};
 inline constexpr Site kAuraModelBlock{"AuraModelBlock", 0x009D053F, kAuraModelBlockBytes, sizeof(kAuraModelBlockBytes)};
 
@@ -4190,6 +4196,7 @@ Outcome ApplyHealNonIdle(const Config& config);
 Outcome ApplySmartHealTargets(const Config& config);
 Outcome ApplyDamageOverTime(const Config& config);
 Outcome ApplyDamagePropagation(const Config& config);
+Outcome ApplyShieldAuras(const Config& config);
 Outcome ApplyDodge(const Config& config);
 Outcome ApplySpreadAnyAccuracy(const Config& config);
 Outcome ApplyLiveBuildingWorkRate(const Config& config);
@@ -4418,6 +4425,9 @@ inline constexpr Feature kFeatures[] = {
     // After damageOverTime: both go through the shared TakeDamage wrapper (takedamage.h), this one as its handler,
     // damageOverTime as its observer (the attach sees the whole shared hit).
     {"damagePropagation", ApplyDamagePropagation},
+    // After damagePropagation: both are handlers of the shared TakeDamage wrapper and the first that answers deals the
+    // hit, so a hit on a connected building is shared by that key only.
+    {"shieldAuras", ApplyShieldAuras},
     {"dodgeAnyUnit/dodgeChance/dodgeSoundSet/criticalSoundSet", ApplyDodge},
     // After damageOverTime: both read action tags through the shared hook (actiontags.h), in this order.
     {"spreadAnyAccuracy", ApplySpreadAnyAccuracy},
@@ -4712,7 +4722,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -8226,6 +8236,7 @@ int PopulationScale();
 float BuildWorkFactor(const char* worker);                  // bwrauras.cpp: the factor its build-tick call applies
 bool WorkAura(const char* unit, std::wstring* out);         // bwrauras.cpp: "+20% work"
 bool GatherAura(const char* unit, std::wstring* out);       // gatherauras.cpp: "+20% gold"
+bool ShieldAura(const char* unit, std::wstring* out);       // shieldauras.cpp: "25% shielded"
 bool ResourceAura(const char* unit, std::wstring* out);     // unitresource.cpp: "pays 0.10 <wood>/s", "-0.05 <wood>/s"
 
 }  // namespace uhc::unitinfo

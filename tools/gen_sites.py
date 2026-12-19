@@ -1643,6 +1643,10 @@ SITES = [
     # (thiscall(inventory, resource, float)), unit state check, main resource of a unit, dead test,
     # add resource to a player
     ("AuraScan", 0x9CFF9A, 0x10),
+    # shieldAuras, verify only: the vtable the AutoRangedModify action gets, and the update's two writes of a target's
+    # unit ID and modifier ID into [action+68h]
+    ("ShieldAuraVtable", 0x9CFF87, 6),
+    ("ShieldAuraTargets", 0x9D069F, 0x0A),
     # unitResourceAuras: the stock update's reading of <ModelAttachment> ([protoAction+A4h], the bone at
     # +A8h) and the functions it calls: model by ID, has it (thiscall(unit, model), ret 4), hang it
     # (thiscall(unit, object, bone, byte), ret 0Ch), take it off (thiscall(unit, model), ret 4)

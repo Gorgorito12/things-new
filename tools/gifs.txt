@@ -470,3 +470,5 @@ sliderArt-wol 1 12 2
 sliderArt-wol-control 1 12 2
 wheelScrollsText-wol 1 12 2
 wheelScrollsText-wol-control 1 12 2
+shieldAuras-wol 2 24 2
+shieldAuras-wol-control 2 24 2

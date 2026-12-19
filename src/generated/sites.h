@@ -2078,6 +2078,12 @@ inline constexpr Site kUnitResourceAuraEntry{"UnitResourceAuraEntry", 0x009D033E
 inline constexpr std::uint8_t kAuraScanBytes[] = {0x51, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x85, 0xC0, 0x0F, 0x84, 0x96, 0x00, 0x00, 0x00, 0x56, 0x8B};
 inline constexpr Site kAuraScan{"AuraScan", 0x009CFF9A, kAuraScanBytes, sizeof(kAuraScanBytes)};
 
+inline constexpr std::uint8_t kShieldAuraVtableBytes[] = {0xC7, 0x06, 0x68, 0x71, 0xB9, 0x00};
+inline constexpr Site kShieldAuraVtable{"ShieldAuraVtable", 0x009CFF87, kShieldAuraVtableBytes, sizeof(kShieldAuraVtableBytes)};
+
+inline constexpr std::uint8_t kShieldAuraTargetsBytes[] = {0x89, 0x0C, 0xF8, 0x8B, 0x55, 0x00, 0x89, 0x5C, 0xFA, 0x04};
+inline constexpr Site kShieldAuraTargets{"ShieldAuraTargets", 0x009D069F, kShieldAuraTargetsBytes, sizeof(kShieldAuraTargetsBytes)};
+
 inline constexpr std::uint8_t kAuraModelBlockBytes[] = {0x8B, 0x80, 0xA4, 0x00, 0x00, 0x00, 0x83, 0xF8, 0xFF};
 inline constexpr Site kAuraModelBlock{"AuraModelBlock", 0x009D053F, kAuraModelBlockBytes, sizeof(kAuraModelBlockBytes)};
 

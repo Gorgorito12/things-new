@@ -1378,6 +1378,26 @@ hit itself; otherwise it calls the stock function through the trampoline `UhcTak
 an observer. Until 2026-11-28 the same jmp and trampoline belonged to damageOverTime alone (`dot_hooks.asm`); its
 wrapper became an observer with the same test after the stock call.
 
+### shieldAuras
+
+**Data.** The name `Shield` goes through the shared `<ModifyType>` hook (`modifytypes.h`) and reads as stat 49h, which no stock
+code produces or computes. The aura is the stock one, FUN_009D033E: each unit it reaches gets a modifier of that stat through
+`0x4DD22D`, with `<ModifyMultiplier>` as its value, and the action keeps `{unit ID, modifier ID}` for each target in
+`[action+68h]` (count `[+6Ch]`; written at `0x9D069F` and `0x9D06A5`).
+
+**The hit** (a handler of the shared TakeDamage wrapper, after `damagePropagation`). A unit that never had a stat modifier
+(`[[unit+B4h]+C8h]` null) goes to the stock function after two reads. Else its modifiers are walked (`modifiers.h`) for stat
+49h. A modifier does not name its carrier, so the pair above is looked for in the AutoRangedModify actions (vtable `0xB97168`)
+of every unit, once; the carrier found is remembered and its list is checked again at each hit, so the memory never
+changes a result, and a pair belongs to one carrier only. Nothing is saved.
+
+A carrier pays when it is alive, on the map (`[unit+6Ch]` = -1) and not an enemy of the unit's owner. The largest share wins,
+then the most HP, then the lowest ID; with `stack` all pay in that order. The unit's own part goes through the stock function
+with the multiplier (or the damage) and the cap scaled, so its armor, the kill and the alerts are the game's. The carrier's
+part is `dealt × share / (1 − share)`, given as damage, so without armor; with `armor` it is the scaled hit instead. Both with
+p8 = 1 (no second alert or sound), p11 = 0 (no flinch) and p12 = −2 (no impact). The sum is returned. A flag keeps a hit set off
+inside a share (a blast at the unit's death) from being shared again.
+
 ### damagePropagation
 
 **What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×

@@ -227,6 +227,7 @@ set(UHC_SOURCES
   src/features/turretarc.cpp
   src/features/unitresource.cpp
   src/features/gatherauras.cpp
+  src/features/shieldauras.cpp
   src/features/resourcedebt.cpp
   src/hooks/abilityslot_hooks.asm
   src/hooks/cultureui_hooks.asm
