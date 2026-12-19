@@ -49,6 +49,8 @@ enableAllTeams-wol-control 2 11 2
 enableFarmAnim-wol 2 26 3
 enableFarmAnim-wol-control 2 26 3
 farmingRadius-wol 2 26 3
+desperateFight-wol 0 30 2.5
+desperateFight-wol-control 0 30 2.5
 gatherFix-wol 2 36 3
 gatherFix-wol-control 2 36 3
 hcShipmentPointFallback-wol 2 22 2
@@ -60,6 +62,8 @@ kothBaseProtection-wol 0 20 2
 kothBaseProtection-wol-control 0 20 2
 lifespanAfterConstruction-wol 1 48 3
 lifespanAfterConstruction-wol-control 1 30 2
+lowHitpointHeal-wol 0 27 2.5
+lowHitpointHeal-wol-control 0 20 2
 liveBuildingWorkRate-trainpoints-wol 2 40 3
 liveBuildingWorkRate-trainpoints-wol-control 2 40 3
 liveBuildingWorkRate-wol 2 40 2

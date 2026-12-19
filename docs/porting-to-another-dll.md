@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -586,6 +586,17 @@ Code: [combat](porting-code/combat.md#detonationdeath). It needs `AddProtoTagHan
 - **Test:** the tag on a proto: when one dies, what stands around it takes the action's damage, and the action's impact
   effect (or the tag's) plays there.
 
+### lowHitpointHeal
+
+Code: [combat](porting-code/combat.md#lowhitpointheal), with the hit point losses, the world tick, the saved markers, the
+proto tags and the tech subtypes of the [helpers](porting-code/helpers.md#hit-point-losses).
+
+- **No site of its own:** the shared add-HP hook (`0x4823A3`, 8 B), which calls the loss observers for a negative amount,
+  and the world tick (`0x481A57`). Never heal inside the first: the loss is not applied yet.
+- **The heal:** `0x4820A1` (`thiscall(unit, float, 0)`), after the step, for a unit with hit points above 0.
+- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal.
+- **Test:** `Damage Unit Percent` 95 on a Halberdier: back to 100 % in the same step; again 5 s later: it stays at 5 %.
+
 ### impactBoneFix
 
 Code: [combat](porting-code/combat.md#impactbonefix).
@@ -756,6 +767,18 @@ Code: [combat](porting-code/combat.md#containedunitsrof).
 
 Check it in the game: put `<scalebycontainedunits target="ROF"></scalebycontainedunits>` on a Blockhouse's `RangedAttack`:
 empty, it does not fire; with 2 settlers inside it fires every 1.5 s instead of 3 s.
+
+### desperateFight
+
+Code: [combat](porting-code/combat.md#desperatefight), with the ROF reads, the proto tags and the tech subtypes of the
+[helpers](porting-code/helpers.md#rof-reads).
+
+- **No site of its own:** a filter of the five ROF reads of `containedUnitsROF` (`0x4A1189`, `0x48F8B5`, `0x48A821`,
+  `0x48A99A`, `0x48EA0C`). It divides the interval by the factor of the unit's share of hit points, `[unit+64h]` over the
+  `float` of `0x480408`.
+- **The tag** goes through the proto tag hook (`0x51DB0F`), the subtype `DesperateFight` through the tech subtype hooks; the
+  value of a tech is kept per player's copy of the proto and computed with `0x7F892A`.
+- **Test:** a Skirmisher at 20 % of its hit points shoots a building every 2 s instead of 3.
 
 ### numberOfShots
 

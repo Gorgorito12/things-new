@@ -20,8 +20,32 @@ One block per Discord thread. Everything here is for the next build.
 
    About "delay": the game never reads it on tech effects. You have it on 18 effects, where it does nothing.
 
-@@C@@
-@@D@@
+3. Desperate fight (#142): new key desperateFight.
+
+   Add <DesperateFight/> to a unit and it attacks 1.25 times as fast below 50 % of its hit points and 1.5 times as fast
+   below 30 %. Written out, with your own values:
+
+       <DesperateFight below="0.5">1.25</DesperateFight>
+       <DesperateFight below="0.3">1.5</DesperateFight>
+
+   It covers melee and ranged attacks. You gave the thresholds but no amounts, so 1.25 and 1.5 are our guess.
+
+4. Titán de Bronce (#143): new key lowHitpointHeal.
+
+   Add <LowHitpointHeal/> to a unit and it heals to 100 % when it drops below 10 % of its hit points, then not again for
+   300 seconds of game time. Written out, with your own values:
+
+       <LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>
+
+   A hit that kills the unit outright still kills it. You asked for a very large cooldown; the 300 seconds are our guess.
+
+   Both abilities can also be turned on by a tech:
+
+       <Effect type='Data' amount='1.00' subtype='DesperateFight' relativity='Absolute'>
+         <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+   and the same with subtype='LowHitpointHeal'.
+
 5. Deflection (#144): new key shieldAuras.
 
    In DE, Deflection does not turn shots away. It is an aura: the unit takes part of the damage that the units around it

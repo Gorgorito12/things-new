@@ -71,6 +71,7 @@ set(UHC_SOURCES
   src/features/costescalation.cpp
   src/features/unittypetechs.cpp
   src/features/detonation.cpp
+  src/features/lowhitpointheal.cpp
   src/features/annexfacing.cpp
   src/features/hctargets.cpp
   src/features/percivfx.cpp
@@ -218,6 +219,7 @@ set(UHC_SOURCES
   src/features/workratetype.cpp
   src/features/gatherscale.cpp
   src/features/containedrof.cpp
+  src/features/desperatefight.cpp
   src/features/shots.cpp
   src/features/multilaunchpoint.cpp
   src/features/inventorybars.cpp

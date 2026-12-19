@@ -31,7 +31,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
+| Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
@@ -3616,6 +3618,7 @@ Attacks, armor, and what a hit does.
 | [`spreadAnyAccuracy`](#spreadanyaccuracy) | Reads `<maxspread>` and `<spreadfactor>`, which 317 of WoL's tactics files have and the exe ignores, for every miss, and makes every shot of marked units, `InstantBallistics` included, scatter like that whatever their accuracy and hit what it lands on. | **new** | The tags are there; the unit type or proto name of the units that should always scatter, in the cfg. | confirmed (single player) |
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
+| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
@@ -3634,6 +3637,7 @@ Attacks, armor, and what a hit does.
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
+| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -4657,6 +4661,79 @@ containedUnitsROF [log]
 - **Since 2026-11-12** its five ROF hooks are shared with [`numberOfShots`](#numberofshots) (the log names them
   `ROF read: attack start (0x4A1189)`, `ROF read: after a shot (0x48F8B5)` and so on); with both keys the burst's last
   shot waits the divided ROF.
+
+#### desperateFight
+
+*A unit close to death fights harder: it attacks faster under half of its hit points, and faster still under 30 %.*
+
+**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Friday 2026-12-18 18:53
+
+![desperateFight in WoL](media/desperateFight-wol.gif)
+
+*In WoL, with `desperateFight log` and `<DesperateFight/>` on the `Halberdier` (a skirmish on a test map, the minimised
+interface, British against a German AI):* three pairs of British Halberdiers, selected, throw torches at a German House
+each. The pair at the top left has 20 % of its hit points (a throw every 2 s), the middle one 40 % (2.4 s) and the one at
+the bottom right 100 % (3 s). The House of the first pair falls at about 37 s of game time and the next one about five seconds later;
+the third still stands with 120 hit points when the video ends. At two and a half times the speed.
+[Full video (MP4)](media/desperateFight-wol.mp4).
+
+![desperateFight in WoL, key off](media/desperateFight-wol-control.gif)
+
+*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, and the three Houses go down
+together: at 48 s of game time each has 120 hit points left. The same speed. [Full video (MP4)](media/desperateFight-wol-control.mp4).
+
+```
+desperateFight [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<DesperateFight/>                                   <!-- below 50 %: x1.25; below 30 %: x1.5 -->
+
+<DesperateFight below="0.5">1.25</DesperateFight>   <!-- the same, written out: one tag per threshold -->
+<DesperateFight below="0.3">1.5</DesperateFight>
+
+<DesperateFight active="0"/>                        <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
+<Effect type='Data' amount='1.00' subtype='DesperateFight' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+```
+
+- **The values:** `below` is a share of the unit's hit points, above 0 and up to 1. The text is how many times as often it
+  attacks: 1.5 turns a ROF of 3 s into 2 s; a value under 1 makes it slower. Up to 8 tags. The lowest threshold the unit
+  is under decides, so the factors do not multiply. The request names the thresholds but no amounts: 1.25 and 1.5 are
+  ours, so change them as you need.
+- **What gets faster:** every attack with a ROF, melee and ranged, and its animation. The damage of each hit stays the same.
+- **It follows the hit points:** a healed unit goes back to its normal rate at its next attack.
+- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
+  no tag it uses the default ones.
+- **With other keys:** [`containedUnitsROF`](#containedunitsrof) and [`numberOfShots`](#numberofshots) change the interval
+  first, then this factor divides it. Rate of fire techs and auras still multiply the result. For a unit marked by
+  [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without the overheal.
+- **Not covered:** the panel still shows the data's ROF, and nothing on the unit tells that the ability is active. An attack
+  whose ROF comes from something other than its action (an ability's own) is not changed.
+- **Saved games:** nothing to save; a tech's effect is applied again by the game when it loads.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `desperateFight: applied`. With `log`, the tags read and each change of a unit's rate (up to 400): `unit 16
+  (Skirmisher) of player 1 at 20 % of its hit points attacks x1.5: every 2000 ms, not 3000`. A wrong tag is named in the
+  log and ignored.
+- **Status:** confirmed (2026-12-18, single player, WoL copy, German AI):
+  - ranged, a Skirmisher on a House for 18 s: 79 damage at 100 % of its hit points (6 shots, one every 3 s) and 119 at
+    20 % (9 shots, one every 2 s);
+  - melee, an Uhlan on a House in the same time: 120 damage at 100 %, 200 at 20 %; in fights, Hussars and Uhlans under 50
+    and 30 % at 1200 and 1000 ms instead of 1500;
+  - a Hussar healed in the middle of a fight went back to 1500 ms;
+  - a tech turned it on for `Dragoon` (`active="0"`) and `Pikeman` (no tag); a save of before the tech, loaded in the same
+    process, was without it until the tech came again;
+  - the German AI's units have it too, and the AI plays on (no XS error);
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`) and with `containedUnitsROF` and
+    `numberOfShots` on: 14 shots in 29 s at 20 % of the hit points;
+  - a wrong tag (`below="2"`) is named in the log and the unit has no ability.
+- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold. The `perfprobe.py`
+  comparison is pending.
 
 #### numberOfShots
 
@@ -6347,6 +6424,88 @@ damagePropagation [log]
   the game's update 0.17 ms a frame with the key, 0.23 ms without; no frame over 50 ms with the key.
 - **Tested in WoL** (2026-11-28, single player, Ethiopians against Egyptians, and a skirmish against a European AI):
   see "How it was tested" in [how-it-works.md](how-it-works.md#damagepropagation). WoL #115.
+
+#### lowHitpointHeal
+
+*A unit about to die heals completely, once every few minutes.*
+
+**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Friday 2026-12-18 19:02
+
+![lowHitpointHeal in WoL](media/lowHitpointHeal-wol.gif)
+
+*In WoL, with `lowHitpointHeal log` and `<LowHitpointHeal/>` on the `Hussar` (a skirmish on a test map, the minimised
+interface, British against a German AI):* a British Hussar, selected, fights six German Crossbowmen. At 19.2 s of game time
+it is left with 23.6 of its 320 hit points and is back at 320 at once (the line at the bottom). It goes on and kills five
+of them; the next time it falls under 10 % the cooldown still has 280 s to go, and it dies. At two and a half times the
+speed.
+[Full video (MP4)](media/lowHitpointHeal-wol.mp4).
+
+![lowHitpointHeal in WoL, key off](media/lowHitpointHeal-wol-control.gif)
+
+*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It falls at about 23 s of game
+time, after killing two of them. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+
+```
+lowHitpointHeal [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<LowHitpointHeal/>                                             <!-- below 10 %: heals to 100 %, then not for 300 s -->
+<LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>    <!-- the same, written out -->
+<LowHitpointHeal below="0.2" cooldown="600">0.5</LowHitpointHeal>  <!-- below 20 %: heals to 50 %, every 10 minutes -->
+<LowHitpointHeal active="0"/>                                  <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
+<Effect type='Data' amount='1.00' subtype='LowHitpointHeal' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+```
+
+- **The values:** `below` and the text are shares of the unit's hit points, from 0 to 1; the text must be above `below`.
+  `cooldown` is in seconds of game time, 0 to 86400. One tag per proto. The request says only "a very large cooldown": 300 s
+  is ours, so change it as you need.
+- **When it heals:** at the end of the step in which the unit loses the hit points, whatever took them: melee, shots, area
+  damage, poison ([`damageOverTime`](#damageovertime)), a trigger. Several hits in the same step count together.
+- **A hit that kills still kills:** the unit must be left with hit points. Units with few hit points, or against strong
+  attacks, can go from above the threshold to dead in one hit: raise `below` for them.
+- **During the cooldown** the unit takes damage as any other. If it is still alive and under the threshold when the cooldown
+  ends, it heals then, with no new hit.
+- **Not healed:** a knocked out explorer or hero, and a building that is not finished.
+- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
+  no tag it uses the default ones. A unit already under the threshold heals as soon as the tech is in.
+- **With other keys:** for a unit marked by [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without
+  the overheal. With [`desperateFight`](#desperatefight), the healed unit goes back to its normal rate.
+- **A transform** into another proto (`TransformUnit`) ends the cooldown: the game drops what the unit carries.
+- **Not covered:** nothing on the unit shows the heal or its cooldown.
+- **Saved games:** the cooldown goes on after a load.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `lowHitpointHeal: applied`. With `log`, the tags read, each heal and each wait (up to 400): `20.0 s: unit 22
+  (Halberdier) of player 1 heals from 10.0 to 200.0 of 200.0; not again for 300 s`. A wrong tag is named in the log and
+  ignored.
+- **Status:** confirmed (2026-12-18, single player, WoL copy, German AI):
+  - trigger damage of 95 %: a Halberdier from 10 to 200, a Hussar from 17.6 to 352, an Outpost with
+    `below="0.2"` and the text 0.5 from 300 to 1000 of 2000;
+  - hit again 5 s later, the Halberdier stayed at 10; the Hussar, with a cooldown of 15 s, healed 15.0 s after its first
+    heal with no new hit;
+  - real fights, the German AI's units too: Hussars against Halberdiers, and a Dopplesoldner among Grenadiers (area damage);
+  - poison: a Dopplesoldner whose attackers were already gone healed on the tick that left it at 67.5 of 230
+    (`below="0.3"`);
+  - hits that kill: a trigger's 5000 on a Halberdier at full hit points, and a Falconet's shot on a Dopplesoldner at 34 %.
+    Both died, with the heal ready;
+  - an Explorer knocked out by 5000 damage was not healed, and recovered slowly as always;
+  - saved at 66 s with the Hussar waiting, the game closed and started again, loaded: it healed at 75.0 s, when its cooldown
+    ended, and the Halberdier went on waiting;
+  - a tech (at 45 s) healed at once a `Dragoon` (`active="0"`) and a `Pikeman` (no tag) that were under the threshold. A save
+    of before the tech, loaded in the same process: no heal until the tech came;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`), with the overheal keys, `damageOverTime`,
+    `damagePropagation` and `detonationDeath` on: 14 keys applied, 0 failed, and the Dragoon healed;
+  - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
+    320, not to 640;
+  - the AI plays on (no XS error).
+- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too. The
+  `perfprobe.py` comparison is pending.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 

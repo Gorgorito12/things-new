@@ -181,6 +181,8 @@ constexpr KnownTag kKnownTags[] = {
     {L"GarrisonConvertTo", "garrisonConvert"},
     {L"CivPartisan", "partisans"},
     {L"DamagePropagation", "damagePropagation"},
+    {L"DesperateFight", "desperateFight"},
+    {L"LowHitpointHeal", "lowHitpointHeal"},
     {L"PartisanFromNearby", "partisans"},
 };
 
