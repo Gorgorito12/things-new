@@ -1359,6 +1359,13 @@ records live on the stack for the length of the call. Evidence (`rea/evidence/ag
 and capstone over the exe's bytes for the callers and the out-of-line blocks 0x4DD628 and 0x64A32F): `ev_ca755380…` (FUN_004CB11C), `ev_204bff62…`
 (FUN_0049C1E5), `ev_eaca0080…` (FUN_005FE922, the entry's two particle sets), `ev_6061959a…` (FUN_0058F017).
 
+**A tech that detonates its building (2026-12-19).** `<DetonateBuilding>` is read through `AddTechTagHandler`; the names are kept
+and looked up as IDs (0x600BE1) at the first research that ends after a data load, because a save loaded from inside a match
+reads the protos again but not the techtree. The shared research end (`researchend.cpp`, the call 0x9E637B) gives the tech and
+the building. It runs inside the update of that building's own action, so the key does not remove the unit there: it asks the
+kill queue 0x4B4DC2 with the combat flags, as the threshold does, and the death observer fires the blast in the same drain as
+any other death. The building is left alone when its blast could not fire (no tag, no such action, an action not active).
+
 **The distance and the owners (2026-12-19).** The stock area damage works both out, so the key adds nothing to them. The share
 of each victim is `1 - d / (DamageArea * sqrt 2)`, with `d` from the point to the victim by vtable slot B8h (to the edge of a
 building's footprint); with the action's `<OuterDamageAreaDistance>` `[action+8Ch]` and `<OuterDamageAreaFactor>`
@@ -5696,8 +5703,8 @@ Stock has no time limit for a tech, and a building's population room is always i
 looked at again. A `PopulationCapAddition` effect changes the proto, so every unit of it.
 
 - **0x9E637B** (the call of the activation 0x94CF27 at the end of a Research action, 5 bytes): the only place that has both
-  the tech and the building, `[action+10h]`. The wrapper runs the stock activation, then, for a tech with
-  `<BuildingPopulation>`, adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
+  the tech and the building, `[action+10h]`. The call is shared (`researchend.cpp`,
+  `AddResearchEndObserver`): it runs the stock activation, then, for a tech with `<BuildingPopulation>`, the key adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
   game time, the room).
 - **After each world update**, for each marker: the room is taken back when the time is over, when the unit is gone or
   when a transform in place ended its markers; a unit with a new owner takes its room to them. The raw room is saved by

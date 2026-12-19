@@ -56,6 +56,11 @@
 // AreaDamageConstant (bit 3Fh) of the unit that detonates turns it off. So the key has no tag for it; with "log" it
 // writes each victim's distance and damage.
 //
+// A tech that detonates its building: <DetonateBuilding>1</DetonateBuilding> in a <Tech>. When a research of it ends in
+// a building (researchend.h), that building is asked to die through the same kill queue, with the blast of its proto. A
+// building whose blast cannot fire (no tag, no such action, an action not active for its player) stays. A tech that
+// becomes active with no building (a shipment, a trigger) detonates nothing.
+//
 // The victims. The area damage draws nothing on them: each one goes through TakeDamage 0x49B3D9 with no
 // impact (its last argument -2), which plays their flinch and, unless the flag argument is set, their hit
 // and pain sounds. The key sets that flag, so the only explosion seen and heard is the one on the unit
@@ -76,7 +81,9 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../prototags.h"
+#include "../researchend.h"
 #include "../takedamage.h"
+#include "../techtags.h"
 #include "../unittypes.h"
 #include "../worldtick.h"
 
@@ -115,6 +122,8 @@ using MaxHpFn = float(__thiscall*)(const char* unit);
 const auto kMaxHp = reinterpret_cast<MaxHpFn>(0x00480408);
 using IsAliveFn = bool(__thiscall*)(const char* unit);
 using DistanceFn = float(__thiscall*)(const char* unit, const float* point);  // the area damage's: vtable slot B8h
+using TechByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
+const auto kTechByName = reinterpret_cast<TechByNameFn>(0x00600BE1);
 using TerrainImpactFn = void(__thiscall*)(const void* projectile, const float* point);
 const auto kTerrainImpact = reinterpret_cast<TerrainImpactFn>(0x004CB11C);
 using EffectByNameFn = std::int32_t(__thiscall*)(void* manager, const void* name);
@@ -140,7 +149,7 @@ struct Detonation {
   bool onKnockout = false;   // <DetonationOnKnockout>: a KnockoutDeath unit detonates when knocked out
 };
 
-enum class Cause { kDeath, kDelete, kTriggerKill };
+enum class Cause { kDeath, kDelete, kTriggerKill, kTech };
 
 std::unordered_map<std::int32_t, Detonation> g_protos;  // by proto ID; the map's shape is fixed after the load
 bool g_log = false;
@@ -148,12 +157,17 @@ int g_logLines = 0;
 int g_victimLines = 0;
 const float* g_blastPoint = nullptr;  // set while a blast deals its damage ("log" only reads it)
 
+std::map<std::wstring, std::wstring> g_techNames;  // <DetonateBuilding>: lowercase name -> name; the techtree fills it
+std::set<std::int32_t> g_techs;                    // the same by tech ID, from the first use after a data load
+bool g_techsResolved = false;
+
 struct Decay {
   float perSecond;
   std::uint32_t lastMs;  // game time of the last step applied
 };
 std::set<std::int32_t> g_deleting;    // unit IDs the delete executor sent to the kill queue
 std::set<std::int32_t> g_triggerKills;  // the same for a trigger's Kill
+std::set<std::int32_t> g_byTech;      // unit IDs whose kill a tech of their own asked
 std::set<std::int32_t> g_asked;       // unit IDs whose kill the threshold asked, until the handler runs
 std::map<std::int32_t, Decay> g_decay;  // by unit ID
 const char* g_world = nullptr;
@@ -178,8 +192,17 @@ char* UnitById(const char* world, std::int32_t id) {
 void Forget(char*) {
   g_deleting.clear();
   g_triggerKills.clear();
+  g_byTech.clear();
   g_asked.clear();
   g_decay.clear();
+}
+
+// A saved game loaded from inside a match reads the protos again but not the techtree: the names stay, the IDs are
+// looked up again.
+void DataLoad(char*) {
+  Forget(nullptr);
+  g_techs.clear();
+  g_techsResolved = false;
 }
 
 bool Bit(const char* owner, std::size_t array, std::uint32_t bit) {
@@ -345,6 +368,80 @@ bool __cdecl ReadDecay(void*, const char* node, char* proto) {
   return true;
 }
 
+void ReadDetonateBuilding(const char*, const wchar_t* techName, const wchar_t* text) {
+  const bool on = text == nullptr || text[0] == L'\0' || _wcsicmp(text, L"1") == 0 || _wcsicmp(text, L"true") == 0;
+  if (!on && !(_wcsicmp(text, L"0") == 0 || _wcsicmp(text, L"false") == 0)) {
+    uhc::Log(L"detonationDeath: tech %ls: <DetonateBuilding> needs 1 or 0, not \"%ls\"; ignored", techName, text);
+    return;
+  }
+  std::wstring key = techName;
+  for (wchar_t& c : key) {
+    c = static_cast<wchar_t>(towlower(c));
+  }
+  if (on) {
+    g_techNames[key] = techName;
+  } else {
+    g_techNames.erase(key);
+  }
+}
+
+void ResolveTechs() {
+  const char* game = Game();
+  const char* database = game == nullptr ? nullptr : *reinterpret_cast<const char* const*>(game + 0x140);
+  if (g_techsResolved || database == nullptr) {
+    return;
+  }
+  g_techsResolved = true;
+  for (const auto& [key, techName] : g_techNames) {
+    std::string name;
+    for (const wchar_t c : techName) {
+      name.push_back(c < 0x80 ? static_cast<char>(c) : '?');
+    }
+    const std::int32_t id = kTechByName(database, name.c_str());
+    if (id < 0) {
+      uhc::Log(L"detonationDeath: tech %ls not found by its name; ignored", techName.c_str());
+      continue;
+    }
+    g_techs.insert(id);
+    uhc::Log(L"detonationDeath: tech %d (%ls) detonates the building that researches it", id, techName.c_str());
+  }
+}
+
+// A research ended in a building (researchend.h), inside the update of the building's own action: the kill queue takes
+// it, and the death observer fires the blast as for any other death.
+void ResearchEnd(std::int32_t tech, char* unit, bool activated) {
+  if (g_techNames.empty()) {
+    return;
+  }
+  ResolveTechs();
+  if (g_techs.count(tech) == 0) {
+    return;
+  }
+  const std::int32_t id = *reinterpret_cast<const std::int32_t*>(unit + kUnitId);
+  const char* proto = *reinterpret_cast<const char* const*>(unit + kUnitProto);
+  if (!activated || proto == nullptr || Bit(unit, kUnitState, kDeadBit) || !IsAlive(unit) || g_asked.count(id) != 0) {
+    return;
+  }
+  const std::int32_t protoId = *reinterpret_cast<const std::int32_t*>(proto + kProtoId);
+  const auto found = g_protos.find(protoId);
+  const char* action = found == g_protos.end() || found->second.name.empty() || found->second.action == -1
+                           ? nullptr
+                           : FindAction(proto, found->second);
+  if (action == nullptr || !Active(action)) {
+    uhc::Log(L"detonationDeath: unit %d, proto %d researched tech %d, but %ls: it stays", id, protoId, tech,
+             action == nullptr ? L"its proto has no <DetonationProtoAction> it can fire"
+                               : L"its blast's action is not active for its player");
+    return;
+  }
+  g_asked.insert(id);
+  g_byTech.insert(id);
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"detonationDeath: unit %d, proto %d researched tech %d: kill queued", id, protoId, tech);
+  }
+  kKillAsk(unit, 0, 0, 0);
+}
+
 // "log" only: what a blast did to each unit, and how far from the point it was as the area damage measures it.
 void LogVictim(char* unit, const uhc::TakeDamageArgs& args, float dealt) {
   if (g_blastPoint == nullptr || unit == nullptr || g_victimLines >= kMaxVictimLines) {
@@ -473,8 +570,11 @@ void Detonate(char* unit, std::uint32_t a, std::uint32_t b, std::uint32_t c, Cau
     uhc::Log(L"detonationDeath: unit %d, proto %d, at %.1f, %.1f, kill flags %u %u %u%ls; blast drawn at %d point%ls",
              *reinterpret_cast<std::int32_t*>(unit + kUnitId), protoId, static_cast<double>(position[0]),
              static_cast<double>(position[2]), a & 0xFF, b & 0xFF, c & 0xFF,
-             deleted ? L" (a delete)" : cause == Cause::kTriggerKill ? L" (a trigger's Kill)" : L"", blast.count,
-             blast.count == 1 ? L"" : L"s over its footprint");
+             deleted                        ? L" (a delete)"
+             : cause == Cause::kTriggerKill ? L" (a trigger's Kill)"
+             : cause == Cause::kTech        ? L" (a tech of its own)"
+                                            : L"",
+             blast.count, blast.count == 1 ? L"" : L"s over its footprint");
   }
   // The flag argument goes to each victim's TakeDamage (0x49B3D9), whose only use of it is to skip the hit and
   // pain sounds of the sound manager [world+950h] (0x484136 with 3 and 2, 0x49BC87): set, the victims stay
@@ -491,9 +591,11 @@ void Kill(char* unit, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
   const std::int32_t id = *reinterpret_cast<const std::int32_t*>(unit + kUnitId);
   const bool deleted = g_deleting.erase(id) > 0;
   const bool trigger = g_triggerKills.erase(id) > 0;
+  const bool tech = g_byTech.erase(id) > 0;
   g_asked.erase(id);
   g_decay.erase(id);
-  Detonate(unit, a, b, c, deleted ? Cause::kDelete : trigger ? Cause::kTriggerKill : Cause::kDeath);
+  Detonate(unit, a, b, c,
+           deleted ? Cause::kDelete : trigger ? Cause::kTriggerKill : tech ? Cause::kTech : Cause::kDeath);
 }
 
 bool FromTrigger(const char* command) {
@@ -649,7 +751,8 @@ Outcome ApplyDetonationDeath(const Config& config) {
       !AddProtoTagHandler("DetonationHitpointThreshold", &ReadThreshold) ||
       !AddProtoTagHandler("DetonationHitpointDecay", &ReadDecay) ||
       !AddProtoTagHandler("DetonationImpactEffect", &ReadImpactEffect) ||
-      !AddProtoTagHandler("DetonationOnKnockout", &ReadOnKnockout) || !OnDatabaseLoad(&Forget) ||
+      !AddProtoTagHandler("DetonationOnKnockout", &ReadOnKnockout) || !OnDatabaseLoad(&DataLoad) ||
+      !AddTechTagHandler("DetonateBuilding", &ReadDetonateBuilding) || !AddResearchEndObserver(&ResearchEnd) ||
       (g_log && !AddTakeDamageObserver(&LogVictim)) || !AddDeathObserver(&Kill) ||
       !WriteCall(kDeleteSetHpCall, reinterpret_cast<const void*>(&UhcDetonationSetHpHook)) ||
       !WriteCall(kDeleteKillCall, reinterpret_cast<const void*>(&UhcDetonationKillAskHook)) || !InstallOverhealAddHook() ||
@@ -657,7 +760,7 @@ Outcome ApplyDetonationDeath(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, "
-      L"DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout are on (multiplayer unverified)");
+      L"DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout and the tech tag DetonateBuilding are on (multiplayer unverified)");
   return Outcome::kApplied;
 }
 

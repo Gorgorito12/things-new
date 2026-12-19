@@ -170,6 +170,8 @@ cantBeSlowed-wol 0 12 1
 cantBeSlowed-wol-control 0 12 1
 detonationDeath-falloff-wol 1 11 1
 detonationDeath-falloff-wol-control 1 11 1
+detonationDeath-tech-wol 1 12 1
+detonationDeath-tech-wol-control 1 12 1
 detonationDeath-threshold-wol 9 11 1
 detonationDeath-threshold-wol-control 2 12 1
 detonationDeath-command-wol 3 9 1

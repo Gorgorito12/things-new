@@ -36,6 +36,7 @@ Contents:
 - [State kept for a saved game](#state-kept-for-a-saved-game)
 - [Direct3D hooks](#direct3d-hooks)
 - [Research payment](#research-payment)
+- [Research end](#research-end)
 - [Can-research test](#can-research-test)
 - [Tech rollover](#tech-rollover)
 - [Button corner texts](#button-corner-texts)
@@ -4513,7 +4514,7 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
     // through the shared flag hook.
     {"researchInAllSelected", ApplyResearchInAllSelected},
-    // No order constraint: the only key that writes the call 0x9E637B; the rest goes through shared hooks (the tech
+    // No order constraint: everything goes through shared hooks (the research end of researchend.h, the tech
     // tags, the can-research test, the world tick, the tech rollover and the unit panel's row).
     {"timedTechs", ApplyTimedTechs},
     {"pillageGold", ApplyPillageGold},
@@ -9207,6 +9208,97 @@ UhcCommandResearchPayHook PROC
 UhcCommandResearchPayHook ENDP
 
 END
+```
+
+## Research end
+
+### src/researchend.h
+
+```cpp
+// The end of a research in a building: the call 0x9E637B of the tech activation 0x94CF27 in the Research action's last
+// state, the one place that still knows the building. One call is written there, shared by every key that acts on that
+// building (timedTechs, detonationDeath). A tech that becomes active another way (a shipment, a TechStatus effect, a
+// trigger) does not pass here, nor does a command with an <associatedtech> (the levies: action CommandResearch).
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// Called after the stock activation, in the order the keys added them (their kFeatures order): `tech` is the tech's ID,
+// `unit` the building that researched it (never null), `activated` what the activation returned. It runs inside the
+// update of the building's own action: ask the kill queue rather than removing the unit here.
+using ResearchEndObserver = void (*)(std::int32_t tech, char* unit, bool activated);
+
+// Writes the call the first time (after checking the site's stock bytes) and adds the observer.
+bool AddResearchEndObserver(ResearchEndObserver observer);
+
+}  // namespace uhc
+```
+
+### src/researchend.cpp
+
+```cpp
+#include "researchend.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+namespace {
+
+constexpr std::uint32_t kActivateCall = 0x009E637B;
+constexpr std::size_t kMaxObservers = 4;
+
+using ActivateFn = bool(__thiscall*)(char* entry, char* player, char* unit, std::int32_t, std::uint8_t* ok,
+                                     std::int32_t flags);
+const auto kActivate = reinterpret_cast<ActivateFn>(0x0094CF27);
+
+uhc::ResearchEndObserver g_observers[kMaxObservers] = {};
+std::size_t g_count = 0;
+bool g_installed = false;
+
+bool __fastcall ActivateInBuilding(char* entry, void*, char* player, char* unit, std::int32_t a3, std::uint8_t* ok,
+                                   std::int32_t flags) {
+  static bool reached = false;
+  if (!reached) {
+    reached = true;
+    uhc::Log(L"hook reached: research end (0x9E637B)");
+  }
+  const char* definition = entry == nullptr ? nullptr : *reinterpret_cast<const char* const*>(entry);
+  const std::int32_t tech = definition == nullptr ? -1 : *reinterpret_cast<const std::int32_t*>(definition);
+  const bool result = kActivate(entry, player, unit, a3, ok, flags);
+  if (unit != nullptr) {
+    for (std::size_t i = 0; i < g_count; ++i) {
+      g_observers[i](tech, unit, result);
+    }
+  }
+  return result;
+}
+
+}  // namespace
+
+namespace uhc {
+
+bool AddResearchEndObserver(ResearchEndObserver observer) {
+  if (g_count == kMaxObservers) {
+    Log(L"research end: more than %u observers", static_cast<unsigned>(kMaxObservers));
+    return false;
+  }
+  if (!g_installed) {
+    if (!VerifyAll("research end", {&sites::kTimedTechActivateCall}) ||
+        !WriteCall(kActivateCall, reinterpret_cast<const void*>(&ActivateInBuilding))) {
+      return false;
+    }
+    g_installed = true;
+  }
+  g_observers[g_count++] = observer;
+  return true;
+}
+
+}  // namespace uhc
 ```
 
 ## Can-research test

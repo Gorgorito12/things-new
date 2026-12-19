@@ -324,7 +324,7 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
     // through the shared flag hook.
     {"researchInAllSelected", ApplyResearchInAllSelected},
-    // No order constraint: the only key that writes the call 0x9E637B; the rest goes through shared hooks (the tech
+    // No order constraint: everything goes through shared hooks (the research end of researchend.h, the tech
     // tags, the can-research test, the world tick, the tech rollover and the unit panel's row).
     {"timedTechs", ApplyTimedTechs},
     {"pillageGold", ApplyPillageGold},

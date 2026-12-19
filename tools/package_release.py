@@ -480,7 +480,8 @@ pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gol
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
 perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) only for that civ
-detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
+detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies;
+                              <DetonateBuilding> in a tech: its building detonates when the research ends
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy

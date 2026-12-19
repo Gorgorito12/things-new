@@ -33,6 +33,7 @@ set(UHC_SOURCES
   src/deathobservers.cpp
   src/ghostobservers.cpp
   src/killobservers.cpp
+  src/researchend.cpp
   src/garrisonobservers.cpp
   src/unitpanel.cpp
   src/statpanelrows.cpp

@@ -3665,6 +3665,18 @@ wagon at 10.6 m, 38 % (90.1); enemy house at 11.3 m, 33 % (100.0). [Full video (
 *In WoL, key off (the same data and scene):* the house falls, nothing explodes and nobody loses HP.
 [Full video (MP4)](media/detonationDeath-falloff-wol-control.mp4).
 
+![detonationDeath with a tech button in WoL](media/detonationDeath-tech-wol.gif)
+
+*In WoL, with `detonationDeath log` (2026-12-19, Canadians; the Scorched Earth example below, on a `FrenchHouse`):* a click on
+the button, 100 gold, 5 seconds in the queue, and the house blows up (`a tech of its own`). The own wagon at 4.9 m loses 170.4
+HP, the own house at 10.0 m 123.2 and the enemy house at 12.0 m 87.9; the two enemy halberdiers had walked out of reach.
+[Full video (MP4)](media/detonationDeath-tech-wol.mp4).
+
+![detonationDeath with a tech button in WoL, key off](media/detonationDeath-tech-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the research ends and the house stays.
+[Full video (MP4)](media/detonationDeath-tech-wol-control.mp4).
+
 ![detonationDeath on a building in WoL](media/detonationDeath-building-wol.gif)
 
 *In WoL, with `detonationDeath log` (2026-11-21, a scenario; a `TownCenter` whose `CitadelBombardAttack` is its blast, 60
@@ -3870,8 +3882,72 @@ detonationDeath [log]
   Only `<DetonationProtoAction>` is needed for any of them: a threshold or a command without it does nothing.
   `<DetonationImpactEffect>` (above, "On screen") and `<DetonationOnKnockout>` (above, `KnockoutDeath`) are the fifth
   and sixth; they too need `<DetonationProtoAction>`.
+- **A tech that blows up its building (2026-12-19):** `<DetonateBuilding>1</DetonateBuilding>` in a `<Tech>`. When its research
+  ends, the building that researched it dies and fires its `<DetonationProtoAction>`. The cost, the icon, the rollover and the
+  time of the button are the tech's. Full example below.
+  - **Every building can use it** with the stock `<Flag>YPInfiniteTech</Flag>`: without it, the button is gone for the whole
+    civ after the first one. With `<Flag>ResearchInAllSelected</Flag>` (the key
+    [`researchInAllSelected`](#researchinallselected)) one click starts it in every building selected, each paying its cost.
+  - **Cancelling** the research in the queue refunds it, as for any tech.
+  - **Put the button only on protos with `<DetonationProtoAction>`.** In a building that has none, or whose action is not active
+    for its player, the research ends, the cost is spent, the building stays and the log says why.
+  - **Only a research in a building counts.** The same tech given by a shipment, a trigger or another tech's `TechStatus` detonates
+    nothing. Nor does a levy-style command of `protounitcommands.xml` with an `<associatedtech>`: the game never activates that
+    tech, it only charges it. The `<Tech>` row in the proto does the levy's job here.
 - **Multiplayer:** it changes the simulation: every player needs the same setting and data.
-- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout are on`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, with `log` `detonationDeath: proto 294 fires Build`, and for each blast
+
+**Scorched Earth, the whole of it.** A button in the `House` that blows it up after 5 seconds, for 100 gold, and hurts friend and
+foe. Four places to edit; no new art (the dynamite icon and effect are WoL's):
+
+```xml
+<!-- 1. tactics\house.tactics: the blast. A new action, in no <tactic>, so the house never attacks with it -->
+<action>
+    <name stringid="38118">ScorchedEarth</name>
+    <type>Attack</type>
+    <rate type="All">1.0</rate>
+    <impacteffect>effects\impacts\dynamite</impacteffect>
+    <!-- optional, another falloff: <outerdamageareadistance>6.0</outerdamageareadistance> <outerdamageareafactor>0.5</outerdamageareafactor> -->
+</action>
+
+<!-- 2. protoy.xml, in <Unit name="House">: which action is its blast, its damage, and the button -->
+<DetonationProtoAction>ScorchedEarth</DetonationProtoAction>
+<Tech row="0" page="1" column="0">ScorchedEarth</Tech>
+<ProtoAction>
+    <Name>ScorchedEarth</Name>
+    <Damage>300.000000</Damage>
+    <DamageType>Siege</DamageType>
+    <DamageArea>12.000000</DamageArea>
+    <DamageFlags>GAIASelfAllyEnemy</DamageFlags>
+</ProtoAction>
+
+<!-- 3. techtreey.xml: the button itself (give it a DBID and string IDs of yours) -->
+<Tech name='ScorchedEarth' type='Normal'>
+    <DBID>57576401</DBID>
+    <DisplayNameID>957601</DisplayNameID>
+    <Cost resourcetype='Gold'>100.0000</Cost>
+    <ResearchPoints>5.0000</ResearchPoints>
+    <Status>OBTAINABLE</Status>
+    <Icon>WoL\ui\techs\euros\dynamite</Icon>
+    <RolloverTextID>957602</RolloverTextID>
+    <Flag>YPInfiniteTech</Flag>
+    <Flag>ResearchInAllSelected</Flag>
+    <DetonateBuilding>1</DetonateBuilding>
+</Tech>
+
+<!-- 4. stringtabley.xml -->
+<String _locID='957601'>Scorched Earth</String>
+<String _locID='957602'>Blows this building up. It damages every unit and building nearby, yours included: the closer, the more damage.</String>
+```
+
+- **It also fires when the enemy destroys the house:** that is what `<DetonationProtoAction>` does. The tag on the proto is needed
+  for the button too.
+- **For one civ only:** give the tech `<Status>UNOBTAINABLE</Status>` and make it obtainable in that civ's start tech; and, so the
+  other civs' houses do not blow up when they fall, add `<active>0</active>` to the action and turn it on with
+  `ActionEnable` in the same start tech ("One civ only" above).
+- **A proto with no `<Tactics>`** (`HouseMed`) needs one first: an action that its tactics file does not list does nothing.
+- **A free button that acts at once** needs no tech: `<DetonationCommand>` below, on a command that deletes the unit.
+
+- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout and the tech tag DetonateBuilding are on`, at the first research that ends in a building `detonationDeath: tech 10542 (ScorchedEarth) detonates the building that researches it`, with `log` `unit 65, proto 3084 researched tech 10542: kill queued` and a blast line ending in `(a tech of its own)`, and without `log` `… but its proto has no <DetonationProtoAction> it can fire: it stays` / `but its blast's action is not active for its player: it stays`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, with `log` `detonationDeath: proto 294 fires Build`, and for each blast
   `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 4 points over its footprint`; kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen), followed by one line per victim:
   `detonationDeath:   unit 7 (CoveredWagon) of player 2 at 2.6 m: 85 % of the blast, 67.7 damage` (up to 400 in a match).
 - **Performance:** every loss of hit points asks the tag table once (a map lookup by proto ID), and the decay walks only
@@ -3901,6 +3977,23 @@ blast drawn at 1 point`. [Full video (MP4)](media/detonationDeath-command-wol.mp
 with no line.
 [Full video (MP4)](media/detonationDeath-command-wol-control.mp4).
 
+- **Tested in WoL (2026-12-19, the tech button, the falloff and `DamageFlags`; Canadians against the French):** the videos above, and with
+  the log of every victim:
+  - three houses selected and one click: the three blow up 5 seconds later;
+  - a game saved with the research running and loaded from inside the match: the house blows up when it ends, and so does another
+    house that starts it after the load;
+  - the same tech set active by a trigger: nothing. In a house with no `<DetonationProtoAction>`, and in one whose action has
+    `<active>0</active>`: the house stays and the log says why;
+  - the falloff with no tag, with `OuterDamageAreaDistance` 6 and factor 0.5, and with `AreaDamageConstant`: the shares of the table;
+  - `DamageFlags`: own, enemy and Gaia units and houses for every row of the table, and allied ones (a `Diplomacy` trigger) with
+    `GAIASelfAllyEnemy`; the other cells of the Allied column follow from the code;
+  - with `shieldAuras`: a Halberdier beside a 25 % carrier takes 181.2 and the carrier 60.4, together the 241.5 of its distance;
+  - with [`timedTechs`](#timedtechs), which now shares the hook: a house with 10 room for a while that blows up gives the room back at
+    once, and another one keeps it until its time is over;
+  - beside WoL's own `uhc.dll` (our `dinput8.dll`): the button works the same;
+  - a match against an AI on ESOC Arkansas, saved and loaded, with the test data on: no XS error.
+
+  Not tested: multiplayer, and `damagePropagation` together with a blast.
 - **Tested in WoL (2026-11-21, the blast on the unit that dies, JTMaston's #86):** the two videos above. The damage is
   the same as before the change: with the build of 2026-11-20 and the same data and scene, the eleven wagons ended at the
   same HP to the tenth (217.6 to 243.2). The area damage was read in REA: it draws nothing on the units it hits (they
