@@ -476,6 +476,8 @@ wheelScrollsText-wol 1 12 2
 wheelScrollsText-wol-control 1 12 2
 shieldAuras-wol 2 24 2
 shieldAuras-wol-control 2 24 2
+shieldAuras-reflect-wol 1 24 2
+shieldAuras-reflect-wol-control 1 24 2
 shieldAuras-techs-wol 0 24 2
 shieldAuras-techs-wol-control 0 24 2
 timedTechs-wol 5 24 2 1150:660:220:240

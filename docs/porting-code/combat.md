@@ -1880,7 +1880,7 @@ Contract: [shieldAuras](../porting-to-another-dll.md#shieldauras).
 
 Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`modifiers.h`](helpers.md#modifier-walk), [`modifytypes.h`](helpers.md#modify-types), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `UnitById` `0x44CC6D` (58 B), `UnitIsDead` `0x4802C6` (16 B), `PlayerIsEnemy` `0x484D2D` (32 B), `ActionRangeByKey` `0x4946D6` (10 B), `SnareCollector` `0x49F34B` (121 B), `DamageTypeLoad` `0x52D454` (81 B), `EffectValueApply` `0x7F892A` (16 B), `ShieldAuraVtable` `0x9CFF87` (6 B), `AuraScan` `0x9CFF9A` (16 B), `ShieldAuraShare` `0x9D0381` (9 B), `AuraScanCall` `0x9D0443` (5 B), `ShieldAuraTargets` `0x9D069F` (10 B).
+Sites: `UnitById` `0x44CC6D` (58 B), `ProtoFlag` `0x45EE02` (53 B), `UnitIsDead` `0x4802C6` (16 B), `PlayerIsEnemy` `0x484D2D` (32 B), `ActionRangeByKey` `0x4946D6` (10 B), `SnareCollector` `0x49F34B` (121 B), `DamageTypeLoad` `0x52D454` (81 B), `EffectValueApply` `0x7F892A` (16 B), `ShieldAuraVtable` `0x9CFF87` (6 B), `AuraScan` `0x9CFF9A` (16 B), `ShieldAuraShare` `0x9D0381` (9 B), `AuraScanCall` `0x9D0443` (5 B), `ShieldAuraTargets` `0x9D069F` (10 B).
 
 ### src/features/shieldauras.cpp
 
@@ -1904,13 +1904,20 @@ Sites: `UnitById` `0x44CC6D` (58 B), `UnitIsDead` `0x4802C6` (16 B), `PlayerIsEn
 // HP when they tie); with "stack" each pays its share of what the others left.
 //
 // More tags of the aura's action, all optional: <ShieldDamageType>Ranged</ShieldDamageType> (repeatable, or several
-// names in one) shares only the hits of those damage types. They are kept by {proto, action name}.
+// names in one) shares only the hits of those damage types; <ShieldReflect>0.5</ShieldReflect> deals that part of each
+// shared hit back to the attacker. They are kept by {proto, action name}.
+//
+// The reflected damage goes through the stock function below the handlers, so nothing shares or reflects it again: two
+// carriers that shoot at each other's units do not loop. It has no action, so no armor, and it is the carrier's: the
+// kill counts for the carrier and its player. An attacker that is gone, dead, inside another unit or a projectile
+// takes nothing. With several carriers the largest reflect counts, once.
 //
 // Techs: the Data subtype ShieldShare changes [tactics+ACh], the field of <ModifyMultiplier>, which no stock subtype
 // reaches. The share of a hit is read from the carrier's action, not from the modifier, so it is the tech's at once.
 // The radius has a stock subtype, MaximumRange, but a unit's action copies its range when it is set up (0x4B3190), so
 // the units already there kept the old one: the scan's call in the aura update (0x9D0443) copies it again for a Shield
-// aura.
+// aura. ShieldReflect changes the reflect, per player's copy of the action; the techs run again after a saved
+// game loads, so it is not saved.
 #include <algorithm>
 #include <compare>
 #include <cstdint>
@@ -1946,6 +1953,7 @@ constexpr int kMaxLogLines = 400;
 using UnitByIdFn = char*(__thiscall*)(const char* world, std::int32_t id);
 using IsEnemyFn = bool(__thiscall*)(const char* player, std::int32_t id);
 using UnitBoolFn = bool(__thiscall*)(const char* unit);
+using ProtoFlagFn = bool(__thiscall*)(const char* proto, std::int32_t flag);
 using ActionRangeFn = float(__thiscall*)(const char* tactics, std::int32_t key);
 using EffectValueFn = void(__cdecl*)(std::uint8_t relativity, float* target, float base, float amount, bool unapply);
 
@@ -1954,6 +1962,8 @@ const auto kIsEnemy = reinterpret_cast<IsEnemyFn>(0x00484D2D);
 const auto kIsDead = reinterpret_cast<UnitBoolFn>(0x004802C6);
 const auto kActionRange = reinterpret_cast<ActionRangeFn>(0x004946D6);
 const auto kEffectValue = reinterpret_cast<EffectValueFn>(0x007F892A);
+const auto kProtoFlag = reinterpret_cast<ProtoFlagFn>(0x0045EE02);
+constexpr std::int32_t kFlagProjectile = 0x0A;
 constexpr std::uint32_t kShareField = 0xAC;  // <ModifyMultiplier> in a tactics action
 
 template <typename T>
@@ -1976,6 +1986,7 @@ struct Rules {  // the extra tags of one aura action
   std::vector<std::string> types;  // <ShieldDamageType>, as written
   std::uint32_t mask = 0;          // the same as bits of the damage type list; 0: every hit
   bool resolved = false;
+  float reflect = 0.0f;  // <ShieldReflect>
 };
 
 struct Carrier {
@@ -1988,6 +1999,25 @@ struct Shield {
   float share;
   char* carrier;
   const Rules* rules;
+  float reflect;
+};
+
+// What the techs made of a tag's number, by the player's copy of the action.
+class TechValues {
+ public:
+  float Change(const char* action, float tag, float amount, std::uint8_t relativity, bool unapply) {
+    float& value = values_.try_emplace(action, tag).first->second;
+    kEffectValue(relativity, &value, tag, amount, unapply);
+    return value;
+  }
+  float Of(const char* action, float tag) const {
+    const auto found = values_.empty() ? values_.end() : values_.find(action);
+    return found == values_.end() ? tag : found->second;
+  }
+  void Clear() { values_.clear(); }
+
+ private:
+  std::unordered_map<const char*, float> values_;
 };
 
 bool g_applied = false;
@@ -2001,6 +2031,7 @@ std::vector<Shield> g_shields;  // reused by every hit; only the simulation touc
 // (unit ID, modifier ID) -> the carrier's unit ID, for g_world. Checked at each use.
 std::unordered_map<std::uint64_t, std::int32_t> g_carriers;
 const char* g_world = nullptr;
+TechValues g_reflects;
 std::map<ActionKey, Rules> g_rules;  // filled while the data loads, read-only after, but for the masks
 
 const char* World() {
@@ -2160,7 +2191,7 @@ void FindShields(const char* world, const char* unit, std::int32_t type) {
   }
   auto visit = [](const char* action) {
     if (Field<std::int32_t>(action, 0x64) == kStatShield) {
-      g_shields.push_back({Field<std::int32_t>(action, 0x08), 0.0f, nullptr, nullptr});
+      g_shields.push_back({Field<std::int32_t>(action, 0x08), 0.0f, nullptr, nullptr, 0.0f});
     }
     return true;
   };
@@ -2174,6 +2205,7 @@ void FindShields(const char* world, const char* unit, std::int32_t type) {
       shield.carrier = carrier.unit;
       shield.share = (std::min)(Field<float>(carrier.tactics, kShareField), kMaxShare);
       shield.rules = RulesOf(carrier.unit, carrier.tactics);
+      shield.reflect = g_reflects.Of(carrier.tactics, shield.rules == nullptr ? 0.0f : shield.rules->reflect);
     }
   }
   std::erase_if(g_shields, [unit, type](const Shield& shield) {
@@ -2222,6 +2254,47 @@ uhc::TakeDamageArgs Scaled(const uhc::TakeDamageArgs& args, float weight) {
   return out;
 }
 
+// Deals `damage` to the unit that made the hit, as the carrier's.
+void Reflect(const char* world, std::int32_t attackerId, const char* carrier, float damage) {
+  char* attacker = attackerId < 0 ? nullptr : kUnitById(world, attackerId);
+  const char* proto = attacker == nullptr ? nullptr : Field<const char*>(attacker, 0x5C);
+  const char* owner = attacker == nullptr ? nullptr : Field<const char*>(attacker, 0x44);
+  const char* player = Field<const char*>(carrier, 0x44);
+  const char* carrierProto = Field<const char*>(carrier, 0x5C);
+  if (player == nullptr || carrierProto == nullptr || !(damage > 0.0f)) {
+    return;
+  }
+  const std::int32_t ownerId = owner == nullptr ? -1 : Field<std::int32_t>(owner, 0);
+  const wchar_t* why = nullptr;  // each can happen while its shot is in the air
+  if (proto == nullptr || owner == nullptr) {
+    why = L"it is gone";
+  } else if (Hitpoints(attacker) <= 0.0f || kIsDead(attacker)) {
+    why = L"it is dead";
+  } else if (Field<std::int32_t>(attacker, 0x6C) != -1) {
+    why = L"it is inside another unit";
+  } else if (kProtoFlag(proto, kFlagProjectile)) {
+    why = L"it is a projectile";
+  } else if (ownerId != 0 && !kIsEnemy(player, ownerId)) {
+    why = L"it is no longer an enemy";
+  }
+  if (why != nullptr) {
+    if (g_log && g_logLines < kMaxLogLines) {
+      ++g_logLines;
+      uhc::Log(L"shieldAuras: carrier %d reflects nothing to unit %d: %ls", UnitId(carrier), attackerId, why);
+    }
+    return;
+  }
+  const float dealt = uhc::TakeDamageStock(
+      attacker, {Field<std::int32_t>(player, 0), Field<std::int32_t>(carrierProto, 0x04), nullptr, UnitId(carrier),
+                 1.0f, damage, 0.0f, 1, 1, 0, 0, -2, 1});
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"shieldAuras: carrier %d (%hs) reflects %.2f to unit %d (%hs), %.1f HP left", UnitId(carrier),
+             ProtoName(carrier), static_cast<double>(dealt), attackerId, ProtoName(attacker),
+             static_cast<double>(Hitpoints(attacker)));
+  }
+}
+
 bool OnHit(char* unit, const uhc::TakeDamageArgs& args, float* dealt) {
   if (g_busy || unit == nullptr || uhc::TakeDamageArgs::Flag(args.p8) || args.player < 0) {
     return false;
@@ -2258,6 +2331,14 @@ bool OnHit(char* unit, const uhc::TakeDamageArgs& args, float* dealt) {
     const float part = (std::min)(left * shield.share, left - kept);
     payments.push_back({UnitId(shield.carrier), part});
     left -= part;
+  }
+  std::int32_t reflector = -1;
+  float reflect = 0.0f;
+  for (const Shield& shield : g_shields) {
+    if (shield.reflect > reflect) {
+      reflect = shield.reflect;
+      reflector = UnitId(shield.carrier);
+    }
   }
   g_busy = true;
   const std::int32_t unitId = UnitId(unit);
@@ -2298,15 +2379,22 @@ bool OnHit(char* unit, const uhc::TakeDamageArgs& args, float* dealt) {
                static_cast<int>(payments.size()));
     }
   }
+  if (const char* carrier = reflect > 0.0f ? kUnitById(world, reflector) : nullptr) {
+    Reflect(world, args.attacker, carrier, total * reflect);
+  }
   g_busy = false;
   *dealt = total;
   return true;
 }
 
-void NewDatabase(char*) { g_rules.clear(); }
+void NewDatabase(char*) {
+  g_rules.clear();
+  g_reflects.Clear();
+}
 
 void ActionTagRead(const uhc::ActionTag& tag) {
-  if (_wcsicmp(tag.name, L"ShieldDamageType") != 0) {
+  const bool types = _wcsicmp(tag.name, L"ShieldDamageType") == 0;
+  if (!types && _wcsicmp(tag.name, L"ShieldReflect") != 0) {
     return;
   }
   const char* proto = Field<const char*>(tag.proto, 0x10);
@@ -2316,8 +2404,11 @@ void ActionTagRead(const uhc::ActionTag& tag) {
     return;
   }
   Rules& rules = g_rules[{Field<std::int32_t>(tag.proto, 0x04), name}];
+  if (!types) {
+    rules.reflect = tag.text == nullptr ? 0.0f : static_cast<float>(_wtof(tag.text));
+  }
   std::string word;
-  for (const wchar_t* c = tag.text == nullptr ? L"" : tag.text;; ++c) {
+  for (const wchar_t* c = !types || tag.text == nullptr ? L"" : tag.text;; ++c) {
     if (*c != L'\0' && !std::iswspace(*c) && *c != L',') {
       word += static_cast<char>(*c);
       continue;
@@ -2350,6 +2441,19 @@ void ChangeShare(char* action, const char* baseAction, const char* proto, float 
   if (g_log) {
     uhc::Log(L"shieldAuras: a tech%ls changes the share of %hs from %g to %g", unapply ? L" taken back" : L"",
              Field<const char*>(proto, 0x10), static_cast<double>(before), static_cast<double>(*share));
+  }
+}
+
+void ChangeReflect(char* action, const char*, const char* proto, float amount, std::uint8_t relativity, bool unapply) {
+  if (Field<std::int8_t>(action, 0xB8) != kStatShield) {
+    return;
+  }
+  const auto found = g_rules.find({Field<std::int32_t>(proto, 0x04), Field<std::int32_t>(action, 0x04)});
+  const float value =
+      g_reflects.Change(action, found == g_rules.end() ? 0.0f : found->second.reflect, amount, relativity, unapply);
+  if (g_log) {
+    uhc::Log(L"shieldAuras: a tech%ls makes the reflect of %hs %g", unapply ? L" taken back" : L"",
+             Field<const char*>(proto, 0x10), static_cast<double>(value));
   }
 }
 
@@ -2392,9 +2496,11 @@ Outcome ApplyShieldAuras(const Config& config) {
   if (!VerifyAll("shieldAuras", {&sites::kShieldAuraVtable, &sites::kShieldAuraTargets, &sites::kSnareCollector,
                                  &sites::kUnitById, &sites::kUnitIsDead, &sites::kPlayerIsEnemy,
                                  &sites::kShieldAuraShare, &sites::kAuraScanCall, &sites::kAuraScan,
-                                 &sites::kActionRangeByKey, &sites::kDamageTypeLoad, &sites::kEffectValueApply}) ||
+                                 &sites::kActionRangeByKey, &sites::kDamageTypeLoad, &sites::kEffectValueApply,
+                                 &sites::kProtoFlag}) ||
       !AddModifyType(L"Shield", kStatShield) || !AddTakeDamageHandler(&OnHit) || !AddActionTagHandler(&ActionTagRead) ||
-      !AddTechActionSubtype("ShieldShare", &ChangeShare) || !OnDatabaseLoad(&NewDatabase) ||
+      !AddTechActionSubtype("ShieldShare", &ChangeShare) ||
+      !AddTechActionSubtype("ShieldReflect", &ChangeReflect) || !OnDatabaseLoad(&NewDatabase) ||
       !WriteCall(sites::kAuraScanCall.va, reinterpret_cast<const void*>(&UhcShieldScanHook))) {
     return Outcome::kFailed;
   }

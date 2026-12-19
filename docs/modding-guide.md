@@ -2000,6 +2000,19 @@ has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shield
 the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
 [Full video (MP4)](media/shieldAuras-wol-control.mp4).
 
+![The reflect in WoL](media/shieldAuras-reflect-wol.gif)
+
+*In WoL, with `shieldAuras log` (a scenario of a test map without AI, the minimised interface, player 1 Ethiopians; a test tech with
+`ShieldReflect` at 0.5 is on):* each shot of the Outpost, 21 after armor, costs the Skirmisher 15.75 and the Envoy 5.25, and the next log
+line gives the 10.50 that go back to the Outpost. The Skirmishers shoot at it too, so its HP falls by more than that: 1659.8 of
+2000 at 23 s, 1274.4 at 53 s. [Full video (MP4)](media/shieldAuras-reflect-wol.mp4).
+
+![The reflect in WoL, without it](media/shieldAuras-reflect-wol-control.gif)
+
+*In WoL, the same scene and key without the tech:* the shots are shared as before and nothing goes back; the Outpost loses only what the
+Skirmishers do to it, 1630.4 left at 32 s and 1498.4 at 48 s.
+[Full video (MP4)](media/shieldAuras-reflect-wol-control.mp4).
+
 ![A tech that changes the share, in WoL](media/shieldAuras-techs-wol.gif)
 
 *In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
@@ -2050,6 +2063,20 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 
   Without the key, the game gives a live aura its radius only once, when the unit appears. An aura with `<Active>0</Active>`
   starts with a tech's `ActionEnable`.
+- **Reflect (optional, off by default):** `<ShieldReflect>0.5</ShieldReflect>` in the action deals that part of each shared hit, the
+  unit's and the carrier's parts together, back to the attacker. A tech turns it on or changes it with the new `Data` subtype
+  `ShieldReflect`:
+
+  ```xml
+  <Effect type="Data" amount="0.50" subtype="ShieldReflect" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  - The attacker takes it as dealt, without its armor, at any distance: a Falconet or an Outpost too.
+  - It is the carrier's damage: a kill counts for the carrier and its player.
+  - It is never shared or reflected again, so two carriers facing each other do not loop.
+  - Of several carriers that pay, the largest reflect counts, once. A hit that the aura does not share is not reflected.
+  - An attacker that died, is inside a building or is no longer an enemy when its shot lands takes nothing.
 - **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
   targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
   the mercenary wagon, and 32 m on its battleship.
@@ -2086,7 +2113,10 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   from the next shot, `MaximumRange` took the aura of an Envoy already there from 12 to 24 m; `ActionEnable` turned
   one on; three Outlaws of player 0 (21.00 and 7.00 of 28); a carrier converted by the enemy stopped paying at once, and a unit converted by the enemy took its old side's whole
   hits; a save and a load kept the techs' share and radius.
-  Not tested: multiplayer and recorded games.
+  The reflect: Crossbowmen took 6.30 for hits of 12.60 and an Outpost 10.50 for 21; a Falconet with 10 HP left died of its own
+  shell and the kill was the carrier's; two groups with a reflecting carrier each, 18 units a side, fought without a loop or a
+  crash; a Falconet that died with a shell in the air took nothing.
+  Not tested: multiplayer, recorded games, and an attacker that enters a building while its shot is in the air.
 - **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
   751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both. Measured before the additions of
   2026-12-19 (types, techs, reflect, allies), not after.

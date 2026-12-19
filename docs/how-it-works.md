@@ -1410,6 +1410,13 @@ covered. `ShieldShare` (`techsubtypes.h`) changes that field through `0x7F892A`.
 the aura update (`0x9D0443`) goes to a wrapper that, for a Shield aura, copies it again (`0x4946D6`) and then runs the scan
 `0x9CFF9A`. Nothing is saved: the techs' effects run again after a load.
 
+**Reflect.** After the shares, with the same flag on, `sum × <ShieldReflect>` goes to the attacker through the stock function below
+the handlers, so it is never shared or reflected again. Its arguments are the carrier's player, proto and unit ID, no action,
+the damage as given (no armor), p8 = p9 = 1, p11 = 0, p12 = −2 and p13 = 1. The attacker is looked up by the hit's unit ID: one that is
+gone, dead, contained (`[unit+6Ch]`), a projectile (proto flag 0Ah) or no longer an enemy of the carrier's player is left
+alone. Its death goes through the game's kill queue, after the update, so the attack in progress still has its unit. The tag's
+value is kept with the damage types; the `ShieldReflect` subtype's, per player's copy of the action.
+
 ### damagePropagation
 
 **What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×

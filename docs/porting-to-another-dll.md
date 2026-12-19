@@ -1892,7 +1892,8 @@ Code: [combat](porting-code/combat.md#snarevalues). It needs `AddActionTagHandle
   `MaximumRange` tech reaches the auras already on the map.
 - **Add the name** `Shield` to your `<ModifyType>` parser as a stat the game does not use (ours is 49h), and call the handler
   from your hook at TakeDamage's entry, before the stock call; when it returns true, skip that call and return its `dealt`.
-- **Deal both parts through the stock function below your hook,** or the carrier's part is shared again.
+- **Deal both parts through the stock function below your hook,** or the carrier's part is shared again. The reflected damage
+  too, or two reflecting carriers never end.
 
 ### auraStacking
 
