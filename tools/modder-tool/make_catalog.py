@@ -121,6 +121,9 @@ NEEDS = {
     "veterancyBonus": [{"kind": "art"}],
     "overhealHitpointBars": [{"kind": "art"}],
     "nurseryFactor": [{"kind": "art"}],
+    "cardCountBadges": [{"kind": "art"}],
+    "sliderArt": [_pack("changelog-box", optional=True, why="the latest changes box, whose thin scroll bar uses it")],
+    "wheelScrollsText": [_pack("changelog-box", optional=True, why="a text with a scroll bar on the home screen")],
     "multiLaunchpoint": [{"kind": "art"}],
     "faithResource": [_pack("faith", refuse=True)],
     "minUIStats": [_pack("min-ui")],
@@ -135,6 +138,7 @@ NEEDS = {
     "partisans": [_pack("guerrilla")],
     "researchOnTheMove": [_pack("research-on-the-move")],
     "politicianEnablesTech": [_pack("politician-ui")],
+    "researchLimit": [_pack("immigrant-shipments")],
     "transformChecks": [_pack("special-transforms")],
     "autoScout": [_pack("auto-scout")],
     "moveStartAnimation": [_pack("leather-cannon", optional=True, why="the example cannon and both rammer clips"),
@@ -149,6 +153,7 @@ NEEDS = {
                                "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount "
                                       "effect for a reset"}],
     "civNotDeleteable": [{"kind": "manual", "link": "docs", "why": "the <NotDeleteable> tags in data\\civs.xml"}],
+    "nextBuildFree": [{"kind": "manual", "link": "docs", "why": "the NextBuildIsFree effect in data\\techtreey.xml, its unit type on the buildings and the icons art\\ui\\uhc\\freebuild\\free_*.ddt"}],
     "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
                                                             "tools/make_avatar_table.py lists WoL's own"}],
 }

@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "fc34914e835b00b1150be569f7f8ce6d48fdf6e44f885255679cab6e999480ba"
+  "sha256": "9b7990541107bfbac16d68c8fe457bb69a321657594580955067ed0cf5bbc715"
  },
  "packs": {
   "_common": {
@@ -28,6 +28,10 @@
   "campaign-historical": {
    "path": "wol-fixes/campaign-historical/pack.json",
    "sha256": "44a276adee1f06ae0b25b07f250f7754c814936718806b64a14860b612b4b696"
+  },
+  "changelog-box": {
+   "path": "wol-fixes/changelog-box/pack.json",
+   "sha256": "acff4daa6cdf60dd0b93d45e8272db0c23d3db106ced67b52b1d1e5acdc1d998"
   },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",
@@ -59,7 +63,7 @@
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
-   "sha256": "8ff1163d819f257783f500c94f005d50a6ddd2b66548b8c7aa836a0e87d3ef49"
+   "sha256": "74d3303434df385429d0ec64d3c3c2f76d7ce08b09db717b3013b14bab93bfaf"
   },
   "hammer-fanning": {
    "path": "wol-fixes/hammer-fanning/pack.json",
@@ -68,6 +72,10 @@
   "homecity-models": {
    "path": "wol-fixes/homecity-models/pack.json",
    "sha256": "b7947d507b673e98799def2daa035c83ae5c1b151fdfa8d0bbe27695d20228f8"
+  },
+  "immigrant-shipments": {
+   "path": "wol-fixes/immigrant-shipments/pack.json",
+   "sha256": "776aa8fbd579fa36926f5d621db1a49f5ec83e5c2632032cf6ce54c7ec2817c1"
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",

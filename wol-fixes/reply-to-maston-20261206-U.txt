@@ -27,7 +27,7 @@ Reply to JTMaston, round of 2026-12-06: hotkeys on the buttons (#123) and the cu
    Tested in single player: British, Japanese and Ethiopians; Town Center, Settler, a Tupinamba Trading Post (B on
    its archer); normal and minimised interface; the key off; beside your own uhc.dll; the AI played normally. Not
    seen: the trade route panel (no trade route on the test maps; it is the same code as the native panel).
-   GIFs: docs/media/showButtonHotkeys-wol.gif (normal interface), showButtonHotkeys-wol-min.gif (minimised) and
+   GIFs: docs/media/showButtonHotkeys-wol.gif (filmed again on 2026-12-18, minimised interface) and
    showButtonHotkeys-wol-control.gif (key off). Pictures: docs/media/showButtonHotkeys-*.png
    (modding guide, section "showButtonHotkeys").
 

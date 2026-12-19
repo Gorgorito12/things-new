@@ -96,11 +96,11 @@ SITES = [
     ("FarmAnim6", 0x4EE07F, 6),    # je 586DFFh
     ("FarmAnim7", 0x4EE2FE, 6),    # je 586E11h
     ("FarmAnim8", 0x6A8FE1, 9),    # call 44CB0Ah / cmp eax,ebx / jne 6A900Ch
-    # enableRectFarmAnim: the same for the cached Rice Paddy ID [db+607Ch]
+    # enableRectFarmAnim: the same for the cached native Farm ID [db+607Ch]
     ("RectFarm1", 0x9DDD80, 0x18), # four loads and cmp ecx,[eax+607Ch]
     ("RectFarm2", 0x4741F0, 6),    # je 4743DDh after test esi,esi
-    ("RectFarm3", 0x4EEDB4, 6),    # mov ecx,[0C66234h], before the Rice Paddy compare
-    ("RectFarm4", 0x4EEE9E, 6),    # mov ecx,[0C66234h], before the Rice Paddy compare
+    ("RectFarm3", 0x4EEDB4, 6),    # mov ecx,[0C66234h], before the Farm compare
+    ("RectFarm4", 0x4EEE9E, 6),    # mov ecx,[0C66234h], before the Farm compare
     # farmingRadius: mov ecx,[0C0BBE0h], the 4.5 X of the gatherer spread
     ("FarmRadius", 0x9DE04D, 6),
     # wonderCivUnitType: call 44CAC4h (is type 16h) in the two wonder age-up placement tests
@@ -143,6 +143,10 @@ SITES = [
     ("SelectionCap6", 0x4FE663, 5),
     ("SelectionCap7", 0x4FEB94, 5),
     ("SelectionCap8", 0x503DCE, 5),
+    # loadingScreenCount: rand() % 3 (mov ecx,3), the clamp cmp esi,2 and its cold mov esi,2
+    ("LoadingScreenModulo", 0x538A3D, 5),
+    ("LoadingScreenClampCmp", 0x538A57, 3),
+    ("LoadingScreenClampMov", 0x648D4C, 5),
     # enableAllTeams: push 8D31h ("?"), the last entry of the single-player team list FUN_007A0628
     ("TeamDropdownSp", 0x7A0709, 5),
     # enableAllTeams: the Team 2 entry before it, whose frame offsets the hook repeats (verify only):
@@ -682,6 +686,20 @@ SITES = [
     # noCorpseDopples: the stock isAlive call in the same function, mov eax,[esi] / ... /
     # mov eax,[eax+0A4h] / call 502853h (jmp eax); the hook calls unit vtable slot A4h the same way
     ("NoCorpseDoppleAliveCall", 0x4868FA, 0x15),
+    # noCorpseDopples fog: FUN_0048A9EF (bool thiscall(unit, player), visible now or kept under the fog), from
+    # its head through test [eax+0ACh],edx / je 55F5B2h / the "true" exit; the je is the only way to the rules
+    ("NoCorpseFogTest", 0x48A9EF, 0x3B),
+    # noCorpseDopples fog: the rules' entry, the hook site (cmp ecx,20h / jge 55F6DDh) and the first rule,
+    # mov edi,1 / shl edi,cl / mov ebx,eax / test [ebx+0B0h],edi / je 55F6DDh
+    ("NoCorpseFogRules", 0x55F5B2, 0x1E),
+    # noCorpseDopples fog: the "false" exit, pop edi / pop esi / xor al,al / pop ebx / ret 4
+    ("NoCorpseFogFalse", 0x55F6DD, 8),
+    # noCorpseDopples fog: FUN_00486B1A (the visibility computation, thiscall(proto, ...), ret 38h; the isAlive
+    # result is its third argument) from its head through the VisibleUnderFog test: the hook site is
+    # cmp dword [edi+54h],8 / jbe 486B6Ah at +37h (0x486B51), where [esp+38h] is that argument
+    ("NoCorpseFogFlags", 0x486B1A, 0x50),
+    # noCorpseDopples fog: mov byte [esp+38h],0, "not kept under the fog", where the flag tests end
+    ("NoCorpseFogKeepNone", 0x486BF6, 5),
     # danceBonusCivs, the four dance readers. Each gate: mov eax,[reg+20h] / mov eax,[eax] (the
     # player's first civ ID), the hooked cmp eax,[0C6FB50h] (XPIroquois, the first of the four
     # native compares) and the je the hook continues at. Each branch: the native civs' path the
@@ -1169,8 +1187,9 @@ SITES = [
     # pillageGold: TakeDamage's call of 0x49BD52, on every hit with an attacking player, and the
     # instructions that load its arguments: EBX the player [esp+20h], and the frame it relies on
     ("PillageHitCall", 0x49B72B, 22),
-    # doNotQueue: the queue routine's call of the action add 0x494894
-    ("TrainQueueAddCall", 0x9CE81A, 5),
+    # doNotQueue: the head of the test whether a queued action may advance (push ebp / mov ebp,[esp+8]),
+    # asked by the Train and Research updates; the hook replaces the whole function
+    ("QueueMayAdvanceHead", 0x9CA1F0, 5),
     # and the send of a card's call of the add to the shipment queue 0x857204
     ("ShipQueueAddCall", 0x85AD38, 5),
     # nextResearchFree: the payment 0x8D946A and the copy of the cost 0x480A73 into the action, in the
@@ -1300,6 +1319,9 @@ SITES = [
     ("KothTotalTime", 0x9F02DD, 0x48),
     ("KothStartCall", 0x948F93, 0x12),
     ("KothSetEnd", 0x948A4C, 0x1C),
+    # kothBaseProtection, verify only: the hill's update takes its unit's proto ID, [[unit+5Ch]+4], and compares it with
+    # ypKingsHill's, [db+5F88h]
+    ("KothHillProto", 0x6A7AF2, 0x20),
     # cratePriority: the only calls of the crate rank FUN_004DBF40 (thiscall(db, resource, civ), ret 8)
     # and of the next crate FUN_00501786 (thiscall(player, proto, int* next, int* resource), ret 0Ch),
     # and that one's read of the civ: mov ecx,[esi+4] / mov ecx,[ecx+44h]
@@ -1609,6 +1631,12 @@ SITES = [
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),
     ("BroadsideSoundName", 0xBA1D5C, 0x10),
+    # broadsideArc: in FUN_004C1290 (the broadside fire step), test al,al / je 4C138Dh after the muzzle lookup
+    # 0x4A98C2 of a slot (replaced, 8 B)
+    ("BroadsideArcTest", 0x4CE9E3, 8),
+    # broadsideBothSides: the end of the side loop, cmp byte ptr [esp+13h],1 / pop ebp / je 4CEF3Dh (replaced, 12 B),
+    # then pop edi / pop ebx / pop esi at 0x4C13A6, the continuation
+    ("BroadsideSideEnd", 0x4C139A, 0x0F),
     # unitResourceAuras: the aura update's mov eax,[0C66234h] and the sub esp,10h it continues at
     ("UnitResourceAuraEntry", 0x9D033E, 8),
     # unitResourceAuras, verify only: the aura's scan (thiscall(action, IdList*)), inventory add
@@ -1660,6 +1688,14 @@ SITES = [
     # 0x7FA72A) and 0x8D8C88 (into [esp+38h], up to 0x8D8CBD)
     ("FreeDynamicUnit1", 0x7FA6ED, 0x3D),
     ("FreeDynamicUnit2", 0x8D8C88, 0x35),
+    # ifTechObtainableOverLimit: in the player Data apply's case 61h (FreeHomeCityUnitIfTechObtainable), a batch
+    # over the build limit tests the card's tech flag 38h (push 38h ... jne 8D878Fh) and, flagged, returns with
+    # nothing delivered (0x8D8F51, pop edi .. ret 1Ch); the hook replaces that return, 0x8D8F5B is the delivery
+    ("OverLimitReturn", 0x8D8F40, 0x1B),
+    # ifTechObtainableOverLimit: the start of case 61h (home city test, then mov edx,[esp+30h] / push edx /
+    # mov ecx,esi / call 511924h, the gate tech's status); the hook at 0x8D8E02 keeps the gate, which 0x8D8F12
+    # overwrites (the amount's fistp) before the return above
+    ("OverLimitGate", 0x8D8DF5, 0x19),
     # nowalkfarm: in the gather action, once the game time passes [action+A0h], mov ecx,esi /
     # call 9DDADEh picks the gatherer a new spot around the farm (the function farmingRadius
     # hooks); the other four callers (0x4ED5E8, 0x4ED6F4, 0x50DF53, 0x6A8E7C) place it first
@@ -1947,6 +1983,66 @@ SITES = [
     ("PlayerIconSettingSet", 0xA26361, 0x0B),
     ("PlayerIconStringCtor", 0x401A12, 8),
     ("PlayerIconStringDtor", 0x4010CA, 7),
+    # matchPortraitFix: the two calls of the avatar lookup 0x7A77EF at the start of a match, each with what follows up
+    # to the test of its answer (call / test eax,eax / je 709828h; call / cmp eax,ebx / je 70AA82h); the lookup itself
+    # (thiscall(table, string*), ret 4: an empty name takes the first entry); the chat line's picture: the player's
+    # texture [esi+0DCh], and from 0x644B06 the civ's [eax+0D0h] when it is -1
+    ("MatchPortraitCallA", 0x7097DF, 9),
+    ("MatchPortraitCallB", 0x70AA43, 9),
+    ("MatchPortraitLookup", 0x7A77EF, 0x1B),
+    ("MatchPortraitChat", 0x644ADA, 0x4D),
+    # matchPortraitFix: the picture's size before the draw (mov ecx,[esp+10h] / mov edx,[esp+14h] / lea eax,[esp+24h])
+    ("MatchPortraitSize", 0x644B6C, 0x0C),
+    # randomMapPick: in FUN_00833AC4 (stream, set, out name, mask), from the count of the maps that fit to the call of
+    # the draw 0x4228DF (add edx,-1 / push edx / push esi / push eax / mov ecx,0C66588h / call); the walk to the drawn
+    # map (the set's count [edi+8], the flags [0DCB4ACh], the mask [esp+24h]); the draw (thiscall(rng, stream, low,
+    # high), ret 0Ch); the session getter 0x404E8B and the multiplayer question, its vtable +6Ch, as 0x70A49D asks it
+    ("RandomMapPick", 0x833B93, 0x18),
+    ("RandomMapWalk", 0x833BAB, 0x32),
+    ("RandomMapDraw", 0x4228DF, 0x40),
+    ("RandomMapSession", 0x404E8B, 5),
+    ("RandomMapIsMultiplayer", 0x70A49D, 0x10),
+    # randomMapPick on a lobby's host: the launch 0xA2AEBF from its last tests to the launch message (the hook is at
+    # 0xA2AF58: push 14h / lea ecx,[esp+30h]), the match start up to the draw, the seed of all streams, and the functions
+    # the host's side calls as FUN_0070904B does
+    ("RandomMapLaunch", 0xA2AF42, 0x51),
+    ("RandomMapStart", 0x709190, 0x50),
+    ("RandomMapSeedAll", 0x7052A8, 0x20),
+    ("RandomMapFindSet", 0x831673, 0x40),
+    ("RandomMapGetInt", 0x402E6A, 0x10),
+    ("RandomMapSend", 0xA2B475, 0x84),
+    ("RandomMapGetText", 0x51850C, 0x10),
+    ("RandomMapStringInit", 0x401A12, 0x10),
+    ("RandomMapStringFree", 0x4010CA, 0x10),
+    # cardCountBadges: the in-game card panel's badge (mov eax,[esp+84h], the card / cmp [eax+4],0 / jge / mov
+    # ecx,[ebx+408h], infinity / jmp / cmp [eax+20h],1 / jle / mov ecx,[ebx+404h], x2 / push ecx / mov ecx,esi / call
+    # 593D42h); the card lists' (cmp eax,2 / jne 9A1F16h / mov ecx,[ebx+1E8h], x2 / push ecx / mov ecx,esi / call
+    # 593D42h); the deck's rows' (the same with 99FCFDh and [ebx+43Ch]); the head of 0x593D42 (thiscall(gadget, texture
+    # handle), ret 4)
+    ("CardBadgePanel", 0x9A5309, 0x2D),
+    ("CardBadgeList", 0x9A1E8B, 0x17),
+    ("CardBadgeDeck", 0x99FC72, 0x17),
+    ("CardBadgeBind", 0x593D42, 0x10),
+    # sliderArt: the head of the slider family's attribute reader (vtable slots 0xB8AC80, 0xB91170, 0xB920D8; thiscall(slider,
+    # node), ret 4: push esi / push edi / mov edi,[esp+0Ch] / push edi / mov esi,ecx / call 6293D3h, the base's reader); the
+    # attribute's text 0x6288D7 (thiscall(node, const char* name, string* out, int), ret 0Ch); the constructor's loads of the
+    # two track pictures into +1BCh and +1C0h; the first drawing's load of the thumb into +1B8h and its test for < 0
+    ("SliderAttributes", 0x5CDFCD, 0x0E),
+    ("SliderAttributeText", 0x6288D7, 0x20),
+    ("SliderTrackLoad", 0x5BE44B, 0x49),
+    ("SliderThumbLoad", 0x5BE5DC, 0x34),
+    ("SliderThumbTest", 0x46B72B, 0x0D),
+    # wheelScrollsText: the UI's wheel case (mov ecx,[0C66244h] / mov ecx,[ecx+44h] / xor eax,eax / cmp [edi+20h],ebx / ...) and
+    # its exit for a step that had a reader (6D0C61h, pop edi ... ret 8); the manager's gadget under the cursor (mov
+    # ecx,[ecx+84h]); the text's bar (mov [esi+158h],ebx); the slider's own step (the position +13Ch, the range +140h and
+    # +144h); the slot +1Ch, "value changed", of the slider (4353BAh) and of the text's bar
+    ("WheelEvent", 0x6D0C3E, 0x18),
+    ("WheelEventEnd", 0x6D0C61, 0x0C),
+    ("UiHover", 0x40532A, 0x0F),
+    ("TextBarMade", 0x6D4FA7, 0x09),
+    ("SliderWheelStep", 0xAB9951, 0x2C),
+    ("SliderChangedSlot", 0xB8ABF4, 0x04),
+    ("SliderChangedSlot2", 0xB910E4, 0x04),
     # randomCivLobby: the head of BMPGameSetupPage::homeCitySelected 0x8B9752 (thiscall(page+5A8h, record&), ret 4:
     # push ebp / push esi / mov esi,ecx / or ebp,-1), where every home city pick of the lobby passes (the mod's own page keeps
     # it); the head of the lobby's network bool setter 0xA26341 (thiscall(settings, id, bool), ret 8: mov ecx,[ecx+8] /
@@ -2548,12 +2644,25 @@ SITES = [
     ("HotkeyCmdButton", 0x4625C4, 0x16),
     ("HotkeyNativeButton", 0x9AE06E, 0x16),
     ("HotkeyRouteButton", 0x9B7EB0, 0x16),
+    # The unit modes' buttons (limber, bombard) are laid out on the same gadgets by another function: lea
+    # ecx,[esp+0B0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+2B0h]; the mode at [esp+20h].
+    ("HotkeyModeButton", 0x996EE6, 0x16),
+    # showButtonHotkeys: the mode key cache getter 0x7F0277 (push esi / mov esi,ecx / cmp byte [esi+61DAh],0).
+    ("HotkeyModeKeyText", 0x7F0277, 0x0A),
     # showButtonHotkeys: the button gadget's vtable 0xB90A30 slot +10h (the gadget draw 0x443036: sub esp,30h / push
     # esi / mov esi,ecx / test byte [esi+0A4h],2), and the proto key cache getter 0x7F0224 (push esi / mov esi,ecx /
     # cmp byte [esi+61D8h],0).
     ("HotkeyButtonDrawSlot", 0xB90A40, 4),
     ("HotkeyGadgetDraw", 0x443036, 0x0D),
     ("HotkeyKeyText", 0x7F0224, 0x0A),
+    # The button corner texts' font, verify only: the font manager's lookup by name (its linked list [this+60h]) and its
+    # "add a font" (sub esp,28h ... the copy of the name), which the DLL calls for a smaller copy of the outlined font.
+    ("FontFindByName", 0x58EB1F, 0x1D),
+    ("FontAdd", 0x544811, 0x1A),
+    # showButtonHotkeys: the key lookup 0xAB481D's call of the substring test 0x58F8EE (call rel32), which compares
+    # UTF-16 units exactly: a keymap's tis("HouseBrazil") never matched the proto Housebrazil, though the command finds
+    # it (the proto lookup by name 0x5A2346 ignores case). The other 89 callers of 0x58F8EE are left alone.
+    ("HotkeyTipFindCall", 0xAB490B, 5),
     # civSpecificTechText: the two calls of the string table getter 0x44767F (call rel32) at 0x447727 (in 0x447719,
     # the BString load by ID) and 0xA3F479 (in the cdecl getter 0xA3F46F); the culture resolver 0x470446 up to its
     # flag test (ja 63EFB4h); the local player 0x407E8A (mov eax,ecx / mov ecx,[eax+13Ch] / ... / ret).
@@ -2683,8 +2792,66 @@ SITES = [
     ("NotDeleteableSimCmd", 0x7CD002, 0x15),
     ("NotDeleteableSimTest", 0x7CD017, 0x0B),
     ("NotDeleteableUiTest", 0x82D4FB, 0x12),
+    # levyMessages: the TextOutput effect's apply 0x7FBC8D (mov eax,[0C66234h], 5 B, replaced / sub esp,8 / cmp byte
+    # [eax+0AB0h],0; slot 15 of the effect vtable 0xB96A40, verify only); the activation's test of YPNoTextMessage
+    # (push 37h / mov ecx,esi / call 44D863h at 0x94D120, redirected); the end of a called command (mov eax,[esi+6Ch] /
+    # push edx / push eax / mov ecx,edi / call 8D281Fh at 0x9D5743, redirected), the runner 0x8D281F with its command
+    # table [db+2968h], 4Ch bytes a record, and the tech status by player and tech 0x94ADAA, verify only.
+    ("LevyTextApply", 0x7FBC8D, 0x0F),
+    ("LevyTextVtable", 0xB96A7C, 0x04),
+    ("LevyResearchedTest", 0x94D11C, 0x0D),
+    ("LevyDoneCall", 0x9D573C, 0x0C),
+    ("LevyRunCommand", 0x8D281F, 0x3F),
+    ("LevyTechStatus", 0x94ADAA, 0x21),
+    # researchInAllSelected: the heads of researchByID 0x7DF3F9 (mov eax,[0C66234h], 5 B, replaced / test eax,eax) and
+    # commandResearch 0x7DB932 (mov ecx,[0C66234h], 6 B, replaced / test ecx,ecx). Verify only: researchTechInSelected's
+    # call 0x7DF680, the order call 0x7DB97F (push edx / push eax / push edi / call 83049Fh), the selection's item
+    # 0x4BA9AE, the test of a command in progress 0x4C60AA and the search of the used commands 0x447F3C. The two heads
+    # that mark a tech as being researched: 0x94C4A5 (push ecx / cmp dword [ecx+8],0Dh, 5 B, replaced / jbe) and
+    # 0x94C285 (push ecx / push esi / mov esi,ecx / cmp dword [esi+8],0Dh, 8 B, replaced / jbe).
+    ("ResearchByIdHead", 0x7DF3F9, 0x07),
+    ("CommandResearchHead", 0x7DB932, 0x08),
+    ("ResearchSelectedLoop", 0x7DF674, 0x14),
+    ("CommandOrderCall", 0x7DB97C, 0x08),
+    ("SelectedItem", 0x4BA9AE, 0x19),
+    ("CommandRunning", 0x4C60AA, 0x0B),
+    ("CommandUsed", 0x447F3C, 0x0B),
+    ("ResearchingMark", 0x94C4A5, 0x07),
+    ("ResearchProgress", 0x94C285, 0x0A),
+    # researchLimit: the stock ResearchLimit compares it relies on, verify only: the can-research test's cold chunk
+    # 0x68FDD4 (mov ecx,[esi] / mov dl,[esi+21h] / cmp dl,[ecx+32h] / jb 4C69B8h) and the activation 0x94CF80
+    # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
+    ("ResearchLimitCheck", 0x68FDD4, 0x0E),
+    ("ResearchLimitActivate", 0x94CF80, 0x0E),
+    # nextBuildFree: the calls of the cost getter 0x480B1E (5 B each, call 480B1Eh) it redirects to a wrapper that
+    # prices a foundation of the player's free type at 0 while he has a free build: the build command's executor
+    # FUN_007D79D6 0x7D7A85 (paid at 0x7D7F8A), the build mode 0x7E4494, the command panel button 0x695B33, the
+    # rollovers 0x4C6FB3, 0x70F36E (a command button's, FUN_0070F25D), 0x70FD98 and 0x4C8898, the AI 0x73D085 (build plan), 0x841548, 0x8479A9, 0x891B80, and the foundation refund
+    # FUN_009D31CE's 0x9D321F (its own wrapper: 0 for a free foundation). The executor's mov esi,eax / test esi,esi /
+    # je 7D824Eh after the foundation's creation (10 B, replaced; ESI the new unit, EBP the player); the refund's slot
+    # +28h of vtable 0xB97378 (0x9D31CE).
+    ("NbfGetterExec", 0x7D7A85, 0x05),
+    ("NbfGetterBuildMode", 0x7E4494, 0x05),
+    ("NbfGetterButton", 0x695B33, 0x05),
+    ("NbfGetterRollover", 0x4C6FB3, 0x05),
+    ("NbfGetterAiPlan", 0x73D085, 0x05),
+    ("NbfGetterAi2", 0x841548, 0x05),
+    ("NbfGetterAi3", 0x8479A9, 0x05),
+    ("NbfGetterAi4", 0x891B80, 0x05),
+    ("NbfGetterRefund", 0x9D321F, 0x05),
+    ("NbfGetterTrainRollover", 0x70F36E, 0x05),
+    ("NbfGetterRollover2", 0x70FD98, 0x05),
+    ("NbfGetterPanel", 0x4C8898, 0x05),
+    ("NbfCreated", 0x7D80D4, 0x0A),
+    ("NbfRefundSlot", 0xB973A0, 0x04),
+    # ageUpBarTechs: the top bar's age-up fill in FUN of the main UI (0x465CEF..0x465FFE): the join 0x465D67 before
+    # the fill is drawn (mov esi,[esp+30h] / mov dword ptr [esp+18h],0, 12 B, replaced; every path to it carries the
+    # fraction in [esp+14h] and the player in [esp+1Ch]), and, verify only, the Town Center query's proto load
+    # 0x465D29 (mov edx,[ecx+5E08h]) and the queue builder's call 0x465FA1 (call 45ECFFh).
+    ("AgeBarDraw", 0x465D67, 0x0C),
+    ("AgeBarTcQuery", 0x465D29, 0x06),
+    ("AgeBarQueueCall", 0x465FA1, 0x05),
 ]
-
 
 def main():
     exe = pathlib.Path(sys.argv[1]).read_bytes()

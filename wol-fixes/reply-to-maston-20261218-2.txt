@@ -1,0 +1,67 @@
+Reply to JTMaston, round of 2026-12-18, part 2: the small changes
+=================================================================
+One block per Discord thread. Everything here is for the next build.
+
+1. Home city card badges (#134): new key cardCountBadges.
+
+   Cards now show how many times they can be sent, x3 to x9, in the same style as the x2 badge. In a match the number
+   goes down with each shipment. It also works in View All Cards and Build a Deck. Cards with 10 or more show x9. The
+   pictures are in the release zip, in art\ui\uhc\badges.
+
+   One thing on your side: the card tooltip says "may be sent twice only" for any number. That is string 36867. The game
+   gives it the number, so "This Card may be sent %d times" should show the real one (we have not tried it).
+
+2. Changelog box on the home screen (#135): pack changelog-box.
+
+   The "What's new" box now has the same panel, frame and fonts as the map descriptions, with the version as a gold
+   title. The menus open over it, so Credits is no longer dimmed. It only edits uipregamenew.xml, and you keep writing
+   the text in the same two strings. If you use the campaign pack, apply that one first.
+
+   "Does it scale if data is too big?" Yes, now it does. If the text does not fit, a thin scroll bar shows on the right:
+   click it, drag it, or turn the mouse wheel over the text. If it fits, there is no bar. Keep the text under 8,192
+   characters: from there on the game shows the line breaks as a written "\n". We saw no drop in performance. The thin
+   bar and the wheel need two keys, sliderArt and wheelScrollsText (Engine Ext Manager turns them on with the pack);
+   without them you get the game's normal wide red bar, which works the same.
+
+   We tested the wheel with simulated steps only, so please try it with a real mouse.
+
+3. "Infinite tech on protocommand" (#136): the game already has this, no key needed.
+
+   Add <usemultiple/> to the command in protounitcommands.xml (you already use it on FourOfAKind) and the levy can be
+   called as many times as you like, one call at a time per building, paying each time. YPInfiniteTech on the linked
+   tech does nothing for a command. We tested it with Levy and FiremenGER; with levyMessages on, the text shows at
+   every call.
+
+4. "Multi tech-power click stack" (#137): new key researchInAllSelected.
+
+   Put this flag on the tech; for a levy, on the tech of its <associatedtech>, for example FiremenGER:
+
+       <Flag>ResearchInAllSelected</Flag>
+
+   One click then starts it in every selected building that can, and each building pays its own. If there is only enough
+   for some of them, those start. Normal techs also need YPInfiniteTech; a tech that is researched only once stays in one
+   building. If an infinite tech makes itself unobtainable at the end (like SaudiMELevy), only the first one counts and
+   the others are refunded, so remove that effect if you want all of them to count. All players need the key and the same
+   data.
+
+5. King of the Hill base protection (#138): new key kothBaseProtection.
+
+       kothBaseProtection 50 0
+
+   Only in King of the Hill: enemy damage does nothing to units and buildings within 50 m of a player's first Town
+   Center, and allies are protected there too. The second number is a time limit in seconds (0 = the whole match).
+   Animals, treasure guards and triggers still work there. If that Town Center is lost, the protection ends. All players
+   need the key with the same numbers.
+
+6. The mixed farm (#139): it works with gatherBoth.
+
+   Keep the villagers' normal line and add one for the resource next to it:
+
+       <Rate type="Farm">0.5</Rate>
+       <Rate resource="Food" type="Farm">0.5</Rate>
+
+   They then gather food only (use your own rates), and your existing WorkRate upgrades now apply to it too; that part
+   needs the next build. Any herdable with a rate for the building can fatten there at the same time.
+
+   About the two sides: it comes from the building's model. Villagers go to the attach points named CORN, and everything
+   else to the ones named ANIMAL. The game does this for Farm and for the buildings listed in enableRectFarmAnim.

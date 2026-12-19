@@ -340,7 +340,8 @@ The legacy sites are in "What legacy does today" below and in engine-symbols.md,
   action). Legacy has a tech flag of the same name, which WoL uses on 16 techs, read by the Research action's
   slot 58h, 0x9E5EAD, only under the world byte `[world+6910h]`.
 - [I] Nothing found in DE's guide orders shipments; DE's code was not checked.
-- Built as [`doNotQueue`](modding-guide.md#donotqueue) (units 2026-11-05, shipments 2026-11-06).
+- Built as [`doNotQueue`](modding-guide.md#donotqueue) (units 2026-11-05, shipments 2026-11-06). The first unit version put a
+  tagged unit first in the queue; since 2026-12-17 it trains outside the queue, as DE's flag does (0x9CA1F0 replaced).
 
 ### #41 Reversible transformation on a timer
 
@@ -921,7 +922,8 @@ keys built in the modding guide.
 - **#40 `DoNotQueue`.**
   - [O] It is a tech flag (status bit 26), read by the Research action's slot 58h 0x9E5EAD. Legacy has a shipment queue, and `doNotQueue` reorders it.
   - [O] The proto flag parser does not know the name.
-  - [I] A proto version needs a marker and a hook in the train queue.
+  - [I] A proto version needs a marker and a hook in the train queue. Done (2026-12-17) in the test 0x9CA1F0, which already
+    lets a non-queued action advance: a tagged Train action is not queued and is skipped by the first-in-queue search.
 - **#33 crates.** [O] The order is hardcoded twice, both keyed on the civ:
   - a per-civ rank in the gather target search (0x4DBF40): food first by default, coin for the
     Dutch, wood for the Ottomans and Indians;

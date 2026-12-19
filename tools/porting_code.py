@@ -49,6 +49,7 @@ PAGES = {
         "Research payment": ["src/researchpay.h", "src/researchpay.cpp", "src/hooks/researchpay_hooks.asm"],
         "Can-research test": ["src/canresearch.h", "src/canresearch.cpp", "src/hooks/canresearch_hooks.asm"],
         "Tech rollover": ["src/techrollover.h", "src/techrollover.cpp", "src/hooks/techrollover_hooks.asm"],
+        "Button corner texts": ["src/buttoncorners.h", "src/buttoncorners.cpp", "src/hooks/buttoncorners_hooks.asm"],
         "ROF reads": ["src/rofreads.h", "src/rofreads.cpp", "src/hooks/rofreads_hooks.asm"],
         "Floating bars": ["src/floatingbars.h", "src/floatingbars.cpp", "src/hooks/floatingbars_hooks.asm"],
         "UI gadgets": ["src/uigadgets.h", "src/uigadgets.cpp"],
@@ -77,7 +78,7 @@ PAGES = {
     "data": ("Data and scripting", {
         "dataLint": ["src/features/datalint.cpp", "src/hooks/datalint_hooks.asm"],
         "customHotkeyContexts": ["src/features/hotkeys.cpp", "src/hooks/hotkey_hooks.asm"],
-        "showButtonHotkeys": ["src/features/buttonhotkeys.cpp", "src/hooks/buttonhotkeys_hooks.asm"],
+        "showButtonHotkeys": ["src/features/buttonhotkeys.cpp"],
         "civSpecificTechText": ["src/civtechtext.h", "src/features/civtechtext.cpp"],
         "techRenameEffect": ["src/features/techrename.cpp", "src/hooks/techrename_hooks.asm"],
         "techAgeRequirement": ["src/features/techagereq.cpp"],
@@ -118,6 +119,7 @@ PAGES = {
         "accuracyTechs": ["src/features/accuracy.cpp"],
         "broadsideMuzzleLimit": ["src/features/broadside.cpp", "src/hooks/broadside_hooks.asm"],
         "broadsideSoundSet": ["src/features/broadsidesound.cpp", "src/hooks/broadsidesound_hooks.asm"],
+        "broadsideArc and broadsideBothSides": ["src/features/broadsidearc.cpp", "src/hooks/broadsidearc_hooks.asm"],
         "snareOnlyHitUnit": ["src/features/snare.cpp", "src/hooks/snare_hooks.asm"],
         "cantBeSlowed": ["src/features/cantslow.cpp", "src/hooks/cantslow_hooks.asm"],
         "snareValues": ["src/features/snarevalues.cpp", "src/hooks/snarevalues_hooks.asm"],
@@ -165,11 +167,15 @@ PAGES = {
                             "src/trainqueue.cpp", "src/hooks/trainqueue_hooks.asm"],
         "increasingTrainBlocks": ["src/features/increasingblocks.cpp", "src/hooks/increasingblocks_hooks.asm",
                                   "src/trainqueue.cpp", "src/hooks/trainqueue_hooks.asm"],
+        "levyMessages": ["src/features/levymessages.cpp", "src/hooks/levymessages_hooks.asm"],
+        "researchInAllSelected": ["src/features/researchinallselected.cpp", "src/hooks/researchall_hooks.asm"],
         "civNotDeleteable": ["src/features/civnotdeleteable.cpp", "src/hooks/civnotdeleteable_hooks.asm"],
         "sharedBuildLimit": ["src/features/sharedlimit.cpp", "src/hooks/sharedlimit_hooks.asm"],
+        "ifTechObtainableOverLimit": ["src/features/overlimitshipment.cpp", "src/hooks/overlimit_hooks.asm"],
         "doNotQueue": ["src/features/donotqueue.cpp"],
         "researchOnTheMove": ["src/features/researchmove.cpp"],
         "nextResearchFree": ["src/features/freeresearch.cpp"],
+        "nextBuildFree": ["src/features/nextbuildfree.cpp", "src/hooks/nextbuildfree_hooks.asm"],
         "researchGrants": ["src/features/researchgrants.cpp", "src/hooks/researchgrant_hooks.asm"],
         "shipTechLimit": ["src/features/shiptechlimit.cpp"],
         "homeCityTechsInUnits": ["src/features/hctechsinunits.cpp", "src/hooks/hctechsinunits_hooks.asm"],
@@ -193,7 +199,10 @@ PAGES = {
         "Card tags": ["src/cardtags.h", "src/cardtags.cpp", "src/hooks/cardtags_hooks.asm"],
         "resendableCards": ["src/features/resendcards.cpp", "src/hooks/resendcards_hooks.asm"],
         "quickArrivalCards": ["src/features/quickarrival.cpp", "src/hooks/quickarrival_hooks.asm"],
+        "ageUpBarTechs": ["src/features/ageupbar.cpp", "src/hooks/ageupbar_hooks.asm"],
+        "researchLimit": ["src/features/researchlimit.cpp"],
         "kothTimer": ["src/features/kothtimer.cpp", "src/hooks/kothtimer_hooks.asm"],
+        "kothBaseProtection": ["src/features/kothbaseprotection.cpp"],
         "transformUpdatesLOS": ["src/features/transform.cpp", "src/hooks/transform_hooks.asm"],
         "transformSpan": ["src/features/transformspan.cpp"],
         "transformInventory": ["src/features/transforminv.cpp", "src/hooks/transforminv_hooks.asm"],
@@ -211,6 +220,12 @@ PAGES = {
         "attackTypeIcons": ["src/features/attacktypeicons.cpp", "src/hooks/attacktypeicons_hooks.asm"],
         "minUIStats": ["src/features/minuistats.cpp", "src/hooks/minuistats_hooks.asm"],
         "playerIcon": ["src/features/playericon.cpp", "src/hooks/playericon_hooks.asm"],
+        "cardCountBadges": ["src/features/cardcountbadges.cpp", "src/hooks/cardcountbadges_hooks.asm"],
+        "sliderArt": ["src/features/sliderart.cpp", "src/hooks/sliderart_hooks.asm"],
+        "wheelScrollsText": ["src/features/wheeltext.cpp", "src/hooks/wheeltext_hooks.asm"],
+        "matchPortraitFix": ["src/features/matchportrait.cpp", "src/hooks/matchportrait_hooks.asm"],
+        "randomMapPick": ["src/features/randommappick.cpp", "src/hooks/randommappick_hooks.asm"],
+        "loadingScreenCount": ["src/features/loadingscreens.cpp"],
         "randomCivLobby": ["src/features/randomciv.cpp", "src/hooks/randomciv_hooks.asm"],
         "autoScout": ["src/features/autoscout.cpp", "src/hooks/autoscout_hooks.asm"],
         "moveStartAnimation": ["src/features/movestart.cpp", "src/hooks/movestart_hooks.asm"],
@@ -234,7 +249,7 @@ HELPER_OF = {
     "modifiers.h": "modifier-walk", "unitpanel.h": "unit-panel-row-the-minimized-interface", "datarefs.h": "data-refs", "unitinfo.h": "unit-info-for-the-panels",
     "namelists.h": "name-lists", "unitmodels.h": "models-on-a-unit",
     "savedmarkers.h": "state-kept-for-a-saved-game", "researchpay.h": "research-payment",
-    "canresearch.h": "can-research-test", "techrollover.h": "tech-rollover",
+    "canresearch.h": "can-research-test", "techrollover.h": "tech-rollover", "buttoncorners.h": "button-corner-texts",
     "rofreads.h": "rof-reads", "floatingbars.h": "floating-bars", "progresspie.h": "progress-pie",
     "statpanelrows.h": "stat-panel-rows-the-normal-interface", "garrisonobservers.h": "garrison-entries",
     "rolloverciv.h": "rollover-civ",
@@ -319,13 +334,18 @@ def build():
     return {f"{page}.md": page_text(page, title, sections, table) for page, (title, sections) in PAGES.items()}
 
 
+def on_disk(name):
+    """A page as it is now, with LF line ends; None if there is none."""
+    path = OUT / name
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n") if path.exists() else None
+
+
 def main(argv):
     if argv not in ([], ["--check"]):
         sys.exit(__doc__)
     pages = build()
     if argv:
-        bad = [n for n, text in pages.items()
-               if not (OUT / n).exists() or (OUT / n).read_bytes().decode("utf-8").replace("\r\n", "\n") != text]
+        bad = [n for n, text in pages.items() if on_disk(n) != text]
         extra = [p.name for p in OUT.glob("*.md") if p.name not in pages] if OUT.exists() else []
         if bad or extra:
             print("porting_code: out of date:", ", ".join(bad + extra))
@@ -333,10 +353,11 @@ def main(argv):
         print(f"porting_code: {len(pages)} pages match src/")
         return
     OUT.mkdir(exist_ok=True)
-    for name, text in pages.items():
-        (OUT / name).write_bytes(text.encode("utf-8"))
-    sizes = {n: len(t.encode("utf-8")) // 1024 for n, t in pages.items()}
-    print("porting_code: wrote", sizes, "KB")
+    # Only the pages that change: one rewritten for its line ends alone shows up as modified in git.
+    changed = [name for name, text in pages.items() if on_disk(name) != text]
+    for name in changed:
+        (OUT / name).write_bytes(pages[name].encode("utf-8"))
+    print("porting_code: wrote", ", ".join(changed) or "nothing, every page matches src/")
 
 
 if __name__ == "__main__":

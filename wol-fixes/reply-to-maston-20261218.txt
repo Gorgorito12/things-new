@@ -1,0 +1,76 @@
+Reply to JTMaston, round of 2026-12-18, part 1: the bugs
+========================================================
+One block per Discord thread. Everything here is for the next build.
+
+1. "Guerrilla mechanic" (#129): it does not work against the AI's buildings.
+
+   We could reproduce what you saw, and the mechanic itself works. The guerrilla depends on the civ of the player who
+   LOSES the building, and in a skirmish the game never gives the AI the same civ as you. So if only the Spanish have
+   the tags and you play the Spanish, your buildings spawn it and the AI's never do.
+
+   To see it on the AI's side, play another civ against a Spanish AI, or add the tags to the AI's civ too. We tested
+   both, and the AI's buildings spawn their units.
+
+   If you storm a whole base quickly, most buildings give nothing: the ones with a guerrilla are on cooldown or
+   already destroyed.
+
+   In the next build, "partisans log" also writes why a building gave nothing. If it still fails against an AI whose civ
+   has the tags, please send us your civ and the AI's, the <PartisanNearby> / <Partisans> lines of both, the building's
+   <CivPartisan> lines, and UHC.log (or engine-ext\engine-ext.log).
+
+   Question: which civ did you play, and which civ did the AI have?
+
+   The cooldown as an attribute, and its change by a tech, are already in:
+
+       <PartisanNearby cooldown="60">30</PartisanNearby>
+       <Effect type='Data' amount='0.50' subtype='PartisanCooldown' relativity='Percent'>   (target: the building)
+
+2. "Unit train keys display" (#130): key showButtonHotkeys.
+
+   - The letters are about 20% smaller, with the same black outline.
+   - The V on the canister shot was left over from the button shown in that slot before (the Town Center's Settler). A
+     tactic with no hotkey now shows no letter.
+   - Limber shows A-L and Bombard shows A-B, whether the tactic is active or not.
+
+   To give the canister shot a letter, bind it in DefaultKeyMapY.xml with setSquadMode("<its name in battle.xml>").
+   Our copy of the data does not have the canister shot yet, so we tested with the Trebuchet's modes, which have no
+   hotkey either. Could you check it on your side?
+
+3. "Levy bug" (#133): new key levyMessages.
+
+   Calling a levy never made its tech active, so its message showed when the levy became available. The original Levy
+   has the same fault. With this key in wol.cfg (or engine-ext.cfg):
+
+       levyMessages
+
+   the TextOutput of a levy's tech shows when the levy is called, and no longer when it becomes available. Nothing to
+   change in the data.
+
+   - <Effect all='true' type='TextOutput'> is read by every player except the caller, with the caller's name in the %s.
+   - To tell the caller too, add a second TextOutput without all='true'. Write that text without %s: the game does not
+     fill it in there.
+
+   Two things we saw in your data: Serenos and SerenosAdvanced use the text 9000154, "Prussian Levy" (yours is 9001454),
+   and the Firemen levies have no TextOutput, so they show nothing until you add one.
+
+4. "Random map algorithm" (#131): new key randomMapPick.
+
+   The game's draw is fair, but it does not remember what it gave you before, so repeats are common: with a set of 72
+   maps there is about a 48% chance that some map comes up twice within 10 games. Some sets also list a map twice (for
+   example hollows and WOLcerrado in normalrandom.set), so those come up twice as often.
+
+       randomMapPick
+
+   leaves out the last 5 maps you played, even after restarting the game, and counts each map once. "randomMapPick 10"
+   leaves out 10 instead (0 to 50, never more than half the set).
+
+   It also works in a LAN lobby. Only the host needs the key, and the host's recent maps are the ones left out: the host
+   picks a starting number that does not give one of them, and shares it as the game always does, so everyone gets the
+   same map. We tested it on LAN games hosted alone. Could you try it with two or more players? In the host's UHC.log,
+   the line "randomMapPick: host: ..." names the map that everyone should get.
+
+5. "SP portrait" (#132): new key matchPortraitFix.
+
+   Your chat lines in a match now show your civ's portrait instead of the Chinese monk. AI players keep their own
+   pictures. Games saved before turning it on still show the monk. We tested it with the Chinese; if another civ shows a
+   wrong picture, please tell us which one.

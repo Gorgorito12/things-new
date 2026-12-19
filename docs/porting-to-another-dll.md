@@ -6,7 +6,7 @@ what each feature does in WoL (the `wol.cfg` line, the data, the log, the videos
 [modding guide](modding-guide.md#5-feature-reference). For the engine internals, see
 [how-it-works.md](how-it-works.md).
 
-This page covers every key the modding guide marks **new**, 73 keys in all:
+This page covers every key the modding guide marks **new**, 110 keys in all:
 
 | Theme | Keys | Code |
 |---|---|---|
@@ -17,9 +17,9 @@ This page covers every key the modding guide marks **new**, 73 keys in all:
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
 | Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
-| Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
+| Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
-| Interface | `abilitySlots`, `wonderPanelSkipAuras`, `nativePreview`, `noCorpseDopples`, `steadyHitpointBars`, `inventoryBars`, `minUIStats`, `playerIcon`, `randomCivLobby` (with `civlessPlayerGuard`), `autoScout` | [interface](porting-code/interface.md) |
+| Interface | `abilitySlots`, `wonderPanelSkipAuras`, `nativePreview`, `noCorpseDopples`, `steadyHitpointBars`, `inventoryBars`, `minUIStats`, `playerIcon`, `cardCountBadges`, `sliderArt`, `wheelScrollsText`, `matchPortraitFix`, `randomMapPick`, `randomCivLobby` (with `civlessPlayerGuard`), `autoScout` | [interface](porting-code/interface.md) |
 | What they all use | the site table, patching, the log, shared hooks | [helpers](porting-code/helpers.md) |
 
 The code pages are the code itself, C++ and MASM, generated from `src/` with `tools/porting_code.py`, so
@@ -1214,6 +1214,19 @@ Code: [techs](porting-code/techs.md#kothtimer).
 - **Data only:** the stock formula's four tags in `DefaultVP.xml` already give a linear time by players and teams.
 - **Test:** a King of the Hill game with 2 and 3 players: the panel shows the table's times.
 
+### kothBaseProtection
+
+Code: [techs](porting-code/techs.md#kothbaseprotection), and the TakeDamage wrapper in
+[combat](porting-code/combat.md#damageovertime) (`takedamage.h`, `takedamage.cpp`, `takedamage_hooks.asm`).
+
+- **The hook** is that wrapper's, at `0x49B3D9`. The key has none of its own: `AddTakeDamageGuard` adds a test before the
+  stock call; true returns 0.
+- **The mode:** look for the hill, a unit whose `[[unit+5Ch]+4]` is `[db+5F88h]`. Do not read `[0xCF07BD]`: a loaded game
+  does not set it.
+- **The base:** the unit `[player+4F0h]`, of the owner and of the owner's allies.
+- **Test:** in a match with the hill, cavalry on a house 35 m from the enemy's Town Center deals nothing, and destroys it
+  once that Town Center is gone.
+
 ### shipmentCounts
 
 Code: [techs](porting-code/techs.md#shipmentcounts). It needs the Player target of the shared tech subtypes
@@ -2199,6 +2212,15 @@ Code: [buildings](porting-code/buildings.md#sharedbuildlimit). It needs `AddProt
   `0x70F5EF`. Check them against your DLL first.
 - **Test:** two protos sharing a limit: the second stops when the first fills it, and the tooltip shows the total.
 
+### ifTechObtainableOverLimit
+
+Code: [buildings](porting-code/buildings.md#iftechobtainableoverlimit). It needs only the tech lookup 0x600BE1.
+
+- **Sites:** a 7-byte `jmp` at `0x8D8E02` (`8B 54 24 30 52 8B CE`), continue at `0x8D8E09`; and a 10-byte `jmp` at
+  `0x8D8F51` (`5F 5E 5D 5B 83 C4 0C C2 1C 00`), continue at `0x8D8F5B` or return. Check them against your DLL first.
+- **Test:** a flagged card whose `FreeHomeCityUnitIfTechObtainable` units go over the limit: without the key none
+  arrive, with it all of them.
+
 ### trainBatchSize
 
 Code: [buildings](porting-code/buildings.md#trainbatchsize). It needs `AddProtoTagHandler`, in the
@@ -2214,8 +2236,9 @@ Code: [buildings](porting-code/buildings.md#trainbatchsize). It needs `AddProtoT
 Code: [buildings](porting-code/buildings.md#donotqueue). It needs `AddProtoTagHandler`, in the
 [helpers](porting-code/helpers.md#proto-tags).
 
-- **Site:** the `call` at `0x9CE81A`, of `0x494894`.
-- **Test:** the tag on a unit: with others queued, it goes first and comes out first.
+- **Sites:** a 5-byte `jmp` at `0x9CA1F0`, the head of the test whether a queued action may advance: the key replaces the
+  whole function. For the shipments, the `call` at `0x85AD38`, of `0x857204`.
+- **Test:** the tag on a unit: with others queued, it trains at once beside them and holds nothing up.
 
 ### researchOnTheMove
 

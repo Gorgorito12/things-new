@@ -586,6 +586,16 @@ Outcome ApplyDecimalPopulation(const Config& config) {
 
 namespace uhc::unitinfo {
 
-int PopulationScale() { return g_uhcPopScale > 0 ? g_uhcPopScale : 1; }
+// K from this DLL, or else from the exe: the key writes K over PopulationCount's floor (mov eax,1 at 0x8FA849), so
+// a panel key in our other build (UHC.dll beside dinput8.dll, each with its own cfg) divides by the same K.
+int PopulationScale() {
+  if (g_uhcPopScale > 1) {
+    return g_uhcPopScale;
+  }
+  const auto* floor = reinterpret_cast<const std::uint8_t*>(0x008FA849);
+  std::int32_t k = 0;
+  std::memcpy(&k, floor + 1, sizeof(k));
+  return floor[0] == 0xB8 && k >= 2 && k <= kMaxScale ? k : 1;
+}
 
 }  // namespace uhc::unitinfo
