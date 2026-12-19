@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
@@ -51,7 +52,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Thursday 2026-12-10 19:49 | [`researchLimit`](#researchlimit) | Added. A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. |
 | Wednesday 2026-12-09 12:04 | [`broadsideArc`](#broadsidearc) | Added. A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). |
 | Wednesday 2026-12-09 12:04 | [`broadsideBothSides`](#broadsidebothsides) | Added. A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | The tag on the ships' broadside actions that want it. |
-| Sunday 2026-12-06 15:58 | [`moveStartAnimation`](#movestartanimation) | Added. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-04 23:48 | [`loadingScreenCount`](#loadingscreencount) | Added. The loading screen picks one of N pictures instead of the stock 3. | Its pictures, `loading1024y0` to `loading1024y<N-1>` (WoL has 28). |
 | Tuesday 2026-12-01 14:44 | [`randomCivLobby`](#randomcivlobby) | Added. A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | Nothing; civs added later are included on their own. |
 | Tuesday 2026-12-01 14:44 | [`civlessPlayerGuard`](bug-fixes.md#civlessplayerguard) | Added. At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. | Nothing. |
@@ -13066,7 +13066,7 @@ randomCivLobby [log]
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Sunday 2026-12-06 15:58
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Friday 2026-12-18 22:50
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -13080,6 +13080,42 @@ must match the proto and tactic and be idle. Multiplayer is unverified.
 Add a fourth argument to play an arrival clip when a unit finishes moving and returns to idle.
 If it switches straight from movement to another action, that action takes precedence.
 
+Repeat the line for other units or tactics. The first matching line wins. A mixed selection
+keeps its ordinary move. Each selected unit must match the same line.
+
+Two more arguments name the left and right start clips. For example, a unit with those
+animations can use this line.
+
+```cfg
+moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right
+```
+
+Each unit chooses its clip from its facing and the first destination. A destination within
+30 degrees of straight ahead uses the regular start. A later ground order during the start
+replaces the destination and keeps the current clip. During the walk the game steers normally.
+With directional starts, the arrival clip waits for 100 ms of idle time so closely spaced
+moves can continue without another start. These clips do not play on stationary turns.
+
+For the Plasencia model with the flat `pm_00` through `pm_23` skeleton, append `pmSteps`
+to the six arguments to animate turns in place.
+
+```cfg
+moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps
+```
+
+At rest the figure bends, makes contact with both hands, then takes two, four or six
+steps around the pivot. The wheels roll in opposite directions. The figure lowers the
+prop and lets go after the turn. The full gesture takes 1.24 to 1.94 seconds of game
+time. The selection ellipse follows the game heading immediately, so it turns before the
+figure does. A correction under 3 degrees at rest, such as the one the game makes when a
+unit arrives, is followed without the gesture.
+During other stationary actions the figure takes a shorter turn from its current
+stance. A sudden change between clips blends the figure into the next pose over
+0.45 seconds, or 0.55 seconds on the way to a ground move. These visual blends
+add no commands or waiting time. Transport changes use the animations and durations
+in the unit's tactics file.
+Use the option only on this rig and leave it off for units with another root rotation override.
+
 In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leather-cannon/README.txt)
 from Packs to install the model, animations, data and this configuration together.
 
@@ -13087,6 +13123,55 @@ from Packs to install the model, animations, data and this configuration togethe
 
 *Earlier wheel-push test, filmed on 2026-12-03. It shows the three-argument setting with the old walk.
 The pack uses the later rammer stow, two-handed walk and pickup.* [Full video (MP4)](media/moveStartAnimation-wol.mp4).
+
+![Plasencia cannon starting to the left and to the right in WoL](media/moveStartAnimation-plasencia-wol.gif)
+
+*In WoL (2026-12-18), the seven-argument line above on one `IMPlasenciaCannon` in Bombard, alone on
+a test map. Each ground order is a posted `uiWorkAtPointer`. The gunner turns the trail to the side of the
+destination (`Bombard_push_left` or `Bombard_push_right`, 0.35 s of game time), walks, and sets the trail down on
+arrival (`Bombard_push_stop`). The lines on the left are the key's log. The game clock of this copy runs about 1.7
+times faster than the recording, so the short clips pass quickly.*
+[Full video (MP4)](media/moveStartAnimation-plasencia-wol.mp4).
+
+![The same orders without the key](media/moveStartAnimation-plasencia-wol-control.gif)
+
+*Control: the same copy, map and orders with the `IMPlasenciaCannon` line taken out of the cfg. The cannon
+turns on the spot and leaves at once, with no start or arrival clip.*
+[Full video (MP4)](media/moveStartAnimation-plasencia-wol-control.mp4).
+
+![Plasencia cannon turning in place with pmSteps in WoL](media/moveStartAnimation-pmSteps-wol.gif)
+
+*`pmSteps` (2026-12-18): the map's triggers set the heading of the idle cannon every 2 s of game time, by 15 to 135 degrees. The gunner bends, takes the trail with both hands and steps around the
+wheels, which roll in opposite directions; the position never changes. The selection ellipse jumps to the new
+heading first and the figure follows.* [Full video (MP4)](media/moveStartAnimation-pmSteps-wol.mp4).
+
+![The same turns without the key](media/moveStartAnimation-pmSteps-wol-control.gif)
+
+*Control: the same map without the line. The whole model snaps to each heading in one frame.*
+[Full video (MP4)](media/moveStartAnimation-pmSteps-wol-control.mp4).
+
+- **Tested in WoL (2026-12-18, single player, our `UHC.dll`):** `applied`, `hook reached: moveStartAnimation
+  command queue`, `33 applied, 0 failed`, no XS error.
+  - Starts to the left, to the right and straight ahead, and the arrival clip.
+  - Twelve turns in place at rest, from 15 to 135 degrees, with the position fixed.
+  - Turns between two targets while firing (actions 7 and 15) with the short step and the 450 ms blend.
+  - Limber to Bombard and back four times, with the tactic file's own transition clips.
+- **Not tested:** multiplayer, a saved game loaded during a turn, and more than ten cannons at once.
+- **Pending:** the selection ellipse leads the figure during a `pmSteps` turn. The key turns only the bones;
+  the ellipse is drawn by the game from the unit's heading. The code that draws it was not found in one hour of
+  analysis (the decal effects `decal`, `decalselection` and `bump decal` are loaded at `0x7F0CE3`; the draw was
+  not reached), so it is left as it is.
+- **Cost** (`perfprobe.py`, 60 s each, ten idle cannons selected on screen, the game uncapped in a background
+  window, the same saved scenario, two runs each way):
+
+  | | fps | update | render | main thread | frames over 50 ms |
+  |---|---|---|---|---|---|
+  | line with `pmSteps` | 560 / 580 | 0.2 ms | 1.6 ms | 86.6 / 87.0 % | 1 / 0 |
+  | line off | 594 / 592 | 0.2 ms | 1.5 ms | 87.9 / 88.4 % | 0 / 0 |
+
+  About 0.07 ms of render time per frame for ten cannons (the observer checks each sampled model and saves its 24
+  transforms), which shows only because the scene runs at 600 fps; at 60 fps it is under half a percent of a frame.
+  Measured before the 3 degree rule, which adds no work.
 
 #### autoScout
 
