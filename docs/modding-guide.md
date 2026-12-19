@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
 | Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
@@ -3625,6 +3626,7 @@ Attacks, armor, and what a hit does.
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
+| [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | not yet tested in game |
 | [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the ships' broadside actions that want it. | not yet tested in game |
@@ -5239,6 +5241,74 @@ powerShots [log]
     a flash is already about half a pistol's length ahead of the muzzle, the particles' own speed (8 m/s,
     `musket_fire_A.particle`; inferred).
   - Not tested: multiplayer, beside WoL's DLL.
+
+#### attackTargetLock
+
+*A grenadier that has begun to prepare its grenade throws it, even if the enemy steps out of range or runs up to it.*
+
+**Added:** Friday 2026-12-18 19:21 · **Filmed in WoL:** Friday 2026-12-18 19:21
+
+![attackTargetLock in WoL](media/attackTargetLock-wol.gif)
+
+*In WoL, with `attackTargetLock log` and `<TargetLock>4</TargetLock>` on the Humbaracı's grenade attacks
+(`grenadier.tactics`, test data), in a scenario: four Humbaracı, selected, and four enemy Hussars that ride up to them
+and away every 4 s; filmed on 2026-12-18:* each thrower finishes every grenade it begins, also with a rider already beside
+it or 4 m past the range (the log lines at the bottom: `held during the attack animation`, `the attack under way goes
+on`): 22 grenades and 9 sabre strokes in 34 s of game time, no throw dropped. [Full video (MP4)](media/attackTargetLock-wol.mp4).
+
+![attackTargetLock in WoL, key off](media/attackTargetLock-wol-control.gif)
+
+*The same scene without the key and the tag:* when the riders come close, the throwers put the grenade away and draw the
+sabre: 11 grenades, 19 sabre strokes and 10 throws dropped for the sabre. [Full video
+(MP4)](media/attackTargetLock-wol-control.mp4).
+
+```
+attackTargetLock [log]
+```
+
+- **In WoL today:** a Grenadier needs 1.32 s from the start of its throw to the release, a Humbaracı 1.98 s (measured in
+  game). During that time the game does **not** look at the range: with the target in sight, the grenade leaves even
+  when it has walked 8 m past it. What makes the unit drop the throw is something else, measured with Humbaracı
+  against targets that keep walking in and out of range (100 s):
+  - the target comes close and the tactic changes to the hand attack: 68 of 140 set-ups;
+  - the target leaves the thrower's **sight**. `<LOS>` is 15 and the range 12, so a thrower on its own loses a target that
+    goes 3 m past its range: 10 of 140;
+  - between two throws, while the unit stands with the grenade in hand waiting for its rate of fire, a target out of range
+    sends it walking, and a target as fast as the unit is not caught again.
+- **The tag:** `<TargetLock>M</TargetLock>` in the attack's tactics `<action>` or its `<ProtoAction>` (the last one read
+  wins): M is the extra distance in metres, 0 to 100, 4 when the tag is empty. Once the target is in range:
+  - the unit holds it up to the range plus M, waits for its rate of fire and prepares the shot where it stands, and fires;
+  - a target that runs up to it no longer changes the attack before the shot is out;
+  - it lets go when the target is farther than the range plus M, or in the fog for its player. A dead target and a new
+    order work as always: the order is obeyed at once, also in the middle of a throw.
+
+  ```xml
+  <action>
+      <name stringid="6000250">GrenadeVolleyRangedAttack</name>
+      <TargetLock>4</TargetLock>
+      ...
+  </action>
+  ```
+
+- **Which value:** 4 is what the request asked for. It is also a limit the game does not have: against cavalry, which runs
+  9 to 13 m during one throw, 4 drops some throws that the game would finish (5 of 132 in the test). With 10 or more only
+  the sight decides. Distances count from the edge of one unit to the edge of the other.
+- **Where the grenade lands:** where the target is when it leaves the hand, at any distance, and it does its normal damage
+  there. A target that keeps running can be out of the blast when it lands, as before.
+- **Balance:** a tagged unit throws more often at moving targets: 126 of 132 throws begun were finished, against 54 of 140.
+- **Log:** `attackTargetLock: applied`, `hook reached: attackTargetLock (0x48A5CD)`. With `log`: each tag read (at most
+  200) and what the lock did (at most 400): `target 3 at 12.8, range 12.0 + 4.0: held while it waits for the next shot`.
+- **Simulation:** changes combat: every player needs the same line and data.
+- **Saved games:** nothing to keep: the tag is read with the data, and the rest is the attack's own state.
+- **Not always more damage.** The grenade is aimed at where the target is when it leaves the hand, so a throw at a moving
+  target often misses, where the sabre would have hit. In the filmed scene three of the four riders die with and without
+  the key. In four other tests of 60 to 100 s the units threw 33 to 96 % more grenades, and the damage went from 14 % less
+  to 27 % more. Test it with your own targets before you tag a whole unit line.
+- **Tested in WoL (2026-12-18, single player):** targets inside the margin, past it and into the fog (with a margin of
+  12); a move order and an attack order in the middle of a throw, obeyed at once by both throwers; an untagged thrower
+  (`ypConsulateYoungGarde`) still changes to its hand attack; 224 tagged throwers against a German AI, saved in the middle
+  of the fight and loaded; and `dinput8.dll` beside WoL's DLL with WoL's whole `wol.cfg`. Not tested: a stun in the middle
+  of a throw.
 
 #### turretArc
 

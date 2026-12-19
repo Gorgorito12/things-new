@@ -2112,6 +2112,15 @@ inline constexpr Site kPowerShotsNoShot{"PowerShotsNoShot", 0x0048CF7B, kPowerSh
 inline constexpr std::uint8_t kPowerShotsFireBytes[] = {0x8B, 0x4D, 0x04, 0x6A, 0x09, 0x83, 0xEC, 0x04};
 inline constexpr Site kPowerShotsFire{"PowerShotsFire", 0x0048F7F1, kPowerShotsFireBytes, sizeof(kPowerShotsFireBytes)};
 
+inline constexpr std::uint8_t kAttackChoiceCompareBytes[] = {0x3B, 0x01, 0x0F, 0x85, 0xB9, 0xAD, 0x05, 0x00, 0x3B, 0xFB};
+inline constexpr Site kAttackChoiceCompare{"AttackChoiceCompare", 0x0048A585, kAttackChoiceCompareBytes, sizeof(kAttackChoiceCompareBytes)};
+
+inline constexpr std::uint8_t kAttackChoiceOtherBytes[] = {0xF6, 0x05, 0x4C, 0xFF, 0xCA, 0x00, 0x01};
+inline constexpr Site kAttackChoiceOther{"AttackChoiceOther", 0x004E5346, kAttackChoiceOtherBytes, sizeof(kAttackChoiceOtherBytes)};
+
+inline constexpr std::uint8_t kAttackInRangeBytes[] = {0x83, 0x7E, 0x34, 0x01, 0x8A, 0xD8, 0x76, 0x12};
+inline constexpr Site kAttackInRange{"AttackInRange", 0x0048A5CD, kAttackInRangeBytes, sizeof(kAttackInRangeBytes)};
+
 inline constexpr std::uint8_t kTurretFaceHeadBytes[] = {0x83, 0xEC, 0x18, 0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x8B, 0x80, 0x8C, 0x00, 0x00, 0x00};
 inline constexpr Site kTurretFaceHead{"TurretFaceHead", 0x0048AA9F, kTurretFaceHeadBytes, sizeof(kTurretFaceHeadBytes)};
 
@@ -4225,6 +4234,7 @@ Outcome ApplyHandReachCharge(const Config& config);
 Outcome ApplyHandChargeRetarget(const Config& config);
 Outcome ApplyAttackOrderApproach(const Config& config);
 Outcome ApplyPowerShots(const Config& config);
+Outcome ApplyAttackTargetLock(const Config& config);
 Outcome ApplyTurretArc(const Config& config);
 Outcome ApplyUnitResourceAuras(const Config& config);
 Outcome ApplyResourceGatherAuras(const Config& config);
@@ -4469,6 +4479,9 @@ inline constexpr Feature kFeatures[] = {
     {"attackOrderApproach", ApplyAttackOrderApproach},
     // No order constraint: the only key that writes 0x4B7766; it reads its tag through the shared action tag hook.
     {"powerShots", ApplyPowerShots},
+    // No order constraint: the only key that writes 0x48A585 and 0x48A5CD (in the attack update, before turretArc's switch
+    // 0x48A65A); it verifies 0x48BFC7, which no key writes, and reads its tag through the shared action tag hook.
+    {"attackTargetLock", ApplyAttackTargetLock},
     // No order constraint: the only key that writes 0x48AA9F and 0x4995D5; it adds an observer to the shared Granny
     // sample slot (grannyhooks.h) and a world tick.
     {"turretArc", ApplyTurretArc},
@@ -4745,7 +4758,7 @@ inline constexpr const char* kHandledKeys[] = {
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
-    "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots",
+    "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",

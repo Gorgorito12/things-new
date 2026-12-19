@@ -5215,6 +5215,49 @@ later one wins): `PowerShots` 1..50; cleared on every data load.
 - Cost: one compare of a global at each Attack tag of a power's attack after its first shot; a map lookup when some
   action has the tag. Nothing for ordinary attacks (they never reach 0x4B7766).
 
+### attackTargetLock
+
+**What the engine does when the target moves (2026-12-18, capstone on the stock exe; throwers sampled every 8 ms in
+game).** The attack update FUN_0048A330 makes three tests on a live target before its state switch: the attack the
+tactic would use on it now (0x489ECC at 0x48A570; another one than the action's → 0x4E5346, an order for that attack),
+in range (vtable `+CCh` with `[ua+24h]`, the answer in BL) and seen by the player (0x48A605, else setState(0Fh)). Then, by
+state `[ua+61h]`:
+- **1, the attack animation.** Flag 15h is set as it begins and cleared by its first `Attack` tag. While it is set,
+  0x48A675 does not look at BL: [O] a thrower whose target walked off as the animation began still threw, with the target
+  8 m past the range, and hit it. After the tag, BL = 0 ends the attack (0x48BFC7, setState(0): the unit walks).
+- **0Ch and 15h, the wait for the next shot** (idle or reload animation): BL = 0 ends it the same way. The unit then has to
+  walk into range again, and a target as fast as the unit is never caught.
+
+So the shot under way is lost to two other things: the first test, when the target comes so close that the tactic picks
+the hand attack ([O] 68 of 140 set-ups against targets walking in and out), and the sight test, when the target leaves the
+thrower's own sight, 3 m past its range ([O] 10 of 140).
+
+**The hooks** (`hooks/targetlock_hooks.asm`, `features/targetlock.cpp`), both for an action with `<TargetLock>M`:
+- **0x48A5CD** (`cmp dword ptr [esi+34h],1 / mov bl,al`, 6 bytes; the jmp at 0x48A7C7 lands on its head), when the range
+  answer is "no" in state 1, 0Ch or 15h: the same function is asked with `[ua+24h]` + M, and its "yes" goes to BL. The wait
+  then ends in setState(1) where the unit stands (0x4A14DD), and the rest of the animation after a shot plays out. A "no"
+  in state 1 with flag 15h set leaves through the stock setState(0) at 0x48BFC7: M is also the limit of a shot under way,
+  which stock does not have.
+- **0x48A585** (`cmp eax,[ecx] / jne 4E5346h`, 8 bytes), when the tactic's attack is another one: in state 1 with flag 15h
+  set the update goes on at 0x48A58D with the attack under way. "No attack at all" (below 0: the target is no longer an
+  enemy) is tested before it and stays stock.
+
+State 0 is not touched: an attack starts only in range. A new order, a stun or a dead target never reach these tests. The
+shot is aimed at its launch, at where the target is then, and damages what stands there as any other shot: there is no
+range test at the launch.
+
+**Tags.** `TargetLock`, 0 to 100 metres (empty = 4), read through the shared action tag hook from a `<ProtoAction>` or a
+tactics `<action>` (the later one wins), kept by `{proto ID, action name index}` and cleared on every data load.
+
+**Why it is safe.**
+- Both sites, the continuation bytes after them, 0x4E5346 and 0x48BFC7 are verified; the hooks relocate nothing, and
+  0x48BFC7 runs with the frame it has at its stock uses (0x4F6FAC, 0x4E6CE3).
+- Deterministic: the decision reads the unit action, the positions and the data, with the game's own range function. The
+  sight test is the one the simulation makes for every attack. Nothing is kept, so nothing is saved. Every player needs the
+  same line and data.
+- Cost: a compare of a global per attack update and, for a target out of range or another attack only, a map lookup and
+  one range question.
+
 ### turretArc
 
 **What the engine has (2026-11-24, REA on the stock exe, capstone sweeps, read breakpoints and the key's own log in

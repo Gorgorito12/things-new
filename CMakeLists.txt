@@ -227,6 +227,7 @@ set(UHC_SOURCES
   src/features/handcharge.cpp
   src/features/attackapproach.cpp
   src/features/powershots.cpp
+  src/features/targetlock.cpp
   src/features/turretarc.cpp
   src/features/unitresource.cpp
   src/features/gatherauras.cpp
@@ -318,6 +319,7 @@ set(UHC_SOURCES
   src/hooks/retarget_hooks.asm
   src/hooks/handcharge_hooks.asm
   src/hooks/powershots_hooks.asm
+  src/hooks/targetlock_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm
