@@ -25,12 +25,16 @@
 // kill counts for the carrier and its player. An attacker that is gone, dead, inside another unit or a projectile
 // takes nothing. With several carriers the largest reflect counts, once.
 //
+// <ShieldAllies>1</ShieldAllies> also protects the units of allied players. Stock's filter of the aura update takes
+// only the owner's units (0x9D0291), while its scan returns every player's: the shared filter hook (aurafilter.h) runs
+// the rest of the filter's tests for an ally's unit. The alliance is asked again at every hit.
+//
 // Techs: the Data subtype ShieldShare changes [tactics+ACh], the field of <ModifyMultiplier>, which no stock subtype
 // reaches. The share of a hit is read from the carrier's action, not from the modifier, so it is the tech's at once.
 // The radius has a stock subtype, MaximumRange, but a unit's action copies its range when it is set up (0x4B3190), so
 // the units already there kept the old one: the scan's call in the aura update (0x9D0443) copies it again for a Shield
-// aura. ShieldReflect changes the reflect, per player's copy of the action; the techs run again after a saved
-// game loads, so it is not saved.
+// aura. ShieldReflect and ShieldAllies change those, per player's copy of the action; the techs run again after a saved
+// game loads, so they are not saved.
 #include <algorithm>
 #include <compare>
 #include <cstdint>
@@ -41,6 +45,7 @@
 #include <vector>
 
 #include "../actiontags.h"
+#include "../aurafilter.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
@@ -66,6 +71,7 @@ constexpr int kMaxLogLines = 400;
 using UnitByIdFn = char*(__thiscall*)(const char* world, std::int32_t id);
 using IsEnemyFn = bool(__thiscall*)(const char* player, std::int32_t id);
 using UnitBoolFn = bool(__thiscall*)(const char* unit);
+using TypeTestFn = bool(__thiscall*)(const char* proto, std::int32_t abstractIndex);
 using ProtoFlagFn = bool(__thiscall*)(const char* proto, std::int32_t flag);
 using ActionRangeFn = float(__thiscall*)(const char* tactics, std::int32_t key);
 using EffectValueFn = void(__cdecl*)(std::uint8_t relativity, float* target, float base, float amount, bool unapply);
@@ -76,7 +82,11 @@ const auto kIsDead = reinterpret_cast<UnitBoolFn>(0x004802C6);
 const auto kActionRange = reinterpret_cast<ActionRangeFn>(0x004946D6);
 const auto kEffectValue = reinterpret_cast<EffectValueFn>(0x007F892A);
 const auto kProtoFlag = reinterpret_cast<ProtoFlagFn>(0x0045EE02);
+const auto kIsAlly = reinterpret_cast<IsEnemyFn>(0x004707EC);  // also true for the player itself
+const auto kIsBuilt = reinterpret_cast<UnitBoolFn>(0x0044DDB4);
+const auto kIsAbstract = reinterpret_cast<TypeTestFn>(0x0044CAC4);
 constexpr std::int32_t kFlagProjectile = 0x0A;
+constexpr std::int32_t kAnyUnitType = 0x10;  // the type an aura with no type takes (0x9D02D7)
 constexpr std::uint32_t kShareField = 0xAC;  // <ModifyMultiplier> in a tactics action
 
 template <typename T>
@@ -100,6 +110,7 @@ struct Rules {  // the extra tags of one aura action
   std::uint32_t mask = 0;          // the same as bits of the damage type list; 0: every hit
   bool resolved = false;
   float reflect = 0.0f;  // <ShieldReflect>
+  float allies = 0.0f;   // <ShieldAllies>
 };
 
 struct Carrier {
@@ -113,6 +124,7 @@ struct Shield {
   char* carrier;
   const Rules* rules;
   float reflect;
+  const char* tactics;
 };
 
 // What the techs made of a tag's number, by the player's copy of the action.
@@ -145,6 +157,7 @@ std::vector<Shield> g_shields;  // reused by every hit; only the simulation touc
 std::unordered_map<std::uint64_t, std::int32_t> g_carriers;
 const char* g_world = nullptr;
 TechValues g_reflects;
+TechValues g_allies;
 std::map<ActionKey, Rules> g_rules;  // filled while the data loads, read-only after, but for the masks
 
 const char* World() {
@@ -285,13 +298,18 @@ bool Shares(const Rules* rules, std::int32_t type) {
          (type >= 0 && type < 32 && (rules->mask & (1u << type)) != 0);
 }
 
-// A carrier that can pay for the unit: alive, on the map, and not an enemy (an aura keeps a unit that was converted).
-bool CanPay(const char* carrier, const char* unit) {
+bool CoversAllies(const char* tactics, const Rules* rules) {
+  return g_allies.Of(tactics, rules == nullptr ? 0.0f : rules->allies) > 0.0f;
+}
+
+// A carrier that can pay for the unit: alive, on the map, and of the same player, or of an ally when its aura covers
+// them (an aura keeps a unit that was converted).
+bool CanPay(const char* carrier, const char* tactics, const Rules* rules, const char* unit) {
   const char* owner = Field<const char*>(unit, 0x44);
   const char* other = Field<const char*>(carrier, 0x44);
   return owner != nullptr && other != nullptr && Field<std::int32_t>(carrier, 0x6C) == -1 &&
          Hitpoints(carrier) > 0.0f && !kIsDead(carrier) &&
-         (other == owner || !kIsEnemy(other, Field<std::int32_t>(owner, 0)));
+         (other == owner || (CoversAllies(tactics, rules) && kIsAlly(other, Field<std::int32_t>(owner, 0))));
 }
 
 // Fills g_shields with the carriers that pay for a hit of that damage type on the unit, the largest share first.
@@ -304,7 +322,7 @@ void FindShields(const char* world, const char* unit, std::int32_t type) {
   }
   auto visit = [](const char* action) {
     if (Field<std::int32_t>(action, 0x64) == kStatShield) {
-      g_shields.push_back({Field<std::int32_t>(action, 0x08), 0.0f, nullptr, nullptr, 0.0f});
+      g_shields.push_back({Field<std::int32_t>(action, 0x08), 0.0f, nullptr, nullptr, 0.0f, nullptr});
     }
     return true;
   };
@@ -316,6 +334,7 @@ void FindShields(const char* world, const char* unit, std::int32_t type) {
     const Carrier carrier = CarrierOf(world, unit, shield.modifier);
     if (carrier.unit != nullptr) {
       shield.carrier = carrier.unit;
+      shield.tactics = carrier.tactics;
       shield.share = (std::min)(Field<float>(carrier.tactics, kShareField), kMaxShare);
       shield.rules = RulesOf(carrier.unit, carrier.tactics);
       shield.reflect = g_reflects.Of(carrier.tactics, shield.rules == nullptr ? 0.0f : shield.rules->reflect);
@@ -323,7 +342,7 @@ void FindShields(const char* world, const char* unit, std::int32_t type) {
   }
   std::erase_if(g_shields, [unit, type](const Shield& shield) {
     return shield.carrier == nullptr || !(shield.share > 0.0f) || !Shares(shield.rules, type) ||
-           !CanPay(shield.carrier, unit);
+           !CanPay(shield.carrier, shield.tactics, shield.rules, unit);
   });
   std::sort(g_shields.begin(), g_shields.end(), [](const Shield& a, const Shield& b) {
     if (a.share != b.share) {
@@ -503,11 +522,13 @@ bool OnHit(char* unit, const uhc::TakeDamageArgs& args, float* dealt) {
 void NewDatabase(char*) {
   g_rules.clear();
   g_reflects.Clear();
+  g_allies.Clear();
 }
 
 void ActionTagRead(const uhc::ActionTag& tag) {
   const bool types = _wcsicmp(tag.name, L"ShieldDamageType") == 0;
-  if (!types && _wcsicmp(tag.name, L"ShieldReflect") != 0) {
+  const bool allies = _wcsicmp(tag.name, L"ShieldAllies") == 0;
+  if (!types && !allies && _wcsicmp(tag.name, L"ShieldReflect") != 0) {
     return;
   }
   const char* proto = Field<const char*>(tag.proto, 0x10);
@@ -518,7 +539,7 @@ void ActionTagRead(const uhc::ActionTag& tag) {
   }
   Rules& rules = g_rules[{Field<std::int32_t>(tag.proto, 0x04), name}];
   if (!types) {
-    rules.reflect = tag.text == nullptr ? 0.0f : static_cast<float>(_wtof(tag.text));
+    (allies ? rules.allies : rules.reflect) = tag.text == nullptr ? 0.0f : static_cast<float>(_wtof(tag.text));
   }
   std::string word;
   for (const wchar_t* c = !types || tag.text == nullptr ? L"" : tag.text;; ++c) {
@@ -554,6 +575,49 @@ void ChangeShare(char* action, const char* baseAction, const char* proto, float 
   if (g_log) {
     uhc::Log(L"shieldAuras: a tech%ls changes the share of %hs from %g to %g", unapply ? L" taken back" : L"",
              Field<const char*>(proto, 0x10), static_cast<double>(before), static_cast<double>(*share));
+  }
+}
+
+// A Shield aura that covers allies takes their units too: the tests the stock filter makes after the player's.
+bool AllyFilter(const char* action, const char* target, bool accepted) {
+  if (accepted || !IsShieldAura(action)) {
+    return accepted;
+  }
+  const char* tactics = Field<const char*>(action, 0x04);
+  const char* carrier = Field<const char*>(action, 0x10);
+  const char* player = Field<const char*>(carrier, 0x44);
+  const char* other = Field<const char*>(target, 0x44);
+  const char* proto = Field<const char*>(target, 0x5C);
+  if (player == nullptr || other == nullptr || player == other || proto == nullptr ||
+      !CoversAllies(tactics, RulesOf(carrier, tactics))) {
+    return false;
+  }
+  const std::int32_t otherId = Field<std::int32_t>(other, 0);
+  if (otherId == 0 || !kIsAlly(player, otherId)) {
+    return false;
+  }
+  const auto alive = reinterpret_cast<UnitBoolFn>(Field<std::uint32_t>(Field<const char*>(target, 0), 0xA4));
+  if (!alive(target) || kIsDead(target) || !kIsBuilt(target)) {
+    return false;
+  }
+  const std::int32_t type = Field<std::int16_t>(tactics, 0x9C);
+  const std::int32_t protoId = Field<std::int16_t>(tactics, 0x9E);
+  if (type < 0 && protoId < 0) {
+    return kIsAbstract(proto, kAnyUnitType);
+  }
+  return Field<std::int32_t>(proto, 0x04) == protoId || kIsAbstract(proto, type);
+}
+
+void ChangeAllies(char* action, const char*, const char* proto, float amount, std::uint8_t relativity, bool unapply) {
+  if (Field<std::int8_t>(action, 0xB8) != kStatShield) {
+    return;
+  }
+  const auto found = g_rules.find({Field<std::int32_t>(proto, 0x04), Field<std::int32_t>(action, 0x04)});
+  const float value =
+      g_allies.Change(action, found == g_rules.end() ? 0.0f : found->second.allies, amount, relativity, unapply);
+  if (g_log) {
+    uhc::Log(L"shieldAuras: a tech%ls turns the allies of %hs %ls", unapply ? L" taken back" : L"",
+             Field<const char*>(proto, 0x10), value > 0.0f ? L"on" : L"off");
   }
 }
 
@@ -610,10 +674,13 @@ Outcome ApplyShieldAuras(const Config& config) {
                                  &sites::kUnitById, &sites::kUnitIsDead, &sites::kPlayerIsEnemy,
                                  &sites::kShieldAuraShare, &sites::kAuraScanCall, &sites::kAuraScan,
                                  &sites::kActionRangeByKey, &sites::kDamageTypeLoad, &sites::kEffectValueApply,
-                                 &sites::kProtoFlag}) ||
+                                 &sites::kProtoFlag, &sites::kPlayerIsAllyOrSelf, &sites::kIsBuilt,
+                                 &sites::kIsAbstractIndex}) ||
       !AddModifyType(L"Shield", kStatShield) || !AddTakeDamageHandler(&OnHit) || !AddActionTagHandler(&ActionTagRead) ||
       !AddTechActionSubtype("ShieldShare", &ChangeShare) ||
-      !AddTechActionSubtype("ShieldReflect", &ChangeReflect) || !OnDatabaseLoad(&NewDatabase) ||
+      !AddTechActionSubtype("ShieldReflect", &ChangeReflect) ||
+      !AddTechActionSubtype("ShieldAllies", &ChangeAllies) || !AddAuraFilter(&AllyFilter) ||
+      !OnDatabaseLoad(&NewDatabase) ||
       !WriteCall(sites::kAuraScanCall.va, reinterpret_cast<const void*>(&UhcShieldScanHook))) {
     return Outcome::kFailed;
   }
@@ -656,11 +723,13 @@ bool ShieldCarrier(const char* unit, std::wstring* out) {
   std::vector<std::int32_t> units;
   auto collect = [&](const char* action) {
     const Target* targets = Field<const Target*>(action, 0x68);
-    const bool pays = Field<float>(Field<const char*>(action, 0x04), kShareField) > 0.0f;
+    const char* tactics = Field<const char*>(action, 0x04);
+    const Rules* rules = RulesOf(unit, tactics);
+    const bool pays = Field<float>(tactics, kShareField) > 0.0f;
     const std::int32_t n = pays ? Field<std::int32_t>(action, 0x6C) : 0;
     for (std::int32_t t = 0; targets != nullptr && t < n; ++t) {
       const char* target = kUnitById(world, targets[t].unit);
-      if (target != nullptr && Hitpoints(target) > 0.0f && CanPay(unit, target)) {
+      if (target != nullptr && Hitpoints(target) > 0.0f && CanPay(unit, tactics, rules, target)) {
         units.push_back(targets[t].unit);
       }
     }

@@ -1417,6 +1417,12 @@ gone, dead, contained (`[unit+6Ch]`), a projectile (proto flag 0Ah) or no longer
 alone. Its death goes through the game's kill queue, after the update, so the attack in progress still has its unit. The tag's
 value is kept with the damage types; the `ShieldReflect` subtype's, per player's copy of the action.
 
+**Allies.** The scan returns the units of every player; it is the filter `0x9D0238` that keeps only the owner's (`0x9D0291`). Its one
+call, `0x9D0633`, is a shared hook (`aurafilter.h`, with `auraStacking`): when the stock filter refuses a unit and the aura covers
+allies, the key asks for an ally (`0x4707EC` with the other player's ID, not player 0) and runs the filter's other tests again:
+alive (vtable `+A4h`, `0x4802C6`), built (`0x44DDB4`), and the proto ID or abstract type of the action (`[tactics+9Eh]`,
+`[tactics+9Ch]`). From there the target is as any other for the game. The alliance and the switch are asked again at each hit.
+
 ### damagePropagation
 
 **What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×

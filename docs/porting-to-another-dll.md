@@ -1894,6 +1894,8 @@ Code: [combat](porting-code/combat.md#snarevalues). It needs `AddActionTagHandle
   from your hook at TakeDamage's entry, before the stock call; when it returns true, skip that call and return its `dealt`.
 - **Deal both parts through the stock function below your hook,** or the carrier's part is shared again. The reflected damage
   too, or two reflecting carriers never end.
+- **Allies:** the filter call `0x9D0633` (see [auraStacking](#aurastacking)): one wrapper for both features. When the stock filter
+  refuses a unit of an ally, run its other tests yourself.
 
 ### auraStacking
 
@@ -1901,7 +1903,7 @@ Code: [combat](porting-code/combat.md#aurastacking). It needs `AddActionTagHandl
 [helpers](porting-code/helpers.md).
 
 - **Filter:** the `call` at `0x9D0633` (`E8 00 FC FF FF`, of the filter `0x9D0238`, `bool thiscall(action, target)`,
-  `ret 4`), its only call in the aura update FUN_009D033E, goes to `UhcAuraFilterHook`. It calls the stock filter, then
+  `ret 4`), its only call in the aura update FUN_009D033E, goes to `UhcAuraFilterHook`, shared with `shieldAuras`. It calls the stock filter, then
   refuses a target of a `<ForbidUnitType>` (or `<ForbidAbstractType>`) type. Verify only the filter's head (6 B).
 - **Not stacking is stock:** `<ModifyExclusive>1</ModifyExclusive>` sets action flag 21h; the aura passes it to the
   creator `0x4DD22D`, the modifier keeps it as state bit 16h, and the stat sum `0x4B3C7D` stops after it, so five carriers

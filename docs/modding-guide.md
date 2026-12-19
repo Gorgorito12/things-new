@@ -2000,6 +2000,20 @@ has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shield
 the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
 [Full video (MP4)](media/shieldAuras-wol-control.mp4).
 
+![Team allies in WoL](media/shieldAuras-allies-wol.gif)
+
+*In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
+interface, player 1 Ethiopians; the Skirmishers are player 3's, its ally; a test tech with `ShieldAllies` is on):* the ally's
+Skirmishers wear the ring of player 1's Envoy, whose panel counts them. Each shot of the enemy Outpost costs the one it aims at 15.75
+and the Envoy 5.25. At 44 s the second one under fire has 53.2 of 132 left and the Envoy 149.8 of 220.
+[Full video (MP4)](media/shieldAuras-allies-wol.mp4).
+
+![Team allies in WoL, without it](media/shieldAuras-allies-wol-control.gif)
+
+*In WoL, the same scene and key without the tech:* the aura leaves the ally's units alone: no rings and no line in the panel. Each shot
+costs 21, the Envoy keeps its 220, and at 48 s the second Skirmisher is dead.
+[Full video (MP4)](media/shieldAuras-allies-wol-control.mp4).
+
 ![The reflect in WoL](media/shieldAuras-reflect-wol.gif)
 
 *In WoL, with `shieldAuras log` (a scenario of a test map without AI, the minimised interface, player 1 Ethiopians; a test tech with
@@ -2077,6 +2091,16 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   - It is never shared or reflected again, so two carriers facing each other do not loop.
   - Of several carriers that pay, the largest reflect counts, once. A hit that the aura does not share is not reflected.
   - An attacker that died, is inside a building or is no longer an enemy when its shot lands takes nothing.
+- **Team allies (optional, off by default):** `<ShieldAllies>1</ShieldAllies>` in the action, or a tech with the new `Data` subtype
+  `ShieldAllies`, makes the aura protect the units of allied players as well, of the same types and within the same radius:
+
+  ```xml
+  <Effect type="Data" amount="1.00" subtype="ShieldAllies" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  The alliance is checked at every hit, so it ends with the alliance. Player 0's units are never protected.
+  [`auraStacking`](#aurastacking)'s `<ForbidUnitType>` leaves out allied units too.
 - **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
   targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
   the mercenary wagon, and 32 m on its battleship.
@@ -2092,8 +2116,8 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 - **What is shared:** the hits of enemies and of treasure guardians, area attacks included (each unit hit shares its own). Not
   shared: the ticks of [`damageOverTime`](#damageovertime), hits from the owner or an ally, and a hit on a building that
   [`damagePropagation`](#damagepropagation) already shares.
-- **Whom it protects:** the carrier's own player's units, not those of a team ally: the game's auras reach the same player, or
-  enemies with `<TargetEnemy>`, and an enemy is never paid for.
+- **Whom it protects:** the carrier's own player's units, and with `<ShieldAllies>` those of its allies; the game's auras reach only
+  the same player, or enemies with `<TargetEnemy>`, and an enemy is never paid for.
 - **The rest is the game's own aura:** `<Active>0</Active>` until a tech turns it on, the model on the protected units. [`auraStacking`](#aurastacking) adds `<ForbidUnitType>` to leave units out, as DE does with its Guardians.
 - **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras, and
   `protecting 5 units` on the carrier.
@@ -2116,6 +2140,9 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   The reflect: Crossbowmen took 6.30 for hits of 12.60 and an Outpost 10.50 for 21; a Falconet with 10 HP left died of its own
   shell and the kill was the carrier's; two groups with a reflecting carrier each, 18 units a side, fought without a loop or a
   crash; a Falconet that died with a shell in the air took nothing.
+  Allies, three players: a Skirmisher of the ally beside a carrier with the tag, or with the tech, lost 15.75 of 21 and the
+  carrier 5.25; beside a carrier without either, the whole 21. With `auraStacking` on and `<ForbidUnitType>Skirmisher</ForbidUnitType>`,
+  the aura left out the Skirmishers of both players and protected the ally's Crossbowman.
   Not tested: multiplayer, recorded games, and an attacker that enters a building while its shot is in the air.
 - **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
   751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both. Measured before the additions of
