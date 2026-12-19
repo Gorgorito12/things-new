@@ -1359,6 +1359,15 @@ records live on the stack for the length of the call. Evidence (`rea/evidence/ag
 and capstone over the exe's bytes for the callers and the out-of-line blocks 0x4DD628 and 0x64A32F): `ev_ca755380…` (FUN_004CB11C), `ev_204bff62…`
 (FUN_0049C1E5), `ev_eaca0080…` (FUN_005FE922, the entry's two particle sets), `ev_6061959a…` (FUN_0058F017).
 
+**The distance and the owners (2026-12-19).** The stock area damage works both out, so the key adds nothing to them. The share
+of each victim is `1 - d / (DamageArea * sqrt 2)`, with `d` from the point to the victim by vtable slot B8h (to the edge of a
+building's footprint); with the action's `<OuterDamageAreaDistance>` `[action+8Ch]` and `<OuterDamageAreaFactor>`
+`[action+90h]` it is two straight lines, 1 to the factor at that distance and the factor to 0 at `DamageArea`
+(0x4CDCEF..0x4CDD2B). The attacker's proto flag 3Fh, `AreaDamageConstant` (parser 0x5F69D1, 0x6B094F), gives 1. The share goes
+to TakeDamage once, as its multiplier; a key that deals the hit itself ([shieldAuras](#shieldauras)) scales that same
+multiplier, so it is never applied twice. The owners are the test 0x49AEE0 of `DamageFlags`. With `log`, a TakeDamage observer that
+only looks while a blast is dealing its damage writes each victim's distance, share and damage.
+
 A unit killed by the blast only joins the queue, and the drain reads the count again on each turn, so a chain runs in order
 and does not recurse. A proto's action is found by comparing the names of the database's list `[db+1FD8h]` for the IDs its action set
 has, and the ID is kept. The action is the one in the player's copy of the proto.

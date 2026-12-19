@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-19 07:58 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
@@ -101,7 +102,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-11-22 11:56 | [`scenarioCivs`](#scenariocivs) | Added. Reads a second civ file, `data\scenariocivs.xml`, after `civs.xml`: its civs come after the others (no ID moves), show in the scenario editor's list and not in the skirmish and lobby lists. | The file, with `<civ>` elements in `civs.xml`'s format. |
 | Saturday 2026-11-21 15:50 | [`autoScout`](#autoscout) | Filmed in WoL, with a control. A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. |
 | Saturday 2026-11-21 15:25 | [`overhealDecay`](#overhealdecay) | Filmed in WoL, with a control. The HP of those units above `InitialHitpoints` goes back down to it over time, at each proto's `<OverhealDecay>` rate (2 % a second by default), except while an own unit of a chosen type is near. | `overhealHitpointBars`; `<OverhealDecay>` where the default does not fit. |
-| Saturday 2026-11-21 15:25 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Saturday 2026-11-21 15:06 | [`veterancyBonus`](#veterancybonus) | Filmed in WoL, with a control. `<VeterancyBonus>` rows make a proto stronger with its kills, a row with `tech=` only while the player has that tech; defaults by unit type, by civilization, added rows and rank names in `veterancy.xml`. | The rows on the protos that want them. |
 | Saturday 2026-11-21 12:11 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Filmed in WoL, with a control. Lets a ship's broadside fire from up to N muzzles per side instead of 6. | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. |
 | Saturday 2026-11-21 12:00 | [`overhealSources`](#overhealsources) | Filmed in WoL, with a control. Only heal actions with `<CanOverheal>1</CanOverheal>` heal those units above `InitialHitpoints`, up to their `<OverhealCap>`, and techs can turn it on or off; every other heal stops there. | `overhealHitpointBars`, and the tags on the `Heal` actions that may overheal. |
@@ -3650,7 +3650,20 @@ Attacks, armor, and what a hit does.
 
 *A unit can deal area damage around itself when it dies, and the blast shows on the unit that dies, over the whole of a building.*
 
-**Added:** Thursday 2026-11-05 10:21 · **Filmed in WoL:** Saturday 2026-11-21 15:25
+**Added:** Thursday 2026-11-05 10:21 · **Filmed in WoL:** Saturday 2026-12-19 07:58
+
+![detonationDeath falloff in WoL](media/detonationDeath-falloff-wol.gif)
+
+*In WoL, with `detonationDeath log` (2026-12-19, Canadians; a `FrenchHouse` whose blast is 300 Siege, `DamageArea` 12,
+`GAIASelfAllyEnemy`, the dynamite effect):* a trigger destroys the house in the middle. Everything around it is hurt, own,
+enemy and Gaia's alike, and the closer it stands the more it loses: own house at 4.5 m, 74 % of the blast (220.9 HP); Gaia
+wagon at 4.6 m, 73 % (174.9, its siege armor counted); own wagon at 6.8 m, 60 % (143.2); Gaia wagon at 8.6 m, 49 % (118.4); own
+wagon at 10.6 m, 38 % (90.1); enemy house at 11.3 m, 33 % (100.0). [Full video (MP4)](media/detonationDeath-falloff-wol.mp4).
+
+![detonationDeath falloff in WoL, key off](media/detonationDeath-falloff-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the house falls, nothing explodes and nobody loses HP.
+[Full video (MP4)](media/detonationDeath-falloff-wol-control.mp4).
 
 ![detonationDeath on a building in WoL](media/detonationDeath-building-wol.gif)
 
@@ -3781,7 +3794,39 @@ detonationDeath [log]
   (since 2026-11-13; before, a trigger `Kill` counted as a delete): it detonates like a death, without
   `<DetonationCommand>`, and the log line ends in `(a trigger's Kill)`.
 - **Chains:** a unit that dies from a blast fires too, later in the same pass of the game's kill queue, not inside the blast.
-- **Friendly fire:** `DamageFlags` decides it, as on any attack. {FF}
+- **The closer, the more damage (2026-12-19):** the game's area damage already does this, so there is no tag of ours for it.
+  With nothing else written, a victim takes 100 % at the centre of the unit that dies, down in a straight line to 0 at
+  `DamageArea` × 1.41 (29 % at `DamageArea` itself, so units a bit past it are hit too). Two stock tags of the action in the
+  tactics file choose another shape, and a stock proto flag turns it off:
+
+  | What you want | What to write | Share of the damage at 3 / 6 / 9 / 12 / 15 m, `DamageArea` 12 |
+  |---|---|---|
+  | The game's own falloff | nothing | 82 / 65 / 47 / 29 / 12 % |
+  | Half the damage at 6 m, nothing from 12 m on | `<OuterDamageAreaDistance>6</OuterDamageAreaDistance>` `<OuterDamageAreaFactor>0.5</OuterDamageAreaFactor>` | 75 / 50 / 25 / 0 / 0 % |
+  | A share of 30 % at the edge, and nothing past it | `<DamageArea>` 12.1, `<OuterDamageAreaDistance>12</OuterDamageAreaDistance>` `<OuterDamageAreaFactor>0.3</OuterDamageAreaFactor>` | 83 / 65 / 48 / 30 / 0 % |
+  | The same damage everywhere | `<Flag>AreaDamageConstant</Flag>` in the proto of the unit that dies | 100 % up to `DamageArea` × 1.41 |
+
+  From the centre to `OuterDamageAreaDistance` the share goes in a straight line from 100 % to `OuterDamageAreaFactor`; from
+  there to `DamageArea`, in another line, to 0. With `OuterDamageAreaDistance` nothing past `DamageArea` is hit.
+- **From where it is measured:** from the **centre** of the unit that dies to the **edge** of the victim (for a building, its wall).
+  So a wide building uses up part of the way: the wall of a `Barracks` is 4 m from its centre, so a unit that touches it is
+  already at 4 m. Add the building's `ObstructionRadiusX` to the distances you have in mind.
+- **Friend and foe:** `<DamageFlags>` decides who is hurt, as on any attack. To hurt everybody:
+
+  ```xml
+  <DamageFlags>GAIASelfAllyEnemy</DamageFlags>
+  ```
+
+  Leaving `<DamageFlags>` out does the same. The words add up, and **your own units need both `Self` and `Ally`**: with `Self`
+  alone they take nothing. Units and buildings follow the same rule, and the unit that dies never counts.
+
+  | `<DamageFlags>` | Own | Allied | Enemy | Gaia |
+  |---|---|---|---|---|
+  | `GAIASelfAllyEnemy`, or no tag | yes | yes | yes | yes |
+  | `SelfAllyEnemy` | yes | yes | yes | no |
+  | `GAIAEnemy` (most attacks) | no | no | yes | yes |
+  | `AllyEnemy` | no | yes | yes | no |
+  | `SelfEnemy` | **no** | no | yes | no |
 - **On screen (2026-11-13):** the blast plays the action's own `<impacteffect>` (the one in its tactics file) where the
   unit stood, as when a shot lands on the ground there: a mortar's impact effect, or the dynamite of WoL's miners and engineers, gives a mortar explosion
   with its sound, on grass, dirt, snow or water as the ground is. An action without `<impacteffect>` (`Build`) shows
@@ -3825,12 +3870,12 @@ detonationDeath [log]
   Only `<DetonationProtoAction>` is needed for any of them: a threshold or a command without it does nothing.
   `<DetonationImpactEffect>` (above, "On screen") and `<DetonationOnKnockout>` (above, `KnockoutDeath`) are the fifth
   and sixth; they too need `<DetonationProtoAction>`.
-  at an HP ratio) and `DetonationHitpointDecay`. Without the threshold, one tag is the whole of it: there is no flag to set.
 - **Multiplayer:** it changes the simulation: every player needs the same setting and data.
-- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout are on`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, and with `log`: `detonationDeath: proto 294 fires Build` and
+- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout are on`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, with `log` `detonationDeath: proto 294 fires Build`, and for each blast
+  `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 4 points over its footprint`; kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen), followed by one line per victim:
+  `detonationDeath:   unit 7 (CoveredWagon) of player 2 at 2.6 m: 85 % of the blast, 67.7 damage` (up to 400 in a match).
 - **Performance:** every loss of hit points asks the tag table once (a map lookup by proto ID), and the decay walks only
   the decaying units each world update. Measured with `perfprobe.py` (60 s, 30 Pikemen against 30, no tag on them): key on 1467 fps, main thread 79 %, longest frame 2.5 s (the load) and no frame over 50 ms after it; key off 1444 fps, 81 %, 3.7 s. With 30 Musketeers of 4000 HP against 30 that carry a threshold and a decay of 100 HP/s the game ran at 640 fps against 1461 and the render time tripled: that is the decaying units themselves (the HP setter's damage visuals on 30 units every update), not the hook, which runs on untagged units at no measurable cost.
-  `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 9 points over its footprint`). Kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen.
 ![detonationDeath threshold and decay in WoL](media/detonationDeath-threshold-wol.gif)
 
 *In WoL, with `detonationDeath log` (2026-11-21, a scenario; a Musketeer of 4000 HP, threshold 0.25, decay 100,
