@@ -12,8 +12,8 @@ without flames or an explosion. The alternate death plays 1% of the time
 and includes an explosion effect.
 Both uniforms use the same 48-triangle cream hat with a fixed black band.
 
-The manager turns on moveStartAnimation for this cannon. The engine supports
-one entry for this key, so clear a conflicting configuration before applying.
+The manager turns on moveStartAnimation for this cannon. The key takes one
+line per unit, so another unit's line stays as it is.
 Remove in Engine Ext Manager restores the previous files and its managed
 configuration. Any superseded XMB caches are backed up with the original XML.
 To update an installed pack, use Remove, then Apply the updated pack.
