@@ -1597,6 +1597,21 @@
    "aliases": []
   },
   {
+   "key": "attackTargetLock",
+   "group": "Combat",
+   "summary": "An attack that waits for its next shot drops its target when that one leaves the attack's range, and one that prepares a shot (a thrower getting its grenade ready)...",
+   "description": "An attack that waits for its next shot drops its target when that one leaves the attack's range, and one that prepares a shot (a thrower getting its grenade ready) starts again with the hand attack when the target comes close. With <TargetLock>M</TargetLock> (metres, 0 to 100; empty = 4) in the action (its tactics <action> or its <ProtoAction>), the attack holds its target up to M metres past its range, waits and prepares the shot where it stands, and fires it. Farther than that, or when the target is out of the player's sight, the attack is dropped; a new order ends it at once. Without the tag nothing limits the distance while a shot is being prepared, so against fast targets a small M drops shots that would have been fired: use a larger one (10 or more) to keep them. Changes the simulation: every player needs the same setting. Add \"log\" to log the tags and what the lock did.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#attacktargetlock",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "turretArc",
    "group": "Combat",
    "summary": "An attack with <Turret tracking=\"always\" maxTurnAnglePerSecond=\"240\">90</Turret> (the game parses the tag and ignores it) turns its gun on the mount toward what it fires...",
@@ -1673,6 +1688,21 @@
      "kind": "art"
     }
    ],
+   "aliases": []
+  },
+  {
+   "key": "shieldAuras",
+   "group": "Combat",
+   "summary": "An AutoRangedModify action with <ModifyType>Shield</ModifyType>: the aura's carrier takes the share <ModifyMultiplier> (0.25: 25 %, at most 0.95) of the damage the units...",
+   "description": "An AutoRangedModify action with <ModifyType>Shield</ModifyType>: the aura's carrier takes the share <ModifyMultiplier> (0.25: 25 %, at most 0.95) of the damage the units it reaches receive from an enemy; they take the rest. The carrier loses its share as dealt; with \"armor\" it takes it as a hit of its own, with its own armor. Of several carriers the one with the largest share pays; with \"stack\" each pays its share of what the others left. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the shared hits.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#shieldauras",
+   "perf": "",
+   "needs": [],
    "aliases": []
   },
   {
@@ -1862,6 +1892,36 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#detonationdeath",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "desperateFight",
+   "group": "Combat",
+   "summary": "<DesperateFight below=\"0.5\">1.25</DesperateFight> in a proto: while the unit has less than that share of its hit points, it attacks that many times as often, melee and...",
+   "description": "<DesperateFight below=\"0.5\">1.25</DesperateFight> in a proto: while the unit has less than that share of its hit points, it attacks that many times as often, melee and ranged. One tag per threshold (up to 8); the lowest one it is under decides. An empty <DesperateFight/> means below 0.5 x1.25 and below 0.3 x1.5. With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype DesperateFight, 1 on, 0 off (on a proto with no tag, with those same values). Changes the simulation: every player needs the same setting and data. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#desperatefight",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "lowHitpointHeal",
+   "group": "Combat",
+   "summary": "<LowHitpointHeal below=\"0.1\" cooldown=\"300\">1</LowHitpointHeal> in a proto: when the unit is left with less than that share of its hit points, it heals at once to the...",
+   "description": "<LowHitpointHeal below=\"0.1\" cooldown=\"300\">1</LowHitpointHeal> in a proto: when the unit is left with less than that share of its hit points, it heals at once to the share in the text (1: all of them), then not again for that many seconds of game time. What is left out takes the values shown, so <LowHitpointHeal/> is enough. A hit that kills still kills. With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype LowHitpointHeal, 1 on, 0 off (on a proto with no tag, with the values shown). The cooldown is kept in saved games. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each heal.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#lowhitpointheal",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -2830,6 +2890,21 @@
    "aliases": []
   },
   {
+   "key": "timedTechs",
+   "group": "Techs and transforms",
+   "summary": "A tech whose effect ends by itself, after which it can be researched again.",
+   "description": "A tech whose effect ends by itself, after which it can be researched again. In the techtree, as children of the <Tech>: <EffectDuration>60</EffectDuration>, the game seconds it lasts, and, if wanted, <BuildingPopulation>10</BuildingPopulation>, population room that only the building that researched it gives meanwhile. With YPInfiniteTech each building has its own time and room; without it the tech is the player's, one at a time, and its <Effects> are undone at the end too. A lost building takes its room with it, a captured one gives it to its new owner; nobody dies when the room goes. The tech's rollover and the building's panel show the time left (\"notext\" leaves them as they were). Changes the simulation: every player needs the same setting. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#timedtechs",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "researchLimit",
    "group": "Techs and transforms",
    "summary": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount...",
@@ -3311,8 +3386,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 203,
-  "in_catalog": 197,
+  "handled_keys": 208,
+  "in_catalog": 202,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

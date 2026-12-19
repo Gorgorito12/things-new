@@ -412,6 +412,9 @@ sliderArt [log]               barTrackArt="<path>" and barThumbArt="<path>" on a
 wheelScrollsText [rows] [log]  the mouse wheel scrolls the text under the cursor, if it has a scroll bar
 researchInAllSelected [log]   <Flag>ResearchInAllSelected</Flag>: a click on that tech or levy starts it in
                               every selected building that can (a tech needs YPInfiniteTech too)
+timedTechs [notext] [log]     <EffectDuration>60</EffectDuration> in a tech: its effect ends after those seconds and it
+                              can be researched again; <BuildingPopulation>10</BuildingPopulation>: population room
+                              of the building that researched it only
 incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in a formatText
                               gadget: what the shown player gathered and trickled over the
                               last seconds (default 20), per second or per minute
@@ -426,6 +429,8 @@ nurseryFactor [log]           NurseryFactor* units keep a factor that grows with
                               AutoGather rate and a shipment
 containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fires faster with
                               the units inside (ROF / count, at most DamageFactorCap)
+desperateFight [log]          <DesperateFight below="0.5">1.25: attacks come faster under a share of the hit
+                              points, by proto tag or tech
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
@@ -441,6 +446,8 @@ handChargeRetarget [log]      experimental: a blocked hand attacker switches to 
                               enemy with room
 powerShots [log]              an ability's attack with <PowerShots>N fires at each Attack tag of
                               its animation, up to N shots a use, instead of one
+attackTargetLock [log]        an attack with <TargetLock>M holds its target up to M metres past
+                              its range while it waits for its shot and prepares it
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
@@ -456,6 +463,8 @@ veterancyBonus [notext] [log] [file]   <VeterancyBonus> rows give a proto bonuse
                               rank mark; tech="..." rows; data\\uhc\\veterancy.xml: rows by unit type and
                               <Civilization> blocks, rank names and colours; notext: no floating text at a new rank
 killSpawn [log]               civs.xml <killSpawn>: enemies a civ kills become animals, by weight
+shieldAuras [stack] [armor] [log]   auras with ModifyType Shield: the carrier takes a share of the damage
+                              enemies deal to the units around it
 damagePropagation [log]       <DamagePropagation> on touching buildings (walls, buildings side by side) shares each hit
                               over the whole chain, split or copied, per civ
 partisans [log]               the guerrilla per civ (<CivPartisan>), by tech, and from the nearby buildings of a civ with <PartisanNearby>,
@@ -472,6 +481,8 @@ transformSpan [log]           transformspan on a TransformUnit effect turns the 
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
 perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) only for that civ
 detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
+lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
+                              hit points heals, once per cooldown, by proto tag or tech
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)

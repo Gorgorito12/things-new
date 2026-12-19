@@ -31,6 +31,11 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
+| Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
+| Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
+| Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
+| Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
@@ -1976,6 +1981,80 @@ kbUnitSyscalls
   mine and a bush at full showed "full". `kbUnitGetNumberTargeters` was reached but gave 0 in that
   window (every gatherer was already working its target).
 
+#### shieldAuras
+
+*A unit protects the allies around it: part of every hit an enemy lands on them is taken by the protector instead.*
+
+**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Friday 2026-12-18 18:48
+
+![shieldAuras in WoL](media/shieldAuras-wol.gif)
+
+*In WoL, with `shieldAuras log` (a skirmish on a test map, the minimised interface, player 1 Chinese against Germans; in the
+test copy the Envoy's tactics have the aura below):* an enemy Outpost shoots at the Skirmishers, 21 a shot after their armor.
+The one it aims at loses 15.75 and the Envoy behind them 5.25, each time; the log lines at the bottom name both. At 34 s it
+has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shieldAuras-wol.mp4).
+
+![shieldAuras in WoL, key off](media/shieldAuras-wol-control.gif)
+
+*In WoL, key off (the same data and map):* the game does not know `Shield`, so the Skirmisher loses the whole 21 at each shot and
+the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
+[Full video (MP4)](media/shieldAuras-wol-control.mp4).
+
+```
+shieldAuras [stack] [armor] [log]
+```
+
+```xml
+<!-- in the carrier's .tactics; the numbers are DE's usual ones -->
+<action>
+    <name>ShieldAura</name>
+    <type>AutoRangedModify</type>
+    <persistent>1</persistent>
+    <maxrange>12</maxrange>
+    <modifyabstracttype>AbstractInfantry</modifyabstracttype>   <!-- or modifyprotoid: whom it protects -->
+    <modifytype>Shield</modifytype>
+    <modifymultiplier>0.25</modifymultiplier>                   <!-- the share the carrier takes: 25 % -->
+    <modelattachment>effects\ypack_auras\daimyopower.xml</modelattachment>   <!-- optional: a ring on the protected -->
+    <modelattachmentbone>bonethatdoesntexist</modelattachmentbone>
+</action>
+```
+
+and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
+
+- **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
+  targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
+  the mercenary wagon, and 32 m on its battleship.
+- **A hit of 12.6** on a Skirmisher next to a carrier of 0.25: the Skirmisher loses 9.45 and the carrier 3.15. The hit is worked
+  out on the unit hit, with its armor; the carrier loses its share as it is, whatever its own armor.
+- **`armor`:** the carrier takes the share of the hit as a hit of its own, with its own armor and the attacker's bonuses against
+  it. The same hit then costs a carrier with no ranged armor 4.50 (18 before armor × 0.25).
+- **Several carriers:** only the one with the largest share pays; with equal shares, the one with the most HP. With **`stack`** every
+  carrier pays its share of what the others left: 0.40, 0.25 and 0.25 leave the unit 0.6 × 0.75 × 0.75 = 34 % of the hit.
+- **The unit hit always takes at least 5 %** of a hit; a `<ModifyMultiplier>` above 0.95 counts as 0.95.
+- **The carrier can die of it,** and the kill is the attacker's. It is not protected by its own aura, but another carrier can
+  protect it when its type fits. A carrier that is garrisoned, dead or of an enemy does not pay.
+- **What is shared:** the hits of enemies and of treasure guardians, area attacks included (each unit hit shares its own). Not
+  shared: the ticks of [`damageOverTime`](#damageovertime), hits from the owner or an ally, and a hit on a building that
+  [`damagePropagation`](#damagepropagation) already shares.
+- **Whom it protects:** the carrier's own player's units, not those of a team ally: the game's auras reach the same player, or
+  enemies with `<TargetEnemy>`, and an enemy is never paid for.
+- **The rest is the game's own aura:** `<Active>0</Active>` until a tech turns it on, the model on the protected units. [`auraStacking`](#aurastacking) adds `<ForbidUnitType>` to leave units out, as DE does with its Guardians.
+- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras.
+- **What DE does not say:** its code for this is not readable, so the armor of the carrier, several carriers and the minimum of 5 %
+  are our choice, not DE's; the two options cover the other readings.
+- **Changes the simulation:** every player needs the same setting and data.
+- **Saved games:** nothing of the key's own is saved; the aura and its modifiers are the game's.
+- **Log:** `shieldAuras: applied`, the first shared hit, and with `log` each one (400 lines):
+  `unit 12 (Skirmisher) hit by player 2 (unit 15): 9.45 to it, 3.15 to carrier 13 (Halberdier), share 0.250 of 1 aura(s)`.
+- **Tested in WoL (2026-12-18, single player, skirmishes against a German AI and a random one):** the shares above, read from the
+  log and from the units' HP, with one carrier (0.25), three (0.40, 0.25, 0.25) and `stack armor`; Crossbowmen, a Falconet
+  (132 and 44 of a hit of 176) and an Outpost; a cavalry unit, not of the aura's type, and an infantryman 30 m away took
+  whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing; the same in
+  `dinput8.dll` beside WoL's own DLL (`engine-ext.cfg`).
+  Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
+- **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
+  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both.
+
 #### auraStacking
 
 *An aura can skip chosen units; that several carriers of one aura do not multiply is the game's own `<ModifyExclusive>`.*
@@ -2433,7 +2512,8 @@ politicianEnablesTech [log] [flag <u> <v>]
   (with `--strings`), and Mexicans at 1920 × 1080. Every tooltip, click and accept worked, and the Age V politicians
   (no tags) looked as with the key off. The longest name, "Resurrectionist Congregation", fits on one line. At 1024 ×
   768 the icons are drawn 22 × 30 px, a little taller than wide, as the layout's size stretches them, like the flags at
-  4:3. Not tested: multiplayer, a saved game, a revolution.
+  4:3. A game saved and loaded from inside its own match keeps the techs in the dialog (2026-12-18, Colombians; before
+  that date every politician lost them until the game was started again). Not tested: multiplayer, a revolution.
 
 #### ageUpBarTechs
 
@@ -3542,11 +3622,13 @@ Attacks, armor, and what a hit does.
 | [`spreadAnyAccuracy`](#spreadanyaccuracy) | Reads `<maxspread>` and `<spreadfactor>`, which 317 of WoL's tactics files have and the exe ignores, for every miss, and makes every shot of marked units, `InstantBallistics` included, scatter like that whatever their accuracy and hit what it lands on. | **new** | The tags are there; the unit type or proto name of the units that should always scatter, in the cfg. | confirmed (single player) |
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
+| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
+| [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | not yet tested in game |
 | [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the ships' broadside actions that want it. | not yet tested in game |
@@ -3559,6 +3641,8 @@ Attacks, armor, and what a hit does.
 | [`killSpawn`](#killspawn) | A civ turns the enemies it kills into livestock: `<killSpawn>` in civs.xml lists the animals and their weights, with a chance and the victims' types; a `Data` tech can change the chance. | **new** | The tags on the civ in `civs.xml`. | confirmed (single player) |
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
+| [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
+| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -4583,6 +4667,83 @@ containedUnitsROF [log]
   `ROF read: attack start (0x4A1189)`, `ROF read: after a shot (0x48F8B5)` and so on); with both keys the burst's last
   shot waits the divided ROF.
 
+#### desperateFight
+
+*A unit close to death fights harder: it attacks faster under half of its hit points, and faster still under 30 %.*
+
+**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Friday 2026-12-18 18:53
+
+![desperateFight in WoL](media/desperateFight-wol.gif)
+
+*In WoL, with `desperateFight log` and `<DesperateFight/>` on the `Halberdier` (a skirmish on a test map, the minimised
+interface, British against a German AI):* three pairs of British Halberdiers, selected, throw torches at a German House
+each. The pair at the top left has 20 % of its hit points (a throw every 2 s), the middle one 40 % (2.4 s) and the one at
+the bottom right 100 % (3 s). The House of the first pair falls at about 37 s of game time and the next one about five seconds later;
+the third still stands with 120 hit points when the video ends. At two and a half times the speed.
+[Full video (MP4)](media/desperateFight-wol.mp4).
+
+![desperateFight in WoL, key off](media/desperateFight-wol-control.gif)
+
+*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, and the three Houses go down
+together: at 48 s of game time each has 120 hit points left. The same speed. [Full video (MP4)](media/desperateFight-wol-control.mp4).
+
+```
+desperateFight [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<DesperateFight/>                                   <!-- below 50 %: x1.25; below 30 %: x1.5 -->
+
+<DesperateFight below="0.5">1.25</DesperateFight>   <!-- the same, written out: one tag per threshold -->
+<DesperateFight below="0.3">1.5</DesperateFight>
+
+<DesperateFight active="0"/>                        <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
+<Effect type='Data' amount='1.00' subtype='DesperateFight' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+```
+
+- **The values:** `below` is a share of the unit's hit points, above 0 and up to 1. The text is how many times as often it
+  attacks: 1.5 turns a ROF of 3 s into 2 s; a value under 1 makes it slower. Up to 8 tags. The lowest threshold the unit
+  is under decides, so the factors do not multiply. The request names the thresholds but no amounts: 1.25 and 1.5 are
+  ours, so change them as you need.
+- **What gets faster:** every attack with a ROF, melee and ranged, and its animation. The damage of each hit stays the same.
+- **It follows the hit points:** a healed unit goes back to its normal rate at its next attack.
+- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
+  no tag it uses the default ones.
+- **With other keys:** [`containedUnitsROF`](#containedunitsrof) and [`numberOfShots`](#numberofshots) change the interval
+  first, then this factor divides it. Rate of fire techs and auras still multiply the result. For a unit marked by
+  [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without the overheal.
+- **Not covered:** the panel still shows the data's ROF, and nothing on the unit tells that the ability is active. An attack
+  whose ROF comes from something other than its action (an ability's own) is not changed.
+- **Saved games:** nothing to save; a tech's effect is applied again by the game when it loads.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `desperateFight: applied`. With `log`, the tags read and each change of a unit's rate (up to 400): `unit 16
+  (Skirmisher) of player 1 at 20 % of its hit points attacks x1.5: every 2000 ms, not 3000`. A wrong tag is named in the
+  log and ignored.
+- **Status:** confirmed (2026-12-18, single player, WoL copy, German AI):
+  - ranged, a Skirmisher on a House for 18 s: 79 damage at 100 % of its hit points (6 shots, one every 3 s) and 119 at
+    20 % (9 shots, one every 2 s);
+  - melee, an Uhlan on a House in the same time: 120 damage at 100 %, 200 at 20 %; in fights, Hussars and Uhlans under 50
+    and 30 % at 1200 and 1000 ms instead of 1500;
+  - a Hussar healed in the middle of a fight went back to 1500 ms;
+  - a tech turned it on for `Dragoon` (`active="0"`) and `Pikeman` (no tag); a save of before the tech, loaded in the same
+    process, was without it until the tech came again;
+  - the German AI's units have it too, and the AI plays on (no XS error);
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`) and with `containedUnitsROF` and
+    `numberOfShots` on: 14 shots in 29 s at 20 % of the hit points;
+  - a wrong tag (`below="2"`) is named in the log and the unit has no ability.
+- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold.
+- **Performance** (2026-12-18, `legacybench.py`, 120 Hussars against 120 Uhlans with both abilities, `desperateFight` and
+  `lowHitpointHeal` on and off, three 30 s runs each, in turns): while both armies are whole (seconds 2 to 8) 590 to 615 fps
+  with the keys and 596 to 621 without, the update 0.57 to 0.61 ms and 0.56 to 0.59. Later the runs with the keys are slower
+  (median 631 and 692 fps), as the healed units live on and fight; one frame of 65 to 95 ms falls at the same second in two runs
+  with the keys and in one without.
+
 #### numberOfShots
 
 *An attack can fire several quick shots before it reloads, and a shot can fire several projectiles, like a shotgun.*
@@ -5086,6 +5247,76 @@ powerShots [log]
     a flash is already about half a pistol's length ahead of the muzzle, the particles' own speed (8 m/s,
     `musket_fire_A.particle`; inferred).
   - Not tested: multiplayer, beside WoL's DLL.
+
+#### attackTargetLock
+
+*A grenadier that has begun to prepare its grenade throws it, even if the enemy steps out of range or runs up to it.*
+
+**Added:** Friday 2026-12-18 19:21 · **Filmed in WoL:** Friday 2026-12-18 19:21
+
+![attackTargetLock in WoL](media/attackTargetLock-wol.gif)
+
+*In WoL, with `attackTargetLock log` and `<TargetLock>4</TargetLock>` on the Humbaracı's grenade attacks
+(`grenadier.tactics`, test data), in a scenario: four Humbaracı, selected, and four enemy Hussars that ride up to them
+and away every 4 s; filmed on 2026-12-18:* each thrower finishes every grenade it begins, also with a rider already beside
+it or 4 m past the range (the log lines at the bottom: `held during the attack animation`, `the attack under way goes
+on`): 22 grenades and 9 sabre strokes in 34 s of game time, no throw dropped. [Full video (MP4)](media/attackTargetLock-wol.mp4).
+
+![attackTargetLock in WoL, key off](media/attackTargetLock-wol-control.gif)
+
+*The same scene without the key and the tag:* when the riders come close, the throwers put the grenade away and draw the
+sabre: 11 grenades, 19 sabre strokes and 10 throws dropped for the sabre. [Full video
+(MP4)](media/attackTargetLock-wol-control.mp4).
+
+```
+attackTargetLock [log]
+```
+
+- **In WoL today:** a Grenadier needs 1.32 s from the start of its throw to the release, a Humbaracı 1.98 s (measured in
+  game). During that time the game does **not** look at the range: with the target in sight, the grenade leaves even
+  when it has walked 8 m past it. What makes the unit drop the throw is something else, measured with Humbaracı
+  against targets that keep walking in and out of range (100 s):
+  - the target comes close and the tactic changes to the hand attack: 68 of 140 set-ups;
+  - the target leaves the thrower's **sight**. `<LOS>` is 15 and the range 12, so a thrower on its own loses a target that
+    goes 3 m past its range: 10 of 140;
+  - between two throws, while the unit stands with the grenade in hand waiting for its rate of fire, a target out of range
+    sends it walking, and a target as fast as the unit is not caught again.
+- **The tag:** `<TargetLock>M</TargetLock>` in the attack's tactics `<action>` or its `<ProtoAction>` (the last one read
+  wins): M is the extra distance in metres, 0 to 100, 4 when the tag is empty. Once the target is in range:
+  - the unit holds it up to the range plus M, waits for its rate of fire and prepares the shot where it stands, and fires;
+  - a target that runs up to it no longer changes the attack before the shot is out;
+  - it lets go when the target is farther than the range plus M, or in the fog for its player. A dead target and a new
+    order work as always: the order is obeyed at once, also in the middle of a throw.
+
+  ```xml
+  <action>
+      <name stringid="6000250">GrenadeVolleyRangedAttack</name>
+      <TargetLock>4</TargetLock>
+      ...
+  </action>
+  ```
+
+- **Which value:** 4 is what the request asked for. It is also a limit the game does not have: against cavalry, which runs
+  9 to 13 m during one throw, 4 drops some throws that the game would finish (5 of 132 in the test). With 10 or more only
+  the sight decides. Distances count from the edge of one unit to the edge of the other.
+- **Where the grenade lands:** where the target is when it leaves the hand, at any distance, and it does its normal damage
+  there. A target that keeps running can be out of the blast when it lands, as before.
+- **Balance:** a tagged unit throws more often at moving targets: 126 of 132 throws begun were finished, against 54 of 140.
+- **Log:** `attackTargetLock: applied`, `hook reached: attackTargetLock (0x48A5CD)`. With `log`: each tag read (at most
+  200) and what the lock did (at most 400): `target 3 at 12.8, range 12.0 + 4.0: held while it waits for the next shot`.
+- **Simulation:** changes combat: every player needs the same line and data.
+- **Saved games:** nothing to keep: the tag is read with the data, and the rest is the attack's own state.
+- **Not always more damage.** The grenade is aimed at where the target is when it leaves the hand, so a throw at a moving
+  target often misses, where the sabre would have hit. In the filmed scene three of the four riders die with and without
+  the key. In four other tests of 60 to 100 s the units threw 33 to 96 % more grenades, and the damage went from 14 % less
+  to 27 % more. Test it with your own targets before you tag a whole unit line.
+- **Tested in WoL (2026-12-18, single player):** targets inside the margin, past it and into the fog (with a margin of
+  12); a move order and an attack order in the middle of a throw, obeyed at once by both throwers; an untagged thrower
+  (`ypConsulateYoungGarde`) still changes to its hand attack; 224 tagged throwers against a German AI, saved in the middle
+  of the fight and loaded; and `dinput8.dll` beside WoL's DLL with WoL's whole `wol.cfg`. Not tested: a stun in the middle
+  of a throw.
+- **Performance** (2026-12-18, `legacybench.py`, a saved fight of 220 tagged throwers, three 30 s runs each, in turns): median 621
+  fps with the key (596 to 644) and 626 without (613 to 643); the update 0.49 and 0.48 ms.
 
 #### turretArc
 
@@ -6272,6 +6503,88 @@ damagePropagation [log]
   the game's update 0.17 ms a frame with the key, 0.23 ms without; no frame over 50 ms with the key.
 - **Tested in WoL** (2026-11-28, single player, Ethiopians against Egyptians, and a skirmish against a European AI):
   see "How it was tested" in [how-it-works.md](how-it-works.md#damagepropagation). WoL #115.
+
+#### lowHitpointHeal
+
+*A unit about to die heals completely, once every few minutes.*
+
+**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Friday 2026-12-18 19:02
+
+![lowHitpointHeal in WoL](media/lowHitpointHeal-wol.gif)
+
+*In WoL, with `lowHitpointHeal log` and `<LowHitpointHeal/>` on the `Hussar` (a skirmish on a test map, the minimised
+interface, British against a German AI):* a British Hussar, selected, fights six German Crossbowmen. At 19.2 s of game time
+it is left with 23.6 of its 320 hit points and is back at 320 at once (the line at the bottom). It goes on and kills five
+of them; the next time it falls under 10 % the cooldown still has 280 s to go, and it dies. At two and a half times the
+speed.
+[Full video (MP4)](media/lowHitpointHeal-wol.mp4).
+
+![lowHitpointHeal in WoL, key off](media/lowHitpointHeal-wol-control.gif)
+
+*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It falls at about 23 s of game
+time, after killing two of them. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+
+```
+lowHitpointHeal [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<LowHitpointHeal/>                                             <!-- below 10 %: heals to 100 %, then not for 300 s -->
+<LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>    <!-- the same, written out -->
+<LowHitpointHeal below="0.2" cooldown="600">0.5</LowHitpointHeal>  <!-- below 20 %: heals to 50 %, every 10 minutes -->
+<LowHitpointHeal active="0"/>                                  <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
+<Effect type='Data' amount='1.00' subtype='LowHitpointHeal' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+```
+
+- **The values:** `below` and the text are shares of the unit's hit points, from 0 to 1; the text must be above `below`.
+  `cooldown` is in seconds of game time, 0 to 86400. One tag per proto. The request says only "a very large cooldown": 300 s
+  is ours, so change it as you need.
+- **When it heals:** at the end of the step in which the unit loses the hit points, whatever took them: melee, shots, area
+  damage, poison ([`damageOverTime`](#damageovertime)), a trigger. Several hits in the same step count together.
+- **A hit that kills still kills:** the unit must be left with hit points. Units with few hit points, or against strong
+  attacks, can go from above the threshold to dead in one hit: raise `below` for them.
+- **During the cooldown** the unit takes damage as any other. If it is still alive and under the threshold when the cooldown
+  ends, it heals then, with no new hit.
+- **Not healed:** a knocked out explorer or hero, and a building that is not finished.
+- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
+  no tag it uses the default ones. A unit already under the threshold heals as soon as the tech is in.
+- **With other keys:** for a unit marked by [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without
+  the overheal. With [`desperateFight`](#desperatefight), the healed unit goes back to its normal rate.
+- **A transform** into another proto (`TransformUnit`) ends the cooldown: the game drops what the unit carries.
+- **Not covered:** nothing on the unit shows the heal or its cooldown.
+- **Saved games:** the cooldown goes on after a load.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `lowHitpointHeal: applied`. With `log`, the tags read, each heal and each wait (up to 400): `20.0 s: unit 22
+  (Halberdier) of player 1 heals from 10.0 to 200.0 of 200.0; not again for 300 s`. A wrong tag is named in the log and
+  ignored.
+- **Status:** confirmed (2026-12-18, single player, WoL copy, German AI):
+  - trigger damage of 95 %: a Halberdier from 10 to 200, a Hussar from 17.6 to 352, an Outpost with
+    `below="0.2"` and the text 0.5 from 300 to 1000 of 2000;
+  - hit again 5 s later, the Halberdier stayed at 10; the Hussar, with a cooldown of 15 s, healed 15.0 s after its first
+    heal with no new hit;
+  - real fights, the German AI's units too: Hussars against Halberdiers, and a Dopplesoldner among Grenadiers (area damage);
+  - poison: a Dopplesoldner whose attackers were already gone healed on the tick that left it at 67.5 of 230
+    (`below="0.3"`);
+  - hits that kill: a trigger's 5000 on a Halberdier at full hit points, and a Falconet's shot on a Dopplesoldner at 34 %.
+    Both died, with the heal ready;
+  - an Explorer knocked out by 5000 damage was not healed, and recovered slowly as always;
+  - saved at 66 s with the Hussar waiting, the game closed and started again, loaded: it healed at 75.0 s, when its cooldown
+    ended, and the Halberdier went on waiting;
+  - a tech (at 45 s) healed at once a `Dragoon` (`active="0"`) and a `Pikeman` (no tag) that were under the threshold. A save
+    of before the tech, loaded in the same process: no heal until the tech came;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`), with the overheal keys, `damageOverTime`,
+    `damagePropagation` and `detonationDeath` on: 14 keys applied, 0 failed, and the Dragoon healed;
+  - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
+    320, not to 640;
+  - the AI plays on (no XS error).
+- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too.
+- **Performance:** measured together with [`desperateFight`](#desperatefight): no cost while the armies are equal.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
@@ -10001,6 +10314,7 @@ What happens when a tech activates or a unit changes proto.
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
 | [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
 | [`researchInAllSelected`](#researchinallselected) | A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | **new** | The flag on the techs that want it. | confirmed (single player) |
+| [`timedTechs`](#timedtechs) | `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. `<BuildingPopulation>10</BuildingPopulation>`: 10 population room that only the building that researched it gives meanwhile. | **new** | The tags on the techs that want it. | confirmed (single player) |
 
 #### researchLimit
 
@@ -10165,6 +10479,104 @@ Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese an
 | `HuntingDogs` with the flag but not infinite, `PlacerMines` infinite but without the flag, two Markets, key on and off | pass: the same with both: one Market, the same progress, the same answer to a second click and to one after the end |
 
 Not tested: multiplayer, the native and the trade route panel (they send the same order).
+
+#### timedTechs
+
+*A tech's effect ends by itself after some seconds, and the tech is there to be researched again. It can also give population room to its own building only.*
+
+**Added:** Friday 2026-12-18 19:00 · **Filmed in WoL:** Friday 2026-12-18 19:00
+
+![timedTechs in WoL](media/timedTechs-wol.gif)
+
+*In WoL, with the key, the minimised interface (Colombians, test data: a tech on their house with `<EffectDuration>`15 and
+`<BuildingPopulation>`10):* when the research ends, the limit goes from 30 to 40, the panel counts down the 15 seconds and
+the button is gone. Then the limit is 30 again and the button is back; the second click does the same.
+[Full video (MP4)](media/timedTechs-wol.mp4).
+
+![timedTechs in WoL, key off](media/timedTechs-wol-control.gif)
+
+*Key off, the same clicks and data:* the food is paid and the research ends, but the limit stays at 30 and the button
+comes back at once.
+[Full video (MP4)](media/timedTechs-wol-control.mp4).
+
+```
+timedTechs [notext] [log]
+```
+
+- **The request:** "To simplify Venezuela's bonus: Is it possible to have a tech that increases temporarily the population
+  space of the house in which is researched, then after some time the effect dissapears and the tech goes back to the
+  building?" (Punchline), and "get the timed thing working? You know, there was a "delay" thing?" (Dr. Maxy).
+- **What to write:** in the techtree, as children of the `<Tech>`, and the tech in a `<Tech>` row of the house's proto as
+  any other. WoL 1.2.0e has no population bonus for Venezuela yet, so this is the whole of it:
+
+  ```xml
+  <Tech name ='VenezuelanHouseRoom' type ='Normal'>
+      ...
+      <ResearchPoints>10.0000</ResearchPoints>
+      <Flag>YPInfiniteTech</Flag>
+      <EffectDuration>60</EffectDuration>
+      <BuildingPopulation>10</BuildingPopulation>
+  </Tech>
+  ```
+
+  | Tag | What it says |
+  |---|---|
+  | `<EffectDuration>` | The game seconds the effect lasts, from the end of the research: 1 to 36000. |
+  | `<BuildingPopulation>` | The population room that the building that researched it gives for that time, -1000 to 1000. It needs `<EffectDuration>`. With [`decimalPopulation`](#decimalpopulation) it can have decimals. |
+
+- **With `YPInfiniteTech`, each house has its own:** its room, its time and its button. While it lasts the tech is not
+  offered in that house, and it is in the others. The game still researches such a tech in one building at a time; with
+  [`researchInAllSelected`](#researchinallselected) and its flag, one click starts it in all the selected houses.
+- **Without it, the tech is the player's:** one house at a time, and nobody can research it again until the time ends.
+  Its `<Effects>` end too, undone as the game undoes a tech's, so this works for any effect the game can undo:
+  `<EffectDuration>` alone makes a temporary bonus for the whole army. It also runs when another effect activates the
+  tech (`<Effect type ='TechStatus' status ='active'>X</Effect>` in a card, say).
+- **The `<Effects>` of a tech with `YPInfiniteTech` are not undone:** they pile up at each research, so only the room ends.
+  A home city card's own tech (`HomeCity`) never ends either: let it activate a timed one.
+
+| Case | What happens |
+|---|---|
+| Several houses at once | Each adds its room and ends at its own time. |
+| The house is destroyed or deleted | Its extra room goes with it, at once. The other effects of a tech researched once last until their time. |
+| The house is captured | The room goes to the new owner until the time ends. |
+| The population is above the limit when it ends | Nobody dies; the player cannot train until there is room again, as after losing a house. |
+| The research is cancelled | The cost comes back and nothing starts. |
+| The same tech queued twice in one house | The second research starts the time again; the room is not given twice. |
+| Two different timed techs in one house | Both count. |
+| The limit of the match (200, or `basePop`) | The room counts below it only, as a house's. |
+
+- **What the player sees:** the tech's rollover says how long it lasts, or the seconds left, and with one building selected
+  its panel shows `Extra population +10, 45 s`. `notext` removes both.
+- **The `delay` attribute:** the game never reads it on a tech's effect. WoL has it on 18 effects (12 `SetName`, 5
+  `Blockade` and the `TechStatus` with `delay='30.00'` of `AALatinAmericanStandardStartingTechs`), where it does nothing. In
+  a test, a tech made available with `delay ='20.00'` was there as soon as the research ended. `<EffectDuration>` sets how
+  long a tech lasts; it does not delay its start.
+- **Simulation:** yes: every player needs the key and the same techtree.
+- **Saved games:** the room and the time left are kept. Loaded without the key, the room given at that moment stays.
+- **Log** (with `log`): `timedTechs: player 1, unit 7, tech 10542: room +100 (researched); now 500, 500 with the limits`,
+  in tenths with `decimalPopulation 10`.
+
+Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese and Colombians against the AI `wolNapoleon`;
+test data on `HouseMed`: an infinite tech with 10 room for 40 s, and one researched once with 5 room, Settler hitpoints
++100 and speed x1.5 for 25 s; the first rows with `decimalPopulation 10`):
+
+| Test | Result |
+|---|---|
+| Two houses one after the other, each with its 10 room, then the third with the other tech | pass: 40, 50, 60, 65, and each ends at its time, back to 40 |
+| The tech researched once: its effects | pass: Settlers 150 to 250 hitpoints, 150 again at the end, and the button is back |
+| Key off, the same data | the limit does not change, the button is back at once |
+| Saved and loaded with three effects active | pass: 65 room after the load, not more; all end at their time |
+| The same in a new start of the game | pass |
+| That save loaded with the key off | no crash; the extra 15 room stays for good |
+| The same tech queued twice in three selected houses (`researchInAllSelected`) | pass: the time starts again, 10 room each, not 20 |
+| A house converted while it lasts | pass: the old owner loses 10 + 10, the new one gets 10 + 10 and loses the extra 10 at the end |
+| A house destroyed, and one killed, while it lasts | pass: its 10 and its extra room go at once |
+| 53 population when the limit goes from 70 to 40 | pass: 53/40, nobody dies |
+| A research cancelled from the queue | pass: food back, no room |
+| `dinput8.dll` beside WoL's own `uhc.dll`, WoL's whole `wol.cfg` | pass: both techs, and a killed house |
+| A match against `wolNapoleon` (French) on ESOC Arkansas, 5 minutes, saved and loaded halfway, with every key of the round | pass: no crash, no AI script error |
+
+Not tested: multiplayer, a house that transforms in place (by the code, its extra room ends there).
 
 #### hcTargetTechs
 

@@ -2036,6 +2036,15 @@ inline constexpr Site kPowerShotsNoShot{"PowerShotsNoShot", 0x0048CF7B, kPowerSh
 inline constexpr std::uint8_t kPowerShotsFireBytes[] = {0x8B, 0x4D, 0x04, 0x6A, 0x09, 0x83, 0xEC, 0x04};
 inline constexpr Site kPowerShotsFire{"PowerShotsFire", 0x0048F7F1, kPowerShotsFireBytes, sizeof(kPowerShotsFireBytes)};
 
+inline constexpr std::uint8_t kAttackChoiceCompareBytes[] = {0x3B, 0x01, 0x0F, 0x85, 0xB9, 0xAD, 0x05, 0x00, 0x3B, 0xFB};
+inline constexpr Site kAttackChoiceCompare{"AttackChoiceCompare", 0x0048A585, kAttackChoiceCompareBytes, sizeof(kAttackChoiceCompareBytes)};
+
+inline constexpr std::uint8_t kAttackChoiceOtherBytes[] = {0xF6, 0x05, 0x4C, 0xFF, 0xCA, 0x00, 0x01};
+inline constexpr Site kAttackChoiceOther{"AttackChoiceOther", 0x004E5346, kAttackChoiceOtherBytes, sizeof(kAttackChoiceOtherBytes)};
+
+inline constexpr std::uint8_t kAttackInRangeBytes[] = {0x83, 0x7E, 0x34, 0x01, 0x8A, 0xD8, 0x76, 0x12};
+inline constexpr Site kAttackInRange{"AttackInRange", 0x0048A5CD, kAttackInRangeBytes, sizeof(kAttackInRangeBytes)};
+
 inline constexpr std::uint8_t kTurretFaceHeadBytes[] = {0x83, 0xEC, 0x18, 0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x8B, 0x80, 0x8C, 0x00, 0x00, 0x00};
 inline constexpr Site kTurretFaceHead{"TurretFaceHead", 0x0048AA9F, kTurretFaceHeadBytes, sizeof(kTurretFaceHeadBytes)};
 
@@ -2077,6 +2086,12 @@ inline constexpr Site kUnitResourceAuraEntry{"UnitResourceAuraEntry", 0x009D033E
 
 inline constexpr std::uint8_t kAuraScanBytes[] = {0x51, 0xA1, 0x34, 0x62, 0xC6, 0x00, 0x85, 0xC0, 0x0F, 0x84, 0x96, 0x00, 0x00, 0x00, 0x56, 0x8B};
 inline constexpr Site kAuraScan{"AuraScan", 0x009CFF9A, kAuraScanBytes, sizeof(kAuraScanBytes)};
+
+inline constexpr std::uint8_t kShieldAuraVtableBytes[] = {0xC7, 0x06, 0x68, 0x71, 0xB9, 0x00};
+inline constexpr Site kShieldAuraVtable{"ShieldAuraVtable", 0x009CFF87, kShieldAuraVtableBytes, sizeof(kShieldAuraVtableBytes)};
+
+inline constexpr std::uint8_t kShieldAuraTargetsBytes[] = {0x89, 0x0C, 0xF8, 0x8B, 0x55, 0x00, 0x89, 0x5C, 0xFA, 0x04};
+inline constexpr Site kShieldAuraTargets{"ShieldAuraTargets", 0x009D069F, kShieldAuraTargetsBytes, sizeof(kShieldAuraTargetsBytes)};
 
 inline constexpr std::uint8_t kAuraModelBlockBytes[] = {0x8B, 0x80, 0xA4, 0x00, 0x00, 0x00, 0x83, 0xF8, 0xFF};
 inline constexpr Site kAuraModelBlock{"AuraModelBlock", 0x009D053F, kAuraModelBlockBytes, sizeof(kAuraModelBlockBytes)};
@@ -3646,6 +3661,18 @@ inline constexpr Site kResearchLimitCheck{"ResearchLimitCheck", 0x0068FDD4, kRes
 
 inline constexpr std::uint8_t kResearchLimitActivateBytes[] = {0x8B, 0x06, 0x8A, 0x4E, 0x21, 0x3A, 0x48, 0x32, 0x0F, 0x83, 0x88, 0x02, 0x00, 0x00};
 inline constexpr Site kResearchLimitActivate{"ResearchLimitActivate", 0x0094CF80, kResearchLimitActivateBytes, sizeof(kResearchLimitActivateBytes)};
+
+inline constexpr std::uint8_t kTimedTechActivateCallBytes[] = {0x8B, 0xCE, 0xC6, 0x44, 0x24, 0x23, 0x01, 0xE8, 0xA7, 0x6B, 0xF6, 0xFF};
+inline constexpr Site kTimedTechActivateCall{"TimedTechActivateCall", 0x009E6374, kTimedTechActivateCallBytes, sizeof(kTimedTechActivateCallBytes)};
+
+inline constexpr std::uint8_t kTimedTechAddRoomBytes[] = {0x83, 0xEC, 0x08, 0x8B, 0xD1, 0x8B, 0x02, 0x56, 0x89, 0x44, 0x24, 0x04};
+inline constexpr Site kTimedTechAddRoom{"TimedTechAddRoom", 0x00506A5F, kTimedTechAddRoomBytes, sizeof(kTimedTechAddRoomBytes)};
+
+inline constexpr std::uint8_t kTimedTechRoomKeyBytes[] = {0xA1, 0x94, 0xF8, 0xC6, 0x00, 0x8B, 0x4C, 0x24, 0x04, 0x03, 0xC9, 0xD3, 0xC0, 0x89, 0x44, 0x24, 0x08, 0x8B, 0x72, 0x74, 0x8B, 0x0A};
+inline constexpr Site kTimedTechRoomKey{"TimedTechRoomKey", 0x00506A6B, kTimedTechRoomKeyBytes, sizeof(kTimedTechRoomKeyBytes)};
+
+inline constexpr std::uint8_t kTimedTechRemoveCallBytes[] = {0x50, 0x8B, 0x43, 0x24, 0x8B, 0x0C, 0xB8, 0x55, 0x52};
+inline constexpr Site kTimedTechRemoveCall{"TimedTechRemoveCall", 0x0094DDBF, kTimedTechRemoveCallBytes, sizeof(kTimedTechRemoveCallBytes)};
 
 inline constexpr std::uint8_t kNbfGetterExecBytes[] = {0xE8, 0x94, 0x90, 0xCA, 0xFF};
 inline constexpr Site kNbfGetterExec{"NbfGetterExec", 0x007D7A85, kNbfGetterExecBytes, sizeof(kNbfGetterExecBytes)};

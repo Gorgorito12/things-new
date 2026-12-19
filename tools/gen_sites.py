@@ -1603,6 +1603,14 @@ SITES = [
     ("PowerShotsReady", 0x4B7766, 0x0D),
     ("PowerShotsNoShot", 0x48CF7B, 0x0D),
     ("PowerShotsFire", 0x48F7F1, 8),
+    # attackTargetLock: in the attack update FUN_0048A330, after 0x48A570 chose the attack for the target: cmp
+    # eax,[ecx] / jne 4E5346h (replaced, 8 B; no branch lands inside) / cmp edi,ebx (the continuation 0x48A58D); and
+    # 0x4E5346, the order for another attack (test byte ptr [0CAFF4Ch],1), verified, not written.
+    ("AttackChoiceCompare", 0x48A585, 0x0A),
+    ("AttackChoiceOther", 0x4E5346, 0x07),
+    # attackTargetLock: the same update after the range question 0x48A5C8: cmp dword ptr [esi+34h],1 / mov bl,al
+    # (replaced, 6 B; the jmp at 0x48A7C7 lands on its head) / jbe 48A5E7h (the continuation 0x48A5D3).
+    ("AttackInRange", 0x48A5CD, 0x08),
     # turretArc: the head of FUN_0048AA9F (the unit turns to face a point): sub esp,18h / push esi / mov esi,ecx (6 B,
     # replaced; no branch lands inside) / mov eax,[esi] / mov eax,[eax+8Ch] (the continuation 0x48AAA5).
     ("TurretFaceHead", 0x48AA9F, 0x0E),
@@ -1643,6 +1651,10 @@ SITES = [
     # (thiscall(inventory, resource, float)), unit state check, main resource of a unit, dead test,
     # add resource to a player
     ("AuraScan", 0x9CFF9A, 0x10),
+    # shieldAuras, verify only: the vtable the AutoRangedModify action gets, and the update's two writes of a target's
+    # unit ID and modifier ID into [action+68h]
+    ("ShieldAuraVtable", 0x9CFF87, 6),
+    ("ShieldAuraTargets", 0x9D069F, 0x0A),
     # unitResourceAuras: the stock update's reading of <ModelAttachment> ([protoAction+A4h], the bone at
     # +A8h) and the functions it calls: model by ID, has it (thiscall(unit, model), ret 4), hang it
     # (thiscall(unit, object, bone, byte), ret 0Ch), take it off (thiscall(unit, model), ret 4)
@@ -2823,6 +2835,14 @@ SITES = [
     # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
     ("ResearchLimitCheck", 0x68FDD4, 0x0E),
     ("ResearchLimitActivate", 0x94CF80, 0x0E),
+    # timedTechs: the call 0x9E637B of the activation 0x94CF27 where a Research action ends (mov ecx,esi /
+    # mov byte [esp+23h],1 / call 94CF27h, the call redirected), with EDI the player and [action+10h] the unit. Verify
+    # only: the head of the population room adder 0x506A5F, thiscall(player, delta), and its read of the encoded room
+    # [player+74h]; and removeEffects' call 0x94DDC8 of the effect removal with its arguments.
+    ("TimedTechActivateCall", 0x9E6374, 0x0C),
+    ("TimedTechAddRoom", 0x506A5F, 0x0C),
+    ("TimedTechRoomKey", 0x506A6B, 0x16),
+    ("TimedTechRemoveCall", 0x94DDBF, 0x09),
     # nextBuildFree: the calls of the cost getter 0x480B1E (5 B each, call 480B1Eh) it redirects to a wrapper that
     # prices a foundation of the player's free type at 0 while he has a free build: the build command's executor
     # FUN_007D79D6 0x7D7A85 (paid at 0x7D7F8A), the build mode 0x7E4494, the command panel button 0x695B33, the

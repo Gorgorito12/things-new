@@ -71,6 +71,7 @@ set(UHC_SOURCES
   src/features/costescalation.cpp
   src/features/unittypetechs.cpp
   src/features/detonation.cpp
+  src/features/lowhitpointheal.cpp
   src/features/annexfacing.cpp
   src/features/hctargets.cpp
   src/features/percivfx.cpp
@@ -193,6 +194,7 @@ set(UHC_SOURCES
   src/features/civnotdeleteable.cpp
   src/features/levymessages.cpp
   src/features/researchinallselected.cpp
+  src/features/timedtechs.cpp
   src/features/nextbuildfree.cpp
   src/features/transform.cpp
   src/features/transformspan.cpp
@@ -217,6 +219,7 @@ set(UHC_SOURCES
   src/features/workratetype.cpp
   src/features/gatherscale.cpp
   src/features/containedrof.cpp
+  src/features/desperatefight.cpp
   src/features/shots.cpp
   src/features/multilaunchpoint.cpp
   src/features/inventorybars.cpp
@@ -224,9 +227,11 @@ set(UHC_SOURCES
   src/features/handcharge.cpp
   src/features/attackapproach.cpp
   src/features/powershots.cpp
+  src/features/targetlock.cpp
   src/features/turretarc.cpp
   src/features/unitresource.cpp
   src/features/gatherauras.cpp
+  src/features/shieldauras.cpp
   src/features/resourcedebt.cpp
   src/hooks/abilityslot_hooks.asm
   src/hooks/cultureui_hooks.asm
@@ -314,6 +319,7 @@ set(UHC_SOURCES
   src/hooks/retarget_hooks.asm
   src/hooks/handcharge_hooks.asm
   src/hooks/powershots_hooks.asm
+  src/hooks/targetlock_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm

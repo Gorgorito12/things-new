@@ -1273,7 +1273,7 @@ kill flags 1 0 0 for the log) and `0x4B4DC2(1, 0, 0)` at 0x7CD0DC for a proto wi
 ID, and the kill handler's wrapper reads it to tell a delete from a trigger's kill, which has the same flags). A proto
 without `<DetonationCommand>` gets no blast on a delete; the stock `uiDeleteSelectedUnit` from `exec` crashes on a null
 UI pointer before the selection, so the test used the real Delete key. The threshold: `overhealsources.cpp`'s hook at
-0x4823A3 now reports every loss (`g_hpLoss`) before it is applied, and `detonationDeath` compares the HP after it with
+0x4823A3 now reports every loss (`AddHpLossObserver`, `hploss.h`) before it is applied, and `detonationDeath` compares the HP after it with
 the max HP of 0x480408 (modifiers counted); at or under the threshold it asks the kill queue with the combat flags once
 (a set of unit IDs until the handler runs), so the drain fires the blast exactly as for a killing blow; with a decay it
 only arms the unit. The decay: a `std::map` by unit ID walked after each world update (`AddWorldTick`, now 8 slots),
@@ -1377,6 +1377,26 @@ hit itself; otherwise it calls the stock function through the trampoline `UhcTak
 (damageOverTime's ticks, damagePropagation's shares). The jmp is written once, by the first key that adds a handler or
 an observer. Until 2026-11-28 the same jmp and trampoline belonged to damageOverTime alone (`dot_hooks.asm`); its
 wrapper became an observer with the same test after the stock call.
+
+### shieldAuras
+
+**Data.** The name `Shield` goes through the shared `<ModifyType>` hook (`modifytypes.h`) and reads as stat 49h, which no stock
+code produces or computes. The aura is the stock one, FUN_009D033E: each unit it reaches gets a modifier of that stat through
+`0x4DD22D`, with `<ModifyMultiplier>` as its value, and the action keeps `{unit ID, modifier ID}` for each target in
+`[action+68h]` (count `[+6Ch]`; written at `0x9D069F` and `0x9D06A5`).
+
+**The hit** (a handler of the shared TakeDamage wrapper, after `damagePropagation`). A unit that never had a stat modifier
+(`[[unit+B4h]+C8h]` null) goes to the stock function after two reads. Else its modifiers are walked (`modifiers.h`) for stat
+49h. A modifier does not name its carrier, so the pair above is looked for in the AutoRangedModify actions (vtable `0xB97168`)
+of every unit, once; the carrier found is remembered and its list is checked again at each hit, so the memory never
+changes a result, and a pair belongs to one carrier only. Nothing is saved.
+
+A carrier pays when it is alive, on the map (`[unit+6Ch]` = -1) and not an enemy of the unit's owner. The largest share wins,
+then the most HP, then the lowest ID; with `stack` all pay in that order. The unit's own part goes through the stock function
+with the multiplier (or the damage) and the cap scaled, so its armor, the kill and the alerts are the game's. The carrier's
+part is `dealt × share / (1 − share)`, given as damage, so without armor; with `armor` it is the scaled hit instead. Both with
+p8 = 1 (no second alert or sound), p11 = 0 (no flinch) and p12 = −2 (no impact). The sum is returned. A flag keeps a hit set off
+inside a share (a blast at the unit's death) from being shared again.
 
 ### damagePropagation
 
@@ -4874,6 +4894,24 @@ An override ROF (`[[ua+6Ch]+28h]`) is not divided: the stock code uses it in pla
   code on every machine, and the log never feeds back.
 - Not covered: the panel's ROF text and the AI's own damage estimate read the data's ROF.
 
+### desperateFight
+
+**The interval.** A filter of the shared ROF reads (`rofreads.h`, the five reads of the tactics ROF described under
+`containedUnitsROF`), after `containedUnitsROF` and `numberOfShots`: the value those two give is divided by the factor.
+The read at an attack's start (0x4A1189) also sets the rate of its animation, so the swing or the shot plays faster too.
+The filter's gate is open only while some proto has the tag or a tech gave the ability to one; a unit without it costs
+one look at a table by proto ID.
+
+**The factor.** At each read: hit points `[unit+64h]` over the 100 % of the unit (the max of 0x480408, or
+`overhealHitpointBars`' reference for a unit it marks). The steps are kept sorted, lowest threshold first, and the first
+one above the unit's share decides. Nothing is stored on the unit, so a save, a transform or a conversion need nothing,
+and every machine reads the same hit points at the same step.
+
+**The tech switch** (`protoswitch.h`, shared with the other passive abilities). The Data subtype runs on the player's copy
+of the proto, and the new state is kept by that copy's address, with its proto ID as a guard, as `dodgeAnyUnit` does. The
+table is cleared when the data loads, which every match start and every load of a saved game do, and the game then runs
+the techs' effects again.
+
 ### numberOfShots
 
 **Stock.** An attack (vtable 0xB96278) fires one shot per cycle. A cycle begins at 0x4A1185: `[ua+78h]` = now, and the
@@ -5176,6 +5214,49 @@ later one wins): `PowerShots` 1..50; cleared on every data load.
   and starts its recharge as before. Every player needs the same line and data.
 - Cost: one compare of a global at each Attack tag of a power's attack after its first shot; a map lookup when some
   action has the tag. Nothing for ordinary attacks (they never reach 0x4B7766).
+
+### attackTargetLock
+
+**What the engine does when the target moves (2026-12-18, capstone on the stock exe; throwers sampled every 8 ms in
+game).** The attack update FUN_0048A330 makes three tests on a live target before its state switch: the attack the
+tactic would use on it now (0x489ECC at 0x48A570; another one than the action's → 0x4E5346, an order for that attack),
+in range (vtable `+CCh` with `[ua+24h]`, the answer in BL) and seen by the player (0x48A605, else setState(0Fh)). Then, by
+state `[ua+61h]`:
+- **1, the attack animation.** Flag 15h is set as it begins and cleared by its first `Attack` tag. While it is set,
+  0x48A675 does not look at BL: [O] a thrower whose target walked off as the animation began still threw, with the target
+  8 m past the range, and hit it. After the tag, BL = 0 ends the attack (0x48BFC7, setState(0): the unit walks).
+- **0Ch and 15h, the wait for the next shot** (idle or reload animation): BL = 0 ends it the same way. The unit then has to
+  walk into range again, and a target as fast as the unit is never caught.
+
+So the shot under way is lost to two other things: the first test, when the target comes so close that the tactic picks
+the hand attack ([O] 68 of 140 set-ups against targets walking in and out), and the sight test, when the target leaves the
+thrower's own sight, 3 m past its range ([O] 10 of 140).
+
+**The hooks** (`hooks/targetlock_hooks.asm`, `features/targetlock.cpp`), both for an action with `<TargetLock>M`:
+- **0x48A5CD** (`cmp dword ptr [esi+34h],1 / mov bl,al`, 6 bytes; the jmp at 0x48A7C7 lands on its head), when the range
+  answer is "no" in state 1, 0Ch or 15h: the same function is asked with `[ua+24h]` + M, and its "yes" goes to BL. The wait
+  then ends in setState(1) where the unit stands (0x4A14DD), and the rest of the animation after a shot plays out. A "no"
+  in state 1 with flag 15h set leaves through the stock setState(0) at 0x48BFC7: M is also the limit of a shot under way,
+  which stock does not have.
+- **0x48A585** (`cmp eax,[ecx] / jne 4E5346h`, 8 bytes), when the tactic's attack is another one: in state 1 with flag 15h
+  set the update goes on at 0x48A58D with the attack under way. "No attack at all" (below 0: the target is no longer an
+  enemy) is tested before it and stays stock.
+
+State 0 is not touched: an attack starts only in range. A new order, a stun or a dead target never reach these tests. The
+shot is aimed at its launch, at where the target is then, and damages what stands there as any other shot: there is no
+range test at the launch.
+
+**Tags.** `TargetLock`, 0 to 100 metres (empty = 4), read through the shared action tag hook from a `<ProtoAction>` or a
+tactics `<action>` (the later one wins), kept by `{proto ID, action name index}` and cleared on every data load.
+
+**Why it is safe.**
+- Both sites, the continuation bytes after them, 0x4E5346 and 0x48BFC7 are verified; the hooks relocate nothing, and
+  0x48BFC7 runs with the frame it has at its stock uses (0x4F6FAC, 0x4E6CE3).
+- Deterministic: the decision reads the unit action, the positions and the data, with the game's own range function. The
+  sight test is the one the simulation makes for every attack. Nothing is kept, so nothing is saved. Every player needs the
+  same line and data.
+- Cost: a compare of a global per attack update and, for a target out of range or another attack only, a map lookup and
+  one range question.
 
 ### turretArc
 
@@ -5597,6 +5678,32 @@ hotkey command `researchTechInSelected("X")` (0x7DF54D) already goes through the
 **Why it is safe.** Only stock orders are sent, from the PC that clicked, so every PC runs the same ones. The second pair of
 hooks is a rule of the match and depends only on the data, so every player needs the key and the same techtree. Nothing is
 saved.
+
+### timedTechs
+
+Stock has no time limit for a tech, and a building's population room is always its proto's: a unit that starts to count
+(FUN_0049865D) adds `[proto+D4h]` to the player's raw room `[player+74h]` and sets bit 11h of its flags, one that stops
+(FUN_004717F4) takes it back. Both go through 0x506A5F, `thiscall(player, delta)`, which also has the player's techs
+looked at again. A `PopulationCapAddition` effect changes the proto, so every unit of it.
+
+- **0x9E637B** (the call of the activation 0x94CF27 at the end of a Research action, 5 bytes): the only place that has both
+  the tech and the building, `[action+10h]`. The wrapper runs the stock activation, then, for a tech with
+  `<BuildingPopulation>`, adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
+  game time, the room).
+- **After each world update**, for each marker: the room is taken back when the time is over, when the unit is gone or
+  when a transform in place ended its markers; a unit with a new owner takes its room to them. The raw room is saved by
+  the game and so are the markers, so a load only reads the markers again and adds nothing.
+- **The can-research test** refuses a tech in a building that has its marker. A tech with `YPInfiniteTech` stays
+  available in the others.
+- **A tech researched once** needs no marker for its other effects: stock saves the time of the activation in the
+  player's status entry, `[entry+1Ch]`. At the end the key calls removeEffects 0x94DCB2 (unless the tech has
+  `YPForceUnapply`, with which the next call does it), set unobtainable 0x94CDB3 and set obtainable 0x94C33A. Set
+  obtainable alone does nothing on an active tech, since its "obtainable" bit is still set.
+
+A save loaded from inside a match reads the protos again but not the techtree, so the tags read from it are kept.
+
+**Why it is safe.** Everything runs in the simulation, on game time and in ID order, so every PC does the same; the
+rollover and the panel row only read. Every player needs the key and the same techtree.
 
 **The card rollovers.** FUN_007103CE ("Build a Deck" 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E),
 FUN_00710991 (the card tree, "View All Cards", 0x9A23EF) and the home city tech rollover FUN_00710239 (the purchase
@@ -8700,6 +8807,28 @@ REA and tried in game (docs/engine-symbols.md, "Culture UI: the style switch dur
 - Cost: one compare per textured draw with no style; with one, a world check and a table load. `perfprobe.py` with a
   style active against the key off, the same skirmish: no change beyond the run-to-run spread (795 / 748 fps; UHC.dll
   0.2 % / 0.1 % of the main thread's samples).
+
+### lowHitpointHeal
+
+**Seeing the loss.** Every loss of a hit passes through the add-HP function 0x4823A3 with a negative amount: TakeDamage's
+subtraction (0x49B822), so melee, shots, area damage, the ticks of `damageOverTime` and the trigger damage effects. The
+hook there is shared with the overheal keys; `AddHpLossObserver` (`hploss.h`) lists the keys that want each loss. It can
+run inside an update over the unit's own actions, and the loss is not applied yet, so the key only notes the unit's ID.
+
+**The heal** is done after the world update of that step (`worldtick.h`, after the ticks of `damageOverTime` and
+`detonationDeath`). A noted unit heals when it has hit points left, its dead bit (11) is clear, vtable slot A4h says it is
+alive, it is built (0x44DDB4), its current action `[[unit+58h]+24h]` is not the knocked-out one (type byte 2Bh at `+60h`)
+and it is under its threshold. A unit the step killed has 0 hit points, so it is never brought back. The heal is the
+stock setter 0x4820A1 with flag 0. A unit still under its threshold while its cooldown runs stays noted and is looked at
+after each step, so it heals when the cooldown ends; any other is forgotten until its next loss. The noted IDs are in an
+ordered set, so every machine walks them in the same order.
+
+**The cooldown** is the game time of the last heal, in a marker of stat 72h on the unit (`savedmarkers.h`), which the
+game saves and loads. It is the only copy. When another game is running (another world, the time going back, the step
+count jumping) or a tech turned the ability on, one walk over the units notes those that have it, so a unit that was
+already under its threshold is seen without a new loss.
+
+**The tech switch** is `desperateFight`'s (`protoswitch.h`).
 
 ### impactBoneFix
 
