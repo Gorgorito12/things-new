@@ -3647,6 +3647,18 @@ inline constexpr Site kResearchLimitCheck{"ResearchLimitCheck", 0x0068FDD4, kRes
 inline constexpr std::uint8_t kResearchLimitActivateBytes[] = {0x8B, 0x06, 0x8A, 0x4E, 0x21, 0x3A, 0x48, 0x32, 0x0F, 0x83, 0x88, 0x02, 0x00, 0x00};
 inline constexpr Site kResearchLimitActivate{"ResearchLimitActivate", 0x0094CF80, kResearchLimitActivateBytes, sizeof(kResearchLimitActivateBytes)};
 
+inline constexpr std::uint8_t kTimedTechActivateCallBytes[] = {0x8B, 0xCE, 0xC6, 0x44, 0x24, 0x23, 0x01, 0xE8, 0xA7, 0x6B, 0xF6, 0xFF};
+inline constexpr Site kTimedTechActivateCall{"TimedTechActivateCall", 0x009E6374, kTimedTechActivateCallBytes, sizeof(kTimedTechActivateCallBytes)};
+
+inline constexpr std::uint8_t kTimedTechAddRoomBytes[] = {0x83, 0xEC, 0x08, 0x8B, 0xD1, 0x8B, 0x02, 0x56, 0x89, 0x44, 0x24, 0x04};
+inline constexpr Site kTimedTechAddRoom{"TimedTechAddRoom", 0x00506A5F, kTimedTechAddRoomBytes, sizeof(kTimedTechAddRoomBytes)};
+
+inline constexpr std::uint8_t kTimedTechRoomKeyBytes[] = {0xA1, 0x94, 0xF8, 0xC6, 0x00, 0x8B, 0x4C, 0x24, 0x04, 0x03, 0xC9, 0xD3, 0xC0, 0x89, 0x44, 0x24, 0x08, 0x8B, 0x72, 0x74, 0x8B, 0x0A};
+inline constexpr Site kTimedTechRoomKey{"TimedTechRoomKey", 0x00506A6B, kTimedTechRoomKeyBytes, sizeof(kTimedTechRoomKeyBytes)};
+
+inline constexpr std::uint8_t kTimedTechRemoveCallBytes[] = {0x50, 0x8B, 0x43, 0x24, 0x8B, 0x0C, 0xB8, 0x55, 0x52};
+inline constexpr Site kTimedTechRemoveCall{"TimedTechRemoveCall", 0x0094DDBF, kTimedTechRemoveCallBytes, sizeof(kTimedTechRemoveCallBytes)};
+
 inline constexpr std::uint8_t kNbfGetterExecBytes[] = {0xE8, 0x94, 0x90, 0xCA, 0xFF};
 inline constexpr Site kNbfGetterExec{"NbfGetterExec", 0x007D7A85, kNbfGetterExecBytes, sizeof(kNbfGetterExecBytes)};
 

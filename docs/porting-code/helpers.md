@@ -3721,6 +3721,18 @@ inline constexpr Site kResearchLimitCheck{"ResearchLimitCheck", 0x0068FDD4, kRes
 inline constexpr std::uint8_t kResearchLimitActivateBytes[] = {0x8B, 0x06, 0x8A, 0x4E, 0x21, 0x3A, 0x48, 0x32, 0x0F, 0x83, 0x88, 0x02, 0x00, 0x00};
 inline constexpr Site kResearchLimitActivate{"ResearchLimitActivate", 0x0094CF80, kResearchLimitActivateBytes, sizeof(kResearchLimitActivateBytes)};
 
+inline constexpr std::uint8_t kTimedTechActivateCallBytes[] = {0x8B, 0xCE, 0xC6, 0x44, 0x24, 0x23, 0x01, 0xE8, 0xA7, 0x6B, 0xF6, 0xFF};
+inline constexpr Site kTimedTechActivateCall{"TimedTechActivateCall", 0x009E6374, kTimedTechActivateCallBytes, sizeof(kTimedTechActivateCallBytes)};
+
+inline constexpr std::uint8_t kTimedTechAddRoomBytes[] = {0x83, 0xEC, 0x08, 0x8B, 0xD1, 0x8B, 0x02, 0x56, 0x89, 0x44, 0x24, 0x04};
+inline constexpr Site kTimedTechAddRoom{"TimedTechAddRoom", 0x00506A5F, kTimedTechAddRoomBytes, sizeof(kTimedTechAddRoomBytes)};
+
+inline constexpr std::uint8_t kTimedTechRoomKeyBytes[] = {0xA1, 0x94, 0xF8, 0xC6, 0x00, 0x8B, 0x4C, 0x24, 0x04, 0x03, 0xC9, 0xD3, 0xC0, 0x89, 0x44, 0x24, 0x08, 0x8B, 0x72, 0x74, 0x8B, 0x0A};
+inline constexpr Site kTimedTechRoomKey{"TimedTechRoomKey", 0x00506A6B, kTimedTechRoomKeyBytes, sizeof(kTimedTechRoomKeyBytes)};
+
+inline constexpr std::uint8_t kTimedTechRemoveCallBytes[] = {0x50, 0x8B, 0x43, 0x24, 0x8B, 0x0C, 0xB8, 0x55, 0x52};
+inline constexpr Site kTimedTechRemoveCall{"TimedTechRemoveCall", 0x0094DDBF, kTimedTechRemoveCallBytes, sizeof(kTimedTechRemoveCallBytes)};
+
 inline constexpr std::uint8_t kNbfGetterExecBytes[] = {0xE8, 0x94, 0x90, 0xCA, 0xFF};
 inline constexpr Site kNbfGetterExec{"NbfGetterExec", 0x007D7A85, kNbfGetterExecBytes, sizeof(kNbfGetterExecBytes)};
 
@@ -4216,6 +4228,7 @@ Outcome ApplyCivNotDeleteable(const Config& config);
 Outcome ApplyLevyMessages(const Config& config);
 Outcome ApplyResearchInAllSelected(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
+Outcome ApplyTimedTechs(const Config& config);
 Outcome ApplyVeterancyBonus(const Config& config);
 Outcome ApplyKillSpawn(const Config& config);
 Outcome ApplyHcTargetTechs(const Config& config);
@@ -4471,6 +4484,9 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
     // through the shared flag hook.
     {"researchInAllSelected", ApplyResearchInAllSelected},
+    // No order constraint: the only key that writes the call 0x9E637B; the rest goes through shared hooks (the tech
+    // tags, the can-research test, the world tick, the tech rollover and the unit panel's row).
+    {"timedTechs", ApplyTimedTechs},
     {"pillageGold", ApplyPillageGold},
     {"veterancyBonus", ApplyVeterancyBonus},
     // After veterancyBonus: both observe the killing blows (killobservers.h), in this order.
@@ -4721,7 +4737,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "nextbuildfree", "ageupbartechs", "researchlimit",
+    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit",
 };
 
 }  // namespace uhc
@@ -8592,7 +8608,8 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
 // switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
-// free build paid for; word 0 'NB' << 16 | player << 8 | kind).
+// free build paid for; word 0 'NB' << 16 | player << 8 | kind), 73h timedTechs (on a building: a tech whose population
+// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room).
 #pragma once
 
 #include <cstdint>

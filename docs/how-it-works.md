@@ -5598,6 +5598,32 @@ hotkey command `researchTechInSelected("X")` (0x7DF54D) already goes through the
 hooks is a rule of the match and depends only on the data, so every player needs the key and the same techtree. Nothing is
 saved.
 
+### timedTechs
+
+Stock has no time limit for a tech, and a building's population room is always its proto's: a unit that starts to count
+(FUN_0049865D) adds `[proto+D4h]` to the player's raw room `[player+74h]` and sets bit 11h of its flags, one that stops
+(FUN_004717F4) takes it back. Both go through 0x506A5F, `thiscall(player, delta)`, which also has the player's techs
+looked at again. A `PopulationCapAddition` effect changes the proto, so every unit of it.
+
+- **0x9E637B** (the call of the activation 0x94CF27 at the end of a Research action, 5 bytes): the only place that has both
+  the tech and the building, `[action+10h]`. The wrapper runs the stock activation, then, for a tech with
+  `<BuildingPopulation>`, adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
+  game time, the room).
+- **After each world update**, for each marker: the room is taken back when the time is over, when the unit is gone or
+  when a transform in place ended its markers; a unit with a new owner takes its room to them. The raw room is saved by
+  the game and so are the markers, so a load only reads the markers again and adds nothing.
+- **The can-research test** refuses a tech in a building that has its marker. A tech with `YPInfiniteTech` stays
+  available in the others.
+- **A tech researched once** needs no marker for its other effects: stock saves the time of the activation in the
+  player's status entry, `[entry+1Ch]`. At the end the key calls removeEffects 0x94DCB2 (unless the tech has
+  `YPForceUnapply`, with which the next call does it), set unobtainable 0x94CDB3 and set obtainable 0x94C33A. Set
+  obtainable alone does nothing on an active tech, since its "obtainable" bit is still set.
+
+A save loaded from inside a match reads the protos again but not the techtree, so the tags read from it are kept.
+
+**Why it is safe.** Everything runs in the simulation, on game time and in ID order, so every PC does the same; the
+rollover and the panel row only read. Every player needs the key and the same techtree.
+
 **The card rollovers.** FUN_007103CE ("Build a Deck" 0x9A0714, the shipment panel 0x9A61B7, the deck dialog 0x9A7A1E),
 FUN_00710991 (the card tree, "View All Cards", 0x9A23EF) and the home city tech rollover FUN_00710239 (the purchase
 dialog's 0x710F96 at 0x710FC4, the selection panel's shipment queue 0x69C4DF) are cdecl and take the home city as their

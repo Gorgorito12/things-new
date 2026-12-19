@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
@@ -10001,6 +10002,7 @@ What happens when a tech activates or a unit changes proto.
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
 | [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
 | [`researchInAllSelected`](#researchinallselected) | A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | **new** | The flag on the techs that want it. | confirmed (single player) |
+| [`timedTechs`](#timedtechs) | `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. `<BuildingPopulation>10</BuildingPopulation>`: 10 population room that only the building that researched it gives meanwhile. | **new** | The tags on the techs that want it. | confirmed (single player) |
 
 #### researchLimit
 
@@ -10165,6 +10167,104 @@ Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese an
 | `HuntingDogs` with the flag but not infinite, `PlacerMines` infinite but without the flag, two Markets, key on and off | pass: the same with both: one Market, the same progress, the same answer to a second click and to one after the end |
 
 Not tested: multiplayer, the native and the trade route panel (they send the same order).
+
+#### timedTechs
+
+*A tech's effect ends by itself after some seconds, and the tech is there to be researched again. It can also give population room to its own building only.*
+
+**Added:** Friday 2026-12-18 19:00 · **Filmed in WoL:** Friday 2026-12-18 19:00
+
+![timedTechs in WoL](media/timedTechs-wol.gif)
+
+*In WoL, with the key, the minimised interface (Colombians, test data: a tech on their house with `<EffectDuration>`15 and
+`<BuildingPopulation>`10):* when the research ends, the limit goes from 30 to 40, the panel counts down the 15 seconds and
+the button is gone. Then the limit is 30 again and the button is back; the second click does the same.
+[Full video (MP4)](media/timedTechs-wol.mp4).
+
+![timedTechs in WoL, key off](media/timedTechs-wol-control.gif)
+
+*Key off, the same clicks and data:* the food is paid and the research ends, but the limit stays at 30 and the button
+comes back at once.
+[Full video (MP4)](media/timedTechs-wol-control.mp4).
+
+```
+timedTechs [notext] [log]
+```
+
+- **The request:** "To simplify Venezuela's bonus: Is it possible to have a tech that increases temporarily the population
+  space of the house in which is researched, then after some time the effect dissapears and the tech goes back to the
+  building?" (Punchline), and "get the timed thing working? You know, there was a "delay" thing?" (Dr. Maxy).
+- **What to write:** in the techtree, as children of the `<Tech>`, and the tech in a `<Tech>` row of the house's proto as
+  any other. WoL 1.2.0e has no population bonus for Venezuela yet, so this is the whole of it:
+
+  ```xml
+  <Tech name ='VenezuelanHouseRoom' type ='Normal'>
+      ...
+      <ResearchPoints>10.0000</ResearchPoints>
+      <Flag>YPInfiniteTech</Flag>
+      <EffectDuration>60</EffectDuration>
+      <BuildingPopulation>10</BuildingPopulation>
+  </Tech>
+  ```
+
+  | Tag | What it says |
+  |---|---|
+  | `<EffectDuration>` | The game seconds the effect lasts, from the end of the research: 1 to 36000. |
+  | `<BuildingPopulation>` | The population room that the building that researched it gives for that time, -1000 to 1000. It needs `<EffectDuration>`. With [`decimalPopulation`](#decimalpopulation) it can have decimals. |
+
+- **With `YPInfiniteTech`, each house has its own:** its room, its time and its button. While it lasts the tech is not
+  offered in that house, and it is in the others. The game still researches such a tech in one building at a time; with
+  [`researchInAllSelected`](#researchinallselected) and its flag, one click starts it in all the selected houses.
+- **Without it, the tech is the player's:** one house at a time, and nobody can research it again until the time ends.
+  Its `<Effects>` end too, undone as the game undoes a tech's, so this works for any effect the game can undo:
+  `<EffectDuration>` alone makes a temporary bonus for the whole army. It also runs when another effect activates the
+  tech (`<Effect type ='TechStatus' status ='active'>X</Effect>` in a card, say).
+- **The `<Effects>` of a tech with `YPInfiniteTech` are not undone:** they pile up at each research, so only the room ends.
+  A home city card's own tech (`HomeCity`) never ends either: let it activate a timed one.
+
+| Case | What happens |
+|---|---|
+| Several houses at once | Each adds its room and ends at its own time. |
+| The house is destroyed or deleted | Its extra room goes with it, at once. The other effects of a tech researched once last until their time. |
+| The house is captured | The room goes to the new owner until the time ends. |
+| The population is above the limit when it ends | Nobody dies; the player cannot train until there is room again, as after losing a house. |
+| The research is cancelled | The cost comes back and nothing starts. |
+| The same tech queued twice in one house | The second research starts the time again; the room is not given twice. |
+| Two different timed techs in one house | Both count. |
+| The limit of the match (200, or `basePop`) | The room counts below it only, as a house's. |
+
+- **What the player sees:** the tech's rollover says how long it lasts, or the seconds left, and with one building selected
+  its panel shows `Extra population +10, 45 s`. `notext` removes both.
+- **The `delay` attribute:** the game never reads it on a tech's effect. WoL has it on 18 effects (12 `SetName`, 5
+  `Blockade` and the `TechStatus` with `delay='30.00'` of `AALatinAmericanStandardStartingTechs`), where it does nothing. In
+  a test, a tech made available with `delay ='20.00'` was there as soon as the research ended. `<EffectDuration>` sets how
+  long a tech lasts; it does not delay its start.
+- **Simulation:** yes: every player needs the key and the same techtree.
+- **Saved games:** the room and the time left are kept. Loaded without the key, the room given at that moment stays.
+- **Log** (with `log`): `timedTechs: player 1, unit 7, tech 10542: room +100 (researched); now 500, 500 with the limits`,
+  in tenths with `decimalPopulation 10`.
+
+Tests (2026-12-18, a copy of WoL, single player, minimised interface, Chinese and Colombians against the AI `wolNapoleon`;
+test data on `HouseMed`: an infinite tech with 10 room for 40 s, and one researched once with 5 room, Settler hitpoints
++100 and speed x1.5 for 25 s; the first rows with `decimalPopulation 10`):
+
+| Test | Result |
+|---|---|
+| Two houses one after the other, each with its 10 room, then the third with the other tech | pass: 40, 50, 60, 65, and each ends at its time, back to 40 |
+| The tech researched once: its effects | pass: Settlers 150 to 250 hitpoints, 150 again at the end, and the button is back |
+| Key off, the same data | the limit does not change, the button is back at once |
+| Saved and loaded with three effects active | pass: 65 room after the load, not more; all end at their time |
+| The same in a new start of the game | pass |
+| That save loaded with the key off | no crash; the extra 15 room stays for good |
+| The same tech queued twice in three selected houses (`researchInAllSelected`) | pass: the time starts again, 10 room each, not 20 |
+| A house converted while it lasts | pass: the old owner loses 10 + 10, the new one gets 10 + 10 and loses the extra 10 at the end |
+| A house destroyed, and one killed, while it lasts | pass: its 10 and its extra room go at once |
+| 53 population when the limit goes from 70 to 40 | pass: 53/40, nobody dies |
+| A research cancelled from the queue | pass: food back, no room |
+| `dinput8.dll` beside WoL's own `uhc.dll`, WoL's whole `wol.cfg` | pass: both techs, and a killed house |
+| A match against `wolNapoleon` (French) on ESOC Arkansas, 5 minutes, saved and loaded halfway, with every key of the round | pass: no crash, no AI script error |
+
+Not tested: multiplayer, a house that transforms in place (by the code, its extra room ends there).
 
 #### hcTargetTechs
 

@@ -2823,6 +2823,14 @@ SITES = [
     # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
     ("ResearchLimitCheck", 0x68FDD4, 0x0E),
     ("ResearchLimitActivate", 0x94CF80, 0x0E),
+    # timedTechs: the call 0x9E637B of the activation 0x94CF27 where a Research action ends (mov ecx,esi /
+    # mov byte [esp+23h],1 / call 94CF27h, the call redirected), with EDI the player and [action+10h] the unit. Verify
+    # only: the head of the population room adder 0x506A5F, thiscall(player, delta), and its read of the encoded room
+    # [player+74h]; and removeEffects' call 0x94DDC8 of the effect removal with its arguments.
+    ("TimedTechActivateCall", 0x9E6374, 0x0C),
+    ("TimedTechAddRoom", 0x506A5F, 0x0C),
+    ("TimedTechRoomKey", 0x506A6B, 0x16),
+    ("TimedTechRemoveCall", 0x94DDBF, 0x09),
     # nextBuildFree: the calls of the cost getter 0x480B1E (5 B each, call 480B1Eh) it redirects to a wrapper that
     # prices a foundation of the player's free type at 0 while he has a free build: the build command's executor
     # FUN_007D79D6 0x7D7A85 (paid at 0x7D7F8A), the build mode 0x7E4494, the command panel button 0x695B33, the
