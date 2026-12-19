@@ -7161,7 +7161,8 @@ With this pair the arrival watcher tolerates a 100 ms idle gap between waypoints
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
 For each stationary unit in the configured tactic it tracks heading changes across
-the wrap at 180 degrees. In Idle the observer holds the displayed heading through
+the wrap at 180 degrees. A change under 3 degrees at rest is followed with no gesture:
+the game corrects the heading by about 1 degree when a unit arrives. In Idle the observer holds the displayed heading through
 the reach and lift. It eases the root through the arc and offsets the wheels against
 the parent rotation. A two-segment solver follows the two hand contacts of the
 flat rig and alternates the planted foot. A new turn during the pivot can reuse
@@ -7170,7 +7171,9 @@ position to choose between the rear stance and a side step with weight transfer.
 The observer saves the 24 displayed character transforms per unit. A hip discontinuity
 or a move from the side starts a 450 or 550 ms blend with staggered feet. An interrupted
 blend starts from the last rendered pose. The overlay drops stale snapshots and
-resets on a tactic change. It sends no commands. The transport rig uses authored
+resets on a tactic change. It sends no commands. The selection ellipse is drawn from
+the unit's heading and so leads the figure during a turn; the code that draws it is
+not located (the decal effects are loaded at `0x7F0CE3`). The transport rig uses authored
 transition clips from the tactic file. See `grannyhooks.cpp` for the shared callback.
 
 ### autoScout

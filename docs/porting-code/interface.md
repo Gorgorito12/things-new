@@ -9561,6 +9561,12 @@ void Update(Turn& t, const char* unit, int now, const char* db) {
     t.correction = 0;
   }
   t.atRest = action == kIdle;
+  // At rest, a correction under 3 degrees (the one the game makes on arrival) is followed without the gesture.
+  if (t.atRest && !t.duration && std::abs(change) >= XMConvertToRadians(.75f) &&
+      std::abs(change) < XMConvertToRadians(3.f)) {
+    t.heading = h;
+    return;
+  }
   if (std::abs(change) >= XMConvertToRadians(.75f)) {
     t.heading = h;
     // Follow a series of small updates without restarting the stride each tick.
