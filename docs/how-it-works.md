@@ -1273,7 +1273,7 @@ kill flags 1 0 0 for the log) and `0x4B4DC2(1, 0, 0)` at 0x7CD0DC for a proto wi
 ID, and the kill handler's wrapper reads it to tell a delete from a trigger's kill, which has the same flags). A proto
 without `<DetonationCommand>` gets no blast on a delete; the stock `uiDeleteSelectedUnit` from `exec` crashes on a null
 UI pointer before the selection, so the test used the real Delete key. The threshold: `overhealsources.cpp`'s hook at
-0x4823A3 now reports every loss (`g_hpLoss`) before it is applied, and `detonationDeath` compares the HP after it with
+0x4823A3 now reports every loss (`AddHpLossObserver`, `hploss.h`) before it is applied, and `detonationDeath` compares the HP after it with
 the max HP of 0x480408 (modifiers counted); at or under the threshold it asks the kill queue with the combat flags once
 (a set of unit IDs until the handler runs), so the drain fires the blast exactly as for a killing blow; with a decay it
 only arms the unit. The decay: a `std::map` by unit ID walked after each world update (`AddWorldTick`, now 8 slots),
@@ -8718,6 +8718,28 @@ REA and tried in game (docs/engine-symbols.md, "Culture UI: the style switch dur
 - Cost: one compare per textured draw with no style; with one, a world check and a table load. `perfprobe.py` with a
   style active against the key off, the same skirmish: no change beyond the run-to-run spread (795 / 748 fps; UHC.dll
   0.2 % / 0.1 % of the main thread's samples).
+
+### lowHitpointHeal
+
+**Seeing the loss.** Every loss of a hit passes through the add-HP function 0x4823A3 with a negative amount: TakeDamage's
+subtraction (0x49B822), so melee, shots, area damage, the ticks of `damageOverTime` and the trigger damage effects. The
+hook there is shared with the overheal keys; `AddHpLossObserver` (`hploss.h`) lists the keys that want each loss. It can
+run inside an update over the unit's own actions, and the loss is not applied yet, so the key only notes the unit's ID.
+
+**The heal** is done after the world update of that step (`worldtick.h`, after the ticks of `damageOverTime` and
+`detonationDeath`). A noted unit heals when it has hit points left, its dead bit (11) is clear, vtable slot A4h says it is
+alive, it is built (0x44DDB4), its current action `[[unit+58h]+24h]` is not the knocked-out one (type byte 2Bh at `+60h`)
+and it is under its threshold. A unit the step killed has 0 hit points, so it is never brought back. The heal is the
+stock setter 0x4820A1 with flag 0. A unit still under its threshold while its cooldown runs stays noted and is looked at
+after each step, so it heals when the cooldown ends; any other is forgotten until its next loss. The noted IDs are in an
+ordered set, so every machine walks them in the same order.
+
+**The cooldown** is the game time of the last heal, in a marker of stat 72h on the unit (`savedmarkers.h`), which the
+game saves and loads. It is the only copy. When another game is running (another world, the time going back, the step
+count jumping) or a tech turned the ability on, one walk over the units notes those that have it, so a unit that was
+already under its threshold is seen without a new loss.
+
+**The tech switch** is `desperateFight`'s (`protoswitch.h`).
 
 ### impactBoneFix
 

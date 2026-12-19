@@ -51,6 +51,7 @@ PAGES = {
         "Tech rollover": ["src/techrollover.h", "src/techrollover.cpp", "src/hooks/techrollover_hooks.asm"],
         "Button corner texts": ["src/buttoncorners.h", "src/buttoncorners.cpp", "src/hooks/buttoncorners_hooks.asm"],
         "On/off switch of a passive ability": ["src/protoswitch.h"],
+        "Hit point losses": ["src/hploss.h", "src/features/overhealsources.cpp"],
         "ROF reads": ["src/rofreads.h", "src/rofreads.cpp", "src/hooks/rofreads_hooks.asm"],
         "Floating bars": ["src/floatingbars.h", "src/floatingbars.cpp", "src/hooks/floatingbars_hooks.asm"],
         "UI gadgets": ["src/uigadgets.h", "src/uigadgets.cpp"],
@@ -134,6 +135,7 @@ PAGES = {
         "veterancyBonus": ["src/features/veterancy.cpp"],
         "killSpawn": ["src/features/killspawn.cpp"],
         "partisans": ["src/features/partisans.cpp", "src/hooks/partisans_hooks.asm"],
+        "lowHitpointHeal": ["src/features/lowhitpointheal.cpp"],
         "detonationDeath": ["src/features/detonation.cpp", "src/hooks/detonation_hooks.asm"],
         "impactBoneFix": ["src/features/impactbones.cpp", "src/hooks/impactbone_hooks.asm"],
         "customImpactTypes": ["src/features/impacttypes.cpp", "src/hooks/impacttype_hooks.asm"],
@@ -254,7 +256,7 @@ HELPER_OF = {
     "canresearch.h": "can-research-test", "techrollover.h": "tech-rollover", "buttoncorners.h": "button-corner-texts",
     "rofreads.h": "rof-reads", "floatingbars.h": "floating-bars", "progresspie.h": "progress-pie",
     "statpanelrows.h": "stat-panel-rows-the-normal-interface", "garrisonobservers.h": "garrison-entries",
-    "rolloverciv.h": "rollover-civ", "protoswitch.h": "onoff-switch-of-a-passive-ability",
+    "rolloverciv.h": "rollover-civ", "hploss.h": "hit-point-losses", "protoswitch.h": "onoff-switch-of-a-passive-ability",
 }
 LANG = {".cpp": "cpp", ".h": "cpp", ".asm": "asm", ".inc": "asm"}
 

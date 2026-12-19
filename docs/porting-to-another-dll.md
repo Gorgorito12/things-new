@@ -15,7 +15,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
 | Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
-| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `desperateFight`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
+| Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `spreadAnyAccuracy`, `containedUnitsROF`, `desperateFight`, `lowHitpointHeal`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc` | [combat](porting-code/combat.md) |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
 | Techs and transforms | `techPrereqRecheck`, `transformUpdatesLOS`, `transformInventory`, `transformSpan`, `hcTargetTechs`, `perCivEffects`, `resendableCards`, `quickArrivalCards` | [techs](porting-code/techs.md) |
@@ -585,6 +585,17 @@ Code: [combat](porting-code/combat.md#detonationdeath). It needs `AddProtoTagHan
   `[cmd+5Ch]`) marks the trigger `Kill`. A knockout is proto flag 123 (`[[proto+50h]+0Fh] & 8`).
 - **Test:** the tag on a proto: when one dies, what stands around it takes the action's damage, and the action's impact
   effect (or the tag's) plays there.
+
+### lowHitpointHeal
+
+Code: [combat](porting-code/combat.md#lowhitpointheal), with the hit point losses, the world tick, the saved markers, the
+proto tags and the tech subtypes of the [helpers](porting-code/helpers.md#hit-point-losses).
+
+- **No site of its own:** the shared add-HP hook (`0x4823A3`, 8 B), which calls the loss observers for a negative amount,
+  and the world tick (`0x481A57`). Never heal inside the first: the loss is not applied yet.
+- **The heal:** `0x4820A1` (`thiscall(unit, float, 0)`), after the step, for a unit with hit points above 0.
+- **The cooldown:** a marker of stat 72h, word 0 `0x4C484801`, word 1 the game time of the last heal.
+- **Test:** `Damage Unit Percent` 95 on a Halberdier: back to 100 % in the same step; again 5 s later: it stays at 5 %.
 
 ### impactBoneFix
 

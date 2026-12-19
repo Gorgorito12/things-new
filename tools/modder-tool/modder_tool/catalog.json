@@ -1867,6 +1867,21 @@
    "aliases": []
   },
   {
+   "key": "lowHitpointHeal",
+   "group": "Combat",
+   "summary": "<LowHitpointHeal below=\"0.1\" cooldown=\"300\">1</LowHitpointHeal> in a proto: when the unit is left with less than that share of its hit points, it heals at once to the...",
+   "description": "<LowHitpointHeal below=\"0.1\" cooldown=\"300\">1</LowHitpointHeal> in a proto: when the unit is left with less than that share of its hit points, it heals at once to the share in the text (1: all of them), then not again for that many seconds of game time. What is left out takes the values shown, so <LowHitpointHeal/> is enough. A hit that kills still kills. With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype LowHitpointHeal, 1 on, 0 off (on a proto with no tag, with the values shown). The cooldown is kept in saved games. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each heal.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#lowhitpointheal",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "detonationDeath",
    "group": "Combat",
    "summary": "<DetonationProtoAction>Name</DetonationProtoAction> in a proto fires that action around the unit when it dies, through the stock area damage: the action needs DamageArea...",
@@ -3326,8 +3341,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 204,
-  "in_catalog": 198,
+  "handled_keys": 205,
+  "in_catalog": 199,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

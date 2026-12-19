@@ -16,7 +16,8 @@
 // increasingTrainBlocks (on a building: a unit's next block, word 0 'IB' << 16 | 1), 70h civNotDeleteable (the tech
 // switches of each player, on one carrier unit, word 0 'ND' << 16 | player << 8 | 1), 71h nextBuildFree (a player's free
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
-// free build paid for; word 0 'NB' << 16 | player << 8 | kind).
+// free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
+// game time of the unit's last heal, word 0 'LHH' << 8 | 1).
 #pragma once
 
 #include <cstdint>

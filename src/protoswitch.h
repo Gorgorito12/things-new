@@ -1,6 +1,7 @@
-// An on/off switch per player for a passive ability that a proto tag gives (desperateFight): the tag says whether the
-// proto starts with it, and a Data tech subtype turns it on or off on one player's copy of the proto (techsubtypes.h).
-// Filled while the data loads and by the techs, which run again after a saved game loads; cleared on every data load.
+// An on/off switch per player for a passive ability that a proto tag gives (desperateFight, lowHitpointHeal): the tag
+// says whether the proto starts with it, and a Data tech subtype turns it on or off on one player's copy of the proto
+// (techsubtypes.h). Filled while the data loads and by the techs, which run again after a saved game loads; cleared on
+// every data load.
 #pragma once
 
 #include <cstdint>

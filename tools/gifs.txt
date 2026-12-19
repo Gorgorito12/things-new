@@ -62,6 +62,8 @@ kothBaseProtection-wol 0 20 2
 kothBaseProtection-wol-control 0 20 2
 lifespanAfterConstruction-wol 1 48 3
 lifespanAfterConstruction-wol-control 1 30 2
+lowHitpointHeal-wol 0 27 2.5
+lowHitpointHeal-wol-control 0 20 2
 liveBuildingWorkRate-trainpoints-wol 2 40 3
 liveBuildingWorkRate-trainpoints-wol-control 2 40 3
 liveBuildingWorkRate-wol 2 40 2

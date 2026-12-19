@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
@@ -3561,6 +3562,7 @@ Attacks, armor, and what a hit does.
 | [`killSpawn`](#killspawn) | A civ turns the enemies it kills into livestock: `<killSpawn>` in civs.xml lists the animals and their weights, with a chance and the victims' types; a `Data` tech can change the chance. | **new** | The tags on the civ in `civs.xml`. | confirmed (single player) |
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
+| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -6347,6 +6349,88 @@ damagePropagation [log]
   the game's update 0.17 ms a frame with the key, 0.23 ms without; no frame over 50 ms with the key.
 - **Tested in WoL** (2026-11-28, single player, Ethiopians against Egyptians, and a skirmish against a European AI):
   see "How it was tested" in [how-it-works.md](how-it-works.md#damagepropagation). WoL #115.
+
+#### lowHitpointHeal
+
+*A unit about to die heals completely, once every few minutes.*
+
+**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Friday 2026-12-18 19:02
+
+![lowHitpointHeal in WoL](media/lowHitpointHeal-wol.gif)
+
+*In WoL, with `lowHitpointHeal log` and `<LowHitpointHeal/>` on the `Hussar` (a skirmish on a test map, the minimised
+interface, British against a German AI):* a British Hussar, selected, fights six German Crossbowmen. At 19.2 s of game time
+it is left with 23.6 of its 320 hit points and is back at 320 at once (the line at the bottom). It goes on and kills five
+of them; the next time it falls under 10 % the cooldown still has 280 s to go, and it dies. At two and a half times the
+speed.
+[Full video (MP4)](media/lowHitpointHeal-wol.mp4).
+
+![lowHitpointHeal in WoL, key off](media/lowHitpointHeal-wol-control.gif)
+
+*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It falls at about 23 s of game
+time, after killing two of them. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+
+```
+lowHitpointHeal [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<LowHitpointHeal/>                                             <!-- below 10 %: heals to 100 %, then not for 300 s -->
+<LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>    <!-- the same, written out -->
+<LowHitpointHeal below="0.2" cooldown="600">0.5</LowHitpointHeal>  <!-- below 20 %: heals to 50 %, every 10 minutes -->
+<LowHitpointHeal active="0"/>                                  <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
+<Effect type='Data' amount='1.00' subtype='LowHitpointHeal' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+```
+
+- **The values:** `below` and the text are shares of the unit's hit points, from 0 to 1; the text must be above `below`.
+  `cooldown` is in seconds of game time, 0 to 86400. One tag per proto. The request says only "a very large cooldown": 300 s
+  is ours, so change it as you need.
+- **When it heals:** at the end of the step in which the unit loses the hit points, whatever took them: melee, shots, area
+  damage, poison ([`damageOverTime`](#damageovertime)), a trigger. Several hits in the same step count together.
+- **A hit that kills still kills:** the unit must be left with hit points. Units with few hit points, or against strong
+  attacks, can go from above the threshold to dead in one hit: raise `below` for them.
+- **During the cooldown** the unit takes damage as any other. If it is still alive and under the threshold when the cooldown
+  ends, it heals then, with no new hit.
+- **Not healed:** a knocked out explorer or hero, and a building that is not finished.
+- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
+  no tag it uses the default ones. A unit already under the threshold heals as soon as the tech is in.
+- **With other keys:** for a unit marked by [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without
+  the overheal. With [`desperateFight`](#desperatefight), the healed unit goes back to its normal rate.
+- **A transform** into another proto (`TransformUnit`) ends the cooldown: the game drops what the unit carries.
+- **Not covered:** nothing on the unit shows the heal or its cooldown.
+- **Saved games:** the cooldown goes on after a load.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `lowHitpointHeal: applied`. With `log`, the tags read, each heal and each wait (up to 400): `20.0 s: unit 22
+  (Halberdier) of player 1 heals from 10.0 to 200.0 of 200.0; not again for 300 s`. A wrong tag is named in the log and
+  ignored.
+- **Status:** confirmed (2026-12-18, single player, WoL copy, German AI):
+  - trigger damage of 95 %: a Halberdier from 10 to 200, a Hussar from 17.6 to 352, an Outpost with
+    `below="0.2"` and the text 0.5 from 300 to 1000 of 2000;
+  - hit again 5 s later, the Halberdier stayed at 10; the Hussar, with a cooldown of 15 s, healed 15.0 s after its first
+    heal with no new hit;
+  - real fights, the German AI's units too: Hussars against Halberdiers, and a Dopplesoldner among Grenadiers (area damage);
+  - poison: a Dopplesoldner whose attackers were already gone healed on the tick that left it at 67.5 of 230
+    (`below="0.3"`);
+  - hits that kill: a trigger's 5000 on a Halberdier at full hit points, and a Falconet's shot on a Dopplesoldner at 34 %.
+    Both died, with the heal ready;
+  - an Explorer knocked out by 5000 damage was not healed, and recovered slowly as always;
+  - saved at 66 s with the Hussar waiting, the game closed and started again, loaded: it healed at 75.0 s, when its cooldown
+    ended, and the Halberdier went on waiting;
+  - a tech (at 45 s) healed at once a `Dragoon` (`active="0"`) and a `Pikeman` (no tag) that were under the threshold. A save
+    of before the tech, loaded in the same process: no heal until the tech came;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`), with the overheal keys, `damageOverTime`,
+    `damagePropagation` and `detonationDeath` on: 14 keys applied, 0 failed, and the Dragoon healed;
+  - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
+    320, not to 640;
+  - the AI plays on (no XS error).
+- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too. The
+  `perfprobe.py` comparison is pending.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
