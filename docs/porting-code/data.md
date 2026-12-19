@@ -129,6 +129,7 @@ constexpr KnownTag kKnownTags[] = {
     {L"DirectionalWidth", "directionalAttack"},
     {L"DirectionalDamageFactor", "directionalAttack"},
     {L"SpreadFactor", "spreadAnyAccuracy"},
+    {L"ReturnProjectile", "returningProjectile"},
     {L"ModifyAmount", "unitResourceAuras"},
     {L"ModifyTargetLimit", "unitResourceAuras"},
     {L"TargetGaia", "unitResourceAuras"},

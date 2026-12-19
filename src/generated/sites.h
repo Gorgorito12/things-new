@@ -3725,4 +3725,13 @@ inline constexpr Site kAgeBarTcQuery{"AgeBarTcQuery", 0x00465D29, kAgeBarTcQuery
 inline constexpr std::uint8_t kAgeBarQueueCallBytes[] = {0xE8, 0x59, 0x8D, 0xFF, 0xFF};
 inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQueueCallBytes, sizeof(kAgeBarQueueCallBytes)};
 
+inline constexpr std::uint8_t kReturnProjectileCreateBytes[] = {0xE8, 0x2C, 0xF4, 0xFF, 0xFF, 0x8B, 0xE8};
+inline constexpr Site kReturnProjectileCreate{"ReturnProjectileCreate", 0x0049969B, kReturnProjectileCreateBytes, sizeof(kReturnProjectileCreateBytes)};
+
+inline constexpr std::uint8_t kProjectileSetupBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x88, 0xCC, 0x00, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x85, 0x49, 0x65, 0x20, 0x00};
+inline constexpr Site kProjectileSetup{"ProjectileSetup", 0x004999E5, kProjectileSetupBytes, sizeof(kProjectileSetupBytes)};
+
+inline constexpr std::uint8_t kProjectileFlightBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x18, 0x53, 0x33, 0xDB, 0x39, 0x98, 0x3C, 0x01, 0x00, 0x00, 0x56, 0x8B, 0xF1};
+inline constexpr Site kProjectileFlight{"ProjectileFlight", 0x004A5725, kProjectileFlightBytes, sizeof(kProjectileFlightBytes)};
+
 }  // namespace uhc::sites
