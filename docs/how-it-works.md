@@ -1414,6 +1414,31 @@ part is `dealt × share / (1 − share)`, given as damage, so without armor; wit
 p8 = 1 (no second alert or sound), p11 = 0 (no flinch) and p12 = −2 (no impact). The sum is returned. A flag keeps a hit set off
 inside a share (a blast at the unit's death) from being shared again.
 
+**Damage types.** `<ShieldDamageType>` goes through the shared action tag hook (`actiontags.h`) and is kept by {proto ID,
+action name}. The names become bits of the database's damage type list (`[db+44h]`, count `[db+48h]`) at the first hit. A
+hit's type is the byte `[[action+24h]+5]`; a hit with no action has none, so an aura limited to types leaves it alone.
+Carriers are filtered by type before the largest share is chosen.
+
+**Techs.** The share of a hit is read from the carrier's action, `[tactics+ACh]` (the player's copy), not from the modifier: the
+aura update writes the value into a modifier only when it makes it (a dancer's apart), so a tech would miss the units already
+covered. `ShieldShare` (`techsubtypes.h`) changes that field through `0x7F892A`. `MaximumRange` is stock, on the range array
+`[action+18h]`, but a unit's action copies its range to `[action+24h]` when it is set up (`0x4B3190`): the `call` of the scan in
+the aura update (`0x9D0443`) goes to a wrapper that, for a Shield aura, copies it again (`0x4946D6`) and then runs the scan
+`0x9CFF9A`. Nothing is saved: the techs' effects run again after a load.
+
+**Reflect.** After the shares, with the same flag on, `sum × <ShieldReflect>` goes to the attacker through the stock function below
+the handlers, so it is never shared or reflected again. Its arguments are the carrier's player, proto and unit ID, no action,
+the damage as given (no armor), p8 = p9 = 1, p11 = 0, p12 = −2 and p13 = 1. The attacker is looked up by the hit's unit ID: one that is
+gone, dead, contained (`[unit+6Ch]`), a projectile (proto flag 0Ah) or no longer an enemy of the carrier's player is left
+alone. Its death goes through the game's kill queue, after the update, so the attack in progress still has its unit. The tag's
+value is kept with the damage types; the `ShieldReflect` subtype's, per player's copy of the action.
+
+**Allies.** The scan returns the units of every player; it is the filter `0x9D0238` that keeps only the owner's (`0x9D0291`). Its one
+call, `0x9D0633`, is a shared hook (`aurafilter.h`, with `auraStacking`): when the stock filter refuses a unit and the aura covers
+allies, the key asks for an ally (`0x4707EC` with the other player's ID, not player 0) and runs the filter's other tests again:
+alive (vtable `+A4h`, `0x4802C6`), built (`0x44DDB4`), and the proto ID or abstract type of the action (`[tactics+9Eh]`,
+`[tactics+9Ch]`). From there the target is as any other for the game. The alliance and the switch are asked again at each hit.
+
 ### damagePropagation
 
 **What stock has.** TakeDamage `0x49B3D9` deals a hit: the damage from the action (base × bonus against the victim ×

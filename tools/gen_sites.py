@@ -1661,6 +1661,9 @@ SITES = [
     # unit ID and modifier ID into [action+68h]
     ("ShieldAuraVtable", 0x9CFF87, 6),
     ("ShieldAuraTargets", 0x9D069F, 0x0A),
+    # shieldAuras: the update's read of <ModifyMultiplier> ([tactics+0ACh]; verify only) and its call of the scan
+    ("ShieldAuraShare", 0x9D0381, 9),
+    ("AuraScanCall", 0x9D0443, 5),
     # unitResourceAuras: the stock update's reading of <ModelAttachment> ([protoAction+A4h], the bone at
     # +A8h) and the functions it calls: model by ID, has it (thiscall(unit, model), ret 4), hang it
     # (thiscall(unit, object, bone, byte), ret 0Ch), take it off (thiscall(unit, model), ret 4)

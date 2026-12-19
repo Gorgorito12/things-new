@@ -41,6 +41,7 @@ Contents:
 - [Tech rollover](#tech-rollover)
 - [Button corner texts](#button-corner-texts)
 - [On/off switch of a passive ability](#onoff-switch-of-a-passive-ability)
+- [Aura filter](#aura-filter)
 - [Hit point losses](#hit-point-losses)
 - [ROF reads](#rof-reads)
 - [Floating bars](#floating-bars)
@@ -2178,6 +2179,12 @@ inline constexpr Site kShieldAuraVtable{"ShieldAuraVtable", 0x009CFF87, kShieldA
 
 inline constexpr std::uint8_t kShieldAuraTargetsBytes[] = {0x89, 0x0C, 0xF8, 0x8B, 0x55, 0x00, 0x89, 0x5C, 0xFA, 0x04};
 inline constexpr Site kShieldAuraTargets{"ShieldAuraTargets", 0x009D069F, kShieldAuraTargetsBytes, sizeof(kShieldAuraTargetsBytes)};
+
+inline constexpr std::uint8_t kShieldAuraShareBytes[] = {0x8B, 0x46, 0x04, 0x8B, 0x88, 0xAC, 0x00, 0x00, 0x00};
+inline constexpr Site kShieldAuraShare{"ShieldAuraShare", 0x009D0381, kShieldAuraShareBytes, sizeof(kShieldAuraShareBytes)};
+
+inline constexpr std::uint8_t kAuraScanCallBytes[] = {0xE8, 0x52, 0xFB, 0xFF, 0xFF};
+inline constexpr Site kAuraScanCall{"AuraScanCall", 0x009D0443, kAuraScanCallBytes, sizeof(kAuraScanCallBytes)};
 
 inline constexpr std::uint8_t kAuraModelBlockBytes[] = {0x8B, 0x80, 0xA4, 0x00, 0x00, 0x00, 0x83, 0xF8, 0xFF};
 inline constexpr Site kAuraModelBlock{"AuraModelBlock", 0x009D053F, kAuraModelBlockBytes, sizeof(kAuraModelBlockBytes)};
@@ -4734,6 +4741,7 @@ inline constexpr Feature kFeatures[] = {
     {"moveStartAnimation", ApplyMoveStart},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
+    // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.
     {"auraStacking", ApplyAuraStacking},
     // Last of the new keys: it redirects the four calls of the BuildingWorkRate getter, which
     // liveBuildingWorkRate and noTrainNearEnemyTC verify as stock bytes. It shares g_uhcBwrTrainGetter with
@@ -8304,6 +8312,7 @@ float BuildWorkFactor(const char* worker);                  // bwrauras.cpp: the
 bool WorkAura(const char* unit, std::wstring* out);         // bwrauras.cpp: "+20% work"
 bool GatherAura(const char* unit, std::wstring* out);       // gatherauras.cpp: "+20% gold"
 bool ShieldAura(const char* unit, std::wstring* out);       // shieldauras.cpp: "25% shielded"
+bool ShieldCarrier(const char* unit, std::wstring* out);    // shieldauras.cpp: "protecting 5 units"
 bool ResourceAura(const char* unit, std::wstring* out);     // unitresource.cpp: "pays 0.10 <wood>/s", "-0.05 <wood>/s"
 
 }  // namespace uhc::unitinfo
@@ -10221,6 +10230,106 @@ class ProtoSwitch {
 };
 
 }  // namespace uhc
+```
+
+## Aura filter
+
+### src/aurafilter.h
+
+```cpp
+// The one call 0x9D0633 of the stock aura filter 0x9D0238, in the aura update FUN_009D033E: which of the units in range
+// an AutoRangedModify action takes. Shared by auraStacking (<ForbidUnitType>) and shieldAuras (allies).
+#pragma once
+
+namespace uhc {
+
+// Runs for each unit in range that the action does not hold yet, at every update of the aura: cheapest test first.
+// `accepted` is the stock filter's answer, or that of the filter added before; returns the new one. The update gives an
+// accepted target its modifier and keeps it until it leaves the range or dies.
+using AuraFilter = bool (*)(const char* action, const char* target, bool accepted);
+
+// Redirects the call the first time, after checking the site's stock bytes. The filters run in kFeatures order.
+bool AddAuraFilter(AuraFilter filter);
+
+}  // namespace uhc
+```
+
+### src/aurafilter.cpp
+
+```cpp
+#include "aurafilter.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+extern "C" void UhcAuraFilterHook();  // hooks/aurafilter_hooks.asm
+
+namespace {
+
+using FilterFn = bool(__thiscall*)(const char* action, const char* target);
+const auto kFilter = reinterpret_cast<FilterFn>(0x009D0238);
+
+constexpr std::size_t kMaxFilters = 4;
+uhc::AuraFilter g_filters[kMaxFilters] = {};
+std::size_t g_filterCount = 0;
+
+}  // namespace
+
+// Instead of the filter 0x9D0238, at its one call 0x9D0633.
+extern "C" bool __stdcall UhcAuraFilter(const char* action, const char* target) {
+  bool accepted = kFilter(action, target);
+  for (std::size_t i = 0; i < g_filterCount; ++i) {
+    accepted = g_filters[i](action, target, accepted);
+  }
+  return accepted;
+}
+
+namespace uhc {
+
+bool AddAuraFilter(AuraFilter filter) {
+  if (g_filterCount == kMaxFilters) {
+    Log(L"aura filter: more than %u filters", static_cast<unsigned>(kMaxFilters));
+    return false;
+  }
+  if (g_filterCount == 0 &&
+      (!VerifyAll("aura filter", {&sites::kAuraFilterCall, &sites::kAuraFilter}) ||
+       !WriteCall(sites::kAuraFilterCall.va, reinterpret_cast<const void*>(&UhcAuraFilterHook)))) {
+    return false;
+  }
+  g_filters[g_filterCount++] = filter;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/aurafilter_hooks.asm
+
+```asm
+; The shared aura filter (src/aurafilter.cpp). One hook in the aura update FUN_009D033E.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcAuraFilter PROTO STDCALL action:DWORD, target:DWORD
+
+.code
+
+; Replaces the target of the call at 0x9D0633: the filter 0x9D0238, thiscall(action, target), ret 4.
+; The update reads AL. The C++ code calls the stock filter itself.
+UhcAuraFilterHook PROC
+    TRACE_ONCE "aura filter (0x9D0633)"
+    mov eax, dword ptr [esp+4]
+    invoke UhcAuraFilter, ecx, eax
+    ret 4
+UhcAuraFilterHook ENDP
+
+END
 ```
 
 ## Hit point losses
