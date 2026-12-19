@@ -3,7 +3,23 @@ Reply to JTMaston and Punchline, round of 2026-12-18, part 3: the mechanics
 One block per Discord thread. Everything here is for the next build.
 
 @@A@@
-@@B@@
+2. Temporary techs (#141): new key timedTechs.
+
+   Yes, it is possible now. Add these two tags to a tech that has YPInfiniteTech:
+
+       <Flag>YPInfiniteTech</Flag>
+       <EffectDuration>60</EffectDuration>
+       <BuildingPopulation>10</BuildingPopulation>
+
+   The house that researches it gives 10 more population for 60 seconds of game time. Then the bonus ends and the tech is
+   back in that house. Each house has its own bonus, time and button, and the panel counts the seconds down. If the house is
+   destroyed, its bonus goes with it; units over the limit are not killed.
+
+   Without YPInfiniteTech, <EffectDuration> works for normal techs too: the tech's effects end for the whole player and it
+   can be researched again.
+
+   About "delay": the game never reads it on tech effects. You have it on 18 effects, where it does nothing.
+
 @@C@@
 @@D@@
 5. Deflection (#144): new key shieldAuras.

@@ -2845,6 +2845,21 @@
    "aliases": []
   },
   {
+   "key": "timedTechs",
+   "group": "Techs and transforms",
+   "summary": "A tech whose effect ends by itself, after which it can be researched again.",
+   "description": "A tech whose effect ends by itself, after which it can be researched again. In the techtree, as children of the <Tech>: <EffectDuration>60</EffectDuration>, the game seconds it lasts, and, if wanted, <BuildingPopulation>10</BuildingPopulation>, population room that only the building that researched it gives meanwhile. With YPInfiniteTech each building has its own time and room; without it the tech is the player's, one at a time, and its <Effects> are undone at the end too. A lost building takes its room with it, a captured one gives it to its new owner; nobody dies when the room goes. The tech's rollover and the building's panel show the time left (\"notext\" leaves them as they were). Changes the simulation: every player needs the same setting. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#timedtechs",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "researchLimit",
    "group": "Techs and transforms",
    "summary": "A tech effect type='Data' subtype='ResearchLimit' on a Tech target (<Target type='Tech'>X</Target>) gives the player uses of X, as a card's maxcount...",
@@ -3326,8 +3341,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 204,
-  "in_catalog": 198,
+  "handled_keys": 205,
+  "in_catalog": 199,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

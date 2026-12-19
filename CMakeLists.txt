@@ -193,6 +193,7 @@ set(UHC_SOURCES
   src/features/civnotdeleteable.cpp
   src/features/levymessages.cpp
   src/features/researchinallselected.cpp
+  src/features/timedtechs.cpp
   src/features/nextbuildfree.cpp
   src/features/transform.cpp
   src/features/transformspan.cpp

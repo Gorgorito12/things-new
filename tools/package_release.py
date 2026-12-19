@@ -412,6 +412,9 @@ sliderArt [log]               barTrackArt="<path>" and barThumbArt="<path>" on a
 wheelScrollsText [rows] [log]  the mouse wheel scrolls the text under the cursor, if it has a scroll bar
 researchInAllSelected [log]   <Flag>ResearchInAllSelected</Flag>: a click on that tech or levy starts it in
                               every selected building that can (a tech needs YPInfiniteTech too)
+timedTechs [notext] [log]     <EffectDuration>60</EffectDuration> in a tech: its effect ends after those seconds and it
+                              can be researched again; <BuildingPopulation>10</BuildingPopulation>: population room
+                              of the building that researched it only
 incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in a formatText
                               gadget: what the shown player gathered and trickled over the
                               last seconds (default 20), per second or per minute
