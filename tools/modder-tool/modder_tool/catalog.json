@@ -1927,6 +1927,21 @@
    "aliases": []
   },
   {
+   "key": "passiveAbilities",
+   "group": "Combat",
+   "summary": "<PassiveAbility name=\"...\" ...> in a proto, any number of them, each a passive ability of the unit.",
+   "description": "<PassiveAbility name=\"...\" ...> in a proto, any number of them, each a passive ability of the unit. State: stat=\"Damage\" below=\"0.5\" with the text 1.25 multiplies that stat while the unit has less than that share of its hit points; above=\"0.95\" is the other way round; ramp=\"1\" grows with the distance to the threshold, in 5 % steps; trigger=\"lifespan\" looks at the share of its <Lifespan> left instead. Stats: Damage, Armor, DamageTaken, ROF (attacks that many times as often), MaxHP and the other <ModifyType> names. With radius=\"12\" unittype=\"AbstractInfantry\" the owner's units of that type around it get it instead of the unit. Event: on=\"low\" (it falls under below=), on=\"kill\" or on=\"allyDeath\" (a unit of unittype= of its player dies within radius=), at most every cooldown= seconds and uses= times: heal= (a share of its hit points), stat= for duration= seconds, blast= (one of its actions with a DamageArea, around it), impacteffect=, lifespan= (seconds added), transform= (a proto). active=\"0\" starts without it, until a tech turns it on: the Data subtype PassiveAbility with ability=\"name\" and field=\"active\", value, below, above, radius, cooldown, duration, heal, lifespan or uses. nameid= is the string the unit panel shows ({passives} in minUIStats). Saved games keep the state. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each change.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#passiveabilities",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "broadsideMuzzleLimit",
    "group": "Combat",
    "summary": "Ships whose proto lists this unit type (a new marker, a stock type or a proto name) fire from up to N muzzles per side in a broadside (BroadsideAttack actions) instead...",
@@ -3052,7 +3067,7 @@
    "key": "minUIStats",
    "group": "Interface",
    "summary": "The minimized interface (optionminimizedui) shows what the normal one shows, and more.",
-   "description": "The minimized interface (optionminimizedui) shows what the normal one shows, and more. A data file (default data\\uhc\\minuirows.xml) lists top-level formatText gadgets of uiunitselectionmin.xml and the items each shows (one, or several in a text= template): hitpoints, speed (live), baseSpeed, los, armor, garrison, trainPoints, buildPoints, rof, range, minRange, area, projectiles (shots before the reload x projectiles a shot, as the data's <NumberOfShots> and <NumberProjectiles> write them; projectiles=\"combat\" in the file: as numberOfShots fires them), cost, population, bounty, buildLimit, inventory, lifespan, buildTime (a building under construction: time to finish at its builders' rates), buildProgress, buildRate (a builder's points per second), regen (HP per second), and, with those keys on, overheal, veterancy, poison, randomCost, shipments, gatherRate, auras (what this DLL's aura keys do to the unit); <bigPanelRows> mirrors the normal stat panel's rows the minimized panel lacks (more attacks, gatherers). The minimized panel's resists also show a building's armor, and each item is a data ref for any formatText: {uhcSpeed}, {uhcLOS}, {uhcArmor}, ... Without the gadgets nothing new shows but those two. A row that the unit portraits of a mixed selection cover, or a shown <avoid> gadget, is hidden while they do (overlap=\"show\" keeps it). [string:ID] in a row is that string of the string table (translatable labels); spill=\"<gadget>\" puts what does not fit a row's line on the next row's line when that row is empty. UI only: players may set it differently.",
+   "description": "The minimized interface (optionminimizedui) shows what the normal one shows, and more. A data file (default data\\uhc\\minuirows.xml) lists top-level formatText gadgets of uiunitselectionmin.xml and the items each shows (one, or several in a text= template): hitpoints, speed (live), baseSpeed, los, armor, garrison, trainPoints, buildPoints, rof, range, minRange, area, projectiles (shots before the reload x projectiles a shot, as the data's <NumberOfShots> and <NumberProjectiles> write them; projectiles=\"combat\" in the file: as numberOfShots fires them), cost, population, bounty, buildLimit, inventory, lifespan, buildTime (a building under construction: time to finish at its builders' rates), buildProgress, buildRate (a builder's points per second), regen (HP per second), and, with those keys on, overheal, veterancy, poison, randomCost, shipments, gatherRate, auras (what this DLL's aura keys do to the unit), passives (its passiveAbilities at work); <bigPanelRows> mirrors the normal stat panel's rows the minimized panel lacks (more attacks, gatherers). The minimized panel's resists also show a building's armor, and each item is a data ref for any formatText: {uhcSpeed}, {uhcLOS}, {uhcArmor}, ... Without the gadgets nothing new shows but those two. A row that the unit portraits of a mixed selection cover, or a shown <avoid> gadget, is hidden while they do (overlap=\"show\" keeps it). [string:ID] in a row is that string of the string table (translatable labels); spill=\"<gadget>\" puts what does not fit a row's line on the next row's line when that row is empty. UI only: players may set it differently.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -3393,8 +3408,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 208,
-  "in_catalog": 202,
+  "handled_keys": 209,
+  "in_catalog": 203,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

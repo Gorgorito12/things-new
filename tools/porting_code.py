@@ -138,6 +138,7 @@ PAGES = {
         "killSpawn": ["src/features/killspawn.cpp"],
         "partisans": ["src/features/partisans.cpp", "src/hooks/partisans_hooks.asm"],
         "lowHitpointHeal": ["src/features/lowhitpointheal.cpp"],
+        "passiveAbilities": ["src/features/passiveabilities.cpp"],
         "detonationDeath": ["src/features/detonation.cpp", "src/hooks/detonation_hooks.asm"],
         "impactBoneFix": ["src/features/impactbones.cpp", "src/hooks/impactbone_hooks.asm"],
         "customImpactTypes": ["src/features/impacttypes.cpp", "src/hooks/impacttype_hooks.asm"],

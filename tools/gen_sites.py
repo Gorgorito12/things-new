@@ -1512,6 +1512,12 @@ SITES = [
     # proto, BL = the damage type: cmp [eax+1D3h],bl / mov [esp+8],0 / jne / mov eax,[eax+0C4h]
     # (22 B), then mov [esp+8],eax at 0x49B345
     ("ArmorGetter", 0x49B32F, 0x16),
+    # passiveAbilities: the getter's head, verify only (multiarmor writes after it), and its only call, in the damage
+    # of an action on a unit (replaced)
+    ("ArmorGetterHead", 0x49B323, 0x0C),
+    ("ArmorGetterCall", 0x49B146, 5),
+    # passiveAbilities, verify only: ends a unit's stat modifier, thiscall(unit, modifier ID), ret 4
+    ("RemoveModifier", 0x9C05B8, 0x10),
     # multiarmor: BProtoUnit destructor 0x58633D (push esi / mov esi,ecx / mov [esi],0B9F404h) and
     # the proto copy 0x67E011 (thiscall(dst, src, bool), ret 8: sub esp,0Ch / push ebp /
     # mov ebp,[esp+14h]), which clones a proto for a player

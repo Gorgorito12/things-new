@@ -2004,6 +2004,15 @@ inline constexpr Site kArmorStore{"ArmorStore", 0x005F5EB7, kArmorStoreBytes, si
 inline constexpr std::uint8_t kArmorGetterBytes[] = {0x38, 0x98, 0xD3, 0x01, 0x00, 0x00, 0xC7, 0x44, 0x24, 0x08, 0x00, 0x00, 0x00, 0x00, 0x75, 0x0A, 0x8B, 0x80, 0xC4, 0x00, 0x00, 0x00};
 inline constexpr Site kArmorGetter{"ArmorGetter", 0x0049B32F, kArmorGetterBytes, sizeof(kArmorGetterBytes)};
 
+inline constexpr std::uint8_t kArmorGetterHeadBytes[] = {0x51, 0x53, 0x8A, 0x5C, 0x24, 0x0C, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x5C};
+inline constexpr Site kArmorGetterHead{"ArmorGetterHead", 0x0049B323, kArmorGetterHeadBytes, sizeof(kArmorGetterHeadBytes)};
+
+inline constexpr std::uint8_t kArmorGetterCallBytes[] = {0xE8, 0xD8, 0x01, 0x00, 0x00};
+inline constexpr Site kArmorGetterCall{"ArmorGetterCall", 0x0049B146, kArmorGetterCallBytes, sizeof(kArmorGetterCallBytes)};
+
+inline constexpr std::uint8_t kRemoveModifierBytes[] = {0x8B, 0x49, 0x58, 0x85, 0xC9, 0x0F, 0x85, 0xB2, 0x9A, 0x00, 0x00, 0x32, 0xC0, 0xC2, 0x04, 0x00};
+inline constexpr Site kRemoveModifier{"RemoveModifier", 0x009C05B8, kRemoveModifierBytes, sizeof(kRemoveModifierBytes)};
+
 inline constexpr std::uint8_t kProtoDtorHeadBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x04, 0xF4, 0xB9, 0x00};
 inline constexpr Site kProtoDtorHead{"ProtoDtorHead", 0x0058633D, kProtoDtorHeadBytes, sizeof(kProtoDtorHeadBytes)};
 
@@ -4255,6 +4264,7 @@ Outcome ApplyHcTargetTechs(const Config& config);
 Outcome ApplyPerCivEffects(const Config& config);
 Outcome ApplyDetonationDeath(const Config& config);
 Outcome ApplyLowHitpointHeal(const Config& config);
+Outcome ApplyPassiveAbilities(const Config& config);
 Outcome ApplyAnnexFacing(const Config& config);
 Outcome ApplyDeadReplacementAtZeroInventory(const Config& config);
 Outcome ApplyAccuracyTechs(const Config& config);
@@ -4669,6 +4679,9 @@ inline constexpr Feature kFeatures[] = {
     // After overhealSources, which verifies the stock bytes of the shared add-HP hook, and after detonationDeath and
     // damageOverTime: its world tick runs after theirs, so it sees what they took in the step.
     {"lowHitpointHeal", ApplyLowHitpointHeal},
+    // The same two reasons as lowHitpointHeal. No other key writes 0x49B146, the armor getter's call; multiarmor's hook
+    // is inside the getter, after the head this key checks.
+    {"passiveAbilities", ApplyPassiveAbilities},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -4760,7 +4773,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal", "passiveabilities",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -8246,6 +8259,7 @@ bool Poison(const char* unit, std::wstring* out);          // damageovertime.cpp
 bool RandomCost(const char* unit, std::wstring* out);      // randomcost.cpp: the price ranges of its proto
 bool ShipmentCounts(const char* unit, std::wstring* out);  // shipmentcounts.cpp: its owner's cards per age
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
+bool Passives(const char* unit, std::wstring* out);        // passiveabilities.cpp: "Berserker x1.25, Last Stand 42s"
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
 bool OverhealOn(const char* proto);                         // overheal.cpp: the key is on and marks this proto
 // overheal.cpp: the minimized panel's hit points text as that key makes it ("%d/%d" with its max, coloured above
@@ -8643,7 +8657,9 @@ void RemoveVisualModel(char* visual, std::int32_t model) {
 // builds left and type, kind 1, and the effects that gave them, kind 3, on one carrier unit; kind 2 on a foundation a
 // free build paid for; word 0 'NB' << 16 | player << 8 | kind), 72h lowHitpointHeal (the
 // game time of the unit's last heal, word 0 'LHH' << 8 | 1), 73h timedTechs (on a building: a tech whose population
-// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room).
+// room it gives for a time; word 0 'TT' << 16 | 1, then the tech, the end in game time and the room), 74h
+// passiveAbilities (one per ability at work on the unit: word 0 50h to 52h << 24 | the hash of its name, then the
+// modifier's ID, its factor and the end, or the game time of the last trigger and how many there were).
 #pragma once
 
 #include <cstdint>

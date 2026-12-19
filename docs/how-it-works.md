@@ -8852,6 +8852,37 @@ already under its threshold is seen without a new loss.
 
 **The tech switch** is `desperateFight`'s (`protoswitch.h`).
 
+### passiveAbilities
+
+**The tags** are read per proto ID. A tech effect gives the player's copy of the proto its own list, made from the tags the
+first time (`g_copies`, keyed by the copy and checked by its ID, as `garrisonConvert`). The effect's own attributes
+(`ability`, `field`) come from its XML (`AddTechProtoSubtype`).
+
+**A factor is a stat modifier of the game** (0x4DD22D, operation 2, no time limit), so it multiplies with auras and powers,
+the panel reads it, and the game saves it. Changing a modifier's value in place does not make the game recompute the
+unit's stat record unless its state bit 37 is set, so a new factor ends the old modifier (0x9C05B8, by ID) and creates
+another. A marker of stat 74h per ability keeps the modifier's ID and the factor given; nothing is created while the factor
+stays the same, and the 5 % steps of `ramp` keep that rare.
+
+**Three stats are modifiers of ours,** numbers no stock code reads:
+- `Armor` (4Bh) and `DamageTaken` (4Ah). The stock Armor modifier multiplies only the armor that the unit's tactic gives
+  (0x69FECC), not the proto's. Both are applied to what the armor getter 0x49B323 returns, at its only call, 0x49B146, in the
+  damage of an action on a unit. `multiarmor` hooks the inside of the getter, so they work together.
+- `ROF` (4Ch). The stock one multiplies only the wait after an attack (0x48FA69); the animation hides it: in game, a
+  Skirmisher with 0.5 fired every 3 s as before. Through the five shared ROF reads (`rofreads.h`) it fires every 1.5 s.
+
+**Who is looked at.** A fifth of the unit table each 50 ms of game time, in table order, so each unit four times a second; a
+unit without abilities costs one lookup. A carrier of a `radius` ability queries the units near it (0x4A1C55) and renews
+their factor for 600 ms; the ones nobody renewed lose it.
+
+**Events** are noted where they happen and handled after the step, in ID order: the loss of hit points (`hploss.h`), the
+killing blow (`killobservers.h`), the death in the kill queue (`deathobservers.h`). What an effect causes, a blast that
+kills for example, waits for the next step. The blast is the stock area damage 0x4C9D89, as in `detonationDeath`. The wait is
+the game time of the last trigger, in the marker.
+
+**A transform** in place (0x9C754C) drops modifiers and markers. The waits are carried over by the transform observer; the
+factors come back at the next look.
+
 ### impactBoneFix
 
 A hit on a unit with a damage template picks one of its impact points (FUN_0049ABA1) and plays the projectile's

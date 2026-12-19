@@ -483,6 +483,8 @@ perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) o
 detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
+passiveAbilities [log]        <PassiveAbility name="..." stat="Damage" below="0.5">1.25: passive abilities by
+                              proto tag: stats by hit points, for units around, on a kill or a death
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)

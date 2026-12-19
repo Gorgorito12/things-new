@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-19 08:30 | [`passiveAbilities`](#passiveabilities) | Added. Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
@@ -3643,6 +3644,7 @@ Attacks, armor, and what a hit does.
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
 | [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`passiveAbilities`](#passiveabilities) | Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | **new** | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -6585,6 +6587,152 @@ lowHitpointHeal [log]
   - the AI plays on (no XS error).
 - **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too.
 - **Performance:** measured together with [`desperateFight`](#desperatefight): no cost while the armies are equal.
+
+#### passiveAbilities
+
+*Passive abilities you write yourself, such as a unit that hits harder when it is nearly dead, or a hero with a second life.*
+
+**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Saturday 2026-12-19 08:27
+
+![passiveAbilities, thresholds, in WoL](media/passiveAbilities-stats-wol.gif)
+
+*In WoL, with `passiveAbilities log` (2026-12-19, a skirmish on a test map, the minimised interface, Maori; the `Spearman` has
+the two abilities of the example below):* three Spearmen, each on a House of 1200 hit points. The one at 100 % of its hit points
+has Fresh Troops and hits for 52.5. The one at 80 % has nothing and hits for the normal 35. The one at 20 %, selected, shows
+`Last Stand x1.65`: it hits for 35 too, but more often. After 27 s the Houses are at 780, 920 and 745. The two icons of the
+Abilities row are the game's and WoL's own. At twice the speed.
+[Full video (MP4)](media/passiveAbilities-stats-wol.mp4).
+
+![passiveAbilities, thresholds, in WoL, key off](media/passiveAbilities-stats-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* all three hit for 35 at the same rate, and the three Houses end at 920. The icons
+stay, because they are data, but do nothing. [Full video (MP4)](media/passiveAbilities-stats-wol-control.mp4).
+
+![passiveAbilities, a rally, in WoL](media/passiveAbilities-rally-wol.gif)
+
+*In WoL, with `passiveAbilities log` (the same match):* three Marksmen burn a House beside a Rangatira, 8 hit points a torch. At
+90 s a trigger takes the Rangatira to 160 of its 400 hit points, under the 50 % of its Rally: the Marksmen within 14 m show
+`Rally x2` and each torch takes 16. At one and a half times the speed.
+[Full video (MP4)](media/passiveAbilities-rally-wol.mp4).
+
+![passiveAbilities, a rally, in WoL, key off](media/passiveAbilities-rally-wol-control.gif)
+
+*In WoL, key off (the same data and scene, with the Rangatira hurt at 28 s):* it falls to 160 hit points and nothing changes: the
+Marksmen's torches go on taking 8 each. [Full video (MP4)](media/passiveAbilities-rally-wol-control.mp4).
+
+![passiveAbilities, events, in WoL](media/passiveAbilities-events-wol.gif)
+
+*In WoL, with `passiveAbilities log` (the same match):* a Rangatira against five Halberdiers at half their hit points. At 15.3 s
+it is left with 92 of 400: Second Phase heals it to 332 and a blast with the mortar's effect hurts everyone around, and the
+Halberdier it kills gives it Bloodlust (40 hit points more, and double damage for 10 s). A second kill at 20.3 s heals 40
+again. The panel counts down `Second Phase` from 300 s. It is knocked out in the end, with two Halberdiers dead and the other
+three under 60 of 200. At twice the speed.
+[Full video (MP4)](media/passiveAbilities-events-wol.mp4).
+
+![passiveAbilities, events, in WoL, key off](media/passiveAbilities-events-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the Rangatira is knocked out in seconds and the five Halberdiers live. [Full video (MP4)](media/passiveAbilities-events-wol-control.mp4).
+
+```
+passiveAbilities [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit>; as many as you want (up to 16) -->
+<PassiveAbility name="Berserker" stat="Damage" below="0.5">1.25</PassiveAbility>          <!-- +25 % damage under 50 % -->
+<PassiveAbility name="FreshTroops" stat="Damage" above="0.95">1.2</PassiveAbility>        <!-- +20 % damage at 95 % or more -->
+<PassiveAbility name="LastStand" stat="Armor" below="0.5" ramp="1">1.5</PassiveAbility>   <!-- from x1 at 50 % to x1.5 at 0 % -->
+<PassiveAbility name="Rally" stat="ROF" below="0.3" radius="12" unittype="AbstractInfantry">1.25</PassiveAbility>
+                                                  <!-- under 30 %, your infantry within 12 m attacks 25 % faster -->
+<PassiveAbility name="SecondPhase" on="low" below="0.1" cooldown="300" heal="1" blast="BlastAction"/>
+                                                  <!-- under 10 %: heals, and damages what is around it; every 5 minutes -->
+<PassiveAbility name="Bloodlust" on="kill" stat="Damage" duration="8" heal="0.1">1.5</PassiveAbility>
+                                                  <!-- each kill: 10 % of its hit points, and +50 % damage for 8 s -->
+<PassiveAbility name="Vengeance" on="allyDeath" radius="15" unittype="AbstractInfantry" stat="ROF" duration="5" cooldown="20">1.5</PassiveAbility>
+<PassiveAbility name="Elite" stat="Damage" above="0" active="0">1.1</PassiveAbility>       <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: field is what the tech changes; the rest is a normal Data effect -->
+<Effect type='Data' amount='1.00' subtype='PassiveAbility' ability='Elite' field='active' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.10' subtype='PassiveAbility' ability='Berserker' field='value' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>                                    <!-- 1.25 becomes 1.35 -->
+```
+
+**A name and an icon of its own**, with the game's own data and nothing new in the DLL (the spearman of the first video):
+
+```xml
+<!-- stringtabley.xml -->
+<String _locID ='995001'>Fresh Troops</String>
+<String _locID ='995002'>+50 % damage at 95 % of the hit points or more.</String>
+<!-- data\abilities\powers.xml -->
+<power name='FreshTroops' type='UnitAction'><displaynameid>995001</displaynameid><rolloverid>995002</rolloverid>
+  <icon>War of the Triple Alliance\Icons\Natives\maori_wharenui\haka_aura</icon></power>
+<!-- data\abilities\abilities.xml: the proto's name in lower case -->
+<polyspearman><ability>FreshTroops<alwaysdisabledingrid>true</alwaysdisabledingrid></ability></polyspearman>
+<!-- protoy.xml: the row of abilities, and the name for the panel -->
+<Command column='1' page='11' row='1'>Abilities</Command>
+<PassiveAbility name="FreshTroops" nameid="995001" stat="Damage" above="0.95">1.5</PassiveAbility>
+```
+
+**Abilities that last while a condition holds** (no `on`):
+
+| Attribute | What it is |
+|---|---|
+| `name` | Required. The log, the techs and the panel use it. |
+| `stat`, and the text | The stat and its factor: 1.25 is +25 %. `Damage`, `MaxHP`, `ROF` (attacks that many times as often), `Armor`, `DamageTaken` (0.8: takes 20 % less), and any other `<ModifyType>` name, such as `Speed` or `LOS`. |
+| `below`, `above` | The threshold, a share from 0 to 1: under it, or at it and over. Both together make a band. |
+| `ramp="1"` | The factor grows with the distance to the threshold instead of coming all at once, in steps of 5 %. |
+| `trigger="lifespan"` | The share of its `<Lifespan>` that is left, instead of its hit points. |
+| `radius`, `unittype` | With both, the units of that type around it, of the same player, get the factor, and the unit itself does not. It ends about half a second after they leave or the carrier dies. Two carriers do not add up. |
+
+**Abilities that happen** (`on`):
+
+| Attribute | What it is |
+|---|---|
+| `on="low"` | It falls under `below`. With `trigger="lifespan"`, its lifespan does. |
+| `on="kill"` | It deals a killing blow. |
+| `on="allyDeath"` | A unit of `unittype` (any, without it) of its player dies within `radius`. |
+| `cooldown`, `uses` | Seconds of game time before the next time, and how many times at most. Without them, every time. |
+| `heal` | That share of its hit points, at once, up to 100 %. |
+| `stat` with `duration` | The factor in the text, for that many seconds. |
+| `blast`, `impacteffect` | One of the unit's own actions, with a `DamageArea`, hits around it: its damage, area and `DamageFlags`. It shows that action's impact effect, or the one named here (`effects\impacts\mortar`). Both work alone. |
+| `lifespan` | Seconds added to its life, for a unit with a `<Lifespan>`. |
+| `transform` | It becomes that proto. The wait goes on if the new one has an ability of the same name. |
+
+- **Both kinds:** `active="0"` starts without it, until a tech turns it on. `nameid` is a string for the panel.
+- **Armor:** `Armor` multiplies the armor the unit has against that damage, up to 95 %. A unit with none against it gets
+  nothing, so `DamageTaken` is the one that always works.
+- **Techs:** `field` is `active`, `value` (the text), `below`, `above`, `radius`, `cooldown`, `duration`, `heal`, `lifespan` or
+  `uses`; without it, `active`. Only for that player. The tag must be on the proto, with `active="0"` if it starts off.
+- **On the panel:** with [`minUIStats`](#minuistats), `{passives}` is the abilities at work and the waits: `Last Stand x1.65`,
+  `Second Phase 287s`. The pack `wol-fixes/min-ui` shows it. The panel's damage has the factor already.
+- **When it looks:** a unit's share is read four times a second of game time, and the events at the end of the step.
+- **A hit that kills still kills.** For one that survives it, see [`lowHitpointHeal`](#lowhitpointheal).
+- **Not at work:** on a knocked out hero, and on a building that is not finished.
+- **Saved games:** factors, waits and uses go on after a load.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `passiveAbilities: applied`. With `log`, the tags read and each change (up to 600 lines). A wrong tag is named in
+  the log, with the reason, and ignored.
+- **Status:** confirmed (2026-12-19, single player, WoL copy, its own AI):
+  - hits on a House: 54 in place of 36 (`Damage` 1.5 under 50 %), 45.6 in place of 30.4 (at 95 % or more), and back to 30.4
+    when the unit was hurt; `ROF` 2, a shot every 1.5 s in place of 3;
+  - `Armor` 3 with `ramp` under 80 %, at 50 % and 47 % of its hit points: 34 % and 36 % armor in place of 20 %; `DamageTaken`
+    0.5: 22 in place of 44; `MaxHP` 1.5: 76 hit points became 114;
+  - a rally: 30 in place of 20 while the hurt carrier lived, 20 again after its death;
+  - `low` at 8.0, 23.2 and 38.2 s with a cooldown of 15 s, each with its blast; `kill`; `allyDeath` with `uses="2"`, twice of
+    three deaths;
+  - a lifespan of 50 s: `Damage` 2 in its second half, and 20 s more once, at a fifth of it;
+  - a transform during the cooldown: the new unit, with an ability of the same name, waited;
+  - techs at 25 s: one turned on, a value changed from 1.5 to 2.5, and a name that does not exist told in the log;
+  - saved and loaded with a factor, a rally and a wait at work: the same hits after it, none doubled;
+  - an Outpost at 40 % as the carrier of a rally: the Musketeer beside it took 40 in place of 20 from a House;
+  - `below` and `above` together (30 % to 60 %): x3 at 50 %, x1 at 25 %; `Speed` and `LOS` at 40 %;
+  - techs that turn an ability on at 12 s and off at 30 s: 54 in place of 36, and 36 again;
+  - an Explorer knocked out by 5000 damage: nothing happened. A `blast` that names no action of the unit: the log says so;
+  - a Pikeman and a Halberdier with factors at work, converted: they kept them with their new owner;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`): the same numbers.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 

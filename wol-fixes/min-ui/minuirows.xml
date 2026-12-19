@@ -98,7 +98,7 @@
   <row gadget="unitselectionpanel-uhcSight" text="[icon:ui\ingame\stat_icon_los]{los}|[icon:ui\ingame\stat_icon_speed]{speed}" tip="Line of sight, speed"/>
   <row gadget="unitselectionpanel-uhcTrainGarrison" text="[icon:ui\ingame\stat_icon_traintime]{trainPoints}|[icon:ui\cursors\cursor_garrison]{garrison}" tip="Train time (seconds), garrison"/>
   <!-- Under the unit's name: what the unit is doing or what acts on it. -->
-  <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}"/>
+  <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{passives}"/>
   <!-- The hit points (the word, from the string table, in the labels' yellow) and the resists (a shield), in
        gadgets of their own over the original ones; while they show, the original label and value are hidden
        (<replace>), so without the key the layout shows the original "Hitpoints:" and "Resists:" rows in their
