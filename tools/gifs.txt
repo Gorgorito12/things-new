@@ -486,3 +486,5 @@ moveStartAnimation-pmSteps-wol 0.3 12 1
 moveStartAnimation-pmSteps-wol-control 0.3 12 1
 returningProjectile-wol 2.5 9 1
 returningProjectile-wol-control 2.5 9 1
+movingAttack-wol 1.5 9 1 1000:620:200:120
+movingAttack-wol-control 1.5 9 1 1000:620:200:120

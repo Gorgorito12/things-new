@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-19 09:20 | [`movingAttack`](#movingattack) | Added. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Saturday 2026-12-19 08:30 | [`returningProjectile`](#returningprojectile) | Added. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
@@ -3629,6 +3630,7 @@ Attacks, armor, and what a hit does.
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
+| [`movingAttack`](#movingattack) | A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | **new** | The tag on the protos, or a `Data` tech (a card). | confirmed (single player) |
 | [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
 | [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
@@ -4027,7 +4029,7 @@ criticalSoundSet <UnitType> <SoundSet>   one line per unit type; the first match
   the tags at 50 % under four Musketeers rolled 197 times and dodged 106.
 - **Their tech subtypes (2026-11-05):** `subtype='EnableDodge'` (`Assign` 0 off, else on; base: the tag) and
   `subtype='DodgeChance'` (the percent; base: the tag's, or 15) as `Data` effects on a proto change that for one
-  player's copy. The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. The log calls those rolls `CanDodgeAttacks, by tech`. In WoL
+  player's copy. The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. The log calls those rolls `CanDodgeAttacks, by tech`. In WoL
   (2026-11-05) `DodgeChance` 90 (`Assign`) on player 1: its Pikemen rolled 78 times at 90.0 %, player 2's 116 times
   at the tag's 50.0 %.
 - **WoL needs:** a type or proto name in the cfg (`dodgeAnyUnit Settler`, `dodgeAnyUnit AbstractInfantry`)
@@ -5250,6 +5252,78 @@ powerShots [log]
     `musket_fire_A.particle`; inferred).
   - Not tested: multiplayer, beside WoL's DLL.
 
+#### movingAttack
+
+*A unit that shoots while it walks or rides, without stopping.*
+
+**Added:** Saturday 2026-12-19 09:20
+
+![movingAttack in WoL](media/movingAttack-wol.gif)
+
+*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-19, a scene with no AI, the minimised
+interface):* four Dragoons, selected, are ordered to a point far behind three pairs of Pikemen. They never stop: each fires
+at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. Five of the six
+Pikemen are hurt by the time they are past. There is no firing gesture. At normal speed.
+[Full video (MP4)](media/movingAttack-wol.mp4).
+
+![movingAttack in WoL, key off](media/movingAttack-wol-control.gif)
+
+*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Pikeman loses a hit point.
+[Full video (MP4)](media/movingAttack-wol-control.mp4).
+
+```
+movingAttack [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<MovingAttack effect="pistolshot_right" sound="PistolShot"/>      <!-- its normal ranged attack, with smoke and sound -->
+<MovingAttack damage="0.5" rate="0.5"/>                            <!-- on the move: half the damage, half as often -->
+<MovingAttack tactic="Volley">VolleyAttack</MovingAttack>          <!-- only that attack, only in that tactic -->
+<MovingAttack active="0"/>                                         <!-- off until a tech (a card) turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: a card that gives it to a player's Dragoons, and another that raises its damage on the move -->
+<Effect type='Data' amount='1.00' subtype='MovingAttack' relativity='Absolute'>
+  <Target type='ProtoUnit'>Dragoon</Target></Effect>
+<Effect type='Data' amount='1.25' subtype='MovingAttack' field='damage' relativity='Percent'>
+  <Target type='ProtoUnit'>Dragoon</Target></Effect>
+```
+
+- **When it fires:** while the unit carries out a move order, alone or in a group. Standing, it fights as always. It does not
+  aim at the unit you order it to attack: that is a normal attack order, and it stops for it.
+- **At whom:** the nearest enemy its player sees, in range, of the types its tactic attacks on its own (`<AutoAttackType>`).
+- **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
+- **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
+- **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
+- **How it looks:** the unit goes on with its walk animation: there is **no firing gesture**. `effect` names a particle
+  and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
+  attack animation, in its anim file.
+- **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
+  It works on a proto with no tag too, with the defaults and no smoke.
+- **For a while only (an active ability):** put the effect in a tech with `<EffectDuration>` ([`timedTechs`](#timedtechs)), with
+  `relativity='Absolute'`: the game never undoes an `Assign`. Or give the unit a tactic for it and name it in `tactic`.
+- **With other keys:** what changes the rate of fire counts here too ([`containedUnitsROF`](#containedunitsrof),
+  [`desperateFight`](#desperatefight), [`passiveAbilities`](#passiveabilities)).
+- **Saved games:** it goes on after a load, with its techs. A shot fired on the move that is still in the air when the game is
+  saved does no damage after the load (seen with Grenadiers).
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `movingAttack: applied`. With `log`, the tags read, the techs, and each shot (up to 400): `10.65 s: unit 13 (Dragoon) of
+  player 1 fires StaggerRangedAttack at unit 15, 10.1 m away; next in 3000 ms`.
+- **Status:** confirmed (2026-12-19, single player, WoL copy):
+  - damage on a Crossbowman: 17.6 a shot standing, 8.8 on the move with `damage="0.5"`, 35.2 after a tech set it to 2;
+  - the shared wait: a Dragoon that fired on the move and then stopped in range fired its next shot 3.4 s later;
+  - `rate="0.5"`: a Ruyter fired every 6 s instead of 3;
+  - a `CavalryArcher` with `active="0"` and a `Crossbowman` with no tag fired on the move only after a tech turned it on; a
+    Skirmisher whose tag names an attack it does not have never did;
+  - saved and loaded: it went on firing, with the tech's damage;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and `wol.cfg`): the same 8.8 and 35.2;
+  - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
+  - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
+    met an enemy in it, so none fired.
+- **Not tested:** multiplayer and ships.
+
 #### attackTargetLock
 
 *A grenadier that has begun to prepare its grenade throws it, even if the enemy steps out of range or runs up to it.*
@@ -6079,7 +6153,7 @@ log my.xml`), optional, holds rows by unit type and the names of the ranks:
 - **Techs (2026-11-05):** two `Data` effects on a proto act on one player's copy: `subtype='VeterancyEnable'`
   (`relativity='Assign'` and amount 0 turns the rows off for that player, anything else on; base 1) and
   `subtype='VeterancyBonus'` (a factor on what every row adds: a row of 1.5 with amount 2 gives ×2.0, with 0.5 gives
-  ×1.25; base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. Ranks already granted are game modifiers and stay as they were; the
+  ×1.25; base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. Ranks already granted are game modifiers and stay as they were; the
   factor shows in the log as `, x2`. In WoL (2026-11-05) the Pikeman with a row of 1.5 at 1 kill and the tech of
   amount 2 (`Assign`) on player 1: player 1's Pikemen logged `rank 1, x2` and player 2's `rank 1, x1.5`; with
   `VeterancyEnable` 0 player 1's logged no rank. A tech cannot add or change the rows themselves. A tech that
@@ -9161,7 +9235,7 @@ sharedBuildLimit [log]
   not exist in the stock data: `customAbstractTypes` is not needed, the key registers it.
 - **`subtype='EnableSharedBuildLimit'`** (a `Data` tech effect on a proto, 2026-11-05): `relativity='Assign'` with
   amount 0 turns the share off for that player's copy of the proto, which then keeps its own limit; anything else
-  turns it on again (base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. The other edition's `SharedBuildLimitUnit` and
+  turns it on again (base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. The other edition's `SharedBuildLimitUnit` and
   `AddSharedBuildLimitUnitType` subtypes carry a name, which a `Data` effect's amount cannot: not built. In WoL
   (2026-11-05) a tech with amount 0 on the villager of the settler test above logged `1 -> 0` and the same order
   trained all 3 (8 villagers), with no `room` line.
@@ -9859,7 +9933,7 @@ trainBatchSize [log]
 - **Above the default:** with 8, eight clicks share one action. A Shift+click still asks for 5.
 - **A tech changes it per player (2026-11-05):** the effect `<Effect type='Data' subtype='TrainBatchSize' amount='3'
   relativity='Absolute'><Target type='ProtoUnit'>X</Target></Effect>` changes the size for that player's copy of the
-  proto, from the tag's size (or the stock 5 without a tag). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. Another
+  proto, from the tag's size (or the stock 5 without a tag). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. Another
   player's units keep the tag. With `log`: `trainBatchSize: proto 1842, tech subtype TrainBatchSize, relativity 1,
   amount 3: 1 -> 4`. In WoL (2026-11-05) that tech on the villager with `DontTrainInBatches` gave
   `queues up to 4 per action (stock 5)` and an order for 3 was one action.
@@ -10609,7 +10683,8 @@ timedTechs [notext] [log]
   [`researchInAllSelected`](#researchinallselected) and its flag, one click starts it in all the selected houses.
 - **Without it, the tech is the player's:** one house at a time, and nobody can research it again until the time ends.
   Its `<Effects>` end too, undone as the game undoes a tech's, so this works for any effect the game can undo:
-  `<EffectDuration>` alone makes a temporary bonus for the whole army. It also runs when another effect activates the
+  `<EffectDuration>` alone makes a temporary bonus for the whole army. Write such effects with `Absolute`, `Percent` or
+  `BasePercent`: the game never undoes `relativity ='Assign'`, so its value would stay for good. It also runs when another effect activates the
   tech (`<Effect type ='TechStatus' status ='active'>X</Effect>` in a card, say).
 - **The `<Effects>` of a tech with `YPInfiniteTech` are not undone:** they pile up at each research, so only the room ends.
   A home city card's own tech (`HomeCity`) never ends either: let it activate a timed one.

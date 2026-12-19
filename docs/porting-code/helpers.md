@@ -2082,6 +2082,15 @@ inline constexpr Site kShotsLaunchCall{"ShotsLaunchCall", 0x0048F838, kShotsLaun
 inline constexpr std::uint8_t kShotsLaunchBytes[] = {0x81, 0xEC, 0xD4, 0x00, 0x00, 0x00, 0x53, 0x57, 0x8B, 0xBC, 0x24, 0xE0, 0x00, 0x00, 0x00, 0x85, 0xFF, 0x8B, 0xD9, 0x89, 0x5C, 0x24, 0x10, 0x0F, 0x84, 0x1C, 0xB8, 0x20, 0x00};
 inline constexpr Site kShotsLaunch{"ShotsLaunch", 0x00499422, kShotsLaunchBytes, sizeof(kShotsLaunchBytes)};
 
+inline constexpr std::uint8_t kMovingAttackLaunchOffsetBytes[] = {0x83, 0xEC, 0x18, 0x56, 0x8B, 0xF1, 0x8B, 0x4E, 0x60, 0x85, 0xC9, 0x0F, 0x84, 0x3F, 0x12, 0x03, 0x00};
+inline constexpr Site kMovingAttackLaunchOffset{"MovingAttackLaunchOffset", 0x00484564, kMovingAttackLaunchOffsetBytes, sizeof(kMovingAttackLaunchOffsetBytes)};
+
+inline constexpr std::uint8_t kMovingAttackPlayEffectBytes[] = {0x83, 0xEC, 0x18, 0x53, 0x56, 0x8B, 0x74, 0x24, 0x24, 0x8B, 0xD9, 0x8B, 0xCE, 0xE8, 0x07};
+inline constexpr Site kMovingAttackPlayEffect{"MovingAttackPlayEffect", 0x004828E6, kMovingAttackPlayEffectBytes, sizeof(kMovingAttackPlayEffectBytes)};
+
+inline constexpr std::uint8_t kMovingAttackPlaySoundBytes[] = {0x8B, 0x89, 0x50, 0x09, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xD6, 0x6B, 0x1B, 0x00};
+inline constexpr Site kMovingAttackPlaySound{"MovingAttackPlaySound", 0x004AA24C, kMovingAttackPlaySoundBytes, sizeof(kMovingAttackPlaySoundBytes)};
+
 inline constexpr std::uint8_t kShotsLaunchRetBytes[] = {0x81, 0xC4, 0xD4, 0x00, 0x00, 0x00, 0xC2, 0x14, 0x00};
 inline constexpr Site kShotsLaunchRet{"ShotsLaunchRet", 0x004999DA, kShotsLaunchRetBytes, sizeof(kShotsLaunchRetBytes)};
 
@@ -4264,6 +4273,7 @@ Outcome ApplyHcTargetTechs(const Config& config);
 Outcome ApplyPerCivEffects(const Config& config);
 Outcome ApplyDetonationDeath(const Config& config);
 Outcome ApplyLowHitpointHeal(const Config& config);
+Outcome ApplyMovingAttack(const Config& config);
 Outcome ApplyAnnexFacing(const Config& config);
 Outcome ApplyDeadReplacementAtZeroInventory(const Config& config);
 Outcome ApplyAccuracyTechs(const Config& config);
@@ -4683,6 +4693,8 @@ inline constexpr Feature kFeatures[] = {
     // After overhealSources, which verifies the stock bytes of the shared add-HP hook, and after detonationDeath and
     // damageOverTime: its world tick runs after theirs, so it sees what they took in the step.
     {"lowHitpointHeal", ApplyLowHitpointHeal},
+    // No order constraint: it writes no site; the launch it calls (0x499422) is never hooked at its head.
+    {"movingAttack", ApplyMovingAttack},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -4774,7 +4786,7 @@ inline constexpr const char* kHandledKeys[] = {
     "dodgesoundset", "criticalsoundset", "spreadanyaccuracy",
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
-    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal",
+    "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal", "movingattack",
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
@@ -10068,11 +10080,13 @@ END
 // An on/off switch per player for a passive ability that a proto tag gives (desperateFight, lowHitpointHeal): the tag
 // says whether the proto starts with it, and a Data tech subtype turns it on or off on one player's copy of the proto
 // (techsubtypes.h). Filled while the data loads and by the techs, which run again after a saved game loads; cleared on
-// every data load.
+// every data load. ProtoValues is the same for the numbers of the ability: techs change them on one player's copy.
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <unordered_map>
+#include <utility>
 
 namespace uhc {
 
@@ -10110,6 +10124,44 @@ class ProtoSwitch {
   static std::int32_t Id(const char* proto) { return *reinterpret_cast<const std::int32_t*>(proto + 8); }
 
   std::unordered_map<const char*, Copy> copies_;
+};
+
+// Numbers of an ability that techs change, each named by a small index of the key's own. The effect works as stock's:
+// its relativity (Absolute adds, Percent multiplies, BasePercent adds a share of the base, Assign sets) on the value
+// the tag gives, which is the base.
+class ProtoValues {
+ public:
+  float Change(const char* proto, std::int32_t index, float tagValue, float amount, std::uint8_t relativity,
+               bool unapply) {
+    using EffectValueFn = void(__cdecl*)(std::uint8_t, float*, float, float, bool);
+    const std::int32_t id = Id(proto);
+    auto [found, added] = values_.try_emplace(std::pair(proto, index), Value{id, tagValue});
+    if (!added && found->second.id != id) {
+      found->second = Value{id, tagValue};
+    }
+    reinterpret_cast<EffectValueFn>(0x007F892A)(relativity, &found->second.value, tagValue, amount, unapply);
+    return found->second.value;
+  }
+
+  float Get(const char* proto, std::int32_t index, float tagValue) const {
+    if (values_.empty()) {
+      return tagValue;
+    }
+    const auto found = values_.find(std::pair(proto, index));
+    return found == values_.end() || found->second.id != Id(proto) ? tagValue : found->second.value;
+  }
+
+  bool Empty() const { return values_.empty(); }
+  void Clear() { values_.clear(); }
+
+ private:
+  struct Value {
+    std::int32_t id;
+    float value;
+  };
+  static std::int32_t Id(const char* proto) { return *reinterpret_cast<const std::int32_t*>(proto + 8); }
+
+  std::map<std::pair<const char*, std::int32_t>, Value> values_;
 };
 
 }  // namespace uhc
