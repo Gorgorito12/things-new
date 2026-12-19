@@ -1,0 +1,50 @@
+{
+ "contract": 1,
+ "name": "special-transforms",
+ "title": "Transform buttons",
+ "description": "The Zulu youth's four kraal maturings and the Greek fireship become command buttons.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "special-transforms-backup",
+ "no_cfg_flag": true,
+ "options": [
+  {
+   "name": "keep_train",
+   "type": "flag",
+   "arg": "--keep-train",
+   "default": false,
+   "label": "Keep the youth's four Train rows (for the AI)",
+   "help": "WoL's AI builds these maturings; the player then sees both buttons."
+  },
+  {
+   "name": "checks",
+   "type": "flag",
+   "arg": null,
+   "default": false,
+   "label": "Grey out a button with the reason (key transformChecks)",
+   "help": "Optional: also enforces the target's build limit."
+  }
+ ],
+ "keys": [
+  {
+   "line": "transformChecks",
+   "when": "checks"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "a1ac7e068636f93dabb19c85505971ce15aad9d8496b3e4eb9f08eedb9beb3ba",
+  "README.txt": "d3788a5ae15fe27fbec70832745edaa8cd766449d99f42243083ef280567e0df"
+ },
+ "size": 30912,
+ "edits": [
+  "data/protounitcommands.xml",
+  "data/protoy.xml",
+  "data/stringtabley.xml",
+  "data/uhc/customprotounitcommands.xml"
+ ],
+ "readme": "README.txt"
+}

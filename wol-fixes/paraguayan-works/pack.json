@@ -1,0 +1,30 @@
+{
+ "contract": 1,
+ "name": "paraguayan-works",
+ "title": "Paraguayan works",
+ "description": "The Paraguayan works' models and anim files (request #69).",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "LEEME-README.txt",
+  "WoL-paraguayan-works-fix.zip"
+ ],
+ "backup": "paraguayan-works-backup",
+ "check_exit": true,
+ "depends": [
+  "_common"
+ ],
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "4db9d9f6e11ac15c5a3f7e3df8a3d11509a7e22d90bfedbf396f58f5f6c25c7f",
+  "originals.json": "2dd84375560dbb7ab44a66d1c2dd63366c8d57790f9dd1fccc6b4333fc4ec642",
+  "LEEME-README.txt": "6f46d96e40fd74a444135ac8ec4ab4f86b1ece47441519cf8e1e1c512a78bc79",
+  "WoL-paraguayan-works-fix.zip": "95c91a385fe166c6333d4325b7ac3b06553e4c55f6c4725ad8cc5f8b414c25b3"
+ },
+ "size": 1583714,
+ "readme": "LEEME-README.txt"
+}

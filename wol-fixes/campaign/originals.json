@@ -1,0 +1,10 @@
+{
+ "targets": {
+  "Campaign/Wonders/battle_of_hakodate.age3Yscn": "3583f70554f105544009aa5052ef40d2bee6572e3e842008ef89e325abaa7069",
+  "Campaign/Wonders/first_barbary_war.age3Yscn": "57089849e6553913ab90fc1e18b1e1020a52c49e214d97535c41b0c181460708",
+  "Campaign/Wonders/laguna.age3Yscn": "5f645882932c010945f2c21d8f69b858e28d18d6de9cd63239cb608f1e89e865",
+  "data/techtreey.xml": "fe5e04e530c54b441ff64df67c283174251d5a91b1078a9778aeaa5c1ce999ae",
+  "data/uipregamenew.xml": "75eca92c5aafa5de7a5a9c3ce439d0cb654c7fc15e6ee8516f6cd4400b1c8c7c"
+ },
+ "removes": {}
+}
