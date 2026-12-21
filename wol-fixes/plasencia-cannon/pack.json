@@ -22,14 +22,19 @@
   "data/protoy.xml.xmb",
   "data/tactics/plasencia500.tactics.xmb"
  ],
- "keys": [],
+ "keys": [
+  {
+   "line": "moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop",
+   "mode": "multi"
+  }
+ ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "8c473dbe7e5e78dd3eaefcd2707d52ce56ad2694d3fde57fc2e139a588c261cc",
-  "README.txt": "5a3ee01ec8133f4c034bc1ecdccf81e13d4598aded6635f9120f8c461ac02b11",
-  "MANUAL.md": "060f28db0ec3b88a4bd78da3265e884dcad69227025f78f1234342c50f260c2f",
-  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "57db23aeb784ffa03645f078209c4ff0ee3a4bae914ec8b89898973685655b05",
+  "apply_fix.py": "5b31ee7988bb738133b6967c3a99baf3e262e87f3579cd2a622606e5b58524d3",
+  "README.txt": "e9ce21e4bd3a15365ffe5e2ec7e1492a9f75a34053f45088cfe833b88fe11ae2",
+  "MANUAL.md": "ae440091e9772a809a09c3d6a274baabe8bfef36e9a70cad49f24939e0cdd286",
+  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "30566a773b2ebe3c46042091d0786269b220edc794809adf9d2cdda24491d9e5",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
   "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
   "files/art/WoL/units/immigrants/plasencia/p500_harnessed.gr2": "f1aa6e8b1781ee6dac314ca200928b95cf538b3306593d0c99d98aa5e5b0cd27",
@@ -42,23 +47,25 @@
   "files/art/WoL/units/immigrants/plasencia/p500_steel_b.ddt": "e0967baaeff79ab07d8baf8d0d143e4dd41b3f62156031de4b173bf85b87c913",
   "files/art/WoL/units/immigrants/plasencia/p500_travel.gr2": "2ec297bf5d5cbb37f27d30eb34c1b566e64e3f091a3003d0a13b79ddbf7394bb",
   "files/art/WoL/units/immigrants/plasencia/p500_trot.gr2": "b9ca850d826ad91c09fca1cceb255f57cde55330958ee535b48b646480b62961",
-  "files/art/WoL/units/immigrants/plasencia/p500_unit.gr2": "b53c1ed1593d30332ba6c178e268faf779439b2b8de43ee8728de924d58709f9",
+  "files/art/WoL/units/immigrants/plasencia/p500_unit.gr2": "3d157f859fc260886a19531c3df1cc865addb2252b0c5e0e8c994864423c12c7",
   "files/art/WoL/units/immigrants/plasencia/plas500xx_cannon.ddt": "771ecea7f29a276ca99874f26f8e712f95c863ebc7d00db62e33ea1f42f4f2f0",
   "files/art/WoL/units/immigrants/plasencia/plas500xx_cannon_b.ddt": "6cf8358ace72d54fbe02c16f3b02254d614a38319884cd0bf2d27fa3328dc4d0",
   "files/art/WoL/units/immigrants/plasencia/plas500xx_spokes.ddt": "629ec4f09ace9c89b25ddbc6c5cfd42574db018d2919986e46068101e433d548",
   "files/art/WoL/units/immigrants/plasencia/plas500xx_spokes_b.ddt": "25a64652ca59eb4acd365628ba60650d76c599ef92a9cd02a5c14d3b36620bde",
-  "files/art/WoL/units/immigrants/plasencia/pm_act.gr2": "cd709f55e9698ebbb831dfbb18676c40ac68e41dfef7fabb6a0e048a81e1d7a4",
-  "files/art/WoL/units/immigrants/plasencia/pm_back.gr2": "931c32ed139c717c8de612cec2ebe889fa6eccee8443592efb21ad6876939d31",
-  "files/art/WoL/units/immigrants/plasencia/pm_bored.gr2": "d3fa40d90f406af2c536338122d31fcb0a9f7c90e659fdeef725b8db9db729ec",
-  "files/art/WoL/units/immigrants/plasencia/pm_cheer.gr2": "b291539cf1a8517a732eedfa95d8e9036b5225fdd71ad620ead95011bb97510b",
-  "files/art/WoL/units/immigrants/plasencia/pm_die.gr2": "9088a2004f7e4ed8e7b1fe0f74f9c3bdc9f3e397d0e38840541cde0b803bb2d6",
+  "files/art/WoL/units/immigrants/plasencia/pm_act.gr2": "ff95f7325d2542b87f716fb58a9aee95a9b2fda45270bee4dd7dee7ade94cbf5",
+  "files/art/WoL/units/immigrants/plasencia/pm_back.gr2": "c57d219501d6aef30e9198197ba7c22b3251baa915969e23002845f27928d3fe",
+  "files/art/WoL/units/immigrants/plasencia/pm_bored.gr2": "2762243a3a4ece8497e71ff998628450d603fead7cea0074ecb5ddb6a5f21707",
+  "files/art/WoL/units/immigrants/plasencia/pm_cheer.gr2": "fb0133a4063551354fa662424a36b26fed7e2e7fb0820f7ff056af72df371665",
+  "files/art/WoL/units/immigrants/plasencia/pm_die.gr2": "bbaa92f1e779035786b6a79029f4bb89cb5a06d02b2b1b35c48eadfe9a9cfc1a",
   "files/art/WoL/units/immigrants/plasencia/pm_die_tow.gr2": "ec541d1bda3bb95f222623bb9fcd4e7d1a3be0ca27c5db6d5d16dfd043672fbb",
-  "files/art/WoL/units/immigrants/plasencia/pm_limber.gr2": "cd6f813127dde59bcac69b14aec83f86d4821728f4ce1eee4d5602b2d070aa6f",
-  "files/art/WoL/units/immigrants/plasencia/pm_rest.gr2": "3a42fe748cd9e23e57bd33c80c3f3284bcd10a6dbce33975fd4da27b26ee5508",
-  "files/art/WoL/units/immigrants/plasencia/pm_roll.gr2": "a44f125a95a5845ea7ccbb0c0e05668a6ae7d4f2107200a90f3de6cf1aba28c9",
-  "files/art/WoL/units/immigrants/plasencia/pm_unlimber.gr2": "45f6f742cae4e9af90f83ec08cc31af5b674bed699a47284fede6db8e3dd2219",
+  "files/art/WoL/units/immigrants/plasencia/pm_limber.gr2": "488689cdfefdd53db71e878c31217d1c0e52761cefa772fad67673420ce48237",
+  "files/art/WoL/units/immigrants/plasencia/pm_rest.gr2": "befc17a033c446de63877d4633c3a556b53bf4638f6df3b1a28ad520b4d08022",
+  "files/art/WoL/units/immigrants/plasencia/pm_roll.gr2": "27ce9eae773837aec0a65904b13d220f627d9b2a9e765fa691ff6f1cb16a7fdd",
+  "files/art/WoL/units/immigrants/plasencia/pm_start.gr2": "b189b45c1607f504ab5565776f586ac8a35a7ca87b850ab393fb3b5fc307a4b2",
+  "files/art/WoL/units/immigrants/plasencia/pm_stop.gr2": "b935ccdd8e72aa8a1d117ade1352d870a4072286fe689fbf95427aabdc8c1339",
+  "files/art/WoL/units/immigrants/plasencia/pm_unlimber.gr2": "3b224010aacf342f920776bed9632c2977bf7e28eb28ed6472dcf7eb69b1f00b",
   "files/data/tactics/plasencia500.tactics": "7bd0b3ac5a9cfc1faa5c8fdc67293c7fdce29652217ead8080678834bbe41049"
  },
  "manual": "MANUAL.md",
- "size": 3641357
+ "size": 3742353
 }
