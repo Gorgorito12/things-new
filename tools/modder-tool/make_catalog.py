@@ -145,8 +145,6 @@ NEEDS = {
                             {"kind": "manual", "link": "docs",
                              "why": "for other units, the <ReturnProjectile> tag on the attack and a projectile proto"}],
     "moveStartAnimation": [_pack("leather-cannon", optional=True, why="the example cannon and both rammer clips"),
-                           _pack("plasencia-cannon", optional=True,
-                                 why="the Plasencia gun with its start, stop, side clips and pmSteps turns"),
                            {"kind": "manual", "link": "docs",
                             "why": "for other units, the one-shot clip and its entry in the unit's anim file"}],
     "techGadgets": [_pack("oil-panel")],
