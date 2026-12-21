@@ -13957,9 +13957,10 @@ Use the option only on this rig and leave it off for units with another root rot
 
 In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leather-cannon/README.txt)
 from Packs to install the model, animations, data and this configuration together.
-The [Plasencia Mountain Gun pack](../wol-fixes/plasencia-cannon/README.txt) does the same for
-`IMPlasenciaCannon`, with the left and right clips and `pmSteps`; both packs can be applied together, one line each.
-The Plasencia videos below were filmed before 2026-12-21, when its gunner got a yellow hat and blue cuffs and stripes.
+The [Plasencia Mountain Gun pack](../wol-fixes/plasencia-cannon/README.txt) set the seven-argument line for
+`IMPlasenciaCannon` until 2026-12-21. WoL's team asked for the gun to move with its march alone, so the pack no
+longer ships the four clips nor the line, and the Plasencia videos below show the earlier pack: its start, stop
+and side clips and its `pmSteps` turns, with the gunner's earlier uniform and his earlier place behind the trail.
 
 ![Cuban leather cannon starting a ground move in WoL](media/moveStartAnimation-wol.gif)
 
