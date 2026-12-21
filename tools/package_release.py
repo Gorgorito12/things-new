@@ -324,10 +324,14 @@ broadsideMuzzleLimit N [UnitType] [log]   broadsides fire from up to N muzzles p
                               <NumberProjectiles> P: P shots per side over the muzzles
 broadsideSoundSet [log]       a BroadsideAttack action's <BroadsideSoundSet> sound set at each
                               shot instead of ShipCannonShoot (rocket ships)
+broadsideMuzzleEffect [log]   a BroadsideAttack action's <BroadsideMuzzleEffect> particle set at
+                              each muzzle instead of the cannon smoke (none: no effect)
 broadsideArc [log]            a BroadsideAttack action's <BroadsideArc> D: each cannon fires only
                               within D degrees of its beam
 broadsideBothSides [log]      a BroadsideAttack action's <BroadsideBothSides>1: the other side fires
                               too, at a target of its own on that side
+landBroadside [log]           a land unit with a BroadsideAttack action fires it from its model's
+                              muzzle points, as a ship does (stock: ships only)
 abilitySlots N [log]          command panel shows up to N abilities per unit (stock 6)
 displayedRange [noPlacement] [log]   a selected unit shows a ring per ranged attack while Alt is
                               held (<AlwaysDisplayRange>: without Alt); a building being placed

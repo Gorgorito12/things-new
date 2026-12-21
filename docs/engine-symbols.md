@@ -718,7 +718,7 @@ The in-game measurements read the actions from memory once a second (`docs/moddi
 | Owner change | 0x514529 in 0x514358 (from FUN_004E3334) | confirmed | Writes `[unit+5Ch]` with the new owner's copy of the same proto; does not touch the LOS. |
 | Fields | `[unit+B4h]+90h` base LOS (float); `[proto+48h]` `<LOS>` | confirmed, in game | |
 
-### Broadside attacks (for `broadsideMuzzleLimit`)
+### Broadside attacks (for `broadsideMuzzleLimit`, `broadsideArc`, `broadsideBothSides`, `landBroadside`, `broadsideMuzzleEffect`)
 
 | What | Where | Status | Notes |
 |---|---|---|---|
@@ -732,6 +732,12 @@ The in-game measurements read the actions from memory once a second (`docs/moddi
 | Broadside facing | 0x4C1020, `thiscall(unit, targetId)`, `ret 4` | confirmed (`cs`, 2026-12-09) | Called each update before the fire step (0x4C0EB6; its result not read). Flattened forward `[[unit+48h]+0Ch]` (or `[unit+20h]`) and direction to the target; angles to bow and stern (0x423832, acos of a dot); turns toward the nearer beam through 0x4C0FF8(dir, angle): above 0.0349 rad a goal for 0x48BFFF, else a snap. Stock ships turn their side to the target but fire meanwhile. |
 | Fire step side and slot | 0x4C1290 (side 0x4C12EE..0x4C1351), per slot 0x4CE946..0x4CEA4E, end 0x4C139A | confirmed (`cs`, 2026-12-09) | Side: `dx*[unit+28h] - dz*[unit+20h]` >= 0 → slots 0..`[ua+80h]`-1. Muzzle 0x4A98C2(type, byte index, pos, a, b, c, 1, 1) `ret 20h`, pos at `[esp+18h]`; effect 0x4CEB37(target, pos, b, a, c) `ret 14h`; `[[ua+94h]+38h]` = pos; launch 0x499422. Slot not due → 0x4C1388 clears `[esp+13h]`. `broadsideArc` hooks 0x4CE9E3, `broadsideBothSides` 0x4C139A. |
 | Save / load | 0x9D2BAC / 0x9D2D87 | scoping | Each array with its count, resized on load; no maximum. |
+| Ship test of the set-up | 0x5033C0..0x5033CE in FUN_0050339A: `push 1 / call 44CAC4h / cmp al,1 / jne 50353Ch` | confirmed (`cs`; in game 2026-12-21) | The only type test of the broadside: a non-ship owner leaves with no slot. `landBroadside` replaces the 15 bytes and goes on at 0x5033CF for every owner. Neither 0x4C1020 nor the fire step tests the type. |
+| MuzzleR / MuzzleL type IDs | `[[0xD6F6A8]]` / `[[0xD6F6B0]]` | confirmed (`cs`, 2026-12-21) | Read through a pointer: `mov ecx,[0D6F6A8h] / mov edx,[ecx]` at 0x503424 (the count), `mov eax,[0D6F6B0h] / mov ecx,[eax]` at 0x5034C0 and 0x4CE9B6 (the fire step). The row above gives 0xD6F6AC / 0xD6F6B4, not rechecked. |
+| Attach map of a visual | 0x484304 → `[visual]` (vproto list `+54h`, count `+58h`) → 0x45F01C (the asset, from the world table `[[0C66240h]+60A0h]+609Ch`) → its attach map `+8`, searched by 0x40722F | confirmed (`cs`; in game 2026-12-21) | 0x40722F: a binary search over word types, 12-byte entries at `+0Ch`, the count at `+4`. The map is the played clip's: a clip with a `.gr2.precomp` has the precomp's tags (the stock war wagon's clips: no muzzle tag, 0 slots); without one the game computes them from the model's bones (`bone_muzzler01..`, `<definebone>`): 2 and 2 for two bones a side. |
+| Turn gates of 0x4C1020 | vtable `+8Ch` (0x487E74, "can take a move") or `+94h` (0x4946A6) | confirmed (REA `ev_16f49a59…`, `ev_9973b930…`; in game 2026-12-21) | 0x4946A6 = proto flag 129, `RotateInPlace`: `[[proto+50h]+10h] & 2` with `[proto+54h]` > 81h. Its name is matched in the proto parser's strcmp chain (0x4028B4); handler 0x5FCCC7 `or byte [[proto+50h]+10h],2`. A land unit in its attack can take no move, so it turns only with the flag. |
+| The turn | 0x4C0FF8 (dir, angle); 0x482CC9; turn controller `[unit+4Ch]` (`new(28h)`, ctor 0x4A22A0); 0x48BFFF(unit, flag) | confirmed (REA `ev_64c03d6a…`, `ev_33c5d556…`) | `[[unit+54h]+4]==1` → snap 0x48BF36; under 2 degrees → `[tc+18h]` and 0x48BFFF(unit, 0); else 0x482CC9 (always 1, makes `[unit+48h]`), the controller, 0x48BFFF(unit, 1), which sets `[tc+24h]`. The update after the turn (0x4C0EBB) skips the fire step while `[[unit+4Ch]+24h]==1`. |
+| Shot effect name | 0x4CEBA1 `push 0BA1D6Ch` (`L"NavelCannon"`, its only push) / `lea ecx,[esp+10h]` / `call 401A12` (BString from wchar, `ret 4`) in FUN_004CEB37 | confirmed (`cs`; in game 2026-12-21) | Placed by 0x4828E6 (5 args, `ret 14h`) on `[[0C66240h]+0C1A0h]`; the string freed at 0x4CEBCC / 0x4CEBD0; then 0x4CEBD5 `fld [esi]`. No branch lands in 0x4CEBA2..A5. `broadsideMuzzleEffect` replaces the push, or skips to 0x4CEBD5 for `none`. Particle sets: `art\effects\particlesets.xml` (`navelcannon`, `building_rifle_shot`). |
 
 ### Abilities, the command panel and the wonder power panel (for `abilitySlots` and `wonderPanelSkipAuras`)
 
@@ -871,6 +877,29 @@ The same sources as the section above. [O] observed, [I] inferred, [U] unknown.
 | Not tech icons | 0x4C940E / 0x4C94EF (army groups), 0x9AF31A (a unit's stat rollover), 0x67E011 (a copy of an icon holder; callers 0x8D1B14, 0x8D6506), the selection panel's unit icons (0x69C2B0, 0x69CD0F, 0x69D843, through 0x45311B / 0x604A4C) | `cs` | [O] Protos or units. |
 | Age-up dialog | FUN_0081A2B8 (the politician builder; hook site 0x81A45A) | confirmed (REA pseudocode `ev_d8569540…`) | [O] The portrait comes from the politician table `[dlg+18Ch]` (`+4`, a path), the name from `def+8`, the text from `def+0Ch`: a politician's tech icon is not drawn there. |
 | Refresh | the command panel's refresh gate 0x46193E (`[ui+3C0h]`, the selection) | confirmed in game (2026-11-30) | [O] With the tree set dirty (0x506A41) after the change, an open command panel showed the new icon at once (the Market selected while the tech turned on). |
+
+### Deck builder and the LAN lobby (WoL #149, survey R0, 2026-12-21)
+
+Read only, REA 7 and capstone, nothing run in game. Evidence `rea/evidence/age3y-b1a1dab7/lobby-decks-r0-20261221.json`
+(39 records). [O] observed in code, [I] inference, [U] unknown.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| The in-game deck pick, not an editor | FUN_009A7670, `homeCityDeck-*`, `UIHCDeckButtons` | confirmed (cs) | TAD's first-shipment deck choice: OK 0x9A7530 checks the index against `[hc+214h]` and sends `0x82DB84(-1, deck, -1)`. The editor is the deck builder below. |
+| The home city of every deck UI | FUN_0040319F `thiscall(game)` → FUN_0040750F(mode) | confirmed (REA `ev_89cc10ea…`, `ev_6b3dcede…`) | In a game `[player+84h]`. Else the top of the mode stack `[[0xC66244]+60h]` (array `+2Ch`, count `+30h`), switch on `[mode+0Ch]`: 0x36 SkirmHomeCity / 0x34 SPCHomeCity → `[mode+2Ch]`; 1 → `[mode+30h]`; 0x2F → the ESO page's `[+198h]`; 0x1C Editor → the edit dialog's; else 0. The lobby mode "MPGameSetup" is type 5 (ctor 0x5DEA5B): 0 [I; U in game]. 32 calls from the deck UIs. |
+| HomeCityUI | vtable 0xB8C730, ctor 0x8669DD (0x214 B), factory 0x86834C `cdecl(out, "HomeCityUI", parent, file, line)`, init 0x866BB0 | confirmed (cs) | Makes `[ui+15Ch]` UIHCDeckBuilder (0x99FFA8; vtable 0xB8E0E0, init 0x99F196, `uihcdeckbuilder.xml`), `[ui+164h]` UIHCDeckCreateDlg, `[ui+168h]` UIHCDeckCopyDlg. `setHomeCity` 0x867F80 `thiscall(ui, hc)`, `ret 4`: `[ui+1A8h]` = hc and the back-link `[hc+514h]` = ui, which create, copy and refresh need. |
+| Deck builder messages | handleMessage 0x9A0831 (vtable +60h) | confirmed (REA `ev_a81bc6e4…`) | Read-only while `[+4F4h]`. Create → commit 0x9A0B1E, then the UI's create dialog (0x867495); Copy → 0x8674DD; Delete → 0x99F60D (refuses the last deck; yes/no box); DeckList select → `[+148h]`, refresh 0x867D3F. Gadgets `+160h`..`+174h`. Rename: the name field, committed by 0x9A0B1E [I]. |
+| Save of a home city | HomeCityUI::onDone(ok) 0x868860 → save 0x868559 → BHomeCity::save 0x859B8E | confirmed (REA `ev_aef93c79…`) | Writes `hc+14h` (the file name) through 0x7FED71, unless a game runs in some MP state (`[game+0B38h]`==1, `[game+0B34h]`!=4). `[0xD99994]` = `ESOUseHomeCity`. |
+| Load of a home city outside its screen | AMPHCPage::loadHomeCity 0x778FB8 | confirmed (cs) | `new(594h)`, ctor 0x632E10, `[hc+4C8h]` = civ, `0x62D844(hc, [0xD6FD50] "Savegame\", file)`, `0x633C91(hc, 1)`. The skirmish mode 0x8A5F0A does the same (`ev_2f72335f…`). |
+| The lobby's pick | OK 0x712764 → 0x866352 → 0x862CF7; `homeCitySelected` 0x8B9752 | confirmed (REA `ev_ab6b43ab…`, `ev_ccb1ff90…`, `ev_7482cb09…`) | Only tests that `Savegame\<file>` exists and writes the settings (Civ, HCFilename, HCLevel, HomeCityName, ExplorerName). No home city is loaded. |
+| Launch: the files | `launchStarted` 0x773EA0 (sub-object `page+13Ch`) → `retrieveHomeCityForPlayer` 0x8661CC → LAN 0x865A22 | confirmed (REA `ev_415b7095…`) | Local player: the file must exist. Remote: a file transfer request (`xfer→vfunc3C(player, HCFilename)`); the received file is `HomeCities\Player%d.xml` (0x862C11). Player setup FUN_0070904B (`ev_422449fc…`) loads each human with 0x8D1662, the name from 0x863AC9 (`ev_cef8c5eb…`). So a deck saved before launch is what every machine plays; nothing is re-sent [I]. [U] the sending side. |
+| Lobby settings | slot base 52h + 18h·slot | confirmed (cs) | +0 Name, +3 Color, +4 Civ, +5 Type, +15 Ready (61h + 18h·slot), +17 HCLevel, +18 HCFilename, +19 HomeCityName, +20 ExplorerName. Get: 0xA2639F int, 0xA263B3 bool `thiscall(settings = [page+538h], id, out)`, 0xA263C7 string; set: 0xA26321, 0xA26341 (bool; `randomCivLobby` hooks its head), 0xA26361. Local slot `[page+544h]`. |
+| Lobby page | BMPGameSetupPage vtable 0xB8CCD0: init 0x8B831E, show 0x773C4C, hide 0x8B5704, handleMessage 0x8B9846 | confirmed (cs) | Created by AMPSetupScreen at 0x787AF0. A gadget is greyed by 0xAB5B91 `thiscall(gadget, enabled)`; the slot refresh 0x77539F does that for each slot gadget from Ready. |
+
+Plan from it (R0, size L): a button in the lobby layout (`uiMPGameSetupPage.xml`, a pack); a head hook on the page's
+handleMessage 0x8B9846 that loads the home city (as 0x778FB8), makes a HomeCityUI under the page with `setHomeCity` and
+shows only its deck builder; a head hook on 0x40750F for type 5; save on OK (0x868860 → 0x859B8E); Ready refused while the
+editor is open, through 0xA26341's shared helper. [U] whether HomeCityUI's init needs the home city's 3D world.
 
 ### Player powers and the ceasefire (WoL #14, 2026-10-30)
 

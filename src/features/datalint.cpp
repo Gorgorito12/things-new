@@ -127,6 +127,7 @@ constexpr KnownTag kKnownTags[] = {
     {L"MultiLaunchpoint", "multiLaunchpoint"},
     {L"RetargetInAction", "retargetInAction"},
     {L"BroadsideSoundSet", "broadsideSoundSet"},
+    {L"BroadsideMuzzleEffect", "broadsideMuzzleEffect"},
     {L"BroadsideArc", "broadsideArc"},
     {L"BroadsideBothSides", "broadsideBothSides"},
     {L"DetonationHitpointThreshold", "detonationDeath"},

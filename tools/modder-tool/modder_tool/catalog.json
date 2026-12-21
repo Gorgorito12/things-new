@@ -1989,6 +1989,33 @@
    "aliases": []
   },
   {
+   "key": "broadsideMuzzleEffect",
+   "group": "Combat",
+   "summary": "A BroadsideAttack action with <BroadsideMuzzleEffect>building_rifle_shot</BroadsideMuzzleEffect> places that particle set (art\\effects\\particlesets.xml) at the muzzle of...",
+   "description": "A BroadsideAttack action with <BroadsideMuzzleEffect>building_rifle_shot</BroadsideMuzzleEffect> places that particle set (art\\effects\\particlesets.xml) at the muzzle of each shot instead of the ship cannon's smoke (NavelCannon), and none places nothing: a musket broadside gets a musket's flash. In the tactics <action> (after its <name>) or a <ProtoAction>. A name no particle set has shows nothing. Add \"log\" to log the tags and the first shots.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#broadsidemuzzleeffect",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "carreta-blindada",
+     "optional": true,
+     "why": "a unit that uses it (a musket flash)"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, the <BroadsideMuzzleEffect> tag on the attack"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "broadsideArc",
    "group": "Combat",
    "summary": "A BroadsideAttack action (a ship's cannon volley) with <BroadsideArc>15</BroadsideArc> fires each cannon only when the line from its muzzle to the target is within that...",
@@ -2016,6 +2043,33 @@
    "guide": "modding-guide.md#broadsidebothsides",
    "perf": "",
    "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "landBroadside",
+   "group": "Combat",
+   "summary": "A land unit with a BroadsideAttack action fires it as a ship does: it turns its side to the target and fires the muzzle points of that side (bones bone_muzzler01.. and...",
+   "description": "A land unit with a BroadsideAttack action fires it as a ship does: it turns its side to the target and fires the muzzle points of that side (bones bone_muzzler01.. and bone_muzzlel01.. of its model, named with <definebone> in its animation file; the game reads them from clips that have no .gr2.precomp file). Stock gives a broadside's cannons their slots only on a ship, so such a land unit never fires. It turns to fire only with <Flag>RotateInPlace</Flag>. The broadside keys above work on it too. Add \"log\" to log each land unit's set-up.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#landbroadside",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "carreta-blindada",
+     "optional": true,
+     "why": "the war wagon that fires from its sides"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, a BroadsideAttack action and MuzzleR / MuzzleL points on the model"
+    }
+   ],
    "aliases": []
   },
   {
@@ -3450,8 +3504,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 211,
-  "in_catalog": 205,
+  "handled_keys": 213,
+  "in_catalog": 207,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
