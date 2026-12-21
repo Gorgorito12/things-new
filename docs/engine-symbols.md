@@ -901,6 +901,21 @@ handleMessage 0x8B9846 that loads the home city (as 0x778FB8), makes a HomeCityU
 shows only its deck builder; a head hook on 0x40750F for type 5; save on OK (0x868860 → 0x859B8E); Ready refused while the
 editor is open, through 0xA26341's shared helper. [U] whether HomeCityUI's init needs the home city's 3D world.
 
+**R1 (2026-12-21, REA, capstone and in game; built as `lobbyDecks`).** Evidence
+`rea/evidence/age3y-b1a1dab7/lobby-decks-r1-20261221.json`.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| Mode home city switch | 0x40750F `thiscall(app, mode)`, `ret 4` | confirmed (cs, in game) | On `[mode+0Ch]`: 36h and 34h → `[mode+2Ch]`; 1 → `[mode+30h]`; 2Fh → 0x8B2773; 1Ch → 0x8A443A; default `xor eax,eax / ret 4` at 0x407547. The LAN lobby's mode is type 5 (read in game: the mode at `[[0xC66244]+60h]` while the lobby showed). |
+| Gadget z | 0x593954 `thiscall(gadget, z)`, `ret 4`; z at `[gadget+60h]` | confirmed (cs, in game) | AMPHCPage sets its HomeCityUI's z at 0x778B43 from its container's. HomeCityUI's init 0x866BB0 places its panels at z − 1 and z − 2, so a UI left at z 0 under the lobby page drew under every gadget and took no click; z 40 fixed both. |
+| HomeCityUI fields | `[ui+1A4h]` root of `homecityui.xml` (SPCHomeCity, 1024×768, z 10), `[+1A8h]` hc, `[+1ACh]` inited, `[+1B0h]` owner (2 skirmish, 3 online, 4 special), `[+1B4h]` mode (0 none, 1 upgrade, 2 deck builder, 3 customize), `[+1B8h]` read-only, `[+210h]` listener | confirmed (cs) | `[+15Ch]` UIHCDeckBuilder, `[+164h]` create dialog, `[+168h]` copy dialog. vtable +54h show 0x868489, +60h handleMessage 0x868401. |
+| setHomeCity | 0x867F80 `thiscall(ui, hc)`, `ret 4` | confirmed (cs, in game) | Sets `[ui+1A8h]` and the back link `[hc+514h]`; runs the init when `[ui+1ACh]` is 0. |
+| Snapshot for Cancel | 0x8681E2 `thiscall(ui)` | confirmed (cs) | Copies the decks; 0x868261 puts them back. |
+| AMPHCPage | vtable 0xB89DB8 (handleMessage 0x77979D, mode switch 0x778F62 at +ECh) | confirmed (cs) | Handles: +154h HCViewContainer, +158h HCViewer, +15Ch HomeCityUI, +160h HCUIContainer, +164h ManageDlg, +168h Exit, +16Ch Upgrade, +170h DeckBuilder, +174h Customize, +178h Loading, +17Ch Loading-Cancel. |
+| Close / OK of the deck builder | 0x9A42BA: `[+144h]` and `[+140h]` → 0x868860(1); `[+13Ch]` → 0x868860(0) | confirmed (cs, in game) | 0x868860(1): save 0x868559 (outside online: 0x85676C, then 0x859B8E, at once; returns false), `[1B4h]` = 0, 0x867525 lays the panels out and hides them, then shows "UISkirmHCOptionsDlg" by name (absent in the lobby: nothing). Create `[+168h]` (handler 0x9A0831) → 0x867495, the create dialog `[ui+164h]` after the max-decks check 0x8673B2. |
+| Lobby slot refresh | 0x77539F `thiscall(slot, bool)`, `ret 4` | confirmed (cs, in game) | `[slot+0Ch]` settings, `[slot+18h]` index (0-based), `[slot+5Ch]` the Ready checkbox handle. Slots at page+154h + 7Ch·i; `[page+0Ch]` the page gadget, `[page+538h]` settings, `[page+544h]` the local slot. |
+| Lobby layout | WoL's `uiMPGameSetupPage.xml` | observed | Root `MPGameSetupPage-ScreenContainer` (z 12): `mpsetup-page-gamesetup` (z 11: slots, chat, Leave Game), `HCPickerContainer` (z 25), `LaunchPanel` (z 51). The name `mpsetup-page-gamesetup` is not in the exe. |
+
 ### Player powers and the ceasefire (WoL #14, 2026-10-30)
 
 A power is cast per player, not per unit: the button of any unit only spends the player's charge of

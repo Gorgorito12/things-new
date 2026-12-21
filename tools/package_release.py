@@ -349,6 +349,8 @@ randomMapPick [N]             a random map set does not repeat its last N maps (
                               restart; in a lobby, the host's
 randomCivLobby                LAN lobby: "Random" in the Home Cities dialog; the civ is drawn
                               when you are Ready and goes out as a normal pick
+lobbyDecks                    LAN lobby: a Decks button in your slot opens the deck builder of
+                              your home city; greyed while Ready
 civlessPlayerGuard            game start: a player whose civ cannot be set gets one from the
                               synced RNG instead of a crash (every player needs it)
 wonderPanelSkipAuras [log]    wonder power panel: a power listed after an aura gets a button

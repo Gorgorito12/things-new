@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
 | Saturday 2026-12-19 10:19 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
@@ -12337,6 +12338,7 @@ What the panels and the fog of war show.
 | [`minUIStats`](#minuistats) | The minimized interface shows what the big one shows, and more: building armor, live speed, LOS, garrison, every attack, in rows a data file lists, and `{uhc...}` texts. | **new** | A `uiunitselectionmin.xml` with the rows: `wol-fixes/min-ui` has one from the stock panel. | confirmed (single player, UI) |
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
+| [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
 | [`editorSearch`](#editorsearch) | The scenario editor's Objects palette, its Forbidden Units/Techs dialog and its trigger editor (the Type list and the unit, unit type and tech lists, and the list of triggers) get a search field: typing part of a name keeps only the entries that match. | **new** | The search fields in `uieditorpalettes.xml`, `uiforbiddenunitstechs.xml` and `uitriggereditor.xml`: `wol-fixes/editor` has the three. | confirmed (editor, UI) |
@@ -13840,6 +13842,64 @@ randomCivLobby [log]
   - `civs.xml`, the profile and the copy were restored byte for byte afterwards.
 - **Not tested:** a game between two people (two copies cannot join each other on one PC); the steps for it are in
   the reply to the WoL team.
+
+#### lobbyDecks
+
+*In a LAN lobby, a Decks button in your own slot opens the deck builder of your chosen home city, so you can make and change decks without leaving the lobby.*
+
+**Added:** Monday 2026-12-21 11:41 · **Filmed in WoL:** Monday 2026-12-21 11:41
+
+![lobbyDecks in WoL](media/lobbyDecks-wol.gif)
+
+*In WoL, with our `UHC.dll` and the pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt) (a LAN game
+hosted alone, Parihaka chosen):* the Decks button under Ready opens the deck builder; a deck "Lobby Rush" is created,
+four cards go in, Close saves it and brings the lobby back; with Ready ticked the button greys and does nothing. The
+line at the bottom is the log. [Full video (MP4)](media/lobbyDecks-wol.mp4).
+
+![lobbyDecks in WoL, key off](media/lobbyDecks-wol-control.gif)
+
+*Key off and pack removed (the same lobby):* the stock slot, no button; a deck can only be changed outside the
+lobby. [Full video (MP4)](media/lobbyDecks-wol-control.mp4).
+
+```
+lobbyDecks
+```
+
+- **In WoL today:** decks are built only on the Home City screen of the main menu. A player in a LAN lobby who wants
+  another deck must leave the lobby, change it, and come back.
+- **Effect:**
+  - the local player's slot shows a **Decks** button under its Ready box (the other slots show none: each player
+    edits only their own home city);
+  - a click opens the game's own deck builder, the one of the Home City screen, for the home city chosen in the slot:
+    Create, Copy, Delete, cards added and removed, all as on that screen;
+  - **Close** saves the home city file at once and brings the lobby back;
+  - while **Ready** is ticked the button is grey and does nothing: untick Ready to change a deck. While the builder is
+    open it covers the lobby, so Ready cannot be ticked then.
+- **Reaching the match:** the lobby does not hold your home city; when the game starts, every machine reads your home
+  city file, as for any home city, so the decks saved in the lobby are the ones offered by the match's deck choice.
+  Nothing is re-sent when you close the builder.
+- **The pack:** the lobby's layout has no such button; [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt)
+  adds a hidden `mpsetup-player<slot>-Decks` button per slot to `data\uiMPGameSetupPage.xml` (its README has the
+  gadget to add by hand: the place, size, label and tooltip are free, the name is fixed). The DLL shows the local
+  one. Without the pack the key logs once that the layout has no button, and the lobby is the stock one.
+- **Not offered:** with the random civ in the slot ([`randomCivLobby`](#randomcivlobby)'s Random), or with no home
+  city file: the log says why and the builder stays closed.
+- **Log:** `lobbyDecks: player 1 opened the deck builder for "sp_Parihaka_homecity.xml" (civ 50)` and `lobbyDecks: the
+  deck builder closed`. Hooks: `lobbyDecks lobby page message (0x8B9846)`, `... slot refresh (0x77539F)`, `... mode
+  home city (0x407547)`, `... home city layout (0x867525)`.
+- **Tested in WoL** (2026-12-21, `C:\AoE3-UHC-WoLPas5` with our `UHC.dll`, a LAN game hosted alone, minimized
+  interface):
+  - a new deck created, cards added, Close: the file has the deck; after a restart of the game it is still there; a
+    card added to it, a second deck created and deleted (the game's own confirmation);
+  - Ready ticked: the button greys and a click does nothing; Ready unticked: it works again;
+  - a game started from that lobby with an AI player: the match's deck choice offers the new deck, with its four
+    cards; the AI scripts compile;
+  - **beside WoL's own `uhc.dll`** with our `dinput8.dll` (`C:\AoE3-UHC-Release013`): `lobbyDecks: applied` and its
+    hooks written, but the lobby itself was not reached there (that copy's profile has no home city the game
+    accepts);
+  - the home city file and the copies were put back afterwards.
+- **Not tested:** a game between two people (the other machines' side and the file transfer at launch: read with REA
+  only).
 
 #### moveStartAnimation
 

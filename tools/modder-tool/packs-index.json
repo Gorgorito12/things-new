@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "cf65ce2aea1c6eefecf146036d666c64ff3cdc9dcae94b65543a38c5f597a216"
+  "sha256": "fbfe29ba9d31ca33e63a5d48d43209225e75262efbc22c7a0c90249639b74464"
  },
  "packs": {
   "_common": {
@@ -88,6 +88,10 @@
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
    "sha256": "e79719b73c107a7b35d9aaa9cc2325d687a4bf6a912190917373c5e1ef55be46"
+  },
+  "lobby-decks": {
+   "path": "wol-fixes/lobby-decks/pack.json",
+   "sha256": "5681f564a7b2d116b9d55b5a0cd50c1c352584a98f891e6d6af51b89a5441d0c"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
