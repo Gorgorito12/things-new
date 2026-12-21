@@ -13,8 +13,9 @@ for each mode (the gun tips over; in tow the mule rears and falls), a bored
 gesture and a cheer.
 
 The gunner wears the striped uniform with blue cuffs, shoulder flaps and
-trouser stripes, a belt with no braces, and a yellow straw hat with a satin
-band and the cockade on its right side.
+trouser stripes, a belt with no braces, and JTMaston's jipijapa straw hat:
+yellow, with a satin band and the red, yellow and red cockade high on the
+right side of its crown.
 
 The manager turns on moveStartAnimation for this unit, with its start, stop,
 left and right clips and pmSteps. The key takes one line per unit, so another
