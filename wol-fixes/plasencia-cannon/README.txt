@@ -12,7 +12,10 @@ lifts and falls; he takes the wheel, pushes the gun back to its place and
 reloads at the breech. At rest he breathes with his arms at his sides. He
 pushes the gun by its trail, which rises and falls with his steps, and the
 gun moves and turns with that one march. In Limber mode the mule tows the
-gun: it walks in to be hitched and walks out again, at its full size. The gun
+gun: it walks in to be hitched and walks out again, at its full size. It is
+the game's own Missionary's mule, with its blanket in the player's colour and
+its textures read from the game. On the move the gunner marches at its side
+with a hand on the harness. The gun
 has a death for each mode (the gun tips over; in tow the mule rears and
 falls), a bored gesture and a cheer.
 The selection ellipse lies a little behind the gun, around the gunner.
