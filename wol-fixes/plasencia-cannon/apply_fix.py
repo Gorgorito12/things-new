@@ -15,8 +15,6 @@ FILES = HERE / "files"
 BACKUP = "plasencia-cannon-backup"
 EXT_CFG = "engine-ext/engine-ext.cfg"
 UNIT = "IMPlasenciaCannon"
-KEY = ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop "
-       "Bombard_push_left Bombard_push_right pmSteps")
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/plasencia500.tactics"
 OLD_TACTICS, NEW_TACTICS = "dynamitecannon.tactics", "plasencia500.tactics"
@@ -71,20 +69,6 @@ def desired_files(root):
 
 def read_optional(path):
     return path.read_bytes() if path.is_file() else None
-
-
-def plan_cfg(root, managed):
-    rel = EXT_CFG if managed or (root / "engine-ext").is_dir() else "Startup/wol.cfg"
-    old = read_optional(root / rel) or b""
-    text = old.decode("latin-1")
-    for line in text.splitlines():
-        words = line.split("//", 1)[0].replace("=", " ", 1).lower().split()
-        if words[:2] == ["movestartanimation", UNIT.lower()]:
-            if words != KEY.lower().split():
-                raise ValueError(f"{rel} already sets moveStartAnimation for {UNIT} with different arguments")
-            return rel, old
-    newline = "\r\n" if "\r\n" in text or not text else "\n"
-    return rel, (text.rstrip("\r\n") + (newline if text else "") + KEY + newline).encode("latin-1")
 
 
 def write_atomic(path, data):
@@ -156,7 +140,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--no-cfg", action="store_true")
+    parser.add_argument("--no-cfg", action="store_true",
+                        help="the pack writes no configuration; on --restore, leave a cfg an older version of the pack changed")
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--check", action="store_true")
     operation.add_argument("--restore", action="store_true")
@@ -170,10 +155,6 @@ def main():
     if backup.exists() and not args.check:
         raise ValueError("already applied; run --restore first")
     desired = desired_files(root)
-    if not args.no_cfg or not args.check:
-        cfg = plan_cfg(root, managed=args.no_cfg)
-        if not args.no_cfg:
-            desired[cfg[0]] = cfg[1]
     if args.check:
         done = all(read_optional(root / rel) == data for rel, data in desired.items())
         print("Plasencia cannon: " + ("applied" if done else "not applied"))

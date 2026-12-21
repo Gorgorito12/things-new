@@ -3445,12 +3445,6 @@
      "why": "the example cannon and both rammer clips"
     },
     {
-     "kind": "pack",
-     "pack": "plasencia-cannon",
-     "optional": true,
-     "why": "the Plasencia gun with its start, stop, side clips and pmSteps turns"
-    },
-    {
      "kind": "manual",
      "link": "docs",
      "why": "for other units, the one-shot clip and its entry in the unit's anim file"
