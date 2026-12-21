@@ -120,22 +120,6 @@
   <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
   </assetreference><component>travel</component>
  </anim>
- <anim>Bombard_push_start
-  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_start</file></assetreference>
-  <component>unit</component>
- </anim>
- <anim>Bombard_push_stop
-  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_stop</file></assetreference>
-  <component>unit</component>
- </anim>
- <anim>Bombard_push_left
-  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_left</file></assetreference>
-  <component>unit</component>
- </anim>
- <anim>Bombard_push_right
-  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_right</file></assetreference>
-  <component>unit</component>
- </anim>
  <anim>Bombard_limber
   <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_limber</file></assetreference>
   <component>travel</component>
