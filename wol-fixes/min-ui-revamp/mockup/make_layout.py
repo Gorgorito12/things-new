@@ -19,6 +19,8 @@ PANEL = "ui\\ingame\\ingame_ui_small_02_ypack"          # the unit panel (512 x 
 ROWS = {"oil": (SMALL, 500, 530), "dance": (SMALL, 533, 568), "food": (SMALL, 573, 606), "wood": (SMALL, 611, 645),
         "gold": (SMALL, 651, 684), "villagers": (SMALL, 690, 723), "export": (ASIAN, 533, 568)}
 STAT = "ui\\ingame\\stat_icon_"
+TRANSPARENT = ' transparent=""'
+EMPTY = "ui\\uhc\\empty"                                  # nothing: a cell's picture until the DLL gives it one
 
 # ---------------------------------------------------------------------------------- the two versions
 SIZES = {
@@ -46,17 +48,29 @@ def uv(x1, y1, x2, y2, size=1024):
     return " ".join(f"{v / size:.6g}" for v in (x1, y1, x2, y2))
 
 
-def art(name, r, z, tex, crop, size=1024, inner=""):
-    head = f'<gadget name="{name}" type="gadget" transparent="" size1024="{rect(r)}" z="{z}" background="{tex}" texturecoords="{uv(*crop, size)}"'
+def art(name, r, z, tex, crop, size=1024, inner="", solid=False):
+    """solid: the mouse stops there (a panel's board); otherwise it goes through to what is under it."""
+    head = f'<gadget name="{name}" type="gadget"{"" if solid else TRANSPARENT} size1024="{rect(r)}" z="{z}" background="{tex}" texturecoords="{uv(*crop, size)}"'
     return head + (f">{inner}</gadget>" if inner else "/>")
 
 
 def text(name, r, z, body="", font="StatText", size=12, colour="255 255 255", align="", more="", tip=""):
     a = {"c": ' textcenterhoriz=""', "r": ' textjustifyright=""'}.get(align, "")
-    t = f' mouseovertext="{tip}" anchortooltiptopright=""' if tip else ""
-    return (f'<gadget name="{name}" type="formatText" transparent="" background="" textmarkup="" formattextusedatareplace="" size1024="{rect(r)}" '
+    t = f' mouseovertext="{tip}"' if tip else ""
+    return (f'<gadget name="{name}" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="{rect(r)}" '
             f'z="{z}" datarefreshrate=".5" textcolor="{colour}" textfont="{font}" textfontsize="{size}" '
             f'textcentervert=""{a}{t}{more}>{body}</gadget>')
+
+
+def click(name, r, z, command, tip="", plain=False):
+    """A button that draws nothing: today's panel has the same ones over its painted rows."""
+    t = f' mouseovertext="{tip}"' if tip else ""
+    if plain:
+        return (f'<gadget name="{name}" type="button" size1024="{rect(r)}" z="{z}" foreground="" donthighlight="" '
+                f'activateondown=""{t}><command>{command}</command></gadget>')
+    return (f'<gadget name="{name}" type="stateButton" size1024="{rect(r)}" z="{z}" statebuttonuseinternalstates="" activateondown="" '
+            f'textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255" background=""{t}>'
+            f'<command>{command}</command><stateentry background=""/></gadget>')
 
 
 def cells(r, n, gap=1):
@@ -71,7 +85,7 @@ def pair(name, r, z, icon_px=26, **k):
     """A cell with a picture and its value: the picture square on a 16:9 screen, centred, two units of air before the value."""
     w, h = round(icon_px / 1.875), round(icon_px / 1.40625)
     y = r[1] + (r[3] - r[1] - h) // 2
-    return [f'<gadget name="{name}Icon" type="gadget" transparent="" size1024="{rect((r[0], y, r[0] + w, y + h))}" z="{z}"/>',
+    return [f'<gadget name="{name}Icon" type="gadget" background="{EMPTY}" size1024="{rect((r[0], y, r[0] + w, y + h))}" z="{z}"/>',
             text(name, (r[0] + w + 2, r[1], r[2], r[3]), z, **k)]
 
 
@@ -120,9 +134,15 @@ class Build:
         inner = (x1 + 3, y1 + 4, x2 - 3, y2 - 5)
         kinds = ["food", "wood", "gold"] + (["oil"] if oil else [])
         kinds += {"Asi": ["export"], "Nat": ["dance"]}.get(culture, [])
-        out, value = [art(f"uhcRes-plank{variant}", inner, 11, SMALL, (565, 613, 670, 643))], {"food": "resource(food)", "wood": "resource(wood)", "gold": "resource(gold)",
+        out, value = [art(f"uhcRes-plank{variant}", inner, 11, SMALL, (565, 613, 670, 643), solid=True)], {"food": "resource(food)", "wood": "resource(wood)", "gold": "resource(gold)",
                           "oil": "resource(fame)", "export": "resource(trade)", "dance": "danceQuickValue"}
         count = {"oil": "numGatherers(fame)", "export": "numGatherers(trade)", "dance": "numDancers"}
+        # as in today's panel: the icon selects who gathers it, the amount opens the tribute screen, the dance's its fire pit
+        tips = {"food": "$$18397$$", "wood": "$$18419$$", "gold": "$$18420$$", "oil": "Oil Gatherers: {numGatherers(fame)}",
+                "export": "$$61365$$", "dance": "$$45791$$"}
+        who = {k: f"uiFindResourceGatherers(\"{k}\")" for k in ("food", "wood", "gold")}
+        who.update(oil='uiFindResourceGatherers("fame")', dance="uiFindDancers")
+        tribute = "uiShowPlayerSummaryDialog uiEnterGameMenuModeIfNotResigned"
         ship = 46
         boxes = cells((inner[0], inner[1], inner[2] - ship - 1, inner[3]), len(kinds)) + [(inner[2] - ship, inner[1], inner[2], inner[3])]
         for k, r in zip(kinds, boxes):
@@ -131,6 +151,9 @@ class Build:
             out.append(text(f"minimapPanel-{k}", (left, r[1], r[2], r[3]), 13, "{" + value[k] + "}"
                             + ("" if not gatherers else ' ({' + count.get(k, f"numGatherers({k})") + "})"),
                             font="SmallNumbers", size=10))
+            out.append(click(f"uhcRes-{k}Who{variant}", (r[0], r[1], left - 1, r[3]), 14, who.get(k, tribute), tips[k]))
+            out.append(click(f"uhcRes-{k}More{variant}", (left - 1, r[1], r[2], r[3]), 14,
+                             "uiSelectFirepit" if k == "dance" else tribute, "{danceDescription}" if k == "dance" else tips[k], plain=True))
         self.ship_box = boxes[-1]
         return "".join(out)
 
@@ -140,20 +163,23 @@ class Build:
         for culture in ("Eur", "Asi", "Nat"):
             for kind in ("default", "advanced"):
                 name = f"SettlerCountDialog-{kind}Panel{culture}Min"
-                e = self.place(main, name, s["bar"], background=tex, texturecoords=uv(*crop), z="11")
+                # not transparent: under a transparent holder the clicks of the buttons go through to the map
+                e = self.place(main, name, s["bar"], background=tex, texturecoords=uv(*crop), z="11", transparent=None)
                 for c in self.children(e):
                     self.u.remove(c)
                 for gw in ("preGW", "postGW"):
+                    hidden = ' hidden=""' if gw == "preGW" else ""   # what shows without techGadgets
                     body = self.resources(f"{kind[0]}{culture}{gw}", culture, gw == "postGW")
                     self.u.insert(e, None,
-                                  f'<gadget name="{name}-{gw}" type="gadget" transparent="" size1024="{rect(s["bar"])}" z="12">{body}</gadget>')
+                                  f'<gadget name="{name}-{gw}" type="gadget"{hidden} size1024="{rect(s["bar"])}" z="12">{body}</gadget>')
         # the population box, right of the age bar
         x1, y1, x2, y2 = s["pop"]
-        three = cells((x1 + 3, y1 + 4, x2 - 3, y2 - 5), 3)
+        edges = (x1 + 3, x1 + 84, x1 + 137, x2 - 3)     # the first is wider: "200 / 200" fits at 1024 x 768 too
+        three = [(edges[k], y1 + 4, edges[k + 1] - (k < 2), y2 - 5) for k in range(3)]
         body = []
         for r, icon, value, tip in zip(three, ("building", None, "heavy_infantry"),
                                        ("{totalPop} / {popcap}", "{uhcVillagerPop}", "{uhcMilitaryPop}"),
-                                       ("Population used / housing", "Population used by villagers", "Population used by the military")):
+                                       ("$$32714$$", "Population used by villagers. Idle: {numIdle(AbstractVillager)}", "Population used by the military. Click: selects an idle soldier")):
             if icon is None:
                 body.append(self.chip("uhcPop-villagers", r, 12, "villagers"))
             else:
@@ -162,9 +188,11 @@ class Build:
                 body.append(f'<gadget name="uhcPop-{icon}" type="gadget" transparent="" size1024="{rect((r[0] + 3, r[1] + 1, r[0] + 3 + w, r[3] - 1))}" z="13" background="{STAT}{icon}"/>')
             body.append(text(f"uhcPop-{icon or 'villagers'}Value", (r[0] + (20 if icon == "building" else 39 if icon is None else 24), r[1], r[2], r[3]), 14,
                              value, font="NumbersFont", tip=tip))
-        layout = [c for c in self.doc(main).root.elements() if c.name_lower == "layout"]
-        layout = layout[0] if layout else self.doc(main).root
-        self.u.insert(layout, 0, art("uhcPopulation", s["pop"], 11, *frame(None), inner="".join(body)))
+            if icon != "building":  # as the villager row of today's panel; the military as the Find Idle Military hotkey
+                body.append(click(f"uhcPop-{icon or 'villagers'}Idle", r, 15,
+                                  'uiFindIdleType("ValidIdleVillager")' if icon is None else 'uiFindIdleType("Military")', tip))
+        # in the minimap's file, which only the minimized interface loads (uimainnew.xml is the normal one's too)
+        self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art("uhcPopulation", s["pop"], 11, *frame(None), inner="".join(body), solid=True))
         # the age bar
         old, new = (374, 0, 600, 40), s["age"]
         sx, sy = (new[2] - new[0]) / (old[2] - old[0]), (new[3] - new[1]) / (old[3] - old[1])
@@ -172,6 +200,16 @@ class Build:
             r = self.u.rect(self.get(main, name))
             self.place(main, name, (new[0] + round((r[0] - old[0]) * sx), new[1] + round((r[1] - old[1]) * sy),
                                     new[0] + round((r[2] - old[0]) * sx), new[1] + round((r[3] - old[1]) * sy)))
+
+        # the home city's header has the age bar's place: it follows it, and the city's name goes under the population
+        header, dx = "uihomecitytransportpanelheader", new[0] - old[0]
+        n = "homecitytransportpanel-"
+        for name in ("header", "homecityAge", "AgeAdvFG", "homecityLevel", "homecityxpbar", "homecityxpbarfill", "homecityExp"):
+            r = self.u.rect(self.get(header, n + name))
+            self.place(header, n + name, (r[0] + dx, r[1], r[2] + dx, r[3]))
+        self.place(header, n + "homecityName", (s["pop"][0] + 4, s["pop"][3] + 3, s["pop"][0] + 213, s["pop"][3] + 25))
+        # the objectives of a campaign mission: under the population and the clock
+        self.place(main, "objectivesDialogButton", (s["pop"][0], 54, s["pop"][0] + 144, 78))
 
     # ------------------------------------------------------------ home city, minimap, banners, queue
     def left(self):
@@ -237,8 +275,11 @@ class Build:
         self.place(p, n + "unitPortrait", por, z="110")
         for c in self.children(self.get(p, n + "unitPortrait")) + [self.get(p, "TrainTime"), self.get(p, "TrainTimeinfo")]:
             self.u.remove(c)
-        mid = names[0] + (names[2] - names[0]) * 0.40, names[0] + (names[2] - names[0]) * 0.62
-        self.place(p, n + "unitTypeName", (names[0] + 6, names[1], mid[0], names[3]), textcenterhoriz=None, textwrapon=None,
+        # the strip of the names: the unit, the resource it holds or pays, what acts on it, its owner
+        width = names[2] - names[0]
+        mid = names[0] + width * 0.52, names[0] + width * 0.70
+        held = names[0] + width * 0.33
+        self.place(p, n + "unitTypeName", (names[0] + 6, names[1], held, names[3]), textcenterhoriz=None, textwrapon=None,
                    textfont="StatUnitNameSmall" if s is SIZES["A"] else "SmallIngame", textfontsize="14" if s is SIZES["A"] else "12")
         self.place(p, n + "unitPlayerName", (mid[1], names[1], names[2] - 6, names[3]), textcenterhoriz=None, textwrapon=None, textjustifyright="")
         for name in ("unitHitPointsLabel", "unitResistsLabel", "unitResistsValue", "StackLabel0", "StackLabel1", "StackLabel2",
@@ -252,19 +293,18 @@ class Build:
             for c in self.children(e):
                 self.u.remove(c)
         body_y = names[3]
-        # a mine's amount and a trickle's rate use the attack columns' place: a unit that has them has few attacks
-        line = (col[2] - 176, 750, col[2] - 4, 767)
-        self.place(p, n + "unitResourceLabel", (line[0], line[1], line[0] + 84, line[3]))
-        self.place(p, n + "unitResourceValue", (line[0] + 86, line[1], line[2], line[3]))
-        self.place(p, n + "unitResourceRateLabel", (line[0], line[1], line[0] + 84, line[3]))
-        self.place(p, n + "unitResourceRateValue", (line[0] + 86, line[1], line[2], line[3]))
+        # a mine's amount and a trickle's rate
+        cut = held + (mid[0] - held) * 0.52
+        for kind in ("Resource", "ResourceRate"):
+            self.place(p, f"{n}unit{kind}Label", (held, names[1], cut, names[3]))
+            self.place(p, f"{n}unit{kind}Value", (cut + 2, names[1], mid[0], names[3]))
         # the frame, today's pieces: the band with its corners, the cloth, ropes between the regions
         rope = (440, 500, 454, 729)
         deco = [
-            art("uhcFrame-band", (band[0] if s is SIZES["B"] else band[0], band[1], band[2], band[3]), 105, PANEL, (0, 0, 353, 45), 512),
-            art("uhcFrame-names", (names[0], names[1], names[2], names[3]), 104, PANEL, (8, 46, 345, 62), 512),
-            art("uhcFrame-body", (names[0], names[3], names[2], 768), 104, PANEL, (8, 62, 345, 138), 512),
-            art("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729)),
+            art("uhcFrame-band", (band[0] if s is SIZES["B"] else band[0], band[1], band[2], band[3]), 105, PANEL, (0, 0, 353, 45), 512, solid=True),
+            art("uhcFrame-names", (names[0], names[1], names[2], names[3]), 104, PANEL, (8, 46, 345, 62), 512, solid=True),
+            art("uhcFrame-body", (names[0], names[3], names[2], 768), 104, PANEL, (8, 62, 345, 138), 512, solid=True),
+            art("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729), solid=True),
             art("uhcFrame-ropeStats", (st[2] - 3, st[1], st[2] + 2, 768), 106, SMALL, rope),
             art("uhcFrame-ropeStatsLeft", (st[0], st[1], st[0] + 4, 768), 106, SMALL, rope),
             art("uhcFrame-ropeRight", (col[2] - 4, names[1], col[2], 768), 106, SMALL, rope),
@@ -314,7 +354,10 @@ class Build:
     def right(self):
         s, c = self.s, "uicommandpanelnewmin"
         g, o = s["grid"], s["commands"]
-        self.place(c, "commandpanel2", (o[0], o[1], 1024, 768))
+        root = self.place(c, "commandpanel2", (o[0], o[1], 1024, 768))
+        # the DLL's minUILayout does its work (map to the bottom, grid below the commands, nothing without a selection)
+        # only in a layout that has this gadget
+        self.u.insert(root, 0, f'<gadget name="uhcMinUILayout" type="gadget" transparent="" size1024="{OFF}"/>')
         self.place(c, "commandpanel2-main", g, texturecoords=uv(200, 0, 657, 228))
         self.place(c, "commandpanel2commands", o, texturecoords=uv(200, 348, 657, 393))
         # the grid's bars in the texture: x 206 + 73 k of 200..657, y 12 + 73 k of 0..228
@@ -338,6 +381,48 @@ class Build:
         self.place(c, "commandpanel2-bigbutton3", (cols[0], lines[0], cols[2], g[3] - 4))
         self.place(c, "commandpanel2-bigbutton2", (cols[2], lines[0], cols[4], g[3] - 4))
         self.place(c, "commandpanel2-bighugebutton", (cols[0], lines[0], g[2] - 6, g[3] - 4))
+        # the wooden stat panel the game shows for a unit without buttons: all it says is in the unit panel
+        self.place("uiunitstatpanel3min", "unitstatpanel3", OFF)
+        self.place("uiunitstatpanel3min", "unitstatpanel3-back", OFF)
+        # what a trading post site or a treasure says, in the grid's place: the title, then the portrait over the two
+        # first columns and the text over the other four
+        side = cols[1] + bw
+        body = (round(cols[2]), lines[0] + 18, g[2] - 7, g[3] - 5)
+        for panel in ("SocketPanel2", "TreasurePanel"):
+            self.place(c, panel, g, z="7")  # its own framed wood
+            self.place(c, f"{panel}-portrait", (round(cols[0]), body[1], round(side), body[1] + round((side - cols[0]) / 0.75)))
+            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 3, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
+        self.place(c, "SocketPanel2-textDescription", body, textfont="StatText", textfontsize="12")
+        self.place(c, "TreasurePanel-textTreasure", OFF)  # "Treasure:", what the title says already
+        y = body[1]
+        for name, tall in (("TreasureItem", 30), ("Guardian", 14), ("Guard0", 14), ("Guard1", 14), ("Guard2", 14)):
+            self.place(c, f"TreasurePanel-text{name}", (body[0], y, body[2], y + tall), textfont="StatText", textfontsize="12")
+            y += tall
+        # the row of what a building trains and holds, on top of the commands: the game puts its bottom there
+        q, h = "uitrainsandcontainsmin", 41
+        row = (g[0], o[1] - h, 1024, o[1])
+        self.place(q, "trainsandcontains", row)
+        for i in range(3):
+            self.place(q, f"trainsandcontains-row{i}", row, texturecoords=uv(200, 0, 657, 78))
+            self.place(q, f"trainsandcontains-rowLabel{i}", OFF)
+            for j in range(6):
+                x = round(cols[j] + 1)
+                self.place(q, f"trainsandcontains-button{i}{j}", (x, row[1] + 5, x + round(bw), row[1] + 5 + round(bh)))
+        # the panels of a trading post, on a trade route and on a native settlement: the grid's place, the portrait and
+        # the name over its two first columns and the buttons in the other four
+        for q, root, portrait, name in (("uitraderoutepanel2min", "traderoutepanel2", "TradeRoutePortrait", "CurrentLevel"),
+                                        ("uinativecommandpanel2min", "nativecommandpanel2", "NativePortrait", "NativeName")):
+            self.place(q, root, g, background=SMALL, texturecoords=uv(200, 0, 657, 228), z="7")
+            wide = cols[1] + bw - cols[0]
+            for end in ("Back", ""):
+                self.place(q, f"{root}-{portrait}{end}", (cols[0], lines[0], cols[0] + wide, lines[0] + wide / 0.75))
+            self.place(q, f"{root}-{name}", (g[0] + 4, lines[2] + 2, cols[2] - 3, g[3] - 3))
+            for i in range(3):
+                for j in range(4):
+                    r = (round(cols[j + 2] + 1), round(lines[i]), round(cols[j + 2] + 1 + bw), round(lines[i] + bh))
+                    self.place(q, f"{root}-button{i}{j}", r)
+                    if root == "nativecommandpanel2":
+                        self.place(q, f"ageOverlay2-button{i}{j}", (r[2] - 12, r[3] - 14, r[2], r[3] - 2))
         w = "uiwonderpowerpanelmin"
         x, y = s["wonder"]
         size = (36, 48)

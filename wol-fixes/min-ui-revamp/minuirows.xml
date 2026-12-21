@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What minUIStats writes in the unit panel of this layout (data\uhc\minuirows.xml). The elements shared with the
+     min-ui pack's file (row, replace, stockLabel, avoid, items, [icon:...], [string:ID]) are described there and in
+     docs/modding-guide.md.
+
+     <attackColumns>: the unit's attacks in four columns: siege, ranged, hand and special. Column N of `gadget` has the
+       gadgets <column>Name, <column>Damage, <column>Trait0..3 and <column>Bonus0..3; each but the name has its
+       picture in a gadget <gadget>Icon, whose size in the layout is the picture's size.
+         Trait0..3   range, rate of fire, area, projectiles: the ones the attack has, without gaps
+         Bonus0..3   the four multipliers farthest from 1; "+N" on the last one counts the others, and the help text
+                     of every cell lists them all
+       An attack goes to the column of its damage type; a second one of a type goes to the special column, whose
+       title gets "+N" when there are more still (its help text has them). A column with no attack is empty.
+       siegeTitle, rangedTitle, handTitle   the titles (default: the game's own words, strings 35761, 35760, 35759);
+                     the special column has the attack's name
+       rangeIcon, areaIcon, rofIcon, projectilesIcon   the traits' pictures (without the last two, no such trait);
+                     rofTip, projectilesTip, tipParentheses, multiplierZeros, projectiles, abilities: as in
+                     <bigPanelRows>
+     <statColumn gadget="...%d" count="7">: a column of cells filled from cell 0 (the lowest) up, without gaps, with
+       the <stat> lines below that have a value, in order.
+         item, icon  an item and its picture; item="cost" makes a cell per resource, and "%s" in its icon is the
+                     resource's name in the game's own picture (food, wood, gold, fame, trade)
+         without     only for a unit that has nothing for that item
+         drop        when the unit has more values than cells, the lowest number goes first; without it, never
+                     (unless nothing else is left to drop)
+         tip, tipId  the help text -->
+<minUIRows>
+  <attackColumns gadget="unitselectionpanel-uhcAttack%d"
+    rangeIcon="ui\ingame\stat_icon_range" areaIcon="ui\ingame\stat_icon_area"
+    rofIcon="ui\ingame\stat_icon_rof" projectilesIcon="ui\ingame\stat_icon_projectiles"
+    rofTip="Rate of fire: %ss" projectilesTip="%s projectiles"/>
+  <statColumn gadget="unitselectionpanel-uhcStat%d" count="7"/>
+  <stat item="armor" icon="ui\ingame\stat_icon_armor" tipId="35758"/>
+  <stat item="los" icon="ui\ingame\stat_icon_los" tip="Line of sight" drop="4"/>
+  <stat item="speed" icon="ui\ingame\stat_icon_speed" tip="Speed" drop="5"/>
+  <stat item="trainPoints" icon="ui\ingame\stat_icon_traintime" tip="Train time (seconds)" drop="2"/>
+  <stat item="garrison" icon="ui\cursors\cursor_garrison" tip="Garrison" drop="3"/>
+  <stat item="population" icon="ui\ingame\stat_icon_building" tip="Population" without="garrison" drop="1"/>
+  <stat item="cost" icon="ui\uhc\cost_%s" tip="Cost"/>
+  <!-- Between the unit's name and its owner: what the unit is doing or what acts on it. fit="drop": when the parts do
+       not fit the line, the last ones go; the help text has them all. -->
+  <row gadget="unitselectionpanel-uhcStatus" overlap="show" fit="drop" text="Done in {buildTime}|{desperateFight}|{lowHitpointHeal}|{passives}|Regen {regen}/s"/>
+</minUIRows>

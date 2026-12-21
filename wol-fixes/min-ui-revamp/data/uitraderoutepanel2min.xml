@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout>
+
+  <gadget name="traderoutepanel2" type="gadget" backgroundcolor="0 0 0" size1024="842 648 1024 768" texturecoords="0.195312 0 0.641602 0.222656" z="7" background="ui\ingame\ingame_ui_small_01_ypack">
+    <gadget name="traderoutepanel2-TradeRoutePortraitBack" type="button" size1024="845 655 899 727" z="10" outlinecolor="75 55 30" foreground="ui\ingame\background_black" activateondown=""/>
+    <gadget name="traderoutepanel2-TradeRoutePortrait" type="button" size1024="845 655 899 727" z="11" texturecoords="0 0 .66 1" outlinecolor="75 55 30" activateondown=""/>
+    <gadget name="traderoutepanel2-CurrentLevel" z="13" type="formatText" background="" textfont="AgeUpgradeMedium" textcenterhoriz="" textcentervert="" textfontsize="17" textcolor="255 255 255" textjustifycenter="" size1024="846 733 900 765"/>
+
+    <gadget name="traderoutepanel2-button00" type="button" size1024="905 655 930 689" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button01" type="button" size1024="934 655 959 689" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button02" type="button" size1024="963 655 988 689" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button03" type="button" size1024="992 655 1017 689" z="15" activateondown=""/>
+
+    <gadget name="traderoutepanel2-button10" type="button" size1024="905 693 930 727" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button11" type="button" size1024="934 693 959 727" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button12" type="button" size1024="963 693 988 727" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button13" type="button" size1024="992 693 1017 727" z="15" activateondown=""/>
+
+    <gadget name="traderoutepanel2-button20" type="button" size1024="905 731 930 765" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button21" type="button" size1024="934 731 959 765" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button22" type="button" size1024="963 731 988 765" z="15" activateondown=""/>
+    <gadget name="traderoutepanel2-button23" type="button" size1024="992 731 1017 765" z="15" activateondown=""/>
+  </gadget>
+</layout>

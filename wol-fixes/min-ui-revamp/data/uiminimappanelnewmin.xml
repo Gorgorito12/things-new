@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout>
+	<gadget name="uhcShipsIcon" type="gadget" transparent="" size1024="318 4 329 19" z="20" background="ui\ingame\ingame_shipment_button"/>
+	<gadget name="uhcPopulation" type="gadget" size1024="681 0 867 29" z="11" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.231445 0.641602 0.308594"><gadget name="uhcPop-buildingBack" type="gadget" transparent="" size1024="684 4 764 24" z="12" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.551758 0.59668 0.654297 0.629883"/><gadget name="uhcPop-building" type="gadget" transparent="" size1024="687 5 701 23" z="13" background="ui\ingame\stat_icon_building"/><gadget name="uhcPop-buildingValue" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="704 4 764 24" z="14" datarefreshrate=".5" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" textcentervert="" mouseovertext="$$32714$$">{totalPop} / {popcap}</gadget><gadget name="uhcPop-villagers" type="gadget" transparent="" size1024="765 4 799 24" z="12" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.499023 0.673828 0.571289 0.706055"/><gadget name="uhcPop-villagersValue" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="804 4 817 24" z="14" datarefreshrate=".5" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" textcentervert="" mouseovertext="Population used by villagers. Idle: {numIdle(AbstractVillager)}">{uhcVillagerPop}</gadget><gadget name="uhcPop-villagersIdle" type="stateButton" size1024="765 4 817 24" z="15" statebuttonuseinternalstates="" activateondown="" textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255" background="" mouseovertext="Population used by villagers. Idle: {numIdle(AbstractVillager)}"><command>uiFindIdleType("ValidIdleVillager")</command><stateentry background=""/></gadget><gadget name="uhcPop-heavy_infantryBack" type="gadget" transparent="" size1024="818 4 864 24" z="12" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.551758 0.59668 0.654297 0.629883"/><gadget name="uhcPop-heavy_infantry" type="gadget" transparent="" size1024="821 5 835 23" z="13" background="ui\ingame\stat_icon_heavy_infantry"/><gadget name="uhcPop-heavy_infantryValue" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="842 4 864 24" z="14" datarefreshrate=".5" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" textcentervert="" mouseovertext="Population used by the military. Click: selects an idle soldier">{uhcMilitaryPop}</gadget><gadget name="uhcPop-heavy_infantryIdle" type="stateButton" size1024="818 4 864 24" z="15" statebuttonuseinternalstates="" activateondown="" textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255" background="" mouseovertext="Population used by the military. Click: selects an idle soldier"><command>uiFindIdleType("Military")</command><stateentry background=""/></gadget></gadget>
+	<gadget name="minimapPanel" type="gadget" size1024="0 550 212 768" z="10">
+		<position name="AGameMinimap" size1024="10 566 202 758" windowzstyle="" z="15"/>
+		<gadget name="minimapPanel-map" type="gadget" size1024="41 632 171 765" z="10"/>
+		<gadget name="minimapPanel-flareButton" type="stateButton" z="16" size1024="1 708 65 772" texturecoords="0 0 1 1" mouseovertext="$$18424$$Click this button, and then click in the world to send a flare to all other players." anchortooltiptopright="" clampforeground="" clampbackground="" statebuttonuseinternalstates="" activateondown="" clickthrufile="ui\ingame\ingame_minimap_small_flare_normal_ypack" clickthrucoords="0 0 1 1">
+			<command>editMode("flare") uiSetProtoCursor("WaypointFlag")</command>
+			<stateentry background="ui\ingame\ingame_minimap_small_flare_normal_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_flare_depressed_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_flare_active_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_flare_active_ypack"/>
+		</gadget>
+		<gadget name="minimapPanel-explorerButton" type="stateButton" z="16" size1024="146 708 210 772" texturecoords="0 0 1 1" mouseovertext="$$48949$$" anchortooltiptopright="" clampforeground="" clampbackground="" statebuttonuseinternalstates="" activateondown="" clickthrufile="ui\ingame\ingame_minimap_small_tribute_normal_ypack" clickthrucoords="0 0 1 1">
+			<command>editMode("moveAllMilitary") uiSetProtoCursor("WaypointFlag")</command>
+			<stateentry background="ui\ingame\ingame_minimap_small_tribute_normal_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_tribute_depressed_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_tribute_active_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_tribute_active_ypack"/>
+		</gadget>
+		<gadget name="minimapPanel-chat" type="stateButton" z="16" size1024="1 708 65 772" texturecoords="0 0 1 1" mouseovertext="$$21431$$" anchortooltiptopright="" statebuttonuseinternalstates="" activateondown="" clickthrufile="ui\ingame\ingame_minimap_small_chat_normal_ypack" clickthrucoords="0 0 1 1">
+			<command>uiShowChatWindow()</command>
+			<stateentry background="ui\ingame\ingame_minimap_small_chat_normal_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_chat_depressed_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_chat_active_ypack"/>
+			<stateentry background="ui\ingame\ingame_minimap_small_chat_active_ypack"/>
+		</gadget>
+		<gadget name="minimapPanel-FilterToggle" type="stateButton" z="16" size1024="146 708 210 772" mouseovertext="$$36021$$" anchortooltiptopright="" keepflashingonactivate="" statebuttonuseinternalstates="" activateondown="" textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255" background="" clickthrufile="ui\ingame\ingame_minimap_small_all_normal_ypack" clickthrucoords="0 0 1 1">
+			<leftcommand>setMinimapUnitFilter(-1)</leftcommand>
+		</gadget>
+	</gadget>
+	<gadget name="shipsDisplay" type="textBox" size1024="335 4 361 19" textcenterhoriz="" textcentervert="" transparent="" datarefreshrate=".5" textcolor="255 255 255" z="20" textfont="NumbersFont" textfontsize="12">{resource(ships)}</gadget>
+	<gadget name="uimain-homeCityToggle" type="stateButton" z="16" size1024="364 1 407 34" mouseovertext="$$43039$$" anchortooltiptopright="" keepflashingonactivate=""  statebuttonuseinternalstates="" activateondown="" textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255" background="" sound="UI_DefaultPregameClickSet">
+		<command>toggleHomeCityView()</command>
+	</gadget>
+	<gadget name="shipsDisplayBG" type="gadget" size1024="315 4 361 24" background="ui\ingame\ingame_ui_small_01_ypack" z="17" transparent="" texturecoords="0.551758 0.59668 0.654297 0.629883"/>
+	<gadget name="shipsTimerBG" type="gadget" size1024="316 19 360 24" mouseovertext="$$32711$$" background="ui\ingame\ingame_ui_01" z="21" texturecoords="0.693359375 0.71484375 0.888671875 0.736328125"/>
+	<gadget name="shipsTimerFG" type="gadget" size1024="316 19 360 24" mouseovertext="$$32711$$" background="ui\ingame\ingame_ui_01" z="22" texturecoords="0.693359375 0.615234375 0.888671875 0.63671875"/>
+</layout>

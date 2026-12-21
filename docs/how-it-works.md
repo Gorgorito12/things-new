@@ -6353,7 +6353,9 @@ it). The `armor` item is the stock armor as a percent stuck to the value, to a t
 type's icon, or with `multiarmor` every armor above 0 by damage type (`unitinfo::Armors`, multiarmor's own records);
 the original resists value (the exe's `%.2f %s`, 0x698C41..) is rewritten the same way at each fill. Both answer
 nothing when another DLL changed the block's armor test
-(0x698BFC..): that DLL's own resists row then shows. `<stockLabel>` (an original label's text written over the game's
+(0x698BFC..): that DLL's own resists row then shows. A `<statColumn>` has no such row, so there `OtherArmor` reads the
+number and the icon from the text that DLL wrote (`[gadget+168h]`, a wide BString that a formatText's setter, vtable
++80h = 0x449EBD, fills) while the gadget shows. `<stockLabel>` (an original label's text written over the game's
 while it shows) stays for layouts that want it. `[icon:path]` in the data file is the icon markup at the panel's size.
 `[string:ID]` in a text, label or tip is that string of the string table (0x58EA52), resolved when the row is shown,
 since the tables load after the DLL starts, and kept once read: the version 4 hit points row is
@@ -8832,6 +8834,31 @@ memory read with ReadProcessMemory):
 The recent scenarios list was not checked in game; the code path (0x8338F4) is only in the console handler, which the
 key does not call. Not tested: a real keyboard and mouse (posted messages only; the input watch was checked only in
 that it skipped a round when there was none), a save that fails (a read-only file, a full disk).
+
+### minUILayout
+
+**Why it exists.** The stock minimized interface is one strip along the bottom: the map view ends above it, the command
+grid stands on the row of unit commands, and the panels stay when nothing is selected. A layout with its panels in the
+corners needs the opposite of all three, and no layout attribute does it: the engine sets them in code.
+
+**What it does.** All of it only while the interface has a gadget named `uhcMinUILayout` (found by name in any panel,
+`0x433A2C`, the handle kept).
+- **Map view.** The match screen's inset function `0x415920` writes how many pixels the command panel takes from the
+  view: screen height minus the panel root's top, stored at `0x44FC12`. The hook leaves the 0 already there.
+- **Grid.** `0x46280A` puts the bottom of the grid on the first pixel of the commands row: `1 - height` is added to the
+  row's top at `0x4628AE`. The hook at `0x4628A7` gives the row's height less 1 instead, read from the row's gadget
+  (`[panel+17Ch]`, its top `+34h` and bottom `+44h`).
+- **Nothing selected.** From Direct3D's Present, as `techGadgets`: with no unit in the selection (`[0x4051B6(game)+8]`)
+  the named gadgets that show are hidden, and shown again with the next selection. The command panel needs a selected
+  unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. The screen's update shows the command
+  panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and skips a gadget the key hides.
+- **Populations.** Every 500 ms of game time, the units of the shown player's list (`[player+0F8h]`, count `+0FCh`)
+  whose state byte `[unit+88h]` is 8 or more add their proto's population `[proto+0D8h]` to the villagers
+  (`AbstractVillager`) or else to the military (`Military`). `{uhcVillagerPop}` and `{uhcMilitaryPop}` give the sums,
+  divided by the scale of `decimalPopulation`.
+
+**Why it is safe.** Interface only: it reads the selection and the unit list and calls the game's own show and hide.
+Nothing reaches the simulation. Without the marker gadget each hook does what the stock code does.
 
 ### techGadgets
 

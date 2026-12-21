@@ -2001,6 +2001,10 @@ SITES = [
     ("PoliticianPortraitFill", 0x81A487, 0x72),
     ("PoliticianDescriptionRead", 0x81A590, 0x39),
     ("GadgetSetTexture", 0x638823, 0x10),
+    # minUIStats, verify only: the background drawable goes to [gadget+58h] (0x593B58), and a drawable's set by path
+    # (vtable +7Ch, 0x638883) ends in its set by texture number, vtable +78h(texture, -1)
+    ("GadgetSetBackground", 0x593B58, 0x3C),
+    ("DrawableSetPath", 0x6388D6, 0x36),
     ("TechStatusList", 0x4C5394, 0x18),
     ("TechStatusAt", 0x4804B3, 0x15),
     # playerIcon: the two calls of the lobby slot's civ portrait FUN_00774D56 (ECX = the slot), after a civ change
@@ -2213,6 +2217,16 @@ SITES = [
     # 0x4D725C)
     ("StatFillHead", 0x4D70ED, 0x18),
     ("StatFillMinGate", 0x4D721B, 0x4C),
+    # minUILayout: the match screen's bottom inset of the map view (0x415920): the command panel's scale test, then
+    # screen height [[0C66044h]+608h] - the root gadget's top [edi+34h], stored at 0x44FC12 (mov [ebp],eax / jmp
+    # 4159E8h, the 8 bytes replaced)
+    ("MapViewInset", 0x44FBEA, 0x30),
+    # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
+    # 0x4543A1, redirected)
+    ("CommandPanelShow", 0x454394, 0x12),
+    # minUILayout: the command grid's place (0x46280A): its height into EDI, the rect freed, then mov ecx,1 /
+    # sub ecx,edi (0x4628A7, the 7 bytes replaced) / add [esp+18h],ecx, its top from the commands row's
+    ("GridPlace", 0x46289B, 0x17),
     # minUIStats: the minimized block's resists gate, mov ecx,[ebx+5Ch] / test / je, push 0 / call 44CAC4h (abstract
     # type 0, Unit) / cmp al,1 / jne 698E7Ah (the 6 bytes NOPed at 0x698BF6), then the armor > 0 test
     ("MinResistsUnitGate", 0x698BE2, 0x1A),

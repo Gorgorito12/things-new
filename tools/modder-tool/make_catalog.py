@@ -127,6 +127,7 @@ NEEDS = {
     "multiLaunchpoint": [{"kind": "art"}],
     "faithResource": [_pack("faith", refuse=True)],
     "minUIStats": [_pack("min-ui")],
+    "minUILayout": [_pack("min-ui-revamp")],
     "editorSearch": [_pack("editor")],
     "selectFattened": [_pack("select-fattened")],
     "cultureUI": [_pack("culture-ui")],

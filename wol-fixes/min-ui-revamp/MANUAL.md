@@ -1,0 +1,18 @@
+# New minimised interface: by hand
+
+This pack replaces whole layout files, because it moves nearly every panel of the minimised interface. To keep changes of
+your own in one of them, apply the pack first and make your changes on top of its copy: each gadget keeps WoL's own name,
+so an edit that finds a gadget by its name still works.
+
+| File | What the pack changes |
+|---|---|
+| `data\uimainnew.xml` | The six `SettlerCountDialog-*Min` panels become a bar at the top, each with two children, `-postGW` and `-preGW` (`techGadgets`); the place of the age bar and of the objectives button. The `Max` panels are untouched. |
+| `data\uiminimappanelnewmin.xml` | The minimap without its box; the flag, the shipments and their progress bar go to the top bar; a new `uhcPopulation` box. |
+| `data\uiunitselectionmin.xml` | The unit panel: the cells `unitselectionpanel-uhcStat0..6` and `unitselectionpanel-uhcAttack0..3*` that `minuirows.xml` names. |
+| `data\uicommandpanelnewmin.xml` | The orders row over the grid of buttons, and `uhcMinUILayout`, the gadget that switches `minUILayout` on. |
+| `data\uiwonderpowerpanelmin.xml` | The powers' place over the unit panel. |
+
+The other seven files are new in WoL's folder (the game's own copies are in its archives): the banners, the two training
+queues, the home city's header, the trade route and native panels over the grid, and the wooden stat panel, which goes off the screen.
+
+To undo by hand: put back the copies in `min-ui-revamp-backup\` and delete the files `manifest.json` lists as `added`.

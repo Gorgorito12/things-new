@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout>
+	<gadget name="uiwonderpowerpanel" type="uiwonderpowerpanel" size1024="244 527 439 575" z="105" transparent="" background="">
+		<gadget name="WonderPowerPanel-Button0" type="button" size1024="244 527 280 575" z="0" hidden="">
+			<piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
+		</gadget>
+		<gadget name="WonderPowerPanel-Button1" type="button" size1024="244 527 280 575" z="0" hidden="">
+			<piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
+		</gadget>
+		<gadget name="WonderPowerPanel-Button2" type="button" size1024="283 527 319 575" z="0" hidden="">
+			<piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
+		</gadget>
+		<gadget name="WonderPowerPanel-Button3" type="button" size1024="322 527 358 575" z="0" hidden="">
+			<piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
+		</gadget>
+		<gadget name="WonderPowerPanel-Button4" type="button" size1024="361 527 397 575" z="0" hidden="">
+			<piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
+		</gadget>
+	</gadget>
+</layout>

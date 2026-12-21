@@ -1,0 +1,101 @@
+{
+ "contract": 1,
+ "name": "min-ui-revamp",
+ "title": "New minimised interface",
+ "description": "The minimised interface laid out again: resources in a bar at the top, the attacks in four columns, and panels only while something is selected.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "originals.json",
+  "minuirows.xml",
+  "data/",
+  "art/"
+ ],
+ "backup": "min-ui-revamp-backup",
+ "notes": "Another design of the minimised interface: use this one or Minimised unit panel, not both. Apply it before Select fattened livestock.",
+ "conflicts": [
+  "min-ui",
+  "oil-panel",
+  "faith-panel"
+ ],
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "minUIStats"
+  },
+  {
+   "line": "multiplierDecimals"
+  },
+  {
+   "line": "minUILayout"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelEurMin-postGW SettlerCountDialog-defaultPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelAsiMin-postGW SettlerCountDialog-defaultPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelNatMin-postGW SettlerCountDialog-defaultPanelNatMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelEurMin-postGW SettlerCountDialog-advancedPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelAsiMin-postGW SettlerCountDialog-advancedPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelNatMin-postGW SettlerCountDialog-advancedPanelNatMin-preGW",
+   "mode": "multi"
+  }
+ ],
+ "replaces_whole_files": [
+  "data/uicommandpanelnewmin.xml",
+  "data/uimainnew.xml",
+  "data/uiminimappanelnewmin.xml",
+  "data/uiunitselectionmin.xml",
+  "data/uiwonderpowerpanelmin.xml"
+ ],
+ "readme": "README.txt",
+ "manual": "MANUAL.md",
+ "hashes": {
+  "apply_fix.py": "781e9766e5d13e26921e620299683d8ed0b460607bee33113cb3739ff2f12fc2",
+  "README.txt": "007d58123e19dc4cd525626f5e8893111c58ebecafd84b51db0942c57c0b1067",
+  "originals.json": "69eae24f0c5dc72dc66d9b64b015cc72ebd6ecadd9660b4c859f374edbe163fb",
+  "minuirows.xml": "f488017472202ec9a60a6137006fa7e8ace6ba2f4fc226629fb0b6f481159f52",
+  "data/uiarmybanners.xml": "96a148bbb2f7fa45fa6ea611d1fc9348cdcdff50cad28f8ba972d41e373a5428",
+  "data/uicommandpanelnewmin.xml": "0092e5765c0fa843a4df881c3957c702c563ac596727408e1c92162aa3b08eb3",
+  "data/uihomecitytransportpanelheader.xml": "cb91716842d8aeff9d30e33a035c03fca7c717a387c1db7e1044194dec077fc2",
+  "data/uimainnew.xml": "f4caa6f95d9f533aaede832f37b7f89590a46f06e3bfe8c734c43d594dcb13b9",
+  "data/uiminimappanelnewmin.xml": "d6ed2a99787e5594335a76dd5a5e2f9cf4f4130f83eec615b45afd45ea657067",
+  "data/uinativecommandpanel2min.xml": "00e1eca972f30d33e9db3aac548078191e7d587575754bba0a89e469c60720d0",
+  "data/uitraderoutepanel2min.xml": "0514990745ee2624c1583d995d9fe728a9d1d37189438b72ee55aa6c8881579d",
+  "data/uitrainsandcontainsmin.xml": "d1d24cceee20c298936e11a7bf293c77f634736a309a77fb6dadfdbcc573a6db",
+  "data/uiunitselectionmin.xml": "00fd4f608197174fc7c54916f859fa194347306f1b4f4f20eaf07de3ad68417e",
+  "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
+  "data/uiunittrainingpanelmin.xml": "c9542f90d3eb330c9bef38944ba2a849a9e43ea78fecc8bd821d4be612858229",
+  "data/uiwonderpowerpanelmin.xml": "8c432b90bea2f2d7770918dca6f8e3f41cb183a5dad91752e41b39cd7e933f2f",
+  "art/ui/ingame/stat_icon_armor.ddt": "b3299ff571926acf8a730dd84490d4989322cc35188ab89a7e9a5e3f5a11ee6a",
+  "art/ui/ingame/stat_icon_los.ddt": "a5130dc915cf2ec952dcf479f5d4e1ef210cfa62901ca12a7ab60e0329cefdad",
+  "art/ui/ingame/stat_icon_projectiles.ddt": "26029f07afd27f01bedb0a5d02f4445d20f1e43d2e982876efbb770c516f9394",
+  "art/ui/ingame/stat_icon_rof.ddt": "8978a158665a885695c4d969d81f20e7835768bf2bc7811884a9dc5e59585e14",
+  "art/ui/ingame/stat_icon_speed.ddt": "8d3c438482d8c05e895d818ad1cc7767088108cb816cd918677605c408546ca3",
+  "art/ui/ingame/stat_icon_traintime.ddt": "ddfe41fb6a292e9f5417ad90ccce555129125b9c0934f733a8e46df479633ddf",
+  "art/ui/uhc/cost_fame.ddt": "483bdb22448fcba4bad6aa06a82f7977a58c3c59a86039d7f51c7e7127fcb193",
+  "art/ui/uhc/cost_food.ddt": "315b1eae31c305896386fd53df1a5f2c169252f3de4b77530153f286fb87f920",
+  "art/ui/uhc/cost_gold.ddt": "f9306a02c603368522a2ea9ea286930961ea774f181ed02d97bd4e6a7effef87",
+  "art/ui/uhc/cost_trade.ddt": "026edfe02c6a4d604ad73f766cf9d4389423e1d6e917f3df0d6eb52ed364ee32",
+  "art/ui/uhc/cost_wood.ddt": "0c744a44c504776cc7a236722c2ce76a71a0e39c5ca40d7f9efdc51f12b1c44f",
+  "art/ui/uhc/empty.ddt": "8d7350a45d15b3305e1de013ad502c4fd156a2e60645b2b8c2ebdd61edf59927",
+  "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "b809286bfce2dc08165ce8c4721b3b03189595ad53929dd2e41d8825c76a82ed"
+ },
+ "size": 373715
+}
