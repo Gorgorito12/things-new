@@ -3283,6 +3283,27 @@
    "aliases": []
   },
   {
+   "key": "lobbyDecks",
+   "group": "Interface",
+   "summary": "In a LAN lobby, a button named mpsetup-player<slot>-Decks (slot 1 to 8) in uiMPGameSetupPage.xml, hidden in the layout, is shown in the player's own slot.",
+   "description": "In a LAN lobby, a button named mpsetup-player<slot>-Decks (slot 1 to 8) in uiMPGameSetupPage.xml, hidden in the layout, is shown in the player's own slot. It opens the game's deck builder for the home city chosen in that slot: create, copy, change and delete decks without leaving the lobby. It is greyed while the player is Ready; Close saves the home city file, which every player reads when the game starts. Lobby only: it does not change the simulation.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#lobbydecks",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "lobby-decks",
+     "refuse": true
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "editorSearch",
    "group": "Interface",
    "summary": "Search fields in the scenario editor: a textField named EditorProtoPaletteSearch inside EditorProtoPalette (uieditorpalettes.xml) filters the Objects palette, one named...",
@@ -3504,8 +3525,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 213,
-  "in_catalog": 207,
+  "handled_keys": 214,
+  "in_catalog": 208,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

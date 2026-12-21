@@ -2134,6 +2134,41 @@ SITES = [
     ("RandomCivSettingGetInt", 0xA2639F, 0x14),
     ("RandomCivRandomId", 0x52B4C1, 0x0A),
     ("RandomCivRandomFlag", 0x52B528, 6),
+    # lobbyDecks: the head of the LAN lobby page's message handler 0x8B9846 (thiscall(page, type, gadget, arg),
+    # ret 0Ch: mov eax,[esp+4] / sub esp,38h, then cmp eax,0Fh), where a click (type 2) on a gadget of the page
+    # arrives; the head of the slot refresh 0x77539F (thiscall(slot, bool), ret 4: push ecx / push esi /
+    # mov esi,ecx / mov ecx,[esi+0Ch], the slot's settings; [slot+18h] its index), run when a slot's settings change
+    ("LobbyDecksPageMessage", 0x8B9846, 7),
+    ("LobbyDecksSlotRefresh", 0x77539F, 7),
+    # lobbyDecks: the home city of a mode, 0x40750F (thiscall(app, mode), ret 4): a switch on the mode's type
+    # [mode+0Ch] (36h SkirmHomeCity and 34h: [mode+2Ch]; 1: [mode+30h]; 2Fh and 1Ch: a call); any other type, the
+    # LAN lobby's (5) among them, ends at xor eax,eax / ret 4 (0x407547), which the hook replaces. What the deck
+    # builder's handler 0x9A42BA and its save 0x868559 ask through FUN_0040319F
+    ("LobbyDecksModeHc", 0x40750F, 0x3D),
+    # lobbyDecks: the head of HomeCityUI's panel layout 0x867525 (thiscall(ui), plain ret: mov eax,[0C66244h] /
+    # sub esp,1Ch), which the deck builder's OK and Cancel 0x868860 run with the mode [ui+1B4h] back at 0
+    ("LobbyDecksLayout", 0x867525, 8),
+    # lobbyDecks: what opens the deck builder. AMPHCPage's loadHomeCity 0x778FB8: the current civ
+    # [[0C66240h]+0C1A0h]+28h set for the load, the 594h-byte BHomeCity (alloc 0x401398, ctor 0x632E10), its civ
+    # [hc+4C8h], the load 0x62D844 (thiscall(hc, [0D6FD50h] the directory, const BString& file), ret 8) and its
+    # finish 0x633C91 (thiscall(hc, 1), ret 4); AMPHCPage's mode switch 0x778F62: the snapshot 0x8681E2
+    # (thiscall(ui)), the listener [ui+210h], the mode [ui+1B4h] (2: the deck builder) and the show, vtable +54h.
+    # The HomeCityUI factory 0x86834C (cdecl(int* out, name, parent handle, file, line)), setHomeCity 0x867F80
+    # (thiscall(ui, hc), ret 4: [ui+1A8h], the back-link [hc+514h], init through vtable +4 if [ui+1ACh] is 0); a
+    # gadget's enable 0xAB5B91 (thiscall(gadget, bool), ret 4); the lobby's bool getter 0xA263B3
+    ("LobbyDecksHcLoad", 0x778FDC, 0x19),
+    ("LobbyDecksHcLoadCall", 0x779038, 0x2A),
+    ("LobbyDecksModeOpen", 0x778F62, 0x50),
+    ("LobbyDecksUiFactory", 0x86834C, 0x1C),
+    ("LobbyDecksSetHomeCity", 0x867F80, 0x0F),
+    ("LobbyDecksSnapshot", 0x8681E2, 0x0F),
+    ("LobbyDecksAlloc", 0x401398, 8),
+    ("LobbyDecksHcCtor", 0x632E10, 3),
+    ("LobbyDecksGadgetEnable", 0xAB5B91, 0x0D),
+    ("LobbyDecksSettingGetBool", 0xA263B3, 0x0F),
+    # lobbyDecks: a gadget's z, 0x593954 (thiscall(gadget, z), ret 4: [gadget+60h]), which AMPHCPage gives its
+    # HomeCityUI (0x778B43, the z of its container) before the init lays the panels out at z - 1 and z - 2
+    ("LobbyDecksSetZ", 0x593954, 0x0F),
     # civlessPlayerGuard: the head of the player civ setter FUN_008D53EE (bool thiscall(player, civ), ret 4:
     # sub esp,0Ch / mov eax,[0C66234h]); its two calls in the game start's player setup, 0x7092DC (FUN_0070904B)
     # and 0x70A63B (FUN_0070A488), whose return addresses the hook tests; the synced RNG's getRandRange 0x4228DF

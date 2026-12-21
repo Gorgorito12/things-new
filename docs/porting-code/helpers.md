@@ -2816,6 +2816,51 @@ inline constexpr Site kRandomCivRandomId{"RandomCivRandomId", 0x0052B4C1, kRando
 inline constexpr std::uint8_t kRandomCivRandomFlagBytes[] = {0x89, 0x87, 0x8C, 0x5D, 0x00, 0x00};
 inline constexpr Site kRandomCivRandomFlag{"RandomCivRandomFlag", 0x0052B528, kRandomCivRandomFlagBytes, sizeof(kRandomCivRandomFlagBytes)};
 
+inline constexpr std::uint8_t kLobbyDecksPageMessageBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x38};
+inline constexpr Site kLobbyDecksPageMessage{"LobbyDecksPageMessage", 0x008B9846, kLobbyDecksPageMessageBytes, sizeof(kLobbyDecksPageMessageBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksSlotRefreshBytes[] = {0x51, 0x56, 0x8B, 0xF1, 0x8B, 0x4E, 0x0C};
+inline constexpr Site kLobbyDecksSlotRefresh{"LobbyDecksSlotRefresh", 0x0077539F, kLobbyDecksSlotRefreshBytes, sizeof(kLobbyDecksSlotRefreshBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksModeHcBytes[] = {0x8B, 0x4C, 0x24, 0x04, 0x85, 0xC9, 0x74, 0x30, 0x8B, 0x41, 0x0C, 0x83, 0xF8, 0x36, 0x0F, 0x84, 0x9E, 0x93, 0x25, 0x00, 0x83, 0xF8, 0x01, 0x0F, 0x84, 0xB5, 0xA7, 0x01, 0x00, 0x83, 0xF8, 0x34, 0x0F, 0x84, 0x8C, 0x93, 0x25, 0x00, 0x83, 0xF8, 0x2F, 0x0F, 0x84, 0x89, 0x93, 0x25, 0x00, 0x83, 0xF8, 0x1C, 0x0F, 0x84, 0x88, 0x93, 0x25, 0x00, 0x33, 0xC0, 0xC2, 0x04, 0x00};
+inline constexpr Site kLobbyDecksModeHc{"LobbyDecksModeHc", 0x0040750F, kLobbyDecksModeHcBytes, sizeof(kLobbyDecksModeHcBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksLayoutBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x1C};
+inline constexpr Site kLobbyDecksLayout{"LobbyDecksLayout", 0x00867525, kLobbyDecksLayoutBytes, sizeof(kLobbyDecksLayoutBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksHcLoadBytes[] = {0xA1, 0x40, 0x62, 0xC6, 0x00, 0x8B, 0xBE, 0x90, 0x01, 0x00, 0x00, 0x8B, 0x88, 0xA0, 0xC1, 0x00, 0x00, 0x68, 0x94, 0x05, 0x00, 0x00, 0x89, 0x79, 0x28};
+inline constexpr Site kLobbyDecksHcLoad{"LobbyDecksHcLoad", 0x00778FDC, kLobbyDecksHcLoadBytes, sizeof(kLobbyDecksHcLoadBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksHcLoadCallBytes[] = {0x89, 0xB8, 0xC8, 0x04, 0x00, 0x00, 0x8B, 0x15, 0x50, 0xFD, 0xD6, 0x00, 0x51, 0x8B, 0x8E, 0x98, 0x01, 0x00, 0x00, 0x52, 0xE8, 0xF3, 0x47, 0xEB, 0xFF, 0x84, 0xC0, 0x8B, 0x8E, 0x98, 0x01, 0x00, 0x00, 0x74, 0x11, 0x6A, 0x01, 0xE8, 0x2F, 0xAC, 0xEB, 0xFF};
+inline constexpr Site kLobbyDecksHcLoadCall{"LobbyDecksHcLoadCall", 0x00779038, kLobbyDecksHcLoadCallBytes, sizeof(kLobbyDecksHcLoadCallBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksModeOpenBytes[] = {0x53, 0x8B, 0xD9, 0x83, 0xBB, 0x98, 0x01, 0x00, 0x00, 0x00, 0x74, 0x46, 0x56, 0x57, 0x8B, 0xBB, 0x5C, 0x01, 0x00, 0x00, 0x57, 0xE8, 0xDB, 0x00, 0xCD, 0xFF, 0x8B, 0xF0, 0x83, 0xC4, 0x04, 0x85, 0xF6, 0x74, 0x2D, 0x57, 0xE8, 0x90, 0xB3, 0xC8, 0xFF, 0x83, 0xC4, 0x04, 0x8B, 0xCE, 0xE8, 0x4D, 0xF2, 0x0E, 0x00, 0x8B, 0x16, 0x8D, 0x83, 0x4C, 0x01, 0x00, 0x00, 0x89, 0x86, 0x10, 0x02, 0x00, 0x00, 0x8B, 0x44, 0x24, 0x10, 0x8B, 0xCE, 0x89, 0x86, 0xB4, 0x01, 0x00, 0x00, 0xFF, 0x52, 0x54};
+inline constexpr Site kLobbyDecksModeOpen{"LobbyDecksModeOpen", 0x00778F62, kLobbyDecksModeOpenBytes, sizeof(kLobbyDecksModeOpenBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksUiFactoryBytes[] = {0x83, 0xEC, 0x08, 0x56, 0x68, 0x14, 0x02, 0x00, 0x00, 0xE8, 0x3E, 0x90, 0xB9, 0xFF, 0x83, 0xC4, 0x04, 0x85, 0xC0, 0x74, 0x0D, 0x8B, 0xC8, 0xE8, 0x75, 0xE6, 0xFF, 0xFF};
+inline constexpr Site kLobbyDecksUiFactory{"LobbyDecksUiFactory", 0x0086834C, kLobbyDecksUiFactoryBytes, sizeof(kLobbyDecksUiFactoryBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksSetHomeCityBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x56, 0x8B, 0xF1, 0x89, 0x86, 0xA8, 0x01, 0x00, 0x00};
+inline constexpr Site kLobbyDecksSetHomeCity{"LobbyDecksSetHomeCity", 0x00867F80, kLobbyDecksSetHomeCityBytes, sizeof(kLobbyDecksSetHomeCityBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksSnapshotBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xA8, 0x01, 0x00, 0x00, 0x85, 0xC0, 0x74, 0x70, 0x8B, 0x80};
+inline constexpr Site kLobbyDecksSnapshot{"LobbyDecksSnapshot", 0x008681E2, kLobbyDecksSnapshotBytes, sizeof(kLobbyDecksSnapshotBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksAllocBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8D, 0x4C, 0x24, 0x04};
+inline constexpr Site kLobbyDecksAlloc{"LobbyDecksAlloc", 0x00401398, kLobbyDecksAllocBytes, sizeof(kLobbyDecksAllocBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksHcCtorBytes[] = {0x53, 0x55, 0x56};
+inline constexpr Site kLobbyDecksHcCtor{"LobbyDecksHcCtor", 0x00632E10, kLobbyDecksHcCtorBytes, sizeof(kLobbyDecksHcCtorBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksGadgetEnableBytes[] = {0x80, 0x7C, 0x24, 0x04, 0x00, 0xC7, 0x44, 0x24, 0x04, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kLobbyDecksGadgetEnable{"LobbyDecksGadgetEnable", 0x00AB5B91, kLobbyDecksGadgetEnableBytes, sizeof(kLobbyDecksGadgetEnableBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksSettingGetBoolBytes[] = {0x8B, 0x41, 0x08, 0x85, 0xC0, 0x74, 0x08, 0x8B, 0x49, 0x20, 0xE9, 0x27, 0xC9, 0x9D, 0xFF};
+inline constexpr Site kLobbyDecksSettingGetBool{"LobbyDecksSettingGetBool", 0x00A263B3, kLobbyDecksSettingGetBoolBytes, sizeof(kLobbyDecksSettingGetBoolBytes)};
+
+inline constexpr std::uint8_t kLobbyDecksSetZBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x56, 0x8B, 0xF1, 0x8B, 0x48, 0x44, 0xF6, 0x41, 0x04, 0x01};
+inline constexpr Site kLobbyDecksSetZ{"LobbyDecksSetZ", 0x00593954, kLobbyDecksSetZBytes, sizeof(kLobbyDecksSetZBytes)};
+
 inline constexpr std::uint8_t kCivlessGuardHeadBytes[] = {0x83, 0xEC, 0x0C, 0xA1, 0x34, 0x62, 0xC6, 0x00};
 inline constexpr Site kCivlessGuardHead{"CivlessGuardHead", 0x008D53EE, kCivlessGuardHeadBytes, sizeof(kCivlessGuardHeadBytes)};
 
@@ -4413,6 +4458,7 @@ Outcome ApplyPlayerIcon(const Config& config);
 Outcome ApplyMatchPortraitFix(const Config& config);
 Outcome ApplyRandomMapPick(const Config& config);
 Outcome ApplyRandomCivLobby(const Config& config);
+Outcome ApplyLobbyDecks(const Config& config);
 Outcome ApplyCivlessPlayerGuard(const Config& config);
 Outcome ApplyPlugins(const Config& config);
 Outcome ApplyAsianCivs(const Config& config);
@@ -4797,6 +4843,9 @@ inline constexpr Feature kFeatures[] = {
     // Its own hooks: the head of homeCitySelected 0x8B9752, the Ready setter 0x7736F0, the picker loader 0x712F4D and
     // the picker's row fill vtable slot 0xBF5C30.
     {"randomCivLobby", ApplyRandomCivLobby},
+    // Its own hooks: the heads of the lobby page's message handler 0x8B9846, the slot refresh 0x77539F and
+    // HomeCityUI's panel layout 0x867525, and the last case of the mode's home city 0x407547.
+    {"lobbyDecks", ApplyLobbyDecks},
     // Its own hook: the head of the player civ setter 0x8D53EE (the game start's two calls only).
     {"civlessPlayerGuard", ApplyCivlessPlayerGuard},
     // After rendererOption: it reads its search fields from the Present of whichever Direct3DCreate9 the game gets.
@@ -4832,7 +4881,7 @@ inline constexpr const char* kHandledKeys[] = {
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
-    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
+    "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",

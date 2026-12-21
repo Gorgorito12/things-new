@@ -70,6 +70,7 @@ set(UHC_SOURCES
   src/features/broadsidemuzzle.cpp
   src/features/broadsidearc.cpp
   src/features/landbroadside.cpp
+  src/features/lobbydecks.cpp
   src/features/bwrauras.cpp
   src/features/costescalation.cpp
   src/features/unittypetechs.cpp
@@ -265,6 +266,7 @@ set(UHC_SOURCES
   src/hooks/broadsidemuzzle_hooks.asm
   src/hooks/broadsidearc_hooks.asm
   src/hooks/landbroadside_hooks.asm
+  src/hooks/lobbydecks_hooks.asm
   src/hooks/cheat_hooks.asm
   src/hooks/clothfill_hooks.asm
   src/hooks/lastinline_hooks.asm

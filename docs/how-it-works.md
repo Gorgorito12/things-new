@@ -4632,6 +4632,66 @@ and `random-civ-a1-20261201.json` in `rea/evidence/age3y-b1a1dab7/`), then in ga
 - The bool setter's hook returns at once for any setting but a Ready of the local slot.
 - The verified bytes: every site above and the functions the helpers call (sites `RandomCiv*`).
 
+### lobbyDecks
+
+**Stock: where decks are built.** Read with REA (2026-12-21; bundle `lobby-decks-r1-20261221.json` in
+`rea/evidence/age3y-b1a1dab7/`), then in game. <!-- private -->
+- The deck builder is a mode of `HomeCityUI` (factory 0x86834C, 0x214 bytes, ctor 0x8669DD, vtable 0xB8C730): `[ui+1A8h]`
+  the home city, `[ui+1ACh]` inited, `[ui+1B0h]` the owner (2 skirmish, 3 online, 4 special), `[ui+1B4h]` the mode
+  (0 none, 1 upgrade, 2 deck builder, 3 customize), `[ui+210h]` a listener told when an online save ends. Only the
+  home city screens make one: the online page (handles at +154h..+17Ch, vtable 0xB89DB8, its mode switch 0x778F62)
+  and the skirmish home city screen.
+- `setHomeCity` 0x867F80 sets `[ui+1A8h]` and the home city's back link `[hc+514h]`, and runs the init (vtable +4,
+  0x866BB0) once. The init places its panels at the UI's z − 1 and z − 2 (z is `[gadget+60h]`, set by 0x593954): a
+  UI left at z 0 sits under every gadget of its parent.
+- The deck builder reads its home city through FUN_0040319F: in a match the player's, else the top mode's, from
+  0x40750F, a switch on the mode type `[mode+0Ch]` (36h and 34h: `[mode+2Ch]`; 1: `[mode+30h]`; 2Fh and 1Ch: calls).
+  Any other type, the LAN lobby's 5 among them, falls to `xor eax,eax / ret 4` at 0x407547.
+- Close and OK (0x868860 with 1) save through 0x868559: outside the online service the save is local and at once
+  (0x85676C, then the home city's save 0x859B8E). 0x868860 with 0 puts the decks back from the snapshot 0x8681E2. Both
+  then set the mode to 0 and lay the panels out again (0x867525), which hides them.
+- The lobby holds no home city: the slot setting `HCFilename` names a file in the player's home city folder, and the
+  game start (FUN_0070904B) reads that file on every machine, the lobby sending it to the others then. A deck saved
+  in the lobby before the start is therefore the one played, with nothing re-sent. (Read with REA; the other
+  machines' side is not seen in game.)
+
+**What the key does.**
+- **The button:** a hidden `mpsetup-player<slot>-Decks` per slot in the lobby's layout. At each slot refresh
+  (0x77539F, run whenever a slot's settings change) the helper shows the local slot's button (`[page+544h]`), hides
+  the others, and enables it only while the slot's Ready (setting 61h + 18h·slot) is off (0xAB5B91), so the stock
+  disabled look shows while Ready.
+- **The click:** the head of the lobby page's message handler 0x8B9846 sees a click (type 2) on that button. The
+  helper refuses when Ready is on, when the slot's civ is the random civ (`[db+5D74h]`) or its file is empty, and
+  else loads the file as the online page's loader (0x778FB8) does: the civ context `[[0xC66240]+0C1A0h]+28h`, a new
+  home city (0x401398 for 0x594 bytes, ctor 0x632E10, `[hc+4C8h]` = civ), the load 0x62D844 from the home city folder
+  `[0xD6FD50]` and its finish 0x633C91, then the context back to −1. It makes one `HomeCityUI` on the lobby page (owner
+  2, no listener, z 40: above the lobby's gadgets, z 11 and 25, under the launch countdown, 51), gives it the home city,
+  takes the snapshot, sets mode 2 and calls show (vtable +54h), as the online page's mode switch does. The lobby's
+  panel `mpsetup-page-gamesetup`, when the layout has it, is hidden while the builder is open: the builder's top bar
+  lets it show through.
+- **The home city:** while the builder is open, the hook at 0x407547 returns that home city for a mode of type 5;
+  any other type still gets 0.
+- **Closing:** the head of the panel layout 0x867525 sees the mode back at 0 on our UI: the helper hides the UI and
+  shows the lobby's panel again. The home city object is kept until the next open, as the builder's panels still
+  point at it.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x8B9846 | `mov eax,[esp+4] / sub esp,38h` | `jmp UhcLobbyDecksMessageHook`: the helper; when it opened the builder `mov eax,1 / ret 0Ch`, else the stolen bytes | 0x8B984D |
+| 0x77539F | `push ecx / push esi / mov esi,ecx / mov ecx,[esi+0Ch]` | `jmp UhcLobbyDecksSlotHook`: the helper, then the stolen bytes | 0x7753A6 |
+| 0x407547 | `xor eax,eax / ret 4` | `jmp UhcLobbyDecksModeHook`: the helper's home city or 0, `ret 4` | (returns) |
+| 0x867525 | `mov eax,[0C66244h] / sub esp,1Ch` | `jmp UhcLobbyDecksLayoutHook`: the helper, then the stolen bytes | 0x86752D |
+
+**Why it is safe.**
+- Lobby only: what reaches a match is the player's home city file, which the home city screen writes the same way.
+- The builder covers the lobby and the lobby's panel is hidden, so Ready cannot be ticked while it is open; the
+  button is disabled while Ready.
+- The mode hook changes only the default case, and only for type 5 while the builder is open: every other mode, and
+  the lobby with the builder closed, get the stock 0.
+- Each head hook re-runs the bytes it took and leaves by an explicit jump; the helpers keep EBX, ESI, EDI and EBP.
+- The verified bytes: the sites above and every function the helper calls (sites `LobbyDecks*`, and the shared
+  setting, string and gadget helpers).
+
 ### randomMapPick
 
 **Stock.** Read with capstone, then traced in game (2026-12-18).
