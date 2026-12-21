@@ -12,6 +12,10 @@ in to be hitched and walks out again, at its full size. The gun has a death
 for each mode (the gun tips over; in tow the mule rears and falls), a bored
 gesture and a cheer.
 
+The gunner wears the striped uniform with blue cuffs, shoulder flaps and
+trouser stripes, a belt with no braces, and a yellow straw hat with a satin
+band and the cockade on its right side.
+
 The manager turns on moveStartAnimation for this unit, with its start, stop,
 left and right clips and pmSteps. The key takes one line per unit, so another
 unit's line stays as it is. Without the key the unit still works: it starts

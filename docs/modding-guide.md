@@ -13899,6 +13899,7 @@ In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leathe
 from Packs to install the model, animations, data and this configuration together.
 The [Plasencia Mountain Gun pack](../wol-fixes/plasencia-cannon/README.txt) does the same for
 `IMPlasenciaCannon`, with the left and right clips and `pmSteps`; both packs can be applied together, one line each.
+The Plasencia videos below were filmed before 2026-12-21, when its gunner got a yellow hat and blue cuffs and stripes.
 
 ![Cuban leather cannon starting a ground move in WoL](media/moveStartAnimation-wol.gif)
 

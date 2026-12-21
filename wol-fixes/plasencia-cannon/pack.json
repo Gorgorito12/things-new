@@ -32,19 +32,19 @@
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "5424b26390d216fb1a82261ab2b8dedc50dd8e7bc0b8138665cbd1e4c8bd0dd0",
-  "README.txt": "027786dc8f4caa475504151b1c0ece4bec9b89815cf35de67757e5f803a1c24d",
+  "README.txt": "afc1233f80ee628247160af18a959205ca463aa247a1d1de2201db35aa74f61b",
   "MANUAL.md": "8ee301f1cceba75d50d8f372555ddbdd01444ae95eb6a1d099982d85db8de707",
   "files/art/WoL/units/immigrants/plasencia/cannon.xml": "507e125575a2d63db385417fbeababcfd309ebcf12d5beea8406a07f3c508045",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
   "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
   "files/art/WoL/units/immigrants/plasencia/p500_harnessed.gr2": "90d5706d7f13b964dcc04b828cc2f75c4ba44961d2af4338af2d1fc92a962b7c",
-  "files/art/WoL/units/immigrants/plasencia/p500_hat.ddt": "69266f8474f02289252f824ffde0f9e347fa3ed970b7e2ce2081adcfec874311",
-  "files/art/WoL/units/immigrants/plasencia/p500_hat_b.ddt": "74a4e64e3a6483d94035df9a4bfee31f1f9464f7aaea8df1c2e3417fb5de43aa",
+  "files/art/WoL/units/immigrants/plasencia/p500_hat.ddt": "58c8c1ba9513c7e352fe1b93596b16d210cbecd41d56ffa1345be0b37cf5d368",
+  "files/art/WoL/units/immigrants/plasencia/p500_hat_b.ddt": "9a1f738c52a6ddbe544d653c665d8820da736328ba18367018c701f0132ff333",
   "files/art/WoL/units/immigrants/plasencia/p500_horse.ddt": "d4723ae6ee8e163cda5a3079014110eeec3428d0fc7081ed5a0bf5388d0dcd01",
   "files/art/WoL/units/immigrants/plasencia/p500_horse_b.ddt": "5c67a5fb3e875415cc7bc839cfca6df74c6e387322c195d9e1328d8e19ddc06e",
   "files/art/WoL/units/immigrants/plasencia/p500_props.gr2": "d73ec923c805065b8a0c8e64526e8522dd18433d8bd3cb69dc3e8bf99c6fd298",
-  "files/art/WoL/units/immigrants/plasencia/p500_soldier.ddt": "2f9a951900cca95492b620d213e8796ced240598597c41ab21464a47ac59bcb3",
-  "files/art/WoL/units/immigrants/plasencia/p500_soldier_b.ddt": "b7a9bdf7e14242c50aeac299487b12fa2734e92bc9c036b66d72882d42524378",
+  "files/art/WoL/units/immigrants/plasencia/p500_soldier.ddt": "c9f6e7830eea4e7b58b562e442c8d4fff1c07f9209b8dcd615c8b28eac940c7f",
+  "files/art/WoL/units/immigrants/plasencia/p500_soldier_b.ddt": "f89bff68c6a06b084e930dd9ae1accbf1f5073f638c6d8b0ede49068171aa839",
   "files/art/WoL/units/immigrants/plasencia/p500_steel.ddt": "4380cbc97a410a72950b7e9dfac04a0c12d6c285b9420c0c33d095a4e03dd79a",
   "files/art/WoL/units/immigrants/plasencia/p500_steel_b.ddt": "e0967baaeff79ab07d8baf8d0d143e4dd41b3f62156031de4b173bf85b87c913",
   "files/art/WoL/units/immigrants/plasencia/p500_travel.gr2": "9b62c8ceffd5926b591ffcf9e02dafe372638bf4f6004a482327435c03d75eea",
@@ -71,5 +71,5 @@
   "files/data/tactics/plasencia500.tactics": "7bd0b3ac5a9cfc1faa5c8fdc67293c7fdce29652217ead8080678834bbe41049"
  },
  "manual": "MANUAL.md",
- "size": 4161586
+ "size": 4161776
 }
