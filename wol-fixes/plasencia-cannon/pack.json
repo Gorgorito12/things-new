@@ -24,17 +24,17 @@
  ],
  "keys": [
   {
-   "line": "moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop",
+   "line": "moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend",
    "mode": "multi"
   }
  ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "5b31ee7988bb738133b6967c3a99baf3e262e87f3579cd2a622606e5b58524d3",
-  "README.txt": "e9ce21e4bd3a15365ffe5e2ec7e1492a9f75a34053f45088cfe833b88fe11ae2",
-  "MANUAL.md": "ae440091e9772a809a09c3d6a274baabe8bfef36e9a70cad49f24939e0cdd286",
-  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "30566a773b2ebe3c46042091d0786269b220edc794809adf9d2cdda24491d9e5",
+  "apply_fix.py": "9bc826636e392f476900c035847ca0e656d5643c5e9743719f887b1bd440fc64",
+  "README.txt": "940b76ea1436f0f6219971d2e8bbcac7c43a6a9984b574d718a5d694c426aff9",
+  "MANUAL.md": "2612b9b0bf22a1cd041541f548de5114f6c836a2773dd5fe6757dc6e145b4ecc",
+  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "6cf8153bc3cb78def07e705078b0f8aad76e4d74299e10a374136e9009c11b57",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
   "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
   "files/art/WoL/units/immigrants/plasencia/p500_harnessed.gr2": "f1aa6e8b1781ee6dac314ca200928b95cf538b3306593d0c99d98aa5e5b0cd27",
@@ -58,6 +58,7 @@
   "files/art/WoL/units/immigrants/plasencia/pm_cheer.gr2": "fb0133a4063551354fa662424a36b26fed7e2e7fb0820f7ff056af72df371665",
   "files/art/WoL/units/immigrants/plasencia/pm_die.gr2": "bbaa92f1e779035786b6a79029f4bb89cb5a06d02b2b1b35c48eadfe9a9cfc1a",
   "files/art/WoL/units/immigrants/plasencia/pm_die_tow.gr2": "ec541d1bda3bb95f222623bb9fcd4e7d1a3be0ca27c5db6d5d16dfd043672fbb",
+  "files/art/WoL/units/immigrants/plasencia/pm_hurry.gr2": "0bf421b0fcee55f4a63dc28e977d2b9863237bb65d982d6a475dc8983ed2d00a",
   "files/art/WoL/units/immigrants/plasencia/pm_limber.gr2": "488689cdfefdd53db71e878c31217d1c0e52761cefa772fad67673420ce48237",
   "files/art/WoL/units/immigrants/plasencia/pm_rest.gr2": "befc17a033c446de63877d4633c3a556b53bf4638f6df3b1a28ad520b4d08022",
   "files/art/WoL/units/immigrants/plasencia/pm_roll.gr2": "27ce9eae773837aec0a65904b13d220f627d9b2a9e765fa691ff6f1cb16a7fdd",
@@ -67,5 +68,5 @@
   "files/data/tactics/plasencia500.tactics": "7bd0b3ac5a9cfc1faa5c8fdc67293c7fdce29652217ead8080678834bbe41049"
  },
  "manual": "MANUAL.md",
- "size": 3742353
+ "size": 3758232
 }
