@@ -716,6 +716,9 @@ inline constexpr Site kLosGetter{"LosGetter", 0x0048207E, kLosGetterBytes, sizeo
 inline constexpr std::uint8_t kBroadsideInitHeadBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x08, 0x57, 0x50, 0x8B, 0xF9, 0xE8, 0xB3, 0xA6, 0xF8, 0xFF, 0x8B, 0x47, 0x10, 0x85, 0xC0, 0x0F, 0x84, 0x87, 0x01, 0x00, 0x00, 0x8B, 0x48, 0x5C, 0x85, 0xC9, 0x0F, 0x84, 0x7C, 0x01, 0x00, 0x00, 0x6A, 0x01, 0xE8, 0xFD, 0x96, 0xF4, 0xFF, 0x3C, 0x01, 0x0F, 0x85, 0x6D, 0x01, 0x00, 0x00};
 inline constexpr Site kBroadsideInitHead{"BroadsideInitHead", 0x0050339A, kBroadsideInitHeadBytes, sizeof(kBroadsideInitHeadBytes)};
 
+inline constexpr std::uint8_t kBroadsideShipTestBytes[] = {0x6A, 0x01, 0xE8, 0xFD, 0x96, 0xF4, 0xFF, 0x3C, 0x01, 0x0F, 0x85, 0x6D, 0x01, 0x00, 0x00};
+inline constexpr Site kBroadsideShipTest{"BroadsideShipTest", 0x005033C0, kBroadsideShipTestBytes, sizeof(kBroadsideShipTestBytes)};
+
 inline constexpr std::uint8_t kBroadsideMuzzleCapBytes[] = {0x8B, 0x4F, 0x04, 0x85, 0xC9, 0x56, 0xBE, 0x06, 0x00, 0x00, 0x00, 0x89, 0x74, 0x24, 0x0C, 0x74, 0x44};
 inline constexpr Site kBroadsideMuzzleCap{"BroadsideMuzzleCap", 0x005033CF, kBroadsideMuzzleCapBytes, sizeof(kBroadsideMuzzleCapBytes)};
 
@@ -2173,6 +2176,12 @@ inline constexpr Site kBroadsideSound{"BroadsideSound", 0x004CECBD, kBroadsideSo
 
 inline constexpr std::uint8_t kBroadsideSoundNameBytes[] = {0x53, 0x68, 0x69, 0x70, 0x43, 0x61, 0x6E, 0x6E, 0x6F, 0x6E, 0x53, 0x68, 0x6F, 0x6F, 0x74, 0x00};
 inline constexpr Site kBroadsideSoundName{"BroadsideSoundName", 0x00BA1D5C, kBroadsideSoundNameBytes, sizeof(kBroadsideSoundNameBytes)};
+
+inline constexpr std::uint8_t kBroadsideMuzzleEffectBytes[] = {0x68, 0x6C, 0x1D, 0xBA, 0x00, 0x8D, 0x4C, 0x24, 0x10};
+inline constexpr Site kBroadsideMuzzleEffect{"BroadsideMuzzleEffect", 0x004CEBA1, kBroadsideMuzzleEffectBytes, sizeof(kBroadsideMuzzleEffectBytes)};
+
+inline constexpr std::uint8_t kBroadsideMuzzleEffectNameBytes[] = {0x4E, 0x00, 0x61, 0x00, 0x76, 0x00, 0x65, 0x00, 0x6C, 0x00, 0x43, 0x00, 0x61, 0x00, 0x6E, 0x00, 0x6E, 0x00, 0x6F, 0x00, 0x6E, 0x00, 0x00, 0x00};
+inline constexpr Site kBroadsideMuzzleEffectName{"BroadsideMuzzleEffectName", 0x00BA1D6C, kBroadsideMuzzleEffectNameBytes, sizeof(kBroadsideMuzzleEffectNameBytes)};
 
 inline constexpr std::uint8_t kBroadsideArcTestBytes[] = {0x84, 0xC0, 0x0F, 0x84, 0xA2, 0x29, 0xFF, 0xFF};
 inline constexpr Site kBroadsideArcTest{"BroadsideArcTest", 0x004CE9E3, kBroadsideArcTestBytes, sizeof(kBroadsideArcTestBytes)};
@@ -4345,8 +4354,10 @@ Outcome ApplyMaintainWaitForPop(const Config& config);
 Outcome ApplyTransformUpdatesLos(const Config& config);
 Outcome ApplyBroadsideMuzzleLimit(const Config& config);
 Outcome ApplyBroadsideSoundSet(const Config& config);
+Outcome ApplyBroadsideMuzzleEffect(const Config& config);
 Outcome ApplyBroadsideArc(const Config& config);
 Outcome ApplyBroadsideBothSides(const Config& config);
+Outcome ApplyLandBroadside(const Config& config);
 Outcome ApplyAbilitySlots(const Config& config);
 Outcome ApplyWonderPanelSkipAuras(const Config& config);
 Outcome ApplyNativePreview(const Config& config);
@@ -4595,10 +4606,14 @@ inline constexpr Feature kFeatures[] = {
     {"transformUpdatesLOS", ApplyTransformUpdatesLos},
     {"broadsideMuzzleLimit", ApplyBroadsideMuzzleLimit},
     {"broadsideSoundSet", ApplyBroadsideSoundSet},
+    // No order constraint: the only key that writes 0x4CEBA1 (FUN_004CEB37, before broadsideSoundSet's 0x4CECBD).
+    {"broadsideMuzzleEffect", ApplyBroadsideMuzzleEffect},
     // No order constraint: the only keys that write 0x4CE9E3 and 0x4C139A. They share one tag handler and one reset on a
     // data load, which the first of the two to apply registers.
     {"broadsideArc", ApplyBroadsideArc},
     {"broadsideBothSides", ApplyBroadsideBothSides},
+    // After broadsideMuzzleLimit, which verifies the stock bytes of the Ship test (BroadsideInitHead) this key writes.
+    {"landBroadside", ApplyLandBroadside},
     {"abilitySlots", ApplyAbilitySlots},
     {"wonderPanelSkipAuras", ApplyWonderPanelSkipAuras},
     {"nativePreview", ApplyNativePreview},
@@ -4812,7 +4827,7 @@ inline constexpr const char* kHandledKeys[] = {
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal", "passiveabilities", "movingattack",
-    "broadsidemuzzlelimit", "broadsidesoundset", "broadsidearc", "broadsidebothsides", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
+    "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats",

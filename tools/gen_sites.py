@@ -472,6 +472,9 @@ SITES = [
     # (mov edi,ecx: EDI = the action) through the owner and proto null tests and the Ship test
     # push 1 / call 44CAC4h / jne 50353Ch, which the hook relies on
     ("BroadsideInitHead", 0x50339A, 0x35),
+    # landBroadside: the Ship test of the same set-up, push 1 / call 44CAC4h (the raw bit test, ECX = the owner's
+    # proto) / cmp al,1 / jne 50353Ch (no slot for an owner that is not a ship); the hook continues at 0x5033CF
+    ("BroadsideShipTest", 0x5033C0, 0x0F),
     # broadsideMuzzleLimit: mov ecx,[edi+4] / test ecx,ecx / push esi, the mov esi,6 the hook
     # replaces (the stock 6 muzzles per side), and mov [esp+0Ch],esi / je 503424h after it
     ("BroadsideMuzzleCap", 0x5033CF, 0x11),
@@ -1655,6 +1658,10 @@ SITES = [
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),
     ("BroadsideSoundName", 0xBA1D5C, 0x10),
+    # broadsideMuzzleEffect: in the same function, push 0BA1D6Ch (replaced, 5 B) / lea ecx,[esp+10h] (the continuation;
+    # no branch lands inside), the particle set placed at the muzzle, and the name it pushes, L"NavelCannon" with its NUL
+    ("BroadsideMuzzleEffect", 0x4CEBA1, 9),
+    ("BroadsideMuzzleEffectName", 0xBA1D6C, 0x18),
     # broadsideArc: in FUN_004C1290 (the broadside fire step), test al,al / je 4C138Dh after the muzzle lookup
     # 0x4A98C2 of a slot (replaced, 8 B)
     ("BroadsideArcTest", 0x4CE9E3, 8),

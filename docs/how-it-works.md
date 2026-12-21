@@ -2704,6 +2704,61 @@ or when the game time goes back). The power counter `[ua+64h]` is not touched.
 is live at either site, and the callees are stdcall and keep EBX, ESI, EDI, EBP. The calls the second key makes are the fire
 step's own, with the same arguments. Everything is read from game state; every machine needs the same cfg and data.
 
+### landBroadside
+
+**Stock.** A `BroadsideAttack` unit action (protoaction type 29h) gets its firing slots in its set-up FUN_0050339A, the
+action's vtable slot 1 (0xB962EC). After testing the owner unit `[edi+10h]` and its proto non-null, it asks whether the proto
+is a Ship (0x5033C0: `push 1 / call 44CAC4h`, the raw abstract-bit test, `cmp al,1 / jne 50353Ch`). Only a ship goes on to
+0x5033CF, which counts the MuzzleR and MuzzleL points of the unit's visual (0x484304 with the attach type IDs `[[0xD6F6A8]]` and
+`[[0xD6F6B0]]`, through the visual's model asset 0x45F01C and its attach map, a sorted table of 12-byte entries searched by
+0x40722F) and sizes the two slot arrays. Any other owner leaves with no slot, so its action never fires: the fire step walks
+empty arrays. Neither the turn (0x4C1020) nor the fire step (FUN_004C1290) tests the unit type.
+
+**The hook** (`hooks/landbroadside_hooks.asm`) replaces the 15 bytes at 0x5033C0 with a jmp. It re-executes the ship test and,
+for a ship, goes straight on at 0x5033CF; for any other owner it calls the C++ logger inside `pushad` / `popad` and goes on at
+0x5033CF too. EAX and EDX are written after the continuation before they are read, and 0x5033CF reloads ECX.
+
+**What a land unit needs, seen in game (2026-12-21, a war wagon):**
+- **The muzzle points come from its clips.** The attach map the count reads is the one of the asset the unit plays. A clip
+  with a `.gr2.precomp` file has its tags from that file; the stock land clips' precomp files have no MuzzleR / MuzzleL tags,
+  so the count was 0 with the muzzle bones on the model. Copies of the clips under new names without a precomp file make the
+  game compute the tags from the model's bones (`bone_muzzler01..`, `bone_muzzlel01..`, declared with `<definebone>`): 2 and
+  2 for a model with two bones a side. A model precomp with the tags works too, but is not needed.
+- **The anim file needs CRLF line ends:** with LF ends the unit had no model and no slot.
+- **The turn needs `RotateInPlace`.** 0x4C1020 turns the unit only when its vtable `+8Ch` (0x487E74, "can take a move") or
+  `+94h` (0x4946A6) says yes; 0x4946A6 reads proto flag 129, `RotateInPlace` (`[[proto+50h]+10h] & 2`, with `[proto+54h]` >
+  81h; the flag's name is matched in the proto parser's strcmp chain, its handler at 0x5FCCC7 does `or byte [[proto+50h]+10h],
+  2`). A ship moves; a land unit in its attack does not, so without the flag the turn never starts and the target stays where
+  it was. The turn itself is the ships': toward the nearer beam (0x4C0FF8): a snap when `[[unit+54h]+4] == 1`, a direct set
+  of the facing under 2 degrees, else the turn controller `[unit+4Ch]` (made by 0x482CC9 and the ctor 0x4A22A0, goal set by
+  0x48BFFF(unit, 1), which raises `[tc+24h]`). The update after the turn (0x4C0EBB) skips the fire step while `[[unit+4Ch]+24h]
+  == 1`, so the unit fires once it faces.
+- **Timing.** The schedule FUN_004CEE48 gives each slot of a side `t += rand(0.25, 1.75) x ROF` from the sync RNG,
+  cumulative, so a side of N muzzles fires one shot about every ROF and a volley takes about N ROF. A side with two muzzles at
+  ROF 1 fired 18 shots in 17 s of game time.
+
+**Why it is safe.** No branch lands in 0x5033C1..0x5033CE (scan). The hook keeps the ship path byte for byte; for another
+owner it runs the code a ship runs, which reads only the visual and the action. A unit whose model has no muzzle point gets
+0 slots, as a ship without them does, and never fires. The slot arrays are saved and loaded with their counts, as a ship's.
+
+### broadsideMuzzleEffect
+
+**Stock.** FUN_004CEB37 (see `broadsideSoundSet`) builds a `BString` of `L"NavelCannon"` for each broadside shot: at
+0x4CEBA1 `push 0BA1D6Ch` (the only push of that address, an `imm32` scan), `lea ecx,[esp+10h]`, `call 401A12` (the `BString`
+from a wide string, `thiscall`, `ret 4`). It places that particle set at the muzzle through 0x4828E6 (5 arguments, `ret 14h`)
+on the effect manager `[[0C66240h]+0C1A0h]`, frees the string (0x4CEBCC / 0x4CEBD0) and goes on at 0x4CEBD5 (`fld [esi]`)
+with the shot's sound.
+
+**The hook** (`hooks/broadsidemuzzle_hooks.asm`) replaces the 5-byte push at 0x4CEBA1 with a jmp. It saves ECX and EDX, calls
+`UhcBroadsideMuzzleEffectName(EDI)` and restores them. A name is pushed and the stock code goes on at 0x4CEBA6 (the `lea`),
+which builds the string, places and frees it as before. For `none` the C++ side returns 0 and the hook jumps to 0x4CEBD5,
+past the string, the placement and the free. The name comes from the action's `<BroadsideMuzzleEffect>` (the shared action tag
+hook, keyed by `{[[ua+10h]+5Ch]+4, [[ua+4]+4]}`), or the stock pointer when the action has no tag.
+
+**Why it is safe.** No branch lands in 0x4CEBA2..0x4CEBA5 (scan). EAX is dead at 0x4CEBA1, ECX and EDX are restored, and the
+skipped range builds and frees only its own local string. A name no particle set has places nothing (seen in game). The
+effect is only drawn: nothing in the simulation reads it.
+
 ### abilitySlots
 
 **Abilities.** `data\abilities\abilities.xml` is loaded into the ability manager `[world+56Ch]`,

@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "35e062033427bc66170af7e76ddda49375ce7cbbcec75f68a751f04f2da4645d"
+  "sha256": "cf65ce2aea1c6eefecf146036d666c64ff3cdc9dcae94b65543a38c5f597a216"
  },
  "packs": {
   "_common": {
@@ -32,6 +32,10 @@
   "campaign-historical": {
    "path": "wol-fixes/campaign-historical/pack.json",
    "sha256": "44a276adee1f06ae0b25b07f250f7754c814936718806b64a14860b612b4b696"
+  },
+  "carreta-blindada": {
+   "path": "wol-fixes/carreta-blindada/pack.json",
+   "sha256": "f91b64f738b8518e5324ad677d56fa8c87bbc1eb4d3fc007a62de586b5c72165"
   },
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",
