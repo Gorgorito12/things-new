@@ -9576,6 +9576,7 @@ constexpr std::uintptr_t kUiMoveReturn = 0x008461BC;
 constexpr std::uint8_t kIdle = 7;
 constexpr std::uint8_t kMove = 8;
 constexpr std::uint8_t kMoveByGroup = 9;
+constexpr std::uint8_t kAttack = 15;
 constexpr std::uint8_t kCinematic = 0x26;
 constexpr std::int32_t kStartTimeoutMs = 1200;
 constexpr std::int32_t kEndTimeoutMs = 8000;
@@ -9607,7 +9608,9 @@ T Field(const void* object, std::size_t offset) {
 struct Motion {
   std::string proto;
   std::wstring tactic, start, stop, left, right;
-  bool steps;
+  std::wstring combat;  // the start clip for an order given while the unit attacks
+  bool steps = false;
+  bool blend = false;
 };
 
 // Built once at startup, before the command and tick callbacks are registered.
@@ -9670,6 +9673,8 @@ std::uint8_t ActionType(const char* mgr) {
   return action == nullptr ? kIdle : Field<std::uint8_t>(action, 0x60);
 }
 
+bool IsAttack(std::uint8_t action) { return action == kAttack; }
+
 bool ConfiguredTactic(const char* database, const char* set, const char* mgr, const Motion& motion) {
   const auto index = Field<std::int32_t>(mgr, 0xA8);
   const auto count = Field<std::int32_t>(set, 0x14);
@@ -9713,6 +9718,19 @@ struct Turn {
   bool moving = false, wasMoving = false;
   float arc = 0;
   bool atRest = false;
+  // The `blend` option: the whole figure and the gun as last drawn, and as they were at the last cut.
+  bool blend = false;
+  std::array<Transform,31> drawn{}, cut{};
+  XMFLOAT3 rawPalm[2]{};
+  double seen = -1, carryStart = 0, carry = 0;
+  float reach = 0;              // how far his hips have to go
+  float ahead = 0, speed = 0;   // the unit's way forward so far, and per ms
+  float left = 0;               // `ahead` at the cut
+  bool behind = false;          // he stands (or is on his way) behind the trail, not beside the wheel
+  bool up = false;              // the trail goes up in this blend
+  bool afoot = false;           // a clip of his own takes him over: a start, a stop, a change of tactic
+  float markZ = 0;              // his hips a moment ago, for their speed
+  double markAt = -1;
 };
 std::unordered_map<int, Turn> tracked;
 std::unordered_map<void*, Turn*> active;
@@ -9727,7 +9745,7 @@ bool Matches(void* instance) {
   if (!skeleton) return false;
   const int n = Field<int>(skeleton, 4);
   const char* bones = Field<const char*>(skeleton, 8);
-  if (!bones || (n != 31 && n != 32 && n != 60)) return false;
+  if (!bones || (n != 31 && n != 32 && n != 40 && n != 60)) return false;
   for (int i = 0; i < 24; ++i) {
     const char* bone = bones + 156 * (7 + i);
     const char* name = Field<const char*>(bone, 0);
@@ -9969,6 +9987,179 @@ void Bridge(Transform** p, Turn& t, const XMFLOAT3& raw) {
   for (int i=7; i<=30; ++i) t.shown[i-7] = *p[i];
 }
 
+// The game's clock between two world updates, for what is drawn: updates are fewer than frames.
+double tickGame = -1, tickWall = 0, tickStep = 0, tickRate = 1;
+
+double Wall() {
+  static const double scale = [] {
+    LARGE_INTEGER f;
+    QueryPerformanceFrequency(&f);
+    return 1000.0 / double(f.QuadPart);
+  }();
+  LARGE_INTEGER c;
+  QueryPerformanceCounter(&c);
+  return double(c.QuadPart) * scale;
+}
+
+double Clock() { return tickGame + std::clamp((Wall()-tickWall)*tickRate, 0.0, tickStep); }
+
+XMVECTOR Spin(const Transform& t) { return t.flags & 2 ? XMLoadFloat4(&t.rot) : XMQuaternionIdentity(); }
+float AngleX(XMVECTOR q) { return std::remainder(2.f*std::atan2(XMVectorGetX(q), XMVectorGetW(q)), XM_2PI); }
+
+void Set(Transform* bone, XMVECTOR position, XMVECTOR rotation) {
+  XMStoreFloat3(&bone->pos, position);
+  XMStoreFloat4(&bone->rot, XMQuaternionNormalize(rotation));
+  bone->flags |= 3;
+}
+
+// His joints from the pelvis out, child and parent, as indices of the rig.
+constexpr int kJoints[][2] = {{22,15},{23,22},{14,23},{7,14},{24,7},{9,14},{13,9},{11,13},{26,11},{27,9},{25,13},
+                              {17,14},{21,17},{19,21},{29,19},{30,17},{28,21},{12,15},{8,12},{10,8},{20,15},{16,20},{18,16}};
+
+// His hips along the gun: beside the wheel at rest, behind the trail in the march, and between the two.
+constexpr float kWheel = -1.20f, kTrail = -1.95f, kBehind = -1.60f;
+constexpr float kSlide = .0012f;  // per ms: faster than his hips go in any clip but the start and the stop
+
+// `blend`: where one clip gives way to another that stands him elsewhere (the shot to the march, the
+// march to the shot), he walks from the one place to the other while the clips go on, and the trail
+// rises or falls with him. Only what is drawn changes.
+void Carry(Transform** p, int count, void* pose, Turn& t) {
+  // The estimate between updates can run a few ms past the next one: time stands still then.
+  double now = Clock();
+  if (t.seen >= 0 && now < t.seen && t.seen-now <= 250) now = t.seen;
+  const double gap = now - t.seen;
+  const bool fresh = t.seen >= 0 && gap >= 0 && gap <= 250;
+  const auto hip = XMLoadFloat3(&p[15]->pos);
+  const XMVECTOR palm[2] = {XMLoadFloat3(&p[26]->pos), XMLoadFloat3(&p[29]->pos)};
+  const float z = p[15]->pos.z;
+  const auto start = [&](float reach, bool up, const wchar_t* why) {
+    t.cut = t.drawn;
+    t.reach = reach;
+    t.up = up;
+    t.carryStart = now;
+    t.carry = 160 + 340*std::min(1.f, reach/.8f);
+    t.left = t.ahead + t.speed*float(now-tickGame);
+    static int cuts = 0;
+    if (cuts < 24) {
+      ++cuts;
+      uhc::Log(L"moveStartAnimation: blend (%ls) on unit %d at %.0f ms, %.0f ms", why, t.id, now, t.carry);
+    }
+  };
+  if (!fresh) {
+    t.carry = 0;
+    t.markAt = -1;
+    t.behind = z < kBehind;
+  } else {
+    const float moved = Length(hip-XMLoadFloat3(&t.rawHip));
+    const float hand = std::max(Length(palm[0]-XMLoadFloat3(&t.rawPalm[0])), Length(palm[1]-XMLoadFloat3(&t.rawPalm[1])));
+    const auto was = XMLoadFloat3(&t.drawn[15].pos);
+    if (t.markAt < 0 || now-t.markAt > 120) {
+      t.markAt = now;
+      t.markZ = z;
+    }
+    const float v = now-t.markAt >= 8 ? (z-t.markZ)/float(now-t.markAt) : 0.f;
+    if (moved > .10f + .0025f*float(gap) || hand > .18f + .007f*float(gap)) {
+      // From one model to another (the reload has its own) the new clip is there at once.
+      start(std::max(Length(hip-was), .32f*hand), AngleX(Spin(*p[1])) > AngleX(Spin(t.drawn[1])) + .02f, L"cut");
+      t.behind = z < kBehind;
+      t.markAt = -1;
+    } else if (!t.afoot && ((!t.behind && z < kWheel-.05f && v < -kSlide) || (t.behind && z > kTrail+.05f && v > kSlide))) {
+      // Within one model the game slides him over in a quarter of a second.
+      t.behind = !t.behind;
+      const auto to = t.behind ? XMVectorSet(-.04f, XMVectorGetY(was), kTrail, 0) : XMVectorSet(-.82f, XMVectorGetY(was), kWheel, 0);
+      start(Length(to-was), t.behind, L"slide");
+      t.markAt = -1;
+    } else if (t.carry <= 0) {
+      t.behind = z < kBehind;
+    }
+    if (t.markAt >= 0 && now-t.markAt >= 24) {
+      t.markAt = now;
+      t.markZ = z;
+    }
+  }
+  XMStoreFloat3(&t.rawHip, hip);
+  for (int i : {0,1}) XMStoreFloat3(&t.rawPalm[i], palm[i]);
+  t.seen = now;
+  const float u = t.carry > 0 ? float((now-t.carryStart)/t.carry) : 1.f;
+  if (u >= 1.f) {
+    t.carry = 0;
+  } else {
+    const float a = Ease(u);
+    const float whole = std::min(1.f, t.reach/.8f);
+    const auto& from = t.cut;
+
+    // The gun: the trail waits for his hands on the way up and goes down before he leaves it.
+    const auto body = Spin(*p[1]), bodyWas = Spin(from[1]);
+    const bool up = t.up;
+    const float g = up ? Ease((u-.35f)/.65f) : Ease(u/.55f);
+    const auto held = XMQuaternionSlerp(bodyWas, body, g);
+    for (int i : {2,3}) {
+      const auto roll = XMQuaternionMultiply(Spin(*p[i]), body);
+      const auto rollWas = XMQuaternionMultiply(Spin(from[i]), bodyWas);
+      // Twelve spokes: the wheel goes on from the nearest one that looks the same.
+      const float turn = std::remainder(AngleX(rollWas)-AngleX(roll), XM_PI/6) * (1.f-g);
+      XMStoreFloat4(&p[i]->rot, XMQuaternionNormalize(XMQuaternionMultiply(
+          XMQuaternionMultiply(roll, AxisX(turn)), XMQuaternionConjugate(held))));
+      p[i]->flags |= 2;
+    }
+    Set(p[1], XMVectorLerp(XMLoadFloat3(&from[1].pos), XMLoadFloat3(&p[1]->pos), g), held);
+    Set(p[6], XMVectorLerp(XMLoadFloat3(&from[6].pos), XMLoadFloat3(&p[6]->pos), a),
+        XMQuaternionSlerp(Spin(from[6]), Spin(*p[6]), a));
+
+    // His body: each bone's turn on its parent from the one pose to the other, the joints at their lengths.
+    std::array<XMVECTOR,31> spin, place, offset;
+    for (int i = 7; i <= 30; ++i) {
+      spin[i] = Spin(*p[i]);
+      place[i] = XMLoadFloat3(&p[i]->pos);
+    }
+    const XMVECTOR foot[2] = {place[10], place[18]}, sole[2] = {spin[10], spin[18]};
+    std::array<XMVECTOR,31> turned = spin, stood = place;
+    turned[15] = XMQuaternionSlerp(Spin(from[15]), spin[15], a);
+    stood[15] = XMVectorLerp(XMLoadFloat3(&from[15].pos), hip, a) +
+                whole*XMVectorSet(-.12f*std::sin(XM_PI*a), -.035f*std::abs(std::sin(XM_2PI*u)), 0, 0);
+    for (const auto& [child, parent] : kJoints) {
+      offset[child] = XMVector3InverseRotate(place[child]-place[parent], spin[parent]);
+      const auto was = XMQuaternionMultiply(Spin(from[child]), XMQuaternionConjugate(Spin(from[parent])));
+      const auto is = XMQuaternionMultiply(spin[child], XMQuaternionConjugate(spin[parent]));
+      turned[child] = XMQuaternionNormalize(XMQuaternionMultiply(XMQuaternionSlerp(was, is, a), turned[parent]));
+      stood[child] = stood[parent] + XMVector3Rotate(offset[child], turned[parent]);
+    }
+    for (int i = 7; i <= 30; ++i) Set(p[i], stood[i], turned[i]);
+
+    // His feet: each stays where it stood on the ground until its step.
+    const float gone = t.ahead + t.speed*float(now-tickGame) - t.left;
+    for (int side : {0,1}) {
+      const int leg = 12+8*side, end = leg-2;
+      const bool first = (side == 0) == up;
+      const float w = std::clamp(first ? u/.52f : (u-.42f)/.58f, 0.f, 1.f);
+      const auto mark = XMLoadFloat3(&from[end].pos) - XMVectorSet(0,0,gone,0);
+      const auto to = XMVectorLerp(mark, foot[side], Ease(w)) + XMVectorSet(0, .11f*whole*std::sin(XM_PI*w), 0, 0);
+      Reach(p[leg], p[leg-4], p[end], XMLoadFloat3(&p[leg]->pos), to, XMVectorSet(side?-.25f:.25f,0,1,0), .5f);
+      XMStoreFloat4(&p[end]->rot, XMQuaternionNormalize(XMQuaternionSlerp(Spin(from[end]), sole[side], Ease(w))));
+    }
+
+    // What hangs from his right hand (the lanyard's rings) goes with it, less the nearer the gun it is.
+    if (count >= 40) {
+      const auto shift = XMLoadFloat3(&p[26]->pos) - palm[0];
+      XMFLOAT3 at[9];
+      Transform* ring[9];
+      for (int i = 0; i < 9; ++i) {
+        ring[i] = local(pose, 31+i);
+        if (ring[i]) at[i] = ring[i]->pos;
+      }
+      if (ring[0] && ring[8]) {
+        const float length = Length(XMLoadFloat3(&at[0])-XMLoadFloat3(&at[8]));
+        for (int i = 0; i < 9; ++i) {
+          if (!ring[i]) continue;
+          const float w = length < .02f ? 1.f : 1.f - Length(XMLoadFloat3(&at[i])-XMLoadFloat3(&at[8]))/length;
+          XMStoreFloat3(&ring[i]->pos, XMLoadFloat3(&at[i]) + std::clamp(w,0.f,1.f)*shift);
+        }
+      }
+    }
+  }
+  for (int i = 0; i < 31; ++i) t.drawn[i] = *p[i];
+}
+
 void Sample(void* instance, int first, int count, void* pose) {
   if (active.empty() || first != 0 || count < 31 || !pose) return;
   const auto it = active.find(instance);
@@ -9978,6 +10169,10 @@ void Sample(void* instance, int first, int count, void* pose) {
   for (int i = 0; i < 31; ++i) {
     parts[i] = local(pose, i);
     if (!parts[i]) return;
+  }
+  if (t.blend) {
+    Carry(parts, count, pose, t);
+    return;
   }
   const XMFLOAT3 rawHip = parts[15]->pos;
   if (t.correction != 0) {
@@ -10004,7 +10199,7 @@ const Motion* Rule(const char* unit) {
   const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
   if (name) {
     for (const auto& m : g_motions)
-      if (m.steps && _stricmp(name, m.proto.c_str()) == 0) return &m;
+      if ((m.steps || m.blend) && _stricmp(name, m.proto.c_str()) == 0) return &m;
   }
   return nullptr;
 }
@@ -10016,6 +10211,7 @@ void Update(Turn& t, const char* unit, int now, const char* db) {
   if (!set || !db || Field<float>(unit, 0x64) <= 0 || Field<int>(unit, 0x6C) != -1 ||
       !ConfiguredTactic(db, set, mgr, *rule)) {
     t.last = t.sampled = -1;
+    t.seen = -1;
     t.correction = 0;
     t.duration = 0;
     return;
@@ -10028,6 +10224,18 @@ void Update(Turn& t, const char* unit, int now, const char* db) {
   if (node && Field<std::uint32_t>(node, 0) == 0x00B964A0) {  // model node, as in turretArc
     auto* instance = Field<void*>(node, 0x24);
     if (instance) active[instance] = &t;
+  }
+  t.blend = rule->blend;
+  t.afoot = action != kIdle && action != kMove && action != kMoveByGroup && !IsAttack(action);
+  if (t.blend) {
+    const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+    const float step = next ? (x-t.x)*std::sin(h) + (z-t.z)*std::cos(h) : 0.f;
+    t.ahead += step;
+    t.speed = next ? step/float(now-t.last) : now == t.last ? t.speed : 0.f;
+    t.x = x;
+    t.z = z;
+    t.last = now;
+    return;
   }
   t.moving = action == kMove || action == kMoveByGroup;
   const bool stationary = t.last >= 0 && now >= t.last && now-t.last <= 250 &&
@@ -10101,6 +10309,15 @@ void Update(Turn& t, const char* unit, int now, const char* db) {
 void Tick(char* world, int now) {
   static char* previous = nullptr;
   static int scan = -1;
+  const double wall = Wall();
+  if (tickGame >= 0 && now > tickGame && now-tickGame <= 250 && wall > tickWall) {
+    tickStep = now-tickGame;
+    tickRate += .2*(std::clamp(tickStep/(wall-tickWall), .1, 20.0) - tickRate);
+  }
+  if (now != tickGame) {
+    tickGame = now;
+    tickWall = wall;
+  }
   active.clear();
   if (previous != world || now < scan) {
     tracked.clear();
@@ -10254,10 +10471,10 @@ bool DeferMove(char* game, char* world, void* queue, char* command, std::int32_t
     const char* mgr = unit == nullptr ? nullptr : Field<const char*>(unit, 0x58);
     const char* protoName = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
     const char* set = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
-    if (!IsLiveOwned(unit, player) || protoName == nullptr || mgr == nullptr || set == nullptr ||
-        ActionType(mgr) != kIdle) {
+    if (!IsLiveOwned(unit, player) || protoName == nullptr || mgr == nullptr || set == nullptr) {
       return false;
     }
+    const auto action = ActionType(mgr);
     if (pending.motion == nullptr) {
       for (const auto& motion : g_motions) {
         if (_stricmp(protoName, motion.proto.c_str()) == 0 && ConfiguredTactic(db, set, mgr, motion)) {
@@ -10271,6 +10488,14 @@ bool DeferMove(char* game, char* world, void* queue, char* command, std::int32_t
       return false;
     }
     const auto& motion = *pending.motion;
+    if (action != kIdle) {
+      static std::uint64_t told = 0;
+      if (!motion.combat.empty() && action < 64 && (told >> action & 1) == 0) {
+        told |= 1ull << action;
+        uhc::Log(L"moveStartAnimation: unit %d has a move order during action %d", ids[i], action);
+      }
+      if (motion.combat.empty() || !IsAttack(action)) return false;
+    }
     if (!motion.left.empty() && std::any_of(g_arrivals.begin(), g_arrivals.end(), [&](const Arrival& entry) {
           return entry.world == world && entry.id == ids[i] && entry.player == player &&
                  entry.motion == &motion && entry.moved && pending.time >= entry.time;
@@ -10282,8 +10507,8 @@ bool DeferMove(char* game, char* world, void* queue, char* command, std::int32_t
     if (dx * dx + dz * dz < 0.01f) {
       return false;
     }
-    const std::wstring* clip = &motion.start;
-    if (!motion.left.empty()) {
+    const std::wstring* clip = action == kIdle ? &motion.start : &motion.combat;
+    if (action == kIdle && !motion.left.empty()) {
       // Unit forward vector as in turretarc.cpp. Keep a forward cone of +/- 30 degrees.
       const float fx = Field<float>(unit, 0x20);
       const float fz = Field<float>(unit, 0x28);
@@ -10382,18 +10607,36 @@ Outcome ApplyMoveStart(const Config& config) {
   if (entries == nullptr) {
     return Outcome::kNotConfigured;
   }
-  for (const auto& args : *entries) {
+  for (const auto& line : *entries) {
+    // The named options go last, in any order: combat <anim>, blend. Then what is left goes by place.
+    std::vector<std::string> args = line;
+    std::string combat;
+    bool blend = false, good = true;
+    for (size_t i = 3; i < args.size();) {
+      if (_stricmp(args[i].c_str(), "blend") == 0) {
+        blend = true;
+        args.erase(args.begin() + i);
+      } else if (_stricmp(args[i].c_str(), "combat") == 0) {
+        good = i + 1 < args.size();
+        if (!good) break;
+        combat = args[i + 1];
+        args.erase(args.begin() + i, args.begin() + i + 2);
+      } else {
+        ++i;
+      }
+    }
     const bool stepsOn = args.size() == 7 && _stricmp(args[6].c_str(), "pmSteps") == 0;
-    if ((args.size() != 3 && args.size() != 4 && args.size() != 6 && !stepsOn) ||
+    if (!good || (blend && stepsOn) || (args.size() != 3 && args.size() != 4 && args.size() != 6 && !stepsOn) ||
         std::any_of(args.begin(), args.end(), [](const std::string& name) { return name.empty(); })) {
-      Log(L"moveStartAnimation: expected <proto> <tactic> <start> [stop [left right [pmSteps]]]");
+      Log(L"moveStartAnimation: expected <proto> <tactic> <start> [stop [left right [pmSteps]]] [combat <anim>] [blend]");
       return Outcome::kFailed;
     }
     auto wide = [&](size_t i) {
       return i < args.size() ? std::wstring(args[i].begin(), args[i].end()) : std::wstring{};
     };
-    steps::enabled |= stepsOn;
-    g_motions.push_back({args[0], wide(1), wide(2), wide(3), wide(4), wide(5), stepsOn});
+    steps::enabled |= stepsOn || blend;
+    g_motions.push_back({args[0], wide(1), wide(2), wide(3), wide(4), wide(5),
+                         std::wstring(combat.begin(), combat.end()), stepsOn, blend});
   }
   if (!VerifyAll("moveStartAnimation", {&sites::kNetCommandQueue, &sites::kUnitById, &sites::kBStringFromWide,
                                       &sites::kBStringFree, &sites::kMoveStartResolveAnim,

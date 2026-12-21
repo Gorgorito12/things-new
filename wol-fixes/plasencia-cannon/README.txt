@@ -14,7 +14,8 @@ and pushes the gun home with his body. To reload he opens the breech by its
 handle, takes a charge out of the pouch on his belt, rams it and shuts the
 breech. To move he goes round to the trail's end, lifts it and pushes the gun
 with both hands on the trail, which rises and falls with his steps; when he
-stops he sets it down and goes back to his place. In Limber mode the mule tows the
+stops he sets it down and goes back to his place. Told to move in the middle
+of a fight, he drops what he is at and runs to the trail. In Limber mode the mule tows the
 gun: it walks in to be hitched and walks out again, at its full size. It is
 the game's own Missionary's mule, with its blanket in the player's colour and
 its textures read from the game. On the move the gunner marches at its side
@@ -29,7 +30,9 @@ yellow, with a satin band and the red, yellow and red cockade high on the
 right side of its crown.
 
 The manager turns on moveStartAnimation for this unit, with its start and stop
-clips. The gun waits 0.9 s, while he takes the trail, before it moves. The key
+clips, a quick start for a fight, and blend. The gun waits 0.9 s, while he takes
+the trail, before it moves, and 0.55 s in a fight. Where the game moves the gun
+by itself, blend makes him walk to the trail and back. The key
 takes one line per unit, so another unit's line stays as it is. Without the key
 the unit still works: he is behind the trail at once when the gun moves.
 

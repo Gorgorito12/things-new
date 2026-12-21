@@ -124,6 +124,10 @@
   <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_start</file></assetreference>
   <component>unit</component>
  </anim>
+ <anim>Bombard_push_hurry
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_hurry</file></assetreference>
+  <component>unit</component>
+ </anim>
  <anim>Bombard_push_stop
   <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_stop</file></assetreference>
   <component>unit</component>

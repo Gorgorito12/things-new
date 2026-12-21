@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "f007d1f5d35dc17c0fff2bf88b5644a23098c4906ea97c217411694d4cb372fe"
+  "sha256": "ab9081f894feb744dbacb69a5edaf60bbc08b8990208d4f7f6df4ff466522aeb"
  },
  "packs": {
   "_common": {
@@ -131,7 +131,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "d89f0215247686dac594007b828521558ee85b273dddf901a7930ad7e4eebfde"
+   "sha256": "c5aa9cb97fe9991d1c201ce4b7811670e7966aca0205c9bd35fccc9bf5fb4df7"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",

@@ -526,6 +526,7 @@ attackOrderApproach [Type ...] [log]  artillery (AbstractArtillery, or the types
 autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explore the map on their own,
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
+                              (options: a stop clip, side clips, a start for a fight, blend)
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range

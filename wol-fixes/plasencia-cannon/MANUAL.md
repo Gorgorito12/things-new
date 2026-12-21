@@ -13,7 +13,7 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    `engine-ext/engine-ext.cfg`. The key takes one line per unit.
 
    ```cfg
-   moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop
+   moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
    ```
 
 Keep the Windows line endings of `cannon.xml`: saved with Unix line endings, the game shows no unit at all (seen

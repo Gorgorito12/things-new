@@ -7348,6 +7348,18 @@ The optional directional start pair uses the cross and dot products of the horiz
 forward vector and the first waypoint. A 30 degree cone keeps the straight start.
 With this pair the arrival watcher tolerates a 100 ms idle gap between waypoints.
 
+With `combat <anim>` an order is held during action 15 (attack) too, with that clip. The cinematic command replaces the
+attack, a reload included, so nothing else is needed to cut it.
+
+`blend` draws the gunner's way between his two places on the gun, with the same sample observer as `pmSteps` below. The
+game does not cut from one clip to the next inside a model: it fades between them in about 250 ms, so his hips slide
+0.75 along the gun. The observer sees that slide (his hips faster than in any of his clips, during Idle, Move,
+MoveByGroup or Attack) and from there on draws its own way in 500 ms: the hips go round the trail's end, each bone turns
+on its parent, each foot stays on its mark on the ground until its step, and the trail rises late or falls early. A jump
+within one frame, as when the reload's own model comes or goes, starts a shorter blend from the pose last drawn. During
+other actions (a start or stop clip, a change of tactic) the clip itself takes him over and nothing is drawn over it. The
+clock for all this is the world's time carried on between two updates, since the game draws more often than it updates.
+
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
 For each stationary unit in the configured tactic it tracks heading changes across
