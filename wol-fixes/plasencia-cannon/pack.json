@@ -34,7 +34,7 @@
   "apply_fix.py": "9bc826636e392f476900c035847ca0e656d5643c5e9743719f887b1bd440fc64",
   "README.txt": "daf85b29e6793ba789bd296bc86ab41aa5743737c0500b18b01dc67934ef538a",
   "MANUAL.md": "2612b9b0bf22a1cd041541f548de5114f6c836a2773dd5fe6757dc6e145b4ecc",
-  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "8b898c5bdf53f9897368f69767482604c33148a1aa689d0d3b7aebf77c8fa500",
+  "files/art/WoL/units/immigrants/plasencia/cannon.xml": "01f6dc599077329029483f00b8c27a74509e71f2012569ce5232a69ff9c9f3e7",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
   "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
   "files/art/WoL/units/immigrants/plasencia/p500_harnessed.gr2": "a44c0ed46e64eb6df7695ab6baeb00530527a3adb68e7af399623781253b5e4d",
@@ -68,5 +68,5 @@
   "files/data/tactics/plasencia500.tactics": "7bd0b3ac5a9cfc1faa5c8fdc67293c7fdce29652217ead8080678834bbe41049"
  },
  "manual": "MANUAL.md",
- "size": 3773113
+ "size": 3773387
 }
