@@ -34,7 +34,7 @@ SIZES = {
               chat=(1, 708, 65, 772), flare=(1, 708, 65, 772), corner=(146, 708, 210, 772),
               stats=(244, 628, 310, 768), names=(310, 628, 780, 668),
               portrait=(312, 670, 372, 750), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
-              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20)),
+              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20), held=(18, 24)),
 }
 OFF = "1100 0 1110 10"          # outside the screen: a gadget the game still finds by its name
 
@@ -101,16 +101,17 @@ def bands(name, r, z, tail="top"):
     return out
 
 
-def knots(name, r, z):
-    """The ropes of a bar, a knot at each corner: the commands row of WoL's texture, its ends at their own width."""
+def knots(name, r, z, low=True):
+    """The ropes of a bar, a knot at each corner: the commands row of WoL's texture, its ends at their own width.
+    low=False: no rope at the bottom, where another bar or a panel has its own."""
     x1, y1, x2, y2 = r
     out = []
-    for end, y, crop in (("Top", y1, (236, 245)), ("Bottom", y2 - 5, (308, 318))):
+    for end, y, crop in (("Top", y1, (236, 245)), ("Bottom", y2 - 5, (308, 318)))[:1 + low]:
         out += [art(f"uhcFrame-{name}{end}", (x1 + 8, y, x2 - 8, y + 5), z, SMALL, (16, crop[0], 640, crop[1])),
                 art(f"uhcFrame-{name}{end}Left", (x1, y, x1 + 8, y + 5), z, SMALL, (0, crop[0], 16, crop[1])),
                 art(f"uhcFrame-{name}{end}Right", (x2 - 8, y, x2, y + 5), z, SMALL, (642, crop[0], 658, crop[1]))]
-    out += [art(f"uhcFrame-{name}Left", (x1, y1 + 5, x1 + 5, y2 - 5), z, SMALL, (0, 247, 10, 306)),
-            art(f"uhcFrame-{name}Right", (x2 - 5, y1 + 5, x2, y2 - 5), z, SMALL, (650, 247, 658, 306))]
+    out += [art(f"uhcFrame-{name}Left", (x1, y1 + 5, x1 + 5, y2 - 5 * low), z, SMALL, (0, 247, 10, 306)),
+            art(f"uhcFrame-{name}Right", (x2 - 5, y1 + 5, x2, y2 - 5 * low), z, SMALL, (650, 247, 658, 306))]
     return out
 
 
@@ -433,21 +434,23 @@ class Build:
             self.place(c, f"TreasurePanel-text{name}", (body[0], y, body[2], y + tall), textfont="StatText", textfontsize="12")
             y += tall
         # what a building trains and holds, up to three rows on top of the grid: the game stacks them from there up
-        # (FUN_009B821A), and writes "Queue" or "Contains" in the label of each list's first row
-        g, q, h = post, "uitrainsandcontainsmin", 41
+        # (FUN_009B821A), and writes "Queue" or "Contains" in the label of each list's first row. As wide as the grid, with
+        # smaller buttons; the rope under a row is the next one's, or the grid's
+        g, q, h = post, "uitrainsandcontainsmin", 30
+        qw, qh = s["held"]
         for i in range(3):
-            row = (g[0] - 60, g[1] - h * (2 - min(i, 1)), g[2], g[1] - h * (1 - min(i, 1)))
+            row = (g[0], g[1] - h * (2 - min(i, 1)), g[2], g[1] - h * (1 - min(i, 1)))
             if i == 0:
                 self.place(q, "trainsandcontains", (row[0], g[1] - h, g[2], g[1]))
             holder = self.place(q, f"trainsandcontains-row{i}", row)
             for a in ("background", "texturecoords"):
                 self.u.set_attr(holder, a, None)
-            for x in [art(f"uhcFrame-Queue{i}Board", row, 6, *BLACK, solid=True), art(f"uhcFrame-Queue{i}Wood", (row[0], row[1], g[0] + 1, row[3]), 7, *WOOD),
-                      art(f"uhcFrame-Queue{i}Rod", (g[0], row[1] + 4, g[0] + 4, row[3] - 4), 8, SMALL, (204, 14, 209, 74))] + knots(f"Queue{i}", row, 9):
+            for x in [art(f"uhcFrame-Queue{i}Board", row, 6, *BLACK, solid=True), art(f"uhcFrame-Queue{i}Wood", (row[0], row[1], g[0] + 50, row[3]), 7, *WOOD),
+                      art(f"uhcFrame-Queue{i}Rod", (g[0] + 49, row[1] + 4, g[0] + 52, row[3]), 8, SMALL, (204, 14, 209, 74))] + knots(f"Queue{i}", row, 9, low=False):
                 self.u.insert(holder, 0, x)
-            self.place(q, f"trainsandcontains-rowLabel{i}", (row[0] + 5, row[1], g[0], row[3]), textfont="StatAreaText", textfontsize="12")
+            self.place(q, f"trainsandcontains-rowLabel{i}", (row[0] + 4, row[1] + 4, g[0] + 49, row[3]), textfont="StatAreaText", textfontsize="12")
             for j in range(6):
-                self.place(q, f"trainsandcontains-button{i}{j}", (cols[j], row[1] + 5, cols[j] + bw, row[1] + 5 + bh))
+                self.place(q, f"trainsandcontains-button{i}{j}", (g[0] + 58 + 23 * j, row[1] + 5, g[0] + 58 + 23 * j + qw, row[1] + 5 + qh))
         # the panels of a trading post, on a trade route and on a native settlement: the grid's place, the portrait and
         # the name over its two first columns and the buttons in the other four
         for q, root, portrait, name in (("uitraderoutepanel2min", "traderoutepanel2", "TradeRoutePortrait", "CurrentLevel"),
