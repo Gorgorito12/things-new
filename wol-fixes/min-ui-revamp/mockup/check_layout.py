@@ -1,8 +1,8 @@
 """Checks the sizes and the symmetry of the pack's layouts: python -I check_layout.py [folder of the XML files]
 
-1. Every icon is a button (24 x 32 units, 18 x 24 in the building's queue), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
+1. Every icon is a button (24 x 32 units, 15 x 20 in the building's queue), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
    is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice as wide as tall.
-2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue is as wide as the grid.
+2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue is centred on the grid.
 3. No icon covers another of its block, and none leaves its panel.
 4. The left half of the screen mirrors the right one: the flag and the shipments, the bars, the panels centred on x = 512,
    and the two sides of every frame.
@@ -19,7 +19,7 @@ BUTTON, DATA, AIR = (24, 32), (15, 20), (8, 5)
 BLOCKS = [
     ("grid", "uicommandpanelnewmin", r"commandpanel2-button\d\d", BUTTON, AIR, "commandpanel2-main"),
     ("orders", "uicommandpanelnewmin", r"commandpanel2commands-Button\d", (30, 20), (2, 0), "commandpanel2commands"),
-    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", (18, 24), (5, 6), None),
+    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", (15, 20), (2, 6), None),
     ("trading post", "uitraderoutepanel2min", r"traderoutepanel2-button\d\d", BUTTON, AIR, "traderoutepanel2"),
     ("native post", "uinativecommandpanel2min", r"nativecommandpanel2-button\d\d", BUTTON, AIR, "nativecommandpanel2"),
     ("queue", "uiunittrainingpanelmin", r"unittrainpanel-unitButton\d", BUTTON, (0, 4), "unitTrainingPanel"),
@@ -113,7 +113,7 @@ def main(argv):
                 if other is None or (r[1], r[3], r[2] - r[0]) != (other[1], other[3], other[2] - other[0]):
                     bad.append(f"frame: {stem}: {name} has no mirror")
     main_grid, orders, row = grid["commandpanel2-main"], grid["commandpanel2commands"], files["uitrainsandcontainsmin"]["trainsandcontains"]
-    if not ((row[0], row[2]) == (main_grid[0], main_grid[2]) and row[3] == main_grid[1] and main_grid[3] == orders[1] and orders[3] == 768):
+    if not (row[0] + row[2] == main_grid[0] + main_grid[2] and row[3] == main_grid[1] and main_grid[3] == orders[1] and orders[3] == 768):
         bad.append("order: not the queue, the grid and the orders from the top down, one on the other")
     if grid["commandpanel2"][1] != unit[1]:
         bad.append(f"heights: the grid starts at {grid['commandpanel2'][1]:g}, the unit panel at {unit[1]:g}")
