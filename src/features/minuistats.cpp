@@ -21,8 +21,12 @@
 // - <replace row="..." stock="a,b"/>: while that row shows, those original gadgets are hidden (the hit points and
 //   resists rows with icons over the original ones, which the layout keeps in place for the panel without the key);
 //   <stockLabel gadget="..." text="..."/>: an original label's text, written over the game's while it shows.
+// - fit="drop" on a text= row: the last parts that do not fit its line are left out (the help text has them all).
 // - join="line" on a text= row: each part on a line of its own (a two-line block); spill="<gadget>": when the row is
 //   too wide for its gadget and the row of that gadget shows nothing, the words that do not fit go there.
+// - <attackColumns gadget="unitselectionpanel-uhcAttack%d"/>: the attacks in four columns, siege, ranged, hand and
+//   special, each value in a cell of its own: a picture (gadget ...Icon) and a number. <statColumn gadget="..."/> and
+//   its <stat item="..." icon="..."/> lines: a column of such cells, filled from the bottom up without gaps.
 // A row whose gadget the selection's stack portraits cover (one per unit type, placed by the panel each fill), or
 // that a shown <avoid gadget="..."/> covers, is hidden for that fill (a bigPanelRows gadget is skipped and the rows
 // go on in the next one); overlap="show" on a row or bigPanelRows keeps it.
@@ -47,6 +51,8 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../progresspie.h"
+#include "../uigadgets.h"
 #include "../unitpanel.h"
 #include "../unitinfo.h"
 #include "../unittypes.h"
@@ -1083,6 +1089,7 @@ struct Row {
   // spill="...": the gadget of another row, the next line; when this row's text is too wide for its gadget and that
   // row shows nothing, the words that do not fit go there (four costs over the portrait of a unit without population)
   std::wstring spill;
+  bool fitDrop = false;            // fit="drop": the last parts that do not fit the line go; the help text has all
   int spillRow = -1;               // its index in g_rows, set after the file is read
 };
 
@@ -1222,8 +1229,65 @@ struct BigPanel {
   std::wstring projectilesTip = L"%s projectiles";
 };
 
+// <attackColumns>: up to four columns of the unit's attacks. Column %d of the pattern has the gadgets <column>Name,
+// <column>Damage, <column>Trait0..3 (range, ROF, area, projectiles, without gaps) and <column>Bonus0..3 (the largest
+// multipliers); each but the name has its picture in <gadget>Icon. An optional <column>NameSmall, with a smaller font
+// and lines that wrap, takes the title of two words or more that is too long for <column>Name. An attack with more than four multipliers puts the
+// largest ones in the trait cells it leaves free, from the third on, in bonusColour. The gadgets of rods="...%d" show
+// only while a column has an attack. The rows' icons and help text settings are <bigPanelRows>'s attributes (rofIcon,
+// projectilesIcon, rofTip...), which this element takes too.
+constexpr int kColumns = 4;  // siege, ranged, hand, special
+constexpr int kCells = 4;    // traits and multipliers of a column
+struct AttackColumns {
+  bool on = false;
+  std::wstring pattern;
+  std::wstring titles[3] = {L"[string:35761]", L"[string:35760]", L"[string:35759]"};  // "Siege", "Ranged", "Hand"
+  std::wstring rangeIcon = L"ui\\ingame\\stat_icon_range";
+  std::wstring areaIcon = L"ui\\ingame\\stat_icon_area";
+  std::wstring rods;                            // rods="uhcFrame-column%d": the lines between the columns
+  std::wstring bonusColour = L"1, 0.71, 0.31";  // of a multiplier in a trait's cell, whose gadget has the traits' colour
+};
+
+// <statColumn gadget="...%d" count="7" side="...%d"/> and its <stat> lines, in order: cell 0 is the first line that has
+// a value. side: a second cell in some rows (the gadgets the layout has), for the lines with beside= when the unit has
+// more values than cells.
+struct StatLine {
+  const ItemInfo* item = nullptr;
+  bool armor = false;            // item="armor": a cell per damage type, its picture the type's (icon= not used)
+  bool cost = false;             // item="cost": a cell per resource, icon="...%s" with its name (food, wood...)
+  std::wstring icon;
+  const ItemInfo* without = nullptr;  // without="garrison": only for a unit that has nothing for that item
+  std::wstring tip;
+  int drop = 0;                  // drop="1": the first to go when the unit has more values than cells; 0 never
+  std::vector<std::wstring> order;         // a cost's order="ships,gold,food": the resources in it first, as listed
+  std::vector<const ItemInfo*> beside;     // beside="population,los": the lines whose row it may share, the first best
+};
+struct StatColumn {
+  bool on = false;
+  std::wstring pattern;
+  std::wstring side;
+  int count = 7;
+  std::vector<StatLine> lines;
+};
+
+// <unitName big="..." bigSize="18" small="..." smallSize="12" aside="..." asideSmall="..." types="5"/>: the unit's name
+// where the game writes it (big), or, when it is wider than that gadget, in the small one; with `types` stacks or more
+// in the selection, whose portraits take the place of both, in aside or asideSmall. The sizes are the fonts' own.
+struct UnitName {
+  bool on = false;
+  std::wstring big, small, aside, asideSmall;
+  int bigSize = 18, smallSize = 12, types = 5;
+  std::wstring face = L"Formal436 BT";
+};
+
 std::vector<Row> g_rows;
+UnitName g_name;
+std::wstring g_ownerColour;  // <ownerColour gadget="..."/>: filled with the owner's colour, whose name is then white
+std::wstring g_amountIcon;   // <amountLine icon="ui\uhc\cost_%s"/>: what the unit holds and its rates, in one gadget
+bool g_amountLine = false;
 BigPanel g_big;
+AttackColumns g_columns;
+StatColumn g_stats;
 std::vector<TypeFilter*> g_filters;
 std::vector<std::wstring> g_avoid;  // <avoid gadget="..."/>: stock gadgets whose text a row must not cover
 std::wstring g_file;
@@ -1517,6 +1581,8 @@ bool LoadRows(const std::string& arg) {
         g_rows.push_back({Wide(Trim(*gadget)), info, Label(element), L"", typeList(element), keepOnOverlap(element),
                           Tip(element)});
       }
+      const std::string* fit = Attr(element, "fit");
+      g_rows.back().fitDrop = fit != nullptr && _stricmp(Trim(*fit).c_str(), "drop") == 0;
       if (const std::string* spill = Attr(element, "spill")) {
         g_rows.back().spill = Wide(Trim(*spill));
       }
@@ -1546,14 +1612,126 @@ bool LoadRows(const std::string& arg) {
       g_labels.push_back({Wide(Trim(*gadget)), ExpandIcons(Wide(*labelText)), Tip(element)});
       continue;
     }
-    if (element.tag == "bigpanelrows") {
+    if (element.tag == "statcolumn") {
       const std::string* gadget = Attr(element, "gadget");
       if (gadget == nullptr || gadget->find("%d") == std::string::npos) {
-        uhc::Log(L"minUIStats: %ls: bigPanelRows needs gadget with %%d; ignored", g_file.c_str());
+        uhc::Log(L"minUIStats: %ls: statColumn needs gadget with %%d; ignored", g_file.c_str());
         continue;
       }
-      g_big.on = true;
-      g_big.pattern = Wide(Trim(*gadget));
+      g_stats.on = true;
+      g_stats.pattern = Wide(Trim(*gadget));
+      if (const std::string* count = Attr(element, "count")) {
+        g_stats.count = (std::min)((std::max)(std::atoi(count->c_str()), 1), 16);
+      }
+      const std::string* side = Attr(element, "side");
+      if (side != nullptr && side->find("%d") != std::string::npos) {
+        g_stats.side = Wide(Trim(*side));
+      }
+      continue;
+    }
+    if (element.tag == "unitname") {
+      const std::string* big = Attr(element, "big");
+      if (big == nullptr) {
+        uhc::Log(L"minUIStats: %ls: unitName needs big=, the game's name gadget; ignored", g_file.c_str());
+        continue;
+      }
+      g_name.on = true;
+      for (const auto& [name, field] : {std::pair<const char*, std::wstring*>{"big", &g_name.big},
+                                        {"small", &g_name.small},
+                                        {"aside", &g_name.aside},
+                                        {"asidesmall", &g_name.asideSmall},
+                                        {"face", &g_name.face}}) {
+        if (const std::string* value = Attr(element, name)) {
+          *field = Wide(Trim(*value));
+        }
+      }
+      for (const auto& [name, field] : {std::pair<const char*, int*>{"bigsize", &g_name.bigSize},
+                                        {"smallsize", &g_name.smallSize},
+                                        {"types", &g_name.types}}) {
+        if (const std::string* value = Attr(element, name)) {
+          *field = (std::max)(std::atoi(value->c_str()), 1);
+        }
+      }
+      continue;
+    }
+    if (element.tag == "ownercolour") {
+      if (const std::string* gadget = Attr(element, "gadget")) {
+        g_ownerColour = Wide(Trim(*gadget));
+      }
+      continue;
+    }
+    if (element.tag == "amountline") {
+      g_amountLine = true;
+      if (const std::string* icon = Attr(element, "icon")) {
+        g_amountIcon = Wide(Trim(*icon));
+      }
+      continue;
+    }
+    if (element.tag == "stat") {
+      const std::string* item = Attr(element, "item");
+      const std::string* icon = Attr(element, "icon");
+      StatLine line;
+      line.item = item == nullptr ? nullptr : FindItem(Trim(*item));
+      line.armor = line.item != nullptr && line.item->fn == &ItemArmor;
+      if (line.item == nullptr || (icon == nullptr && !line.armor)) {
+        uhc::Log(L"minUIStats: %ls: a stat needs a known item= (%hs) and icon=; ignored", g_file.c_str(),
+                 item == nullptr ? "none" : item->c_str());
+        continue;
+      }
+      line.cost = _stricmp(line.item->name, "cost") == 0;
+      line.icon = icon == nullptr ? L"" : Wide(Trim(*icon));
+      line.tip = Tip(element);
+      if (const std::string* order = Attr(element, "order")) {
+        for (const std::string& name : SplitList(*order)) {
+          line.order.push_back(Wide(name));
+        }
+      }
+      if (const std::string* beside = Attr(element, "beside")) {
+        for (const std::string& name : SplitList(*beside)) {
+          if (const ItemInfo* other = FindItem(name)) {
+            line.beside.push_back(other);
+          } else {
+            uhc::Log(L"minUIStats: %ls: beside=\"%hs\" is not an item; ignored", g_file.c_str(), name.c_str());
+          }
+        }
+      }
+      if (const std::string* without = Attr(element, "without")) {
+        line.without = FindItem(Trim(*without));
+        if (line.without == nullptr) {
+          uhc::Log(L"minUIStats: %ls: without=\"%hs\" is not an item; ignored", g_file.c_str(), without->c_str());
+        }
+      }
+      if (const std::string* drop = Attr(element, "drop")) {
+        line.drop = std::atoi(drop->c_str());
+      }
+      g_stats.lines.push_back(line);
+      continue;
+    }
+    const bool columns = element.tag == "attackcolumns";
+    if (columns || element.tag == "bigpanelrows") {
+      const std::string* gadget = Attr(element, "gadget");
+      if (gadget == nullptr || gadget->find("%d") == std::string::npos) {
+        uhc::Log(L"minUIStats: %ls: %hs needs gadget with %%d; ignored", g_file.c_str(), element.tag.c_str());
+        continue;
+      }
+      if (columns) {
+        g_columns.on = true;
+        g_columns.pattern = Wide(Trim(*gadget));
+        for (const auto& [name, field] : {std::pair<const char*, std::wstring*>{"siegetitle", &g_columns.titles[0]},
+                                          {"rangedtitle", &g_columns.titles[1]},
+                                          {"handtitle", &g_columns.titles[2]},
+                                          {"rangeicon", &g_columns.rangeIcon},
+                                          {"areaicon", &g_columns.areaIcon},
+                                          {"rods", &g_columns.rods},
+                                          {"bonuscolour", &g_columns.bonusColour}}) {
+          if (const std::string* value = Attr(element, name)) {
+            *field = Wide(Trim(*value));
+          }
+        }
+      } else {
+        g_big.on = true;
+        g_big.pattern = Wide(Trim(*gadget));
+      }
       g_big.keep = keepOnOverlap(element);
       if (const std::string* first = Attr(element, "first")) {
         g_big.first = std::atoi(first->c_str());
@@ -1667,6 +1845,20 @@ struct Gadget {
 constexpr std::uint32_t kStockRows = 0x344;      // the selection panel's StackLabel0..2 handles (bind 0x9BB18F)
 constexpr std::uint32_t kResourceLabel = 0x300;  // unitResourceLabel: shown, the attack rows start at StackLabel1
 
+// A cell of the columns: a text gadget and the gadget its picture is drawn in.
+struct Cell {
+  Gadget text;
+  Gadget icon;  // its `text` is the picture set last
+};
+
+struct Column {
+  Gadget name;
+  Gadget nameSmall;  // optional: for a title of two words or more that is too long for the name's line
+  Cell damage;
+  Cell traits[kCells];
+  Cell bonuses[kCells];
+};
+
 struct PanelGadgets {
   char* panel = nullptr;
   std::int32_t typeNameHandle = 0;
@@ -1681,6 +1873,12 @@ struct PanelGadgets {
     bool active = false;                // the row showed at the last full fill
   };
   std::vector<ReplaceState> replaces;  // in g_replaces order
+  std::vector<Column> columns;         // <attackColumns>: kColumns, or none when the layout lacks one's name gadget
+  std::vector<Cell> stats;             // <statColumn>
+  std::vector<Cell> sides;             // its second cells, one per cell of `stats`, valid where the layout has one
+  std::vector<Gadget> rods;            // <attackColumns rods>
+  Gadget bigName, smallName, aside, asideSmall;  // <unitName>
+  std::int32_t ownerColour = 0;        // <ownerColour>, or 0
   bool any = false;
   bool logged = false;  // the first fill with stack portraits in our rows' band was logged
 };
@@ -1715,6 +1913,22 @@ void* GadgetObject(std::int32_t handle) {
   return gadget;
 }
 
+Gadget NamedGadget(char* panel, const std::wstring& name) {
+  Gadget gadget;
+  gadget.handle = Lookup(panel, name);
+  gadget.valid = ValidHandle(gadget.handle);
+  return gadget;
+}
+
+Cell NamedCell(char* panel, const std::wstring& name) {
+  return {NamedGadget(panel, name), NamedGadget(panel, name + L"Icon")};
+}
+
+std::wstring Numbered(const std::wstring& pattern, int n) {
+  std::wstring name = pattern;
+  return name.replace(name.find(L"%d"), 2, std::to_wstring(n));
+}
+
 // Finds this panel's gadgets by name, once per panel (the panel's own type name handle tells a new panel at the
 // same address).
 void ResolvePanel(char* panel) {
@@ -1745,6 +1959,58 @@ void ResolvePanel(char* panel) {
       g_panel.big.push_back(gadget);
     }
     g_panel.any |= !g_panel.big.empty();
+  }
+  if (g_columns.on) {
+    for (int c = 0; c < kColumns; ++c) {
+      const std::wstring base = Numbered(g_columns.pattern, c);
+      Column column;
+      column.name = NamedGadget(panel, base + L"Name");
+      if (!column.name.valid) {
+        g_panel.columns.clear();
+        break;
+      }
+      column.nameSmall = NamedGadget(panel, base + L"NameSmall");
+      column.damage = NamedCell(panel, base + L"Damage");
+      for (int i = 0; i < kCells; ++i) {
+        column.traits[i] = NamedCell(panel, base + L"Trait" + std::to_wstring(i));
+        column.bonuses[i] = NamedCell(panel, base + L"Bonus" + std::to_wstring(i));
+      }
+      g_panel.columns.push_back(column);
+    }
+    g_panel.any |= !g_panel.columns.empty();
+  }
+  for (int i = 0; g_stats.on && i < g_stats.count; ++i) {
+    const Cell cell = NamedCell(panel, Numbered(g_stats.pattern, i));
+    if (!cell.text.valid) {
+      break;
+    }
+    g_panel.stats.push_back(cell);
+    g_panel.sides.push_back(g_stats.side.empty() ? Cell{} : NamedCell(panel, Numbered(g_stats.side, i)));
+    g_panel.any = true;
+  }
+  if (!g_panel.columns.empty() && g_columns.rods.find(L"%d") != std::wstring::npos) {
+    for (int i = 0; i < kColumns; ++i) {
+      const Gadget rod = NamedGadget(panel, Numbered(g_columns.rods, i));
+      if (!rod.valid) {
+        break;
+      }
+      g_panel.rods.push_back(rod);
+    }
+  }
+  if (g_name.on) {
+    g_panel.bigName = NamedGadget(panel, g_name.big);
+    for (const auto& [name, gadget] : {std::pair<const std::wstring*, Gadget*>{&g_name.small, &g_panel.smallName},
+                                       {&g_name.aside, &g_panel.aside},
+                                       {&g_name.asideSmall, &g_panel.asideSmall}}) {
+      if (!name->empty()) {
+        *gadget = NamedGadget(panel, *name);
+        g_panel.any |= gadget->valid;
+      }
+    }
+  }
+  if (!g_ownerColour.empty()) {
+    const std::int32_t handle = Lookup(panel, g_ownerColour);
+    g_panel.ownerColour = ValidHandle(handle) ? handle : 0;
   }
   for (const std::wstring& name : g_avoid) {
     const std::int32_t handle = Lookup(panel, name);
@@ -1783,8 +2049,9 @@ void ResolvePanel(char* panel) {
   for (const Gadget& g : g_panel.rows) {
     rows += g.valid ? 1 : 0;
   }
-  uhc::Log(L"minUIStats: panel %p: %d of %u row gadgets, %u big panel row gadgets", panel, rows,
-           static_cast<unsigned>(g_panel.rows.size()), static_cast<unsigned>(g_panel.big.size()));
+  uhc::Log(L"minUIStats: panel %p: %d of %u row gadgets, %u big panel row gadgets, %u attack columns, %u stat cells",
+           panel, rows, static_cast<unsigned>(g_panel.rows.size()), static_cast<unsigned>(g_panel.big.size()),
+           static_cast<unsigned>(g_panel.columns.size()), static_cast<unsigned>(g_panel.stats.size()));
 }
 
 void SetVisible(Gadget* gadget, bool visible) {
@@ -1828,6 +2095,69 @@ void SetText(Gadget* gadget, const std::wstring& text, std::uint32_t style, cons
 void Hide(Gadget* gadget) {
   gadget->text.clear();
   SetVisible(gadget, false);
+}
+
+using SetTextureFn = void(__thiscall*)(void* gadget, const BString* path);
+const auto kSetTexture = reinterpret_cast<SetTextureFn>(0x00638823);  // a new background drawable with that texture
+constexpr std::uint32_t kGadgetBackground = 0x58;  // the background drawable (0x593B58 stores it)
+
+// Shows a picture in a gadget: a texture path, or "TextureID(n)", the way the panels' own icon markup names a texture
+// the engine loaded: then the drawable gets it by number, its vtable +78h (texture, -1), what the setter by path
+// (+7Ch, 0x638883) ends in.
+void SetPicture(Gadget* gadget, const std::wstring& picture, const std::wstring& tip) {
+  if (!gadget->valid || picture.empty()) {
+    return;
+  }
+  if (gadget->text != picture || gadget->tip != tip) {
+    // GadgetObject asks for a text gadget: a picture's gadget is of the plain type.
+    void* object = uhc::ui::Gadget(gadget->handle, uhc::ui::kAnyGadget);
+    if (object == nullptr) {
+      return;
+    }
+    if (gadget->text != picture) {
+      static const std::wstring kById = L"TextureID(";
+      const bool byId = picture.compare(0, kById.size(), kById) == 0;
+      BString path{nullptr};
+      kBStringFromWide(&path, byId ? L"ui\\ingame\\stat_icon_attack" : picture.c_str());
+      // The layout's own drawable keeps its place and size: only its texture changes. A gadget the layout gave no
+      // background gets a new one (0x638823).
+      void* drawable = Field<void*>(object, kGadgetBackground);
+      if (drawable == nullptr) {
+        kSetTexture(object, &path);
+        drawable = Field<void*>(object, kGadgetBackground);
+      } else if (!byId) {
+        VirtualAt<void(__thiscall*)(void*, const BString*, std::int32_t)>(drawable, 0x7C)(drawable, &path, -1);
+      }
+      if (byId && drawable != nullptr) {
+        VirtualAt<void(__thiscall*)(void*, std::int32_t, std::int32_t)>(drawable, 0x78)(
+            drawable, _wtoi(picture.c_str() + kById.size()), -1);
+      }
+      kBStringFree(&path);
+    }
+    BString help{nullptr};
+    kBStringFromWide(&help, tip.c_str());
+    kBStringSet(reinterpret_cast<BString*>(static_cast<char*>(object) + kGadgetTip), &help);
+    kBStringFree(&help);
+    gadget->text = picture;
+    gadget->tip = tip;
+  }
+  SetVisible(gadget, true);
+}
+
+void SetCell(Cell* cell, const std::wstring& picture, const std::wstring& text, const std::wstring& tip) {
+  if (cell->text.valid) {
+    SetText(&cell->text, text, 0, tip);
+  }
+  SetPicture(&cell->icon, picture, tip);
+}
+
+void HideCell(Cell* cell) {
+  if (cell->text.valid) {
+    Hide(&cell->text);
+  }
+  if (cell->icon.valid) {
+    SetVisible(&cell->icon, false);  // its picture stays set
+  }
 }
 
 // A gadget the panel's own fill writes and shows each time (the original attack rows and labels): what the DLL
@@ -2021,6 +2351,7 @@ struct StatRow {
   std::wstring tip;
   bool labelSet = false;
   bool valueSet = false;
+  const char* action = nullptr;  // an attack row matched with its action (MarkAttacks)
   size_t compactEnd = std::wstring::npos;  // an attack row: the end of its damage, ROF and projectiles (MarkAttacks)
 };
 
@@ -2079,11 +2410,18 @@ void __fastcall RecordShow(void*, void*, std::int32_t) {}
 // else of its panel; here every row points to the same two staging gadgets, whose text, style, refresh and
 // show calls are recorded instead of done while it runs.
 bool MirrorStatRows(const char* selection) {
-  if (g_panel.big.size() < 2) {
+  std::int32_t staging[2];
+  if (g_panel.big.size() >= 2) {
+    staging[0] = g_panel.big[0].handle;
+    staging[1] = g_panel.big[1].handle;
+  } else if (g_panel.columns.size() >= 2) {
+    staging[0] = g_panel.columns[0].name.handle;
+    staging[1] = g_panel.columns[1].name.handle;
+  } else {
     return false;
   }
-  void* label = GadgetObject(g_panel.big[0].handle);
-  void* value = GadgetObject(g_panel.big[1].handle);
+  void* label = GadgetObject(staging[0]);
+  void* value = GadgetObject(staging[1]);
   if (label == nullptr || value == nullptr || label == value) {
     return false;
   }
@@ -2101,8 +2439,8 @@ bool MirrorStatRows(const char* selection) {
   }
   char panel[kStatRowValues + 4 * kStatRows] = {};
   for (int i = 0; i < kStatRows; ++i) {
-    *reinterpret_cast<std::int32_t*>(panel + kStatRowLabels + 4 * i) = g_panel.big[0].handle;
-    *reinterpret_cast<std::int32_t*>(panel + kStatRowValues + 4 * i) = g_panel.big[1].handle;
+    *reinterpret_cast<std::int32_t*>(panel + kStatRowLabels + 4 * i) = staging[0];
+    *reinterpret_cast<std::int32_t*>(panel + kStatRowValues + 4 * i) = staging[1];
   }
   // The staging gadgets' help texts, which the fill overwrites, are put back after.
   const std::wstring labelTip = BStringText(static_cast<char*>(label) + kGadgetTip);
@@ -2398,6 +2736,7 @@ void MarkAttacks(const char* unit, std::vector<std::uint32_t>* kinds) {
       (*kinds)[i] = kDropped;
       continue;
     }
+    row.action = action;
     const float rof = static_cast<float>(Field<std::int32_t>(action, 0x34)) / 1000.0f / speed;
     const size_t icon = row.value.find(L"\">");
     if (icon == std::wstring::npos) {
@@ -2571,7 +2910,7 @@ std::wstring FullTip(const StatRow& row, bool first) {
   return (first ? L"" : L"\n") + StripMarkup(row.label + L" " + row.value);
 }
 
-void FillBigRows(const char* selection, const char* unit, bool minimizedBlock, const Blockers& blockers,
+bool FillBigRows(const char* selection, const char* unit, bool minimizedBlock, const Blockers& blockers,
                  std::wstring* blockedNames) {
   const bool take = g_big.takeStock && minimizedBlock && g_panel.stock.size() == 3;
   g_stockPlan.clear();
@@ -2579,7 +2918,7 @@ void FillBigRows(const char* selection, const char* unit, bool minimizedBlock, c
     for (Gadget& gadget : g_panel.big) {
       Hide(&gadget);
     }
-    return;  // the original attack rows stay as the panel wrote them
+    return false;  // the original attack rows stay as the panel wrote them
   }
   LoadKindStrings();
   std::uint32_t skip = g_big.skip;
@@ -2738,6 +3077,603 @@ void FillBigRows(const char* selection, const char* unit, bool minimizedBlock, c
     write(free[n], text, style, row.tip);
   }
   ApplyStockPlan();
+  return true;
+}
+
+// ---- The attack columns and the stat column ----
+
+const char* g_columnUnit = nullptr;  // the unit FillColumn writes
+
+struct Bonus {
+  float factor = 1.0f;
+  std::wstring text;     // "3x"
+  std::wstring picture;  // the texture of the unit type's icon
+};
+
+// The first icon markup of `text` from `from` on, <icon="(16)(X)">: X, and where the markup ends in *end.
+std::wstring IconPicture(const std::wstring& text, size_t from, size_t* end) {
+  static const std::wstring kOpen = L"<icon=\"(";
+  const size_t open = text.find(kOpen, from);
+  const size_t size = open == std::wstring::npos ? open : text.find(L")(", open);
+  const size_t close = size == std::wstring::npos ? size : text.find(L")\">", size);
+  if (close == std::wstring::npos) {
+    return L"";
+  }
+  if (end != nullptr) {
+    *end = close + 3;
+  }
+  return text.substr(size + 2, close - size - 2);
+}
+
+// The multipliers of an attack row as the fill writes them (", 1.5x <icon>" each), the farthest from 1 first.
+std::vector<Bonus> RowBonuses(const std::wstring& value) {
+  std::vector<Bonus> out;
+  for (size_t at = value.find(L", "); at != std::wstring::npos; at = value.find(L", ", at + 1)) {
+    const size_t start = at + 2;
+    size_t i = start;
+    while (i < value.size() && (iswdigit(value[i]) || value[i] == L'.')) {
+      ++i;
+    }
+    if (i == start || i >= value.size() || (value[i] != L'x' && value[i] != L'X')) {
+      continue;
+    }
+    const std::wstring number = value.substr(start, i - start);
+    Bonus bonus{static_cast<float>(_wtof(number.c_str())), number + L"x", IconPicture(value, i, nullptr)};
+    if (!bonus.picture.empty()) {
+      out.push_back(bonus);
+    }
+  }
+  std::stable_sort(out.begin(), out.end(), [](const Bonus& a, const Bonus& b) {
+    return std::fabs(a.factor - 1.0f) > std::fabs(b.factor - 1.0f);
+  });
+  return out;
+}
+
+// The text cut at a word (else at a character) to the gadget's line, "..." after it.
+std::wstring FitTitle(const std::wstring& text, const Gadget& gadget) {
+  const size_t budget = LineBudget(gadget);
+  if (text.size() <= budget || budget < 5) {
+    return text;
+  }
+  std::wstring out = text.substr(0, budget - 2);
+  const size_t space = out.rfind(L' ');
+  if (space != std::wstring::npos && space >= budget / 2) {
+    out.resize(space);
+  }
+  return out + L"...";
+}
+
+// A cell's number without the zeros that end its decimals ("1.5", where the rows write "1.50"); any other text, an
+// armor or a garrison, as it is.
+std::wstring TrimNumber(std::wstring text) {
+  if (text.find(L'.') != std::wstring::npos && text.find_first_not_of(L"0123456789.") == std::wstring::npos) {
+    text.erase(text.find_last_not_of(L'0') + 1);
+    if (text.back() == L'.') {
+      text.pop_back();
+    }
+  }
+  return text;
+}
+std::wstring CellNumber(float value) { return TrimNumber(Number(value)); }
+
+// The attack's name without what the column already says: "Crackshot ATK" is "Crackshot".
+std::wstring SpecialTitle(std::wstring name) {
+  for (const wchar_t* end : {L" ATK", L" Attack"}) {
+    const size_t length = wcslen(end);
+    if (name.size() > length && _wcsicmp(name.c_str() + name.size() - length, end) == 0) {
+      name.resize(name.size() - length);
+    }
+  }
+  return name;
+}
+
+constexpr int kTitleSize = 12;  // the size of the columns' titles, to measure them
+bool NameFits(const Gadget& gadget, const std::wstring& name, int size);  // with the unit's name, below
+
+void FillColumn(Column* column, int index, const StatRow& row, const std::wstring& more) {
+  const char* action = row.action;
+  const char* damage = Field<const char*>(action, 0x24);
+  std::wstring name = row.label;
+  if (!name.empty() && name.back() == L':') {
+    name.pop_back();
+  }
+  const std::wstring title = index < 3 ? ExpandStrings(g_columns.titles[index]) : SpecialTitle(name);
+  const std::wstring& tip = row.tip;
+  if (column->nameSmall.valid && title.find(L' ') != std::wstring::npos &&
+      !NameFits(column->name, title + more, kTitleSize)) {
+    Hide(&column->name);
+    SetText(&column->nameSmall, title + more, 0, tip);
+  } else {
+    if (column->nameSmall.valid) {
+      Hide(&column->nameSmall);
+    }
+    SetText(&column->name, FitTitle(title, column->name) + more, 0, tip);
+  }
+  size_t end = 0;
+  const std::wstring picture = IconPicture(row.value, 0, &end);
+  SetCell(&column->damage, picture, row.value.substr(0, row.value.find_first_of(L" <")), tip);
+
+  std::vector<std::pair<std::wstring, std::wstring>> traits;  // picture, text
+  const char* ranges = Field<const char*>(action, 0x18);
+  const float range = ranges == nullptr ? 0.0f : Field<float>(ranges, 8);
+  if (Field<std::uint8_t>(damage, 5) != 0 && range > 0.0f) {
+    traits.emplace_back(g_columns.rangeIcon, CellNumber(range));
+  }
+  const float speed = uhc::unitinfo::AttackSpeed(g_columnUnit) * uhc::unitinfo::PassiveAttackRate(g_columnUnit);
+  const float rof = static_cast<float>(Field<std::int32_t>(action, 0x34)) / 1000.0f / speed;
+  if (rof > 0.0f && !g_big.rofIcon.empty()) {
+    traits.emplace_back(g_big.rofIcon, CellNumber(rof));
+  }
+  if (const std::uint8_t area = Field<std::uint8_t>(damage, 6)) {
+    traits.emplace_back(g_columns.areaIcon, std::to_wstring(area));
+  }
+  const int projectiles = g_big.projectilesIcon.empty() ? 1 : ProjectilesPerReload(g_columnUnit, action);
+  if (projectiles > 1) {
+    traits.emplace_back(g_big.projectilesIcon, std::to_wstring(projectiles));
+  }
+  std::vector<Bonus> bonuses = RowBonuses(row.value);
+  // The largest ones above four go to the trait cells this attack leaves free: the second line's, then the first's.
+  const Bonus* up[kCells] = {};
+  size_t moved = 0;
+  for (const size_t i : {2u, 3u, 1u}) {
+    if (bonuses.size() > kCells + moved && i >= traits.size()) {
+      up[i] = &bonuses[moved++];
+    }
+  }
+  for (size_t i = 0; i < kCells; ++i) {
+    if (i < traits.size()) {
+      SetCell(&column->traits[i], traits[i].first, traits[i].second, tip);
+    } else if (up[i] != nullptr) {
+      SetCell(&column->traits[i], up[i]->picture,
+              L"<color=" + g_columns.bonusColour + L">" + up[i]->text + L"</color>", tip);
+    } else {
+      HideCell(&column->traits[i]);
+    }
+    if (const size_t b = i + moved; b < bonuses.size()) {
+      std::wstring text = bonuses[b].text;
+      if (i + 1 == kCells && b + 1 < bonuses.size()) {  // the help text lists them all
+        const std::wstring rest = text + L" +" + std::to_wstring(bonuses.size() - b - 1);
+        text = !column->bonuses[i].text.valid || rest.size() <= LineBudget(column->bonuses[i].text) + 1 ? rest : text;
+      }
+      SetCell(&column->bonuses[i], bonuses[b].picture, text, tip);
+    } else {
+      HideCell(&column->bonuses[i]);
+    }
+  }
+}
+
+void HideColumn(Column* column) {
+  Hide(&column->name);
+  if (column->nameSmall.valid) {
+    Hide(&column->nameSmall);
+  }
+  HideCell(&column->damage);
+  for (int i = 0; i < kCells; ++i) {
+    HideCell(&column->traits[i]);
+    HideCell(&column->bonuses[i]);
+  }
+}
+
+// The selection's attacks, from the rows the stat panel fill writes for it (their values, icons and help texts),
+// each in the column of its damage type; a second one of a type goes to the special column, and "+N" after that
+// column's title counts the ones left out, whose help text the title's has. `mirrored`: FillBigRows ran the fill.
+void FillColumns(const char* selection, const char* unit, bool mirrored) {
+  if (g_panel.columns.empty()) {
+    return;
+  }
+  const StatRow* shown[kColumns] = {};
+  std::vector<const StatRow*> extra;
+  if (mirrored || MirrorStatRows(selection)) {
+    if (!mirrored) {
+      LoadKindStrings();
+      std::vector<std::uint32_t> kinds;
+      size_t lastAttack = 0;
+      for (size_t i = 0; i < g_stat.size(); ++i) {
+        kinds.push_back(Classify(g_stat[i], i));
+        lastAttack = kinds.back() == kAttack ? i + 1 : lastAttack;
+      }
+      AddOverflowAttacks(unit, &kinds, &lastAttack);
+      MarkAttacks(unit, &kinds);
+    }
+    for (const StatRow& row : g_stat) {
+      const char* damage = row.action == nullptr ? nullptr : Field<const char*>(row.action, 0x24);
+      if (damage == nullptr || row.value.empty() || row.value[0] == L'0') {
+        continue;  // no damage to show
+      }
+      const auto same = [&row](const StatRow* other) {
+        return other != nullptr && other->label == row.label && other->value == row.value;
+      };
+      if (std::any_of(std::begin(shown), std::end(shown), same) || std::any_of(extra.begin(), extra.end(), same)) {
+        continue;  // a second action with the very same numbers says nothing new
+      }
+      const std::uint8_t type = Field<std::uint8_t>(damage, 5);
+      int slot = type == 2 ? 0 : (type == 1 ? 1 : (type == 0 ? 2 : 3));
+      slot = shown[slot] == nullptr ? slot : 3;
+      if (shown[slot] == nullptr) {
+        shown[slot] = &row;
+      } else {
+        extra.push_back(&row);
+      }
+    }
+  }
+  g_columnUnit = unit;
+  for (int c = 0; c < kColumns; ++c) {
+    if (shown[c] == nullptr) {
+      HideColumn(&g_panel.columns[c]);
+      continue;
+    }
+    if (c == 3 && !extra.empty()) {
+      StatRow row = *shown[c];
+      for (const StatRow* other : extra) {
+        row.tip += FullTip(*other, row.tip.empty());
+      }
+      FillColumn(&g_panel.columns[c], c, row, L" +" + std::to_wstring(extra.size()));
+      continue;
+    }
+    FillColumn(&g_panel.columns[c], c, *shown[c], L"");
+  }
+  const bool any = std::any_of(std::begin(shown), std::end(shown), [](const StatRow* row) { return row != nullptr; });
+  for (Gadget& rod : g_panel.rods) {
+    SetVisible(&rod, any);
+  }
+}
+
+constexpr std::uint32_t kGadgetTextString = 0x168;  // a formatText's text, a BString its setter (vtable +80h) fills
+
+struct ArmorCell {
+  std::wstring picture, text;
+};
+
+std::wstring TypePicture(std::int32_t texture) { return L"TextureID(" + std::to_wstring(texture) + L")"; }
+
+// The armor another DLL wrote in the original resists value (g_armorOther), "0.10 <icon="(20)(TextureID(n))">", once
+// per damage type. The fill has just shown that gadget for this unit, or hidden it when the unit has no armor. Only
+// for the <statColumn>, whose layout has no place for the original row.
+void OtherArmors(std::vector<ArmorCell>* out) {
+  const std::int32_t handle = Field<std::int32_t>(g_panel.panel, kResistsValue);
+  const char* object = GadgetShown(handle) ? static_cast<const char*>(GadgetObject(handle)) : nullptr;
+  if (object == nullptr) {
+    return;
+  }
+  const std::wstring text = BStringText(object + kGadgetTextString);
+  for (size_t at = 0; at < text.size();) {
+    const size_t digit = text.find_first_of(L"0123456789", at);
+    if (digit == std::wstring::npos) {
+      return;
+    }
+    wchar_t* end = nullptr;
+    const float armor = wcstof(text.c_str() + digit, &end);
+    const size_t tag = text.find(L"TextureID(", digit);
+    if (armor > 0.0f && tag != std::wstring::npos) {
+      out->push_back({TypePicture(_wtoi(text.c_str() + tag + 10)), Percent(armor)});
+    }
+    const size_t close = tag == std::wstring::npos ? tag : text.find(L'>', tag);
+    if (close == std::wstring::npos) {
+      return;
+    }
+    at = close + 1;
+  }
+}
+
+// An armor per damage type above 0, each with its type's picture: ArmorText's values, a cell each.
+std::vector<ArmorCell> ArmorCells(const char* unit) {
+  std::vector<ArmorCell> out;
+  if (g_armorOther) {
+    OtherArmors(&out);
+    return out;
+  }
+  const char* view = Game() == nullptr ? nullptr : Field<const char*>(Game(), 0x920);
+  const char* proto = Field<const char*>(unit, 0x5C);
+  unsigned char types[8];
+  float values[8];
+  int n = uhc::unitinfo::Armors(proto, types, values, 8);
+  if (n < 2) {
+    n = 1;
+    types[0] = Field<std::uint8_t>(proto, 0x1D3);
+    values[0] = Field<float>(proto, 0xC4);
+  }
+  std::vector<std::pair<unsigned char, float>> armors;
+  for (int i = 0; i < n; ++i) {
+    armors.emplace_back(types[i], values[i]);
+  }
+  std::sort(armors.begin(), armors.end());  // hand, ranged, siege
+  for (const auto& [type, armor] : armors) {
+    if (armor > 0.0f && type <= 2 && view != nullptr) {
+      out.push_back({TypePicture(Field<std::int32_t>(view, 0x1CC + 4u * type)), Percent(armor)});
+    }
+  }
+  return out;
+}
+
+// A resource's short name, from the game's icon of it: "ui\ingame\resource_food" is "food", "ui\ingame\shipment" is
+// "shipment", "ui\ingame\resource_skill_16" is "skill"; experience has the population's. Empty when the resource has no icon.
+std::wstring ResourceName(const char* database, std::int32_t resource) {
+  const char* stock = kResourceIcon(database, resource);
+  std::wstring path = stock == nullptr ? L"" : Wide(stock);
+  size_t cut = path.find_last_of(L"_\\");
+  if (cut != std::wstring::npos && path[cut] == L'_' && path.find_first_not_of(L"0123456789", cut + 1) == std::wstring::npos) {
+    path.resize(cut);  // the picture's size
+    cut = path.find_last_of(L"_\\");
+  }
+  return cut == std::wstring::npos ? path : path.substr(cut + 1);
+}
+
+std::int32_t Resources(const char* database) {
+  return database == nullptr ? 0 : (std::min)(Field<std::int32_t>(database, 0x80), 16);
+}
+
+struct StatValue {
+  std::wstring picture, text, tip;
+  const StatLine* line;
+};
+
+// A line's cost, a value per resource: those of order= first, as listed, then the rest.
+void CostValues(const char* unit, const StatLine& line, const std::wstring& tip, std::vector<StatValue>* out) {
+  const char* database = Database();
+  std::vector<std::pair<size_t, StatValue>> costs;
+  for (std::int32_t r = 0; r < Resources(database); ++r) {
+    const float cost = kResListGet(Field<const char*>(unit, 0x5C) + 0x70, r);
+    const std::wstring name = cost > 0.0f ? ResourceName(database, r) : L"";
+    if (name.empty()) {
+      continue;
+    }
+    size_t place = 0;
+    while (place < line.order.size() && _wcsicmp(line.order[place].c_str(), name.c_str()) != 0) {
+      ++place;
+    }
+    std::wstring picture = line.icon;
+    if (const size_t at = picture.find(L"%s"); at != std::wstring::npos) {
+      picture.replace(at, 2, name);
+    }
+    costs.push_back({place, {picture, std::to_wstring(static_cast<int>(cost + 0.5f)), tip, &line}});
+  }
+  std::stable_sort(costs.begin(), costs.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+  for (auto& [place, value] : costs) {
+    out->push_back(std::move(value));
+  }
+}
+
+// Moves one value of `values` beside the row of another (beside=), where the layout has a second cell that is free.
+bool MoveBeside(std::vector<StatValue>* values, std::vector<StatValue>* sides) {
+  for (size_t v = 0; v < values->size(); ++v) {
+    for (const ItemInfo* target : (*values)[v].line->beside) {
+      for (size_t row = 0; row < values->size() && row < sides->size(); ++row) {
+        if (row == v || (*values)[row].line->item != target || !g_panel.sides[row].text.valid ||
+            (*sides)[row].line != nullptr) {
+          continue;
+        }
+        if (row > v) {
+          continue;  // the rows after the one that leaves move down
+        }
+        (*sides)[row] = (*values)[v];
+        values->erase(values->begin() + static_cast<std::ptrdiff_t>(v));
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void FillStats(const char* unit) {
+  std::vector<StatValue> values;
+  for (const StatLine& line : g_stats.lines) {
+    std::wstring text;
+    if (unit == nullptr || (line.without != nullptr && line.without->fn(unit, &text))) {
+      continue;
+    }
+    const std::wstring tip = line.tip.empty() || line.tip[0] != L'\x01' ? ExpandStrings(line.tip)
+                                                                        : StringById(_wtoi(line.tip.c_str() + 1));
+    if (line.armor) {
+      for (const ArmorCell& armor : ArmorCells(unit)) {
+        values.push_back({armor.picture, armor.text, tip, &line});
+      }
+    } else if (line.cost) {
+      CostValues(unit, line, tip, &values);
+    } else if (line.item->fn(unit, &text)) {
+      values.push_back({line.icon, TrimNumber(text), tip, &line});
+    }
+  }
+  std::vector<StatValue> sides(g_panel.sides.size());
+  while (values.size() > g_panel.stats.size()) {
+    if (MoveBeside(&values, &sides)) {
+      continue;
+    }
+    auto out = values.end();  // the lowest drop= goes first, then the last value
+    for (auto v = values.begin(); v != values.end(); ++v) {
+      if (v->line->drop > 0 && (out == values.end() || v->line->drop < out->line->drop)) {
+        out = v;
+      }
+    }
+    values.erase(out == values.end() ? values.end() - 1 : out);
+  }
+  for (size_t i = 0; i < g_panel.stats.size(); ++i) {
+    if (i < values.size()) {
+      SetCell(&g_panel.stats[i], values[i].picture, values[i].text, values[i].tip);
+    } else {
+      HideCell(&g_panel.stats[i]);
+    }
+    if (sides[i].line != nullptr) {
+      SetCell(&g_panel.sides[i], sides[i].picture, sides[i].text, sides[i].tip);
+    } else {
+      HideCell(&g_panel.sides[i]);
+    }
+  }
+}
+
+// ---- The unit's name, its owner and what it holds, in the gadgets the panel's own fill writes every time ----
+
+// How wide a text of the panel's name font is, in pixels: GDI measures it in the game's own typeface, which the game
+// has registered for its process, at a size whose ascent is known, and the width goes with the ascent the font has on
+// the screen: its size at 768 lines, more on a taller one.
+int NameWidth(const std::wstring& text, int size) {
+  static HDC dc = nullptr;
+  static int ascent = 0;
+  if (dc == nullptr) {
+    dc = CreateCompatibleDC(nullptr);
+    LOGFONTW font{};
+    font.lfHeight = -200;
+    font.lfWeight = FW_BOLD;
+    wcsncpy_s(font.lfFaceName, g_name.face.c_str(), _TRUNCATE);
+    SelectObject(dc, CreateFontIndirectW(&font));
+    TEXTMETRICW metric{};
+    GetTextMetricsW(dc, &metric);
+    ascent = metric.tmAscent;
+    wchar_t got[LF_FACESIZE] = L"";
+    GetTextFaceW(dc, LF_FACESIZE, got);
+    uhc::Log(L"minUIStats: names measured in %ls (asked %ls), ascent %d", got, g_name.face.c_str(), ascent);
+  }
+  SIZE extent{};
+  GetTextExtentPoint32W(dc, text.c_str(), static_cast<int>(text.size()), &extent);
+  const float lines = static_cast<float>((std::max)(ScreenHeight(), 768)) / 768.0f;
+  return ascent <= 0 ? 0 : static_cast<int>(static_cast<float>(extent.cx) * static_cast<float>(size) * lines / ascent);
+}
+
+bool NameFits(const Gadget& gadget, const std::wstring& name, int size) {
+  Box box;
+  return !GadgetBox(gadget.handle, &box) || NameWidth(name, size) <= box.right - box.left;
+}
+
+// The name the fill wrote in the game's gadget: kept there, or that one emptied and the name written in another.
+void PlaceName(bool selected, int stacks) {
+  if (!g_name.on || !g_panel.bigName.valid) {
+    return;
+  }
+  Gadget* const others[] = {&g_panel.smallName, &g_panel.aside, &g_panel.asideSmall};
+  Gadget* chosen = nullptr;
+  std::wstring name;
+  if (const char* object = selected ? static_cast<const char*>(GadgetObject(g_panel.bigName.handle)) : nullptr) {
+    static std::wstring last;
+    name = BStringText(object + kGadgetTextString);
+    name = name.empty() ? last : name;  // emptied below, and not written again since
+    last = name;
+    if (stacks >= g_name.types && g_panel.aside.valid) {
+      chosen = !g_panel.asideSmall.valid || NameFits(g_panel.aside, name, g_name.bigSize) ? &g_panel.aside
+                                                                                           : &g_panel.asideSmall;
+    } else if (g_panel.smallName.valid && !NameFits(g_panel.bigName, name, g_name.bigSize)) {
+      chosen = &g_panel.smallName;
+    }
+  }
+  for (Gadget* gadget : others) {
+    if (gadget->valid && gadget != chosen) {
+      Hide(gadget);
+    }
+  }
+  if (chosen != nullptr) {
+    SetText(chosen, name, 0, L"");
+    WriteLabel(g_panel.bigName.handle, L"", L"");  // not hidden: the panel shows it again after its fill
+  }
+}
+
+constexpr std::uint32_t kPlayerColour = 0xC8;  // [player+0C8h], 00RRGGBBh, as the fill reads it for the owner's name
+constexpr std::uint32_t kOwnerName = 0x2EC;    // [panel+2ECh] unitPlayerName
+constexpr std::uint32_t kWhite = 0x00C6657C;   // the colour the fill gives the names that have none of their own
+
+// The owner's colour in a square of its own, drawn as a train button's cover with nothing done, and its name in white: a
+// player's colour can be too dark to read on the panel's wood.
+void PaintOwner(const char* unit) {
+  const char* player = unit == nullptr ? nullptr : Field<const char*>(unit, 0x44);
+  if (g_panel.ownerColour == 0) {
+    return;
+  }
+  if (player == nullptr) {
+    uhc::HideGadgetPie(g_panel.ownerColour);
+    return;
+  }
+  uhc::ShowGadgetPie(g_panel.ownerColour, 0.0f, 0xFF000000u | Field<std::uint32_t>(player, kPlayerColour));
+  if (void* name = GadgetObject(Field<std::int32_t>(g_panel.panel, kOwnerName))) {
+    BString text{nullptr};  // written again: a colour takes effect with the next text
+    kBStringFromWide(&text, BStringText(static_cast<const char*>(name) + kGadgetTextString).c_str());
+    VirtualAt<void(__thiscall*)(void*, std::uint32_t)>(name, 0x84)(name, kWhite);
+    VirtualAt<void(__thiscall*)(void*, const BString*)>(name, 0x80)(name, &text);
+    VirtualAt<void(__thiscall*)(void*)>(name, 0x54)(name);
+    kBStringFree(&text);
+  }
+}
+
+constexpr std::uint32_t kResourceValue = 0x304;  // [panel+..]: unitResourceValue, unitResourceRateLabel, ...RateValue
+constexpr std::uint32_t kRateLabel = 0x33C;
+constexpr std::uint32_t kRateValue = 0x340;
+constexpr std::int32_t kAutoGather = 0x1D;  // the action type of a trickle
+
+using UnitActionFn = const char*(__thiscall*)(const char* manager, std::int32_t type);
+using TrickleFn = float(__thiscall*)(const char* action, std::int32_t resource);
+const auto kUnitAction = reinterpret_cast<UnitActionFn>(0x00485CAC);
+const auto kTrickle = reinterpret_cast<TrickleFn>(0x0049EBE4);
+bool g_trickleReads = false;  // the two addresses above hold the stock code (or our own hook of the second)
+
+std::wstring ShownText(std::int32_t handle) {
+  const char* object = GadgetShown(handle) ? static_cast<const char*>(GadgetObject(handle)) : nullptr;
+  return object == nullptr ? L"" : BStringText(object + kGadgetTextString);
+}
+
+// `value` with the resource of its label after it, "Food (<icon>):" and "0.67/s" as "0.67/s <icon>". A label with no
+// icon, or with words of its own before a value that has one, goes before the value.
+std::wstring WithLabel(const std::wstring& label, const std::wstring& value) {
+  std::wstring picture = value.find(L"<icon") == std::wstring::npos ? IconPicture(label, 0, nullptr) : L"";
+  if (value.empty() || label.empty() || picture.empty()) {
+    return value.empty() || label.empty() ? value : label + L" " + value;
+  }
+  const size_t name = picture.rfind(L"resource_");
+  if (const size_t at = g_amountIcon.find(L"%s"); at != std::wstring::npos && name != std::wstring::npos) {
+    picture = std::wstring(g_amountIcon).replace(at, 2, picture.substr(name + 9));
+  }
+  return value + L" <icon=\"(" + std::to_wstring(IconSize()) + L")(" + picture + L")\">";
+}
+
+// Every resource a building trickles: the fill writes only the first one, with two decimals always.
+std::wstring Trickles(const char* unit) {
+  const char* manager = g_trickleReads ? Field<const char*>(unit, 0x58) : nullptr;
+  const char* action = manager == nullptr ? nullptr : kUnitAction(manager, kAutoGather);
+  const char* database = Database();
+  std::wstring out;
+  for (std::int32_t r = 0; action != nullptr && r < Resources(database); ++r) {
+    const float rate = kTrickle(action, r);
+    const std::wstring name = rate > 0.001f ? ResourceName(database, r) : L"";
+    if (name.empty()) {
+      continue;
+    }
+    const char* stock = kResourceIcon(database, r);
+    std::wstring picture = g_amountIcon.empty() ? Wide(stock) : g_amountIcon;
+    if (const size_t at = picture.find(L"%s"); at != std::wstring::npos) {
+      picture.replace(at, 2, name);
+    }
+    out += (out.empty() ? L"" : L"  ") + CellNumber(rate) + L"/s <icon=\"(" + std::to_wstring(IconSize()) + L")(" +
+           picture + L")\">";
+  }
+  return out;
+}
+
+// What the unit holds and what it gathers, pays or gets, which the fill writes in two pairs of label and value: all in
+// the rate's value, one line. Right after a fill, never twice on the same texts.
+void JoinAmounts(const char* unit) {
+  if (!g_amountLine || unit == nullptr) {
+    return;
+  }
+  const std::int32_t held = Field<std::int32_t>(g_panel.panel, kResourceValue);
+  const std::int32_t rate = Field<std::int32_t>(g_panel.panel, kRateValue);
+  const std::wstring rateLabel = ShownText(Field<std::int32_t>(g_panel.panel, kRateLabel));
+  std::wstring line = WithLabel(ShownText(Field<std::int32_t>(g_panel.panel, kResourceLabel)), ShownText(held));
+  std::wstring rates = WithLabel(rateLabel, ShownText(rate));
+  if (rateLabel.find(L"(<icon") != std::wstring::npos) {  // the fill's own row, a trickle
+    const std::wstring all = Trickles(unit);
+    rates = all.empty() ? rates : all;
+  }
+  if (!rates.empty()) {
+    line += (line.empty() ? L"" : L"   ") + rates;
+  }
+  if (line.empty()) {
+    return;
+  }
+  Gadget value;
+  value.handle = rate;
+  value.valid = ValidHandle(rate);
+  if (!value.valid) {
+    return;
+  }
+  SetText(&value, line, kWhite, L"");  // the fill gives this gadget a colour only when it writes a rate there
+  if (ValidHandle(held)) {
+    kGadgetHide(Manager(), held);
+  }
 }
 
 bool Applies(const Row& row, const char* proto) {
@@ -2819,6 +3755,9 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
     // The panel's own fill wrote its original rows and labels again: the key's texts go back over them.
     if (minimizedBlock) {
       g_busy = true;
+      JoinAmounts(unit);
+      PlaceName(proto != nullptr && count > 0, stacks);
+      PaintOwner(count > 0 ? unit : nullptr);
       ApplyStockPlan();
       ApplyStockLabels(unit);
       ApplyReplaces();
@@ -2857,6 +3796,15 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
     if (has) {
       texts[i] = ResolveLabel(g_rows[i].label) + value;
       tips[i] = ResolveLabel(g_rows[i].tip);
+      if (g_rows[i].fitDrop) {
+        const size_t budget = LineBudget(gadget);
+        const std::wstring whole = StripMarkup(texts[i]);
+        for (size_t cut = texts[i].rfind(L"   "); VisibleLength(texts[i]) > budget && cut != std::wstring::npos;
+             cut = texts[i].rfind(L"   ")) {
+          texts[i].resize(cut);
+          tips[i] = whole;
+        }
+      }
     }
   }
   for (size_t i = 0; i < g_rows.size(); ++i) {
@@ -2879,16 +3827,34 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
       SetText(&g_panel.rows[i], texts[i], 0, tips[i]);
     }
   }
+  const bool selected = proto != nullptr && selection != nullptr && count > 0;
+  bool mirrored = false;
   if (!g_panel.big.empty()) {
-    if (proto == nullptr || selection == nullptr || count <= 0) {
+    if (!selected) {
       for (Gadget& gadget : g_panel.big) {
         Hide(&gadget);
       }
       g_stockPlan.clear();
     } else {
-      FillBigRows(selection, unit, minimizedBlock, blockers, &blockedNames);
+      mirrored = FillBigRows(selection, unit, minimizedBlock, blockers, &blockedNames);
     }
   }
+  if (selected) {
+    FillColumns(selection, unit, mirrored);
+  } else {
+    for (Column& column : g_panel.columns) {
+      HideColumn(&column);
+    }
+    for (Gadget& rod : g_panel.rods) {
+      SetVisible(&rod, false);
+    }
+  }
+  FillStats(selected ? unit : nullptr);
+  if (minimizedBlock) {
+    JoinAmounts(selected ? unit : nullptr);
+  }
+  PlaceName(selected, stacks);
+  PaintOwner(selected ? unit : nullptr);
   for (auto& state : g_panel.replaces) {
     state.active = minimizedBlock && state.row >= 0 && g_panel.rows[state.row].shown &&
                    !g_panel.rows[state.row].text.empty();
@@ -2931,6 +3897,18 @@ Outcome ApplyMinUiStats(const Config& config) {
                   &sites::kHeldAmount, &sites::kUnitCarryCapacity, &sites::kProtoFlag})) {
     return Outcome::kFailed;
   }
+  if ((g_columns.on || g_stats.on) &&
+      !VerifyAll("minUIStats", {&sites::kGadgetLookup, &sites::kGadgetSetTexture, &sites::kGadgetSetBackground,
+                                &sites::kDrawableSetPath})) {
+    Log(L"minUIStats: a gadget's picture cannot be set; <attackColumns> and <statColumn> off");
+    g_columns.on = g_stats.on = false;
+  }
+  if (!g_ownerColour.empty() && !VerifyProgressPie("minUIStats")) {
+    Log(L"minUIStats: the owner's colour cannot be drawn; <ownerColour> off");
+    g_ownerColour.clear();
+  }
+  g_trickleReads = g_amountLine && AllMatch({&sites::kUnitActionOfType}) &&
+                   (AllMatch({&sites::kAutoGatherRateEntry}) || *reinterpret_cast<const std::uint8_t*>(0x0049EBE4) == 0xE9);
   // The build and regeneration items mirror stock code they never write to; they are checked apart, so another DLL
   // that changed that code turns off only these items (each checks its flag), not the key.
   g_buildReads = AllMatch({&sites::kBuildTickRateHead, &sites::kBuildTickScale, &sites::kBuildTickAdd,
@@ -2968,7 +3946,7 @@ Outcome ApplyMinUiStats(const Config& config) {
   g_armorOther = !buildingArmor;
   if (!buildingArmor) {
     Log(L"minUIStats: another DLL changed the resists armor test (0x698BFC); building armor not shown, unit armor as "
-        L"that DLL writes it (the armor items answer nothing)");
+        L"that DLL writes it (the armor items answer nothing; a <statColumn> shows that DLL's text)");
   }
   // The projectiles per reload (projectilesIcon, the projectiles item): as the data writes them (the default), the key
   // registers the tag reader itself, with no effect on combat; as combat fires them (projectiles="combat"), they are

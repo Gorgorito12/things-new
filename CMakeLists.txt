@@ -107,6 +107,7 @@ set(UHC_SOURCES
   src/features/displayrange.cpp
   src/features/linkedresource.cpp
   src/features/minuistats.cpp
+  src/features/minuilayout.cpp
   src/features/multiplierdecimals.cpp
   src/features/attacktypeicons.cpp
   src/features/xslog.cpp
@@ -399,6 +400,7 @@ set(UHC_SOURCES
   src/hooks/datarefs_hooks.asm
   src/hooks/editorsearch_hooks.asm
   src/hooks/minuistats_hooks.asm
+  src/hooks/minuilayout_hooks.asm
   src/hooks/attacktypeicons_hooks.asm
   src/version.rc
 )

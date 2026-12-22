@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Tuesday 2026-12-22 13:23 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -12336,6 +12337,7 @@ What the panels and the fog of war show.
 | [`inventoryBars`](#inventorybars) | While Alt is held, a unit, mine, bush or carcass with resources shows a bar under its HP bar: how much of its resources is left, in the colour of the resource. | **new** | Nothing. | confirmed (single player, UI) |
 | [`attackTypeIcons`](#attacktypeicons) | A bonus multiplier against an abstract type the attack rows have no icon for (WoL's Maneuver, Assault, Standing units...) shows in both panels, with the icon and name the line gives it. | **in `wol.cfg`** | Nothing: the line of `wol.cfg`. | confirmed (single player, UI) |
 | [`minUIStats`](#minuistats) | The minimized interface shows what the big one shows, and more: building armor, live speed, LOS, garrison, every attack, in rows a data file lists, and `{uhc...}` texts. | **new** | A `uiunitselectionmin.xml` with the rows: `wol-fixes/min-ui` has one from the stock panel. | confirmed (single player, UI) |
+| [`minUILayout`](#minuilayout) | For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | **new** | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). | in test (single player, UI) |
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
@@ -13447,7 +13449,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     `<stockLabel gadget="..." text="..."/>`: an original label's text, written over the game's while it shows.
   - `hitpoints` follows `overhealHitpointBars` (its 100 % value, its colour above it when the gadget has
     `textmarkup`); `armor` lists every armor of `multiarmor`, and answers nothing when another DLL changed the armor
-    test of the minimized block (that DLL's own resists row then shows).
+    test of the minimized block (that DLL's own resists row then shows; a `<statColumn>` shows that DLL's armor as its own).
   - `<bigPanelRows>` also takes (2026-11-17) `stockRows="take"` (the three original attack rows are written by the DLL
     too, from the same list), `rofIcon="path"` (each attack row gets its ROF and that icon right after its damage) and
     `abilities="all"` (by default an attack only a power uses, such as Crack Shot, shows only while one of the unit's
@@ -13675,6 +13677,95 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
   one line (the rest in its help text); not seen in game: Tab to a type past the ninth portrait (synthetic keys do not
   reach the game's hotkeys), 6 to 8 types, a unit with the AutoGather rate row and 6 attacks (`uhcRow5` should stay
   empty, as the avoid test above suggests).
+
+#### minUILayout
+
+*A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
+
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Tuesday 2026-12-22 13:23
+
+![minUILayout in WoL](media/minUILayout-wol.gif)
+
+*In WoL, Canadians, with the pack `min-ui-revamp` and its three keys; the top bar, the unit panel and the buttons at their own
+size:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the next age: the green ring around
+the flag is the next shipment, the green bar the age. [Full video (MP4)](media/minUILayout-wol.mp4).
+
+![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
+
+*The same selections without the pack and the keys:* WoL's minimized interface, whose panels take the whole width.
+[Full video (MP4)](media/minUILayout-wol-control.mp4).
+
+```
+minUILayout [selection <gadget>]... [log]
+```
+
+- **What it needs:** a layout with a gadget named `uhcMinUILayout` (any type; it may be off the screen). Without it nothing
+  changes: the normal interface and WoL's current minimized one stay as they are with the key on.
+- **The map view fills the screen.** The game ends it at the top of the command panel, so a panel narrower than the
+  screen leaves a black strip beside it.
+- **The next shipment as a ring:** a gadget named `uhcShipsRing` fills clockwise from the top as the next shipment comes near.
+  Its picture, `ui\uhc\ring`, which the key puts there while the flag shows, is the part done; the rest is covered in dark.
+  In the layout its background is an empty picture. The game's own bar, `shipsTimerFG`, can then go off
+  the screen, but it must stay in the layout.
+- **A colour per age:** with a gadget named `uhcAgeBar` in the layout (it may be off the screen), the age bar
+  `uimain-AgeAdvFG` has the picture `ui\uhc\age_1` to `ui\uhc\age_5` of the player's age. The game cuts the bar from the
+  picture: the bar goes from 0.609375 to 0.939453 of its width and over its whole height (in a 1024 x 64 one, x 624 to 962).
+- **The game's notice** in the middle of the screen ("Left-click in the world or Mini Map to send flare") goes right over the
+  home city's flag, so with the flag at the top it is out of the screen. With a gadget named `uhcNoticeBottom` it ends at
+  that gadget's top.
+- **The powers of the wonders** (`WonderPowerPanel-Button0` to `4`) fill from the left: with a gadget named
+  `uhcPowersMiddle` the ones that show stay centred on its middle. Give each button its own place: in WoL's
+  `uiwonderpowerpanelmin.xml` the first two share one, so with two wonders or more one power is hidden under the other.
+- **With nothing selected** the gadgets of `selection` are hidden (default `unitselectionpanel` and `commandpanel2`), also
+  while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons. The key shows again only what it hid itself.
+- **`{uhcVillagerPop}` and `{uhcMilitaryPop}`:** the population (not the number) of the shown player's units of type
+  `AbstractVillager`, which in WoL also has the fishing boats, and `Military`. Garrisoned units count, units in training
+  do not. They follow `decimalPopulation`.
+- **The pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt)** is JTMaston's design (request #150): the
+  resources in a bar at the top, the population in its own box, no box around the minimap, the training queue in a column, and
+  the attacks in four columns, which [`minUIStats`](#minuistats) fills from its `minuirows.xml`:
+
+  | Element | What it does |
+  |---|---|
+  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. |
+  | `<statColumn gadget="...%d" count="7" side="...%d">` | A column of cells filled from the lowest one up with the `<stat>` lines that have a value. `side`: a second cell in some of the rows. |
+  | `<stat item icon without drop tip tipId>` | An item and its picture; `item="cost"` makes a cell per resource (`%s` in the icon is the resource: `food`, `wood`, `gold`, `trade`, `fame`, `shipment`; `order="shipment,fame"`: these first, from the bottom up); `item="armor"` makes one per damage type, with the type's icon; `beside="population"`: with more values than cells, it goes to the second cell of that row; `without`: only when that item is empty; `drop`: with more values than cells, the lowest number goes first. |
+  | `<unitName big small aside asideSmall types bigSize smallSize>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. |
+  | `<ownerColour gadget>` | A square filled with the owner's colour; the owner's name is then white. |
+  | `<amountLine icon>` | What the unit holds and what it gathers or trickles, every resource, in one line in `unitResourceRateValue`. |
+  | `fit="drop"` on a `text=` row | The last parts that do not fit the line are left out; the help text has them all. |
+
+  Without those elements the rows file works as before.
+- **Simulation:** none. Display only: players may set it differently.
+- **Log:** `minUILayout: with a gadget uhcMinUILayout in the layout: ...`, then `hook reached:` for the map view inset
+  (0x44FC12), the command panel show (0x4543A1) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
+
+Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
+
+| Test | Result |
+|---|---|
+| Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
+| A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
+| A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
+| Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
+| A mine, a trading post site, a native settlement, a treasure | pass: the amount in white; the site's or the treasure's panel in the grid's place |
+| A Church, which gives experience | pass: "0.5/s" with the medal (the game gives experience the picture of population: the pack's is `cost_population`) |
+| A Town Center with a queue and garrisoned units, with a big button (Mapuche) | pass: two rows over the grid |
+| The powers of four wonders and, with one destroyed, of three (Chinese) | pass: centred over the unit panel; a used one recharges in red |
+| The minimap's four buttons, the notice of the flare and of moving the army | pass: the notice over the powers |
+| A saved game, loaded again | pass |
+| 1024x768, 1366x768 and 2560x1440 | pass |
+| Beside WoL's own `uhc.dll` (6f4b606f), our `dinput8.dll` | pass: 6 keys applied, 0 failed; the same panels |
+| The option of the minimized interface changed four times in a match | pass: the game leaves a copy of this layout under the normal interface at each change, which the key hides |
+| WoL's Spanish texts | pass: "Cuerpo a cuerpo" in the small title. The help text of the population is English in any language |
+| Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
+| The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
+| The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
+| Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on | 453 and 450 FPS with the pack and its three keys, 517 and 510 with WoL's minimized interface: 0.27 ms more per frame, all of it drawing (render 2.0 ms against 1.7; update 0.2 in both). No frame over 50 ms |
+| The next shipment's ring | pass: it fills from the top, clockwise; empty in a scenario without a home city |
+| The age bar | pass in the ages I to IV: green, gold, copper, red; the fifth was not seen |
+| The home city and back, the menu, the flag's help text | pass |
+| The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass: "+60 % (6)", the dance and its dancers; with nobody at the fire only "(0)", as the game leaves the first part empty |
 
 #### playerIcon
 

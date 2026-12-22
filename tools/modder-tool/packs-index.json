@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "60275e2f8dd95ad76edb5cfc58c718ce2cfa130d90a156709d914862c8bd87d6"
+  "sha256": "a1941e3d037cc68c7902e60a1239ce49409a35a7c22eb8ebfb007917b7462e28"
  },
  "packs": {
   "_common": {
@@ -116,6 +116,10 @@
   "min-ui": {
    "path": "wol-fixes/min-ui/pack.json",
    "sha256": "bcfaaccdf3d09821a59e0c77c3c6976a93a4f9b97dab7901b5e40790802f3255"
+  },
+  "min-ui-revamp": {
+   "path": "wol-fixes/min-ui-revamp/pack.json",
+   "sha256": "2e0ed7db4e6849adf58d5ce01300e9afd36a7fc35be940eac026e9a7f43ec1f6"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",

@@ -518,3 +518,5 @@ broadsideMuzzleEffect-wol 9 12 1
 broadsideMuzzleEffect-wol-control 9 12 1
 lobbyDecks-wol 4 36 3
 lobbyDecks-wol-control 0 12 1.5
+minUILayout-wol 5 32 3 800:50:660:36+800:210:460:912+800:270:1120:852
+minUILayout-wol-control 5 20 2 800:50:660:36+800:210:460:912+800:270:1120:852

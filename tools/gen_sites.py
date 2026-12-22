@@ -2005,6 +2005,10 @@ SITES = [
     ("PoliticianPortraitFill", 0x81A487, 0x72),
     ("PoliticianDescriptionRead", 0x81A590, 0x39),
     ("GadgetSetTexture", 0x638823, 0x10),
+    # minUIStats, verify only: the background drawable goes to [gadget+58h] (0x593B58), and a drawable's set by path
+    # (vtable +7Ch, 0x638883) ends in its set by texture number, vtable +78h(texture, -1)
+    ("GadgetSetBackground", 0x593B58, 0x3C),
+    ("DrawableSetPath", 0x6388D6, 0x36),
     ("TechStatusList", 0x4C5394, 0x18),
     ("TechStatusAt", 0x4804B3, 0x15),
     # playerIcon: the two calls of the lobby slot's civ portrait FUN_00774D56 (ECX = the slot), after a civ change
@@ -2217,6 +2221,28 @@ SITES = [
     # 0x4D725C)
     ("StatFillHead", 0x4D70ED, 0x18),
     ("StatFillMinGate", 0x4D721B, 0x4C),
+    # minUILayout: the match screen's bottom inset of the map view (0x415920): the command panel's scale test, then
+    # screen height [[0C66044h]+608h] - the root gadget's top [edi+34h], stored at 0x44FC12 (mov [ebp],eax / jmp
+    # 4159E8h, the 8 bytes replaced)
+    ("MapViewInset", 0x44FBEA, 0x30),
+    # minUILayout: where the notice NotifyTextDisplay ends (FUN_008C1B13, thiscall(notice)): the tops of the flag's
+    # button uimain-homeCityToggle [screen+328h] and of [screen+60h], less 1.5 borders, kept at [notice+34h] and
+    # [notice+38h]. Then mov esi,[edi+4] / push esi / call 44900Ah, the 9 bytes replaced at 0x8C1BF0
+    ("NoticePlace", 0x8C1BB8, 0x41),
+    # minUILayout: a gadget's move with all its children, thiscall(gadget, const point*), ret 4 (vtable +3Ch, the
+    # plain gadget's): adds the point's pixels [point+8] / [point+0Ch] to both corners of the rectangle [gadget+28h]
+    ("GadgetMove", 0x44B7D0, 0x2F),
+    # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
+    # 0x4543A1, redirected)
+    ("CommandPanelShow", 0x454394, 0x12),
+    # minUIStats: a unit's action of a type, thiscall(action manager, int type), ret 4 (its trickle: 1Dh, AutoGather)
+    ("UnitActionOfType", 0x485CAC, 0x10),
+    # minUILayout: how near the next shipment is, float thiscall(player) 0..1, which fills the stock bar (its only
+    # caller, 0x465B3F): the experience since the last one [player+480h] - [player+484h]...
+    ("ShipmentShare", 0x465A33, 0x61),
+    # minUILayout: the age-up bar's cut (0x465DEE..0x465E68): the bar's texture coordinates read (vtable +0DCh), then
+    # the background's, and the bar's written (+0D8h) with the background's left and right and its own top and bottom
+    ("AgeBarCut", 0x465DEE, 0x7A),
     # minUIStats: the minimized block's resists gate, mov ecx,[ebx+5Ch] / test / je, push 0 / call 44CAC4h (abstract
     # type 0, Unit) / cmp al,1 / jne 698E7Ah (the 6 bytes NOPed at 0x698BF6), then the armor > 0 test
     ("MinResistsUnitGate", 0x698BE2, 0x1A),

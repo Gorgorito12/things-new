@@ -404,6 +404,9 @@ multiplierDecimals [N]        the attack rows' bonus multipliers with N decimals
                               1.25x instead of 1.3x, in both panels and their tooltips
 attackTypeIcons T S P ...     a bonus multiplier against these unit types shows in the attack
                               rows, with that icon (P) and name (string S)
+minUILayout [log]             for a minimized layout that has a gadget uhcMinUILayout: the map
+                              fills the screen, the unit panel and the grid hide with nothing
+                              selected, a ring for the next shipment, a colour per age
 techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the interface
                               shows once the tech is active, the other one before it
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
