@@ -7357,7 +7357,14 @@ game does not cut from one clip to the next inside a model: it fades between the
 MoveByGroup or Attack) and from there on draws its own way in 500 ms: the hips go round the trail's end, each bone turns
 on its parent, each foot stays on its mark on the ground until its step, and the trail rises late or falls early. A jump
 within one frame, as when the reload's own model comes or goes, starts a shorter blend from the pose last drawn. During
-other actions (a start or stop clip, a change of tactic) the clip itself takes him over and nothing is drawn over it. The
+other actions (a start or stop clip, a change of tactic) the clip itself takes him over and nothing is drawn over it.
+
+The same option draws a turn in place. In Idle and Attack the game turns the whole model at about 170 degrees a second,
+so the figure would glide round the gun. The world tick adds up the heading changes; the observer turns each foot's mark
+back by them, which keeps it on its place on the ground, and when a foot is left behind it steps in 175 ms to a point
+ahead of its place in the clip. The hips face the way he goes, the chest and head less, the arms swing against the legs,
+and the hips drop as far as the longer leg needs. The wheels roll against each other and settle on the nearest spoke. When
+the gun stands, he closes his feet onto the clip's own marks; a blend that starts meanwhile takes the pose over. The
 clock for all this is the world's time carried on between two updates, since the game draws more often than it updates.
 
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for

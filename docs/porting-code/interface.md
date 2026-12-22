@@ -9731,6 +9731,15 @@ struct Turn {
   bool afoot = false;           // a clip of his own takes him over: a start, a stop, a change of tactic
   float markZ = 0;              // his hips a moment ago, for their speed
   double markAt = -1;
+  // The gun turned on the spot: what his feet, his body and the wheels are off the clip.
+  bool standing = false;        // at rest or in a fight, not on the march nor in a clip that moves him
+  float yaw = 0, rate = 0;      // the unit's turn so far, and per ms
+  float yawSeen = 0, pace = 0;  // the turn as last drawn, and its speed evened out
+  XMFLOAT3 off[2]{}, offFrom[2]{};
+  float toe[2]{}, toeFrom[2]{};
+  int air = -1;                 // the foot that is stepping
+  double airStart = 0;
+  float airTime = 0, face = 0, wheel = 0;
 };
 std::unordered_map<int, Turn> tracked;
 std::unordered_map<void*, Turn*> active;
@@ -10020,6 +10029,143 @@ constexpr int kJoints[][2] = {{22,15},{23,22},{14,23},{7,14},{24,7},{9,14},{13,9
 constexpr float kWheel = -1.20f, kTrail = -1.95f, kBehind = -1.60f;
 constexpr float kSlide = .0012f;  // per ms: faster than his hips go in any clip but the start and the stop
 
+// `blend`, the gun turned where it stands (it aims at something else): the game turns gun and gunner as
+// one piece, so he would glide round it. Each foot stays on its place on the ground and steps after the
+// gun, his body faces the way he goes, and the wheels roll against each other. Drawn only.
+void Round(Transform** p, Turn& t, double now, double gap, bool fresh) {
+  const float yaw = t.yaw + t.rate*float(now-tickGame);
+  const float turned = fresh ? yaw-t.yawSeen : 0.f;
+  t.yawSeen = yaw;
+  if (!fresh) {
+    t.pace = t.face = t.wheel = 0;
+    t.air = -1;
+    for (int i : {0,1}) {
+      t.off[i] = {};
+      t.toe[i] = 0;
+    }
+    return;
+  }
+  const auto near0 = [&](float ms) { return 1.f - std::exp(-float(gap)/ms); };
+  t.pace += ((t.standing ? t.rate : 0.f) - t.pace) * near0(45.f);
+  const float strength = Ease((std::abs(t.pace)-.0002f)/.0010f);
+  // The way the ground under him goes: a point at (x, z) of a unit that turns by a moves by a*(z, -x).
+  const auto way = XMVectorSet(p[15]->pos.z, 0, -p[15]->pos.x, 0) * t.pace;  // per ms
+  const float fast = Length(way);
+  const auto ahead = fast > 1e-6f ? XMVectorScale(way, 1.f/fast) : XMVectorZero();
+  const float course = fast > 1e-6f ? std::atan2(XMVectorGetX(ahead), XMVectorGetZ(ahead)) : 0.f;
+  t.face += (std::clamp(course, -1.0f, 1.15f)*strength - t.face) * near0(80.f);
+
+  // The wheels: one forward, one back, and on to the nearest spoke when the gun stands again.
+  if (t.standing) t.wheel += .785f*turned;
+  const float spoke = std::round(t.wheel/(XM_PI/6)) * (XM_PI/6);
+  t.wheel = std::remainder(t.wheel + (spoke-t.wheel)*near0(120.f)*(1.f-strength), XM_PI);
+
+  for (int i : {0,1}) {
+    const auto& foot = p[10+8*i]->pos;
+    if (!t.standing) {                       // a clip with steps of its own has him: what is left fades
+      const float keep = 1.f-near0(60.f);
+      XMStoreFloat3(&t.off[i], XMLoadFloat3(&t.off[i])*keep);
+      t.toe[i] *= keep;
+    } else if (i != t.air) {                 // planted: the unit turns away over it
+      const auto at = XMVectorSet(foot.x+t.off[i].x, 0, foot.z+t.off[i].z, 0);
+      XMStoreFloat3(&t.off[i], XMLoadFloat3(&t.off[i]) + XMVector3Rotate(at, AxisY(-turned)) - at);
+      t.toe[i] -= turned;
+    }
+  }
+  if (!t.standing) t.air = -1;
+  const bool going = strength > .02f;
+  if (t.standing && t.air < 0) {
+    int next = -1;
+    if (going) {                             // the foot that is farther behind
+      const float back[2] = {Dot(XMLoadFloat3(&t.off[0]),ahead), Dot(XMLoadFloat3(&t.off[1]),ahead)};
+      const bool level = std::abs(back[0]-back[1]) < .03f;
+      next = level ? (XMVectorGetX(ahead) > 0 ? 0 : 1) : back[0] < back[1] ? 0 : 1;
+      if (back[next] > -.05f) next = -1;
+    } else {                                 // the gun stands: he closes his feet
+      const auto far0 = [&](int i) { return Length(XMLoadFloat3(&t.off[i])) + .2f*std::abs(t.toe[i]); };
+      next = far0(0) > far0(1) ? 0 : 1;
+      if (far0(next) < .012f) {
+        next = -1;
+        for (int i : {0,1}) {
+          XMStoreFloat3(&t.off[i], XMLoadFloat3(&t.off[i])*(1.f-near0(60.f)));
+          t.toe[i] *= 1.f-near0(60.f);
+        }
+      }
+    }
+    if (next >= 0) {
+      t.air = next;
+      t.airStart = now;
+      t.airTime = going ? 175.f : 210.f;
+      t.offFrom[next] = t.off[next];
+      t.toeFrom[next] = t.toe[next];
+      static int rounds = 0;
+      if (going && rounds < 12) {
+        ++rounds;
+        uhc::Log(L"moveStartAnimation: blend (round) on unit %d at %.0f ms, %.0f degrees a second", t.id, now,
+                 double(XMConvertToDegrees(t.pace)*1000.f));
+      }
+    }
+  }
+  float lift[2] = {0,0};
+  if (t.air >= 0) {
+    const int i = t.air;
+    const float w = std::clamp(float(now-t.airStart)/t.airTime, 0.f, 1.f);
+    const auto to = ahead * std::min(.30f, .5f*fast*t.airTime);
+    const auto from = XMLoadFloat3(&t.offFrom[i]);
+    XMStoreFloat3(&t.off[i], XMVectorLerp(from, to, Ease(w)));
+    t.toe[i] = t.toeFrom[i] + (t.face-t.toeFrom[i])*Ease(w);
+    lift[i] = .11f*std::min(1.f, Length(to-from)/.25f)*std::sin(XM_PI*w);
+    if (w >= 1.f) t.air = -1;
+  }
+
+  const float wide = std::max(Length(XMLoadFloat3(&t.off[0])), Length(XMLoadFloat3(&t.off[1])));
+  if (std::abs(t.wheel) > .001f) {
+    Rotate(p[2], AxisX(-t.wheel));
+    Rotate(p[3], AxisX(t.wheel));
+  }
+  if (wide < .001f && std::abs(t.face) < .002f && std::abs(t.toe[0])+std::abs(t.toe[1]) < .004f) return;
+
+  // His body: the hips to where he goes, the chest less, the head hardly; a lean into it; arms against legs.
+  const auto across = fast > 1e-6f ? XMVector3Cross(XMVectorSet(0,1,0,0), ahead) : XMVectorSet(1,0,0,0);
+  const auto tip = [&](float a) { return XMQuaternionRotationNormal(across, a); };
+  const float beat = std::clamp(Dot(XMLoadFloat3(&t.off[0])-XMLoadFloat3(&t.off[1]), ahead)/.5f, -1.f, 1.f);
+  std::array<XMVECTOR,31> more, was, spin, stood;
+  for (int i = 7; i <= 30; ++i) {
+    was[i] = XMLoadFloat3(&p[i]->pos);
+    spin[i] = Spin(*p[i]);
+    const bool head = i == 7 || i == 24, legs = i == 8 || i == 10 || i == 12 || i == 16 || i == 18 || i == 20;
+    const float share = i == 15 || legs ? 1.f : i == 22 ? .85f : i == 14 ? .55f : head ? .3f : .72f;
+    const float lean = i == 15 || legs ? .05f : head ? .06f : .17f;
+    more[i] = XMQuaternionMultiply(AxisY(t.face*share), tip(lean*strength));
+    const int arm = i == 13 || i == 27 || i == 11 || i == 25 || i == 26 ? 1 : i == 21 || i == 30 || i == 19 || i == 28 || i == 29 ? -1 : 0;
+    // Positive tips the top forward, so a hanging arm goes back: his right arm back as his right leg goes ahead.
+    if (arm) more[i] = XMQuaternionMultiply(more[i], tip(.42f*strength*beat*arm));
+  }
+  stood[15] = was[15];
+  for (const auto& [child, parent] : kJoints)
+    stood[child] = stood[parent] + XMVector3Rotate(was[child]-was[parent], more[parent]);
+  // As low as the leg that reaches farthest needs him.
+  XMVECTOR dest[2];
+  float drop = 0;
+  for (int i : {0,1}) {
+    const int leg = 12+8*i, foot = leg-2;
+    dest[i] = was[foot] + XMLoadFloat3(&t.off[i]) + XMVectorSet(0,lift[i],0,0);
+    const float whole = .998f*(Length(was[leg-4]-was[leg]) + Length(was[foot]-was[leg-4]));
+    const auto d = dest[i]-stood[leg];
+    const float flat = XMVectorGetX(d)*XMVectorGetX(d) + XMVectorGetZ(d)*XMVectorGetZ(d);
+    drop = std::min(drop, XMVectorGetY(d) + std::sqrt(std::max(whole*whole-flat, .25f*whole*whole)));
+  }
+  for (int i = 7; i <= 30; ++i)
+    Set(p[i], stood[i] + XMVectorSet(0,drop,0,0), XMQuaternionMultiply(spin[i], more[i]));
+  for (int i : {0,1}) {
+    const int leg = 12+8*i, foot = leg-2;
+    const float knee = .5f*(t.face+t.toe[i]);
+    Reach(p[leg], p[leg-4], p[foot], XMLoadFloat3(&p[leg]->pos), dest[i], XMVectorSet(std::sin(knee),0,std::cos(knee),0),
+          std::min(1.f, wide/.05f));
+    XMStoreFloat4(&p[foot]->rot, XMQuaternionNormalize(XMQuaternionMultiply(spin[foot], AxisY(t.toe[i]))));
+  }
+}
+
 // `blend`: where one clip gives way to another that stands him elsewhere (the shot to the march, the
 // march to the shot), he walks from the one place to the other while the clips go on, and the trail
 // rises or falls with him. Only what is drawn changes.
@@ -10039,6 +10185,13 @@ void Carry(Transform** p, int count, void* pose, Turn& t) {
     t.carryStart = now;
     t.carry = 160 + 340*std::min(1.f, reach/.8f);
     t.left = t.ahead + t.speed*float(now-tickGame);
+    // The pose left behind has his steps round the gun in it already.
+    t.face = t.wheel = 0;
+    t.air = -1;
+    for (int i : {0,1}) {
+      t.off[i] = {};
+      t.toe[i] = 0;
+    }
     static int cuts = 0;
     if (cuts < 24) {
       ++cuts;
@@ -10137,23 +10290,24 @@ void Carry(Transform** p, int count, void* pose, Turn& t) {
       Reach(p[leg], p[leg-4], p[end], XMLoadFloat3(&p[leg]->pos), to, XMVectorSet(side?-.25f:.25f,0,1,0), .5f);
       XMStoreFloat4(&p[end]->rot, XMQuaternionNormalize(XMQuaternionSlerp(Spin(from[end]), sole[side], Ease(w))));
     }
+  }
+  Round(p, t, now, gap, fresh);
 
-    // What hangs from his right hand (the lanyard's rings) goes with it, less the nearer the gun it is.
-    if (count >= 40) {
-      const auto shift = XMLoadFloat3(&p[26]->pos) - palm[0];
-      XMFLOAT3 at[9];
-      Transform* ring[9];
+  // What hangs from his right hand (the lanyard's rings) goes with it, less the nearer the gun it is.
+  if (count >= 40) {
+    const auto shift = XMLoadFloat3(&p[26]->pos) - palm[0];
+    XMFLOAT3 at[9];
+    Transform* ring[9];
+    for (int i = 0; i < 9; ++i) {
+      ring[i] = local(pose, 31+i);
+      if (ring[i]) at[i] = ring[i]->pos;
+    }
+    if (ring[0] && ring[8]) {
+      const float length = Length(XMLoadFloat3(&at[0])-XMLoadFloat3(&at[8]));
       for (int i = 0; i < 9; ++i) {
-        ring[i] = local(pose, 31+i);
-        if (ring[i]) at[i] = ring[i]->pos;
-      }
-      if (ring[0] && ring[8]) {
-        const float length = Length(XMLoadFloat3(&at[0])-XMLoadFloat3(&at[8]));
-        for (int i = 0; i < 9; ++i) {
-          if (!ring[i]) continue;
-          const float w = length < .02f ? 1.f : 1.f - Length(XMLoadFloat3(&at[i])-XMLoadFloat3(&at[8]))/length;
-          XMStoreFloat3(&ring[i]->pos, XMLoadFloat3(&at[i]) + std::clamp(w,0.f,1.f)*shift);
-        }
+        if (!ring[i]) continue;
+        const float w = length < .02f ? 1.f : 1.f - Length(XMLoadFloat3(&at[i])-XMLoadFloat3(&at[8]))/length;
+        XMStoreFloat3(&ring[i]->pos, XMLoadFloat3(&at[i]) + std::clamp(w,0.f,1.f)*shift);
       }
     }
   }
@@ -10232,6 +10386,11 @@ void Update(Turn& t, const char* unit, int now, const char* db) {
     const float step = next ? (x-t.x)*std::sin(h) + (z-t.z)*std::cos(h) : 0.f;
     t.ahead += step;
     t.speed = next ? step/float(now-t.last) : now == t.last ? t.speed : 0.f;
+    const float turn = next ? std::remainder(h-t.heading, XM_2PI) : 0.f;
+    t.yaw += turn;
+    t.rate = next ? turn/float(now-t.last) : now == t.last ? t.rate : 0.f;
+    t.heading = h;
+    t.standing = action == kIdle || IsAttack(action);
     t.x = x;
     t.z = z;
     t.last = now;
