@@ -24,6 +24,7 @@ the mule, as the falconet does. The gun
 has a death for each mode (the gun tips over; in tow the mule rears and
 falls), a bored gesture and a cheer.
 The selection ellipse is centred on the gun and reaches back to the gunner.
+The gun's metal is worn: a dull shine, with a little rust, grime and damage.
 
 The gunner wears the striped uniform with blue cuffs, shoulder flaps and
 trouser stripes, a belt with no braces, and JTMaston's jipijapa straw hat:
