@@ -2,12 +2,13 @@
 
     <aoe3-blender-tools>\\venv\\Scripts\\python -I make_layout.py --tools <aoe3-blender-tools> --game <WoL copy> --out <folder>
 
-Writes <out>\\B\\data (the layout files) and <out>\\scenes-B.json, for aoe3-blender-tools' tools\\hud_shot.py.
+Writes <out>\\E\\data (the layout files) and <out>\\scenes-E.json, for aoe3-blender-tools' tools\\hud_shot.py.
 The copy is only read. Every rectangle is in the game's 1024 x 768 layout space, whole numbers.
 
-The sizes follow the rules that check_layout.py checks: an icon is a BUTTON or a DATA picture and nothing else, 3n x 4n
-units, a square on a 16:9 screen; the space between two buttons is the same both ways (6 x 8 units); the left half of
-the screen and the right one mirror each other about x = 512.
+The sizes follow the rules that check_layout.py checks: a button is 24 x 32 units, an order 30 x 20 (their pictures are
+twice as wide as tall) and the picture beside a number 15 x 20, on a 16:9 screen squares and a 2 to 1; the left half of
+the screen and the right one mirror each other about x = 512. The frames are pieces of WoL's own texture at its own
+scale: jute and copper bands at a panel's corners, knots where two ropes meet.
 """
 import argparse
 import json
@@ -24,33 +25,16 @@ PICTURE = {"food": "ui\\uhc\\cost_food", "wood": "ui\\uhc\\cost_wood", "gold": "
 TRANSPARENT = ' transparent=""'
 EMPTY = "ui\\uhc\\empty"                                  # nothing: a cell's picture until the DLL gives it one
 
-# ---------------------------------------------------------------------------------- the two versions
-BUTTON = (27, 36)        # what one clicks to give an order: 51 x 51 px at 1920 x 1080
-DATA = (15, 20)          # the picture beside a number: 28 x 28 px
-AIR = (6, 8)             # between two buttons, 11 px both ways
+# ---------------------------------------------------------------------------------- the version
+DATA = (15, 20)          # the picture beside a number: 28 x 28 px at 1920 x 1080
 SIZES = {
-    "B": dict(bar=(0, 0, 348, 28), flag=(352, 1, 395, 34), age=(399, 0, 625, 40), ships=(629, 1, 672, 34), pop=(676, 0, 874, 28),
-              banner=(31, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
+    # 140 units tall as WoL's own panels; the orders under the grid and the queue over it, where the game puts them
+    "E": dict(bar=(0, 0, 348, 28), top=(352, 0, 672, 40), flag=(372, 4, 412, 34), age=(399, 0, 625, 40), ships=(612, 4, 652, 34),
+              pop=(676, 0, 874, 28), banner=(31, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
               chat=(1, 708, 65, 772), flare=(1, 708, 65, 772), corner=(146, 708, 210, 772),
-              stats=(244, 616, 318, 768), band=(244, 576, 780, 616), names=(318, 616, 780, 636),
-              portrait=(320, 638, 401, 746), hp=(320, 748, 401, 767), columns=(404, 636, 780, 768),
-              commands=(814, 576, 1024, 628), grid=(814, 628, 1024, 768), wonder=(512, 536)),
-    # 140 units tall as WoL's own panels: the orders in two columns beside the grid, the names in the portraits' band
-    "C": dict(bar=(0, 0, 348, 28), flag=(352, 1, 395, 34), age=(399, 0, 625, 40), ships=(629, 1, 672, 34), pop=(676, 0, 874, 28),
-              banner=(31, 73, 22), queue=(4, 508), map=(32, 566, 224, 758),
-              chat=(23, 708, 87, 772), flare=(23, 708, 87, 772), corner=(168, 708, 232, 772),
-              stats=(265, 628, 339, 768), band=(339, 628, 759, 668), names=(339, 628, 759, 668),
-              portrait=(341, 670, 401, 750), hp=(341, 752, 401, 767), columns=(404, 668, 759, 768),
-              commands=(769, 628, 837, 768), grid=(837, 628, 1024, 768), wonder=(512, 588)),
-    # 140 units tall too, the orders in a low row over the grid, in the shape their pictures were drawn for (twice as wide
-    # as tall), and every button 45 x 45 px
-    "D": dict(bar=(0, 0, 348, 28), flag=(352, 1, 395, 34), age=(399, 0, 625, 40), ships=(629, 1, 672, 34), pop=(676, 0, 874, 28),
-              banner=(31, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
-              chat=(1, 708, 65, 772), flare=(1, 708, 65, 772), corner=(146, 708, 210, 772),
-              stats=(244, 628, 310, 768), band=(310, 628, 780, 668), names=(310, 628, 780, 668),
+              stats=(244, 628, 310, 768), names=(310, 628, 780, 668),
               portrait=(312, 670, 372, 750), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
-              commands=(822, 628, 1024, 655), grid=(822, 655, 1024, 768), wonder=(512, 592),
-              button=(24, 32), order=(30, 20)),
+              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20)),
 }
 OFF = "1100 0 1110 10"          # outside the screen: a gadget the game still finds by its name
 
@@ -104,15 +88,47 @@ def pair(name, r, z, **k):
             text(name, (r[0] + w + 2, r[1], r[2], r[3]), z, **k)]
 
 
-def frame(r):
-    """The rope-framed dark board of the commands row, the container of the two bars at the top."""
-    return (SMALL, (0, 237, 657, 316))
+def bands(name, r, z, tail="top"):
+    """The ropes of a panel that stands on the screen's bottom: jute with its copper band at the corners, plain between."""
+    x1, y1, x2, y2 = r
+    w, h = min(55, (x2 - x1) // 3), min(52, (y2 - y1) // 2)
+    out = [art(f"uhcFrame-{name}Top", (x1 + w, y1, x2 - w, y1 + 5), z, SMALL, (120, 1, 540, 10)),
+           art(f"uhcFrame-{name}TopLeft", (x1, y1, x1 + w, y1 + 5), z, SMALL, (0, 1, 2 * w + 2, 10)),
+           art(f"uhcFrame-{name}TopRight", (x2 - w, y1, x2, y1 + 5), z, SMALL, (656 - 2 * w, 1, 658, 10))]
+    for side, x, crop in (("Left", x1, (0, 9)), ("Right", x2 - 5, (649, 658))):
+        out += [art(f"uhcFrame-{name}{side}", (x, y1 + 5, x + 5, y1 + 5 + h), z, SMALL, (crop[0], 10, crop[1], 112)),
+                art(f"uhcFrame-{name}{side}Low", (x, y1 + 5 + h, x + 5, y2), z, SMALL, (crop[0], 114, crop[1], 226))]
+    return out
+
+
+def knots(name, r, z):
+    """The ropes of a bar, a knot at each corner: the commands row of WoL's texture, its ends at their own width."""
+    x1, y1, x2, y2 = r
+    out = []
+    for end, y, crop in (("Top", y1, (236, 245)), ("Bottom", y2 - 5, (308, 318))):
+        out += [art(f"uhcFrame-{name}{end}", (x1 + 8, y, x2 - 8, y + 5), z, SMALL, (16, crop[0], 640, crop[1])),
+                art(f"uhcFrame-{name}{end}Left", (x1, y, x1 + 8, y + 5), z, SMALL, (0, crop[0], 16, crop[1])),
+                art(f"uhcFrame-{name}{end}Right", (x2 - 8, y, x2, y + 5), z, SMALL, (642, crop[0], 658, crop[1]))]
+    out += [art(f"uhcFrame-{name}Left", (x1, y1 + 5, x1 + 5, y2 - 5), z, SMALL, (0, 247, 10, 306)),
+            art(f"uhcFrame-{name}Right", (x2 - 5, y1 + 5, x2, y2 - 5), z, SMALL, (650, 247, 658, 306))]
+    return out
+
+
+def knot(name, x, y, z):
+    """The knot of two ropes that cross at x, y."""
+    return art(f"uhcFrame-{name}Knot", (x - 4, y - 4, x + 4, y + 4), z, SMALL, (670, 484, 685, 499))
+
+
+# a layout can only use the names and sizes that fonts2.xml defines: 18 px tall at 1920 x 1080, and 26
+NAME, BIG_NAME = ("SmallIngame", 12), ("TimerDisplays", 18)
+WOOD = (SMALL, (565, 613, 670, 643))        # the red wood of the resource rows
+BLACK = (SMALL, (214, 248, 640, 305))       # the black wood of the commands row
 
 
 class Build:
     def __init__(self, uilayout, game, sizes):
         self.u, self.game, self.s, self.docs = uilayout, game, sizes, {}
-        self.button = sizes.get("button", BUTTON)
+        self.button = sizes["button"]
 
     def doc(self, stem):
         if stem not in self.docs:
@@ -170,14 +186,14 @@ class Build:
 
     def top(self):
         s, main = self.s, "uimainnew"
-        tex, crop = frame(s["bar"])
         for culture in ("Eur", "Asi", "Nat"):
             for kind in ("default", "advanced"):
                 name = f"SettlerCountDialog-{kind}Panel{culture}Min"
                 # not transparent: under a transparent holder the clicks of the buttons go through to the map
-                e = self.place(main, name, s["bar"], background=tex, texturecoords=uv(*crop), z="11", transparent=None)
+                e = self.place(main, name, s["bar"], background=BLACK[0], texturecoords=uv(*BLACK[1]), z="11", transparent=None)
                 for c in self.children(e):
                     self.u.remove(c)
+                self.u.insert(e, None, "".join(knots(f"Res{kind[0]}{culture}", s["bar"], 16)))
                 for gw in ("preGW", "postGW"):
                     hidden = ' hidden=""' if gw == "preGW" else ""   # what shows without techGadgets
                     body = self.resources(f"{kind[0]}{culture}{gw}", culture, gw == "postGW")
@@ -196,7 +212,7 @@ class Build:
                 body.append(click(f"uhcPop-{icon}Idle", r, 15,
                                   'uiFindIdleType("ValidIdleVillager")' if icon == "villager" else 'uiFindIdleType("Military")', tip))
         # in the minimap's file, which only the minimized interface loads (uimainnew.xml is the normal one's too)
-        self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art("uhcPopulation", s["pop"], 11, *frame(None), inner="".join(body), solid=True))
+        self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art("uhcPopulation", s["pop"], 11, *BLACK, inner="".join(knots("Pop", s["pop"], 16) + body), solid=True))
         # the age bar
         old, new = (374, 0, 600, 40), s["age"]
         sx, sy = (new[2] - new[0]) / (old[2] - old[0]), (new[3] - new[1]) / (old[3] - old[1])
@@ -204,6 +220,19 @@ class Build:
             r = self.u.rect(self.get(main, name))
             self.place(main, name, (new[0] + round((r[0] - old[0]) * sx), new[1] + round((r[1] - old[1]) * sy),
                                     new[0] + round((r[2] - old[0]) * sx), new[1] + round((r[3] - old[1]) * sy)))
+
+        # the age bar's container made longer at both ends, for the flag and the shipments. In the minimap's file: only the
+        # minimized interface has them, and the normal one keeps its age bar
+        tex, (x1, y1, x2, y2) = "ui\\ingame\\ingame_ui_02x_ypack", s["top"]
+        for side, r, crop in (("Left", (x1, y1, x1 + 15, y2), (566, 394, 596, 468)), ("LeftWood", (x1 + 15, y1, new[0] + 24, y2), (597, 394, 618, 468)),
+                              ("RightWood", (new[2] - 24, y1, x2 - 15, y2), (970, 394, 991, 468)), ("Right", (x2 - 15, y1, x2, y2), (992, 394, 1022, 468))):
+            self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art(f"uhcAge{side}", r, 16, tex, crop))
+        # the menu and its buttons in the panels' dark wood. This file is the normal interface's too: the menu changes there as well
+        for e in [x for top in self.doc(main).elements() for x in (top, *top.walk())]:
+            if e.name_lower == "stateentry":
+                was = (e.get("background") or "").lower()
+                if was.startswith("ui\\ingame\\button"):
+                    self.u.set_attr(e, "background", "ui\\uhc\\menu_" + {"": "normal", "_clicked": "clicked", "_rollover": "rollover"}.get(was[16:], "disabled"))
 
         # the home city's header has the age bar's place: it follows it, and the city's name goes under the population
         header, dx = "uihomecitytransportpanelheader", new[0] - old[0]
@@ -229,16 +258,14 @@ class Build:
         for name, key in (("chat", "chat"), ("flareButton", "flare"), ("explorerButton", "corner"), ("FilterToggle", "corner")):
             q = s[key]
             self.place(m, "minimapPanel-" + name, q)
-        f = s["flag"]
-        self.place(m, "uimain-homeCityToggle", f)
-        # the shipments, the flag's mirror at the other side of the age bar: the picture, the number, the bar below
+        self.place(m, "uimain-homeCityToggle", s["flag"], z="20")
+        # the shipments, the flag's mirror at the container's other end: the picture and the number, the bar below
         b = s["ships"]
-        self.u.insert(panel.parent, 0, art("uhcShips", b, 18, *frame(b)))
-        mid = (b[0] + 3, b[1] + 3, b[2] - 3, b[1] + 3 + DATA[1])
-        self.place(m, "shipsDisplay", (mid[0] + DATA[0] + 4, mid[1], mid[2], mid[3]), textfont="NumbersFont")
-        self.place(m, "shipsDisplayBG", (b[0] + 3, b[1] + 3, b[2] - 3, b[3] - 3), background=SMALL, texturecoords=uv(565, 611, 670, 645))
+        mid = (b[0], b[1], b[2], b[1] + DATA[1] + 2)
+        self.place(m, "shipsDisplayBG", OFF)
+        self.place(m, "shipsDisplay", (mid[0] + DATA[0] + 3, mid[1], mid[2] - 4, mid[3]), textfont="NumbersFont")
         for name in ("shipsTimerBG", "shipsTimerFG"):
-            self.place(m, name, (b[0] + 4, b[3] - 9, b[2] - 4, b[3] - 4), z="21" if name.endswith("BG") else "22")
+            self.place(m, name, (b[0], b[3] - 6, b[2], b[3]), z="21" if name.endswith("BG") else "22")
         self.u.insert(panel.parent, 0, self.data("uhcShipsIcon", mid, 20, "ui\\ingame\\ingame_shipment_button"))
         y, h, w = s["banner"]
         self.place("uiarmybanners", "idleVillagerBanner", (0, y, w, y + h))
@@ -263,9 +290,8 @@ class Build:
         s, p = self.s, "uiunitselectionmin"
         n = "unitselectionpanel-"
         root = self.get(p, "unitselectionpanel")
-        st, band, names, por, hp, col = (s[k] for k in ("stats", "band", "names", "portrait", "hp", "columns"))
-        whole = (st[0], band[1], col[2], 768)
-        low = s["names"] == s["band"]     # the names share the portraits' band
+        st, names, por, hp, col = (s[k] for k in ("stats", "names", "portrait", "hp", "columns"))
+        whole = (st[0], names[1], col[2], 768)
         self.u.set_attr(root, "size1024", rect(whole))
         for name in ("showCommands", "showStats"):
             self.place(p, n + name, OFF)
@@ -276,13 +302,13 @@ class Build:
         self.place(p, n + "unitPortrait", por, z="110")
         for c in self.children(self.get(p, n + "unitPortrait")) + [self.get(p, "TrainTime"), self.get(p, "TrainTimeinfo")]:
             self.u.remove(c)
-        # the strip of the names: the unit, the resource it holds or pays, what acts on it, its owner
-        width = names[2] - names[0]
-        mid = names[0] + width * 0.52, names[0] + width * 0.70
-        held = names[0] + width * 0.33
-        self.place(p, n + "unitTypeName", (names[0] + 6, names[1], held, names[3]), textcenterhoriz=None, textwrapon=None,
-                   textfont="SmallIngame", textfontsize="12")
-        self.place(p, n + "unitPlayerName", (mid[1], names[1], names[2] - 6, names[3]), textcenterhoriz=None, textwrapon=None, textjustifyright="")
+        # the strip of the names, two lines at each side of the selection's portraits: the unit's name over what acts on it,
+        # its owner over what it holds or pays
+        top, half_, low_ = names[1] + 5, names[1] + 21, names[3] - 1
+        owner = names[2] - 24
+        self.place(p, n + "unitTypeName", (names[0] + 6, top - 1, 495, top + 21), textcenterhoriz=None, textwrapon=None,
+                   textfont=BIG_NAME[0], textfontsize=str(BIG_NAME[1]))
+        self.place(p, n + "unitPlayerName", (545, top, owner, half_), textcenterhoriz=None, textwrapon=None, textjustifyright="")
         for name in ("unitHitPointsLabel", "unitResistsLabel", "unitResistsValue", "StackLabel0", "StackLabel1", "StackLabel2",
                      "unitPortraitCount", "unitPortraitCountBackground"):
             self.place(p, n + name, OFF)
@@ -293,73 +319,56 @@ class Build:
             e = self.place(p, n + "unitHealthBar" + colour, hp)
             for c in self.children(e):
                 self.u.remove(c)
-        if low:     # two lines at each side of the portraits: the name over what it does, the owner over what it holds
-            top, half_, low_ = names[1] + 1, names[1] + 20, names[3] - 1
-            self.place(p, n + "unitTypeName", (names[0] + 5, top, 495, half_))
-            owner = names[2] - (19 if "order" in s else 6)
-            self.place(p, n + "unitPlayerName", (545, top, owner, half_))
-            if "order" in s:    # a player's colour can be too dark to read on wood: the name is white, the DLL is to colour this
-                self.u.insert(unit, 0, f'<gadget name="{n}uhcOwnerColour" type="gadget" transparent="" size1024="{rect((names[2] - 15, top + 3, names[2] - 6, top + 15))}" z="108"/>')
-            # nine portraits leave 80 px for the name at their left and 210 at their right: from five types on, the DLL is
-            # to write it here, under the owner (of 2079 English names, 1205 are wider than 80 px and 39 than 210)
-            aside = text(n + "uhcNameAside", (512 + (9 * self.button[0] + 8) // 2 + 4, half_, owner, low_), 108, font="SmallIngame", align="r")
-            self.u.insert(unit, 0, aside)     # not by hiding unitTypeName: the owner and the hit points are inside it
+        # a player's colour can be too dark to read on wood: the name is white and the DLL colours the square beside it
+        c = (names[2] - 19, top + 2, names[2] - 10, top + 14)
+        for x in (art(n + "uhcOwnerBoard", (c[0] - 3, c[1] - 4, c[2] + 3, c[3] + 4), 107, *BLACK),
+                  f'<gadget name="{n}uhcOwnerColour" type="gadget" transparent="" size1024="{rect(c)}" z="108"/>'):
+            self.u.insert(unit, None, x)
+        # the names that the DLL writes when the big one has no room: at today's size, and, from five types on (nine
+        # portraits leave 80 px at their left and 270 at their right), under the owner in either size
+        low_line = (512 + (9 * self.button[0] + 8) // 2 + 4, half_ - 1, names[2] - 8, low_ + 1)
+        for name, r, font, side in (("uhcNameSmall", (names[0] + 6, top - 1, 495, top + 21), NAME, ""), ("uhcNameAside", low_line, BIG_NAME, "r"),
+                                    ("uhcNameAsideSmall", low_line, NAME, "r")):
+            self.u.insert(unit, 0, text(n + name, r, 108, font=font[0], size=font[1], align=side))
         body_y = names[3]
-        # a mine's amount and a trickle's rate
-        cut = held + (mid[0] - held) * 0.52
+        # a mine's amount, a trickle's rate or a gatherer's
         for kind in ("Resource", "ResourceRate"):
-            self.place(p, f"{n}unit{kind}Label", (names[2] - 199, half_, names[2] - 109, low_) if low else (held, names[1], cut, names[3]))
-            self.place(p, f"{n}unit{kind}Value", (names[2] - 107, half_, names[2] - 6, low_) if low else (cut + 2, names[1], mid[0], names[3]))
-        # the frame, today's pieces: the band with its corners, the cloth, ropes between the regions
+            self.place(p, f"{n}unit{kind}Label", (names[2] - 199, half_, names[2] - 79, low_), textjustifyright="")
+            self.place(p, f"{n}unit{kind}Value", (names[2] - 75, half_, names[2] - 8, low_))
+        # the frame: the woods, the ropes with their jute and knots, and the copper rods between the columns
         rope = (440, 500, 454, 729)
         deco = [
-            art("uhcFrame-band", band, 105, PANEL, (0, 0, 353, 45), 512, solid=True),
-            art("uhcFrame-names", (names[0], names[1], names[2], names[3]), 104, PANEL, (8, 46, 345, 62), 512, solid=True),
+            art("uhcFrame-names", names, 104, PANEL, (8, 62, 345, 100), 512, solid=True),
             art("uhcFrame-body", (names[0], names[3], names[2], 768), 104, PANEL, (8, 62, 345, 138), 512, solid=True),
             art("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729), solid=True),
-            art("uhcFrame-ropeStats", (st[2] - 3, st[1], st[2] + 2, 768), 106, SMALL, rope),
-            art("uhcFrame-ropeStatsLeft", (st[0], st[1], st[0] + 4, 768), 106, SMALL, rope),
-            art("uhcFrame-ropeRight", (col[2] - 4, names[1], col[2], 768), 106, SMALL, rope),
-            art("uhcFrame-ropeNames", (names[0], names[3] - 2, names[2], names[3] + 2), 106, SMALL, (454, 530, 670, 536)),
-        ]
-        if low:     # plain wood under the names, and the board's rope over the whole panel
-            deco = [d for d in deco if "uhcFrame-band" not in d and "uhcFrame-names" not in d]
-            deco += [art("uhcFrame-names", names, 104, PANEL, (8, 62, 345, 100), 512, solid=True),
-                     art("uhcFrame-ropeTop", (whole[0], whole[1], whole[2], whole[1] + 5), 107, SMALL, (120, 1, 540, 10))]
-        four = cells((col[0] + 2, names[3] + (0 if low else 2), col[2] - 4, 768), 4, 2)
+            art("uhcFrame-ropeStats", (st[2] - 3, st[1] + 5, st[2] + 2, 768), 106, SMALL, rope),
+            art("uhcFrame-ropeNames", (names[0], names[3] - 2, names[2] - 4, names[3] + 2), 106, SMALL, (454, 530, 670, 536)),
+        ] + bands("Unit", whole, 109) + [knot("Stats", st[2], st[1] + 4, 110), knot("Names", st[2], names[3], 110)]
+        four = cells((col[0] + 2, names[3], col[2] - 4, 768), 4, 2)
         for k, r in enumerate(four[1:]):
             deco.append(art(f"uhcFrame-column{k}", (r[0] - 3, names[3] + 2, r[0], 768), 106, SMALL, (204, 14, 209, 226)))
-        # special stats, from the bottom up
-        rows = 7
-        step = (768 - st[1] - (0 if low else 3)) / rows
-        grid = []
-        for k in range(rows):
-            y2 = (768 if low else 767) - round(step * k)
-            grid += pair(f"{n}uhcStat{k}", (st[0] + 7, y2 - round(step), st[2] - 4, y2), 108)
-        grid.append(text(n + "uhcStatus", (names[0] + 5, half_, 495, low_) if low else (mid[0], names[1], mid[1], names[3]), 108,
-                         colour="255 220 90", align="" if low else "c"))
-        # the attack columns: a title, the damage, four traits, four multipliers
+        # special stats, from the bottom up; an eighth value (a unit that costs three resources) goes beside the second one
+        grid = [t for k in range(7) for t in pair(f"{n}uhcStat{k}", (st[0] + 7, 748 - 19 * k, st[2] - 4, 768 - 19 * k), 108)]
+        grid += pair(n + "uhcStat7", (st[0] + 36, 729, st[2], 749), 108)
+        grid.append(text(n + "uhcStatus", (names[0] + 6, top + 19, 495, low_ + 1), 108, colour="255 220 90"))
+        # the attack columns: a title and the damage in the first line, four traits, four multipliers; the DLL puts the
+        # fifth and sixth multipliers in the traits that the attack does not have
         for c, r in enumerate(four):
-            n_rows = 5 if low else 6
-            h = 20 if low else (767 - r[1]) / n_rows
-            y = [r[1] + round(h * k) for k in range(n_rows + 1)]
-            left = r[0] + (1 if low else 4)
-            half = (left + r[2]) // 2 + (8 if r[2] - r[0] > 95 else 0) if low else (r[0] + r[2]) // 2 + 1
-            if low:     # the title and the damage share the first line
-                y.insert(1, y[0])
-            grid.append(text(f"{n}uhcAttack{c}Name", (left, y[0], half - 1 if low else r[2], y[2] if low else y[1]), 108, font="StatAreaText"))
-            grid += pair(f"{n}uhcAttack{c}Damage", (half if low else left, y[1], r[2], y[2]), 108, colour="110 200 255")
+            y = [r[1], r[1]] + [r[1] + 20 * k for k in range(1, 6)]
+            left = r[0] + 1
+            half = (left + r[2]) // 2 + 8
+            grid.append(text(f"{n}uhcAttack{c}Name", (left, y[0], half - 1, y[2]), 108, font="StatAreaText"))
+            grid += pair(f"{n}uhcAttack{c}Damage", (half, y[1], r[2], y[2]), 108, colour="110 200 255")
             for i in range(4):
                 x = (left, half) if i % 2 == 0 else (half, r[2])
                 grid += pair(f"{n}uhcAttack{c}Trait{i}", (x[0], y[2 + i // 2], x[1], y[3 + i // 2]), 108, colour="150 235 130")
-                b = (x[0], y[4 + i // 2], x[1], y[5 + i // 2])
-                grid += pair(f"{n}uhcAttack{c}Bonus{i}", b, 108, colour="255 180 80")
+                grid += pair(f"{n}uhcAttack{c}Bonus{i}", (x[0], y[4 + i // 2], x[1], y[5 + i // 2]), 108, colour="255 180 80")
         for x in reversed(deco + grid):
             self.u.insert(unit, 0, x)
         # the selection's portraits: the game centres them in buttonArea
-        self.place(p, n + "stackQueue", band)
-        self.place(p, n + "buttonArea", (band[0], band[1], 1024 - band[0], band[3]) if low else (band[0] + 20, band[1], band[2] - 20, band[3]))
-        x, y = band[0] + 20, band[1] + (band[3] - band[1] - self.button[1]) // 2
+        self.place(p, n + "stackQueue", names)
+        self.place(p, n + "buttonArea", (names[0], names[1] + 4, 1024 - names[0], names[3]))
+        x, y = names[0] + 20, names[1] + 5 + (names[3] - names[1] - 6 - self.button[1]) // 2
         for i in range(9):
             self.place(p, f"{n}unitStackButton{i}", (x, y, x + self.button[0], y + self.button[1]))
         self.place(p, n + "unitStackButtonBig0", (x, y, x + self.button[0], y + self.button[1]))
@@ -369,60 +378,30 @@ class Build:
     def right(self):
         s, c = self.s, "uicommandpanelnewmin"
         g, o = s["grid"], s["commands"]
-        root = self.place(c, "commandpanel2", (o[0], o[1], 1024, 768))
-        # the DLL's minUILayout does its work (map to the bottom, grid below the commands, nothing without a selection)
-        # only in a layout that has this gadget
+        whole = (g[0], g[1], 1024, 768)
+        root = self.place(c, "commandpanel2", whole)
+        # the DLL's minUILayout does its work (the map to the bottom, nothing without a selection) only in a layout that
+        # has this gadget
         self.u.insert(root, 0, f'<gadget name="uhcMinUILayout" type="gadget" transparent="" size1024="{OFF}"/>')
-        # the board: the same six cells in every row, from the texture's grid (its seven bars at x 205 + 73 k, the ones
-        # across at y 7 + 73 k), and the panel's own two ropes, the left one and the right one
-        board = (192, 7, 656, 240)
-        low, row = s is SIZES["C"], "order" in s
-        main_ = self.place(c, "commandpanel2-main", g, texturecoords=uv(*board))
-        orders = self.place(c, "commandpanel2commands", o, texturecoords=uv(192, 0, 656, 80))
-        if low:
-            for e, r, name, k1, k2 in ((orders, o, "Orders", 0, 2), (main_, g, "Grid", 2, 8)):
-                for a in ("background", "texturecoords"):
-                    self.u.set_attr(e, a, None)
-                x1, x2 = o[0] + 7.5 + 30 * k1, o[0] + 7.5 + 30 * k2
-                for x, crop in ((r[0], (0, 112, 9, 226)), (r[2] - 7, (649, 112, 658, 226))):
-                    if x in (o[0], g[2] - 7):
-                        self.u.insert(e, 0, art(f"uhcFrame-{name}Side", (x, r[1], x + 7, r[3]), 2, SMALL, crop))
-                for end, y in (("Top", r[1]), ("Bottom", r[3] - 11)):
-                    self.u.insert(e, 0, art(f"uhcFrame-{name}{end}", (r[0], y, r[2], y + 11), 2, SMALL, (120, 1, 540, 10)))
-                self.u.insert(e, 0, art(f"uhcFrame-{name}Board", (round(x1) - 1, o[1] + 10, round(x2) + 1, o[1] + 131), 1, SMALL,
-                                        (205 - 2, 7, 205 + 73 * (k2 - k1) + 3, 228), solid=True))
-        elif row:
-            for e, r, name in ((orders, o, "Orders"), (main_, g, "Grid")):
-                for a in ("background", "texturecoords"):
-                    self.u.set_attr(e, a, None)
-            whole, x1, x2 = (o[0], o[1], g[2], g[3]), o[0] + 5, g[2] - 5
-            deco = [art("uhcFrame-GridBoard", (x1 - 1, g[1] - 1, x2 + 1, g[1] + 112), 1, SMALL, (203, 5, 645, 228)),
-                    art("uhcFrame-OrdersBoard", (x1 - 1, o[1] + 4, x2 + 1, g[1] + 1), 1, SMALL, (203, 78, 645, 155)),
-                    art("uhcFrame-GridTop", (x1 - 1, g[1] - 2, x2 + 1, g[1] + 3), 2, SMALL, (203, 76, 645, 84)),
-                    art("uhcFrame-GridEnd", (o[0], o[1], g[2], o[1] + 5), 3, SMALL, (120, 1, 540, 10))]
-            for side, x, crop in (("Left", o[0], (0, 112, 9, 226)), ("Right", g[2] - 5, (649, 112, 658, 226))):
-                deco.append(art(f"uhcFrame-Grid{side}", (x, o[1], x + 5, 768), 2, SMALL, crop))
-            deco.append(art("uhcFrame-GridBack", whole, 0, SMALL, (212, 14, 272, 74), solid=True))
-            for x in deco:
-                self.u.insert(root, 0, x)
-        else:
-            self.ropes(main_, g, "Grid", "bottom")
-            self.ropes(orders, o, "Orders")
-        if not low and not row:
-            self.u.insert(main_, 0, art("uhcFrame-GridTop", (g[0] + 3, g[1] - 2, g[2] - 3, g[1] + 3), 1, SMALL, (199, 76, 650, 84)))
+        main_, orders = self.place(c, "commandpanel2-main", g), self.place(c, "commandpanel2commands", o)
+        for e in (main_, orders):
+            for a in ("background", "texturecoords"):
+                self.u.set_attr(e, a, None)
+        # the board: the texture's grid, its seven bars at x 205 + 73 k and the ones across at y 7 + 73 k
+        x1, x2 = g[0] + 4, g[2] - 4
+        deco = [art("uhcFrame-GridBack", whole, 0, *BLACK, solid=True),
+                art("uhcFrame-GridBoard", (x1, g[1] + 3, x2, g[3] + 2), 1, SMALL, (203, 5, 645, 228))]
+        deco += [art(f"uhcFrame-OrderRod{k}", (g[0] + 5 + 32 * k, o[1] + 2, g[0] + 7 + 32 * k, 768), 1, SMALL, (204, 14, 209, 74)) for k in range(1, 6)]
+        deco += [art("uhcFrame-Orders", (o[0] + 8, o[1], o[2] - 8, o[1] + 4), 3, SMALL, (16, 308, 640, 318)),
+                 *bands("Grid", whole, 2), knot("OrdersLeft", o[0] + 4, o[1] + 2, 4), knot("OrdersRight", o[2] - 4, o[1] + 2, 4)]
+        for x in deco:
+            self.u.insert(root, 0, x)
         bw, bh = self.button
-        cols = [g[0] + 9 + (bw + AIR[0]) * k for k in range(6)]
-        lines = [g[1] + 4 + (bh + AIR[1]) * k for k in range(3)]
-        spots = [(x, o[1] + 12) for x in cols]
-        if low:     # 3 x 4 units between buttons, eight columns: two of orders, six of the grid
-            cols = [o[0] + 9 + 30 * (k + 2) for k in range(6)]
-            lines = [g[1] + 12 + 40 * k for k in range(3)]
-            spots = [(o[0] + 9 + 30 * (k % 2), lines[k // 2]) for k in range(6)]
-        ow, oh = s.get("order", (bw, bh))
-        if row:     # six columns 32 apart from rope to rope, rows 37 apart; the board is as far from the unit panel as the map
-            cols = [o[0] + 9 + 32 * k for k in range(6)]
-            lines = [g[1] + 2 + 37 * k for k in range(3)]
-            spots = [(x - (ow - bw) // 2, o[1] + 5) for x in cols]
+        ow, oh = s["order"]
+        # six columns 32 apart from rope to rope, rows 37 apart
+        cols = [g[0] + 9 + 32 * k for k in range(6)]
+        lines = [g[1] + 6 + 37 * k for k in range(3)]
+        spots = [(x - (ow - bw) // 2, o[1] + 5) for x in cols]
         for i in range(3):
             for j in range(6):
                 r = (cols[j], lines[i], cols[j] + bw, lines[i] + bh)
@@ -440,58 +419,42 @@ class Build:
         self.place("uiunitstatpanel3min", "unitstatpanel3-back", OFF)
         # what a trading post site or a treasure says, in the grid's place: the title, then the portrait over the two
         # first columns and the text over the other four
-        if row:     # the orders have no place there: the panel takes theirs too
-            low_g, low_lines, g, lines = g, lines, (o[0], o[1], g[2], g[3]), [o[1] + 4] + lines[1:]
+        g, post = whole, g
         side = cols[1] + bw
-        body = (round(cols[2]), lines[0] + 18, g[2] - 7, g[3] - 5)
+        body = (cols[2], lines[0] + 20, g[2] - 7, g[3] - 5)
         for panel in ("SocketPanel2", "TreasurePanel"):
             self.place(c, panel, g, z="7")  # its own framed wood
-            self.place(c, f"{panel}-portrait", (round(cols[0]), body[1], round(side), body[1] + round((side - cols[0]) / 0.75)))
-            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 3, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
+            self.place(c, f"{panel}-portrait", (cols[0], body[1], side, body[1] + round((side - cols[0]) / 0.75)))
+            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 5, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
         self.place(c, "SocketPanel2-textDescription", body, textfont="StatText", textfontsize="12")
         self.place(c, "TreasurePanel-textTreasure", OFF)  # "Treasure:", what the title says already
         y = body[1]
         for name, tall in (("TreasureItem", 30), ("Guardian", 14), ("Guard0", 14), ("Guard1", 14), ("Guard2", 14)):
             self.place(c, f"TreasurePanel-text{name}", (body[0], y, body[2], y + tall), textfont="StatText", textfontsize="12")
             y += tall
-        if row:
-            g, lines = low_g, low_lines
-        # the row of what a building trains and holds, on top of the commands: the game puts its bottom there
-        q, h = "uitrainsandcontainsmin", 52
-        row_at = (g[0], o[1] - h, g[2], o[1])
-        self.place(q, "trainsandcontains", row_at)
+        # what a building trains and holds, up to three rows on top of the grid: the game stacks them from there up
+        # (FUN_009B821A), and writes "Queue" or "Contains" in the label of each list's first row
+        g, q, h = post, "uitrainsandcontainsmin", 41
         for i in range(3):
-            line = self.place(q, f"trainsandcontains-row{i}", row_at, texturecoords=uv(192, 0, 656, 80))
-            if not row:
-                self.ropes(line, row_at, f"Queue{i}")
-            self.place(q, f"trainsandcontains-rowLabel{i}", OFF)
+            row = (g[0] - 60, g[1] - h * (2 - min(i, 1)), g[2], g[1] - h * (1 - min(i, 1)))
+            if i == 0:
+                self.place(q, "trainsandcontains", (row[0], g[1] - h, g[2], g[1]))
+            holder = self.place(q, f"trainsandcontains-row{i}", row)
+            for a in ("background", "texturecoords"):
+                self.u.set_attr(holder, a, None)
+            for x in [art(f"uhcFrame-Queue{i}Board", row, 6, *BLACK, solid=True), art(f"uhcFrame-Queue{i}Wood", (row[0], row[1], g[0] + 1, row[3]), 7, *WOOD),
+                      art(f"uhcFrame-Queue{i}Rod", (g[0], row[1] + 4, g[0] + 4, row[3] - 4), 8, SMALL, (204, 14, 209, 74))] + knots(f"Queue{i}", row, 9):
+                self.u.insert(holder, 0, x)
+            self.place(q, f"trainsandcontains-rowLabel{i}", (row[0] + 5, row[1], g[0], row[3]), textfont="StatAreaText", textfontsize="12")
             for j in range(6):
-                self.place(q, f"trainsandcontains-button{i}{j}", (cols[j], row_at[1] + 12, cols[j] + bw, row_at[1] + 12 + bh))
-        if row:     # in the unit panel, over the two last attack columns: what a building trains, what it holds.
-            # Of 725 buildings, 10 that train or hold have an attack there: the DLL is to pack a building's attacks at the left;
-            # only Bunker has three, and its third one is to be a "+1" in the second title
-            col = s["columns"]
-            box = (col[2] - 4 - 200, col[1] + 2, col[2] - 4, 768)
-            self.place(q, "trainsandcontains", box, z="120")
-            for i, picture in enumerate((STAT + "traintime", "ui\\cursors\\cursor_garrison", EMPTY)):
-                line = (box[0], box[1] + 11 + 36 * min(i, 1), box[2], box[1] + 11 + 36 * min(i, 1) + bh)
-                holder = self.get(q, f"trainsandcontains-row{i}")
-                for a in ("background", "texturecoords"):
-                    self.u.set_attr(holder, a, None)
-                self.place(q, f"trainsandcontains-row{i}", line, z="120")
-                for x in self.children(holder):
-                    if "uhcFrame" in (self.u.attr(x, "name") if hasattr(self.u, "attr") else str(x)):
-                        self.u.remove(x)
-                y = line[1] + (bh - DATA[1]) // 2
-                self.u.insert(holder, 0, f'<gadget name="uhcQueueIcon{i}" type="gadget" transparent="" size1024="{rect((box[0] + 14, y, box[0] + 14 + DATA[0], y + DATA[1]))}" z="121" background="{picture}"/>')
-                for j in range(6):
-                    x = box[2] - 4 - 159 + 27 * j
-                    self.place(q, f"trainsandcontains-button{i}{j}", (x, line[1], x + bw, line[1] + bh), z="122")
+                self.place(q, f"trainsandcontains-button{i}{j}", (cols[j], row[1] + 5, cols[j] + bw, row[1] + 5 + bh))
         # the panels of a trading post, on a trade route and on a native settlement: the grid's place, the portrait and
         # the name over its two first columns and the buttons in the other four
         for q, root, portrait, name in (("uitraderoutepanel2min", "traderoutepanel2", "TradeRoutePortrait", "CurrentLevel"),
                                         ("uinativecommandpanel2min", "nativecommandpanel2", "NativePortrait", "NativeName")):
-            self.ropes(self.place(q, root, g, background=SMALL, texturecoords=uv(*board), z="7"), g, root, "bottom")
+            holder = self.place(q, root, g, background=SMALL, texturecoords=uv(192, 5, 656, 228), z="7")
+            for x in bands(root, (*g[:3], g[3] + 2), 8):
+                self.u.insert(holder, 0, x)
             wide = cols[1] + bw - cols[0]
             for end in ("Back", ""):
                 self.place(q, f"{root}-{portrait}{end}", (cols[0], lines[0], cols[0] + wide, lines[0] + wide / 0.75))
@@ -509,14 +472,6 @@ class Build:
         for i in range(5):
             slot = max(0, i - 1)
             self.place(w, f"WonderPowerPanel-Button{i}", (x + slot * step, y, x + slot * step + size[0], y + size[1]))
-
-    def ropes(self, holder, r, name, ends="top"):
-        """The ropes of a board's sides, one the other's mirror as in today's panel, and the plain one of its top or
-        bottom, without the ornament that the texture has at one end only."""
-        y = r[1] if ends == "top" else r[3] - 5
-        self.u.insert(holder, 0, art(f"uhcFrame-{name}End", (r[0], y, r[2], y + 5 + (ends == "top")), 1, SMALL, (120, 1, 540, 10)))
-        for side, x, crop in (("Left", r[0], (0, 112, 9, 226)), ("Right", r[2] - 5, (649, 112, 658, 226))):
-            self.u.insert(holder, 0, art(f"uhcFrame-{name}{side}", (x, r[1], x + 5, r[3]), 1, SMALL, crop))
 
     def run(self, folder):
         self.top(); self.left(); self.unit(); self.right()
@@ -575,8 +530,12 @@ def attack_cells(attacks, strings, targets):
             out.update(cell(f"{g}Trait{i}", STAT + t, v))
         bonuses = [(t, m) for t, m in a["bonuses"] if t.lower() in targets and m > 0.001 and m != 1]
         bonuses.sort(key=lambda b: -abs(b[1] - 1))
-        for i, (t, m) in enumerate(bonuses[:4]):
-            out.update(cell(f"{g}Bonus{i}", targets[t.lower()], num(m) + "x"))
+        # from the fifth on, the largest ones go up to the traits that this attack does not have
+        free = [f"{g}Trait{i}" for i in (2, 3, 1) if i >= len(traits)][:max(0, len(bonuses) - 4)]
+        for where, (t, m) in zip(free + [f"{g}Bonus{i}" for i in range(4)], bonuses):
+            out.update(cell(where, targets[t.lower()], num(m) + "x"))
+            if "Trait" in where:
+                out[where]["colour"] = [255, 180, 80]
     return out
 
 
@@ -596,7 +555,9 @@ def unit_values(game, unitpanel, name, targets, hp=None):
              ("ui\\cursors\\cursor_garrison", f"0 / {u['contain']}") if u["contain"]
              else (STAT + "building", num(u["pop"])) if u["pop"] else None]
     stats = [x for x in stats if x] + [("ui\\uhc\\cost_" + res[t.lower()], num(v)) for t, v in u["cost"] if v and t.lower() in res]
-    for i, (picture, value) in enumerate(stats[:7]):
+    if len(stats) > 7:      # the population, or else the train time, goes beside the line of sight
+        stats.append(stats.pop(4 if u["pop"] or u["contain"] else 3))
+    for i, (picture, value) in enumerate(stats[:8]):
         out.update(cell(f"unitselectionpanel-uhcStat{i}", picture, value))
     return out, u
 
@@ -634,6 +595,36 @@ def square_costs(game, folder):
         fh.write(encode_png(np.clip(out + 0.5, 0, 255).astype(np.uint8)))
 
 
+def menu_buttons(game, folder):
+    """The menu's buttons in the panels' dark wood with their rope and knots: normal, under the mouse, pressed, disabled."""
+    import numpy as np
+    from core.airepaint import resize
+    from core.pngio import encode_png
+    a = game.texture(SMALL)[0][:, :, :3].astype(np.float32)
+    w, h = 424, 88              # the part of a 512 x 128 picture that the layout shows (0.83 x 0.69); a button is 144 x 26 units
+    out = np.zeros((128, 512, 4), np.float32)
+
+    def put(crop, r):
+        x1, y1, x2, y2 = (round(v * k) for v, k in zip(r, (w / 144, h / 26) * 2))
+        out[y1:y2, x1:x2, :3] = resize(a[crop[1]:crop[3], crop[0]:crop[2]], y2 - y1, x2 - x1)
+    out[:, :, 3] = 255
+    put((565, 613, 670, 643), (0, 0, 144, 26))
+    for y, crop in ((0, (236, 245)), (22, (308, 318))):
+        put((16, crop[0], 316, crop[1]), (7, y, 137, y + 4))
+        put((0, crop[0], 16, crop[1]), (0, y, 7, y + 4))
+        put((642, crop[0], 658, crop[1]), (137, y, 144, y + 4))
+    put((0, 247, 10, 284), (0, 4, 4, 22))
+    put((650, 247, 658, 284), (140, 4, 144, 22))
+    os.makedirs(folder, exist_ok=True)
+    for state, k in (("normal", 1.0), ("rollover", 1.6), ("clicked", 0.6), ("disabled", 0.8)):
+        b = out.copy()
+        b[:, :, :3] *= k
+        if state == "disabled":
+            b[:, :, :3] = b[:, :, :3].mean(2, keepdims=True)
+        with open(os.path.join(folder, f"menu_{state}.png"), "wb") as fh:
+            fh.write(encode_png(np.clip(b + 0.5, 0, 255).astype(np.uint8)))
+
+
 def scenes(version, sizes, build, game, unitpanel, base):
     samples = os.path.join(HERE, "samples").replace("\\", "/") + "/"
     targets = {k: STAT + v for k, v in TARGETS.items()}
@@ -644,21 +635,21 @@ def scenes(version, sizes, build, game, unitpanel, base):
     disc = {"file": samples + "minimap.png", "rect": [cx - 79.5, 556, cx + 79.5, 766.6], "round": True}
     hidden = {f"armyBanner-unfurled{k}": {"show": k in (0, 1)} for k in range(9)}
     none = {"unitselectionpanel": {"show": False}, "commandpanel2": {"show": False}}
-    base_g = {"idleVillagerBanner": {"show": True}, "titleBarPanel-text2": {"text": "1: Enlightenment Age"}, **hidden}
+    # the map's filter: the game gives this button its picture, one per filter
+    base_g = {"minimapPanel-FilterToggle": {"background": "ui\\ingame\\ingame_minimap_small_all_normal_ypack"}, "idleVillagerBanner": {"show": True}, "titleBarPanel-text2": {"text": "1: Enlightenment Age"}, **hidden}
     for c in ("Eur", "Asi", "Nat"):
         base_g[f"SettlerCountDialog-defaultPanel{c}Min-preGW"] = {"show": False}
     texts = {"resource(food)": "1250", "resource(wood)": "840", "resource(gold)": "12500", "resource(fame)": "300", "resource(trade)": "620",
              "resource(ships)": "2", "numgatherers(food)": "18", "numgatherers(wood)": "12", "numgatherers(gold)": "10", "numgatherers(fame)": "4",
              "numgatherers(trade)": "0", "numdancers": "8", "dancequickvalue": "+15%", "totalpop": "87", "popcap": "110",
              "uhcvillagerpop": "45", "uhcmilitarypop": "42"}
-    flag = [sizes["flag"][0] + 2, sizes["flag"][1] + 2, sizes["flag"][2] - 2, sizes["flag"][3] - 2]
     defaults = {"extra": ["uiarmybanners", "uiwonderpowerpanelmin"], "texts": texts, "gadgets": base_g, "moments": {"training": False},
                 "under": [{"file": samples + "ground.jpg", "rect": [0, 0, 1024, 768]}]}
     banner = [{"file": f"icons/banner_{b}.png", "gadget": f"armyBanner-unfurled{k}", "crop": [0, 0, 32, 80]} for k, b in enumerate(("explorer", "infantry"))]
-    small = banner + [disc, {"file": samples + "flag.png", "rect": flag}]
+    small = banner + [disc, {"file": samples + "flag.png", "rect": list(sizes["flag"])}]
 
     def orders(*names):
-        return [{"file": f"{samples}{'orderwide' if 'order' in sizes else 'order'}_{w}.png", "gadget": f"commandpanel2commands-Button{i}"} for i, w in enumerate(names)]
+        return [{"file": f"{samples}orderwide_{w}.png", "gadget": f"commandpanel2commands-Button{i}"} for i, w in enumerate(names)]
     cmds = orders("garrison_out", "command_stop", "kill_unit", "command_patrol", "command_guard")
     n = "unitselectionpanel-"
 
@@ -693,9 +684,8 @@ def scenes(version, sizes, build, game, unitpanel, base):
                 w = game.unit(who)
                 over.append({"file": f"icons/{who}.png", "rect": r})
                 need.add(who)
-            if "order" in sizes:
-                g[n + "unitPlayerName"] = {"text": f"Player 1 ({civ})", "colour": [255, 255, 255]}
-                over.append({"file": samples + "owner.png", "gadget": n + "uhcOwnerColour"})
+            g[n + "unitPlayerName"] = {"text": f"Player 1 ({civ})", "colour": [255, 255, 255]}
+            over.append({"file": samples + "owner.png", "gadget": n + "uhcOwnerColour"})
             if commands:
                 over += cmds
         g.update({n + "unitStackButtonBigBackground": {"show": False}})
@@ -717,22 +707,29 @@ def scenes(version, sizes, build, game, unitpanel, base):
     def held(trains, holds):
         need.update(trains + holds)
         return [{"file": f"icons/{w}.png", "gadget": f"trainsandcontains-button{i}{j}"} for i, r in enumerate((trains, holds)) for j, w in enumerate(r)]
-    if "order" in sizes:
-        town = orders("panel_gather_point_economy01", "panel_gather_point_military01", "garrison_out", "town_bell", "kill_unit", "command_repair_stop")
-        shown = {"trainsandcontains": {"show": True}, "trainsandcontains-row0": {"show": True}, "trainsandcontains-row1": {"show": True},
-                 "trainsandcontains-row2": {"show": False}, "uhcFrame-column2": {"show": False}, n + "uhcStat1": {"text": "3 / 50"}}
-        add("14-town-center-queue", "TownCenter", "British", commands=False, extra=["uiarmybanners", "uiwonderpowerpanelmin", "uitrainsandcontainsmin"], gadgets=shown,
-            over=cells_of(["Settler", "Explorer", "Musketeer"]) + town + held(["Settler", "Settler", "Settler", "Musketeer", "Musketeer"], ["Settler", "Pikeman", "Hussar"]))
+    town = orders("panel_gather_point_economy01", "panel_gather_point_military01", "garrison_out", "town_bell", "kill_unit", "command_repair_stop")
+    shown = {"trainsandcontains": {"show": True}, "trainsandcontains-row0": {"show": True}, "trainsandcontains-row1": {"show": True},
+             "trainsandcontains-row2": {"show": False}, "trainsandcontains-rowLabel0": {"text": "Queue"},
+             "trainsandcontains-rowLabel1": {"text": "Contains"}, n + "uhcStat1": {"text": "3 / 50"}}
+    add("14-town-center-queue", "TownCenter", "British", commands=False, extra=["uiarmybanners", "uiwonderpowerpanelmin", "uitrainsandcontainsmin"], gadgets=shown,
+        over=cells_of(["Settler", "Explorer", "Musketeer"]) + town + held(["Settler", "Settler", "Settler", "Musketeer", "Musketeer"], ["Settler", "Pikeman", "Hussar"]))
+    rate = {n + "unitResourceRateLabel": {"show": True, "text": "Gather rate:"}, n + "unitResourceRateValue": {"show": True, "text": '0.84/s <icon="(16)(ui\\uhc\\cost_food)">'}}
+    add("15-gatherer", "Settler", "British", gadgets=rate, over=cells_of(["TownCenter", "House", "Market", "Mill", "Barracks", "Stable", "Dock"]))
+    add("16-three-costs", "AFRICANmamluk", "Egyptians")
+    add("17-six-multipliers", "Choiquero", "Argentines")
+    add("18-wachtmesteer", "Wachtmesteer", "Dutch")
+    add("19-menu-open", "Escopetero", gadgets={"mainGameMenu": {"show": True}})
+    add("20-long-name", "Escopetero", gadgets={n + "unitTypeName": {"text": "Mapuche Ironwood Clubman"}})
     add("04-villager", "Settler", "British", over=cells_of(["TownCenter", "House", "Market", "Mill", "Barracks", "Stable", "Dock"]))
     add("06-ship", "Caravel", "Portuguese")
     nine = [(w, 1) for w in ("Escopetero", "Musketeer", "Settler", "Falconet", "AFRICANmenelik", "Hussar", "Dragoon", "Skirmisher", "Pikeman")]
-    aside = lambda name: {n + "unitTypeName": {"text": " "}, n + "uhcNameAside": {"text": name}} if sizes["names"] == sizes["band"] else {}
+    aside = lambda name, size="": {n + "unitTypeName": {"text": " "}, n + "uhcNameAside" + size: {"text": name}}
     add("07-nine-types", "Escopetero", stack=nine, gadgets=aside("Escopetero"))
-    add("13-nine-types-long-name", "Escopetero", stack=nine, gadgets=aside("Mapuche Ironwood Clubman"))
+    add("13-nine-types-long-name", "Escopetero", stack=nine, gadgets=aside("Mapuche Ironwood Clubman", "Small"))
     powers = ["ui\\abilities\\ability_good_fortune", "ui\\abilities\\ability_informers", "ui\\abilities\\ability_ceasefire", "WoL\\ui\\abilities\\golden_age\\golden_age_1"]
     wonder = {f"WonderPowerPanel-Button{i + 1}": {"show": True, "background": p} for i, p in enumerate(powers)}
     add("08-asian-wonder-powers", "Escopetero", "Chinese", culture="Asi", gadgets=wonder, over=queue, moments={"wonder": True, "training": True})
-    add("09-native-resources", "Escopetero", "Lakota", culture="Nat")
+    add("09-native-resources", "Escopetero", "Lakota", culture="Nat", texts={"resource(food)": "12500", "resource(wood)": "18400", "resource(fame)": "10300"})
     pre = {}
     for c in ("Eur", "Asi", "Nat"):
         pre[f"SettlerCountDialog-defaultPanel{c}Min-preGW"] = {"show": True}
@@ -740,6 +737,7 @@ def scenes(version, sizes, build, game, unitpanel, base):
     add("10-before-great-war", "Escopetero", gadgets=pre)
     add("11-1024x768", "Escopetero", size=[1024, 768])
     add("12-1366x768", "Escopetero", size=[1366, 768])
+    menu_buttons(game, os.path.join(base, "art", "ui", "uhc"))
     square_costs(game, os.path.join(base, "art", "ui", "uhc"))
     icons = os.path.join(base, "icons")
     os.makedirs(icons, exist_ok=True)

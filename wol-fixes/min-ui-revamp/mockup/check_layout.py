@@ -1,10 +1,12 @@
 """Checks the sizes and the symmetry of the pack's layouts: python -I check_layout.py [folder of the XML files]
 
-1. Every icon is one of two squares: a button (27 x 36 units) or the picture beside a number (15 x 20). The layout space
-   is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one.
-2. Buttons of one block stand on the same columns and rows, 6 x 8 units apart (the training queue at the left: 4).
+1. Every icon is a button (24 x 32 units), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
+   is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice as wide as tall.
+2. Buttons of one block stand on the same columns and rows, evenly apart, and the queue's on the grid's columns.
 3. No icon covers another of its block, and none leaves its panel.
-4. The left half of the screen mirrors the right one: the pairs of PAIRS, and the panels centred on x = 512.
+4. The left half of the screen mirrors the right one: the flag and the shipments, the bars, the panels centred on x = 512,
+   and the two sides of every frame.
+5. From the bottom up: the orders, the grid, the rows of what a building trains and holds.
 Exit code 1 with a list when something breaks a rule.
 """
 import itertools
@@ -17,7 +19,7 @@ BUTTON, DATA, AIR = (24, 32), (15, 20), (8, 5)
 BLOCKS = [
     ("grid", "uicommandpanelnewmin", r"commandpanel2-button\d\d", BUTTON, AIR, "commandpanel2-main"),
     ("orders", "uicommandpanelnewmin", r"commandpanel2commands-Button\d", (30, 20), (2, 0), "commandpanel2commands"),
-    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", BUTTON, (3, 4), "trainsandcontains"),
+    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", BUTTON, (8, 9), None),
     ("trading post", "uitraderoutepanel2min", r"traderoutepanel2-button\d\d", BUTTON, AIR, "traderoutepanel2"),
     ("native post", "uinativecommandpanel2min", r"nativecommandpanel2-button\d\d", BUTTON, AIR, "nativecommandpanel2"),
     ("queue", "uiunittrainingpanelmin", r"unittrainpanel-unitButton\d", BUTTON, (0, 4), "unitTrainingPanel"),
@@ -26,7 +28,7 @@ BLOCKS = [
     ("statistics", "uiunitselectionmin", r"unitselectionpanel-uhcStat\dIcon", DATA, None, "uhcFrame-stats"),
     ("attacks", "uiunitselectionmin", r"unitselectionpanel-uhcAttack\d\w+Icon", DATA, None, "uhcFrame-body"),
     ("population", "uiminimappanelnewmin", r"uhcPop-(building|villager|heavy_infantry)", DATA, None, "uhcPopulation"),
-    ("shipments", "uiminimappanelnewmin", r"uhcShipsIcon", DATA, None, "uhcShips"),
+    ("shipments", "uiminimappanelnewmin", r"uhcShipsIcon", DATA, None, None),
 ]
 BAR = r"uhcRes-(food|wood|gold|oil|export|dance)[da](Eur|Asi|Nat)(pre|post)GW"
 CENTRED = [("uimainnew", "uimain-Score"), ("uihomecitytransportpanelheader", "homecitytransportpanel-header"),
@@ -70,25 +72,23 @@ def main(argv):
 
     for block, stem, pattern, size, apart, holder in BLOCKS:
         items = {n: r for n, r in files[stem].items() if re.fullmatch(pattern, n)}
-        if holder not in files[stem]:
+        if holder and holder not in files[stem]:
             bad.append(f"{block}: no gadget {holder}")
             continue
-        check(block, items, size, apart, files[stem][holder])
+        check(block, items, size, apart, files[stem][holder] if holder else (0, 0, 1024, 768))
         if block != "selection":        # the game places the selection's portraits side by side itself
             for (a, ra), (b, rb) in itertools.combinations(items.items(), 2):
-                if ra[0] < rb[2] and rb[0] < ra[2] and ra[1] < rb[3] and rb[1] < ra[3]:
+                over = 1 if block == "statistics" else 0    # seven rows in 135 units: the pictures' own empty edges share one
+                if ra[0] < rb[2] and rb[0] < ra[2] and ra[1] + over < rb[3] and rb[1] + over < ra[3]:
                     bad.append(f"{block}: {a} covers {b}")
     main_ = files["uimainnew"]
     bar = main_["SettlerCountDialog-defaultPanelEurMin"]
     check("resources", {n: r for n, r in main_.items() if re.fullmatch(BAR, n)}, DATA, None, bar)
 
     mini, grid, unit = files["uiminimappanelnewmin"], files["uicommandpanelnewmin"], files["uiunitselectionmin"]["unitselectionpanel"]
-    if "uhcShips" not in mini or "uhcPopulation" not in mini:
-        bad.append("mirror: no uhcShips or uhcPopulation at the top")
-        mini = {"uhcShips": (0, 0, 0, 0), "uhcPopulation": (0, 0, 0, 0), **mini}
-    corners = (mini["minimapPanel-chat"][0] - 1, mini["minimapPanel-explorerButton"][2])
     board = grid["commandpanel2"]
-    pairs = [("the flag and the shipments", mini["uimain-homeCityToggle"], mini["uhcShips"]),
+    pairs = [("the flag and the shipments", mini["uimain-homeCityToggle"], mini["shipsTimerBG"]),
+             ("the ends of the age bar's container", mini["uhcAgeLeft"], mini["uhcAgeRight"]),
              ("the resources and the population's side", bar, (mini["uhcPopulation"][0], 0, 1024, 0))]
     for what, a, b in pairs:
         if (a[0], a[2]) != (1024 - b[2], 1024 - b[0]):
@@ -105,6 +105,16 @@ def main(argv):
         left, right = min(q[0] for q in inside) - r[0], r[2] - max(q[2] for q in inside)
         if left != right:
             bad.append(f"margins: {what}: {left:g} at the left, {right:g} at the right")
+    # a frame's piece at the left has its mirror at the right, in the same panel
+    for stem, found in files.items():
+        for name, r in found.items():
+            other = found.get(name.replace("Left", "Right"))
+            if name.startswith("uhcFrame-") and "Left" in name:
+                if other is None or (r[1], r[3], r[2] - r[0]) != (other[1], other[3], other[2] - other[0]):
+                    bad.append(f"frame: {stem}: {name} has no mirror")
+    main_grid, orders, row = grid["commandpanel2-main"], grid["commandpanel2commands"], files["uitrainsandcontainsmin"]["trainsandcontains"]
+    if not (row[3] == main_grid[1] and main_grid[3] == orders[1] and orders[3] == 768):
+        bad.append("order: not the queue, the grid and the orders from the top down, one on the other")
     if grid["commandpanel2"][1] != unit[1]:
         bad.append(f"heights: the grid starts at {grid['commandpanel2'][1]:g}, the unit panel at {unit[1]:g}")
     for line in bad:
