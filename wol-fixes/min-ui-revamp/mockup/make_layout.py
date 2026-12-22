@@ -719,11 +719,62 @@ def menu_buttons(game, folder):
             fh.write(encode_png(np.clip(b + 0.5, 0, 255).astype(np.uint8)))
 
 
-def scenes(version, sizes, build, game, unitpanel, base):
-    samples = os.path.join(HERE, "samples").replace("\\", "/") + "/"
+def targets_of(game):
+    """{unit type: icon} of the multipliers: the pack's, then those of WoL's own cfg."""
     targets = {k: STAT + v for k, v in TARGETS.items()}
     args = game.keys()[0].get("attacktypeicons", [])
     targets.update({args[k].lower(): args[k + 2] for k in range(0, len(args) - 2, 3)})
+    return targets
+
+
+def fill(game, unit, civ, rects, orders):
+    """What the DLL will write for a unit chosen by hand in aoe3-blender-tools' studio (a review's "fill"):
+    {"gadgets", "over"}. `rects`: {gadget, lower case: its rectangle}; `orders`: the small row's entries."""
+    from aoe3game import unitpanel
+    n = "unitselectionpanel-"
+    gadgets, u = unit_values(game, unitpanel, unit, targets_of(game))
+    if not any("uhcAttack" in k for k in gadgets):
+        gadgets.update({f"uhcFrame-column{k}": {"show": False} for k in range(3)})
+    gadgets[n + "unitPlayerName"] = {"text": f"Player 1 ({civ})" if civ else "Player 1", "colour": [255, 255, 255]}
+    gadgets[n + "unitStackButtonBigBackground"] = {"show": False}
+    samples = os.path.join(HERE, "samples").replace("\\", "/") + "/"
+    over = [{"file": samples + "owner.png", "gadget": n + "uhcOwnerColour"}]
+    big, band = rects.get((n + "unitStackButtonBig0").lower()), rects.get((n + "buttonArea").lower())
+    portrait = u["portrait"] or u["icon"]
+    if big and band and portrait:
+        x = (band[0] + band[2] - big[2] + big[0]) / 2
+        over.append({"texture": portrait, "rect": [x, big[1], x + big[2] - big[0], big[3]]})
+    for i, e in enumerate(orders):
+        wide = os.path.join(HERE, "samples", "orderwide_" + e["icon"].split("\\")[-1].lower() + ".png")
+        if os.path.exists(wide):
+            over.append({"file": wide.replace("\\", "/"), "gadget": f"commandpanel2commands-Button{i}"})
+        elif e["icon"]:
+            over.append({"texture": e["icon"], "gadget": f"commandpanel2commands-Button{i}"})
+    return {"gadgets": gadgets, "over": over}
+
+
+# the situations' names in the studio's review; the first ones have a button of their own
+TITLES = {"01-nothing-selected": ("Nothing selected", "Nada seleccionado"), "02-soldier": ("One soldier", "Un soldado"),
+          "04-villager": ("Villager", "Aldeano"), "07-nine-types": ("Group (9 types)", "Grupo (9 tipos)"),
+          "05-building": ("Building", "Edificio"), "14-town-center-queue": ("Queue and contents", "Cola y contenido"),
+          "03-hero-many-attacks": ("Hero, 4 attacks", "Héroe, 4 ataques"), "06-ship": ("Ship", "Barco"),
+          "30-age": ("Age bar: age 1", "Barra de edad: edad 1"), "19-menu-open": ("Menu open", "Menú abierto"),
+          "08-asian-wonder-powers": ("Asian, wonder powers", "Asiática, poderes de maravillas"), "09-native-resources": ("Native", "Nativa"),
+          "15-gatherer": ("Gatherer's rate", "Ritmo de un recolector"), "16-three-costs": ("Three costs", "Tres costes"),
+          "17-six-multipliers": ("Six multipliers", "Seis multiplicadores"), "18-two-armors": ("Two armors", "Dos armaduras"),
+          "21-two-armors-ship": ("Ship with two armors", "Barco con dos armaduras"), "22-inventory": ("Building with an inventory", "Edificio con inventario"),
+          "23-trickle": ("One trickle", "Un goteo"), "24-trickles": ("Three trickles", "Tres goteos"),
+          "31-age": ("Age bar: age 2", "Barra de edad: edad 2"), "32-age": ("Age bar: age 3", "Barra de edad: edad 3"),
+          "33-age": ("Age bar: age 4", "Barra de edad: edad 4"), "34-age": ("Age bar: age 5", "Barra de edad: edad 5"),
+          "20-long-name": ("Long name", "Nombre largo"), "13-nine-types-long-name": ("Group with a long name", "Grupo con nombre largo"),
+          "10-before-great-war": ("Before the Great War", "Antes de la Gran Guerra"), "11-1024x768": ("1024 x 768 screen", "Pantalla de 1024 x 768"),
+          "12-1366x768": ("1366 x 768 screen", "Pantalla de 1366 x 768")}
+MAIN = 12
+
+
+def scenes(version, sizes, build, game, unitpanel, base):
+    samples = os.path.join(HERE, "samples").replace("\\", "/") + "/"
+    targets = targets_of(game)
     m = sizes["map"]
     cx = (m[0] + m[2]) / 2
     disc = {"file": samples + "minimap.png", "rect": [cx - 79.5, 556, cx + 79.5, 766.6], "round": True}
@@ -864,7 +915,12 @@ def scenes(version, sizes, build, game, unitpanel, base):
         with open(os.path.join(icons, f"banner_{b}.png"), "wb") as fh:
             fh.write(encode_png(game.texture("ui\\banners\\banner_" + b)[0]))
     with open(os.path.join(base, f"scenes-{version}.json"), "w", encoding="utf-8") as fh:
-        json.dump({"defaults": defaults, "scenes": out}, fh, indent=1)
+        order = [f"{version}-{k}" for k in TITLES]
+        out.sort(key=lambda s: order.index(s["name"]))
+        for k, scene in enumerate(out):
+            en, es = TITLES[scene["name"][len(version) + 1:]]
+            scene.update(title={"en": en, "es": es}, main=k < MAIN)
+        json.dump({"defaults": defaults, "free": {"over": small}, "scenes": out}, fh, indent=1)
 
 
 def main():
