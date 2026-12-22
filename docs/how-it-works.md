@@ -7347,6 +7347,8 @@ tactic. An action other than Move, MoveByGroup or Idle ends the watch.
 The optional directional start pair uses the cross and dot products of the horizontal
 forward vector and the first waypoint. A 30 degree cone keeps the straight start.
 With this pair the arrival watcher tolerates a 100 ms idle gap between waypoints.
+With `blend` no arrival clip is sent to a unit that is still turning (3 degrees within the last 40 ms or so). An order to
+a place close behind ends after one step and the game goes on turning the unit, and the clip's feet would glide round.
 
 With `combat <anim>` an order is held during action 15 (attack) too, with that clip. The cinematic command replaces the
 attack, a reload included, so nothing else is needed to cut it.
@@ -7361,8 +7363,9 @@ other actions (a start or stop clip, a change of tactic) the clip itself takes h
 
 The same option draws a turn in place. In Idle and Attack the game turns the whole model at about 170 degrees a second,
 so the figure would glide round the gun. The world tick adds up the heading changes; the observer turns each foot's mark
-back by them, which keeps it on its place on the ground, and when a foot is left behind it steps in 175 ms to a point
-ahead of its place in the clip. The hips face the way he goes, the chest and head less, the arms swing against the legs,
+back by them, which keeps it on its place on the ground, and when a foot is left behind it steps to a point
+ahead of its place in the clip, in 175 ms or, behind the trail, where he goes faster, in as little as 95. A foot
+is never left farther behind than a stride. The hips face the way he goes, the chest and head less, the arms swing against the legs,
 and the hips drop as far as the longer leg needs. The wheels roll against each other and settle on the nearest spoke. When
 the gun stands, he closes his feet onto the clip's own marks; a blend that starts meanwhile takes the pose over. The
 clock for all this is the world's time carried on between two updates, since the game draws more often than it updates.
