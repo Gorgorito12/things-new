@@ -42,6 +42,8 @@ using ResolveFn = std::int32_t(__thiscall*)(const char* unit, void* const* name)
 using SendAnimFn = void(__thiscall*)(char* game, std::int32_t player, std::int32_t unit,
                                      std::int32_t animation, std::int32_t variant, std::int32_t loop,
                                      std::int32_t event, std::int32_t noIdlePop);
+using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
+using TacticAnimFn = std::int32_t(__thiscall*)(const char* unit);
 using DeleteCommandFn = void(__thiscall*)(char* command, int deleteMemory);
 
 extern "C" void UhcMoveStartQueueStock();
@@ -52,6 +54,9 @@ const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFrom
 const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
 const auto kResolve = reinterpret_cast<ResolveFn>(uhc::sites::kMoveStartResolveAnim.va);
 const auto kSendAnim = reinterpret_cast<SendAnimFn>(uhc::sites::kMoveStartSendAnim.va);
+
+const auto kShowAnim = reinterpret_cast<ShowAnimFn>(uhc::sites::kMoveStartShowAnim.va);
+const auto kWalkAnim = reinterpret_cast<TacticAnimFn>(uhc::sites::kMoveStartWalkAnim.va);
 
 template <class T>
 T Field(const void* object, std::size_t offset) {
@@ -194,6 +199,13 @@ struct Turn {
   int air = -1;                 // the foot that is stepping
   double airStart = 0;
   float airTime = 0, face = 0, wheel = 0;
+  // In tow (any tactic but the line's): the unit's turn, and the walk shown for the end of it.
+  int towLast = -1;
+  float towHeading = 0, towYaw = 0, towLate = 0;
+  bool towWalk = false;
+  int towAnim = -1;             // the walk last shown so
+  float bend = 0;               // how far the gun is behind the unit's turn, at the hitch
+  float bendRate = 0;           // and how fast it comes back, per ms
 };
 std::unordered_map<int, Turn> tracked;
 std::unordered_map<void*, Turn*> active;
@@ -824,17 +836,99 @@ const Motion* Rule(const char* unit) {
   return nullptr;
 }
 
-void Update(Turn& t, const char* unit, int now, const char* db) {
+// `blend`, in tow: how far the gun bends at the hitch. The game keeps the direction the gun had ([visual+6Ch],
+// a vector) and brings it 3 % nearer to the unit's at every update, so the angle goes by the frame rate. Here
+// it goes by the world's clock, up to a right angle. Only the drawing reads it.
+constexpr float kBendTime = 650.f;  // ms: a turn back on itself at the gun's 170 degrees a second bends it 90
+constexpr float kStraightTime = 140.f, kStraightSpeed = .0045f;  // once it has turned: straight in half a second
+constexpr float kNearer = .97f;
+
+void Bend(Turn& t, const char* unit, float heading, float turn, int ms) {
+  auto* visual = Field<char*>(unit, 0x60);
+  if (!visual) return;
+  auto* late = reinterpret_cast<float*>(visual + 0x6C);
+  if (ms < 0) {
+    t.bend = late[0] == 0 && late[2] == 0 ? 0.f : std::remainder(heading-std::atan2(late[0], late[2]), XM_2PI);
+  } else {
+    // From one pace to the other over some 100 ms, so that the gun does not jerk as the turn ends.
+    const float want = std::abs(turn) < .0005f*float(ms) ? 1.f/kStraightTime : 1.f/kBendTime;
+    t.bendRate += (want-t.bendRate)*(1.f-std::exp(-float(ms)/60.f));
+    t.bend += turn;
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-t.bendRate*float(ms))), kStraightSpeed*float(ms));
+    t.bend -= std::copysign(back, t.bend);
+  }
+  t.bend = std::clamp(t.bend, -XM_PIDIV2, XM_PIDIV2);
+  const float before = heading - t.bend/kNearer;
+  late[0] = std::sin(before);
+  late[1] = 0;
+  late[2] = std::cos(before);
+}
+
+// `blend`, in tow: a unit that arrives before it has turned all the way is given its idle animation while the
+// game goes on turning it, so mule and man glide round. They keep walking until the turn ends. The world's
+// clock and the unit's heading decide it, for every player's units: the same on every machine.
+void Tow(Turn& t, char* unit, const char* mgr, int now) {
+  const float h = std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28));
+  if (now == t.towLast) return Bend(t, unit, h, 0, 0);
+  const bool next = t.towLast >= 0 && now > t.towLast && now-t.towLast <= 250;
+  const float turn = next ? std::remainder(h-t.towHeading, XM_2PI) : 0.f;
+  t.towYaw += turn;
+  t.towLate = next ? t.towYaw - (t.towYaw-t.towLate)*std::exp(-float(now-t.towLast)/40.f) : t.towYaw;
+  Bend(t, unit, h, turn, next ? now-t.towLast : -1);
+  t.towHeading = h;
+  t.towLast = now;
+  const auto* visual = Field<const char*>(unit, 0x60);
+  const auto* model = visual ? Field<const char*>(visual, 0) : nullptr;
+  auto* idle = ActionType(mgr) == kIdle ? Field<char*>(mgr, 0x24) : nullptr;
+  if (!model || !idle) {  // an order has its own animation
+    t.towWalk = false;
+    return;
+  }
+  auto& instead = *reinterpret_cast<int*>(idle + 0x78);  // the idle action shows this one while it is not -1
+  if (t.towWalk) {
+    if (std::abs(turn) < .002f) {
+      t.towWalk = false;
+      if (instead == t.towAnim) instead = -1;  // and the game goes back to its own
+    }
+    return;
+  }
+  if (t.towAnim >= 0 && instead == t.towAnim) instead = -1;  // an order cut the last one short
+  if (instead != -1 || std::abs(t.towYaw-t.towLate) < .05f || std::abs(turn) < .002f) return;  // 3 degrees, as in Swinging
+  const int walk = kWalkAnim(unit);
+  if (Field<int>(model, 0x14) != walk && !kShowAnim(unit, walk, 0, nullptr)) return;
+  *reinterpret_cast<float*>(unit + 0xB0) = 1.f;  // its pace: the game's own follows the unit's speed, now none
+  instead = t.towAnim = walk;
+  t.towWalk = true;
+  static int told = 0;
+  if (told < 12) {
+    ++told;
+    uhc::Log(L"moveStartAnimation: blend (tow) on unit %d at %d ms, walks until it has turned", t.id, now);
+  }
+}
+
+void Update(Turn& t, char* unit, int now, const char* db) {
   const auto* rule = Rule(unit);
   const auto* mgr = rule ? Field<const char*>(unit, 0x58) : nullptr;
   const auto* set = mgr ? Field<const char*>(Field<const char*>(unit, 0x5C), 0x44) : nullptr;
   if (!set || !db || Field<float>(unit, 0x64) <= 0 || Field<int>(unit, 0x6C) != -1 ||
       !ConfiguredTactic(db, set, mgr, *rule)) {
+    if (set && db && rule->blend && Field<float>(unit, 0x64) > 0 && Field<int>(unit, 0x6C) == -1) {
+      Tow(t, unit, mgr, now);
+    } else {
+      t.towLast = -1;
+      t.towWalk = false;
+    }
     t.last = t.sampled = -1;
     t.seen = -1;
     t.correction = 0;
     t.duration = 0;
     return;
+  }
+  t.towLast = -1;
+  t.towWalk = false;
+  if (auto* idle = t.towAnim >= 0 && ActionType(mgr) == kIdle ? Field<char*>(mgr, 0x24) : nullptr) {
+    if (Field<int>(idle, 0x78) == t.towAnim) *reinterpret_cast<int*>(idle + 0x78) = -1;  // unhitched in the turn
+    t.towAnim = -1;
   }
   const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C);
   const float h = std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28));
@@ -1278,7 +1372,8 @@ Outcome ApplyMoveStart(const Config& config) {
   if (!VerifyAll("moveStartAnimation", {&sites::kNetCommandQueue, &sites::kUnitById, &sites::kBStringFromWide,
                                       &sites::kBStringFree, &sites::kMoveStartResolveAnim,
                                       &sites::kMoveStartSendAnim, &sites::kMoveStartQueueCall,
-                                      &sites::kMoveStartUiQueueCall}) ||
+                                      &sites::kMoveStartUiQueueCall, &sites::kMoveStartShowAnim,
+                                      &sites::kMoveStartWalkAnim}) ||
       (steps::enabled && !steps::Install()) || !AddWorldTick(&Tick) || !WriteJmp(sites::kNetCommandQueue.va,
                                       reinterpret_cast<const void*>(&UhcMoveStartQueueHook), 8)) {
     return Outcome::kFailed;

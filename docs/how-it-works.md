@@ -7370,6 +7370,17 @@ and the hips drop as far as the longer leg needs. The wheels roll against each o
 the gun stands, he closes his feet onto the clip's own marks; a blend that starts meanwhile takes the pose over. The
 clock for all this is the world's time carried on between two updates, since the game draws more often than it updates.
 
+In any other tactic (in tow) `blend` does two things, both from the world tick. A unit reaches its point before it has
+turned all the way, and the game gives it its idle animation while it goes on turning it for up to 0.7 s. When the
+unit's action is Idle and it is more than 3 degrees behind its turn, the key shows the tactic's walk animation (0x4888D2,
+through 0x486E40) with the rate `[unit+0B0h]` at 1. The idle action's update puts its own animation back at once
+whenever it finds another, so the key also names the walk in `[action+78h]`, the animation that update shows instead of
+its own while the field is not −1; when the heading stops changing the field goes back to −1 and the game returns to its
+idle. The second is the angle at the hitch. The game keeps the direction the towed piece had (`[visual+6Ch]`, a vector) and brings it 3 %
+nearer to the unit's at every update, so it bends less the faster the game draws. The tick keeps the angle itself, with a
+time constant of 650 ms and at most 90 degrees while the unit turns and of 140 ms once it has turned (at most 260
+degrees a second, so a right angle is straight in about half a second), and writes the direction that the game's 3 % turns into it.
+
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
 For each stationary unit in the configured tactic it tracks heading changes across

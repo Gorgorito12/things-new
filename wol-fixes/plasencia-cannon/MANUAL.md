@@ -5,7 +5,8 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
 1. Copy [`files/art/`](files/art/) into the game's `art/` directory, keeping its subdirectories. Copy
    [`plasencia500.tactics`](files/data/tactics/plasencia500.tactics) to `data/tactics/`.
 2. In `data/protoy.xml`, in the unit `IMPlasenciaCannon`, change `<Tactics>dynamitecannon.tactics</Tactics>` to
-   `<Tactics>plasencia500.tactics</Tactics>`. Nothing else of the unit changes: its `AnimFile` already names
+   `<Tactics>plasencia500.tactics</Tactics>`, and in its `CannonAttack` change `<ROF>5.000000</ROF>` to
+   `<ROF>6.000000</ROF>`: the shot and the reload are made for 6 s. Nothing else of the unit changes: its `AnimFile` already names
    `WoL\units\immigrants\plasencia\cannon.xml`.
 3. Rebuild any compiled `.xmb` file of `protoy.xml` and of the tactics, or move the stale copies out of the game
    folder so the game reads the loose data. Keep them with your backup for removal.

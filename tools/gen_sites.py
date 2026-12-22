@@ -1160,6 +1160,10 @@ SITES = [
     # Move start animation: resolved on the unit's current visual and sent through the stock cinematic command.
     ("MoveStartResolveAnim", 0x49DCD4, 0x13),
     ("MoveStartSendAnim", 0x82F689, 0x18),
+    # blend, the turn that goes on after the unit has arrived: shows an animation on the unit, thiscall(unit, anim,
+    # variant, unit action or 0), ret 0Ch; the current tactic's walk animation, thiscall(unit)
+    ("MoveStartShowAnim", 0x486E40, 0x0D),
+    ("MoveStartWalkAnim", 0x4888D2, 0x0C),
     ("MoveStartQueueCall", 0x83366B, 5),
     ("MoveStartUiQueueCall", 0x8461B7, 5),  # the world view's right-click path to the same queue
     # killSpawn: the head of the placement test PLACE FUN_0050703D (world vtable +14h, thiscall, 11 arguments,

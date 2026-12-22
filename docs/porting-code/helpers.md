@@ -1499,6 +1499,12 @@ inline constexpr Site kMoveStartResolveAnim{"MoveStartResolveAnim", 0x0049DCD4, 
 inline constexpr std::uint8_t kMoveStartSendAnimBytes[] = {0x8B, 0x89, 0x3C, 0x01, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xFE, 0x00, 0x00, 0x00, 0x56, 0x8B, 0x74, 0x24, 0x08, 0x83, 0xFE, 0xFF, 0x75, 0x0F};
 inline constexpr Site kMoveStartSendAnim{"MoveStartSendAnim", 0x0082F689, kMoveStartSendAnimBytes, sizeof(kMoveStartSendAnimBytes)};
 
+inline constexpr std::uint8_t kMoveStartShowAnimBytes[] = {0x51, 0x55, 0x8B, 0xE9, 0x8B, 0x4D, 0x60, 0x85, 0xC9, 0x0F, 0x84, 0xFB, 0xA7};
+inline constexpr Site kMoveStartShowAnim{"MoveStartShowAnim", 0x00486E40, kMoveStartShowAnimBytes, sizeof(kMoveStartShowAnimBytes)};
+
+inline constexpr std::uint8_t kMoveStartWalkAnimBytes[] = {0x51, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x47, 0x58, 0x85, 0xC0, 0x74, 0x14};
+inline constexpr Site kMoveStartWalkAnim{"MoveStartWalkAnim", 0x004888D2, kMoveStartWalkAnimBytes, sizeof(kMoveStartWalkAnimBytes)};
+
 inline constexpr std::uint8_t kMoveStartQueueCallBytes[] = {0xE8, 0xAA, 0x53, 0xD3, 0xFF};
 inline constexpr Site kMoveStartQueueCall{"MoveStartQueueCall", 0x0083366B, kMoveStartQueueCallBytes, sizeof(kMoveStartQueueCallBytes)};
 

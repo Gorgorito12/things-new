@@ -19,6 +19,7 @@ KEY = ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_
        "combat Bombard_push_hurry blend")
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/plasencia500.tactics"
+OLD_ROF, NEW_ROF = 5.0, 6.0          # the culverin's; the shot and the reload are made for it
 OLD_TACTICS, NEW_TACTICS = "dynamitecannon.tactics", "plasencia500.tactics"
 
 
@@ -37,8 +38,9 @@ def edit_xml(path, edit):
     return bom + edit(text, "\r\n" if "\r\n" in text else "\n").encode(codec)
 
 
-def set_tactics(text, newline):
-    """The unit's <Tactics> line pointed at the pack's file; every other byte of the table is kept."""
+def set_unit(text, newline):
+    """The unit's <Tactics> line pointed at the pack's file and its <ROF> made the culverin's, unless the
+    team has given it another since; every other byte of the table is kept."""
     units = list(re.finditer(rf'<Unit\b[^>]*\bname\s*=\s*"{UNIT}"[^>]*>.*?</Unit>', text, re.S | re.I))
     if len(units) != 1:
         raise ValueError(f"{PROTO} has {len(units)} units named {UNIT}; the pack needs exactly one")
@@ -46,16 +48,15 @@ def set_tactics(text, newline):
     lines = re.findall(r"<Tactics>([^<]*)</Tactics>", block)
     if len(lines) != 1:
         raise ValueError(f"{UNIT} has {len(lines)} Tactics lines in {PROTO}")
-    if lines[0].strip().lower() == NEW_TACTICS:
-        return text
-    if lines[0].strip().lower() != OLD_TACTICS:
+    if lines[0].strip().lower() not in (OLD_TACTICS, NEW_TACTICS):
         raise ValueError(f"{UNIT} uses {lines[0].strip()} in {PROTO}, not {OLD_TACTICS}")
     block = block.replace(f"<Tactics>{lines[0]}</Tactics>", f"<Tactics>{NEW_TACTICS}</Tactics>")
+    block = re.sub(r"(<ROF>)([^<]*)(</ROF>)", lambda m: f"{m[1]}{NEW_ROF:.6f}{m[3]}" if float(m[2]) == OLD_ROF else m[0], block)
     return text[:units[0].start()] + block + text[units[0].end():]
 
 
 def desired_files(root):
-    desired = {PROTO: edit_xml(root / PROTO, set_tactics)}
+    desired = {PROTO: edit_xml(root / PROTO, set_unit)}
     for path in sorted(FILES.rglob("*")):
         if path.is_file():
             rel = path.relative_to(FILES).as_posix()
