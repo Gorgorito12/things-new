@@ -34,7 +34,7 @@ SIZES = {
               chat=(1, 708, 65, 772), flare=(1, 708, 65, 772), corner=(146, 708, 210, 772),
               stats=(244, 628, 310, 768), names=(310, 628, 780, 668),
               portrait=(312, 670, 372, 750), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
-              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20), held=(15, 20)),
+              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20), held=(14, 18)),
 }
 OFF = "1100 0 1110 10"          # outside the screen: a gadget the game still finds by its name
 
@@ -435,9 +435,9 @@ class Build:
             y += tall
         # what a building trains and holds, up to three rows on top of the grid: the game stacks them from there up
         # (FUN_009B821A), and writes "Queue" or "Contains" in the label of each list's first row. As wide as the grid and
-        # low, to cover little of the map: small buttons, a thin rope over each row and none under it
+        # low, to cover little of the map: small buttons side by side, a thin rope over each row and none under it
         g, q, (qw, qh) = post, "uitrainsandcontainsmin", s["held"]
-        h = qh + 4
+        h = qh + 2
         for i in range(3):
             row = (g[0], g[1] - h * (2 - min(i, 1)), g[2], g[1] - h * (1 - min(i, 1)))
             if i == 0:
@@ -446,11 +446,11 @@ class Build:
             for a in ("background", "texturecoords"):
                 self.u.set_attr(holder, a, None)
             for x in [art(f"uhcFrame-Queue{i}Board", row, 6, *BLACK, solid=True), art(f"uhcFrame-Queue{i}Wood", (row[0], row[1], g[0] + 50, row[3]), 7, *WOOD),
-                      art(f"uhcFrame-Queue{i}Rod", (g[0] + 49, row[1] + 3, g[0] + 52, row[3]), 8, SMALL, (204, 14, 209, 74))] + knots(f"Queue{i}", row, 9, low=False, t=3):
+                      art(f"uhcFrame-Queue{i}Rod", (g[0] + 49, row[1] + 2, g[0] + 52, row[3]), 8, SMALL, (204, 14, 209, 74))] + knots(f"Queue{i}", row, 9, low=False, t=2):
                 self.u.insert(holder, 0, x)
-            self.place(q, f"trainsandcontains-rowLabel{i}", (row[0] + 4, row[1] + 3, g[0] + 49, row[3]), textfont="StatAreaText", textfontsize="12")
+            self.place(q, f"trainsandcontains-rowLabel{i}", (row[0] + 4, row[1] + 2, g[0] + 49, row[3]), textfont="StatAreaText", textfontsize="12")
             for j in range(6):
-                self.place(q, f"trainsandcontains-button{i}{j}", (g[0] + 57 + 24 * j, row[1] + 3, g[0] + 57 + 24 * j + qw, row[1] + 3 + qh))
+                self.place(q, f"trainsandcontains-button{i}{j}", (g[0] + 55 + (qw + 1) * j, row[1] + 2, g[0] + 55 + (qw + 1) * j + qw, row[1] + 2 + qh))
         # the panels of a trading post, on a trade route and on a native settlement: the grid's place, the portrait and
         # the name over its two first columns and the buttons in the other four
         for q, root, portrait, name in (("uitraderoutepanel2min", "traderoutepanel2", "TradeRoutePortrait", "CurrentLevel"),

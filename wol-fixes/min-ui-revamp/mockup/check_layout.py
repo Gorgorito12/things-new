@@ -1,6 +1,6 @@
 """Checks the sizes and the symmetry of the pack's layouts: python -I check_layout.py [folder of the XML files]
 
-1. Every icon is a button (24 x 32 units, 15 x 20 in the building's queue), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
+1. Every icon is a button (24 x 32 units, 14 x 18 in the building's queue: 26 x 25 px), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
    is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice as wide as tall.
 2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue is as wide as the grid.
 3. No icon covers another of its block, and none leaves its panel.
@@ -19,7 +19,7 @@ BUTTON, DATA, AIR = (24, 32), (15, 20), (8, 5)
 BLOCKS = [
     ("grid", "uicommandpanelnewmin", r"commandpanel2-button\d\d", BUTTON, AIR, "commandpanel2-main"),
     ("orders", "uicommandpanelnewmin", r"commandpanel2commands-Button\d", (30, 20), (2, 0), "commandpanel2commands"),
-    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", (15, 20), (9, 4), None),
+    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", (14, 18), (1, 2), None),
     ("trading post", "uitraderoutepanel2min", r"traderoutepanel2-button\d\d", BUTTON, AIR, "traderoutepanel2"),
     ("native post", "uinativecommandpanel2min", r"nativecommandpanel2-button\d\d", BUTTON, AIR, "nativecommandpanel2"),
     ("queue", "uiunittrainingpanelmin", r"unittrainpanel-unitButton\d", BUTTON, (0, 4), "unitTrainingPanel"),
