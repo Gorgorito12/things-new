@@ -2,7 +2,7 @@
 
     <aoe3-blender-tools>\\venv\\Scripts\\python -I make_layout.py --tools <aoe3-blender-tools> --game <WoL copy> --out <folder>
 
-Writes <out>\\E\\data (the layout files) and <out>\\scenes-E.json, for aoe3-blender-tools' tools\\hud_shot.py.
+Writes <out>\\F\\data (the layout files) and <out>\\scenes-F.json, for aoe3-blender-tools' tools\\hud_shot.py.
 The copy is only read. Every rectangle is in the game's 1024 x 768 layout space, whole numbers.
 
 The sizes follow the rules that check_layout.py checks: a button is 24 x 32 units, an order 30 x 20 (their pictures are
@@ -29,12 +29,12 @@ EMPTY = "ui\\uhc\\empty"                                  # nothing: a cell's pi
 DATA = (15, 20)          # the picture beside a number: 28 x 28 px at 1920 x 1080
 SIZES = {
     # 140 units tall as WoL's own panels; the orders under the grid and the queue over it, where the game puts them
-    "E": dict(bar=(0, 0, 348, 28), top=(352, 0, 672, 40), flag=(372, 4, 412, 34), age=(399, 0, 625, 40), ships=(612, 4, 652, 34),
+    "F": dict(bar=(0, 0, 348, 28), top=(352, 0, 672, 40), flag=(564, 5, 600, 32), age=(352, 0, 578, 40), ships=(606, 4, 640, 31),
               pop=(676, 0, 874, 28), banner=(31, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
               chat=(1, 708, 65, 772), flare=(1, 708, 65, 772), corner=(146, 708, 210, 772),
               stats=(244, 628, 310, 768), names=(310, 628, 780, 668),
               portrait=(312, 670, 372, 750), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
-              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20), held=(14, 18)),
+              grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), order=(30, 20)),
 }
 OFF = "1100 0 1110 10"          # outside the screen: a gadget the game still finds by its name
 
@@ -222,11 +222,10 @@ class Build:
             self.place(main, name, (new[0] + round((r[0] - old[0]) * sx), new[1] + round((r[1] - old[1]) * sy),
                                     new[0] + round((r[2] - old[0]) * sx), new[1] + round((r[3] - old[1]) * sy)))
 
-        # the age bar's container made longer at both ends, for the flag and the shipments. In the minimap's file: only the
-        # minimized interface has them, and the normal one keeps its age bar
+        # the age bar's container made longer at its right, for the flag and the shipments; the whole of it is centred. In
+        # the minimap's file: only the minimized interface has it, and the normal one keeps its age bar
         tex, (x1, y1, x2, y2) = "ui\\ingame\\ingame_ui_02x_ypack", s["top"]
-        for side, r, crop in (("Left", (x1, y1, x1 + 15, y2), (566, 394, 596, 468)), ("LeftWood", (x1 + 15, y1, new[0] + 24, y2), (597, 394, 618, 468)),
-                              ("RightWood", (new[2] - 24, y1, x2 - 15, y2), (970, 394, 991, 468)), ("Right", (x2 - 15, y1, x2, y2), (992, 394, 1022, 468))):
+        for side, r, crop in (("RightWood", (new[2] - 26, y1, x2 - 15, y2), (780, 394, 991, 468)), ("Right", (x2 - 15, y1, x2, y2), (992, 394, 1022, 468))):
             self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art(f"uhcAge{side}", r, 16, tex, crop))
         # the menu and its buttons in the panels' dark wood. This file is the normal interface's too: the menu changes there as well
         for e in [x for top in self.doc(main).elements() for x in (top, *top.walk())]:
@@ -260,14 +259,15 @@ class Build:
             q = s[key]
             self.place(m, "minimapPanel-" + name, q)
         self.place(m, "uimain-homeCityToggle", s["flag"], z="20")
-        # the shipments, the flag's mirror at the container's other end: the picture and the number, the bar below
-        b = s["ships"]
-        mid = (b[0], b[1], b[2], b[1] + DATA[1] + 2)
+        # the shipments beside the flag, which is their picture. The bar of the next one runs around the flag: the DLL fills
+        # uhcShipsRing (a pie, as the one of a train button) and the flag covers all of it but its edge
+        b, f = s["ships"], s["flag"]
         self.place(m, "shipsDisplayBG", OFF)
-        self.place(m, "shipsDisplay", (mid[0] + DATA[0] + 3, mid[1], mid[2] - 4, mid[3]), textfont="NumbersFont")
+        self.place(m, "shipsDisplay", b, textfont=BIG_NAME[0], textfontsize=str(BIG_NAME[1]))
         for name in ("shipsTimerBG", "shipsTimerFG"):
-            self.place(m, name, (b[0], b[3] - 6, b[2], b[3]), z="21" if name.endswith("BG") else "22")
-        self.u.insert(panel.parent, 0, self.data("uhcShipsIcon", mid, 20, "ui\\ingame\\ingame_shipment_button"))
+            self.place(m, name, OFF)
+        ring = (f[0] - 3, f[1] - 4, f[2] + 3, f[3] + 4)
+        self.u.insert(panel.parent, 0, f'<gadget name="uhcShipsRing" type="button" size1024="{rect(ring)}" z="18" background="{EMPTY}" donthighlight=""/>')
         y, h, w = s["banner"]
         self.place("uiarmybanners", "idleVillagerBanner", (0, y, w, y + h))
         k = 0
@@ -333,9 +333,11 @@ class Build:
             self.u.insert(unit, 0, text(n + name, r, 108, font=font[0], size=font[1], align=side))
         body_y = names[3]
         # a mine's amount, a trickle's rate or a gatherer's
+        # one line that ends under the owner's name: the DLL writes the label and the value together, so that several
+        # trickles fit
         for kind in ("Resource", "ResourceRate"):
-            self.place(p, f"{n}unit{kind}Label", (names[2] - 199, half_, names[2] - 79, low_), textjustifyright="")
-            self.place(p, f"{n}unit{kind}Value", (names[2] - 75, half_, names[2] - 8, low_))
+            self.place(p, f"{n}unit{kind}Label", OFF)
+            self.place(p, f"{n}unit{kind}Value", (names[2] - 235, half_, names[2] - 10, low_), textjustifyright="", textfont="StatText", textfontsize="12")
         # the frame: the woods, the ropes with their jute and knots, and the copper rods between the columns
         rope = (440, 500, 454, 729)
         deco = [
@@ -348,9 +350,11 @@ class Build:
         four = cells((col[0] + 2, names[3], col[2] - 4, 768), 4, 2)
         for k, r in enumerate(four[1:]):
             deco.append(art(f"uhcFrame-column{k}", (r[0] - 3, names[3] + 2, r[0], 768), 106, SMALL, (204, 14, 209, 226)))
-        # special stats, from the bottom up; an eighth value (a unit that costs three resources) goes beside the second one
+        # special stats, from the bottom up; an eighth value (three resources, or two armor types) goes beside the second,
+        # third or fourth one: the line of sight beside the population, else the train time beside the line of sight
         grid = [t for k in range(7) for t in pair(f"{n}uhcStat{k}", (st[0] + 7, 748 - 19 * k, st[2] - 4, 768 - 19 * k), 108)]
-        grid += pair(n + "uhcStat7", (st[0] + 36, 729, st[2], 749), 108)
+        for k in (1, 2, 3):
+            grid += pair(f"{n}uhcStatSide{k}", (st[0] + 36, 748 - 19 * k, st[2], 768 - 19 * k), 108)
         grid.append(text(n + "uhcStatus", (names[0] + 6, top + 19, 495, low_ + 1), 108, colour="255 220 90"))
         # the attack columns: a title and the damage in the first line, four traits, four multipliers; the DLL puts the
         # fifth and sixth multipliers in the traits that the attack does not have
@@ -434,10 +438,8 @@ class Build:
             self.place(c, f"TreasurePanel-text{name}", (body[0], y, body[2], y + tall), textfont="StatText", textfontsize="12")
             y += tall
         # what a building trains and holds, up to three rows on top of the grid: the game stacks them from there up
-        # (FUN_009B821A), and writes "Queue" or "Contains" in the label of each list's first row. As wide as the grid and
-        # low, to cover little of the map: small buttons side by side, a thin rope over each row and none under it
-        g, q, (qw, qh) = post, "uitrainsandcontainsmin", s["held"]
-        h = qh + 2
+        # (FUN_009B821A). As tall as today's rows (38), with the grid's buttons in the grid's columns and no words
+        g, q, h = post, "uitrainsandcontainsmin", 38
         for i in range(3):
             row = (g[0], g[1] - h * (2 - min(i, 1)), g[2], g[1] - h * (1 - min(i, 1)))
             if i == 0:
@@ -445,12 +447,12 @@ class Build:
             holder = self.place(q, f"trainsandcontains-row{i}", row)
             for a in ("background", "texturecoords"):
                 self.u.set_attr(holder, a, None)
-            for x in [art(f"uhcFrame-Queue{i}Board", row, 6, *BLACK, solid=True), art(f"uhcFrame-Queue{i}Wood", (row[0], row[1], g[0] + 50, row[3]), 7, *WOOD),
-                      art(f"uhcFrame-Queue{i}Rod", (g[0] + 49, row[1] + 2, g[0] + 52, row[3]), 8, SMALL, (204, 14, 209, 74))] + knots(f"Queue{i}", row, 9, low=False, t=2):
+            for x in [art(f"uhcFrame-Queue{i}Back", row, 6, *BLACK, solid=True),
+                      art(f"uhcFrame-Queue{i}Board", (g[0] + 4, row[1] + 3, g[2] - 4, row[3]), 7, SMALL, (203, 5, 645, 78))] + knots(f"Queue{i}", row, 9, low=False):
                 self.u.insert(holder, 0, x)
-            self.place(q, f"trainsandcontains-rowLabel{i}", (row[0] + 4, row[1] + 2, g[0] + 49, row[3]), textfont="StatAreaText", textfontsize="12")
+            self.place(q, f"trainsandcontains-rowLabel{i}", OFF)
             for j in range(6):
-                self.place(q, f"trainsandcontains-button{i}{j}", (g[0] + 55 + (qw + 1) * j, row[1] + 2, g[0] + 55 + (qw + 1) * j + qw, row[1] + 2 + qh))
+                self.place(q, f"trainsandcontains-button{i}{j}", (cols[j], row[1] + 6, cols[j] + bw, row[1] + 6 + bh))
         # the panels of a trading post, on a trade route and on a native settlement: the grid's place, the portrait and
         # the name over its two first columns and the buttons in the other four
         for q, root, portrait, name in (("uitraderoutepanel2min", "traderoutepanel2", "TradeRoutePortrait", "CurrentLevel"),
@@ -549,18 +551,17 @@ def unit_values(game, unitpanel, name, targets, hp=None):
         att = [a for a in att if a["damage"]]
     out = attack_cells(att, game.strings, targets)
     res = {"food": "food", "wood": "wood", "gold": "gold", "fame": "fame", "trade": "trade"}
-    kind, armor = max(u["armor"], key=lambda a: a[1], default=("Hand", 0))
-    against = STAT + DAMAGE.get(kind.lower(), "attack")
-    stats = [(STAT + "armor", f'{num(armor * 100)}% <icon="(16)({against})">') if armor else None,
-             (STAT + "los", num(u["los"])),
-             (STAT + "speed", num(u["speed"])) if u["speed"] else None,
-             (STAT + "traintime", num(u["train"])) if u["train"] else None,
-             ("ui\\cursors\\cursor_garrison", f"0 / {u['contain']}") if u["contain"]
-             else (STAT + "building", num(u["pop"])) if u["pop"] else None]
-    stats = [x for x in stats if x] + [("ui\\uhc\\cost_" + res[t.lower()], num(v)) for t, v in u["cost"] if v and t.lower() in res]
-    if len(stats) > 7:      # the population, or else the train time, goes beside the line of sight
-        stats.append(stats.pop(4 if u["pop"] or u["contain"] else 3))
-    for i, (picture, value) in enumerate(stats[:8]):
+    stats = [(STAT + "armor", f'{num(v * 100)}% <icon="(16)({STAT + DAMAGE.get(k.lower(), "attack")})">') for k, v in u["armor"] if v]
+    people = ("ui\\cursors\\cursor_garrison", f"0 / {u['contain']}") if u["contain"] else (STAT + "building", num(u["pop"])) if u["pop"] else None
+    stats += [people] if people else []
+    at = len(stats)                 # the line of sight's row
+    stats += [(STAT + "los", num(u["los"]))] + [(STAT + k, num(v)) for k, v in (("speed", u["speed"]), ("traintime", u["train"])) if v]
+    stats += [("ui\\uhc\\cost_" + res[t.lower()], num(v)) for t, v in u["cost"] if v and t.lower() in res]
+    if len(stats) > 7:
+        shared = bool(u["pop"]) and not u["contain"]        # "0 / 50" leaves no room beside it
+        row = at - 1 if shared else at
+        out.update(cell(f"unitselectionpanel-uhcStatSide{row}", *stats.pop(at if shared else at + 2)))
+    for i, (picture, value) in enumerate(stats[:7]):
         out.update(cell(f"unitselectionpanel-uhcStat{i}", picture, value))
     return out, u
 
@@ -596,6 +597,96 @@ def square_costs(game, folder):
     out[y:y + alpha.shape[0]] = np.dstack([rgb, alpha * 255])
     with open(os.path.join(folder, "dance.png"), "wb") as fh:
         fh.write(encode_png(np.clip(out + 0.5, 0, 255).astype(np.uint8)))
+
+
+# the age bar's colour in each age: the stock yellow for the last one
+AGES = [("Enlightenment Age", (70, 150, 60)), ("National Age", (50, 110, 185)), ("Capital Age", (125, 70, 165)),
+        ("Industrial Age", (185, 60, 45)), ("Imperial Age", (200, 160, 30))]
+
+
+def age_bars(game, folder, share=1.0):
+    """The filling of the age bar, WoL's own with its shading, in the colour of each age."""
+    import numpy as np
+    from core.pngio import encode_png
+    a = game.texture("ui\\ingame\\ingame_ui_02x_ypack")[0][311:347, 625:961]
+    light = a[:, :, :3].max(2, keepdims=True).astype(np.float32) / a[:, :, :3].max()
+    for k, (_age, colour) in enumerate(AGES):
+        b = np.dstack([np.clip(light * colour, 0, 255), a[:, :, 3:]]).astype(np.uint8)
+        b[:, round(b.shape[1] * share):] = 0        # the game cuts the bar itself; a picture has to come cut
+        with open(os.path.join(folder, f"age_{k + 1}.png"), "wb") as fh:
+            fh.write(encode_png(b))
+
+
+def ring(file, share, size=(79 * 2, 49 * 2), edge=(11, 11)):
+    """The shipments' bar around the flag: dark, and green clockwise from the top as far as the next one has come."""
+    import numpy as np
+    from core.pngio import encode_png
+    w, h = size
+    y, x = np.mgrid[0:h, 0:w]
+    turn = (np.arctan2(x + .5 - w / 2, h / 2 - y - .5) / (2 * np.pi)) % 1
+    out = np.zeros((h, w, 4), np.uint8)
+    out[:] = (18, 10, 8, 255)
+    depth = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
+    glow = np.clip(1.15 - abs(depth - edge[0] / 2) / edge[0], 0, 1)[..., None]
+    on = (turn < share) & (depth >= 2) & (depth < edge[0] - 1)
+    out[on, :3] = (np.array((40, 205, 40)) * glow)[on]
+    with open(file, "wb") as fh:
+        fh.write(encode_png(out))
+
+
+# the pictures that stand together: their visible parts get the group's average size
+GROUPS = [["ui\\ingame\\stat_icon_" + k for k in ("armor", "los", "speed", "traintime", "building")] + ["ui\\cursors\\cursor_garrison"]
+          + ["ui\\uhc\\cost_" + k for k in ("food", "wood", "gold", "fame", "trade")],
+          ["ui\\ingame\\stat_icon_" + k for k in ("siege", "ranged", "attack", "range", "rof", "area", "projectiles")],
+          ["ui\\ingame\\stat_icon_" + k for k in ("villager", "heavy_infantry", "cavalry", "infantry", "artillery", "ship", "guardian", "huntable",
+                                                "pet", "wagon", "skirmisher", "informers", "inspiration")]
+          + ["WoL\\ui\\ingame\\staticons\\stat_icon_" + k for k in ("heavy_cavalry", "ranged", "standing_unit")] + ["ui\\minimap\\native_settlement_16x16"]]
+
+
+def even_icons(game, folder):
+    """The same pictures, not redrawn: each group's visible parts scaled to one size, in the middle of a square."""
+    import numpy as np
+    from core.airepaint import resize
+    from core.pngio import encode_png
+    from aoe3game import ddt
+    here = os.path.dirname(HERE)
+
+    def read(path):
+        rel = path.replace("\\", "/")
+        made = os.path.join(folder, rel + ".png")
+        if "cost_" in rel and os.path.exists(made):
+            from core.pngio import read_png
+            with open(made, "rb") as fh:
+                return read_png(fh.read())
+        for pack in (here, os.path.join(os.path.dirname(here), "min-ui")):
+            file = os.path.join(pack, "art", rel + ".ddt")
+            if os.path.exists(file):
+                with open(file, "rb") as fh:
+                    return ddt.decode(fh.read(), 0)
+        return game.texture(path)[0]
+    for group in GROUPS:
+        parts = {}
+        for path in group:
+            a = np.asarray(read(path)).astype(np.float32)
+            whole = a.shape
+            ys, xs = np.nonzero(a[:, :, 3] > 40)
+            a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+            parts[path] = (a, a.shape[1] / whole[1], a.shape[0] / whole[0])     # in cells: one of 24 x 16 fills a square too
+        size = sum((w * h) ** .5 for _a, w, h in parts.values()) / len(parts)
+        for path, (a, w, h) in parts.items():
+            k = min(size / (w * h) ** .5, .97 / max(w, h))
+            tw, th = max(1, round(w * k * 64)), max(1, round(h * k * 64))
+            a = a.copy()
+            a[:, :, :3] *= a[:, :, 3:] / 255
+            a = np.dstack([resize(a[:, :, :3], th, tw), resize(np.repeat(a[:, :, 3:], 3, 2), th, tw)[:, :, :1]])
+            a[:, :, :3] *= 255 / np.maximum(a[:, :, 3:], 1)
+            out = np.zeros((64, 64, 4), np.float32)
+            y, x = (64 - th) // 2, (64 - tw) // 2
+            out[y:y + th, x:x + tw] = a
+            file = os.path.join(folder, path.replace("\\", "/") + ".png")
+            os.makedirs(os.path.dirname(file), exist_ok=True)
+            with open(file, "wb") as fh:
+                fh.write(encode_png(np.clip(out + .5, 0, 255).astype(np.uint8)))
 
 
 def menu_buttons(game, folder):
@@ -649,7 +740,8 @@ def scenes(version, sizes, build, game, unitpanel, base):
     defaults = {"extra": ["uiarmybanners", "uiwonderpowerpanelmin"], "texts": texts, "gadgets": base_g, "moments": {"training": False},
                 "under": [{"file": samples + "ground.jpg", "rect": [0, 0, 1024, 768]}]}
     banner = [{"file": f"icons/banner_{b}.png", "gadget": f"armyBanner-unfurled{k}", "crop": [0, 0, 32, 80]} for k, b in enumerate(("explorer", "infantry"))]
-    small = banner + [disc, {"file": samples + "flag.png", "rect": list(sizes["flag"])}]
+    f = sizes["flag"]
+    small = banner + [disc, {"file": "icons/ring.png", "rect": [f[0] - 3, f[1] - 4, f[2] + 3, f[3] + 4]}, {"file": samples + "flag.png", "rect": list(f)}]
 
     def orders(*names):
         return [{"file": f"{samples}orderwide_{w}.png", "gadget": f"commandpanel2commands-Button{i}"} for i, w in enumerate(names)]
@@ -685,7 +777,7 @@ def scenes(version, sizes, build, game, unitpanel, base):
             stack = stack or ((unit, 1),)
             for i, (who, r, count) in enumerate(portraits(stack)):
                 w = game.unit(who)
-                over.append({"file": f"icons/{who}.png", "rect": r})
+                over.append({"file": f"icons/{who}_portrait.png", "rect": r})
                 need.add(who)
             g[n + "unitPlayerName"] = {"text": f"Player 1 ({civ})", "colour": [255, 255, 255]}
             over.append({"file": samples + "owner.png", "gadget": n + "uhcOwnerColour"})
@@ -709,18 +801,32 @@ def scenes(version, sizes, build, game, unitpanel, base):
         + orders("panel_gather_point_economy01", "panel_gather_point_military01", "garrison_out", "town_bell", "kill_unit", "command_repair_stop"))
     def held(trains, holds):
         need.update(trains + holds)
-        return [{"file": f"icons/{w}.png", "gadget": f"trainsandcontains-button{i}{j}"} for i, r in enumerate((trains, holds)) for j, w in enumerate(r)]
+        return [{"file": f"icons/{w}{'_portrait' * i}.png", "gadget": f"trainsandcontains-button{i}{j}"} for i, r in enumerate((trains, holds)) for j, w in enumerate(r)]
     town = orders("panel_gather_point_economy01", "panel_gather_point_military01", "garrison_out", "town_bell", "kill_unit", "command_repair_stop")
     shown = {"trainsandcontains": {"show": True}, "trainsandcontains-row0": {"show": True}, "trainsandcontains-row1": {"show": True},
-             "trainsandcontains-row2": {"show": False}, "trainsandcontains-rowLabel0": {"text": "Queue"},
-             "trainsandcontains-rowLabel1": {"text": "Contains"}, n + "uhcStat1": {"text": "3 / 50"}}
+             "trainsandcontains-row2": {"show": False}, n + "uhcStat0": {"text": "3 / 50"}}
     add("14-town-center-queue", "TownCenter", "British", commands=False, extra=["uiarmybanners", "uiwonderpowerpanelmin", "uitrainsandcontainsmin"], gadgets=shown,
         over=cells_of(["Settler", "Explorer", "Musketeer"]) + town + held(["Settler", "Settler", "Settler", "Musketeer", "Musketeer"], ["Settler", "Pikeman", "Hussar"]))
-    rate = {n + "unitResourceRateLabel": {"show": True, "text": "Gather rate:"}, n + "unitResourceRateValue": {"show": True, "text": '0.84/s <icon="(16)(ui\\uhc\\cost_food)">'}}
+    rate = {n + "unitResourceRateValue": {"show": True, "text": 'Gather rate: 0.84/s <icon="(16)(ui\\uhc\\cost_food)">'}}
     add("15-gatherer", "Settler", "British", gadgets=rate, over=cells_of(["TownCenter", "House", "Market", "Mill", "Barracks", "Stable", "Dock"]))
     add("16-three-costs", "AFRICANmamluk", "Egyptians")
     add("17-six-multipliers", "Choiquero", "Argentines")
-    add("18-wachtmesteer", "Wachtmesteer", "Dutch")
+    add("18-two-armors", "HonorGuard", "Hungarians")
+    add("21-two-armors-ship", "Frigate", "British")
+
+    def pic(k):
+        return f'<icon="(16)(ui\\uhc\\cost_{k})">'
+
+    def line(kind, value):
+        return {f"{n}unit{kind}Value": {"show": True, "text": value}}
+    add("22-inventory", "WOLGuanera", "Peruvians", commands=False, over=town, gadgets=line("Resource", f'640 / 1000 {pic("gold")}'))
+    add("23-trickle", "Factory", "British", commands=False, over=town, gadgets=line("ResourceRate", f'5.5/s {pic("gold")}'))
+    add("24-trickles", "Church", "Italians", commands=False, over=town,
+        gadgets=line("ResourceRate", f'1.2/s {pic("food")}  0.8/s {pic("wood")}  0.5/s {pic("gold")}'))
+    # the age bar while the player advances: a colour per age
+    for k, (age, _c) in enumerate(AGES):
+        add(f"3{k}-age", "Escopetero", moments={"ageup": True}, gadgets={"titleBarPanel-text2": {"text": f"{k + 1}: {age}"},
+            "uimain-AgeAdvFG": {"background": f"ui\\uhc\\age_{k + 1}"}})
     add("19-menu-open", "Escopetero", gadgets={"mainGameMenu": {"show": True}})
     add("20-long-name", "Escopetero", gadgets={n + "unitTypeName": {"text": "Mapuche Ironwood Clubman"}})
     add("04-villager", "Settler", "British", over=cells_of(["TownCenter", "House", "Market", "Mill", "Barracks", "Stable", "Dock"]))
@@ -742,14 +848,18 @@ def scenes(version, sizes, build, game, unitpanel, base):
     add("12-1366x768", "Escopetero", size=[1366, 768])
     menu_buttons(game, os.path.join(base, "art", "ui", "uhc"))
     square_costs(game, os.path.join(base, "art", "ui", "uhc"))
+    age_bars(game, os.path.join(base, "art", "ui", "uhc"), 0.6)
+    even_icons(game, os.path.join(base, "art"))
     icons = os.path.join(base, "icons")
     os.makedirs(icons, exist_ok=True)
     from core.pngio import encode_png
     for who in sorted(need):
         u = game.unit(who)
-        hit = game.texture(u["icon"] or u["portrait"]) or game.texture(u["portrait"])
-        with open(os.path.join(icons, who + ".png"), "wb") as fh:
-            fh.write(encode_png(hit[0]))
+        for end, first in (("", u["icon"]), ("_portrait", u["portrait"])):
+            hit = (first and game.texture(first)) or game.texture(u["portrait"] or u["icon"])
+            with open(os.path.join(icons, who + end + ".png"), "wb") as fh:
+                fh.write(encode_png(hit[0]))
+    ring(os.path.join(icons, "ring.png"), 0.7)
     for b in ("explorer", "infantry"):
         with open(os.path.join(icons, f"banner_{b}.png"), "wb") as fh:
             fh.write(encode_png(game.texture("ui\\banners\\banner_" + b)[0]))

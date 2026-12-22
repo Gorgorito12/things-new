@@ -94,8 +94,7 @@
   "art/ui/uhc/cost_gold.ddt": "f9306a02c603368522a2ea9ea286930961ea774f181ed02d97bd4e6a7effef87",
   "art/ui/uhc/cost_trade.ddt": "026edfe02c6a4d604ad73f766cf9d4389423e1d6e917f3df0d6eb52ed364ee32",
   "art/ui/uhc/cost_wood.ddt": "0c744a44c504776cc7a236722c2ce76a71a0e39c5ca40d7f9efdc51f12b1c44f",
-  "art/ui/uhc/empty.ddt": "8d7350a45d15b3305e1de013ad502c4fd156a2e60645b2b8c2ebdd61edf59927",
-  "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "b809286bfce2dc08165ce8c4721b3b03189595ad53929dd2e41d8825c76a82ed"
+  "art/ui/uhc/empty.ddt": "8d7350a45d15b3305e1de013ad502c4fd156a2e60645b2b8c2ebdd61edf59927"
  },
- "size": 373715
+ "size": 369595
 }

@@ -1,10 +1,10 @@
 """Checks the sizes and the symmetry of the pack's layouts: python -I check_layout.py [folder of the XML files]
 
-1. Every icon is a button (24 x 32 units, 14 x 18 in the building's queue: 26 x 25 px), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
+1. Every icon is a button (24 x 32 units), an order (30 x 20) or the picture beside a number (15 x 20). The layout space
    is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice as wide as tall.
-2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue is as wide as the grid.
+2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue stands on the grid's columns.
 3. No icon covers another of its block, and none leaves its panel.
-4. The left half of the screen mirrors the right one: the flag and the shipments, the bars, the panels centred on x = 512,
+4. The left half of the screen mirrors the right one: the bars, the age bar's container and the panels centred on x = 512,
    and the two sides of every frame.
 5. From the bottom up: the orders, the grid, the rows of what a building trains and holds.
 Exit code 1 with a list when something breaks a rule.
@@ -19,20 +19,18 @@ BUTTON, DATA, AIR = (24, 32), (15, 20), (8, 5)
 BLOCKS = [
     ("grid", "uicommandpanelnewmin", r"commandpanel2-button\d\d", BUTTON, AIR, "commandpanel2-main"),
     ("orders", "uicommandpanelnewmin", r"commandpanel2commands-Button\d", (30, 20), (2, 0), "commandpanel2commands"),
-    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", (14, 18), (1, 2), None),
+    ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", BUTTON, (8, 6), None),
     ("trading post", "uitraderoutepanel2min", r"traderoutepanel2-button\d\d", BUTTON, AIR, "traderoutepanel2"),
     ("native post", "uinativecommandpanel2min", r"nativecommandpanel2-button\d\d", BUTTON, AIR, "nativecommandpanel2"),
     ("queue", "uiunittrainingpanelmin", r"unittrainpanel-unitButton\d", BUTTON, (0, 4), "unitTrainingPanel"),
     ("wonder powers", "uiwonderpowerpanelmin", r"WonderPowerPanel-Button[1-4]", BUTTON, (3, 0), "uiwonderpowerpanel"),
     ("selection", "uiunitselectionmin", r"unitselectionpanel-unitStackButton(Big)?\d", BUTTON, None, "unitselectionpanel-stackQueue"),
-    ("statistics", "uiunitselectionmin", r"unitselectionpanel-uhcStat\dIcon", DATA, None, "uhcFrame-stats"),
+    ("statistics", "uiunitselectionmin", r"unitselectionpanel-uhcStat(Side)?\dIcon", DATA, None, "uhcFrame-stats"),
     ("attacks", "uiunitselectionmin", r"unitselectionpanel-uhcAttack\d\w+Icon", DATA, None, "uhcFrame-body"),
     ("population", "uiminimappanelnewmin", r"uhcPop-(building|villager|heavy_infantry)", DATA, None, "uhcPopulation"),
-    ("shipments", "uiminimappanelnewmin", r"uhcShipsIcon", DATA, None, None),
 ]
 BAR = r"uhcRes-(food|wood|gold|oil|export|dance)[da](Eur|Asi|Nat)(pre|post)GW"
-CENTRED = [("uimainnew", "uimain-Score"), ("uihomecitytransportpanelheader", "homecitytransportpanel-header"),
-           ("uiunitselectionmin", "unitselectionpanel")]
+CENTRED = [("uiunitselectionmin", "unitselectionpanel")]
 
 
 def gadgets(path):
@@ -87,8 +85,15 @@ def main(argv):
 
     mini, grid, unit = files["uiminimappanelnewmin"], files["uicommandpanelnewmin"], files["uiunitselectionmin"]["unitselectionpanel"]
     board = grid["commandpanel2"]
-    pairs = [("the flag and the shipments", mini["uimain-homeCityToggle"], mini["shipsTimerBG"]),
-             ("the ends of the age bar's container", mini["uhcAgeLeft"], mini["uhcAgeRight"]),
+    age, end, flag, ring, ships = main_["uimain-Score"], mini["uhcAgeRight"], mini["uimain-homeCityToggle"], mini["uhcShipsRing"], mini["shipsDisplay"]
+    if (flag[0] - ring[0], flag[1] - ring[1]) != (3, 4) or (ring[2] - flag[2], ring[3] - flag[3]) != (3, 4):
+        bad.append("shipments: their bar is not as wide at the four sides of the flag")
+    if not main_["uimain-AgeAdvBG"][2] < ring[0] < ring[2] < ships[0] < ships[2] < end[0]:
+        bad.append("shipments: not the age, the flag and the number from left to right inside the container")
+    queue = {r[0] for n, r in files["uitrainsandcontainsmin"].items() if re.fullmatch(r"trainsandcontains-button\d\d", n)}
+    if queue != {r[0] for n, r in grid.items() if re.fullmatch(r"commandpanel2-button\d\d", n)}:
+        bad.append("building queue: not in the grid's columns")
+    pairs = [("the ends of the age bar's container", (age[0], 0, age[0] + 15, 0), end),
              ("the resources and the population's side", bar, (mini["uhcPopulation"][0], 0, 1024, 0))]
     for what, a, b in pairs:
         if (a[0], a[2]) != (1024 - b[2], 1024 - b[0]):
