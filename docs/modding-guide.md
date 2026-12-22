@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-12-21 16:54 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
+| Tuesday 2026-12-22 08:59 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
@@ -13905,7 +13905,7 @@ lobbyDecks
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Monday 2026-12-21 16:54
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Tuesday 2026-12-22 08:59
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -13943,8 +13943,9 @@ Two options go at the end of the line, in any order.
 - `blend`: only for the Plasencia model's flat `pm_` skeleton, and not together with `pmSteps`. Where no clip takes the
   gunner over (a mixed selection, an attack order during the march, a gun that arrives and fires), the game slides him
   from the wheel to the trail, or back, in a quarter of a second. With this option he walks there in half a second while
-  the gun is already on its way, and the trail goes up or down with him. It changes only what is drawn: no order
-  waits.
+  the gun is already on its way, and the trail goes up or down with him. When the gun turns where it stands to aim at
+  something else, he walks round with it, one planted foot at a time, instead of gliding, and the wheels roll against
+  each other. It changes only what is drawn: no order waits, and the turn takes the time it took.
 
 ```cfg
 moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
@@ -14008,6 +14009,20 @@ game time), and the gun goes.* [Full video (MP4)](media/moveStartAnimation-comba
 *Control: the same map and orders with the line without the two options. The gun goes at once and the gunner slides from
 the wheel to the trail.* [Full video (MP4)](media/moveStartAnimation-combat-wol-control.mp4).
 
+![The gun turns to aim at another building, with blend](media/moveStartAnimation-turn-wol.gif)
+
+*`blend` on a turn in place in WoL (2026-12-22): one `IMPlasenciaCannon` between four barracks is ordered to attack one
+after the other. The gun turns at the game's own speed (about 170 degrees a second) and the gunner walks round with it.*
+[Full video (MP4)](media/moveStartAnimation-turn-wol.mp4).
+
+![The same orders without blend](media/moveStartAnimation-turn-wol-control.gif)
+
+*Control: the same map and orders with the line without `blend`. He swings round with the gun, his feet still.*
+[Full video (MP4)](media/moveStartAnimation-turn-wol-control.mp4).
+
+- **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` on a turn in place:** `applied`, no `FAILED`, no XS
+  error. Six attack orders around the gun, turns to both sides of about 90 and 180 degrees, during the shot, the reload
+  and at rest, each with its `blend (round)` lines; and an attack order after a march. Not tested: multiplayer.
 - **Tested in WoL (2026-12-21, single player, our `UHC.dll`), `combat` and `blend`:** `applied`, no `FAILED`, no XS
   error. Orders in the middle of a shot and of a reload; with no start clip at all, six changes between the wheel and
   the trail (attack to march, march to rest, an attack order during the march), each with its `blend (slide)` line;

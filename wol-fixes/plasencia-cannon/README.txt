@@ -32,8 +32,8 @@ right side of its crown.
 The manager turns on moveStartAnimation for this unit, with its start and stop
 clips, a quick start for a fight, and blend. The gun waits 0.9 s, while he takes
 the trail, before it moves, and 0.55 s in a fight. Where the game moves the gun
-by itself, blend makes him walk to the trail and back. The key
-takes one line per unit, so another unit's line stays as it is. Without the key
+by itself, blend makes him walk to the trail and back, and step round with the
+gun when it turns on the spot to aim. The key takes one line per unit, so another unit's line stays as it is. Without the key
 the unit still works: he is behind the trail at once when the gun moves.
 
 Remove in Engine Ext Manager restores the previous files and its managed

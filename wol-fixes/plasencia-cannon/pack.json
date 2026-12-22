@@ -32,7 +32,7 @@
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "9bc826636e392f476900c035847ca0e656d5643c5e9743719f887b1bd440fc64",
-  "README.txt": "940b76ea1436f0f6219971d2e8bbcac7c43a6a9984b574d718a5d694c426aff9",
+  "README.txt": "625b9f363e5f2f6cc1960a071f5b2ebf347d91fc916c4ee008d1498c61048ec7",
   "MANUAL.md": "2612b9b0bf22a1cd041541f548de5114f6c836a2773dd5fe6757dc6e145b4ecc",
   "files/art/WoL/units/immigrants/plasencia/cannon.xml": "6cf8153bc3cb78def07e705078b0f8aad76e4d74299e10a374136e9009c11b57",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
@@ -68,5 +68,5 @@
   "files/data/tactics/plasencia500.tactics": "7bd0b3ac5a9cfc1faa5c8fdc67293c7fdce29652217ead8080678834bbe41049"
  },
  "manual": "MANUAL.md",
- "size": 3756179
+ "size": 3756241
 }
