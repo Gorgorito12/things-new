@@ -3648,7 +3648,7 @@ void JoinAmounts(const char* unit) {
   if (!value.valid) {
     return;
   }
-  SetText(&value, line, 0, L"");
+  SetText(&value, line, kWhite, L"");  // the fill gives this gadget a colour only when it writes a rate there
   if (ValidHandle(held)) {
     kGadgetHide(Manager(), held);
   }

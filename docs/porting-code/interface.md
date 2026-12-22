@@ -6230,7 +6230,7 @@ void JoinAmounts(const char* unit) {
   if (!value.valid) {
     return;
   }
-  SetText(&value, line, 0, L"");
+  SetText(&value, line, kWhite, L"");  // the fill gives this gadget a colour only when it writes a rate there
   if (ValidHandle(held)) {
     kGadgetHide(Manager(), held);
   }
@@ -6748,6 +6748,7 @@ struct Named {
 
 Named g_marker{kMarker};
 Named g_ring{"uhcShipsRing"};
+Named g_flag{"uimain-homeCityToggle"};
 Named g_ageMark{"uhcAgeBar"};
 Named g_ageBar{"uimain-AgeAdvFG"};
 std::vector<Named> g_gadgets;
@@ -6869,6 +6870,12 @@ void ApplyBars() {
   }
   if (const std::int32_t ring = g_ring.Resolve()) {
     static bool logged = false;
+    // A scenario without a home city has no flag there, which covers the middle of the ring.
+    const std::int32_t flag = g_flag.Resolve();
+    const int flagShows = uhc::ui::ShownState(flag);
+    if (flag != 0 && flagShows >= 0 && flagShows != uhc::ui::ShownState(ring)) {
+      uhc::ui::Show(ring, flagShows == 1);
+    }
     const float share = kShipmentShare(player);
     if (uhc::ShowGadgetPie(ring, share, kRingCover) && !logged) {
       logged = true;

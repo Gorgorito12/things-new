@@ -119,7 +119,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "298748613438daa0e73e4005d85daa7c21d1d9359515541317f5eca390f87335"
+   "sha256": "37632cd85b72fe10571a7f480da435ef2bbe892bb9142882ee661e44e78f67ab"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
