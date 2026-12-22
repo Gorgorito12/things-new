@@ -213,7 +213,8 @@ class Build:
                 body.append(click(f"uhcPop-{icon}Idle", r, 15,
                                   'uiFindIdleType("ValidIdleVillager")' if icon == "villager" else 'uiFindIdleType("Military")', tip))
         # in the minimap's file, which only the minimized interface loads (uimainnew.xml is the normal one's too)
-        self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art("uhcPopulation", s["pop"], 11, *BLACK, inner="".join(knots("Pop", s["pop"], 16) + body), solid=True))
+        # and inside the minimap: the DLL hides the copy of it that the game leaves when the option changes in a match
+        self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel"), 0, art("uhcPopulation", s["pop"], 11, *BLACK, inner="".join(knots("Pop", s["pop"], 16) + body), solid=True))
         # the age bar
         old, new = (374, 0, 600, 40), s["age"]
         sx, sy = (new[2] - new[0]) / (old[2] - old[0]), (new[3] - new[1]) / (old[3] - old[1])
@@ -226,7 +227,7 @@ class Build:
         # the minimap's file: only the minimized interface has it, and the normal one keeps its age bar
         tex, (x1, y1, x2, y2) = "ui\\ingame\\ingame_ui_02x_ypack", s["top"]
         for side, r, crop in (("RightWood", (new[2] - 26, y1, x2 - 15, y2), (780, 394, 991, 468)), ("Right", (x2 - 15, y1, x2, y2), (992, 394, 1022, 468))):
-            self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel").parent, 0, art(f"uhcAge{side}", r, 16, tex, crop))
+            self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel"), 0, art(f"uhcAge{side}", r, 16, tex, crop))
         # the menu and its buttons in the panels' dark wood. This file is the normal interface's too: the menu changes there as well
         for e in [x for top in self.doc(main).elements() for x in (top, *top.walk())]:
             if e.name_lower == "stateentry":
@@ -373,6 +374,8 @@ class Build:
             left = r[0] + 1
             half = (left + r[2]) // 2 + 8
             grid.append(text(f"{n}uhcAttack{c}Name", (left, y[0], half - 1, y[2]), 108, font="StatAreaText"))
+            # a title too long for that line, in two smaller ones: the Spanish "Cuerpo a cuerpo"
+            grid.append(text(f"{n}uhcAttack{c}NameSmall", (left, y[0], half - 1, y[2]), 108, font="StatAreaText", size=8))
             grid += pair(f"{n}uhcAttack{c}Damage", (half, y[1], r[2], y[2]), 108, colour="110 200 255")
             for i in range(4):
                 x = (left, half) if i % 2 == 0 else (half, r[2])

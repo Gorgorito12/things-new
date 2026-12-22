@@ -75,11 +75,11 @@
   "data/uicommandpanelnewmin.xml": "4974e53f386352d63517076335ef19c0af178689922afeaed45effa1480194aa",
   "data/uihomecitytransportpanelheader.xml": "11d796be0b27874b1507329b8874377a0ae74b8ba79ca94195105e3e6d989c19",
   "data/uimainnew.xml": "dc59761ac6a68e6361e9678b3c71fdf947fecb14268c8353f742dd9d4e4cba9b",
-  "data/uiminimappanelnewmin.xml": "8a7bb557643083e2e8c84080c975b8ad58a3d05938a28c4ce70bc92d2f043c2e",
+  "data/uiminimappanelnewmin.xml": "70728f208a2552cff83d929c7facbe575bcee97f06207f9b8d7821d09fa57585",
   "data/uinativecommandpanel2min.xml": "654cb1acbfafd8736dedc86173769d186844b63309526396a5dcb75d0f7ed838",
   "data/uitraderoutepanel2min.xml": "088dcd9a442bfa307835ec7e3f90d648ad384cf2ecdf2a10981ace1645e88385",
   "data/uitrainsandcontainsmin.xml": "544d6342c7834c76546b0d516f3b6d74e5539973e53b31d31f79fb1e37fd52a8",
-  "data/uiunitselectionmin.xml": "b6ca3cb1ac816ed5ecafea1276da438d54e45c414bed9101500d179dc7a949ba",
+  "data/uiunitselectionmin.xml": "2f263f98eeb2fe00667b784d4a3aea989a19756f74d6f791e10318d569867542",
   "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
   "data/uiunittrainingpanelmin.xml": "d37f3b4828a5300ce03ad1174753d186fa67f2f5155b1f360a9fbd18073732ae",
   "data/uiwonderpowerpanelmin.xml": "30b2808e15bec6ba3cf455d563e9d9afb4eb602cb3690ba2520f6838ffb44817",
@@ -134,5 +134,5 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "22224c5ae67f4e90baf52437d26721bfc5c6a6b377a6a7c9cfbdbb3f738fa275",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "f0da35355f342811edb53e710497ce01df90b3cfd15cd551de223692c65cac42"
  },
- "size": 3566075
+ "size": 3567202
 }

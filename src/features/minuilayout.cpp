@@ -126,6 +126,7 @@ Named g_powers{"uiwonderpowerpanel"};
 Named g_power[] = {{"WonderPowerPanel-Button0"}, {"WonderPowerPanel-Button1"}, {"WonderPowerPanel-Button2"},
                    {"WonderPowerPanel-Button3"}, {"WonderPowerPanel-Button4"}};
 Named g_ageMark{"uhcAgeBar"};
+Named g_screen{"GameUI-containergadget"};
 Named g_ageBar{"uimain-AgeAdvFG"};
 std::vector<Named> g_gadgets;
 bool g_log = false;
@@ -268,14 +269,59 @@ void CentrePowers() {
   VirtualAt<void(__thiscall*)(void*, const void*)>(row, 0x3C)(row, &step);
 }
 
+// The game loads the minimap's file twice at a match's start, and a change of the minimized interface's option in the
+// match removes one of the copies: the other stays under the normal interface, with this layout's boxes. It is hidden,
+// and left so: the change back loads the file again. Only with a minimap of the normal interface there, which has no
+// uhcPopulation. A gadget's children: [gadget+1Ch] handles, count [gadget+20h]; its name at [gadget+4], wide.
+void HideLeftover() {
+  const void* screen = uhc::ui::Gadget(g_screen.Resolve(), uhc::ui::kAnyGadget);
+  if (screen == nullptr) {
+    return;
+  }
+  std::vector<std::int32_t> leftover;
+  bool normal = false;
+  const std::int32_t* children = Field<const std::int32_t*>(screen, 0x1C);
+  const std::int32_t count = Field<std::int32_t>(screen, 0x20);
+  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
+    void* child = uhc::ui::Gadget(children[i], uhc::ui::kAnyGadget);
+    const wchar_t* name = child == nullptr ? nullptr : Field<const wchar_t*>(child, 4);
+    if (name == nullptr) {
+      continue;
+    }
+    if (_wcsicmp(name, L"minimapPanel") == 0) {
+      if (uhc::ui::FindChild(child, "uhcPopulation") == 0) {
+        normal = true;
+      } else {
+        leftover.push_back(children[i]);
+      }
+    } else if (_wcsicmp(name, L"uhcShipsRing") == 0) {
+      leftover.push_back(children[i]);
+    }
+  }
+  for (const std::int32_t handle : leftover) {
+    if (normal && uhc::ui::ShownState(handle) == 1) {
+      uhc::ui::Show(handle, false);
+      uhc::Log(L"minUILayout: the normal interface is on: a copy of this layout's gadgets that the game left is hidden");
+    }
+  }
+}
+
 // The ring around the flag and the age bar's picture, for the shown player ([game+3C0h]).
 void ApplyBars() {
   const DWORD now = GetTickCount();
   const char* game = Game();
-  if (!g_bars || now - g_lastBars < kBarsMs || World(game) == nullptr || !UhcMinLayoutOn()) {
+  if (!g_bars || now - g_lastBars < kBarsMs || World(game) == nullptr) {
     return;
   }
   g_lastBars = now;
+  static bool used = false;
+  if (!UhcMinLayoutOn()) {
+    if (used) {
+      HideLeftover();
+    }
+    return;
+  }
+  used = true;
   const std::int32_t playerId = Field<std::int32_t>(game, 0x3C0);
   const char* player = playerId < 0 ? nullptr : kPlayerById(World(game), playerId);
   if (player == nullptr) {

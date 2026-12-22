@@ -1231,7 +1231,8 @@ struct BigPanel {
 
 // <attackColumns>: up to four columns of the unit's attacks. Column %d of the pattern has the gadgets <column>Name,
 // <column>Damage, <column>Trait0..3 (range, ROF, area, projectiles, without gaps) and <column>Bonus0..3 (the largest
-// multipliers); each but the name has its picture in <gadget>Icon. An attack with more than four multipliers puts the
+// multipliers); each but the name has its picture in <gadget>Icon. An optional <column>NameSmall, with a smaller font
+// and lines that wrap, takes the title of two words or more that is too long for <column>Name. An attack with more than four multipliers puts the
 // largest ones in the trait cells it leaves free, from the third on, in bonusColour. The gadgets of rods="...%d" show
 // only while a column has an attack. The rows' icons and help text settings are <bigPanelRows>'s attributes (rofIcon,
 // projectilesIcon, rofTip...), which this element takes too.
@@ -1852,6 +1853,7 @@ struct Cell {
 
 struct Column {
   Gadget name;
+  Gadget nameSmall;  // optional: for a title of two words or more that is too long for the name's line
   Cell damage;
   Cell traits[kCells];
   Cell bonuses[kCells];
@@ -1967,6 +1969,7 @@ void ResolvePanel(char* panel) {
         g_panel.columns.clear();
         break;
       }
+      column.nameSmall = NamedGadget(panel, base + L"NameSmall");
       column.damage = NamedCell(panel, base + L"Damage");
       for (int i = 0; i < kCells; ++i) {
         column.traits[i] = NamedCell(panel, base + L"Trait" + std::to_wstring(i));
@@ -3164,6 +3167,9 @@ std::wstring SpecialTitle(std::wstring name) {
   return name;
 }
 
+constexpr int kTitleSize = 12;  // the size of the columns' titles, to measure them
+bool NameFits(const Gadget& gadget, const std::wstring& name, int size);  // with the unit's name, below
+
 void FillColumn(Column* column, int index, const StatRow& row, const std::wstring& more) {
   const char* action = row.action;
   const char* damage = Field<const char*>(action, 0x24);
@@ -3173,7 +3179,16 @@ void FillColumn(Column* column, int index, const StatRow& row, const std::wstrin
   }
   const std::wstring title = index < 3 ? ExpandStrings(g_columns.titles[index]) : SpecialTitle(name);
   const std::wstring& tip = row.tip;
-  SetText(&column->name, FitTitle(title, column->name) + more, 0, tip);
+  if (column->nameSmall.valid && title.find(L' ') != std::wstring::npos &&
+      !NameFits(column->name, title + more, kTitleSize)) {
+    Hide(&column->name);
+    SetText(&column->nameSmall, title + more, 0, tip);
+  } else {
+    if (column->nameSmall.valid) {
+      Hide(&column->nameSmall);
+    }
+    SetText(&column->name, FitTitle(title, column->name) + more, 0, tip);
+  }
   size_t end = 0;
   const std::wstring picture = IconPicture(row.value, 0, &end);
   SetCell(&column->damage, picture, row.value.substr(0, row.value.find_first_of(L" <")), tip);
@@ -3229,6 +3244,9 @@ void FillColumn(Column* column, int index, const StatRow& row, const std::wstrin
 
 void HideColumn(Column* column) {
   Hide(&column->name);
+  if (column->nameSmall.valid) {
+    Hide(&column->nameSmall);
+  }
   HideCell(&column->damage);
   for (int i = 0; i < kCells; ++i) {
     HideCell(&column->traits[i]);

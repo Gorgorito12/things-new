@@ -3813,7 +3813,8 @@ struct BigPanel {
 
 // <attackColumns>: up to four columns of the unit's attacks. Column %d of the pattern has the gadgets <column>Name,
 // <column>Damage, <column>Trait0..3 (range, ROF, area, projectiles, without gaps) and <column>Bonus0..3 (the largest
-// multipliers); each but the name has its picture in <gadget>Icon. An attack with more than four multipliers puts the
+// multipliers); each but the name has its picture in <gadget>Icon. An optional <column>NameSmall, with a smaller font
+// and lines that wrap, takes the title of two words or more that is too long for <column>Name. An attack with more than four multipliers puts the
 // largest ones in the trait cells it leaves free, from the third on, in bonusColour. The gadgets of rods="...%d" show
 // only while a column has an attack. The rows' icons and help text settings are <bigPanelRows>'s attributes (rofIcon,
 // projectilesIcon, rofTip...), which this element takes too.
@@ -4434,6 +4435,7 @@ struct Cell {
 
 struct Column {
   Gadget name;
+  Gadget nameSmall;  // optional: for a title of two words or more that is too long for the name's line
   Cell damage;
   Cell traits[kCells];
   Cell bonuses[kCells];
@@ -4549,6 +4551,7 @@ void ResolvePanel(char* panel) {
         g_panel.columns.clear();
         break;
       }
+      column.nameSmall = NamedGadget(panel, base + L"NameSmall");
       column.damage = NamedCell(panel, base + L"Damage");
       for (int i = 0; i < kCells; ++i) {
         column.traits[i] = NamedCell(panel, base + L"Trait" + std::to_wstring(i));
@@ -5746,6 +5749,9 @@ std::wstring SpecialTitle(std::wstring name) {
   return name;
 }
 
+constexpr int kTitleSize = 12;  // the size of the columns' titles, to measure them
+bool NameFits(const Gadget& gadget, const std::wstring& name, int size);  // with the unit's name, below
+
 void FillColumn(Column* column, int index, const StatRow& row, const std::wstring& more) {
   const char* action = row.action;
   const char* damage = Field<const char*>(action, 0x24);
@@ -5755,7 +5761,16 @@ void FillColumn(Column* column, int index, const StatRow& row, const std::wstrin
   }
   const std::wstring title = index < 3 ? ExpandStrings(g_columns.titles[index]) : SpecialTitle(name);
   const std::wstring& tip = row.tip;
-  SetText(&column->name, FitTitle(title, column->name) + more, 0, tip);
+  if (column->nameSmall.valid && title.find(L' ') != std::wstring::npos &&
+      !NameFits(column->name, title + more, kTitleSize)) {
+    Hide(&column->name);
+    SetText(&column->nameSmall, title + more, 0, tip);
+  } else {
+    if (column->nameSmall.valid) {
+      Hide(&column->nameSmall);
+    }
+    SetText(&column->name, FitTitle(title, column->name) + more, 0, tip);
+  }
   size_t end = 0;
   const std::wstring picture = IconPicture(row.value, 0, &end);
   SetCell(&column->damage, picture, row.value.substr(0, row.value.find_first_of(L" <")), tip);
@@ -5811,6 +5826,9 @@ void FillColumn(Column* column, int index, const StatRow& row, const std::wstrin
 
 void HideColumn(Column* column) {
   Hide(&column->name);
+  if (column->nameSmall.valid) {
+    Hide(&column->nameSmall);
+  }
   HideCell(&column->damage);
   for (int i = 0; i < kCells; ++i) {
     HideCell(&column->traits[i]);
@@ -6767,6 +6785,7 @@ Named g_powers{"uiwonderpowerpanel"};
 Named g_power[] = {{"WonderPowerPanel-Button0"}, {"WonderPowerPanel-Button1"}, {"WonderPowerPanel-Button2"},
                    {"WonderPowerPanel-Button3"}, {"WonderPowerPanel-Button4"}};
 Named g_ageMark{"uhcAgeBar"};
+Named g_screen{"GameUI-containergadget"};
 Named g_ageBar{"uimain-AgeAdvFG"};
 std::vector<Named> g_gadgets;
 bool g_log = false;
@@ -6909,14 +6928,59 @@ void CentrePowers() {
   VirtualAt<void(__thiscall*)(void*, const void*)>(row, 0x3C)(row, &step);
 }
 
+// The game loads the minimap's file twice at a match's start, and a change of the minimized interface's option in the
+// match removes one of the copies: the other stays under the normal interface, with this layout's boxes. It is hidden,
+// and left so: the change back loads the file again. Only with a minimap of the normal interface there, which has no
+// uhcPopulation. A gadget's children: [gadget+1Ch] handles, count [gadget+20h]; its name at [gadget+4], wide.
+void HideLeftover() {
+  const void* screen = uhc::ui::Gadget(g_screen.Resolve(), uhc::ui::kAnyGadget);
+  if (screen == nullptr) {
+    return;
+  }
+  std::vector<std::int32_t> leftover;
+  bool normal = false;
+  const std::int32_t* children = Field<const std::int32_t*>(screen, 0x1C);
+  const std::int32_t count = Field<std::int32_t>(screen, 0x20);
+  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
+    void* child = uhc::ui::Gadget(children[i], uhc::ui::kAnyGadget);
+    const wchar_t* name = child == nullptr ? nullptr : Field<const wchar_t*>(child, 4);
+    if (name == nullptr) {
+      continue;
+    }
+    if (_wcsicmp(name, L"minimapPanel") == 0) {
+      if (uhc::ui::FindChild(child, "uhcPopulation") == 0) {
+        normal = true;
+      } else {
+        leftover.push_back(children[i]);
+      }
+    } else if (_wcsicmp(name, L"uhcShipsRing") == 0) {
+      leftover.push_back(children[i]);
+    }
+  }
+  for (const std::int32_t handle : leftover) {
+    if (normal && uhc::ui::ShownState(handle) == 1) {
+      uhc::ui::Show(handle, false);
+      uhc::Log(L"minUILayout: the normal interface is on: a copy of this layout's gadgets that the game left is hidden");
+    }
+  }
+}
+
 // The ring around the flag and the age bar's picture, for the shown player ([game+3C0h]).
 void ApplyBars() {
   const DWORD now = GetTickCount();
   const char* game = Game();
-  if (!g_bars || now - g_lastBars < kBarsMs || World(game) == nullptr || !UhcMinLayoutOn()) {
+  if (!g_bars || now - g_lastBars < kBarsMs || World(game) == nullptr) {
     return;
   }
   g_lastBars = now;
+  static bool used = false;
+  if (!UhcMinLayoutOn()) {
+    if (used) {
+      HideLeftover();
+    }
+    return;
+  }
+  used = true;
   const std::int32_t playerId = Field<std::int32_t>(game, 0x3C0);
   const char* player = playerId < 0 ? nullptr : kPlayerById(World(game), playerId);
   if (player == nullptr) {

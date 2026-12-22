@@ -8859,6 +8859,10 @@ fixed too.
 - **The notice.** `NotifyTextDisplay`, the text that asks for a place on the map, is kept above two gadgets: `0x8C1B13`
   stores the tops of the flag's button (`[screen+328h]`) and of `[screen+60h]`, less 1.5 borders, at `[notice+34h]` and
   `[notice+38h]`. With a gadget named `uhcNoticeBottom` the hook at `0x8C1BF0` writes that gadget's top in both.
+- **A change of the option in a match.** The game loads `uiminimappanelnewmin.xml` twice at the match's start, and its switch
+  (`0x760547`) removes one of the copies. The other stays under the normal interface, where stock's looks the same and is not
+  noticed. With the marker gone and a normal minimap there, the key hides each child `minimapPanel` of
+  `GameUI-containergadget` that has a `uhcPopulation`, and each `uhcShipsRing`.
 - **The wonders' powers.** The game fills `WonderPowerPanel-Button0` to `4` from the left. With a gadget named
   `uhcPowersMiddle`, every 100 ms the panel `uiwonderpowerpanel` moves with its buttons (vtable `+3Ch`, `0x44B7D0`) so
   that the ones that show are centred on that gadget.

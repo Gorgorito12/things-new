@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-12-21 17:15 | [`minUILayout`](#minuilayout) | Added. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Tuesday 2026-12-22 13:23 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
@@ -13682,7 +13682,18 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Tuesday 2026-12-22 13:23
+
+![minUILayout in WoL](media/minUILayout-wol.gif)
+
+*In WoL, Canadians, with the pack `min-ui-revamp` and its three keys; the top bar, the unit panel and the buttons at their own
+size:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the next age: the green ring around
+the flag is the next shipment, the green bar the age. [Full video (MP4)](media/minUILayout-wol.mp4).
+
+![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
+
+*The same selections without the pack and the keys:* WoL's minimized interface, whose panels take the whole width.
+[Full video (MP4)](media/minUILayout-wol-control.mp4).
 
 ```
 minUILayout [selection <gadget>]... [log]
@@ -13716,7 +13727,7 @@ minUILayout [selection <gadget>]... [log]
 
   | Element | What it does |
   |---|---|
-  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. |
+  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. |
   | `<statColumn gadget="...%d" count="7" side="...%d">` | A column of cells filled from the lowest one up with the `<stat>` lines that have a value. `side`: a second cell in some of the rows. |
   | `<stat item icon without drop tip tipId>` | An item and its picture; `item="cost"` makes a cell per resource (`%s` in the icon is the resource: `food`, `wood`, `gold`, `trade`, `fame`, `shipment`; `order="shipment,fame"`: these first, from the bottom up); `item="armor"` makes one per damage type, with the type's icon; `beside="population"`: with more values than cells, it goes to the second cell of that row; `without`: only when that item is empty; `drop`: with more values than cells, the lowest number goes first. |
   | `<unitName big small aside asideSmall types bigSize smallSize>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. |
@@ -13727,7 +13738,7 @@ minUILayout [selection <gadget>]... [log]
   Without those elements the rows file works as before.
 - **Simulation:** none. Display only: players may set it differently.
 - **Log:** `minUILayout: with a gadget uhcMinUILayout in the layout: ...`, then `hook reached:` for the map view inset
-  (0x44FC12) and the command panel show (0x4543A1); with `log`, each time a gadget is hidden or shown.
+  (0x44FC12), the command panel show (0x4543A1) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
 
 Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
 
@@ -13745,8 +13756,12 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | A saved game, loaded again | pass |
 | 1024x768, 1366x768 and 2560x1440 | pass |
 | Beside WoL's own `uhc.dll` (6f4b606f), our `dinput8.dll` | pass: 6 keys applied, 0 failed; the same panels |
+| The option of the minimized interface changed four times in a match | pass: the game leaves a copy of this layout under the normal interface at each change, which the key hides |
+| WoL's Spanish texts | pass: "Cuerpo a cuerpo" in the small title. The help text of the population is English in any language |
+| Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
+| Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on | 453 and 450 FPS with the pack and its three keys, 517 and 510 with WoL's minimized interface: 0.27 ms more per frame, all of it drawing (render 2.0 ms against 1.7; update 0.2 in both). No frame over 50 ms |
 | The next shipment's ring | pass: it fills from the top, clockwise; empty in a scenario without a home city |
 | The age bar | pass in the ages I to IV: green, gold, copper, red; the fifth was not seen |
 | The home city and back, the menu, the flag's help text | pass |
