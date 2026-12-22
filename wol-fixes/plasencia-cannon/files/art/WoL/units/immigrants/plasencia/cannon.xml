@@ -1,12 +1,14 @@
 <animfile>
  <definebone>bone_launchpoint</definebone>
  <component>unit
+  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_soldier11</linkcomponent><linkcomponent>towed_soldier12</linkcomponent><linkcomponent>towed_soldier13</linkcomponent><linkcomponent>towed_soldier14</linkcomponent><linkcomponent>towed_soldier15</linkcomponent><linkcomponent>towed_soldier16</linkcomponent><linkcomponent>towed_hat17</linkcomponent><linkcomponent>towed_mule19</linkcomponent><linkcomponent>towed_harness20</linkcomponent><linkcomponent>towed_harness21</linkcomponent><linkcomponent>towed_harness22</linkcomponent><linkcomponent>towed_harness23</linkcomponent><linkcomponent>towed_harness24</linkcomponent><linkcomponent>towed_harness25</linkcomponent><linkcomponent>towed_harness26</linkcomponent><linkcomponent>towed_harness27</linkcomponent><linkconstraint>0</linkconstraint></linksection>
+  <linksection><linkoffset>-1.74</linkoffset><linkcomponent>towed_maston_carriage</linkcomponent><linkcomponent>towed_stripe</linkcomponent><linkcomponent>towed_wheel_R</linkcomponent><linkcomponent>towed_wheel_R_spokes</linkcomponent><linkcomponent>towed_wheel_L</linkcomponent><linkcomponent>towed_wheel_L_spokes</linkcomponent><linkcomponent>towed_plasencia_tube</linkcomponent><linkcomponent>towed_breech_handle</linkcomponent><linkcomponent>towed_breech_grip</linkcomponent><linkcomponent>towed_tow_eye</linkcomponent><linkcomponent>towed_muzzle_sight_detail</linkcomponent><linkconstraint>1</linkconstraint></linksection>
   <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_unit</file></assetreference>
-  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.6</width><height>4.2</height><xoffset>-0.45</xoffset><zoffset>-0.8</zoffset></decal>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.6</width><height>4.2</height><xoffset>0</xoffset><zoffset>-0.8</zoffset></decal>
  </component>
  <component>props
   <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_props</file></assetreference>
-  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.6</width><height>4.2</height><xoffset>-0.45</xoffset><zoffset>-0.8</zoffset></decal>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.6</width><height>4.2</height><xoffset>0</xoffset><zoffset>-0.8</zoffset></decal>
  </component>
  <component>travel
   <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_travel</file></assetreference>
