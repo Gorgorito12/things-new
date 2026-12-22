@@ -23,7 +23,8 @@ of a fight, he drops what he is at and runs to the trail. In Limber mode the mul
 gun: it walks in to be hitched and walks out again, at its full size. It is
 the game's own Missionary's mule, with its blanket in the player's colour and
 its textures read from the game. On the move the gunner marches at its side
-with a hand on the harness. In a turn the gun bends at the hitch, up to 90
+with a hand on the harness. Standing still they breathe, the mule moves its
+tail, and now and then he pats it on the back. In a turn the gun bends at the hitch, up to 90
 degrees when the mule turns back on itself, and follows it. The gun
 has a death for each mode (the gun tips over; in tow the mule rears and
 falls), a bored gesture and a cheer.
