@@ -574,7 +574,7 @@ def square_costs(game, folder):
     from core.pngio import encode_png
     os.makedirs(folder, exist_ok=True)
     for name in COSTS:
-        a = game.texture("ui\\ingame\\ingame_shipment_button_active" if name == "ships" else "ui\\ingame\\resource_" + name)[0].astype(np.float32)
+        a = game.texture("ui\\ingame\\shipment" if name == "ships" else "ui\\ingame\\resource_" + name)[0].astype(np.float32)
         ys, xs = np.nonzero(a[:, :, 3] > 24)
         a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         k = 30 / max(a.shape[:2])
