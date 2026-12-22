@@ -8837,28 +8837,35 @@ that it skipped a round when there was none), a save that fails (a read-only fil
 
 ### minUILayout
 
-**Why it exists.** The stock minimized interface is one strip along the bottom: the map view ends above it, the command
-grid stands on the row of unit commands, and the panels stay when nothing is selected. A layout with its panels in the
-corners needs the opposite of all three, and no layout attribute does it: the engine sets them in code.
+**Why it exists.** The stock minimized interface is one strip along the bottom: the map view ends above it, and the
+panels stay when nothing is selected. A layout with its panels in the corners needs the opposite, and no layout
+attribute does it: the engine sets both in code. The next shipment and the age have bars whose picture and shape are
+fixed too.
 
 **What it does.** All of it only while the interface has a gadget named `uhcMinUILayout` (found by name in any panel,
 `0x433A2C`, the handle kept).
 - **Map view.** The match screen's inset function `0x415920` writes how many pixels the command panel takes from the
   view: screen height minus the panel root's top, stored at `0x44FC12`. The hook leaves the 0 already there.
-- **Grid.** `0x46280A` puts the bottom of the grid on the first pixel of the commands row: `1 - height` is added to the
-  row's top at `0x4628AE`. The hook at `0x4628A7` gives the row's height less 1 instead, read from the row's gadget
-  (`[panel+17Ch]`, its top `+34h` and bottom `+44h`).
 - **Nothing selected.** From Direct3D's Present, as `techGadgets`: with no unit in the selection (`[0x4051B6(game)+8]`)
   the named gadgets that show are hidden, and shown again with the next selection. The command panel needs a selected
-  unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. The screen's update shows the command
-  panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and skips a gadget the key hides.
+  unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. The
+  screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
+  skips a gadget the key hides.
+- **The shipment ring.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
+  (`float thiscall(player)`, 0 to 1) and goes to the gadget `uhcShipsRing` as the overlay of a train button
+  (`ShowGadgetPie`, `progresspie.h`): the picture is the part done, clockwise from 12 o'clock, and a dark cover the rest.
+- **The age bar.** With a gadget named `uhcAgeBar`, the age bar `uimain-AgeAdvFG` gets the picture `ui\uhc\age_1` to
+  `age_5` of the shown player's age (`[player+50h]`). The stock update (`0x465CEF`) cuts the bar to its share through the
+  texture coordinates: it takes the left and right of `uimain-AgeAdvBG` and keeps the bar's own top and bottom, which the
+  key sets to 0 and 1. So the pictures have the bar at the stock texture's left and right (0.609375 to 0.939453).
 - **Populations.** Every 500 ms of game time, the units of the shown player's list (`[player+0F8h]`, count `+0FCh`)
   whose state byte `[unit+88h]` is 8 or more add their proto's population `[proto+0D8h]` to the villagers
   (`AbstractVillager`) or else to the military (`Military`). `{uhcVillagerPop}` and `{uhcMilitaryPop}` give the sums,
   divided by the scale of `decimalPopulation`.
 
-**Why it is safe.** Interface only: it reads the selection and the unit list and calls the game's own show and hide.
-Nothing reaches the simulation. Without the marker gadget each hook does what the stock code does.
+**Why it is safe.** Interface only: it reads the selection, the unit list and the player, and calls the game's own show,
+hide and drawing functions. Nothing reaches the simulation. Without the marker gadget each hook does what the stock code
+does.
 
 ### techGadgets
 

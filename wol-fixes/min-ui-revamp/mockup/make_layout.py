@@ -241,6 +241,8 @@ class Build:
             r = self.u.rect(self.get(header, n + name))
             self.place(header, n + name, (r[0] + dx, r[1], r[2] + dx, r[3]))
         self.place(header, n + "homecityName", (s["pop"][0] + 4, s["pop"][3] + 6, s["pop"][0] + 213, s["pop"][3] + 28))
+        # and the player's, its mirror image, under the resources
+        self.place(header, n + "homecityPlayer", (1024 - s["pop"][0] - 213, s["pop"][3] + 6, 1024 - s["pop"][0] - 4, s["pop"][3] + 28))
         # the objectives of a campaign mission: under the population and the clock
         self.place(main, "objectivesDialogButton", (s["pop"][0], 54, s["pop"][0] + 144, 78))
 
@@ -258,7 +260,8 @@ class Build:
         for name, key in (("chat", "chat"), ("flareButton", "flare"), ("explorerButton", "corner"), ("FilterToggle", "corner")):
             q = s[key]
             self.place(m, "minimapPanel-" + name, q)
-        self.place(m, "uimain-homeCityToggle", s["flag"], z="20")
+        # its help text goes under it: over it is outside the screen
+        self.place(m, "uimain-homeCityToggle", s["flag"], z="20", anchortooltiptopright=None, anchortooltipbottomleft="")
         # the shipments beside the flag, which is their picture. The bar of the next one runs around the flag: the DLL fills
         # uhcShipsRing (a pie, as the one of a train button) and the flag covers all of it but its edge
         b, f = s["ships"], s["flag"]
@@ -267,7 +270,9 @@ class Build:
         for name in ("shipsTimerBG", "shipsTimerFG"):
             self.place(m, name, OFF)
         ring = (f[0] - 3, f[1] - 4, f[2] + 3, f[3] + 4)
-        self.u.insert(panel.parent, 0, f'<gadget name="uhcShipsRing" type="button" size1024="{rect(ring)}" z="18" background="{EMPTY}" donthighlight=""/>')
+        self.u.insert(panel.parent, 0, f'<gadget name="uhcShipsRing" type="gadget" transparent="" size1024="{rect(ring)}" z="18" background="ui\\uhc\\ring"/>')
+        # the DLL gives the age bar the picture of the player's age in a layout that has this gadget
+        self.u.insert(panel.parent, 0, f'<gadget name="uhcAgeBar" type="gadget" transparent="" size1024="{OFF}"/>')
         y, h, w = s["banner"]
         self.place("uiarmybanners", "idleVillagerBanner", (0, y, w, y + h))
         k = 0

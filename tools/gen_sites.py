@@ -2224,9 +2224,14 @@ SITES = [
     # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
     # 0x4543A1, redirected)
     ("CommandPanelShow", 0x454394, 0x12),
-    # minUILayout: the command grid's place (0x46280A): its height into EDI, the rect freed, then mov ecx,1 /
-    # sub ecx,edi (0x4628A7, the 7 bytes replaced) / add [esp+18h],ecx, its top from the commands row's
-    ("GridPlace", 0x46289B, 0x17),
+    # minUIStats: a unit's action of a type, thiscall(action manager, int type), ret 4 (its trickle: 1Dh, AutoGather)
+    ("UnitActionOfType", 0x485CAC, 0x10),
+    # minUILayout: how near the next shipment is, float thiscall(player) 0..1, which fills the stock bar (its only
+    # caller, 0x465B3F): the experience since the last one [player+480h] - [player+484h]...
+    ("ShipmentShare", 0x465A33, 0x61),
+    # minUILayout: the age-up bar's cut (0x465DEE..0x465E68): the bar's texture coordinates read (vtable +0DCh), then
+    # the background's, and the bar's written (+0D8h) with the background's left and right and its own top and bottom
+    ("AgeBarCut", 0x465DEE, 0x7A),
     # minUIStats: the minimized block's resists gate, mov ecx,[ebx+5Ch] / test / je, push 0 / call 44CAC4h (abstract
     # type 0, Unit) / cmp al,1 / jne 698E7Ah (the 6 bytes NOPed at 0x698BF6), then the armor > 0 test
     ("MinResistsUnitGate", 0x698BE2, 0x1A),
