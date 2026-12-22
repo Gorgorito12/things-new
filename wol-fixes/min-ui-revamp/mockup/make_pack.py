@@ -19,6 +19,8 @@ KEEP = {"ui/uhc/empty.ddt", "ui/ingame/stat_icon_armor.ddt"}     # made by hand,
 # pictures that the game also uses elsewhere at another size: the mouse's own and the minimap's. The first one is
 # ui\uhc\garrison in the pack; the second stays as it is.
 RENAME = {"ui/cursors/cursor_garrison.png": "ui/uhc/garrison.ddt", "ui/uhc/cost_ships.png": "ui/uhc/cost_shipment.ddt"}
+# the game gives experience the population's picture (resource 5); the home city's skill points have the medal
+ALSO = {"ui/uhc/cost_skill.ddt": "ui/uhc/cost_population.ddt"}
 SKIP = {"ui/minimap/native_settlement_16x16.png", "ui/ingame/stat_icon_armor.png"}
 
 
@@ -56,7 +58,10 @@ def main():
             rel = os.path.relpath(file, base).replace("\\", "/")
             if rel in SKIP or "/age_" in rel:
                 continue
-            pictures[RENAME.get(rel, rel[:-4] + ".ddt")] = png(file)
+            name = RENAME.get(rel, rel[:-4] + ".ddt")
+            pictures[name] = png(file)
+            if name in ALSO:
+                pictures[ALSO[name]] = pictures[name]
         from make_layout import age_bars
         import hud_shot
         age_bars(hud_shot.Copy(a.game), out)

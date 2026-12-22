@@ -8,9 +8,13 @@ option casemap :none
 include common.inc
 
 UhcMinLayoutOn PROTO STDCALL                              ; bool: the layout has the marker
+UhcPlaceNotice PROTO STDCALL :DWORD                       ; writes the notice's two bottoms
 
 .data
 mapViewGo   dd 004159E8h    ; pop edi / esi / ebp / ebx / ret 8: the inset function's end
+
+noticeGo    dd 008C1BF9h    ; mov ebx,eax: the notice's gadget, after its lookup
+gadgetById  dd 0044900Ah    ; cdecl(handle)
 
 .code
 
@@ -28,5 +32,17 @@ UhcMapViewInset PROC
 whole:
     jmp mapViewGo
 UhcMapViewInset ENDP
+
+; Replaces 0x8C1BF0..0x8C1BF8 (mov esi,[edi+4] / push esi / call 44900Ah) in the function that keeps the bottoms of the
+; notice, EDI. EAX, ECX and EDX are dead before.
+UhcNoticePlace PROC
+    TRACE_ONCE "minUILayout notice's place (0x8C1BF0)"
+    push edi
+    call UhcPlaceNotice
+    mov esi, dword ptr [edi+4]
+    push esi
+    call gadgetById
+    jmp noticeGo
+UhcNoticePlace ENDP
 
 END

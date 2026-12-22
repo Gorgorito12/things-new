@@ -154,7 +154,7 @@
 			<gadget name="unitselectionpanel-unitTypeName" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="TimerDisplays" textfontsize="18" size1024="316 632 495 654" z="107">
 			<gadget name="unitselectionpanel-unitPlayerName" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="ScoreFont" textfontsize="12" size1024="545 633 756 649" z="107" textjustifyright=""/>
 			<gadget name="unitselectionpanel-unitHitPointsLabel" type="formatText" textwrapon="" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="StatText" textfontsize="10" size1024="1100 0 1110 10" z="107"/>
-    		<gadget name="unitselectionpanel-unitHitPointsValue" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" size1024="312 752 372 767" z="112" textcenterhoriz=""/>
+    		<gadget name="unitselectionpanel-unitHitPointsValue" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" size1024="307 752 377 767" z="112" textcenterhoriz=""/>
 			<gadget name="unitselectionpanel-unitResistsLabel" type="formatText" texttruecentervert="" textcolor="255 255 255" textfont="StatText" textfontsize="10" size1024="1100 0 1110 10" z="107"/>
             <gadget name="unitselectionpanel-unitResistsValue" type="formatText" textcentervert="" textmarkup="" formattextusedatareplace="" textcolor="255 255 255" textfont="StatText" textfontsize="10" size1024="1100 0 1110 10" z="107">
 			</gadget>

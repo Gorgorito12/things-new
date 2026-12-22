@@ -2221,6 +2221,13 @@ SITES = [
     # screen height [[0C66044h]+608h] - the root gadget's top [edi+34h], stored at 0x44FC12 (mov [ebp],eax / jmp
     # 4159E8h, the 8 bytes replaced)
     ("MapViewInset", 0x44FBEA, 0x30),
+    # minUILayout: where the notice NotifyTextDisplay ends (FUN_008C1B13, thiscall(notice)): the tops of the flag's
+    # button uimain-homeCityToggle [screen+328h] and of [screen+60h], less 1.5 borders, kept at [notice+34h] and
+    # [notice+38h]. Then mov esi,[edi+4] / push esi / call 44900Ah, the 9 bytes replaced at 0x8C1BF0
+    ("NoticePlace", 0x8C1BB8, 0x41),
+    # minUILayout: a gadget's move with all its children, thiscall(gadget, const point*), ret 4 (vtable +3Ch, the
+    # plain gadget's): adds the point's pixels [point+8] / [point+0Ch] to both corners of the rectangle [gadget+28h]
+    ("GadgetMove", 0x44B7D0, 0x2F),
     # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
     # 0x4543A1, redirected)
     ("CommandPanelShow", 0x454394, 0x12),

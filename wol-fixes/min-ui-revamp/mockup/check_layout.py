@@ -23,7 +23,7 @@ BLOCKS = [
     ("trading post", "uitraderoutepanel2min", r"traderoutepanel2-button\d\d", BUTTON, AIR, "traderoutepanel2"),
     ("native post", "uinativecommandpanel2min", r"nativecommandpanel2-button\d\d", BUTTON, AIR, "nativecommandpanel2"),
     ("queue", "uiunittrainingpanelmin", r"unittrainpanel-unitButton\d", BUTTON, (0, 4), "unitTrainingPanel"),
-    ("wonder powers", "uiwonderpowerpanelmin", r"WonderPowerPanel-Button[1-4]", BUTTON, (3, 0), "uiwonderpowerpanel"),
+    ("wonder powers", "uiwonderpowerpanelmin", r"WonderPowerPanel-Button[0-4]", BUTTON, (3, 0), "uiwonderpowerpanel"),
     ("selection", "uiunitselectionmin", r"unitselectionpanel-unitStackButton(Big)?\d", BUTTON, None, "unitselectionpanel-stackQueue"),
     ("statistics", "uiunitselectionmin", r"unitselectionpanel-uhcStat(Side)?\dIcon", DATA, None, "uhcFrame-stats"),
     ("attacks", "uiunitselectionmin", r"unitselectionpanel-uhcAttack\d\w+Icon", DATA, None, "uhcFrame-body"),

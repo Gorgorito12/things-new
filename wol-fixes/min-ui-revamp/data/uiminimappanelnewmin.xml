@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <layout>
+	<gadget name="uhcNoticeBottom" type="gadget" transparent="" size1024="1100 588 1110 589"/>
+	<gadget name="uhcPowersMiddle" type="gadget" transparent="" size1024="500 780 524 790"/>
 	<gadget name="uhcAgeBar" type="gadget" transparent="" size1024="1100 0 1110 10"/>
 	<gadget name="uhcShipsRing" type="gadget" transparent="" size1024="561 1 603 36" z="18" background="ui\uhc\empty"/>
 	<gadget name="uhcAgeRight" type="gadget" transparent="" size1024="657 0 672 40" z="16" background="ui\ingame\ingame_ui_02x_ypack" texturecoords="0.96875 0.384766 0.998047 0.457031"/>

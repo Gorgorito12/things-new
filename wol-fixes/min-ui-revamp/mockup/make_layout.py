@@ -273,6 +273,10 @@ class Build:
         self.u.insert(panel.parent, 0, f'<gadget name="uhcShipsRing" type="gadget" transparent="" size1024="{rect(ring)}" z="18" background="{EMPTY}"/>')
         # the DLL gives the age bar the picture of the player's age in a layout that has this gadget
         self.u.insert(panel.parent, 0, f'<gadget name="uhcAgeBar" type="gadget" transparent="" size1024="{OFF}"/>')
+        middle, off = s["wonder"][0], OFF.split()
+        self.u.insert(panel.parent, 0, f'<gadget name="uhcPowersMiddle" type="gadget" transparent="" size1024="{middle - 12} 780 {middle + 12} 790"/>')
+        # the game's notice in the middle of the screen ends there, over the wonder powers
+        self.u.insert(panel.parent, 0, f'<gadget name="uhcNoticeBottom" type="gadget" transparent="" size1024="{off[0]} 588 {off[2]} 589"/>')
         y, h, w = s["banner"]
         self.place("uiarmybanners", "idleVillagerBanner", (0, y, w, y + h))
         k = 0
@@ -320,7 +324,8 @@ class Build:
             self.place(p, n + name, OFF)
         for c in self.children(self.get(p, n + "unitResistsValue")):
             self.u.remove(c)
-        self.place(p, n + "unitHitPointsValue", hp, z="112", textcenterhoriz="", textfont="NumbersFont", textfontsize="12", textwrapon=None)
+        # wider than the bar: at 1024 x 768 a building's four figures are
+        self.place(p, n + "unitHitPointsValue", (hp[0] - 5, hp[1], hp[2] + 5, hp[3]), z="112", textcenterhoriz="", textfont="NumbersFont", textfontsize="12", textwrapon=None)
         for colour in ("Green", "Yellow", "Red"):
             e = self.place(p, n + "unitHealthBar" + colour, hp)
             for c in self.children(e):
@@ -477,11 +482,12 @@ class Build:
                         self.place(q, f"ageOverlay2-button{i}{j}", (r[2] - 12, r[3] - 16, r[2], r[3]))
         w = "uiwonderpowerpanelmin"
         size, step = self.button, self.button[0] + 3
-        x, y = s["wonder"][0] - (4 * step - 3) // 2, s["wonder"][1]      # the four powers centred over the unit panel
+        # five places centred over the unit panel, one per power (in WoL's the first two are in the same one); the DLL
+        # moves the row so that the powers there are stay centred on uhcPowersMiddle
+        x, y = s["wonder"][0] - (5 * step - 3) // 2, s["wonder"][1]
         self.place(w, "uiwonderpowerpanel", (x, y, x + 5 * step, y + size[1]))
         for i in range(5):
-            slot = max(0, i - 1)
-            self.place(w, f"WonderPowerPanel-Button{i}", (x + slot * step, y, x + slot * step + size[0], y + size[1]))
+            self.place(w, f"WonderPowerPanel-Button{i}", (x + i * step, y, x + i * step + size[0], y + size[1]))
 
     def run(self, folder):
         self.top(); self.left(); self.unit(); self.right()
@@ -578,8 +584,11 @@ def square_costs(game, folder):
     from core.airepaint import resize
     from core.pngio import encode_png
     os.makedirs(folder, exist_ok=True)
-    for name in COSTS:
-        a = game.texture("ui\\ingame\\shipment" if name == "ships" else "ui\\ingame\\resource_" + name)[0].astype(np.float32)
+    for name in COSTS + ("skill",):
+        source = {"ships": "shipment", "skill": "resource_skill_64"}.get(name, "resource_" + name)
+        a = game.texture("ui\\ingame\\" + source)[0].astype(np.float32)
+        if name == "skill":        # the medal, on black: a building that gives experience shows its rate (a Church)
+            a[:, :, 3] = np.clip((a[:, :, :3].max(2) - 24) * 4, 0, 255)
         ys, xs = np.nonzero(a[:, :, 3] > 24)
         a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         k = 30 / max(a.shape[:2])

@@ -13699,6 +13699,12 @@ minUILayout [selection <gadget>]... [log]
 - **A colour per age:** with a gadget named `uhcAgeBar` in the layout (it may be off the screen), the age bar
   `uimain-AgeAdvFG` has the picture `ui\uhc\age_1` to `ui\uhc\age_5` of the player's age. The game cuts the bar from the
   picture: the bar goes from 0.609375 to 0.939453 of its width and over its whole height (in a 1024 x 64 one, x 624 to 962).
+- **The game's notice** in the middle of the screen ("Left-click in the world or Mini Map to send flare") goes right over the
+  home city's flag, so with the flag at the top it is out of the screen. With a gadget named `uhcNoticeBottom` it ends at
+  that gadget's top.
+- **The powers of the wonders** (`WonderPowerPanel-Button0` to `4`) fill from the left: with a gadget named
+  `uhcPowersMiddle` the ones that show stay centred on its middle. Give each button its own place: in WoL's
+  `uiwonderpowerpanelmin.xml` the first two share one, so with two wonders or more one power is hidden under the other.
 - **With nothing selected** the gadgets of `selection` are hidden (default `unitselectionpanel` and `commandpanel2`), also
   while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons. The key shows again only what it hid itself.
 - **`{uhcVillagerPop}` and `{uhcMilitaryPop}`:** the population (not the number) of the shown player's units of type
@@ -13731,11 +13737,20 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
 | A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
 | Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
-| A mine, a trading post site | pass: the amount in white; the site's panel in the grid's place |
+| A mine, a trading post site, a native settlement, a treasure | pass: the amount in white; the site's or the treasure's panel in the grid's place |
+| A Church, which gives experience | pass: "0.5/s" with the medal (the game gives experience the picture of population: the pack's is `cost_population`) |
+| A Town Center with a queue and garrisoned units, with a big button (Mapuche) | pass: two rows over the grid |
+| The powers of four wonders and, with one destroyed, of three (Chinese) | pass: centred over the unit panel; a used one recharges in red |
+| The minimap's four buttons, the notice of the flare and of moving the army | pass: the notice over the powers |
+| A saved game, loaded again | pass |
+| 1024x768, 1366x768 and 2560x1440 | pass |
+| Beside WoL's own `uhc.dll` (6f4b606f), our `dinput8.dll` | pass: 6 keys applied, 0 failed; the same panels |
+| The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
+| The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | The next shipment's ring | pass: it fills from the top, clockwise; empty in a scenario without a home city |
 | The age bar | pass in the ages I to IV: green, gold, copper, red; the fifth was not seen |
 | The home city and back, the menu, the flag's help text | pass |
-| The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass |
+| The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass: "+60 % (6)", the dance and its dancers; with nobody at the fire only "(0)", as the game leaves the first part empty |
 
 #### playerIcon
 

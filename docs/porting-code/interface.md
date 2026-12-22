@@ -5950,11 +5950,15 @@ std::vector<ArmorCell> ArmorCells(const char* unit) {
 }
 
 // A resource's short name, from the game's icon of it: "ui\ingame\resource_food" is "food", "ui\ingame\shipment" is
-// "shipment". Empty when the resource has no icon.
+// "shipment", "ui\ingame\resource_skill_16" is "skill"; experience has the population's. Empty when the resource has no icon.
 std::wstring ResourceName(const char* database, std::int32_t resource) {
   const char* stock = kResourceIcon(database, resource);
-  const std::wstring path = stock == nullptr ? L"" : Wide(stock);
-  const size_t cut = path.find_last_of(L"_\\");
+  std::wstring path = stock == nullptr ? L"" : Wide(stock);
+  size_t cut = path.find_last_of(L"_\\");
+  if (cut != std::wstring::npos && path[cut] == L'_' && path.find_first_not_of(L"0123456789", cut + 1) == std::wstring::npos) {
+    path.resize(cut);  // the picture's size
+    cut = path.find_last_of(L"_\\");
+  }
   return cut == std::wstring::npos ? path : path.substr(cut + 1);
 }
 
@@ -6630,7 +6634,7 @@ Contract: [minUILayout](../porting-to-another-dll.md#minuilayout).
 
 Besides the core helpers, it needs: [`datarefs.h`](helpers.md#data-refs), [`progresspie.h`](helpers.md#progress-pie), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `SelectionOfGame` `0x4051B6` (14 B), `UiFindAnywhere` `0x433A2C` (14 B), `BStringAssign` `0x443BB8` (15 B), `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `MapViewInset` `0x44FBEA` (48 B), `CommandPanelShow` `0x454394` (18 B), `ShipmentShare` `0x465A33` (97 B), `AgeBarCut` `0x465DEE` (122 B), `DrawableSetPath` `0x6388D6` (54 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `SelectionOfGame` `0x4051B6` (14 B), `UiFindAnywhere` `0x433A2C` (14 B), `BStringAssign` `0x443BB8` (15 B), `GadgetMove` `0x44B7D0` (47 B), `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `MapViewInset` `0x44FBEA` (48 B), `CommandPanelShow` `0x454394` (18 B), `ShipmentShare` `0x465A33` (97 B), `AgeBarCut` `0x465DEE` (122 B), `DrawableSetPath` `0x6388D6` (54 B), `NoticePlace` `0x8C1BB8` (65 B).
 
 ### src/features/minuilayout.cpp
 
@@ -6648,6 +6652,10 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 //   ui\uhc\age_1 to age_5 of the shown player's age. Stock cuts the bar to its share at every update: it takes the
 //   left and right of uimain-AgeAdvBG's texture coordinates and keeps the bar's own top and bottom, so the pictures
 //   have the bar at the same left and right as the stock texture, and fill it from top to bottom.
+// - With a gadget named uhcNoticeBottom, the game's notice in the middle (NotifyTextDisplay: "choose a place...") ends
+//   at its top. Stock puts it right over the flag's button, out of the screen when the flag is at the top.
+// - With a gadget named uhcPowersMiddle, the buttons of the wonders' powers that show (WonderPowerPanel-Button0 to 4)
+//   stay centred on its middle: the game fills them from the left.
 // - The gadgets named on the cfg line (default unitselectionpanel and commandpanel2) are hidden while nothing is
 //   selected ([0x4051B6(game)+8] = 0), and the command panel also while no selected unit is the shown player's (it
 //   would be an empty strip: the game gives no buttons for another player's units or nature's), from Direct3D's Present like techGadgets, so also while paused. The key shows
@@ -6680,7 +6688,9 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 
 extern "C" {
 void UhcMapViewInset();  // hooks/minuilayout_hooks.asm
+void UhcNoticePlace();
 bool __stdcall UhcMinLayoutOn();
+void __stdcall UhcPlaceNotice(char* notice);
 }
 
 namespace {
@@ -6750,7 +6760,12 @@ struct Named {
 
 Named g_marker{kMarker};
 Named g_ring{"uhcShipsRing"};
+Named g_noticeBottom{"uhcNoticeBottom"};
 Named g_flag{"uimain-homeCityToggle"};
+Named g_powersMiddle{"uhcPowersMiddle"};
+Named g_powers{"uiwonderpowerpanel"};
+Named g_power[] = {{"WonderPowerPanel-Button0"}, {"WonderPowerPanel-Button1"}, {"WonderPowerPanel-Button2"},
+                   {"WonderPowerPanel-Button3"}, {"WonderPowerPanel-Button4"}};
 Named g_ageMark{"uhcAgeBar"};
 Named g_ageBar{"uimain-AgeAdvFG"};
 std::vector<Named> g_gadgets;
@@ -6866,6 +6881,34 @@ void ApplyAge(const char* player) {
   uhc::Log(L"minUILayout: the age bar shows %ls", path);
 }
 
+// The powers' row moved so that the buttons that show are centred. In pixels: [gadget+30h] left, [gadget+40h] right.
+void CentrePowers() {
+  const void* middle = uhc::ui::Gadget(g_powersMiddle.Resolve(), uhc::ui::kAnyGadget);
+  void* row = middle == nullptr ? nullptr : uhc::ui::Gadget(g_powers.Resolve(), uhc::ui::kAnyGadget);
+  if (row == nullptr) {
+    return;
+  }
+  std::int32_t left = INT32_MAX;
+  std::int32_t right = INT32_MIN;
+  for (Named& power : g_power) {
+    const std::int32_t handle = power.Resolve();
+    if (uhc::ui::ShownState(handle) == 1) {
+      const void* button = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
+      left = (std::min)(left, Field<std::int32_t>(button, 0x30));
+      right = (std::max)(right, Field<std::int32_t>(button, 0x40));
+    }
+  }
+  if (left >= right) {
+    return;
+  }
+  const std::int32_t off = Field<std::int32_t>(middle, 0x30) + Field<std::int32_t>(middle, 0x40) - left - right;
+  if (off >= -1 && off <= 1) {
+    return;
+  }
+  struct { float fx, fy; std::int32_t x, y; } step{0.0f, 0.0f, off / 2, 0};
+  VirtualAt<void(__thiscall*)(void*, const void*)>(row, 0x3C)(row, &step);
+}
+
 // The ring around the flag and the age bar's picture, for the shown player ([game+3C0h]).
 void ApplyBars() {
   const DWORD now = GetTickCount();
@@ -6901,6 +6944,7 @@ void ApplyBars() {
     }
   }
   ApplyAge(player);
+  CentrePowers();
 }
 
 void BeforePresent() {
@@ -6999,6 +7043,15 @@ extern "C" {
 
 bool __stdcall UhcMinLayoutOn() { return g_marker.Resolve() != 0; }
 
+// The bottoms of the notice, with and without a selection (+34h, +38h), in pixels.
+void __stdcall UhcPlaceNotice(char* notice) {
+  const void* line = uhc::ui::Gadget(g_noticeBottom.Resolve(), uhc::ui::kAnyGadget);
+  if (line != nullptr) {
+    *reinterpret_cast<std::int32_t*>(notice + 0x34) = *reinterpret_cast<std::int32_t*>(notice + 0x38) =
+        Field<std::int32_t>(line, 0x34);
+  }
+}
+
 }  // extern "C"
 
 namespace uhc {
@@ -7042,12 +7095,16 @@ Outcome ApplyMinUiLayout(const Config& config) {
       !WriteCall(sites::kCommandPanelShow.va + 0x0D, reinterpret_cast<const void*>(&ShowCommandPanel))) {
     return Outcome::kFailed;
   }
+  if (!VerifyAll("minUILayout", {&sites::kNoticePlace}) ||
+      !WriteJmp(sites::kNoticePlace.va + 0x38, reinterpret_cast<const void*>(&UhcNoticePlace), 9)) {
+    Log(L"minUILayout: the game's notice stays over the flag");
+  }
   // Checked apart: without them the layout works, with an empty ring and the stock bar.
   g_bars = VerifyProgressPie("minUILayout") &&
            VerifyAll("minUILayout", {&sites::kShipmentShare, &sites::kBStringFromWide, &sites::kBStringFree,
-                                     &sites::kDrawableSetPath, &sites::kAgeBarCut});
+                                     &sites::kDrawableSetPath, &sites::kAgeBarCut, &sites::kGadgetMove});
   if (!g_bars) {
-    Log(L"minUILayout: no shipment ring and no pictures of the age bar");
+    Log(L"minUILayout: no shipment ring, no pictures of the age bar, no centred powers");
   }
   g_present = AddD3D9Observer({nullptr, nullptr, &BeforePresent, nullptr}, "minUILayout");
   if (!g_present) {
@@ -7079,9 +7136,13 @@ option casemap :none
 include common.inc
 
 UhcMinLayoutOn PROTO STDCALL                              ; bool: the layout has the marker
+UhcPlaceNotice PROTO STDCALL :DWORD                       ; writes the notice's two bottoms
 
 .data
 mapViewGo   dd 004159E8h    ; pop edi / esi / ebp / ebx / ret 8: the inset function's end
+
+noticeGo    dd 008C1BF9h    ; mov ebx,eax: the notice's gadget, after its lookup
+gadgetById  dd 0044900Ah    ; cdecl(handle)
 
 .code
 
@@ -7099,6 +7160,18 @@ UhcMapViewInset PROC
 whole:
     jmp mapViewGo
 UhcMapViewInset ENDP
+
+; Replaces 0x8C1BF0..0x8C1BF8 (mov esi,[edi+4] / push esi / call 44900Ah) in the function that keeps the bottoms of the
+; notice, EDI. EAX, ECX and EDX are dead before.
+UhcNoticePlace PROC
+    TRACE_ONCE "minUILayout notice's place (0x8C1BF0)"
+    push edi
+    call UhcPlaceNotice
+    mov esi, dword ptr [edi+4]
+    push esi
+    call gadgetById
+    jmp noticeGo
+UhcNoticePlace ENDP
 
 END
 ```

@@ -8856,6 +8856,12 @@ fixed too.
   (`ShowGadgetPie`, `progresspie.h`): the picture is the part done, clockwise from 12 o'clock, and a dark cover the rest.
   The key gives the ring its picture, `ui\uhc\ring`, only while the flag `uimain-homeCityToggle` shows: a scenario
   without a home city has none.
+- **The notice.** `NotifyTextDisplay`, the text that asks for a place on the map, is kept above two gadgets: `0x8C1B13`
+  stores the tops of the flag's button (`[screen+328h]`) and of `[screen+60h]`, less 1.5 borders, at `[notice+34h]` and
+  `[notice+38h]`. With a gadget named `uhcNoticeBottom` the hook at `0x8C1BF0` writes that gadget's top in both.
+- **The wonders' powers.** The game fills `WonderPowerPanel-Button0` to `4` from the left. With a gadget named
+  `uhcPowersMiddle`, every 100 ms the panel `uiwonderpowerpanel` moves with its buttons (vtable `+3Ch`, `0x44B7D0`) so
+  that the ones that show are centred on that gadget.
 - **The age bar.** With a gadget named `uhcAgeBar`, the age bar `uimain-AgeAdvFG` gets the picture `ui\uhc\age_1` to
   `age_5` of the shown player's age (`[player+50h]`). The stock update (`0x465CEF`) cuts the bar to its share through the
   texture coordinates: it takes the left and right of `uimain-AgeAdvBG` and keeps the bar's own top and bottom, which the

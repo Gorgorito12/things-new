@@ -75,14 +75,14 @@
   "data/uicommandpanelnewmin.xml": "4974e53f386352d63517076335ef19c0af178689922afeaed45effa1480194aa",
   "data/uihomecitytransportpanelheader.xml": "11d796be0b27874b1507329b8874377a0ae74b8ba79ca94195105e3e6d989c19",
   "data/uimainnew.xml": "dc59761ac6a68e6361e9678b3c71fdf947fecb14268c8353f742dd9d4e4cba9b",
-  "data/uiminimappanelnewmin.xml": "227dbebc63baf9d503763f5d5b042db986c03c0d9bd548cb38a5ee60e2f561d9",
+  "data/uiminimappanelnewmin.xml": "8a7bb557643083e2e8c84080c975b8ad58a3d05938a28c4ce70bc92d2f043c2e",
   "data/uinativecommandpanel2min.xml": "654cb1acbfafd8736dedc86173769d186844b63309526396a5dcb75d0f7ed838",
   "data/uitraderoutepanel2min.xml": "088dcd9a442bfa307835ec7e3f90d648ad384cf2ecdf2a10981ace1645e88385",
   "data/uitrainsandcontainsmin.xml": "544d6342c7834c76546b0d516f3b6d74e5539973e53b31d31f79fb1e37fd52a8",
-  "data/uiunitselectionmin.xml": "f5cc47b7c4dd5f717140a2860b4646446ad37cecf41b88d59bb9bec6c9cb0839",
+  "data/uiunitselectionmin.xml": "b6ca3cb1ac816ed5ecafea1276da438d54e45c414bed9101500d179dc7a949ba",
   "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
   "data/uiunittrainingpanelmin.xml": "d37f3b4828a5300ce03ad1174753d186fa67f2f5155b1f360a9fbd18073732ae",
-  "data/uiwonderpowerpanelmin.xml": "844ed2b8b69bcb18a1c8d2dcb628d283f090af7ecf775e94a446798ba0be6044",
+  "data/uiwonderpowerpanelmin.xml": "30b2808e15bec6ba3cf455d563e9d9afb4eb602cb3690ba2520f6838ffb44817",
   "art/ui/command/command_guard.ddt": "5c456daa14d6df522fdcec0cf72333dc5c7dc706bd8e4e8d7463c4ebe7f070e1",
   "art/ui/command/command_patrol.ddt": "f37f49e210ba240095bc1be36c299d67dcdc6db5f766b16516b7b29ac8fe2b39",
   "art/ui/ingame/stat_icon_area.ddt": "31bfb1fce1f089f5c8570d804d7db55db76bae73c4b215f02907d1005f7f42ac",
@@ -117,7 +117,9 @@
   "art/ui/uhc/cost_fame.ddt": "2a81d2719b21b12d8655d7fc600386a690feb89288f01d535062ce83b9e5ee6e",
   "art/ui/uhc/cost_food.ddt": "51cdc12e9a2597584a30bdea6bf1dc527bfc2ecd4904a4d7bb0a1caedd67c67b",
   "art/ui/uhc/cost_gold.ddt": "522213f69a94fbf527ee0feb94dd4a605c30c93bc9918ce13cb73c9dba931054",
+  "art/ui/uhc/cost_population.ddt": "3750cea556fd1eb9be76a51decf071d4916c00ec850a80fc20345a93a48f034e",
   "art/ui/uhc/cost_shipment.ddt": "51253766ea75fc535e5160b203d52da11476bf64d3cc43e7db49b8613d46ee1c",
+  "art/ui/uhc/cost_skill.ddt": "3750cea556fd1eb9be76a51decf071d4916c00ec850a80fc20345a93a48f034e",
   "art/ui/uhc/cost_trade.ddt": "8ba794cc77e5c734b847698e67fff5731e5c5984db9aebe2ad9ecd394500a2d0",
   "art/ui/uhc/cost_wood.ddt": "9be6f10a1df496104f357f0c6f7b5a6d5732546bf018aeb7e36cc92f46b4d6d3",
   "art/ui/uhc/dance.ddt": "10f301402c2a95f727e16f7f6caacc07bfeb90cddf7dac086d0cb70813ba2bb2",
@@ -132,5 +134,5 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "22224c5ae67f4e90baf52437d26721bfc5c6a6b377a6a7c9cfbdbb3f738fa275",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "f0da35355f342811edb53e710497ce01df90b3cfd15cd551de223692c65cac42"
  },
- "size": 3554915
+ "size": 3566075
 }

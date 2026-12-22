@@ -3368,11 +3368,15 @@ std::vector<ArmorCell> ArmorCells(const char* unit) {
 }
 
 // A resource's short name, from the game's icon of it: "ui\ingame\resource_food" is "food", "ui\ingame\shipment" is
-// "shipment". Empty when the resource has no icon.
+// "shipment", "ui\ingame\resource_skill_16" is "skill"; experience has the population's. Empty when the resource has no icon.
 std::wstring ResourceName(const char* database, std::int32_t resource) {
   const char* stock = kResourceIcon(database, resource);
-  const std::wstring path = stock == nullptr ? L"" : Wide(stock);
-  const size_t cut = path.find_last_of(L"_\\");
+  std::wstring path = stock == nullptr ? L"" : Wide(stock);
+  size_t cut = path.find_last_of(L"_\\");
+  if (cut != std::wstring::npos && path[cut] == L'_' && path.find_first_not_of(L"0123456789", cut + 1) == std::wstring::npos) {
+    path.resize(cut);  // the picture's size
+    cut = path.find_last_of(L"_\\");
+  }
   return cut == std::wstring::npos ? path : path.substr(cut + 1);
 }
 
