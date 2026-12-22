@@ -496,10 +496,10 @@ attackTargetLock-wol 5 12 1
 attackTargetLock-wol-control 5 12 1
 moveStartAnimation-turn-wol 4.2 9.8 1 800:560:120:160
 moveStartAnimation-turn-wol-control 3.6 9.8 1 800:560:120:160
-moveStartAnimation-combat-wol 1.4 9.8 1 800:560:80:60
-moveStartAnimation-combat-wol-control 0.9 9.8 1 800:560:80:60
-moveStartAnimation-plasencia-wol 2.6 8.2 1 800:560:160:60
-moveStartAnimation-plasencia-wol-control 2.6 8.2 1 800:560:160:60
+moveStartAnimation-combat-wol 1.1 10.4 1 1080:660:0:30
+moveStartAnimation-combat-wol-control 1.6 10.4 1 1080:660:0:30
+moveStartAnimation-plasencia-wol 1.3 9.0 1 1200:640:0:20
+moveStartAnimation-plasencia-wol-control 1.3 9.0 1 1200:640:0:20
 returningProjectile-wol 2.5 9 1
 returningProjectile-wol-control 2.5 9 1
 passiveAbilities-events-wol 0 22 2

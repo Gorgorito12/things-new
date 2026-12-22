@@ -10027,7 +10027,7 @@ constexpr int kJoints[][2] = {{22,15},{23,22},{14,23},{7,14},{24,7},{9,14},{13,9
                               {17,14},{21,17},{19,21},{29,19},{30,17},{28,21},{12,15},{8,12},{10,8},{20,15},{16,20},{18,16}};
 
 // His hips along the gun: beside the wheel at rest, behind the trail in the march, and between the two.
-constexpr float kWheel = -1.20f, kTrail = -1.95f, kBehind = -1.60f;
+constexpr float kWheel = -1.20f, kTrail = -2.36f, kBehind = -1.60f;
 constexpr float kStep = .68f;     // the ground that goes by under him in one step round the gun
 constexpr float kSlide = .0012f;  // per ms: faster than his hips go in any clip but the start and the stop
 
