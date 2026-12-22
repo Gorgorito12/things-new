@@ -83,11 +83,9 @@
   "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
   "data/uiunittrainingpanelmin.xml": "c9542f90d3eb330c9bef38944ba2a849a9e43ea78fecc8bd821d4be612858229",
   "data/uiwonderpowerpanelmin.xml": "8c432b90bea2f2d7770918dca6f8e3f41cb183a5dad91752e41b39cd7e933f2f",
-  "art/ui/ingame/stat_icon_armor.ddt": "b3299ff571926acf8a730dd84490d4989322cc35188ab89a7e9a5e3f5a11ee6a",
   "art/ui/ingame/stat_icon_los.ddt": "a5130dc915cf2ec952dcf479f5d4e1ef210cfa62901ca12a7ab60e0329cefdad",
   "art/ui/ingame/stat_icon_projectiles.ddt": "26029f07afd27f01bedb0a5d02f4445d20f1e43d2e982876efbb770c516f9394",
   "art/ui/ingame/stat_icon_rof.ddt": "8978a158665a885695c4d969d81f20e7835768bf2bc7811884a9dc5e59585e14",
-  "art/ui/ingame/stat_icon_speed.ddt": "8d3c438482d8c05e895d818ad1cc7767088108cb816cd918677605c408546ca3",
   "art/ui/ingame/stat_icon_traintime.ddt": "ddfe41fb6a292e9f5417ad90ccce555129125b9c0934f733a8e46df479633ddf",
   "art/ui/uhc/cost_fame.ddt": "483bdb22448fcba4bad6aa06a82f7977a58c3c59a86039d7f51c7e7127fcb193",
   "art/ui/uhc/cost_food.ddt": "315b1eae31c305896386fd53df1a5f2c169252f3de4b77530153f286fb87f920",
@@ -96,5 +94,5 @@
   "art/ui/uhc/cost_wood.ddt": "0c744a44c504776cc7a236722c2ce76a71a0e39c5ca40d7f9efdc51f12b1c44f",
   "art/ui/uhc/empty.ddt": "8d7350a45d15b3305e1de013ad502c4fd156a2e60645b2b8c2ebdd61edf59927"
  },
- "size": 369595
+ "size": 361355
 }

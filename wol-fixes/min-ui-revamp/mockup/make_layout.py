@@ -492,6 +492,7 @@ def cell(gadget, icon, value):
     return {gadget + "Icon": {"background": icon}, gadget: {"text": value}}
 
 
+COSTS = ("ships", "fame", "trade", "gold", "wood", "food")        # JTMaston's order, from the bottom up ("fame" is oil, "trade" export)
 DAMAGE = {"siege": "siege", "ranged": "ranged", "hand": "attack"}
 TARGETS = {"abstractcavalry": "cavalry", "abstractheavyinfantry": "heavy_infantry", "abstractinfantry": "infantry",
            "abstractvillager": "villager", "abstractartillery": "artillery", "building": "building", "ship": "ship",
@@ -550,13 +551,13 @@ def unit_values(game, unitpanel, name, targets, hp=None):
     if "Building" in u["types"]:
         att = [a for a in att if a["damage"]]
     out = attack_cells(att, game.strings, targets)
-    res = {"food": "food", "wood": "wood", "gold": "gold", "fame": "fame", "trade": "trade"}
-    stats = [(STAT + "armor", f'{num(v * 100)}% <icon="(16)({STAT + DAMAGE.get(k.lower(), "attack")})">') for k, v in u["armor"] if v]
+    stats = [(STAT + DAMAGE.get(k.lower(), "attack"), f"{num(v * 100)}%") for k, v in u["armor"] if v]      # the type's picture alone
     people = ("ui\\cursors\\cursor_garrison", f"0 / {u['contain']}") if u["contain"] else (STAT + "building", num(u["pop"])) if u["pop"] else None
     stats += [people] if people else []
     at = len(stats)                 # the line of sight's row
     stats += [(STAT + "los", num(u["los"]))] + [(STAT + k, num(v)) for k, v in (("speed", u["speed"]), ("traintime", u["train"])) if v]
-    stats += [("ui\\uhc\\cost_" + res[t.lower()], num(v)) for t, v in u["cost"] if v and t.lower() in res]
+    cost = {t.lower(): v for t, v in u["cost"] if v}
+    stats += [("ui\\uhc\\cost_" + t, num(cost[t])) for t in COSTS if t in cost]
     if len(stats) > 7:
         shared = bool(u["pop"]) and not u["contain"]        # "0 / 50" leaves no room beside it
         row = at - 1 if shared else at
@@ -572,8 +573,8 @@ def square_costs(game, folder):
     from core.airepaint import resize
     from core.pngio import encode_png
     os.makedirs(folder, exist_ok=True)
-    for name in ("food", "wood", "gold", "fame", "trade"):
-        a = game.texture("ui\\ingame\\resource_" + name)[0].astype(np.float32)
+    for name in COSTS:
+        a = game.texture("ui\\ingame\\ingame_shipment_button_active" if name == "ships" else "ui\\ingame\\resource_" + name)[0].astype(np.float32)
         ys, xs = np.nonzero(a[:, :, 3] > 24)
         a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         k = 30 / max(a.shape[:2])
@@ -599,9 +600,9 @@ def square_costs(game, folder):
         fh.write(encode_png(np.clip(out + 0.5, 0, 255).astype(np.uint8)))
 
 
-# the age bar's colour in each age: the stock yellow for the last one
-AGES = [("Enlightenment Age", (70, 150, 60)), ("National Age", (50, 110, 185)), ("Capital Age", (125, 70, 165)),
-        ("Industrial Age", (185, 60, 45)), ("Imperial Age", (200, 160, 30))]
+# the age bar's colour in each age, JTMaston's: green, gold, coppery orange, red, metallic gray
+AGES = [("Enlightenment Age", (70, 150, 60)), ("National Age", (205, 160, 35)), ("Capital Age", (200, 105, 50)),
+        ("Industrial Age", (185, 45, 40)), ("Imperial Age", (150, 156, 166))]
 
 
 def age_bars(game, folder, share=1.0):
@@ -635,8 +636,8 @@ def ring(file, share, size=(79 * 2, 49 * 2), edge=(11, 11)):
 
 
 # the pictures that stand together: their visible parts get the group's average size
-GROUPS = [["ui\\ingame\\stat_icon_" + k for k in ("armor", "los", "speed", "traintime", "building")] + ["ui\\cursors\\cursor_garrison"]
-          + ["ui\\uhc\\cost_" + k for k in ("food", "wood", "gold", "fame", "trade")],
+GROUPS = [["ui\\ingame\\stat_icon_" + k for k in ("los", "speed", "traintime", "building")] + ["ui\\cursors\\cursor_garrison"]
+          + ["ui\\uhc\\cost_" + k for k in COSTS],
           ["ui\\ingame\\stat_icon_" + k for k in ("siege", "ranged", "attack", "range", "rof", "area", "projectiles")],
           ["ui\\ingame\\stat_icon_" + k for k in ("villager", "heavy_infantry", "cavalry", "infantry", "artillery", "ship", "guardian", "huntable",
                                                 "pet", "wagon", "skirmisher", "informers", "inspiration")]
@@ -762,7 +763,7 @@ TITLES = {"01-nothing-selected": ("Nothing selected", "Nada seleccionado"), "02-
           "08-asian-wonder-powers": ("Asian, wonder powers", "Asiática, poderes de maravillas"), "09-native-resources": ("Native", "Nativa"),
           "15-gatherer": ("Gatherer's rate", "Ritmo de un recolector"), "16-three-costs": ("Three costs", "Tres costes"),
           "17-six-multipliers": ("Six multipliers", "Seis multiplicadores"), "18-two-armors": ("Two armors", "Dos armaduras"),
-          "21-two-armors-ship": ("Ship with two armors", "Barco con dos armaduras"), "22-inventory": ("Building with an inventory", "Edificio con inventario"),
+          "21-two-armors-ship": ("Ship with two armors", "Barco con dos armaduras"), "25-shipment-cost": ("A unit that costs a shipment", "Unidad que cuesta un envío"), "22-inventory": ("Building with an inventory", "Edificio con inventario"),
           "23-trickle": ("One trickle", "Un goteo"), "24-trickles": ("Three trickles", "Tres goteos"),
           "31-age": ("Age bar: age 2", "Barra de edad: edad 2"), "32-age": ("Age bar: age 3", "Barra de edad: edad 3"),
           "33-age": ("Age bar: age 4", "Barra de edad: edad 4"), "34-age": ("Age bar: age 5", "Barra de edad: edad 5"),
@@ -870,6 +871,7 @@ def scenes(version, sizes, build, game, unitpanel, base):
 
     def line(kind, value):
         return {f"{n}unit{kind}Value": {"show": True, "text": value}}
+    add("25-shipment-cost", "Privateer", "British")
     add("22-inventory", "WOLGuanera", "Peruvians", commands=False, over=town, gadgets=line("Resource", f'640 / 1000 {pic("gold")}'))
     add("23-trickle", "Factory", "British", commands=False, over=town, gadgets=line("ResourceRate", f'5.5/s {pic("gold")}'))
     add("24-trickles", "Church", "Italians", commands=False, over=town,
