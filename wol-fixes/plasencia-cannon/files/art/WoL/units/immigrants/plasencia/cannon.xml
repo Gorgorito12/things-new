@@ -84,11 +84,11 @@
   </assetreference><component>unit</component>
  </anim>
  <anim>Limber_idle
-  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_harnessed</file>
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest_tow</file>
   </assetreference><component>travel</component>
  </anim>
  <anim>Limber_bored
-  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_harnessed</file>
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_bored_tow</file>
   </assetreference><component>travel</component>
  </anim>
  <anim>Limber_death
