@@ -32,6 +32,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
 | Tuesday 2026-12-22 13:23 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
@@ -42,7 +43,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Saturday 2026-12-19 08:30 | [`returningProjectile`](#returningprojectile) | Added. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Saturday 2026-12-19 08:30 | [`passiveAbilities`](#passiveabilities) | Added. Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. |
 | Saturday 2026-12-19 07:58 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
-| Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
@@ -13996,7 +13996,7 @@ lobbyDecks
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Friday 2026-12-18 22:50
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Tuesday 2026-12-22 12:40
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -14005,7 +14005,7 @@ moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
 Use the proto name, the tactic name and the name of a one-shot clip in the unit's anim file. Keep
 the tactics' walk, jog and run entries. The key holds the original ground move order while the
 unit plays the clip, then submits that order through the game's usual path. Every selected unit
-must match the proto and tactic and be idle. Multiplayer is unverified.
+must match the proto and tactic and be idle (or attacking, with `combat`, below). Multiplayer is unverified.
 
 Add a fourth argument to play an arrival clip when a unit finishes moving and returns to idle.
 If it switches straight from movement to another action, that action takes precedence.
@@ -14025,6 +14025,25 @@ Each unit chooses its clip from its facing and the first destination. A destinat
 replaces the destination and keeps the current clip. During the walk the game steers normally.
 With directional starts, the arrival clip waits for 100 ms of idle time so closely spaced
 moves can continue without another start. These clips do not play on stationary turns.
+
+Two options go at the end of the line, in any order.
+
+- `combat <anim>`: a start clip for a move order given while the unit attacks. The unit drops its shot or its reload,
+  plays the clip and goes. Without it such an order goes at once, with no clip. Keep this clip short: the order waits
+  for it, and it may be a retreat.
+- `blend`: only for the Plasencia model's flat `pm_` skeleton, and not together with `pmSteps`. Where no clip takes the
+  gunner over (a mixed selection, an attack order during the march, a gun that arrives and fires), the game slides him
+  from the wheel to the trail, or back, in a quarter of a second. With this option he walks there in half a second while
+  the gun is already on its way, and the trail goes up or down with him. When the gun turns where it stands to aim at
+  something else, he walks round with it, one planted foot at a time, instead of gliding, and the wheels roll against
+  each other. In tow (any tactic but the line's), a unit that arrives before it has turned all the way keeps its walk
+  until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
+  the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
+  It changes only what is drawn: no order waits, and the turn takes the time it took.
+
+```cfg
+moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
+```
 
 For the Plasencia model with the flat `pm_00` through `pm_23` skeleton, append `pmSteps`
 to the six arguments to animate turns in place.
@@ -14048,43 +14067,80 @@ Use the option only on this rig and leave it off for units with another root rot
 
 In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leather-cannon/README.txt)
 from Packs to install the model, animations, data and this configuration together.
-The [Plasencia Mountain Gun pack](../wol-fixes/plasencia-cannon/README.txt) set the seven-argument line for
-`IMPlasenciaCannon` until 2026-12-21. WoL's team asked for the gun to move with its march alone, so the pack no
-longer ships the four clips nor the line, and the Plasencia videos below show the earlier pack: its start, stop
-and side clips and its `pmSteps` turns, with the gunner's earlier uniform and his earlier place behind the trail.
+The [Plasencia Mountain Gun pack](../wol-fixes/plasencia-cannon/README.txt) does the same for
+`IMPlasenciaCannon`, with its start, stop, `combat` and `blend`; both packs can be applied together, one line each. Until
+2026-12-21 it had the left and right clips and `pmSteps` too. WoL's team asked for no pivot when the gun turns,
+so it turns with its march.
 
 ![Cuban leather cannon starting a ground move in WoL](media/moveStartAnimation-wol.gif)
 
 *Earlier wheel-push test, filmed on 2026-12-03. It shows the three-argument setting with the old walk.
 The pack uses the later rammer stow, two-handed walk and pickup.* [Full video (MP4)](media/moveStartAnimation-wol.mp4).
 
-![Plasencia cannon starting to the left and to the right in WoL](media/moveStartAnimation-plasencia-wol.gif)
+![Plasencia cannon with its start and stop clips in WoL](media/moveStartAnimation-plasencia-wol.gif)
 
-*In WoL (2026-12-18), the seven-argument line above on one `IMPlasenciaCannon` in Bombard, alone on
-a test map. Each ground order is a posted `uiWorkAtPointer`. The gunner turns the trail to the side of the
-destination (`Bombard_push_left` or `Bombard_push_right`, 0.35 s of game time), walks, and sets the trail down on
-arrival (`Bombard_push_stop`). The lines on the left are the key's log. The game clock of this copy runs about 1.7
-times faster than the recording, so the short clips pass quickly.*
-[Full video (MP4)](media/moveStartAnimation-plasencia-wol.mp4).
+*In WoL (2026-12-22), the pack's line (`Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend`)
+on one `IMPlasenciaCannon` in Bombard, alone on a test map whose
+triggers give two ground moves. The gunner goes round to the trail's end, stoops and lifts it
+(`Bombard_push_start`, 0.9 s of game time, which the order waits), pushes the gun, and on arrival sets the trail
+down and goes back to his place (`Bombard_push_stop`, 0.85 s). After the second move the gun still turns, so `blend`
+walks him back with it instead. The game clock runs about 1.5 times faster than the recording.* [Full video (MP4)](media/moveStartAnimation-plasencia-wol.mp4).
 
 ![The same orders without the key](media/moveStartAnimation-plasencia-wol-control.gif)
 
-*Control: the same copy, map and orders with the `IMPlasenciaCannon` line taken out of the cfg. The cannon
-turns on the spot and leaves at once, with no start or arrival clip.*
+*Control: the same copy, map and orders with the line taken out of the cfg. The gun leaves at once and the gunner is
+behind the trail, already lifted, from one frame to the next.*
 [Full video (MP4)](media/moveStartAnimation-plasencia-wol-control.mp4).
 
-![Plasencia cannon turning in place with pmSteps in WoL](media/moveStartAnimation-pmSteps-wol.gif)
+![A move order in the middle of a fight, with combat and blend](media/moveStartAnimation-combat-wol.gif)
 
-*`pmSteps` (2026-12-18): the map's triggers set the heading of the idle cannon every 2 s of game time, by 15 to 135 degrees. The gunner bends, takes the trail with both hands and steps around the
-wheels, which roll in opposite directions; the position never changes. The selection ellipse jumps to the new
-heading first and the figure follows.* [Full video (MP4)](media/moveStartAnimation-pmSteps-wol.mp4).
+*`combat` and `blend` in WoL (2026-12-22): one `IMPlasenciaCannon` fires at barracks and gets two move orders in the
+middle of it. The gunner leaves what he is at, runs to the trail's end and lifts it (`Bombard_push_hurry`, 0.55 s of
+game time), and the gun goes.* [Full video (MP4)](media/moveStartAnimation-combat-wol.mp4).
 
-![The same turns without the key](media/moveStartAnimation-pmSteps-wol-control.gif)
+![The same orders without the two options](media/moveStartAnimation-combat-wol-control.gif)
 
-*Control: the same map without the line. The whole model snaps to each heading in one frame.*
-[Full video (MP4)](media/moveStartAnimation-pmSteps-wol-control.mp4).
+*Control: the same map and orders with the line without the two options. The gun goes at once and the gunner slides from
+the wheel to the trail.* [Full video (MP4)](media/moveStartAnimation-combat-wol-control.mp4).
 
-- **Tested in WoL (2026-12-18, single player, our `UHC.dll`):** `applied`, `hook reached: moveStartAnimation
+![The gun turns to aim at another building, with blend](media/moveStartAnimation-turn-wol.gif)
+
+*`blend` on a turn in place in WoL (2026-12-22): one `IMPlasenciaCannon` between four barracks is ordered to attack one
+after the other. The gun turns at the game's own speed (about 170 degrees a second) and the gunner walks round with it.*
+[Full video (MP4)](media/moveStartAnimation-turn-wol.mp4).
+
+![The same orders without blend](media/moveStartAnimation-turn-wol-control.gif)
+
+*Control: the same map and orders with the line without `blend`. He swings round with the gun, his feet still.*
+[Full video (MP4)](media/moveStartAnimation-turn-wol-control.mp4).
+
+![The mule tows the gun and turns back, with blend](media/moveStartAnimation-tow-wol.gif)
+
+*`blend` in tow in WoL (2026-12-22): one `IMPlasenciaCannon` is hitched and gets three move orders, each back the way
+it came. The mule and the man step until the turn ends, the gun bends at the hitch to nearly 90 degrees, and it is
+straight again in under half a second.* [Full video (MP4)](media/moveStartAnimation-tow-wol.mp4).
+
+![The same orders in tow without blend](media/moveStartAnimation-tow-wol-control.gif)
+
+*Control: the same map and orders with the line without `blend`. The mule and the man glide round for the end of each
+turn, and the gun bends as far as the frame rate lets it.*
+[Full video (MP4)](media/moveStartAnimation-tow-wol-control.mp4).
+
+- **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` in tow:** `applied`, no `FAILED`, no XS error. Turns of
+  about 180 degrees, one after the other, and orders given in the middle of a turn: one walk per turn with no break, the
+  idle back within 10 ms of its end, 88 to 91 degrees at the hitch, and from there to 5 degrees in 0.42 s of game time.
+  Not tested: multiplayer.
+- **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` on a turn in place:** `applied`, no `FAILED`, no XS
+  error. Six attack orders around the gun, turns to both sides of about 90 and 180 degrees, during the shot, the reload
+  and at rest, each with its `blend (round)` lines; and an attack order after a march. Not tested: multiplayer.
+- **Tested in WoL (2026-12-21, single player, our `UHC.dll`), `combat` and `blend`:** `applied`, no `FAILED`, no XS
+  error. Orders in the middle of a shot and of a reload; with no start clip at all, six changes between the wheel and
+  the trail (attack to march, march to rest, an attack order during the march), each with its `blend (slide)` line;
+  limber, unlimber and death in the middle of a fight. The seven-argument line with `pmSteps` is still accepted
+  (`applied`; its turns were not filmed again). Not tested: multiplayer; the cost of `blend` was not measured.
+- **Tested in WoL (2026-12-21, single player, our `UHC.dll`), the four-argument line:** `applied`; six moves in
+  different directions, each with its start and arrival clip in the log; no `FAILED`, no XS error.
+- **Tested in WoL (2026-12-18, single player, our `UHC.dll`), the seven-argument line with `pmSteps`:** `applied`, `hook reached: moveStartAnimation
   command queue`, `33 applied, 0 failed`, no XS error.
   - Starts to the left, to the right and straight ahead, and the arrival clip.
   - Twelve turns in place at rest, from 15 to 135 degrees, with the position fixed.

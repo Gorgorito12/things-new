@@ -3446,9 +3446,10 @@
    "key": "moveStartAnimation",
    "group": "Interface",
    "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
-   "description": "Play a one-shot animation from the unit's anim file before sending a ground move order. Set the proto, the tactic and the anim name. The selected units must all match and be idle. Add the named animation to the unit's anim file and keep its normal walk, jog and run entries. An optional fourth argument names an arrival clip played when the unit returns to idle. Repeat for other proto/tactic pairs. After the arrival name you can add both left and right start clips. These play for destinations outside the forward 30 degrees on either side. For the flat Plasencia pm_ rig only, append pmSteps after both directional clips for turns in place and blending interrupted poses. Use one line per proto and tactic.",
+   "description": "Play a one-shot animation from the unit's anim file before sending a ground move order. Set the proto, the tactic and the anim name. The selected units must all match and be idle. Add the named animation to the unit's anim file and keep its normal walk, jog and run entries. An optional fourth argument names an arrival clip played when the unit returns to idle. Repeat for other proto/tactic pairs. After the arrival name you can add both left and right start clips. These play for destinations outside the forward 30 degrees on either side. For the flat Plasencia pm_ rig only, append pmSteps after both directional clips for turns in place and blending interrupted poses. Use one line per proto and tactic. Two options go last, in any order. \"combat <anim>\" names a start clip for a move order given while the unit attacks (without it such an order goes at once, with no clip). \"blend\", for the flat Plasencia pm_ rig only, makes the gunner walk between the wheel and the trail where the game would slide him from one to the other, and step round with the gun when it turns where it stands. In tow the unit walks until its turn ends, and the gun bends at the hitch by up to 90 degrees.",
    "example": [
     "LeatherCannon Bombard Bombard_push_start Bombard_push_stop",
+    "IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend",
     "IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps"
    ],
    "recommended": false,
@@ -3463,6 +3464,12 @@
      "pack": "leather-cannon",
      "optional": true,
      "why": "the example cannon and both rammer clips"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "the Plasencia gun with its start and stop clips"
     },
     {
      "kind": "manual",

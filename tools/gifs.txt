@@ -494,10 +494,14 @@ timedTechs-wol 5 24 2 1150:660:220:240
 timedTechs-wol-control 5 24 2 1150:660:220:240
 attackTargetLock-wol 5 12 1
 attackTargetLock-wol-control 5 12 1
-moveStartAnimation-plasencia-wol 7.5 12 1
-moveStartAnimation-plasencia-wol-control 7.5 12 1
-moveStartAnimation-pmSteps-wol 0.3 12 1
-moveStartAnimation-pmSteps-wol-control 0.3 12 1
+moveStartAnimation-turn-wol 3.7 9.8 1 800:560:120:160
+moveStartAnimation-turn-wol-control 4.0 9.8 1 800:560:120:160
+moveStartAnimation-tow-wol 2.8 9.2 1 1040:640:0:30
+moveStartAnimation-tow-wol-control 2.8 9.2 1 1040:640:0:30
+moveStartAnimation-combat-wol 1.1 10.4 1 1080:660:0:30
+moveStartAnimation-combat-wol-control 1.1 10.4 1 1080:660:0:30
+moveStartAnimation-plasencia-wol 1.4 9.0 1 1200:640:0:20
+moveStartAnimation-plasencia-wol-control 1.0 9.0 1 1200:640:0:20
 returningProjectile-wol 2.5 9 1
 returningProjectile-wol-control 2.5 9 1
 passiveAbilities-events-wol 0 22 2

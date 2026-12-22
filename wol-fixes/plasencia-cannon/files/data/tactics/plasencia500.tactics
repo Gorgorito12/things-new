@@ -70,7 +70,7 @@
 			<tactic>Limber</tactic>
 			<action>Limber</action>
 			<anim>Bombard_limber</anim>
-			<length>2</length>
+			<length>4</length>
 			<exit>1</exit>
 		</transition>
 		<idleanim>Bombard_ranged_idle</idleanim>

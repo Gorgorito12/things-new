@@ -7349,6 +7349,39 @@ tactic. An action other than Move, MoveByGroup or Idle ends the watch.
 The optional directional start pair uses the cross and dot products of the horizontal
 forward vector and the first waypoint. A 30 degree cone keeps the straight start.
 With this pair the arrival watcher tolerates a 100 ms idle gap between waypoints.
+With `blend` no arrival clip is sent to a unit that is still turning (3 degrees within the last 40 ms or so). An order to
+a place close behind ends after one step and the game goes on turning the unit, and the clip's feet would glide round.
+
+With `combat <anim>` an order is held during action 15 (attack) too, with that clip. The cinematic command replaces the
+attack, a reload included, so nothing else is needed to cut it.
+
+`blend` draws the gunner's way between his two places on the gun, with the same sample observer as `pmSteps` below. The
+game does not cut from one clip to the next inside a model: it fades between them in about 250 ms, so his hips slide
+0.75 along the gun. The observer sees that slide (his hips faster than in any of his clips, during Idle, Move,
+MoveByGroup or Attack) and from there on draws its own way in 500 ms: the hips go round the trail's end, each bone turns
+on its parent, each foot stays on its mark on the ground until its step, and the trail rises late or falls early. A jump
+within one frame, as when the reload's own model comes or goes, starts a shorter blend from the pose last drawn. During
+other actions (a start or stop clip, a change of tactic) the clip itself takes him over and nothing is drawn over it.
+
+The same option draws a turn in place. In Idle and Attack the game turns the whole model at about 170 degrees a second,
+so the figure would glide round the gun. The world tick adds up the heading changes; the observer turns each foot's mark
+back by them, which keeps it on its place on the ground, and when a foot is left behind it steps to a point
+ahead of its place in the clip, in 175 ms or, behind the trail, where he goes faster, in as little as 95. A foot
+is never left farther behind than a stride. The hips face the way he goes, the chest and head less, the arms swing against the legs,
+and the hips drop as far as the longer leg needs. The wheels roll against each other and settle on the nearest spoke. When
+the gun stands, he closes his feet onto the clip's own marks; a blend that starts meanwhile takes the pose over. The
+clock for all this is the world's time carried on between two updates, since the game draws more often than it updates.
+
+In any other tactic (in tow) `blend` does two things, both from the world tick. A unit reaches its point before it has
+turned all the way, and the game gives it its idle animation while it goes on turning it for up to 0.7 s. When the
+unit's action is Idle and it is more than 3 degrees behind its turn, the key shows the tactic's walk animation (0x4888D2,
+through 0x486E40) with the rate `[unit+0B0h]` at 1. The idle action's update puts its own animation back at once
+whenever it finds another, so the key also names the walk in `[action+78h]`, the animation that update shows instead of
+its own while the field is not −1; when the heading stops changing the field goes back to −1 and the game returns to its
+idle. The second is the angle at the hitch. The game keeps the direction the towed piece had (`[visual+6Ch]`, a vector) and brings it 3 %
+nearer to the unit's at every update, so it bends less the faster the game draws. The tick keeps the angle itself, with a
+time constant of 650 ms and at most 90 degrees while the unit turns and of 140 ms once it has turned (at most 260
+degrees a second, so a right angle is straight in about half a second), and writes the direction that the game's 3 % turns into it.
 
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
