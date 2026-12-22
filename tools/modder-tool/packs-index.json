@@ -131,7 +131,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "196df8e02d2b58828c2ea10be70d547b1fdcab8f9f7818519147bdc954c785e7"
+   "sha256": "497474f6be8d2cc7a36222c137a406d3ec266ae3138d02d7a2ae7ff0266007d7"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",

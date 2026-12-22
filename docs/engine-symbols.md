@@ -2365,6 +2365,19 @@ Evidence: `rea/evidence/gcamel-turret-20261124.json`; capstone sweeps of `.text`
 | A unit's visual and its parts | `[unit+60h]` visual: `+1Ch` its model part (vtable 0xB964A0, its Granny model instance at `+24h`), `+24h` its attachments (an array of visuals of the same layout), `+28h` their count | confirmed (memory, in game) | The gatling camel: the camel's part; attachments the rider (whose own attachment is his hat) and the gun. A part's `+0B0h` is not a sibling list (it held another part once and 1 another time). |
 | Granny skeleton in this granny2.dll | `+0` name, `+4` bone count, `+8` bones, 156 B each (`+0` the name) | confirmed (memory, in game) | `GrannyFindBoneByName` returned true with index 46 for a name a 46-bone skeleton lacks: check the index and the name. `GrannyGetLocalPoseTransform`, the control and animation-binding exports are all exported (not imported by the game). |
 
+## Towed pieces: an anim file's `<linksection>` (2026-12-22, Plasencia cannon)
+
+How the falconet bends at the hitch when it turns in tow. Data only: no key is needed. Evidence: REA `ev_893d0eec…`
+(0x48129A), `ev_2a13db52…` (0x482C25); capstone; hardware watchpoints on the sections of a Falconet and an
+IMPlasenciaCannon in WoLReal.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| Section read from the anim file | FUN_00ADB405 (new, 20 B), FUN_00ADB457 (its fields), called from the component loader 0x59D2FD | confirmed (REA) | `+0` `<linkoffset>` float, `+4` `<linkconstraint>` int, `+8` / `+0Ch` the `<linkcomponent>` names and their count; the component's array at `[component+18h]`, its count at `+1Ch` |
+| The visual's sections | `[visual+94h]`, a pointer to a component's array | confirmed (memory, in game) | [O] It is the array of the component the unit is created with: with the sections in the second component (the one the tow's anims name) the pointer stayed on the first one's empty array and nothing read them; moved to the first, they worked |
+| Update, once per unit update | FUN_0048129A, thiscall(visual, matrix, speed, ground callback 0x4816A7, ...), from the unit's update FUN_00482C25 (0x48C85A) and 0x4DB6B8 | confirmed (REA, watchpoint) | One matrix per section in `[visual+7Ch]` (48 B each), all at the **unit's own position**; the offset only picks where the ground's slope is read. Constraint 0: the unit's heading. 1: the heading the last such section was drawn with (`[visual+6Ch]`), brought nearer by `[visual+64h]` per cent (3.0 read for both guns) and stored again, so **each** section with constraint 1 takes its 3 % at every update: the falconet has three (gunner, screw, gun), and a gun with only one stays about three times as far behind. It goes by updates, not by time: the angle depends on the frame rate (at about 1250 frames a second, in a background copy, the falconet's peak was 4 degrees and a one-section gun's 11; at 210, 9 and 25, and 9 with three sections). Test it with `vsync(1)` from the console, never in an uncapped background copy. 2 and 3: a sway, not used by the falconet |
+| The meshes of a section | 0x4BA9E2 (called through 0x40ECAC as each mesh is drawn) | confirmed (capstone, watchpoint) | The mesh's name is compared with every `<linkcomponent>`; the model part's `+3Ch` points at the visual's block at `+30h` |
+
 ## Hand attack approach and the charge queue (2026-11-28, WoL #116 and #117 point 3, R0)
 
 Evidence: `rea/evidence/age3y-b1a1dab7-r1202-R0.json` and `-R1.json` (REA `ev_838cbf8c…` 0x4B7474, `ev_8dc92599…` 0x48CBE3,

@@ -19,10 +19,12 @@ of a fight, he drops what he is at and runs to the trail. In Limber mode the mul
 gun: it walks in to be hitched and walks out again, at its full size. It is
 the game's own Missionary's mule, with its blanket in the player's colour and
 its textures read from the game. On the move the gunner marches at its side
-with a hand on the harness. The gun
+with a hand on the harness. In a turn the gun bends at the hitch and follows
+the mule, as the falconet does. The gun
 has a death for each mode (the gun tips over; in tow the mule rears and
 falls), a bored gesture and a cheer.
-The selection ellipse lies a little behind the gun, around the gunner.
+The selection ellipse is centred on the gun and reaches back to the gunner.
+The gun's metal is worn: a dull shine, with a little rust, grime and damage.
 
 The gunner wears the striped uniform with blue cuffs, shoulder flaps and
 trouser stripes, a belt with no braces, and JTMaston's jipijapa straw hat:
