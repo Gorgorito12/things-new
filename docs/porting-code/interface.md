@@ -9734,6 +9734,7 @@ struct Turn {
   // The gun turned on the spot: what his feet, his body and the wheels are off the clip.
   bool standing = false;        // at rest or in a fight, not on the march nor in a clip that moves him
   float yaw = 0, rate = 0;      // the unit's turn so far, and per ms
+  float yawLate = 0;            // `yaw` some 40 ms ago: what lies between is a turn, not a correction of a degree
   float yawSeen = 0, pace = 0;  // the turn as last drawn, and its speed evened out
   XMFLOAT3 off[2]{}, offFrom[2]{};
   float toe[2]{}, toeFrom[2]{};
@@ -10027,6 +10028,7 @@ constexpr int kJoints[][2] = {{22,15},{23,22},{14,23},{7,14},{24,7},{9,14},{13,9
 
 // His hips along the gun: beside the wheel at rest, behind the trail in the march, and between the two.
 constexpr float kWheel = -1.20f, kTrail = -1.95f, kBehind = -1.60f;
+constexpr float kStep = .68f;     // the ground that goes by under him in one step round the gun
 constexpr float kSlide = .0012f;  // per ms: faster than his hips go in any clip but the start and the stop
 
 // `blend`, the gun turned where it stands (it aims at something else): the game turns gun and gunner as
@@ -10095,7 +10097,8 @@ void Round(Transform** p, Turn& t, double now, double gap, bool fresh) {
     if (next >= 0) {
       t.air = next;
       t.airStart = now;
-      t.airTime = going ? 175.f : 210.f;
+      // Behind the trail he is farther from the axle than beside the wheel: quicker steps, not longer ones.
+      t.airTime = going ? std::clamp(kStep/std::max(fast, 1e-6f), 95.f, 175.f) : 210.f;
       t.offFrom[next] = t.off[next];
       t.toeFrom[next] = t.toe[next];
       static int rounds = 0;
@@ -10144,6 +10147,16 @@ void Round(Transform** p, Turn& t, double now, double gap, bool fresh) {
   stood[15] = was[15];
   for (const auto& [child, parent] : kJoints)
     stood[child] = stood[parent] + XMVector3Rotate(was[child]-was[parent], more[parent]);
+  // A foot left farther behind than a stride (or, the slower he goes, than the clip has it) is drawn along.
+  for (int i : {0,1}) {
+    const int leg = 12+8*i, foot = leg-2;
+    const auto flat = [](XMVECTOR v) { return XMVectorSetY(v, 0); };
+    const float whole = Length(was[leg-4]-was[leg]) + Length(was[foot]-was[leg-4]);
+    const auto away = flat(was[foot] + XMLoadFloat3(&t.off[i]) - stood[leg]);
+    const float most = std::max(.40f*whole, Length(flat(was[foot]-was[leg]))*(1.f-strength));
+    const float far0 = Length(away);
+    if (far0 > most) XMStoreFloat3(&t.off[i], away*(most/far0) + flat(stood[leg]-was[foot]));
+  }
   // As low as the leg that reaches farthest needs him.
   XMVECTOR dest[2];
   float drop = 0;
@@ -10388,6 +10401,7 @@ void Update(Turn& t, const char* unit, int now, const char* db) {
     t.speed = next ? step/float(now-t.last) : now == t.last ? t.speed : 0.f;
     const float turn = next ? std::remainder(h-t.heading, XM_2PI) : 0.f;
     t.yaw += turn;
+    t.yawLate = next ? t.yaw - (t.yaw-t.yawLate)*std::exp(-float(now-t.last)/40.f) : now == t.last ? t.yawLate : t.yaw;
     t.rate = next ? turn/float(now-t.last) : now == t.last ? t.rate : 0.f;
     t.heading = h;
     t.standing = action == kIdle || IsAttack(action);
@@ -10499,6 +10513,13 @@ void Tick(char* world, int now) {
   for (auto& [id, t] : tracked) Update(t, kUnitById(world, id), now, db);
 }
 
+// Whether the gun is in the middle of a turn, and `blend` draws him with it. A unit that arrives is set right by
+// a degree within one tick, which is none.
+bool Swinging(int id) {
+  const auto it = tracked.find(id);
+  return it != tracked.end() && it->second.blend && std::abs(it->second.yaw-it->second.yawLate) > .05f;  // 3 degrees
+}
+
 bool Install() {
   const auto* key = "moveStartAnimation";
   source = reinterpret_cast<Source>(uhc::GrannyExport("_GrannyGetSourceModel@4", key));
@@ -10535,7 +10556,11 @@ void TickArrivals(char* world, std::int32_t now) {
       ++it;
       continue;
     }
-    if (type == kIdle && arrival.moved) {
+    if (type == kIdle && arrival.moved && steps::Swinging(arrival.id)) {
+      // An order to a place close behind: the unit is there after a step and the game goes on turning it. The
+      // stop clip's feet would glide round with it, so he goes back to his place on his own steps instead.
+      uhc::Log(L"moveStartAnimation: unit %d still turns on arrival at %d ms, no stop clip", arrival.id, now);
+    } else if (type == kIdle && arrival.moved) {
       // A brief idle gap between adjacent destinations is still the same walk.
       if (!arrival.motion->left.empty()) {
         if (arrival.idleSince < 0) {
