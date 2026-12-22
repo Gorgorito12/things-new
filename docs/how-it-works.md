@@ -8854,6 +8854,8 @@ fixed too.
 - **The shipment ring.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
   (`float thiscall(player)`, 0 to 1) and goes to the gadget `uhcShipsRing` as the overlay of a train button
   (`ShowGadgetPie`, `progresspie.h`): the picture is the part done, clockwise from 12 o'clock, and a dark cover the rest.
+  The key gives the ring its picture, `ui\uhc\ring`, only while the flag `uimain-homeCityToggle` shows: a scenario
+  without a home city has none.
 - **The age bar.** With a gadget named `uhcAgeBar`, the age bar `uimain-AgeAdvFG` gets the picture `ui\uhc\age_1` to
   `age_5` of the shown player's age (`[player+50h]`). The stock update (`0x465CEF`) cuts the bar to its share through the
   texture coordinates: it takes the left and right of `uimain-AgeAdvBG` and keeps the bar's own top and bottom, which the

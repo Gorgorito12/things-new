@@ -6692,6 +6692,8 @@ constexpr std::uint32_t kPlayerAge = 0x50;         // [player+50h], 0 for the fi
 constexpr std::int32_t kAges = 5;                  // the pictures age_1 to age_5
 constexpr std::uint32_t kGadgetBackground = 0x58;  // a gadget's background drawable
 constexpr std::uint32_t kRingCover = 0xFF120A08u;  // the part of the ring not done: the panels' dark wood
+constexpr const wchar_t* kRingPicture = L"ui\\uhc\\ring";
+constexpr const wchar_t* kNoPicture = L"ui\\uhc\\empty";
 constexpr DWORD kRetryMs = 250;
 constexpr DWORD kBarsMs = 100;
 constexpr std::int32_t kTickMs = 500;
@@ -6826,8 +6828,22 @@ Fn VirtualAt(void* object, std::uint32_t offset) {
   return *reinterpret_cast<Fn*>(*reinterpret_cast<char**>(object) + offset);
 }
 
+// Another picture in a gadget's background drawable (vtable +7Ch, as a picture of the unit panel). The gadget, or null.
+void* SetBackground(std::int32_t handle, const wchar_t* path) {
+  void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
+  void* drawable = gadget == nullptr ? nullptr : Field<void*>(gadget, kGadgetBackground);
+  if (drawable == nullptr) {
+    return nullptr;
+  }
+  wchar_t* text = nullptr;
+  kBStringFromWide(&text, path);
+  VirtualAt<void(__thiscall*)(void*, wchar_t* const*, std::int32_t)>(drawable, 0x7C)(drawable, &text, -1);
+  kBStringFree(&text);
+  return gadget;
+}
+
 // The picture of the shown player's age in the age-up bar, once per age and per bar: its drawable gets another texture
-// (vtable +7Ch, as a picture of the unit panel) and the bar its whole height (+0D8h: left, top, right, bottom; stock
+// and the bar its whole height (+0D8h: left, top, right, bottom; stock
 // writes the left and the right again on its next update).
 void ApplyAge(const char* player) {
   if (g_ageMark.Resolve() == 0) {
@@ -6838,17 +6854,12 @@ void ApplyAge(const char* player) {
   if (handle == 0 || (handle == g_ageHandle && age == g_ageShown)) {
     return;
   }
-  void* bar = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
-  void* drawable = bar == nullptr ? nullptr : Field<void*>(bar, kGadgetBackground);
-  if (drawable == nullptr) {
-    return;
-  }
   wchar_t path[32];
   swprintf_s(path, L"ui\\uhc\\age_%d", age + 1);
-  wchar_t* text = nullptr;
-  kBStringFromWide(&text, path);
-  VirtualAt<void(__thiscall*)(void*, wchar_t* const*, std::int32_t)>(drawable, 0x7C)(drawable, &text, -1);
-  kBStringFree(&text);
+  void* bar = SetBackground(handle, path);
+  if (bar == nullptr) {
+    return;
+  }
   VirtualAt<void(__thiscall*)(void*, float, float, float, float)>(bar, 0xD8)(bar, 0.0f, 0.0f, 0.0f, 1.0f);
   g_ageHandle = handle;
   g_ageShown = age;
@@ -6870,16 +6881,23 @@ void ApplyBars() {
   }
   if (const std::int32_t ring = g_ring.Resolve()) {
     static bool logged = false;
-    // A scenario without a home city has no flag there, which covers the middle of the ring.
-    const std::int32_t flag = g_flag.Resolve();
-    const int flagShows = uhc::ui::ShownState(flag);
-    if (flag != 0 && flagShows >= 0 && flagShows != uhc::ui::ShownState(ring)) {
-      uhc::ui::Show(ring, flagShows == 1);
-    }
-    const float share = kShipmentShare(player);
-    if (uhc::ShowGadgetPie(ring, share, kRingCover) && !logged) {
-      logged = true;
-      uhc::Log(L"minUILayout: the shipment ring runs (player %d, %.0f%% of the next one)", playerId, share * 100.0f);
+    // In a scenario without a home city the game hides the flag, which covers the middle of the ring: then nothing is
+    // drawn there. The layout gives the ring no picture: a second copy of the gadget may be under the one found here.
+    static std::int32_t pictured = 0;  // the ring that has its picture
+    if (uhc::ui::ShownState(g_flag.Resolve()) != 1) {
+      if (pictured == ring && SetBackground(ring, kNoPicture) != nullptr) {
+        pictured = 0;
+      }
+      uhc::HideGadgetPie(ring);
+    } else {
+      if (pictured != ring && SetBackground(ring, kRingPicture) != nullptr) {
+        pictured = ring;
+      }
+      const float share = kShipmentShare(player);
+      if (uhc::ShowGadgetPie(ring, share, kRingCover) && !logged) {
+        logged = true;
+        uhc::Log(L"minUILayout: the shipment ring runs (player %d, %.0f%% of the next one)", playerId, share * 100.0f);
+      }
     }
   }
   ApplyAge(player);

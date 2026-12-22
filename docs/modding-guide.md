@@ -13693,7 +13693,8 @@ minUILayout [selection <gadget>]... [log]
 - **The map view fills the screen.** The game ends it at the top of the command panel, so a panel narrower than the
   screen leaves a black strip beside it.
 - **The next shipment as a ring:** a gadget named `uhcShipsRing` fills clockwise from the top as the next shipment comes near.
-  Its picture (`background`) is the part done; the rest is covered in dark. The game's own bar, `shipsTimerFG`, can then go off
+  Its picture, `ui\uhc\ring`, which the key puts there while the flag shows, is the part done; the rest is covered in dark.
+  In the layout its background is an empty picture. The game's own bar, `shipsTimerFG`, can then go off
   the screen, but it must stay in the layout.
 - **A colour per age:** with a gadget named `uhcAgeBar` in the layout (it may be off the screen), the age bar
   `uimain-AgeAdvFG` has the picture `ui\uhc\age_1` to `ui\uhc\age_5` of the player's age. The game cuts the bar from the
@@ -13722,23 +13723,19 @@ minUILayout [selection <gadget>]... [log]
 - **Log:** `minUILayout: with a gadget uhcMinUILayout in the layout: ...`, then `hook reached:` for the map view inset
   (0x44FC12) and the command panel show (0x4543A1); with `log`, each time a gadget is hidden or shown.
 
-Tests (2026-12-21, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
+Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
 
 | Test | Result |
 |---|---|
 | Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
-| A villager, a soldier with 9 attacks in its data, a hero with a fourth attack, a fort, an artillery piece limbered | pass: the columns, their icons and multipliers, "+1" on the fourth column |
-| Nine unit types at once | pass: the nine portraits in the band |
-| A building with a queue | pass: the queue sits on the orders row, in the grid's columns |
-| Population | pass: 6 / 10 with 6 villagers and 0 military at the start of a game (Canadians) |
-| Other players' and nature's units, a mine, a herdable, a trading post site, a native site, a treasure | pass: no orders row; the amounts by the name; the site and treasure panels in the grid's place |
-| The Asian bar with export (Ethiopians), the native one with dancers (WallMapu), oil | pass: oil only from the Great War on |
-| Clicks on the top bar | pass: a resource's icon selects its gatherers, its amount opens the tribute screen, the villagers' box selects an idle one; the panels let no click through to the map |
-| Help texts of the attacks, the statistics and the top bar | pass |
-| The home city, a saved game loaded again | pass; loaded paused, the bar shows oil until the first tick, as `techGadgets` does |
-| 1024x768 and 1366x768 | pass, but the population box was widened after it and not seen again at 1024x768 |
-| Beside WoL's own `uhc.dll` (`dinput8.dll`, 6 applied, 0 failed) | pass: villager, soldiers, building, treasure; WoL's DLL writes the armor of the units and the column shows it; buildings show no armor there |
-| The pack on layouts without the keys, 2560x1440, Spanish, 5 and 12 unit types, the wonder powers, wounded colours, performance | not tested yet |
+| A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
+| A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
+| Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
+| A mine, a trading post site | pass: the amount in white; the site's panel in the grid's place |
+| The next shipment's ring | pass: it fills from the top, clockwise; empty in a scenario without a home city |
+| The age bar | pass in the ages I to IV: green, gold, copper, red; the fifth was not seen |
+| The home city and back, the menu, the flag's help text | pass |
+| The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass |
 
 #### playerIcon
 

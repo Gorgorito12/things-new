@@ -270,7 +270,7 @@ class Build:
         for name in ("shipsTimerBG", "shipsTimerFG"):
             self.place(m, name, OFF)
         ring = (f[0] - 3, f[1] - 4, f[2] + 3, f[3] + 4)
-        self.u.insert(panel.parent, 0, f'<gadget name="uhcShipsRing" type="gadget" transparent="" size1024="{rect(ring)}" z="18" background="ui\\uhc\\ring"/>')
+        self.u.insert(panel.parent, 0, f'<gadget name="uhcShipsRing" type="gadget" transparent="" size1024="{rect(ring)}" z="18" background="{EMPTY}"/>')
         # the DLL gives the age bar the picture of the player's age in a layout that has this gadget
         self.u.insert(panel.parent, 0, f'<gadget name="uhcAgeBar" type="gadget" transparent="" size1024="{OFF}"/>')
         y, h, w = s["banner"]
@@ -664,8 +664,9 @@ def even_icons(game, folder):
             from core.pngio import read_png
             with open(made, "rb") as fh:
                 return read_png(fh.read())
-        for pack in (here, os.path.join(os.path.dirname(here), "min-ui")):
-            file = os.path.join(pack, "art", rel + ".ddt")
+        # the new icons as drawn, never the pack's own art: make_pack.py writes there what this function makes
+        for source in (os.path.join(HERE, "samples", "icons"), os.path.join(os.path.dirname(here), "min-ui", "art")):
+            file = os.path.join(source, rel + ".ddt")
             if os.path.exists(file):
                 with open(file, "rb") as fh:
                     return ddt.decode(fh.read(), 0)
