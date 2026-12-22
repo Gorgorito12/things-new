@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Tuesday 2026-12-22 11:35 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
+| Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
@@ -13905,7 +13905,7 @@ lobbyDecks
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Tuesday 2026-12-22 11:35
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Tuesday 2026-12-22 12:40
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -13945,7 +13945,10 @@ Two options go at the end of the line, in any order.
   from the wheel to the trail, or back, in a quarter of a second. With this option he walks there in half a second while
   the gun is already on its way, and the trail goes up or down with him. When the gun turns where it stands to aim at
   something else, he walks round with it, one planted foot at a time, instead of gliding, and the wheels roll against
-  each other. It changes only what is drawn: no order waits, and the turn takes the time it took.
+  each other. In tow (any tactic but the line's), a unit that arrives before it has turned all the way keeps its walk
+  until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
+  the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
+  It changes only what is drawn: no order waits, and the turn takes the time it took.
 
 ```cfg
 moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
@@ -14020,6 +14023,22 @@ after the other. The gun turns at the game's own speed (about 170 degrees a seco
 *Control: the same map and orders with the line without `blend`. He swings round with the gun, his feet still.*
 [Full video (MP4)](media/moveStartAnimation-turn-wol-control.mp4).
 
+![The mule tows the gun and turns back, with blend](media/moveStartAnimation-tow-wol.gif)
+
+*`blend` in tow in WoL (2026-12-22): one `IMPlasenciaCannon` is hitched and gets three move orders, each back the way
+it came. The mule and the man step until the turn ends, the gun bends at the hitch to nearly 90 degrees, and it is
+straight again in under half a second.* [Full video (MP4)](media/moveStartAnimation-tow-wol.mp4).
+
+![The same orders in tow without blend](media/moveStartAnimation-tow-wol-control.gif)
+
+*Control: the same map and orders with the line without `blend`. The mule and the man glide round for the end of each
+turn, and the gun bends as far as the frame rate lets it.*
+[Full video (MP4)](media/moveStartAnimation-tow-wol-control.mp4).
+
+- **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` in tow:** `applied`, no `FAILED`, no XS error. Turns of
+  about 180 degrees, one after the other, and orders given in the middle of a turn: one walk per turn with no break, the
+  idle back within 10 ms of its end, 88 to 91 degrees at the hitch, and from there to 5 degrees in 0.42 s of game time.
+  Not tested: multiplayer.
 - **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` on a turn in place:** `applied`, no `FAILED`, no XS
   error. Six attack orders around the gun, turns to both sides of about 90 and 180 degrees, during the shot, the reload
   and at rest, each with its `blend (round)` lines; and an attack order after a march. Not tested: multiplayer.
