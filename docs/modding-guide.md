@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Wednesday 2026-12-23 16:31 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
-| Tuesday 2026-12-22 13:23 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -13708,17 +13708,19 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Tuesday 2026-12-22 13:23
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Wednesday 2026-12-23 16:31
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
-*In WoL, Canadians, with the pack `min-ui-revamp` and its three keys; the top bar, the unit panel and the buttons at their own
-size:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the next age: the green ring around
-the flag is the next shipment, the green bar the age. [Full video (MP4)](media/minUILayout-wol.mp4).
+*In WoL, Canadians, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
+bar, the left side and the unit panel:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the
+next age and trains. The green bar round the flag is the next shipment, the one at its left the age; the chat stands beside
+the training queue. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
 
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
-*The same selections without the pack and the keys:* WoL's minimized interface, whose panels take the whole width.
+*The same selections without the pack and the keys, and the same parts of the screen:* WoL's minimized interface, whose panels
+take the whole width.
 [Full video (MP4)](media/minUILayout-wol-control.mp4).
 
 ```
@@ -13802,7 +13804,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
 | The next shipment's bar (2026-12-23) | pass: from the top, clockwise, round the flag and again from the start with the next one, with 0 to 6 shipments to send; no edge, ship or number in a scenario without a home city |
-| The age bar | pass in the ages I to IV: green, gold, copper, red; the fifth was not seen |
+| The age bar | pass in the five ages, a colour each |
 | The home city and back, the menu, the flag's help text | pass |
 | The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass: "+60 % (6)", the dance and its dancers; with nobody at the fire only "(0)", as the game leaves the first part empty |
 

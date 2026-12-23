@@ -68,7 +68,7 @@
  "manual": "MANUAL.md",
  "hashes": {
   "apply_fix.py": "781e9766e5d13e26921e620299683d8ed0b460607bee33113cb3739ff2f12fc2",
-  "README.txt": "a9d0432dae2ce6a43607f0a5ad0edc8960fe58c27dc22fbe8ef9b9bdfe297464",
+  "README.txt": "da68f0d431e8d5b800455f244407c6ed6a6f736be751274bea4acc8a679967c9",
   "originals.json": "69eae24f0c5dc72dc66d9b64b015cc72ebd6ecadd9660b4c859f374edbe163fb",
   "minuirows.xml": "36ef93e597b6a002b900ad2e325a001d36d54d3537fb924f1d85e83ab0630104",
   "data/uiarmybanners.xml": "8593c77f1f604d9608971e1530f142721127624057c41e03822417f60e0874ed",
@@ -154,5 +154,5 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "31793aef0f7cfcbbd7eda4ca57fe207f40551c7ad9df74c13b5ac844942f5d88",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "f0da35355f342811edb53e710497ce01df90b3cfd15cd551de223692c65cac42"
  },
- "size": 5523397
+ "size": 5523396
 }

@@ -3,7 +3,7 @@ New minimised interface (WoL request #150, JTMaston's "Min UI revamp", 2026-12-2
 
 Another design of the minimised in-game interface, with WoL's own wood, borders and icons. Only the minimised
 interface changes (Options > minimised interface). The normal one shares some things with it: the age bar and the home
-city's header stand a little more to the right there too, and the menu, the wide pictures of patrol and guard and
+city's header stand a little more to the left there too, and the menu, the wide pictures of patrol and guard and
 the small icons are the same files. The observer's interface stays as it is.
 
 What it does
