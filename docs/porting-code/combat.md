@@ -8855,7 +8855,7 @@ Sites: `XmlText` `0x402733` (9 B), `UnitById` `0x44CC6D` (58 B), `UnitRemoveHead
 // projectile back to the thrower when its own stops flying (a boomerang). The second one is only seen: it flies in
 // the launch's mode 2, the one of a miss that lands on nothing, which never reaches the attack applier.
 //
-//   <ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.08 1.87 0.84">Proto</ReturnProjectile>
+//   <ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">Proto</ReturnProjectile>
 //
 // in a .tactics <action> or a protoy <ProtoAction>, after its <Name>. How long the way back takes:
 // - `catch` (seconds, optional) is the moment of the thrower's reload animation when the hand is ready. The way back

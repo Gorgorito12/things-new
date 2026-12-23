@@ -45,7 +45,7 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    ```
 
 The tag that makes the boomerang come back is in `wolboomerang.tactics`:
-`<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.08 1.87 0.84">WOLBoomerangProjectile</ReturnProjectile>`.
+`<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">WOLBoomerangProjectile</ReturnProjectile>`.
 `catch` is the second of `boomerang_reload` when the hand is ready, and `hand` is where the boomerang is held at that
 moment: metres to the thrower's right, up and forward. Change them only with the animation. `curve="left"` makes the
 flight a narrow oval that comes back on the thrower's left. The projectile's `<MaxVelocity>` of 19 is its speed both ways.

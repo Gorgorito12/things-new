@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Wednesday 2026-12-23 14:50 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
+| Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Tuesday 2026-12-22 13:23 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
@@ -5674,15 +5674,15 @@ attackTargetLock [log]
 
 *A thrown weapon flies back to the unit that threw it: the boomerang thrower gets its boomerang back in the hand.*
 
-**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Wednesday 2026-12-23 14:50
+**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Wednesday 2026-12-23 15:56
 
 ![returningProjectile in WoL](media/returningProjectile-wol.gif)
 
 *In WoL, with `returningProjectile log` and the pack `wol-fixes/boomerang`, in a scenario: one Boomerang thrower,
 selected, and an enemy Covered Wagon 10 m away; filmed on 2026-12-23:* the boomerang leaves the hand, hits the wagon and
-comes back on the thrower's left, one narrow oval at one pace. The thrower watches it come, raises the open hand, catches
-it 0.96 s after the throw, gives with the arm and brings it down for the next throw; the hand is empty in between. The
-wagon loses 10 hit points a throw and nothing when the way back starts on it. [Full video (MP4)](media/returningProjectile-wol.mp4).
+comes back on the thrower's left, one narrow oval at one pace. The thrower watches it come, steps half a pace towards it
+with the arm stretched out, catches it 0.94 s after the throw, lets it swing on past the hip and comes round into the next
+throw; the hand is empty in between. The wagon loses 10 hit points a throw and nothing when the way back starts on it. [Full video (MP4)](media/returningProjectile-wol.mp4).
 
 ![returningProjectile in WoL, key off](media/returningProjectile-wol-control.gif)
 
@@ -5695,7 +5695,7 @@ returningProjectile [log]
 
 - **In WoL today:** the Boomerang thrower (`WOLBoomerang`) throws a knife (`<Projectile>Knife</Projectile>`), and the
   boomerang, an attachment of its hand, never leaves the hand.
-- **The tag:** `<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.08 1.87 0.84">Proto</ReturnProjectile>` in the
+- **The tag:** `<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">Proto</ReturnProjectile>` in the
   attack's tactics `<action>` or its `<ProtoAction>`, after its `<Name>` (the last one read wins). When the attack's own
   projectile lands, hit or miss, a projectile of that proto is thrown from that point to where the thrower stands at that
   moment. How long it takes is set by one of these:
@@ -5720,7 +5720,7 @@ returningProjectile [log]
   <action>
       <name stringid="38127">VolleyAttack</name>
       <projectile>WOLBoomerangProjectile</projectile>
-      <ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.08 1.87 0.84">WOLBoomerangProjectile</ReturnProjectile>
+      <ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">WOLBoomerangProjectile</ReturnProjectile>
       ...
   </action>
   ```
@@ -5744,7 +5744,7 @@ returningProjectile [log]
   only turns it, as the stock knife's: `tools/boomerang_unit.py` of the Blender tools writes both.
 - **Log:** `returningProjectile: applied`, `hook reached: returningProjectile launch creation (0x49969B)`, and one line a
   tag read. With `log`, 60 flight lines a data load: `unit 0 (WOLBoomerang) threw unit 1835019`, `way back to unit 0: …
-  8.5 m at 19.0 m/s, 487 ms after the throw, 9.1 m of curve`, `unit 0 caught its projectile 959 ms after the throw, 0.02 m
+  8.2 m at 19.0 m/s, 487 ms after the throw, 8.7 m of curve`, `unit 0 caught its projectile 941 ms after the throw, 0.02 m
   from the hand …; its animation is 0.49 s into the reload (catch 0.50)`.
 - **Simulation:** each way back is one more unit and uses the synchronized random numbers: every player needs the same
   line and data. Not for the Recommended preset.
@@ -5756,16 +5756,19 @@ returningProjectile [log]
   784 frames a second with the key and 795 without it, the update 0.17 and 0.16 ms, and no frame longer than 4 ms once
   the fight was under way.
 - **Tested in WoL (2026-12-23, single player, `C:\AoE3-UHC-WoLReal`, the game in the background):**
-  - one thrower against a wagon at about 7, 10 and 13 m, the frames of 13 catches at the two longer ranges reviewed one
-    by one: the hand is up and open before the boomerang arrives, and the held one appears where the flying one ends;
+  - one thrower against a wagon at about 7, 10 and 13 m, a whole cycle of each range reviewed frame by frame: the arm is
+    stretched out before the boomerang arrives, the held one appears where the flying one ends, and the health bar keeps
+    still;
   - four throwers against wagons that walk from side to side, 44 s: every throw came back, 61 hits (57 of 10 hit points
     and 4 of 5, the game's own share), and 3.000 s between throws while the target stays in range;
-  - ninety throwers against ninety Pikemen for 32 s, throwers and targets dying with weapons in the air: about 1000
-    flights followed in the game's memory, none longer than 0.98 s and none left behind; no `FAILED`, no `Error 0003`;
-  - twenty-four throwers against wagons 3 m away, 28 s: 417 flights, none longer than 0.95 s;
+  - ninety throwers against ninety Pikemen, throwers and targets dying with weapons in the air: 14 battles of 26 s, about
+    11,000 flights out or back followed in the game's memory, the longest shots taking 1.1 s each way; no `FAILED`, no
+    `Error 0003`. **Open:** one of them stayed 2 s, the whole `<Lifespan>` of its proto, with its thrower alive; it did not
+    happen again, nor in five more battles with a log of every way back that stops by itself, so its cause is unknown;
+  - twenty-four throwers against wagons 3 m away, 22 s: 317 flights, none longer than 0.95 s;
   - `time="1.2" curve="right" height="1.6"` instead: caught 1.194 s after the throw, on the other side;
   - beside WoL's own `uhc.dll`, with our `dinput8.dll` (`C:\AoE3-UHC-Release013`): caught 959 to 964 ms after the throw,
-    0.02 m from the hand, as above;
+    0.02 m from the hand (with the pack's first catch, whose hand was 0.3 m nearer to the body);
   - the key off with the pack's data: the control above; `dataLint` names the tag as read by a key that is off.
 - **Not tested:** a building as the target (the unit's building attack is another action, with a torch); an enemy
   standing between the landing point and the thrower (the engine can end a missed shot on an enemy unit it passes; in

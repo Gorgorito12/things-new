@@ -41,7 +41,7 @@
 		<trackrating>12</trackrating>
 		<unintentionaldamagemultiplier>0.7</unintentionaldamagemultiplier>
 		<projectile>WOLBoomerangProjectile</projectile>
-		<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.08 1.87 0.84">WOLBoomerangProjectile</ReturnProjectile>
+		<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">WOLBoomerangProjectile</ReturnProjectile>
 		<minrange>2</minrange>
 		<rate type="Unit">1.0 </rate>
 	</action>

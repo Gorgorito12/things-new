@@ -5460,7 +5460,7 @@ At every update the key works out when the weapon arrives and when the thrower's
 animation, plus `catch`), and sets the rate so that both fall together, between 0.4 and 2 times the engine's own. From the
 catch on it sets the rate that ends the reload when the next attack is due (`[actions+B8h]` + `[+BCh]`), which is what the
 engine had planned: throws stay 3.000 s apart. The key leaves the rate alone as soon as the unit shows another animation or
-begins another cycle. In game, at 10 m: thrown at 0.57 s of the attack animation, caught 959 ms later at 0.49 s of the
+begins another cycle. In game, at 10 m: thrown at 0.57 s of the attack animation, caught 941 ms later at 0.49 s of the
 reload.
 
 **The way back.** A unit of the return proto is created with the same function, for the thrower's player, and set up
