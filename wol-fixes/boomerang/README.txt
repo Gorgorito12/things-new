@@ -7,10 +7,9 @@ statistics, cost and roster as the mod has them.
 
 Today the unit throws a knife and its boomerang never leaves the hand. With
 the pack it throws the boomerang itself, spinning about its own centre and
-leaning to one side, out and back at the same pace;
-the boomerang flies back from where it landed to the thrower, and the hand is
-empty from the release until it is caught. The way back hits nothing and
-deals no damage.
+leaning to one side. It flies an oval at one pace: out to the target, on past
+it, round and back to the thrower's hand, which is empty from the release
+until the catch. The way back hits nothing and deals no damage.
 
 The pack adds one projectile unit, WOLBoomerangProjectile (a copy of the
 copy's own Knife with the boomerang's model), gives the thrower its own

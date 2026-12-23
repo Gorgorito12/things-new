@@ -1450,7 +1450,13 @@ class Overlay:
         self.pattern = re.compile(log_pattern) if log_pattern else None
         self.log_path = log_path(bed)
         # Show the lines of the current game: read from the last scenario load on.
-        data = self.log_path.read_bytes() if self.log_path.exists() else b""
+        data = b""
+        for _ in range(40):  # the game holds the file closed to others while it writes a line
+            try:
+                data = self.log_path.read_bytes() if self.log_path.exists() else b""
+                break
+            except PermissionError:
+                time.sleep(0.05)
         start = data.rfind(b"loadScenario(")
         self.log_pos = data.rfind(b"\n", 0, start) + 1 if start >= 0 else len(data)
         self.log_lines, self.units, self.lines, self.bottom = [], [], [], []

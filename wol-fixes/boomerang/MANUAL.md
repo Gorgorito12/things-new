@@ -6,7 +6,8 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
 1. Copy [`files/art/`](files/art/) into the game's `art/` directory, keeping its subdirectories, and
    [`wolboomerang.tactics`](files/data/tactics/wolboomerang.tactics) to `data/tactics/`.
 2. In `data/protoy.xml`, copy the unit `Knife` to the end of the table as a new unit `WOLBoomerangProjectile`, with an
-   `id` and a `DBID` no other unit has, and `<AnimFile>WoL\units\infantry\boomerang\boomerang_projectile.xml</AnimFile>`.
+   `id` and a `DBID` no other unit has, `<AnimFile>WoL\units\infantry\boomerang\boomerang_projectile.xml</AnimFile>`
+   and `<MaxVelocity>19.0000</MaxVelocity>`.
 3. In the unit `WOLBoomerang`, change `<Tactics>nativeBolas.tactics</Tactics>` to
    `<Tactics>wolboomerang.tactics</Tactics>`, `<ProjectileProtoUnit>Knife</ProjectileProtoUnit>` to
    `<ProjectileProtoUnit>WOLBoomerangProjectile</ProjectileProtoUnit>`, and in its `VolleyAttack` ProtoAction
@@ -42,9 +43,9 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    ```
 
 The tag that makes the boomerang come back is in `wolboomerang.tactics`:
-`<ReturnProjectile time="1.73" out="0.5" arc="0.2" height="1.4">WOLBoomerangProjectile</ReturnProjectile>`. `time` is
-the seconds from the throw to the catch; 1.73 fits the unit's rate of fire of 3. `out="0.5"` makes the way out take
-half of it, so the boomerang flies out and back at the same pace.
+`<ReturnProjectile time="1.73" curve="left" arc="0.15" height="1.4">WOLBoomerangProjectile</ReturnProjectile>`. `time`
+is the seconds from the throw to the catch; 1.73 fits the unit's rate of fire of 3. `curve="left"` makes the flight an
+oval that comes back on the thrower's left. The projectile's `<MaxVelocity>` of 19 sets the size of the oval.
 
 Place the unit from the Scenario Editor to try it. With Engine Extensions, check the launch log for
 `returningProjectile: applied`.

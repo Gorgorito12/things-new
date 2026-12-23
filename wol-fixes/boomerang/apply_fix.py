@@ -21,7 +21,7 @@ TACTICS = "data/tactics/wolboomerang.tactics"
 ANIM = "art/WoL/units/infantry/boomerang/boomerang.xml"
 OLD_TACTICS, NEW_TACTICS = "nativeBolas.tactics", "wolboomerang.tactics"
 TEMPLATE, PROJECTILE = "Knife", "WOLBoomerangProjectile"
-SPEED = "16.0000"  # the boomerang's <MaxVelocity>, out and back (the knife's is 30)
+SPEED = "19.0000"  # the boomerang's <MaxVelocity>, out and back: it sets the size of the oval (the knife's is 30)
 PROJECTILE_ANIM = "WoL\\units\\infantry\\boomerang\\boomerang_projectile.xml"
 HAND_CLIPS = (("Volley_standing_attack", "WoL\\units\\infantry\\boomerang\\boomerang_throw"),
               ("Volley_standing_reload", "WoL\\units\\infantry\\boomerang\\boomerang_catch"))

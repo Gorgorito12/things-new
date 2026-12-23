@@ -5432,15 +5432,27 @@ the shooter in EDI. The hook calls the function itself, hands the new unit to `U
 through 0x4996A0, the stock continuation. An action is tagged by its proto ID and its action name index, read through
 `AddActionTagHandler`.
 
-**The speed of the way out (`out`).** The launch sets the flight with one call of the flight setter, 0x4999B9
-(`call 4A5725h`; the instant path joins after it, at 0x4999BE), with the speed −1, the proto's own. The second hook
-replaces that call: for the projectile the creation hook has just noted, with `out`, it writes the level distance to
-the aim divided by `time` × `out` in the speed's slot, then makes the call itself and leaves through 0x4999BE.
-
 **The way out.** The key keeps one record a tagged shot: the projectile unit, the thrower's ID and player, the tactics
 action and the game time. A world tick (`AddWorldTick`) looks at each record: the projectile object is
 `[[unit+B4h]+CCh]`, and it flies while bit 1 of `[+30h]` is set. The last position seen while it flew is where it
 landed.
+
+**The oval (`curve`, 2026-12-23).** A stock flight is a straight line with a height, so a curve is flown by steering:
+after each world update the key calls the flight setter FUN_004A5725 again, towards the point of a planned curve 1.2 m
+ahead of the projectile. The aim it passes is 20 m off in that direction, so the engine never ends the flight at such a
+point, however long the update.
+- **The way out** is a parabola that leaves the straight line by 7 % of its length, on the side the way back does not
+  take. The launch sets the flight with one call of the setter, 0x4999B9 (`call 4A5725h`; the instant path joins after
+  it, at 0x4999BE). The second hook replaces that call: `UhcReturnProjectileLaunchFlight` plans the curve and starts the
+  flight for the projectile the creation hook has just noted, or returns 0 and the hook makes the stock call (no tag, no
+  `curve`, or an aim nearer than 5 m).
+- **The target** is taken off the projectile (`[+8]` = −1) while it is steered: seen in game, the engine turns a sure hit
+  (mode `[+20h]` = 1) to its target at every update, which made the way out a straight line. For the last 3 m the
+  projectile gets its target back and a plain flight to it, so the hit, the miss and the damage are the stock ones. The
+  curve leans to where the target has moved by then, more the nearer its end.
+- **The way back** is a cubic Bezier curve: it leaves in the direction the way out arrived in and reaches the thrower 30
+  degrees off the throw's line, on the side `curve` names. Its length is the speed of the way out times the time left (at
+  least 1.12 times the straight way), found by halving the range of its handles 24 times.
 
 **The way back.** A unit of the return proto is created with the same function, for the thrower's player, and set up
 as the launch does it: the unit's virtual 110h (0x4999E5) with the thrower as its shooter, no target and no action ID,
