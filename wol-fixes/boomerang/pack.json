@@ -33,15 +33,15 @@
  "readme": "README.txt",
  "manual": "MANUAL.md",
  "hashes": {
-  "apply_fix.py": "4ca976bf7c9452ed0d4ca4fa5114c7f9958df69bfbdce3eca2faa54cfd5ff8f3",
-  "README.txt": "82eec5cfa385bea7bf46b368d3965d7e4693bef7dd8932826b972d585f74a40b",
-  "MANUAL.md": "7e08534af1b44b8736b3354f9e2004a14934b908f1e8f43ea73b94184f1b3dd4",
+  "apply_fix.py": "755ddf5a6da96ba576ea1454fbe21b9e2d175f983dd391345ad9e032c32ce726",
+  "README.txt": "adc5b05fc23b5329828af3d1cad9880498656edce9c888af53aeda466bd7c679",
+  "MANUAL.md": "83839ba5480a16a22950998799958237d0c9b3adba62e8317cdb8e1d1ec3945c",
   "files/art/WoL/units/infantry/boomerang/boomerang_catch.gr2": "aeffb18278c18884b719b28a535d9bf884e6f1fb0971fb5b0aa006d025621d34",
   "files/art/WoL/units/infantry/boomerang/boomerang_projectile.gr2": "54135bc6cf5c2e752b824dc7d3433b244acf937a2a09eee364cca76b2c0291e7",
   "files/art/WoL/units/infantry/boomerang/boomerang_projectile.xml": "a039e7b5d352648f4f489960c5ca7b162034697733fed771746d51ce2bd0c059",
-  "files/art/WoL/units/infantry/boomerang/boomerang_spin.gr2": "546ddd8fe32fd72ed821a08de82e2a20e6afa85c44ff0b9a515a2c8bce851d9e",
+  "files/art/WoL/units/infantry/boomerang/boomerang_spin.gr2": "9abbfa858f82759454c402c2b1cbc251a7461bbb6f00ebf38349ab1ce56fa027",
   "files/art/WoL/units/infantry/boomerang/boomerang_throw.gr2": "bd68dc58b3df287aaad727fda02ee762081d2f55b496867c65fd8d43eda66e03",
-  "files/data/tactics/wolboomerang.tactics": "d2a5f517aad60abaf1ad6cf2efd46574a6458763ab98e8a636b3f1298258a752"
+  "files/data/tactics/wolboomerang.tactics": "12e868c886cf28402116cd910817983182c8fc71b1c424f839235edc287a66af"
  },
- "size": 122296
+ "size": 122882
 }

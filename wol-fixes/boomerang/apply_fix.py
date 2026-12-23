@@ -21,6 +21,7 @@ TACTICS = "data/tactics/wolboomerang.tactics"
 ANIM = "art/WoL/units/infantry/boomerang/boomerang.xml"
 OLD_TACTICS, NEW_TACTICS = "nativeBolas.tactics", "wolboomerang.tactics"
 TEMPLATE, PROJECTILE = "Knife", "WOLBoomerangProjectile"
+SPEED = "19.0000"  # the boomerang's <MaxVelocity>, out and back: it sets the size of the oval (the knife's is 30)
 PROJECTILE_ANIM = "WoL\\units\\infantry\\boomerang\\boomerang_projectile.xml"
 HAND_CLIPS = (("Volley_standing_attack", "WoL\\units\\infantry\\boomerang\\boomerang_throw"),
               ("Volley_standing_reload", "WoL\\units\\infantry\\boomerang\\boomerang_catch"))
@@ -89,6 +90,9 @@ def edit_proto(text):
     if len(anim) != 1:
         raise ValueError(f"{TEMPLATE} has {len(anim)} AnimFile lines in {PROTO}")
     copy = copy.replace(f"<AnimFile>{anim[0]}</AnimFile>", f"<AnimFile>{PROJECTILE_ANIM}</AnimFile>")
+    copy, speeds = re.subn(r"<MaxVelocity>[^<]*</MaxVelocity>", f"<MaxVelocity>{SPEED}</MaxVelocity>", copy)
+    if speeds != 1:
+        raise ValueError(f"{TEMPLATE} has {speeds} MaxVelocity lines in {PROTO}")
     end = one(r"</Proto>\s*\Z", text, f"the end of {PROTO}")
     return text[:end.start()] + "\t" + copy + newline + text[end.start():]
 

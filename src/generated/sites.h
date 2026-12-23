@@ -3842,6 +3842,9 @@ inline constexpr Site kAgeBarQueueCall{"AgeBarQueueCall", 0x00465FA1, kAgeBarQue
 inline constexpr std::uint8_t kReturnProjectileCreateBytes[] = {0xE8, 0x2C, 0xF4, 0xFF, 0xFF, 0x8B, 0xE8};
 inline constexpr Site kReturnProjectileCreate{"ReturnProjectileCreate", 0x0049969B, kReturnProjectileCreateBytes, sizeof(kReturnProjectileCreateBytes)};
 
+inline constexpr std::uint8_t kReturnProjectileLaunchFlightBytes[] = {0xE8, 0x67, 0xBD, 0x00, 0x00};
+inline constexpr Site kReturnProjectileLaunchFlight{"ReturnProjectileLaunchFlight", 0x004999B9, kReturnProjectileLaunchFlightBytes, sizeof(kReturnProjectileLaunchFlightBytes)};
+
 inline constexpr std::uint8_t kProjectileSetupBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x88, 0xCC, 0x00, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x85, 0x49, 0x65, 0x20, 0x00};
 inline constexpr Site kProjectileSetup{"ProjectileSetup", 0x004999E5, kProjectileSetupBytes, sizeof(kProjectileSetupBytes)};
 

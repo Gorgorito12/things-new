@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Wednesday 2026-12-23 10:29 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one oval at every range. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Tuesday 2026-12-22 13:23 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
@@ -40,7 +41,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
-| Saturday 2026-12-19 08:30 | [`returningProjectile`](#returningprojectile) | Added. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Saturday 2026-12-19 08:30 | [`passiveAbilities`](#passiveabilities) | Added. Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. |
 | Saturday 2026-12-19 07:58 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
@@ -3730,7 +3730,7 @@ Attacks, armor, and what a hit does.
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
 | [`movingAttack`](#movingattack) | A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | **new** | The tag on the protos, or a `Data` tech (a card). | confirmed (single player) |
 | [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
-| [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
+| [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one oval at every range. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
 | [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | partly confirmed (on land only; see its section) |
@@ -5674,14 +5674,14 @@ attackTargetLock [log]
 
 *A thrown weapon flies back to the unit that threw it: the boomerang thrower gets its boomerang back in the hand.*
 
-**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Saturday 2026-12-19 08:30
+**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Wednesday 2026-12-23 10:29
 
 ![returningProjectile in WoL](media/returningProjectile-wol.gif)
 
 *In WoL, with `returningProjectile log` and the pack `wol-fixes/boomerang`, in a scenario: one Boomerang thrower,
-selected, and six enemy Covered Wagons; filmed on 2026-12-19:* the boomerang leaves the hand, flies to the wagon turning
-flat, comes back in an arc and is in the raised hand again 1.67 s after the throw; the hand is empty in between. The wagon
-loses 10 hit points a throw and nothing when the way back starts on it. [Full video (MP4)](media/returningProjectile-wol.mp4).
+selected, and an enemy Covered Wagon 10 m away; filmed on 2026-12-23:* the boomerang leaves the hand, hits the wagon, goes
+on past it, turns and comes back on the thrower's left: one oval, at one pace. It is in the raised hand again 1.67 s after
+the throw; the hand is empty in between. The wagon loses 10 hit points a throw and nothing when the way back starts on it. [Full video (MP4)](media/returningProjectile-wol.mp4).
 
 ![returningProjectile in WoL, key off](media/returningProjectile-wol-control.gif)
 
@@ -5694,19 +5694,26 @@ returningProjectile [log]
 
 - **In WoL today:** the Boomerang thrower (`WOLBoomerang`) throws a knife (`<Projectile>Knife</Projectile>`), and the
   boomerang, an attachment of its hand, never leaves the hand.
-- **The tag:** `<ReturnProjectile time="1.73" arc="0.2" height="1.4">Proto</ReturnProjectile>` in the attack's tactics
-  `<action>` or its `<ProtoAction>`, after its `<Name>` (the last one read wins). When the attack's own projectile
+- **The tag:** `<ReturnProjectile time="1.73" curve="left" arc="0.15" height="1.4">Proto</ReturnProjectile>` in the attack's
+  tactics `<action>` or its `<ProtoAction>`, after its `<Name>` (the last one read wins). When the attack's own projectile
   lands, hit or miss, a projectile of that proto is thrown from that point to where the thrower stands at that moment:
   - `time`: seconds from the throw to the catch, 0.1 to 30. The way back takes what is left of it, at least 0.15 s, so it
     arrives at the same moment at every range. Without it, the proto's own `<MaxVelocity>`;
-  - `arc`: the height of the way back as a share of its length, 0 to 1; 0.15 when left out;
+  - `curve`: `left` or `right`, seen by the thrower; it needs `time`. Both ways together make an oval: the weapon goes
+    out with a slight bend, hits its target, goes on past it, turns and comes back on that side. It keeps the speed of
+    its proto's `<MaxVelocity>` both ways, so the loop is as long for a near target as for a far one: at 19 m/s and
+    1.73 s, about 15 m long and 3 to 6 m wide. Give that proto a speed of at least 2.3 times the attack's range divided
+    by `time`; with less, the way back of a long throw is faster than the way out. Without `curve`, the way back is the
+    straight line to the thrower. A target nearer than 5 m gets a straight way out;
+  - `arc`: the height of the way back as a share of its length (with `curve`, of half its length), 0 to 1; 0.15 when
+    left out;
   - `height`: metres above the thrower's feet that it flies to, 0 to 10; 1.0 when left out (the hand).
 
   ```xml
   <action>
       <name stringid="38127">VolleyAttack</name>
       <projectile>WOLBoomerangProjectile</projectile>
-      <ReturnProjectile time="1.73" arc="0.2" height="1.4">WOLBoomerangProjectile</ReturnProjectile>
+      <ReturnProjectile time="1.73" curve="left" arc="0.15" height="1.4">WOLBoomerangProjectile</ReturnProjectile>
       ...
   </action>
   ```
@@ -5727,15 +5734,16 @@ returningProjectile [log]
   whose mesh is not centred on its model's origin needs its own projectile model with the mesh centred, and a clip that
   only turns it, as the stock knife's: `tools/boomerang_unit.py` of the Blender tools writes both.
 - **Log:** `returningProjectile: applied`, `hook reached: returningProjectile launch creation (0x49969B)`, and one line a
-  tag read. With `log`, 60 flight lines a data load: `unit 0 (WOLBoomerang) threw unit 5767170`, `way back to unit 0: …
-  8.9 m at 6.1 m/s, 290 ms after the throw`, `unit 0 caught its projectile 1671 ms after the throw`.
+  tag read. With `log`, 60 flight lines a data load: `unit 0 (WOLBoomerang) threw unit 1835019`, `way back to unit 0: …
+  9.3 m at 19.0 m/s, 490 ms after the throw, 23.6 m of curve`, `unit 0 caught its projectile 1677 ms after the throw`.
 - **Simulation:** each way back is one more unit and uses the synchronized random numbers: every player needs the same
   line and data. Not for the Recommended preset.
 - **Saved games:** the flights are not saved. A game saved with a weapon in the air loads with that projectile ending
-  as the game ends it, and no way back (**inferred** from the code: not tested).
+  as the game ends it, and no way back; with `curve`, one saved on its way out can miss its target (**inferred** from the
+  code: not tested).
 - **Performance:** nothing runs while no tagged attack is firing: the hook is on the creation of a projectile, and the
-  list of flights is empty. Twenty throwers against twenty Pikemen: no frame over 50 ms in 14 s. No A/B with
-  `perfprobe.py` was run.
+  list of flights is empty. Twenty throwers against twenty Pikemen with `curve`: 973 frames a second, the longest frame
+  14 ms, in 14 s (2026-12-23). No A/B with `perfprobe.py` was run.
 - **Tested in WoL (2026-12-19, single player, `C:\AoE3-UHC-WoLReal`, the game in the background):**
   - one thrower against wagons: every throw followed by its way back and its catch, 1.67 s after the throw; frames
     reviewed: in the hand, released, hand empty, back in the hand, never two at once;

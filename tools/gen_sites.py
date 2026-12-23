@@ -2969,6 +2969,8 @@ SITES = [
     # (thiscall(unit, shooter ID, action ID, tactics action, target ID), ret 10h), and the flight setter 0x4A5725
     # (thiscall(projectile, vec3* aim, speed, arc height, int, int), ret 14h).
     ("ReturnProjectileCreate", 0x49969B, 0x07),
+    # The launch's call of the flight setter (call 4A5725h, 5 B; the instant path joins after it, at 0x4999BE).
+    ("ReturnProjectileLaunchFlight", 0x4999B9, 0x05),
     ("ProjectileSetup", 0x4999E5, 0x17),
     ("ProjectileFlight", 0x4A5725, 0x14),
 ]
