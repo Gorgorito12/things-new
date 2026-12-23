@@ -9,15 +9,18 @@ the small icons are the same files. The observer's interface stays as it is.
 What it does
 ------------
 - The resources are a bar at the top left: each resource with its amount and, in brackets, who gathers it. Oil comes in
-  with the Great War, export only for the Asian panel, dancers only for the native one.
+  with the Great War, export only for the Asian panel, dancers only for the native one; the bar is only as long as the
+  resources it has. The banners of the idle villager and of the army groups hang from it.
     click an icon: selects who gathers it (dancers: the ones at the fire pit)
     click an amount: the tribute screen (dancers: the fire pit)
 - The middle of the top has the age, with a bar of another colour in each age, and the home city's flag: the green
-  around it fills like a clock as the next shipment comes near, and the number beside it is the shipments to send.
+  bar goes round it as the next shipment comes near, and the number beside it is the shipments to send.
 - The population is a box of its own at the top right: used / housing, villagers, military. The last two are
   population, not a count of units (a click selects an idle one).
-- The minimap has no box around it.
-- The training queue of all buildings is a column at the left.
+- The minimap has no box around it. Its four buttons (chat, flare, filter, explorer) have the wood of the panels.
+- The training queue of all buildings is a column at the left (Options > Show Unit Training Queue): units in training in
+  green, shipments on their way in yellow, units that a building musters on its own in blue.
+  The chat's text stands beside it while it shows something.
 - The unit panel: the unit's name, with its owner's colour in a square; the unit's armor by type, population, line of
   sight, speed, train time and cost in a column; its portrait and hit points; what it holds and gathers; and its
   attacks in four columns, Siege, Ranged, Hand and a fourth one for a special attack or a second one of a type. Each
@@ -33,8 +36,9 @@ What it needs
 Our DLL (dinput8.dll beside WoL's own uhc.dll, or our UHC.dll) with these lines, which apply_fix.py writes:
     minUIStats      fills the unit panel (minuirows.xml says how)
     multiplierDecimals   the multipliers as the data has them, 0.25x and not 0.3x (WoL's own DLL does it already)
-    minUILayout     the map behind the panels, the panels hidden with nothing selected, the ring of the next
-                    shipment, the age bar's colours and the two populations
+    minUILayout     the map behind the panels, the panels hidden with nothing selected, the bar of the next
+                    shipment, the age bar's colours, the filter button's pictures, the chat beside the queue and
+                    the two populations
     techGadgets     six lines: the bar with oil from the Great War on, without it before
 
 Installing

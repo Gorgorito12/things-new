@@ -29,6 +29,9 @@ def main():
     review = {"name": "Interfaz minimizada nueva (versión F)", "game": a.game, "data": ["F/data"],
               "art": [os.path.join(PACKS, p, "art").replace("\\", "/") for p in ("min-ui", "min-ui-revamp")] + ["art"],
               "scenes": "scenes-F.json", "fill": {"file": os.path.join(HERE, "make_layout.py").replace("\\", "/"), "function": "fill"},
+              "rows": os.path.join(os.path.dirname(HERE), "minuirows.xml").replace("\\", "/"),
+              "names": os.path.join(HERE, "piece_names.json").replace("\\", "/"),
+              "rules": os.path.join(HERE, "rules.md").replace("\\", "/"), "check": os.path.join(HERE, "check_layout.py").replace("\\", "/"),
               "sometimes": ["Chieftain"], "skins": {"Asi": ["Korean"], "Nat": ["Mapuche", "Incan", "Tupi", "Polynesian"]}}
     with open(os.path.join(out, "review.json"), "w", encoding="utf-8") as fh:
         json.dump(review, fh, indent=1, ensure_ascii=False)

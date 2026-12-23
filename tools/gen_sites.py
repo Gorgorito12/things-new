@@ -2232,6 +2232,15 @@ SITES = [
     # minUILayout: a gadget's move with all its children, thiscall(gadget, const point*), ret 4 (vtable +3Ch, the
     # plain gadget's): adds the point's pixels [point+8] / [point+0Ch] to both corners of the rectangle [gadget+28h]
     ("GadgetMove", 0x44B7D0, 0x2F),
+    # minUILayout (verify only): a gadget's rectangle, thiscall(gadget, const rect*), ret 4 (vtable +40h, the plain
+    # gadget's): two points {fx, fy, x, y}; the pixels are taken and the fractions worked out again (0x4482F5)
+    ("GadgetSetRect", 0x4481BC, 0x2E),
+    # minUILayout (verify only): a drawable's texture by handle, thiscall(drawable, int handle, int), ret 8 (vtable
+    # +78h of 0xB988B0): kept at [drawable+0A8h] and [+0ACh]
+    ("DrawableSetTexture", 0x445060, 0x2F),
+    # minUILayout (verify only): a button gets a button set's pictures, thiscall(button, BString* set), ret 4: the set's
+    # four names from +18h (normal, depressed, highlight, disabled) become the button's states 0 to 3
+    ("ButtonSetStates", 0x5BE665, 0x57),
     # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
     # 0x4543A1, redirected)
     ("CommandPanelShow", 0x454394, 0x12),

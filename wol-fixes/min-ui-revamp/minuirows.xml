@@ -6,7 +6,11 @@
      <unitName>: the unit's name in the game's own gadget (big), or in `small` when it is wider than that one; with
        `types` types or more selected, whose portraits take their place, in `aside`, or `asideSmall` when it is wider.
        bigSize, smallSize: the font sizes the layout gives them.
-     <ownerColour gadget>: a square filled with the owner's colour; its name is then white.
+       strip         the gadget they stand in: the name and its owner are in its middle, and go up while there is a
+                     line under them: the row `under` for the name; what the unit holds, or the name aside, for the
+                     owner. Without it they stay where the layout puts them.
+     <ownerColour gadget>: a square filled with the owner's colour; its name is then white. board: its frame,
+       which moves with it.
      <amountLine icon>: what the unit holds and what it gathers or trickles, all resources in one line, in the gadget
        unitResourceRateValue. "%s": the resource, as in a cost's icon.
      <attackColumns>: the unit's attacks in four columns: siege, ranged, hand and special. Column N of `gadget` has the
@@ -37,8 +41,9 @@
          tip, tipId  the help text -->
 <minUIRows>
   <unitName big="unitselectionpanel-unitTypeName" bigSize="18" small="unitselectionpanel-uhcNameSmall" smallSize="12"
-    aside="unitselectionpanel-uhcNameAside" asideSmall="unitselectionpanel-uhcNameAsideSmall" types="5"/>
-  <ownerColour gadget="unitselectionpanel-uhcOwnerColour"/>
+    aside="unitselectionpanel-uhcNameAside" asideSmall="unitselectionpanel-uhcNameAsideSmall" types="5"
+    strip="uhcFrame-names" under="unitselectionpanel-uhcStatus"/>
+  <ownerColour gadget="unitselectionpanel-uhcOwnerColour" board="unitselectionpanel-uhcOwnerBoard"/>
   <amountLine icon="ui\uhc\cost_%s"/>
   <attackColumns gadget="unitselectionpanel-uhcAttack%d"
     rangeIcon="ui\ingame\stat_icon_range" areaIcon="ui\ingame\stat_icon_area"

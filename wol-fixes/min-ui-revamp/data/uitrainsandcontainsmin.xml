@@ -4,94 +4,103 @@
   <gadget name="trainsandcontains" type="trainsandcontains" size1024="822 590 1024 628" z="6">
 
     <gadget name="trainsandcontains-row0" type="gadget" size1024="822 552 1024 590" z="6">
-    	<gadget name="uhcFrame-Queue0Right" type="gadget" transparent="" size1024="1019 557 1024 590" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.634766 0.241211 0.642578 0.298828"/>
-    	<gadget name="uhcFrame-Queue0Left" type="gadget" transparent="" size1024="822 557 827 590" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.241211 0.00976562 0.298828"/>
-    	<gadget name="uhcFrame-Queue0TopRight" type="gadget" transparent="" size1024="1016 552 1024 557" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.626953 0.230469 0.642578 0.239258"/>
-    	<gadget name="uhcFrame-Queue0TopLeft" type="gadget" transparent="" size1024="822 552 830 557" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.230469 0.015625 0.239258"/>
-    	<gadget name="uhcFrame-Queue0Top" type="gadget" transparent="" size1024="830 552 1016 557" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.230469 0.625 0.239258"/>
-    	<gadget name="uhcFrame-Queue0Board" type="gadget" transparent="" size1024="826 555 1020 590" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.00488281 0.629883 0.0761719"/>
-    	<gadget name="uhcFrame-Queue0Back" type="gadget" size1024="822 552 1024 590" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.242188 0.625 0.297852"/>
+    	<gadget name="uhcFrame-Queue0UnderRight" type="gadget" transparent="" size1024="1014 590 1024 603" z="10" background="ui\ingame\uhc_corners" texturecoords="0.484375 0.328125 0.609375 0.453125"/>
+    	<gadget name="uhcFrame-Queue0UnderLeft" type="gadget" transparent="" size1024="822 590 832 603" z="10" background="ui\ingame\uhc_corners" texturecoords="0.328125 0.328125 0.453125 0.453125"/>
+    	<gadget name="uhcFrame-Queue0BendTopRight" type="gadget" transparent="" size1024="1014 552 1024 565" z="9" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.328125 0.296875 0.453125"/>
+    	<gadget name="uhcFrame-Queue0BendTopLeft" type="gadget" transparent="" size1024="822 552 832 565" z="9" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
+    	<gadget name="uhcFrame-Queue0Right" type="gadget" transparent="" size1024="1019 565 1024 590" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.634766 0.241211 0.642578 0.298828"/>
+    	<gadget name="uhcFrame-Queue0Left" type="gadget" transparent="" size1024="822 565 827 590" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.241211 0.00976562 0.298828"/>
+    	<gadget name="uhcFrame-Queue0Top" type="gadget" transparent="" size1024="832 552 1014 557" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.230469 0.625 0.239258"/>
+    	<gadget name="uhcFrame-Queue0BoardA" type="gadget" transparent="" size1024="826 565 1020 590" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.0252511 0.629883 0.0761719"/>
+    	<gadget name="uhcFrame-Queue0Board" type="gadget" transparent="" size1024="832 555 1014 565" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.211592 0.00488281 0.616533 0.0252511"/>
+    	<gadget name="uhcFrame-Queue0Back" type="gadget" size1024="822 552 1024 590" z="6"><gadget name="uhcFrame-Queue0BackA" type="gadget" transparent="" size1024="832 552 1014 565" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.229579 0.242188 0.604405 0.26123"/><gadget name="uhcFrame-Queue0BackB" type="gadget" transparent="" size1024="822 565 1024 590" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.26123 0.625 0.297852"/></gadget>
 
       <gadget name="trainsandcontains-rowLabel0" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="11">Row0</gadget>
 
-      <gadget name="trainsandcontains-button00" type="button" size1024="831 558 855 590" z="16" activateondown="">
+      <gadget name="trainsandcontains-button00" type="button" size1024="829 557 859 590" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button01" type="button" size1024="863 558 887 590" z="16" activateondown="">
+      <gadget name="trainsandcontains-button01" type="button" size1024="861 557 891 590" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button02" type="button" size1024="895 558 919 590" z="16" activateondown="">
+      <gadget name="trainsandcontains-button02" type="button" size1024="893 557 923 590" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button03" type="button" size1024="927 558 951 590" z="16" activateondown="">
+      <gadget name="trainsandcontains-button03" type="button" size1024="925 557 955 590" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button04" type="button" size1024="959 558 983 590" z="16" activateondown="">
+      <gadget name="trainsandcontains-button04" type="button" size1024="957 557 987 590" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button05" type="button" size1024="991 558 1015 590" z="16" activateondown="">
+      <gadget name="trainsandcontains-button05" type="button" size1024="989 557 1019 590" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
     </gadget>
 
     <gadget name="trainsandcontains-row1" type="gadget" size1024="822 590 1024 628" z="6">
-    	<gadget name="uhcFrame-Queue1Right" type="gadget" transparent="" size1024="1019 595 1024 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.634766 0.241211 0.642578 0.298828"/>
-    	<gadget name="uhcFrame-Queue1Left" type="gadget" transparent="" size1024="822 595 827 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.241211 0.00976562 0.298828"/>
-    	<gadget name="uhcFrame-Queue1TopRight" type="gadget" transparent="" size1024="1016 590 1024 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.626953 0.230469 0.642578 0.239258"/>
-    	<gadget name="uhcFrame-Queue1TopLeft" type="gadget" transparent="" size1024="822 590 830 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.230469 0.015625 0.239258"/>
-    	<gadget name="uhcFrame-Queue1Top" type="gadget" transparent="" size1024="830 590 1016 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.230469 0.625 0.239258"/>
-    	<gadget name="uhcFrame-Queue1Board" type="gadget" transparent="" size1024="826 593 1020 628" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.00488281 0.629883 0.0761719"/>
-    	<gadget name="uhcFrame-Queue1Back" type="gadget" size1024="822 590 1024 628" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.242188 0.625 0.297852"/>
+    	<gadget name="uhcFrame-Queue1UnderRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="10" background="ui\ingame\uhc_corners" texturecoords="0.484375 0.328125 0.609375 0.453125"/>
+    	<gadget name="uhcFrame-Queue1UnderLeft" type="gadget" transparent="" size1024="822 628 832 641" z="10" background="ui\ingame\uhc_corners" texturecoords="0.328125 0.328125 0.453125 0.453125"/>
+    	<gadget name="uhcFrame-Queue1BendTopRight" type="gadget" transparent="" size1024="1014 590 1024 603" z="9" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.328125 0.296875 0.453125"/>
+    	<gadget name="uhcFrame-Queue1BendTopLeft" type="gadget" transparent="" size1024="822 590 832 603" z="9" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
+    	<gadget name="uhcFrame-Queue1Right" type="gadget" transparent="" size1024="1019 603 1024 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.634766 0.241211 0.642578 0.298828"/>
+    	<gadget name="uhcFrame-Queue1Left" type="gadget" transparent="" size1024="822 603 827 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.241211 0.00976562 0.298828"/>
+    	<gadget name="uhcFrame-Queue1Top" type="gadget" transparent="" size1024="832 590 1014 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.230469 0.625 0.239258"/>
+    	<gadget name="uhcFrame-Queue1BoardA" type="gadget" transparent="" size1024="826 603 1020 628" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.0252511 0.629883 0.0761719"/>
+    	<gadget name="uhcFrame-Queue1Board" type="gadget" transparent="" size1024="832 593 1014 603" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.211592 0.00488281 0.616533 0.0252511"/>
+    	<gadget name="uhcFrame-Queue1Back" type="gadget" size1024="822 590 1024 628" z="6"><gadget name="uhcFrame-Queue1BackA" type="gadget" transparent="" size1024="832 590 1014 603" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.229579 0.242188 0.604405 0.26123"/><gadget name="uhcFrame-Queue1BackB" type="gadget" transparent="" size1024="822 603 1024 628" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.26123 0.625 0.297852"/></gadget>
 
       <gadget name="trainsandcontains-rowLabel1" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="11">Row0</gadget>
 
-      <gadget name="trainsandcontains-button10" type="button" size1024="831 596 855 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button10" type="button" size1024="829 595 859 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button11" type="button" size1024="863 596 887 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button11" type="button" size1024="861 595 891 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button12" type="button" size1024="895 596 919 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button12" type="button" size1024="893 595 923 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button13" type="button" size1024="927 596 951 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button13" type="button" size1024="925 595 955 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button14" type="button" size1024="959 596 983 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button14" type="button" size1024="957 595 987 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button15" type="button" size1024="991 596 1015 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button15" type="button" size1024="989 595 1019 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
     </gadget>
 
     <gadget name="trainsandcontains-row2" type="gadget" size1024="822 590 1024 628" z="6">
-    	<gadget name="uhcFrame-Queue2Right" type="gadget" transparent="" size1024="1019 595 1024 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.634766 0.241211 0.642578 0.298828"/>
-    	<gadget name="uhcFrame-Queue2Left" type="gadget" transparent="" size1024="822 595 827 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.241211 0.00976562 0.298828"/>
-    	<gadget name="uhcFrame-Queue2TopRight" type="gadget" transparent="" size1024="1016 590 1024 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.626953 0.230469 0.642578 0.239258"/>
-    	<gadget name="uhcFrame-Queue2TopLeft" type="gadget" transparent="" size1024="822 590 830 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.230469 0.015625 0.239258"/>
-    	<gadget name="uhcFrame-Queue2Top" type="gadget" transparent="" size1024="830 590 1016 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.230469 0.625 0.239258"/>
-    	<gadget name="uhcFrame-Queue2Board" type="gadget" transparent="" size1024="826 593 1020 628" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.00488281 0.629883 0.0761719"/>
-    	<gadget name="uhcFrame-Queue2Back" type="gadget" size1024="822 590 1024 628" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.242188 0.625 0.297852"/>
+    	<gadget name="uhcFrame-Queue2UnderRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="10" background="ui\ingame\uhc_corners" texturecoords="0.484375 0.328125 0.609375 0.453125"/>
+    	<gadget name="uhcFrame-Queue2UnderLeft" type="gadget" transparent="" size1024="822 628 832 641" z="10" background="ui\ingame\uhc_corners" texturecoords="0.328125 0.328125 0.453125 0.453125"/>
+    	<gadget name="uhcFrame-Queue2BendTopRight" type="gadget" transparent="" size1024="1014 590 1024 603" z="9" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.328125 0.296875 0.453125"/>
+    	<gadget name="uhcFrame-Queue2BendTopLeft" type="gadget" transparent="" size1024="822 590 832 603" z="9" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
+    	<gadget name="uhcFrame-Queue2Right" type="gadget" transparent="" size1024="1019 603 1024 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.634766 0.241211 0.642578 0.298828"/>
+    	<gadget name="uhcFrame-Queue2Left" type="gadget" transparent="" size1024="822 603 827 628" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.241211 0.00976562 0.298828"/>
+    	<gadget name="uhcFrame-Queue2Top" type="gadget" transparent="" size1024="832 590 1014 595" z="9" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.230469 0.625 0.239258"/>
+    	<gadget name="uhcFrame-Queue2BoardA" type="gadget" transparent="" size1024="826 603 1020 628" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.0252511 0.629883 0.0761719"/>
+    	<gadget name="uhcFrame-Queue2Board" type="gadget" transparent="" size1024="832 593 1014 603" z="7" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.211592 0.00488281 0.616533 0.0252511"/>
+    	<gadget name="uhcFrame-Queue2Back" type="gadget" size1024="822 590 1024 628" z="6"><gadget name="uhcFrame-Queue2BackA" type="gadget" transparent="" size1024="832 590 1014 603" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.229579 0.242188 0.604405 0.26123"/><gadget name="uhcFrame-Queue2BackB" type="gadget" transparent="" size1024="822 603 1024 628" z="6" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.26123 0.625 0.297852"/></gadget>
 
       <gadget name="trainsandcontains-rowLabel2" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="11">Row0</gadget>
 
-      <gadget name="trainsandcontains-button20" type="button" size1024="831 596 855 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button20" type="button" size1024="829 595 859 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button21" type="button" size1024="863 596 887 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button21" type="button" size1024="861 595 891 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button22" type="button" size1024="895 596 919 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button22" type="button" size1024="893 595 923 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button23" type="button" size1024="927 596 951 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button23" type="button" size1024="925 595 955 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button24" type="button" size1024="959 596 983 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button24" type="button" size1024="957 595 987 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
-      <gadget name="trainsandcontains-button25" type="button" size1024="991 596 1015 628" z="16" activateondown="">
+      <gadget name="trainsandcontains-button25" type="button" size1024="989 595 1019 628" z="16" activateondown="">
         <piechartfilling color="255 0 0 100" rotation="cw" fill="false"/>
       </gadget>
     </gadget>
