@@ -42,8 +42,9 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    ```
 
 The tag that makes the boomerang come back is in `wolboomerang.tactics`:
-`<ReturnProjectile time="1.73" arc="0.2" height="1.4">WOLBoomerangProjectile</ReturnProjectile>`. `time` is the
-seconds from the throw to the catch; 1.73 fits the unit's rate of fire of 3.
+`<ReturnProjectile time="1.73" out="0.5" arc="0.2" height="1.4">WOLBoomerangProjectile</ReturnProjectile>`. `time` is
+the seconds from the throw to the catch; 1.73 fits the unit's rate of fire of 3. `out="0.5"` makes the way out take
+half of it, so the boomerang flies out and back at the same pace.
 
 Place the unit from the Scenario Editor to try it. With Engine Extensions, check the launch log for
 `returningProjectile: applied`.

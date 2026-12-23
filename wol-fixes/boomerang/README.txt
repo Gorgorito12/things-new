@@ -6,7 +6,8 @@ WOLBoomerang: the pack changes what it throws and how, and leaves its
 statistics, cost and roster as the mod has them.
 
 Today the unit throws a knife and its boomerang never leaves the hand. With
-the pack it throws the boomerang itself, turning flat about its own centre;
+the pack it throws the boomerang itself, spinning about its own centre and
+leaning to one side, out and back at the same pace;
 the boomerang flies back from where it landed to the thrower, and the hand is
 empty from the release until it is caught. The way back hits nothing and
 deals no damage.

@@ -2,11 +2,17 @@
 // projectile back to the thrower when its own stops flying (a boomerang). The second one is only seen: it flies in
 // the launch's mode 2, the one of a miss that lands on nothing, which never reaches the attack applier.
 //
-//   <ReturnProjectile time="1.0" arc="0.15" height="1.0">Proto</ReturnProjectile>
+//   <ReturnProjectile time="1.0" curve="left" out="0.5" arc="0.15" height="1.0">Proto</ReturnProjectile>
 //
 // in a .tactics <action> or a protoy <ProtoAction>, after its <Name>. `time` (seconds, optional) is the time from the
 // throw to the catch: the way back takes what is left of it, at least 0.15 s, so a catch animation of fixed length
-// fits every range; without it the way back flies at the return proto's own speed. `arc` (optional, 0 to 1, default
+// fits every range; without it the way back flies at the return proto's own speed. `out` (optional, 0.05 to 0.95,
+// needs `time`) is the part of `time` the way out takes, at every range: 0.5 for the same pace both ways; without it
+// the way out flies at its proto's own speed (the hook at the launch's flight call 0x4999B9 writes the speed the
+// stock code passes to the flight setter; an instant projectile does not go through it). `curve` (optional, left or
+// right, needs `time`): the way back flies at the speed of the way out, along an arc of a circle to that side whose
+// length fills the time left, in up to 18 straight flights one after the other (the flight setter is called again
+// one step before each one ends); when the time left is too short for that speed, the straight way back. `arc` (optional, 0 to 1, default
 // 0.15) is the height of the way back as a part of its length. `height` (optional, 0 to 10, default 1.0) is how far
 // above the thrower's position the way back ends: the height of the hand that catches.
 //
@@ -45,6 +51,8 @@
 
 extern "C" {
 void UhcReturnProjectileCreateHook();  // hooks/returnprojectile_hooks.asm
+void UhcReturnProjectileFlightHook();
+void __stdcall UhcReturnProjectileLaunchSpeed(const char* projectile, const float* aim, float* speed);
 void __stdcall UhcReturnProjectileCreated(const char* unitAction, const char* shooter, const char* projectileUnit);
 }
 
@@ -56,6 +64,9 @@ constexpr float kDefaultArc = 0.15f;
 constexpr float kMinReturnSeconds = 0.15f;
 constexpr float kMinReturnDistance = 0.5f;  // nearer than this the catch is immediate: no way back
 constexpr float kArrivalMargin = 0.3f;
+constexpr float kPi = 3.14159265f;
+constexpr float kMaxCurveAngle = 5.6f;      // radians (320 degrees): the widest arc of a curved way back
+constexpr float kCurveStepAngle = 0.35f;    // radians of arc a straight flight (20 degrees)
 constexpr std::size_t kMaxFlights = 4096;   // a guard, far above any battle
 constexpr unsigned kMaxInvalidLines = 50;
 constexpr unsigned kMaxFlightLines = 60;    // "log"
@@ -130,6 +141,8 @@ struct Return {
   std::string protoName;
   std::int32_t protoId = -2;  // -2: not looked up yet; -1: no such proto (reported once)
   float seconds = -1.0f;      // from the throw to the catch; below 0: the return proto's own speed
+  float out = -1.0f;          // the part of `seconds` the way out takes; below 0: its proto's own speed
+  int curve = 0;              // 1 left, -1 right: the way back in an arc at the speed of the way out
   float arc = kDefaultArc;
   float height = kDefaultHeight;
 };
@@ -146,6 +159,10 @@ struct Flight {
   float aim[3];            // way back only: where it flies to
   float stepLength;        // way back only: its speed times the last update's length
   float speed;
+  float outSpeed;          // the speed of the way out, read while it flies
+  // A curved way back: `legs` straight flights along an arc about (centreX, centreZ), `leg` the one flown now.
+  float centreX, centreZ, radius, startAngle, sweep, startHeight, bump;
+  int legs, leg;
   bool back;
 };
 std::vector<Flight> g_flights;
@@ -228,6 +245,21 @@ void OnActionTag(const uhc::ActionTag& tag) {
     return;
   }
   attribute = nullptr;
+  if (kXmlAttribute(tag.node, "out", &attribute) && attribute != nullptr &&
+      (!ParseNumber(kXmlText(attribute), 0.05f, 0.95f, &data.out) || !(data.seconds > 0.0f))) {
+    Invalid(tag, L"out needs a number from 0.05 to 0.95, and time");
+    return;
+  }
+  attribute = nullptr;
+  if (kXmlAttribute(tag.node, "curve", &attribute) && attribute != nullptr) {
+    const char* side = kXmlText(attribute);
+    data.curve = side == nullptr ? 0 : _stricmp(side, "left") == 0 ? 1 : _stricmp(side, "right") == 0 ? -1 : 0;
+    if (data.curve == 0 || !(data.seconds > 0.0f)) {
+      Invalid(tag, L"curve needs left or right, and time");
+      return;
+    }
+  }
+  attribute = nullptr;
   if (kXmlAttribute(tag.node, "arc", &attribute) && attribute != nullptr &&
       !ParseNumber(kXmlText(attribute), 0.0f, 1.0f, &data.arc)) {
     Invalid(tag, L"arc needs a number from 0 to 1");
@@ -241,8 +273,9 @@ void OnActionTag(const uhc::ActionTag& tag) {
   }
   g_returns[key] = data;
   if (g_log) {
-    uhc::Log(L"returningProjectile: %hs, action name %d: %hs comes back (time %.2f, arc %.2f, height %.2f)",
+    uhc::Log(L"returningProjectile: %hs, action name %d: %hs comes back (time %.2f, out %.2f, arc %.2f, height %.2f)",
              ProtoName(tag.proto), key.name, name.c_str(), static_cast<double>(data.seconds),
+             static_cast<double>(data.out),
              static_cast<double>(data.arc), static_cast<double>(data.height));
   }
 }
@@ -273,6 +306,57 @@ void CopyPosition(const char* unit, float* out) {
   out[0] = Field<float>(unit, 0x14);
   out[1] = Field<float>(unit, 0x18);
   out[2] = Field<float>(unit, 0x1C);
+}
+
+// The end of leg `leg` (1 to legs) of a curved way back.
+void CurvePoint(const Flight& flight, int leg, float* out) {
+  if (leg >= flight.legs) {
+    std::memcpy(out, flight.aim, sizeof(flight.aim));
+    return;
+  }
+  const float part = static_cast<float>(leg) / static_cast<float>(flight.legs);
+  const float angle = flight.startAngle + flight.sweep * part;
+  out[0] = flight.centreX + flight.radius * std::cos(angle);
+  out[2] = flight.centreZ + flight.radius * std::sin(angle);
+  out[1] = flight.startHeight + (flight.aim[1] - flight.startHeight) * part + flight.bump * std::sin(kPi * part);
+}
+
+// Plans a curved way back from flight->last to flight->aim, `length` metres long (more than the straight `distance`)
+// and bending to `side`: the arc of a circle through both points. Returns the length of its straight legs together.
+float PlanCurve(Flight* flight, float distance, float length, int side, float bump) {
+  float low = 1e-4f;  // half the arc's angle x, with sin(x) / x = distance / length
+  float high = kMaxCurveAngle / 2.0f;
+  for (int i = 0; i < 40; ++i) {
+    const float mid = (low + high) / 2.0f;
+    (std::sin(mid) / mid > distance / length ? low : high) = mid;
+  }
+  const float angle = low + high;
+  const float radius = distance / (2.0f * std::sin(angle / 2.0f));
+  const float dx = (flight->aim[0] - flight->last[0]) / distance;
+  const float dz = (flight->aim[2] - flight->last[2]) / distance;
+  const float bendX = -dz * static_cast<float>(side);  // the side the arc bends to
+  const float bendZ = dx * static_cast<float>(side);
+  const float offset = std::sqrt(radius * radius > distance * distance / 4.0f
+                                     ? radius * radius - distance * distance / 4.0f
+                                     : 0.0f) * (angle > kPi ? 1.0f : -1.0f);
+  flight->centreX = (flight->last[0] + flight->aim[0]) / 2.0f + bendX * offset;
+  flight->centreZ = (flight->last[2] + flight->aim[2]) / 2.0f + bendZ * offset;
+  flight->radius = radius;
+  flight->startAngle = std::atan2(flight->last[2] - flight->centreZ, flight->last[0] - flight->centreX);
+  // The way round that passes on the bending side: the turn from the start that first moves towards it.
+  const float tangentX = -std::sin(flight->startAngle);
+  const float tangentZ = std::cos(flight->startAngle);
+  const float towards = tangentX * bendX + tangentZ * bendZ;
+  flight->sweep = (towards >= 0.0f ? angle : -angle);
+  flight->legs = static_cast<int>(std::ceil(angle / kCurveStepAngle));
+  if (flight->legs < 2) {
+    flight->legs = 2;
+  }
+  flight->leg = 1;
+  flight->startHeight = flight->last[1];
+  flight->bump = bump;
+  return 2.0f * radius * std::sin(angle / (2.0f * static_cast<float>(flight->legs))) *
+         static_cast<float>(flight->legs);
 }
 
 // Throws the way back of `flight` from its last position. False when nothing was created: the flight ends.
@@ -312,11 +396,26 @@ bool ThrowBack(char* world, Flight* flight, std::uint32_t now) {
   }
   *reinterpret_cast<std::int32_t*>(projectile + 0x20) = 2;  // lands on nothing: no attack is applied
   float speed = -1.0f;  // the proto's own
+  std::memcpy(flight->aim, aim, sizeof(aim));
+  flight->legs = 0;
   if (flight->data->seconds > 0.0f) {
-    const float left = flight->data->seconds - static_cast<float>(now - flight->thrownAt) / 1000.0f;
-    speed = distance / (left > kMinReturnSeconds ? left : kMinReturnSeconds);
+    float left = flight->data->seconds - static_cast<float>(now - flight->thrownAt) / 1000.0f;
+    if (!(left > kMinReturnSeconds)) {
+      left = kMinReturnSeconds;
+    }
+    speed = distance / left;
+    if (flight->data->curve != 0 && flight->outSpeed * left > distance * 1.05f) {
+      speed = PlanCurve(flight, distance, flight->outSpeed * left, flight->data->curve,
+                        distance * flight->data->arc) / left;
+    }
   }
-  kFlight(projectile, aim, speed, distance * flight->data->arc, 0, 0);
+  if (flight->legs > 0) {
+    float first[3];
+    CurvePoint(*flight, 1, first);
+    kFlight(projectile, first, speed, 0.0f, 0, 0);
+  } else {
+    kFlight(projectile, aim, speed, distance * flight->data->arc, 0, 0);
+  }
   if (!Flying(projectile)) {
     kRemove(world, id, 0, 1);
     return false;
@@ -324,12 +423,12 @@ bool ThrowBack(char* world, Flight* flight, std::uint32_t now) {
   flight->unit = id;
   flight->back = true;
   flight->speed = Field<float>(projectile, 0x9C);
-  std::memcpy(flight->aim, aim, sizeof(aim));
   ++g_returned;
-  LogFlight(L"way back to unit %d: unit %d (%hs) from (%.1f, %.1f), %.1f m at %.1f m/s, %u ms after the throw",
+  LogFlight(L"way back to unit %d: unit %d (%hs) from (%.1f, %.1f), %.1f m at %.1f m/s, %u ms after the throw, "
+            L"%d legs of an arc of radius %.1f m",
             flight->thrower, id, flight->data->protoName.c_str(), static_cast<double>(flight->last[0]),
             static_cast<double>(flight->last[2]), static_cast<double>(distance), static_cast<double>(flight->speed),
-            now - flight->thrownAt);
+            now - flight->thrownAt, flight->legs, static_cast<double>(flight->legs > 0 ? flight->radius : 0.0f));
   return true;
 }
 
@@ -342,14 +441,38 @@ bool Step(char* world, Flight* flight, std::uint32_t now, std::int32_t deltaMs) 
     CopyPosition(unit, flight->last);
   }
   if (!flight->back) {
+    if (flying) {
+      flight->outSpeed = Field<float>(projectile, 0x9C);
+    }
     return flying || ThrowBack(world, flight, now);
   }
   if (!flying) {
     return false;
   }
+  const float step = flight->speed * static_cast<float>(deltaMs > 0 ? deltaMs : 0) / 1000.0f;
+  // A curved way back: within one step of the end of a leg, the next leg (several when they are that short).
+  while (flight->leg < flight->legs) {
+    float end[3];
+    CurvePoint(*flight, flight->leg, end);
+    const float ex = end[0] - flight->last[0];
+    const float ez = end[2] - flight->last[2];
+    if (std::sqrt(ex * ex + ez * ez) > step + kArrivalMargin) {
+      return true;
+    }
+    LogFlight(L"leg %d of %d ends near (%.1f, %.2f, %.1f), the unit is at (%.1f, %.2f, %.1f)", flight->leg,
+              flight->legs, static_cast<double>(end[0]), static_cast<double>(end[1]), static_cast<double>(end[2]),
+              static_cast<double>(flight->last[0]), static_cast<double>(flight->last[1]),
+              static_cast<double>(flight->last[2]));
+    ++flight->leg;
+    CurvePoint(*flight, flight->leg, end);
+    kFlight(projectile, end, flight->speed, 0.0f, 0, 0);
+    if (!Flying(projectile)) {
+      kRemove(world, flight->unit, 0, 1);
+      return false;
+    }
+  }
   const float dx = flight->aim[0] - flight->last[0];
   const float dz = flight->aim[2] - flight->last[2];
-  const float step = flight->speed * static_cast<float>(deltaMs > 0 ? deltaMs : 0) / 1000.0f;
   if (std::sqrt(dx * dx + dz * dz) <= step + kArrivalMargin) {
     kRemove(world, flight->unit, 0, 1);
     LogFlight(L"unit %d caught its projectile %u ms after the throw", flight->thrower, now - flight->thrownAt);
@@ -414,6 +537,27 @@ extern "C" void __stdcall UhcReturnProjectileCreated(const char* unitAction, con
             found->second.protoName.c_str());
 }
 
+// From the hook at the launch's flight call: `projectile` is about to fly to `aim` at `*speed` (-1: its proto's own).
+// The projectile of the flight the creation hook has just noted, with `out`: the speed that makes the way out last
+// that part of the time, whatever the range.
+extern "C" void __stdcall UhcReturnProjectileLaunchSpeed(const char* projectile, const float* aim, float* speed) {
+  if (projectile == nullptr || aim == nullptr || speed == nullptr || g_flights.empty()) {
+    return;
+  }
+  const char* unit = Field<const char*>(projectile, 0);
+  Flight& flight = g_flights.back();
+  if (unit == nullptr || flight.back || flight.unit != Field<std::int32_t>(unit, 0x10) ||
+      !(flight.data->out > 0.0f)) {
+    return;
+  }
+  const float dx = aim[0] - Field<float>(unit, 0x14);
+  const float dz = aim[2] - Field<float>(unit, 0x1C);
+  const float distance = std::sqrt(dx * dx + dz * dz);
+  if (distance >= kMinReturnDistance) {
+    *speed = distance / (flight.data->seconds * flight.data->out);
+  }
+}
+
 namespace uhc {
 
 Outcome ApplyReturningProjectile(const Config& config) {
@@ -430,14 +574,16 @@ Outcome ApplyReturningProjectile(const Config& config) {
     }
   }
   if (!VerifyAll("returningProjectile",
-                 {&sites::kReturnProjectileCreate, &sites::kUnitCreate, &sites::kUnitRemoveHead, &sites::kUnitById,
+                 {&sites::kReturnProjectileCreate, &sites::kReturnProjectileLaunchFlight, &sites::kUnitCreate, &sites::kUnitRemoveHead, &sites::kUnitById,
                   &sites::kProtoByName, &sites::kProjectileSetup, &sites::kProjectileFlight, &sites::kXmlAttribute,
                   &sites::kXmlText}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddActionTagHandler(&OnActionTag) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
   if (!WriteJmp(sites::kReturnProjectileCreate.va, reinterpret_cast<const void*>(&UhcReturnProjectileCreateHook),
-                5)) {
+                5) ||
+      !WriteJmp(sites::kReturnProjectileLaunchFlight.va,
+                reinterpret_cast<const void*>(&UhcReturnProjectileFlightHook), 5)) {
     return Outcome::kFailed;
   }
   Log(L"returningProjectile: an action with <ReturnProjectile>Proto</ReturnProjectile> gets that proto thrown back "

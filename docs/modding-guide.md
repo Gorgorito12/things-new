@@ -5344,11 +5344,15 @@ returningProjectile [log]
 
 - **In WoL today:** the Boomerang thrower (`WOLBoomerang`) throws a knife (`<Projectile>Knife</Projectile>`), and the
   boomerang, an attachment of its hand, never leaves the hand.
-- **The tag:** `<ReturnProjectile time="1.73" arc="0.2" height="1.4">Proto</ReturnProjectile>` in the attack's tactics
+- **The tag:** `<ReturnProjectile time="1.73" out="0.5" arc="0.2" height="1.4">Proto</ReturnProjectile>` in the attack's tactics
   `<action>` or its `<ProtoAction>`, after its `<Name>` (the last one read wins). When the attack's own projectile
   lands, hit or miss, a projectile of that proto is thrown from that point to where the thrower stands at that moment:
   - `time`: seconds from the throw to the catch, 0.1 to 30. The way back takes what is left of it, at least 0.15 s, so it
     arrives at the same moment at every range. Without it, the proto's own `<MaxVelocity>`;
+  - `out`: the share of `time` the way out takes, 0.05 to 0.95, at every range; it needs `time`. With 0.5 the weapon
+    flies out and back at the same pace, and the hit lands half of `time` after the throw: later than with the
+    proto's own speed at short range. Without it the way out flies at its proto's `<MaxVelocity>`, and the way back
+    is much slower than the way out when that speed is high. It does not apply to an instant projectile;
   - `arc`: the height of the way back as a share of its length, 0 to 1; 0.15 when left out;
   - `height`: metres above the thrower's feet that it flies to, 0 to 10; 1.0 when left out (the hand).
 
@@ -5356,7 +5360,7 @@ returningProjectile [log]
   <action>
       <name stringid="38127">VolleyAttack</name>
       <projectile>WOLBoomerangProjectile</projectile>
-      <ReturnProjectile time="1.73" arc="0.2" height="1.4">WOLBoomerangProjectile</ReturnProjectile>
+      <ReturnProjectile time="1.73" out="0.5" arc="0.2" height="1.4">WOLBoomerangProjectile</ReturnProjectile>
       ...
   </action>
   ```

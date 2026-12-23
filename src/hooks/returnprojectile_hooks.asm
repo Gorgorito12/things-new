@@ -10,10 +10,13 @@ option casemap :none
 include common.inc
 
 UhcReturnProjectileCreated PROTO STDCALL unitAction:DWORD, shooter:DWORD, projectileUnit:DWORD
+UhcReturnProjectileLaunchSpeed PROTO STDCALL projectile:DWORD, aim:DWORD, speed:DWORD
 
 .data
 unitCreate     dd 00498ACCh
 createContinue dd 004996A0h   ; mov ebp,eax
+flightSetter   dd 004A5725h
+flightContinue dd 004999BEh
 
 .code
 
@@ -35,5 +38,26 @@ UhcReturnProjectileCreateHook PROC
 done:
     jmp createContinue
 UhcReturnProjectileCreateHook ENDP
+
+; The launch's call of the flight setter FUN_004A5725 (0x4999B9, 5 B), replaced: ECX = the projectile object, [esp] the
+; aim (vec3*) and [esp+4] the speed (-1: the proto's own) of the five arguments the stock code pushed.
+; UhcReturnProjectileLaunchSpeed may write another speed in that slot; then the hook makes the call itself (ret 14h)
+; and leaves at 0x4999BE, where the instant path joins.
+UhcReturnProjectileFlightHook PROC
+    TRACE_ONCE "returningProjectile launch flight (0x4999B9)"
+    push eax
+    push ecx
+    push edx
+    lea eax, [esp+16]          ; the speed's slot
+    push eax
+    push dword ptr [esp+16]    ; the aim
+    push ecx
+    call UhcReturnProjectileLaunchSpeed
+    pop edx
+    pop ecx
+    pop eax
+    call flightSetter
+    jmp flightContinue
+UhcReturnProjectileFlightHook ENDP
 
 END

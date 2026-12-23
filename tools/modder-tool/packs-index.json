@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "a6319d97ee2495c0471278b910266ba3ed08996ce2aa900d5c43a1309edfd695"
+  "sha256": "10db79140b201536f116de6fcceab148fc30ed950dd835548603af4ac42d7600"
  },
  "packs": {
   "_common": {
@@ -19,7 +19,7 @@
   },
   "boomerang": {
    "path": "wol-fixes/boomerang/pack.json",
-   "sha256": "b4ecdb497eb31c747c1b9db84d72cc6e08b146b1c989487d1146086ae0f21b40"
+   "sha256": "2834574bdc7a9be4a2dfea78d8505261223e27d12fa1512224a5de2607a5126d"
   },
   "building-bones": {
    "path": "wol-fixes/building-bones/pack.json",

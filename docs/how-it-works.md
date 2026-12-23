@@ -5266,6 +5266,11 @@ the shooter in EDI. The hook calls the function itself, hands the new unit to `U
 through 0x4996A0, the stock continuation. An action is tagged by its proto ID and its action name index, read through
 `AddActionTagHandler`.
 
+**The speed of the way out (`out`).** The launch sets the flight with one call of the flight setter, 0x4999B9
+(`call 4A5725h`; the instant path joins after it, at 0x4999BE), with the speed −1, the proto's own. The second hook
+replaces that call: for the projectile the creation hook has just noted, with `out`, it writes the level distance to
+the aim divided by `time` × `out` in the speed's slot, then makes the call itself and leaves through 0x4999BE.
+
 **The way out.** The key keeps one record a tagged shot: the projectile unit, the thrower's ID and player, the tactics
 action and the game time. A world tick (`AddWorldTick`) looks at each record: the projectile object is
 `[[unit+B4h]+CCh]`, and it flies while bit 1 of `[+30h]` is set. The last position seen while it flew is where it
