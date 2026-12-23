@@ -406,7 +406,8 @@ attackTypeIcons T S P ...     a bonus multiplier against these unit types shows 
                               rows, with that icon (P) and name (string S)
 minUILayout [log]             for a minimized layout that has a gadget uhcMinUILayout: the map
                               fills the screen, the unit panel and the grid hide with nothing
-                              selected, a ring for the next shipment, a colour per age
+                              selected, a bar round the flag for the next shipment, a
+                              colour per age
 techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the interface
                               shows once the tech is active, the other one before it
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ

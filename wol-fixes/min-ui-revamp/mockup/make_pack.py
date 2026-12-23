@@ -3,7 +3,7 @@
     <aoe3-blender-tools>\\venv\\Scripts\\python -I make_pack.py --tools <aoe3-blender-tools> --game <WoL copy>
 
 make_layout.py builds everything in a temporary folder; this adds what only the game needs: the pictures as .ddt, the
-age bar's where the game cuts them, and the shipment ring's green. The copy is only read, and must not have the pack.
+age bar's where the game cuts them, and the two of the shipments' bar. The copy is only read, and must not have the pack.
 """
 import argparse
 import glob
@@ -73,14 +73,13 @@ def main():
             whole[:, x1:x2] = np.dstack([resize(bar[:, :, :3], 64, x2 - x1), resize(np.repeat(bar[:, :, 3:], 3, 2), 64, x2 - x1)[:, :, :1]])
             whole[:, :x1], whole[:, x2:] = whole[:, x1:x1 + 1], whole[:, x2 - 1:x2]
             pictures[f"ui/uhc/age_{k}.ddt"] = np.clip(whole + .5, 0, 255).astype(np.uint8)
-        # the shipments' ring with nothing covered: green, brighter in the middle of its edge (the flag covers the rest)
+        # the shipments' bar: the dark edge over the flag's (8 of 112 x 72, as in the mock-up). The green of its pieces is among the others
         h, w = 64, 128
-        y, x = np.mgrid[0:h, 0:w]
-        depth = np.minimum(np.minimum(x, w - 1 - x) / w * 79, np.minimum(y, h - 1 - y) / h * 49)
-        glow = np.clip(1.15 - abs(depth - 2.75) / 5.5, 0.35, 1)[..., None]
-        ring = np.full((h, w, 4), 255, np.uint8)
-        ring[:, :, :3] = np.array((40, 205, 40)) * glow
-        ring[depth < 1, :3] = (18, 10, 8)
+        y, x = np.mgrid[0:h, 0:w] + .5
+        inside = np.minimum(np.minimum(x, w - x) - 8 / 112 * w, np.minimum(y, h - y) - 8 / 72 * h)
+        ring = np.zeros((h, w, 4), np.uint8)
+        ring[:, :, :3] = (18, 10, 8)
+        ring[:, :, 3] = np.clip(.5 - inside, 0, 1) * 255
         pictures["ui/uhc/ring.ddt"] = ring
         for name in ("patrol", "guard"):
             pictures[f"ui/command/command_{name}.ddt"] = png(os.path.join(HERE, "samples", f"orderwide_command_{name}.png"))

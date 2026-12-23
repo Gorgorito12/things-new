@@ -6189,6 +6189,12 @@ in `/s` (a rate) and a `(32)` icon in the label (a resource held); the first row
 last attack are special attacks. `auto` skips what the minimized block wrote itself: the owner, hit points, resists,
 the resource, the rate, the special attacks and its first attack rows (three, two with a resource row).
 
+**The names in their strip** (`<unitName strip under>`). After the rows, the unit's name and its owner go to the middle of
+the gadget `strip`, or right above the line under them while there is one: the row `under` for the name; the name aside or
+the amounts for the owner, whose square and its frame go with it. Each is moved by the difference between where it is and
+where it belongs, with the gadget's own move (vtable `+3Ch`, `0x44B7D0`), so nothing has to be put back when the layout
+loads again.
+
 **More items (batch 2).** All are reads:
 - the attacks are listed as the stat panel lists them (0x4D7892..0x4D79A1): the unit's current tactic,
   `[[[proto+44h]+10h] + [[unit+58h]+0A8h]*4]`, fills the fill's own list 0xCF05B0 through 0x487EEE (`thiscall(tactic,
@@ -8901,7 +8907,7 @@ that it skipped a round when there was none), a save that fails (a read-only fil
 **Why it exists.** The stock minimized interface is one strip along the bottom: the map view ends above it, and the
 panels stay when nothing is selected. A layout with its panels in the corners needs the opposite, and no layout
 attribute does it: the engine sets both in code. The next shipment and the age have bars whose picture and shape are
-fixed too.
+fixed too, and the chat's text stands where a column of the queue goes.
 
 **What it does.** All of it only while the interface has a gadget named `uhcMinUILayout` (found by name in any panel,
 `0x433A2C`, the handle kept).
@@ -8912,25 +8918,36 @@ fixed too.
   unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. The
   screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
   skips a gadget the key hides.
-- **The shipment ring.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
-  (`float thiscall(player)`, 0 to 1) and goes to the gadget `uhcShipsRing` as the overlay of a train button
-  (`ShowGadgetPie`, `progresspie.h`): the picture is the part done, clockwise from 12 o'clock, and a dark cover the rest.
-  The key gives the ring its picture, `ui\uhc\ring`, only while the flag `uimain-homeCityToggle` shows: a scenario
-  without a home city has none.
+- **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
+  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
+  `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
+  top: half the top, the right, the bottom, the left, the other half. A strip with nothing to show stands off the screen. In
+  the layout the six are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
+  no shipment to send, and hides it in a scenario without one. Not inside the flag: a button draws its picture over what is
+  in it.
 - **The notice.** `NotifyTextDisplay`, the text that asks for a place on the map, is kept above two gadgets: `0x8C1B13`
   stores the tops of the flag's button (`[screen+328h]`) and of `[screen+60h]`, less 1.5 borders, at `[notice+34h]` and
   `[notice+38h]`. With a gadget named `uhcNoticeBottom` the hook at `0x8C1BF0` writes that gadget's top in both.
-- **A change of the option in a match.** The game loads `uiminimappanelnewmin.xml` twice at the match's start, and its switch
-  (`0x760547`) removes one of the copies. The other stays under the normal interface, where stock's looks the same and is not
-  noticed. With the marker gone and a normal minimap there, the key hides each child `minimapPanel` of
-  `GameUI-containergadget` that has a `uhcPopulation`, and each `uhcShipsRing`.
+- **A change of the option in a match.** The game's switch (`0x760547`) deletes the minimap's layout by the handle of its first
+  gadget (`[screen+328h]`, stored at `0x760764`) and by the handles it keeps of its own gadgets. A gadget that a layout adds
+  beside them stays under the normal interface. So everything new is inside one of the game's, and `minimapPanel` is the
+  first gadget of its file; the key itself has nothing to clean.
+- **The filter button.** The game gives the minimap's filter button the pictures of the button sets
+  `MinimapFilter{Normal,Military,Economic}Min` whenever the filter changes (`0x5BE665`), whatever the layout says. With a gadget named
+  `uhcMapButtons`, the key then puts `ui\ingame\uhc_map_{all,military,econ}_{normal,depressed,active}` in the four states of
+  the button (`[button+1A0h]`), read from `[screen+234h]` and the filter `[screen+42Ch]`.
+- **The chat beside the queue.** The queue of what trains (`uiunittrainingpanel`) is a column at the left, where the chat's
+  text is. While its first button shows, the chat's two places (`[chat+0Ch]`, `[chat+10h]`), its input box, the history's
+  frame and the lines on the screen move to the column's right, and back when it empties.
 - **The wonders' powers.** The game fills `WonderPowerPanel-Button0` to `4` from the left. With a gadget named
   `uhcPowersMiddle`, every 100 ms the panel `uiwonderpowerpanel` moves with its buttons (vtable `+3Ch`, `0x44B7D0`) so
   that the ones that show are centred on that gadget.
 - **The age bar.** With a gadget named `uhcAgeBar`, the age bar `uimain-AgeAdvFG` gets the picture `ui\uhc\age_1` to
   `age_5` of the shown player's age (`[player+50h]`). The stock update (`0x465CEF`) cuts the bar to its share through the
   texture coordinates: it takes the left and right of `uimain-AgeAdvBG` and keeps the bar's own top and bottom, which the
-  key sets to 0 and 1. So the pictures have the bar at the stock texture's left and right (0.609375 to 0.939453).
+  key sets to 0 and 1. So the pictures have the bar at the stock texture's left and right (0.609375 to 0.939453). With a
+  gadget named `uhcAgeBoard` the bar's container `uimain-Score` has no picture, as the layout draws its own. Both belong to the
+  main interface file, which the normal interface shares: a switch to it gives them their own pictures back.
 - **Populations.** Every 500 ms of game time, the units of the shown player's list (`[player+0F8h]`, count `+0FCh`)
   whose state byte `[unit+88h]` is 8 or more add their proto's population `[proto+0D8h]` to the villagers
   (`AbstractVillager`) or else to the military (`Military`). `{uhcVillagerPop}` and `{uhcMilitaryPop}` give the sums,

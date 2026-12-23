@@ -1273,9 +1273,11 @@ struct StatColumn {
 // <unitName big="..." bigSize="18" small="..." smallSize="12" aside="..." asideSmall="..." types="5"/>: the unit's name
 // where the game writes it (big), or, when it is wider than that gadget, in the small one; with `types` stacks or more
 // in the selection, whose portraits take the place of both, in aside or asideSmall. The sizes are the fonts' own.
+// strip: the gadget whose middle the name and its owner stand in, each one going up while it has a second line under it:
+// the row `under` for the name; the name aside or the amounts for the owner.
 struct UnitName {
   bool on = false;
-  std::wstring big, small, aside, asideSmall;
+  std::wstring big, small, aside, asideSmall, strip, under;
   int bigSize = 18, smallSize = 12, types = 5;
   std::wstring face = L"Formal436 BT";
 };
@@ -1283,6 +1285,7 @@ struct UnitName {
 std::vector<Row> g_rows;
 UnitName g_name;
 std::wstring g_ownerColour;  // <ownerColour gadget="..."/>: filled with the owner's colour, whose name is then white
+std::wstring g_ownerBoard;   // its board=, the frame that goes up and down with it
 std::wstring g_amountIcon;   // <amountLine icon="ui\uhc\cost_%s"/>: what the unit holds and its rates, in one gadget
 bool g_amountLine = false;
 BigPanel g_big;
@@ -1640,6 +1643,8 @@ bool LoadRows(const std::string& arg) {
                                         {"small", &g_name.small},
                                         {"aside", &g_name.aside},
                                         {"asidesmall", &g_name.asideSmall},
+                                        {"strip", &g_name.strip},
+                                        {"under", &g_name.under},
                                         {"face", &g_name.face}}) {
         if (const std::string* value = Attr(element, name)) {
           *field = Wide(Trim(*value));
@@ -1657,6 +1662,9 @@ bool LoadRows(const std::string& arg) {
     if (element.tag == "ownercolour") {
       if (const std::string* gadget = Attr(element, "gadget")) {
         g_ownerColour = Wide(Trim(*gadget));
+      }
+      if (const std::string* board = Attr(element, "board")) {
+        g_ownerBoard = Wide(Trim(*board));
       }
       continue;
     }
@@ -1879,6 +1887,8 @@ struct PanelGadgets {
   std::vector<Gadget> rods;            // <attackColumns rods>
   Gadget bigName, smallName, aside, asideSmall;  // <unitName>
   std::int32_t ownerColour = 0;        // <ownerColour>, or 0
+  std::int32_t ownerBoard = 0;         // its board=, or 0
+  std::int32_t nameStrip = 0;          // <unitName strip=>, or 0
   bool any = false;
   bool logged = false;  // the first fill with stack portraits in our rows' band was logged
 };
@@ -2008,9 +2018,11 @@ void ResolvePanel(char* panel) {
       }
     }
   }
-  if (!g_ownerColour.empty()) {
-    const std::int32_t handle = Lookup(panel, g_ownerColour);
-    g_panel.ownerColour = ValidHandle(handle) ? handle : 0;
+  for (const auto& [name, handle] : {std::pair<const std::wstring*, std::int32_t*>{&g_ownerColour, &g_panel.ownerColour},
+                                     {&g_ownerBoard, &g_panel.ownerBoard},
+                                     {&g_name.strip, &g_panel.nameStrip}}) {
+    const std::int32_t found = name->empty() ? 0 : Lookup(panel, *name);
+    *handle = ValidHandle(found) ? found : 0;
   }
   for (const std::wstring& name : g_avoid) {
     const std::int32_t handle = Lookup(panel, name);
@@ -3676,6 +3688,82 @@ void JoinAmounts(const char* unit) {
   }
 }
 
+// Moves a gadget up or down until its top is at `top`, in pixels; how far it went. Its children stay where they are: the
+// health bars are the name's (the only way they show in this panel), and the engine's move takes them along.
+std::int32_t MoveTo(std::int32_t handle, std::int32_t top) {
+  Box box;
+  if (!GadgetBox(handle, &box) || box.top == top) {
+    return 0;
+  }
+  void* object = const_cast<char*>(AnyGadget(handle));
+  struct Step { float fx, fy; std::int32_t x, y; };
+  const Step step{0.0f, 0.0f, 0, top - box.top};
+  const Step back{0.0f, 0.0f, 0, box.top - top};
+  VirtualAt<void(__thiscall*)(void*, const void*)>(object, 0x3C)(object, &step);
+  const std::int32_t* children = Field<const std::int32_t*>(object, 0x1C);  // handles, their count at +20h
+  const std::int32_t count = Field<std::int32_t>(object, 0x20);
+  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
+    if (void* child = const_cast<char*>(AnyGadget(children[i]))) {
+      VirtualAt<void(__thiscall*)(void*, const void*)>(child, 0x3C)(child, &back);
+    }
+  }
+  return step.y;
+}
+
+// The top a line of the strip takes: over the one that is `under` it, or in the middle of the strip.
+bool LineTop(std::int32_t handle, const Box& strip, std::int32_t under, std::int32_t* top) {
+  Box box;
+  Box low;
+  if (!GadgetBox(handle, &box)) {
+    return false;
+  }
+  const std::int32_t tall = box.bottom - box.top;
+  *top = under != 0 && GadgetBox(under, &low) ? low.top - tall : (strip.top + strip.bottom - tall) / 2;
+  return true;
+}
+
+// The name and its owner in the middle of their strip, or up while there is a line under them. From where they are now:
+// the layout is loaded again, and with it their places, when the screen or the interface changes.
+void AlignNames() {
+  Box strip;
+  if (g_panel.nameStrip == 0 || !GadgetBox(g_panel.nameStrip, &strip)) {
+    return;
+  }
+  std::int32_t status = 0;
+  for (size_t i = 0; i < g_rows.size() && i < g_panel.rows.size(); ++i) {
+    const Gadget& row = g_panel.rows[i];
+    if (g_rows[i].gadget == g_name.under && row.valid && row.shown && !row.text.empty()) {
+      status = row.handle;
+    }
+  }
+  std::int32_t top = 0;
+  for (const Gadget* name : {&g_panel.bigName, &g_panel.smallName}) {
+    if (name->valid && LineTop(name->handle, strip, status, &top)) {
+      MoveTo(name->handle, top);
+    }
+  }
+  std::int32_t under = 0;
+  for (const Gadget* aside : {&g_panel.aside, &g_panel.asideSmall}) {
+    under = aside->valid && aside->shown && !aside->text.empty() ? aside->handle : under;
+  }
+  for (const std::uint32_t amount : {kResourceValue, kRateValue}) {
+    const std::int32_t handle = Field<std::int32_t>(g_panel.panel, amount);
+    under = under == 0 && !ShownText(handle).empty() ? handle : under;
+  }
+  const std::int32_t owner = Field<std::int32_t>(g_panel.panel, kOwnerName);
+  if (!LineTop(owner, strip, under, &top)) {
+    return;
+  }
+  if (const std::int32_t step = MoveTo(owner, top)) {
+    for (const std::int32_t handle : {g_panel.ownerBoard, g_panel.ownerColour}) {
+      Box box;
+      if (handle != 0 && GadgetBox(handle, &box)) {
+        MoveTo(handle, box.top + step);
+      }
+    }
+  }
+}
+
 bool Applies(const Row& row, const char* proto) {
   if (row.types.empty()) {
     return true;
@@ -3757,6 +3845,7 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
       g_busy = true;
       JoinAmounts(unit);
       PlaceName(proto != nullptr && count > 0, stacks);
+      AlignNames();
       PaintOwner(count > 0 ? unit : nullptr);
       ApplyStockPlan();
       ApplyStockLabels(unit);
@@ -3854,6 +3943,7 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
     JoinAmounts(selected ? unit : nullptr);
   }
   PlaceName(selected, stacks);
+  AlignNames();
   PaintOwner(selected ? unit : nullptr);
   for (auto& state : g_panel.replaces) {
     state.active = minimizedBlock && state.row >= 0 && g_panel.rows[state.row].shown &&
@@ -3902,6 +3992,10 @@ Outcome ApplyMinUiStats(const Config& config) {
                                 &sites::kDrawableSetPath})) {
     Log(L"minUIStats: a gadget's picture cannot be set; <attackColumns> and <statColumn> off");
     g_columns.on = g_stats.on = false;
+  }
+  if (!g_name.strip.empty() && !VerifyAll("minUIStats", {&sites::kGadgetMove})) {
+    Log(L"minUIStats: the names cannot be moved; <unitName strip> off");
+    g_name.strip.clear();
   }
   if (!g_ownerColour.empty() && !VerifyProgressPie("minUIStats")) {
     Log(L"minUIStats: the owner's colour cannot be drawn; <ownerColour> off");

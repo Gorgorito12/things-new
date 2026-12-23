@@ -2575,7 +2575,7 @@ Contract: [minUIStats](../porting-to-another-dll.md#minuistats).
 
 Besides the core helpers, it needs: [`datarefs.h`](helpers.md#data-refs), [`progresspie.h`](helpers.md#progress-pie), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringSet` `0x40196F` (36 B), `BStringFromWide` `0x401A12` (40 B), `GadgetLookup` `0x40423C` (16 B), `GadgetLookupAny` `0x404296` (49 B), `GadgetRelease` `0x40431B` (44 B), `BStringAssign` `0x443BB8` (15 B), `GadgetShow` `0x447F7B` (70 B), `GadgetHide` `0x448F13` (57 B), `IsA` `0x44D7FA` (105 B), `ResListGet` `0x44EFFF` (61 B), `ProtoFlag` `0x45EE02` (53 B), `HoldsResource` `0x45EE8B` (20 B), `MaxHitpointsGetter` `0x480408` (38 B), `LosGetterHead` `0x48206D` (52 B), `UnitActionOfType` `0x485CAC` (16 B), `RateLookupHead` `0x487C45` (16 B), `AttackListFill` `0x487EEE` (24 B), `RegenPlayerHead` `0x4905E1` (16 B), `RegenRateRead` `0x4907FF` (31 B), `UnitCarryCapacity` `0x494503` (16 B), `ActionRangeEntry` `0x4946D6` (55 B), `MaxContained` `0x49EB5A` (17 B), `AutoGatherRateEntry` `0x49EBE4` (8 B), `GadgetRef` `0x4C519C` (27 B), `StackLayoutCall` `0x4C7DB3` (14 B), `MinBlockChoice` `0x4C8276` (11 B), `StackLayout` `0x4C8F49` (675 B), `StackFillReset` `0x4C9458` (42 B), `StackFillCurrent` `0x4C9587` (65 B), `StackFillAppend` `0x4C979A` (27 B), `StatFillHead` `0x4D70ED` (24 B), `StatFillMinGate` `0x4D721B` (76 B), `StatFillRowCap` `0x4D7944` (28 B), `AttackRowName` `0x4D7A2E` (116 B), `AttackRowDamage` `0x4D7AC8` (273 B), `AttackRowTypeIcon` `0x4D7BD9` (126 B), `AttackRowRange` `0x4D7D2A` (120 B), `AttackRowSiege` `0x4D8265` (79 B), `MainResource` `0x4DBEC1` (16 B), `HeldAmount` `0x4E5979` (20 B), `BStringFromId` `0x58EA52` (25 B), `GadgetSetBackground` `0x593B58` (60 B), `PowerUnitActionStore` `0x5F22CA` (54 B), `ActionRawName` `0x5F8FC3` (24 B), `GadgetSetTexture` `0x638823` (16 B), `DrawableSetPath` `0x6388D6` (54 B), `MinResistsUnitGate` `0x698BE2` (26 B), `MinResistsArmorTest` `0x698BFC` (26 B), `AttackRowCold` `0x69B617` (128 B), `AttackRowModifier` `0x69FDDC` (28 B), `AttackRowTyped` `0x69FE1F` (25 B), `AbilityAvailableTest` `0x6EE68C` (118 B), `CurrentUnitRef` `0x6F49B1` (65 B), `ResourceIconText` `0x706EFB` (16 B), `BuildPointsAdd` `0x7ADE95` (16 B), `BuildPointsAddCall` `0x9C4BE3` (30 B), `BuilderFactor` `0x9C4C0C` (26 B), `BuildTickRateHead` `0x9D3D6B` (16 B), `BuildTickScale` `0x9D3D80` (71 B), `BuildTickAdd` `0x9D3DE9` (12 B), `GadgetByName` `0xAB7C2F` (38 B), `PowerUnitActionVtable` `0xB855F4` (4 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringSet` `0x40196F` (36 B), `BStringFromWide` `0x401A12` (40 B), `GadgetLookup` `0x40423C` (16 B), `GadgetLookupAny` `0x404296` (49 B), `GadgetRelease` `0x40431B` (44 B), `BStringAssign` `0x443BB8` (15 B), `GadgetShow` `0x447F7B` (70 B), `GadgetHide` `0x448F13` (57 B), `GadgetMove` `0x44B7D0` (47 B), `IsA` `0x44D7FA` (105 B), `ResListGet` `0x44EFFF` (61 B), `ProtoFlag` `0x45EE02` (53 B), `HoldsResource` `0x45EE8B` (20 B), `MaxHitpointsGetter` `0x480408` (38 B), `LosGetterHead` `0x48206D` (52 B), `UnitActionOfType` `0x485CAC` (16 B), `RateLookupHead` `0x487C45` (16 B), `AttackListFill` `0x487EEE` (24 B), `RegenPlayerHead` `0x4905E1` (16 B), `RegenRateRead` `0x4907FF` (31 B), `UnitCarryCapacity` `0x494503` (16 B), `ActionRangeEntry` `0x4946D6` (55 B), `MaxContained` `0x49EB5A` (17 B), `AutoGatherRateEntry` `0x49EBE4` (8 B), `GadgetRef` `0x4C519C` (27 B), `StackLayoutCall` `0x4C7DB3` (14 B), `MinBlockChoice` `0x4C8276` (11 B), `StackLayout` `0x4C8F49` (675 B), `StackFillReset` `0x4C9458` (42 B), `StackFillCurrent` `0x4C9587` (65 B), `StackFillAppend` `0x4C979A` (27 B), `StatFillHead` `0x4D70ED` (24 B), `StatFillMinGate` `0x4D721B` (76 B), `StatFillRowCap` `0x4D7944` (28 B), `AttackRowName` `0x4D7A2E` (116 B), `AttackRowDamage` `0x4D7AC8` (273 B), `AttackRowTypeIcon` `0x4D7BD9` (126 B), `AttackRowRange` `0x4D7D2A` (120 B), `AttackRowSiege` `0x4D8265` (79 B), `MainResource` `0x4DBEC1` (16 B), `HeldAmount` `0x4E5979` (20 B), `BStringFromId` `0x58EA52` (25 B), `GadgetSetBackground` `0x593B58` (60 B), `PowerUnitActionStore` `0x5F22CA` (54 B), `ActionRawName` `0x5F8FC3` (24 B), `GadgetSetTexture` `0x638823` (16 B), `DrawableSetPath` `0x6388D6` (54 B), `MinResistsUnitGate` `0x698BE2` (26 B), `MinResistsArmorTest` `0x698BFC` (26 B), `AttackRowCold` `0x69B617` (128 B), `AttackRowModifier` `0x69FDDC` (28 B), `AttackRowTyped` `0x69FE1F` (25 B), `AbilityAvailableTest` `0x6EE68C` (118 B), `CurrentUnitRef` `0x6F49B1` (65 B), `ResourceIconText` `0x706EFB` (16 B), `BuildPointsAdd` `0x7ADE95` (16 B), `BuildPointsAddCall` `0x9C4BE3` (30 B), `BuilderFactor` `0x9C4C0C` (26 B), `BuildTickRateHead` `0x9D3D6B` (16 B), `BuildTickScale` `0x9D3D80` (71 B), `BuildTickAdd` `0x9D3DE9` (12 B), `GadgetByName` `0xAB7C2F` (38 B), `PowerUnitActionVtable` `0xB855F4` (4 B).
 
 ### src/features/minuistats.cpp
 
@@ -3855,9 +3855,11 @@ struct StatColumn {
 // <unitName big="..." bigSize="18" small="..." smallSize="12" aside="..." asideSmall="..." types="5"/>: the unit's name
 // where the game writes it (big), or, when it is wider than that gadget, in the small one; with `types` stacks or more
 // in the selection, whose portraits take the place of both, in aside or asideSmall. The sizes are the fonts' own.
+// strip: the gadget whose middle the name and its owner stand in, each one going up while it has a second line under it:
+// the row `under` for the name; the name aside or the amounts for the owner.
 struct UnitName {
   bool on = false;
-  std::wstring big, small, aside, asideSmall;
+  std::wstring big, small, aside, asideSmall, strip, under;
   int bigSize = 18, smallSize = 12, types = 5;
   std::wstring face = L"Formal436 BT";
 };
@@ -3865,6 +3867,7 @@ struct UnitName {
 std::vector<Row> g_rows;
 UnitName g_name;
 std::wstring g_ownerColour;  // <ownerColour gadget="..."/>: filled with the owner's colour, whose name is then white
+std::wstring g_ownerBoard;   // its board=, the frame that goes up and down with it
 std::wstring g_amountIcon;   // <amountLine icon="ui\uhc\cost_%s"/>: what the unit holds and its rates, in one gadget
 bool g_amountLine = false;
 BigPanel g_big;
@@ -4222,6 +4225,8 @@ bool LoadRows(const std::string& arg) {
                                         {"small", &g_name.small},
                                         {"aside", &g_name.aside},
                                         {"asidesmall", &g_name.asideSmall},
+                                        {"strip", &g_name.strip},
+                                        {"under", &g_name.under},
                                         {"face", &g_name.face}}) {
         if (const std::string* value = Attr(element, name)) {
           *field = Wide(Trim(*value));
@@ -4239,6 +4244,9 @@ bool LoadRows(const std::string& arg) {
     if (element.tag == "ownercolour") {
       if (const std::string* gadget = Attr(element, "gadget")) {
         g_ownerColour = Wide(Trim(*gadget));
+      }
+      if (const std::string* board = Attr(element, "board")) {
+        g_ownerBoard = Wide(Trim(*board));
       }
       continue;
     }
@@ -4461,6 +4469,8 @@ struct PanelGadgets {
   std::vector<Gadget> rods;            // <attackColumns rods>
   Gadget bigName, smallName, aside, asideSmall;  // <unitName>
   std::int32_t ownerColour = 0;        // <ownerColour>, or 0
+  std::int32_t ownerBoard = 0;         // its board=, or 0
+  std::int32_t nameStrip = 0;          // <unitName strip=>, or 0
   bool any = false;
   bool logged = false;  // the first fill with stack portraits in our rows' band was logged
 };
@@ -4590,9 +4600,11 @@ void ResolvePanel(char* panel) {
       }
     }
   }
-  if (!g_ownerColour.empty()) {
-    const std::int32_t handle = Lookup(panel, g_ownerColour);
-    g_panel.ownerColour = ValidHandle(handle) ? handle : 0;
+  for (const auto& [name, handle] : {std::pair<const std::wstring*, std::int32_t*>{&g_ownerColour, &g_panel.ownerColour},
+                                     {&g_ownerBoard, &g_panel.ownerBoard},
+                                     {&g_name.strip, &g_panel.nameStrip}}) {
+    const std::int32_t found = name->empty() ? 0 : Lookup(panel, *name);
+    *handle = ValidHandle(found) ? found : 0;
   }
   for (const std::wstring& name : g_avoid) {
     const std::int32_t handle = Lookup(panel, name);
@@ -6258,6 +6270,82 @@ void JoinAmounts(const char* unit) {
   }
 }
 
+// Moves a gadget up or down until its top is at `top`, in pixels; how far it went. Its children stay where they are: the
+// health bars are the name's (the only way they show in this panel), and the engine's move takes them along.
+std::int32_t MoveTo(std::int32_t handle, std::int32_t top) {
+  Box box;
+  if (!GadgetBox(handle, &box) || box.top == top) {
+    return 0;
+  }
+  void* object = const_cast<char*>(AnyGadget(handle));
+  struct Step { float fx, fy; std::int32_t x, y; };
+  const Step step{0.0f, 0.0f, 0, top - box.top};
+  const Step back{0.0f, 0.0f, 0, box.top - top};
+  VirtualAt<void(__thiscall*)(void*, const void*)>(object, 0x3C)(object, &step);
+  const std::int32_t* children = Field<const std::int32_t*>(object, 0x1C);  // handles, their count at +20h
+  const std::int32_t count = Field<std::int32_t>(object, 0x20);
+  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
+    if (void* child = const_cast<char*>(AnyGadget(children[i]))) {
+      VirtualAt<void(__thiscall*)(void*, const void*)>(child, 0x3C)(child, &back);
+    }
+  }
+  return step.y;
+}
+
+// The top a line of the strip takes: over the one that is `under` it, or in the middle of the strip.
+bool LineTop(std::int32_t handle, const Box& strip, std::int32_t under, std::int32_t* top) {
+  Box box;
+  Box low;
+  if (!GadgetBox(handle, &box)) {
+    return false;
+  }
+  const std::int32_t tall = box.bottom - box.top;
+  *top = under != 0 && GadgetBox(under, &low) ? low.top - tall : (strip.top + strip.bottom - tall) / 2;
+  return true;
+}
+
+// The name and its owner in the middle of their strip, or up while there is a line under them. From where they are now:
+// the layout is loaded again, and with it their places, when the screen or the interface changes.
+void AlignNames() {
+  Box strip;
+  if (g_panel.nameStrip == 0 || !GadgetBox(g_panel.nameStrip, &strip)) {
+    return;
+  }
+  std::int32_t status = 0;
+  for (size_t i = 0; i < g_rows.size() && i < g_panel.rows.size(); ++i) {
+    const Gadget& row = g_panel.rows[i];
+    if (g_rows[i].gadget == g_name.under && row.valid && row.shown && !row.text.empty()) {
+      status = row.handle;
+    }
+  }
+  std::int32_t top = 0;
+  for (const Gadget* name : {&g_panel.bigName, &g_panel.smallName}) {
+    if (name->valid && LineTop(name->handle, strip, status, &top)) {
+      MoveTo(name->handle, top);
+    }
+  }
+  std::int32_t under = 0;
+  for (const Gadget* aside : {&g_panel.aside, &g_panel.asideSmall}) {
+    under = aside->valid && aside->shown && !aside->text.empty() ? aside->handle : under;
+  }
+  for (const std::uint32_t amount : {kResourceValue, kRateValue}) {
+    const std::int32_t handle = Field<std::int32_t>(g_panel.panel, amount);
+    under = under == 0 && !ShownText(handle).empty() ? handle : under;
+  }
+  const std::int32_t owner = Field<std::int32_t>(g_panel.panel, kOwnerName);
+  if (!LineTop(owner, strip, under, &top)) {
+    return;
+  }
+  if (const std::int32_t step = MoveTo(owner, top)) {
+    for (const std::int32_t handle : {g_panel.ownerBoard, g_panel.ownerColour}) {
+      Box box;
+      if (handle != 0 && GadgetBox(handle, &box)) {
+        MoveTo(handle, box.top + step);
+      }
+    }
+  }
+}
+
 bool Applies(const Row& row, const char* proto) {
   if (row.types.empty()) {
     return true;
@@ -6339,6 +6427,7 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
       g_busy = true;
       JoinAmounts(unit);
       PlaceName(proto != nullptr && count > 0, stacks);
+      AlignNames();
       PaintOwner(count > 0 ? unit : nullptr);
       ApplyStockPlan();
       ApplyStockLabels(unit);
@@ -6436,6 +6525,7 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
     JoinAmounts(selected ? unit : nullptr);
   }
   PlaceName(selected, stacks);
+  AlignNames();
   PaintOwner(selected ? unit : nullptr);
   for (auto& state : g_panel.replaces) {
     state.active = minimizedBlock && state.row >= 0 && g_panel.rows[state.row].shown &&
@@ -6484,6 +6574,10 @@ Outcome ApplyMinUiStats(const Config& config) {
                                 &sites::kDrawableSetPath})) {
     Log(L"minUIStats: a gadget's picture cannot be set; <attackColumns> and <statColumn> off");
     g_columns.on = g_stats.on = false;
+  }
+  if (!g_name.strip.empty() && !VerifyAll("minUIStats", {&sites::kGadgetMove})) {
+    Log(L"minUIStats: the names cannot be moved; <unitName strip> off");
+    g_name.strip.clear();
   }
   if (!g_ownerColour.empty() && !VerifyProgressPie("minUIStats")) {
     Log(L"minUIStats: the owner's colour cannot be drawn; <ownerColour> off");
@@ -6650,9 +6744,9 @@ END
 
 Contract: [minUILayout](../porting-to-another-dll.md#minuilayout).
 
-Besides the core helpers, it needs: [`datarefs.h`](helpers.md#data-refs), [`progresspie.h`](helpers.md#progress-pie), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`datarefs.h`](helpers.md#data-refs), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `SelectionOfGame` `0x4051B6` (14 B), `UiFindAnywhere` `0x433A2C` (14 B), `BStringAssign` `0x443BB8` (15 B), `GadgetMove` `0x44B7D0` (47 B), `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `MapViewInset` `0x44FBEA` (48 B), `CommandPanelShow` `0x454394` (18 B), `ShipmentShare` `0x465A33` (97 B), `AgeBarCut` `0x465DEE` (122 B), `DrawableSetPath` `0x6388D6` (54 B), `NoticePlace` `0x8C1BB8` (65 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `SelectionOfGame` `0x4051B6` (14 B), `UiFindAnywhere` `0x433A2C` (14 B), `BStringAssign` `0x443BB8` (15 B), `DrawableSetTexture` `0x445060` (47 B), `GadgetSetRect` `0x4481BC` (46 B), `GadgetMove` `0x44B7D0` (47 B), `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `MapViewInset` `0x44FBEA` (48 B), `CommandPanelShow` `0x454394` (18 B), `ShipmentShare` `0x465A33` (97 B), `AgeBarCut` `0x465DEE` (122 B), `ButtonSetStates` `0x5BE665` (87 B), `DrawableSetPath` `0x6388D6` (54 B), `NoticePlace` `0x8C1BB8` (65 B).
 
 ### src/features/minuilayout.cpp
 
@@ -6663,17 +6757,27 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 //
 // - The map view fills the screen. Stock ends it at the top of the command panel (0x44FC12: screen height - the
 //   root gadget's top), so a panel narrower than the screen has a black strip beside it.
-// - A gadget named uhcShipsRing shows how near the next shipment is, as the overlay of a train button (progresspie.h):
-//   its own picture is the part done, clockwise from 12 o'clock, and a dark cover the rest. The share is the one of the
-//   stock bar shipsTimerFG (0x465A33), which a layout with the ring keeps off the screen.
+// - With a gadget named uhcShipsRing, the edge of the flag, the gadgets uhcShipsBar0 to 4 are laid on it as five strips,
+//   clockwise from 12 o'clock, as far as the next shipment has come: the share of the stock bar shipsTimerFG
+//   (0x465A33), which has no picture in such a layout. They belong inside the stock bar's background shipsTimerBG,
+//   which the game shows with a home city, and deletes when the player changes to the normal interface.
 // - With a gadget named uhcAgeBar (it may be off the screen), the age-up bar uimain-AgeAdvFG has the picture
 //   ui\uhc\age_1 to age_5 of the shown player's age. Stock cuts the bar to its share at every update: it takes the
 //   left and right of uimain-AgeAdvBG's texture coordinates and keeps the bar's own top and bottom, so the pictures
 //   have the bar at the same left and right as the stock texture, and fill it from top to bottom.
+// - With a gadget named uhcAgeBoard, the age-up bar's container uimain-Score has no picture: the layout draws its own.
+//   Both of them are in the main interface file, which the normal interface shares: a switch to it gives them back what they had.
+// - With a gadget named uhcMapButtons (it may be off the screen), the minimap's filter button has the pictures
+//   ui\ingame\uhc_map_{all,military,econ}_{normal,depressed,active}. The game gives it the ones of the button sets
+//   MinimapFilter{Normal,Military,Economic}Min whenever the filter changes, whatever the layout says.
 // - With a gadget named uhcNoticeBottom, the game's notice in the middle (NotifyTextDisplay: "choose a place...") ends
 //   at its top. Stock puts it right over the flag's button, out of the screen when the flag is at the top.
 // - With a gadget named uhcPowersMiddle, the buttons of the wonders' powers that show (WonderPowerPanel-Button0 to 4)
 //   stay centred on its middle: the game fills them from the left.
+// - While the training queue's column (uiunittrainingpanel) shows a unit, the chat's text and its input box stand at the
+//   column's right, and go back when it empties. The game keeps the text on two invisible gadgets of the layout
+//   (chatOutputDisplayBorder-defaultLocation, -besideChatLocation), looked at whenever a line is written: they, the
+//   box, the history's frame and the lines that show already are moved, and only when the column appears or goes.
 // - The gadgets named on the cfg line (default unitselectionpanel and commandpanel2) are hidden while nothing is
 //   selected ([0x4051B6(game)+8] = 0), and the command panel also while no selected unit is the shown player's (it
 //   would be an empty strip: the game gives no buttons for another player's units or nature's), from Direct3D's Present like techGadgets, so also while paused. The key shows
@@ -6689,6 +6793,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -6698,7 +6803,6 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
-#include "../progresspie.h"
 #include "../uigadgets.h"
 #include "../unitinfo.h"
 #include "../unittypes.h"
@@ -6718,15 +6822,26 @@ constexpr const char* kMarker = "uhcMinUILayout";
 constexpr const char* kCommandPanel = "commandpanel2";
 constexpr std::uint32_t kPlayerAge = 0x50;         // [player+50h], 0 for the first one
 constexpr std::int32_t kAges = 5;                  // the pictures age_1 to age_5
+constexpr std::uint32_t kUiGlobal = 0x00C67310;    // [[+920h]+234h] the match screen's number
+constexpr std::uint32_t kScreens = 0x00C66244;     // [+64h] the screens: [+4] their pointers, [+8] how many
+constexpr std::uint32_t kMatchScreen = 0x00B92C98;  // its vtable
+constexpr std::uint32_t kChat = 0x274;              // [screen+274h] the chat's text, as at 0x70B8B3
 constexpr std::uint32_t kGadgetBackground = 0x58;  // a gadget's background drawable
-constexpr std::uint32_t kRingCover = 0xFF120A08u;  // the part of the ring not done: the panels' dark wood
-constexpr const wchar_t* kRingPicture = L"ui\\uhc\\ring";
+constexpr std::uint32_t kScreenFilter = 0x234;     // [screen+234h] the minimap's filter button
+constexpr std::uint32_t kScreenFilterNow = 0x42C;  // [screen+42Ch] 0 all, 1 military, 2 economic, as at 0x64562E
+constexpr std::uint32_t kStateCount = 0x198;       // a button's states: how many, and their drawables at +1A0h
+constexpr std::uint32_t kStates = 0x1A0;
+constexpr std::uint32_t kStateButton = 0x00B90B58;  // the vtable of type="stateButton", the filter button's
+constexpr std::uint32_t kUiDrawable = 0x00B988B0;   // the vtable of the interface's drawable
+constexpr std::uint32_t kDrawableTexture = 0xA8;    // its texture's handle, then the second argument of vtable +78h
+constexpr std::uint32_t kDrawableCoords = 0xC0;     // null, or its four texture coordinates
 constexpr const wchar_t* kNoPicture = L"ui\\uhc\\empty";
 constexpr DWORD kRetryMs = 250;
 constexpr DWORD kBarsMs = 100;
 constexpr std::int32_t kTickMs = 500;
 constexpr std::int32_t kMaxUnits = 100000;  // sanity bound on the player's unit list
 constexpr int kMaxLogLines = 300;
+constexpr std::int32_t kMaxChatLines = 64;
 
 using SelectionOfGameFn = const char*(__thiscall*)(const char* game);
 using UnitByIdFn = const char*(__thiscall*)(const void* world, std::int32_t id);
@@ -6778,23 +6893,28 @@ struct Named {
 
 Named g_marker{kMarker};
 Named g_ring{"uhcShipsRing"};
+Named g_bar[] = {{"uhcShipsBar0"}, {"uhcShipsBar1"}, {"uhcShipsBar2"}, {"uhcShipsBar3"}, {"uhcShipsBar4"}};
+constexpr std::size_t kBarPieces = std::size(g_bar);
 Named g_noticeBottom{"uhcNoticeBottom"};
-Named g_flag{"uimain-homeCityToggle"};
 Named g_powersMiddle{"uhcPowersMiddle"};
 Named g_powers{"uiwonderpowerpanel"};
 Named g_power[] = {{"WonderPowerPanel-Button0"}, {"WonderPowerPanel-Button1"}, {"WonderPowerPanel-Button2"},
                    {"WonderPowerPanel-Button3"}, {"WonderPowerPanel-Button4"}};
 Named g_ageMark{"uhcAgeBar"};
-Named g_screen{"GameUI-containergadget"};
+Named g_ageBoard{"uhcAgeBoard"};
+Named g_ageBox{"uimain-Score"};
+Named g_mapButtons{"uhcMapButtons"};
 Named g_ageBar{"uimain-AgeAdvFG"};
+Named g_column{"unitTrainingPanel"};
+Named g_columnFirst{"unittrainpanel-unitButton0"};
+Named g_chatInput{"chatInput"};
 std::vector<Named> g_gadgets;
 bool g_log = false;
 int g_logLines = 0;
 bool g_present = false;
-bool g_bars = false;            // the ring and the age bar's pictures can be drawn
+bool g_bars = false;            // the shipments' bar, the age bar's pictures and the filter button's can be drawn
 DWORD g_lastBars = 0;
-std::int32_t g_ageShown = -1;    // the age whose picture the bar g_ageHandle has
-std::int32_t g_ageHandle = 0;
+std::int32_t g_ageShown = -1;    // the age whose picture the age-up bar has
 
 const char* g_world = nullptr;  // the world the populations belong to
 std::int32_t g_player = -1;
@@ -6862,19 +6982,71 @@ Fn VirtualAt(void* object, std::uint32_t offset) {
   return *reinterpret_cast<Fn*>(*reinterpret_cast<char**>(object) + offset);
 }
 
-// Another picture in a gadget's background drawable (vtable +7Ch, as a picture of the unit panel). The gadget, or null.
+// Another picture in a drawable of the interface (vtable +7Ch): it keeps its texture coordinates.
+void SetPicture(void* drawable, const wchar_t* path) {
+  wchar_t* text = nullptr;
+  kBStringFromWide(&text, path);
+  VirtualAt<void(__thiscall*)(void*, wchar_t* const*, std::int32_t)>(drawable, 0x7C)(drawable, &text, -1);
+  kBStringFree(&text);
+}
+
+// Another picture in a gadget's background drawable, as a picture of the unit panel. The gadget, or null.
 void* SetBackground(std::int32_t handle, const wchar_t* path) {
   void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
   void* drawable = gadget == nullptr ? nullptr : Field<void*>(gadget, kGadgetBackground);
   if (drawable == nullptr) {
     return nullptr;
   }
-  wchar_t* text = nullptr;
-  kBStringFromWide(&text, path);
-  VirtualAt<void(__thiscall*)(void*, wchar_t* const*, std::int32_t)>(drawable, 0x7C)(drawable, &text, -1);
-  kBStringFree(&text);
+  SetPicture(drawable, path);
   return gadget;
 }
+
+// A gadget of the main interface file while it has a picture of this layout, with what it had: that file is loaded once for both
+// interfaces, so a switch in the match does not bring the stock picture back.
+struct Lent {
+  std::int32_t handle = 0;
+  std::int32_t texture = 0;
+  std::int32_t extra = 0;
+  bool hasCoords = false;
+  float coords[4] = {};
+
+  // Keeps what the gadget has now, once per gadget. False when it is no gadget with the interface's own drawable.
+  bool Keep(std::int32_t gadgetHandle) {
+    if (gadgetHandle != 0 && gadgetHandle == handle) {
+      return true;
+    }
+    const void* gadget = uhc::ui::Gadget(gadgetHandle, uhc::ui::kAnyGadget);
+    const void* drawable = gadget == nullptr ? nullptr : Field<const void*>(gadget, kGadgetBackground);
+    if (drawable == nullptr || Field<std::uint32_t>(drawable, 0) != kUiDrawable) {
+      return false;
+    }
+    handle = gadgetHandle;
+    texture = Field<std::int32_t>(drawable, kDrawableTexture);
+    extra = Field<std::int32_t>(drawable, kDrawableTexture + 4);
+    const float* now = Field<const float*>(drawable, kDrawableCoords);
+    hasCoords = now != nullptr;
+    if (hasCoords) {
+      std::copy(now, now + 4, coords);
+    }
+    return true;
+  }
+
+  // Puts it back, unless the gadget is gone (another match).
+  void GiveBack() {
+    void* gadget = handle == 0 ? nullptr : uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
+    void* drawable = gadget == nullptr ? nullptr : Field<void*>(gadget, kGadgetBackground);
+    handle = 0;
+    if (drawable == nullptr || Field<std::uint32_t>(drawable, 0) != kUiDrawable) {
+      return;
+    }
+    VirtualAt<void(__thiscall*)(void*, std::int32_t, std::int32_t)>(drawable, 0x78)(drawable, texture, extra);
+    if (hasCoords) {
+      VirtualAt<void(__thiscall*)(void*, float, float, float, float)>(gadget, 0xD8)(gadget, coords[0], coords[1],
+                                                                                    coords[2], coords[3]);
+    }
+  }
+};
+Lent g_ageBarLent, g_ageBoxLent;
 
 // The picture of the shown player's age in the age-up bar, once per age and per bar: its drawable gets another texture
 // and the bar its whole height (+0D8h: left, top, right, bottom; stock
@@ -6885,7 +7057,7 @@ void ApplyAge(const char* player) {
   }
   const std::int32_t handle = g_ageBar.Resolve();
   const std::int32_t age = (std::min)((std::max)(Field<std::int32_t>(player, kPlayerAge), 0), kAges - 1);
-  if (handle == 0 || (handle == g_ageHandle && age == g_ageShown)) {
+  if (handle == 0 || (handle == g_ageBarLent.handle && age == g_ageShown) || !g_ageBarLent.Keep(handle)) {
     return;
   }
   wchar_t path[32];
@@ -6895,9 +7067,16 @@ void ApplyAge(const char* player) {
     return;
   }
   VirtualAt<void(__thiscall*)(void*, float, float, float, float)>(bar, 0xD8)(bar, 0.0f, 0.0f, 0.0f, 1.0f);
-  g_ageHandle = handle;
   g_ageShown = age;
   uhc::Log(L"minUILayout: the age bar shows %ls", path);
+}
+
+// No picture in the age-up bar's stock container when the layout draws its own.
+void ApplyAgeBoard() {
+  const std::int32_t handle = g_ageBoard.Resolve() == 0 ? 0 : g_ageBox.Resolve();
+  if (handle != 0 && handle != g_ageBoxLent.handle && g_ageBoxLent.Keep(handle)) {
+    SetBackground(handle, kNoPicture);
+  }
 }
 
 // The powers' row moved so that the buttons that show are centred. In pixels: [gadget+30h] left, [gadget+40h] right.
@@ -6928,55 +7107,224 @@ void CentrePowers() {
   VirtualAt<void(__thiscall*)(void*, const void*)>(row, 0x3C)(row, &step);
 }
 
-// The game loads the minimap's file twice at a match's start, and a change of the minimized interface's option in the
-// match removes one of the copies: the other stays under the normal interface, with this layout's boxes. It is hidden,
-// and left so: the change back loads the file again. Only with a minimap of the normal interface there, which has no
-// uhcPopulation. A gadget's children: [gadget+1Ch] handles, count [gadget+20h]; its name at [gadget+4], wide.
-void HideLeftover() {
-  const void* screen = uhc::ui::Gadget(g_screen.Resolve(), uhc::ui::kAnyGadget);
-  if (screen == nullptr) {
+struct Step {
+  float fx, fy;
+  std::int32_t x, y;
+};
+
+// Moves a gadget and its children sideways, in pixels.
+void MoveBy(std::int32_t handle, std::int32_t dx) {
+  if (void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget)) {
+    const Step step{0.0f, 0.0f, dx, 0};
+    VirtualAt<void(__thiscall*)(void*, const void*)>(gadget, 0x3C)(gadget, &step);
+  }
+}
+
+// The match screen, or null outside a match.
+const char* Screen() {
+  const char* ui = *reinterpret_cast<const char* const*>(kUiGlobal);
+  const char* owner = ui == nullptr ? nullptr : Field<const char*>(ui, 0x920);
+  const char* all = *reinterpret_cast<const char* const*>(kScreens);
+  const char* screens = all == nullptr ? nullptr : Field<const char*>(all, 0x64);
+  if (owner == nullptr || screens == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t index = Field<std::int32_t>(owner, 0x234);
+  if (index < 0 || index >= Field<std::int32_t>(screens, 0x08)) {
+    return nullptr;
+  }
+  const char* screen = Field<const char* const*>(screens, 0x04)[index];
+  return screen == nullptr || Field<std::uint32_t>(screen, 0) != kMatchScreen ? nullptr : screen;
+}
+
+// Its chat text: [+8] the text's box, [+0Ch] and [+10h] the box's two places, [+70h] the lines that show (handles,
+// count [+74h]). Null before the game has found them.
+const char* Chat() {
+  const char* screen = Screen();
+  return screen == nullptr || Field<std::uint8_t>(screen, kChat) == 0 ? nullptr : screen + kChat;
+}
+
+// How far right the chat stands from its place in the layout, and the gadget that was moved: a layout loaded again has
+// them back in place, under new handles.
+struct Aside {
+  std::int32_t handle = 0;
+  std::int32_t by = 0;
+};
+Aside g_chatPlace, g_chatBeside, g_chatBox;
+
+// The chat's text beside the column while it shows a unit (beside), else in its own place.
+void PlaceChat(bool beside) {
+  const char* chat = Chat();
+  if (chat == nullptr) {
     return;
   }
-  std::vector<std::int32_t> leftover;
-  bool normal = false;
-  const std::int32_t* children = Field<const std::int32_t*>(screen, 0x1C);
-  const std::int32_t count = Field<std::int32_t>(screen, 0x20);
-  for (std::int32_t i = 0; children != nullptr && i < count; ++i) {
-    void* child = uhc::ui::Gadget(children[i], uhc::ui::kAnyGadget);
-    const wchar_t* name = child == nullptr ? nullptr : Field<const wchar_t*>(child, 4);
-    if (name == nullptr) {
-      continue;
-    }
-    if (_wcsicmp(name, L"minimapPanel") == 0) {
-      if (uhc::ui::FindChild(child, "uhcPopulation") == 0) {
-        normal = true;
-      } else {
-        leftover.push_back(children[i]);
-      }
-    } else if (_wcsicmp(name, L"uhcShipsRing") == 0) {
-      leftover.push_back(children[i]);
-    }
+  const std::int32_t place = Field<std::int32_t>(chat, 0x0C);
+  const void* home = uhc::ui::Gadget(place, uhc::ui::kAnyGadget);
+  if (home == nullptr) {
+    return;
   }
-  for (const std::int32_t handle : leftover) {
-    if (normal && uhc::ui::ShownState(handle) == 1) {
-      uhc::ui::Show(handle, false);
-      uhc::Log(L"minUILayout: the normal interface is on: a copy of this layout's gadgets that the game left is hidden");
+  if (g_chatPlace.handle != place) {
+    g_chatPlace = {place, 0};
+  }
+  const std::int32_t left = Field<std::int32_t>(home, 0x30) - g_chatPlace.by;
+  std::int32_t by = 0;
+  const std::int32_t first = beside ? g_columnFirst.Resolve() : 0;
+  if (first != 0 && uhc::ui::ShownState(g_column.Resolve()) == 1 && uhc::ui::ShownState(first) == 1) {
+    // as far from the column as from the edge of the screen
+    const std::int32_t right = Field<std::int32_t>(uhc::ui::Gadget(first, uhc::ui::kAnyGadget), 0x40);
+    by = right > left ? (std::max)(right, 0) : 0;
+  }
+  const std::int32_t step = by - g_chatPlace.by;
+  const auto move = [by](Aside& what, std::int32_t handle) {
+    if (what.handle != handle) {
+      what = {handle, 0};
+    }
+    if (handle != 0 && what.by != by) {
+      MoveBy(handle, by - what.by);
+      what.by = by;
+    }
+  };
+  move(g_chatPlace, place);
+  move(g_chatBeside, Field<std::int32_t>(chat, 0x10));
+  move(g_chatBox, g_chatInput.Resolve());
+  if (step == 0) {
+    return;
+  }
+  MoveBy(Field<std::int32_t>(chat, 0x08), step);  // the history's frame: the game moves it only with the next line
+  const std::int32_t* lines = Field<const std::int32_t*>(chat, 0x70);
+  const std::int32_t count = Field<std::int32_t>(chat, 0x74);
+  for (std::int32_t i = 0; lines != nullptr && i < count && i < kMaxChatLines; ++i) {
+    MoveBy(lines[i], step);
+  }
+  static int logged = 0;
+  if (g_log || logged < 2) {
+    ++logged;
+    uhc::Log(L"minUILayout: the chat stands %d px from its place (%d lines moved; the queue's column %ls)", by, count,
+             by != 0 ? L"shows" : L"is empty");
+  }
+}
+
+// Sets a gadget's rectangle in pixels (vtable +40h, as stock does with its own bar at 0x465C78), when it differs.
+void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+  void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
+  if (gadget == nullptr ||
+      (Field<std::int32_t>(gadget, 0x30) == left && Field<std::int32_t>(gadget, 0x34) == top &&
+       Field<std::int32_t>(gadget, 0x40) == right && Field<std::int32_t>(gadget, 0x44) == bottom)) {
+    return;
+  }
+  const Step corners[2] = {{0.0f, 0.0f, left, top}, {0.0f, 0.0f, right, bottom}};
+  VirtualAt<void(__thiscall*)(void*, const void*)>(gadget, 0x40)(gadget, corners);
+}
+
+// The next shipment's bar on the flag's edge: five pieces, clockwise from the middle of the top, that together go round
+// it once, each as long as the share reaches into it. One with nothing to show stands outside the screen.
+void PlaceBar(const void* ring, float share) {
+  const std::int32_t left = Field<std::int32_t>(ring, 0x30), top = Field<std::int32_t>(ring, 0x34);
+  const std::int32_t right = Field<std::int32_t>(ring, 0x40), bottom = Field<std::int32_t>(ring, 0x44);
+  const std::int32_t edge = (std::max)((bottom - top + 4) / 9, 2);  // as thick as the edge of the picture ring
+  const std::int32_t middle = (left + right) / 2;
+  const std::int32_t across = right - left - edge, down = bottom - top - edge;
+  const std::int32_t length[kBarPieces] = {right - middle, down, across, down, middle - left - edge};
+  std::int32_t rest = 0;
+  for (const std::int32_t piece : length) {
+    rest += piece;
+  }
+  rest = static_cast<std::int32_t>(std::lround((std::min)((std::max)(share, 0.0f), 1.0f) * static_cast<float>(rest)));
+  for (std::size_t i = 0; i < kBarPieces; ++i) {
+    const std::int32_t done = (std::min)(rest, length[i]);
+    rest -= done;
+    if (done <= 0) {
+      SetRect(g_bar[i].Resolve(), -64, -64, -60, -60);
+    } else if (i == 0) {
+      SetRect(g_bar[i].Resolve(), middle, top, middle + done, top + edge);
+    } else if (i == 1) {
+      SetRect(g_bar[i].Resolve(), right - edge, top + edge, right, top + edge + done);
+    } else if (i == 2) {
+      SetRect(g_bar[i].Resolve(), right - edge - done, bottom - edge, right - edge, bottom);
+    } else if (i == 3) {
+      SetRect(g_bar[i].Resolve(), left, bottom - edge - done, left + edge, bottom - edge);
+    } else {
+      SetRect(g_bar[i].Resolve(), left + edge, top, left + edge + done, top + edge);
     }
   }
 }
 
-// The ring around the flag and the age bar's picture, for the shown player ([game+3C0h]).
+// The bar for the shown player. Its gadgets are the stock bar's own, so the game hides and deletes them with it.
+void ApplyShipments(const char* player, std::int32_t playerId) {
+  const void* ring = uhc::ui::Gadget(g_ring.Resolve(), uhc::ui::kAnyGadget);
+  if (ring == nullptr) {
+    return;
+  }
+  const float share = kShipmentShare(player);
+  static bool logged = false;
+  if (!logged) {
+    logged = true;
+    uhc::Log(L"minUILayout: the shipments' bar runs (player %d, %.0f%% of the next one)", playerId, share * 100.0f);
+  }
+  PlaceBar(ring, share);
+}
+
+// The filter button's pictures, again each time the game gives it another button set (0x5BE665 makes new drawables).
+void ApplyFilterButton() {
+  static std::int32_t doneHandle = 0, doneFilter = -1;
+  static const void* doneState = nullptr;
+  const char* screen = g_mapButtons.Resolve() == 0 ? nullptr : Screen();
+  if (screen == nullptr) {
+    return;
+  }
+  const std::int32_t handle = Field<std::int32_t>(screen, kScreenFilter);
+  const std::int32_t filter = Field<std::int32_t>(screen, kScreenFilterNow);
+  const char* button = static_cast<const char*>(uhc::ui::Gadget(handle, uhc::ui::kAnyGadget));
+  if (button == nullptr || filter < 0 || filter > 2 ||
+      Field<std::uint32_t>(button, 0) != kStateButton) {
+    return;
+  }
+  void* const* states = Field<void* const*>(button, kStates);
+  const std::int32_t count = Field<std::int32_t>(button, kStateCount);
+  if (states == nullptr || count <= 0 || (handle == doneHandle && filter == doneFilter && states[0] == doneState)) {
+    return;
+  }
+  constexpr const wchar_t* kFilters[] = {L"all", L"military", L"econ"};
+  constexpr const wchar_t* kStateNames[] = {L"normal", L"depressed", L"active", L"active"};  // +18h to +24h of the set
+  for (std::int32_t i = 0; i < count && i < 4; ++i) {
+    if (states[i] != nullptr && Field<std::uint32_t>(states[i], 0) == kUiDrawable) {
+      wchar_t path[48];
+      swprintf_s(path, L"ui\\ingame\\uhc_map_%ls_%ls", kFilters[filter], kStateNames[i]);
+      SetPicture(states[i], path);
+    }
+  }
+  doneHandle = handle;
+  doneFilter = filter;
+  doneState = states[0];
+  static int logged = 0;
+  if (g_log || logged < 3) {
+    ++logged;
+    uhc::Log(L"minUILayout: the minimap's filter button shows uhc_map_%ls (%d states)", kFilters[filter], count);
+  }
+}
+
+// What follows the shown player ([game+3C0h]): the shipments' bar, the age bar; and the filter button, the powers' row
+// and the chat's place.
 void ApplyBars() {
-  const DWORD now = GetTickCount();
   const char* game = Game();
-  if (!g_bars || now - g_lastBars < kBarsMs || World(game) == nullptr) {
+  if (!g_bars || World(game) == nullptr) {
+    return;
+  }
+  const bool on = UhcMinLayoutOn();
+  if (on) {
+    ApplyFilterButton();
+  }
+  const DWORD now = GetTickCount();
+  if (now - g_lastBars < kBarsMs) {
     return;
   }
   g_lastBars = now;
   static bool used = false;
-  if (!UhcMinLayoutOn()) {
+  if (!on) {
     if (used) {
-      HideLeftover();
+      g_ageBarLent.GiveBack();
+      g_ageBoxLent.GiveBack();
+      PlaceChat(false);
     }
     return;
   }
@@ -6986,29 +7334,11 @@ void ApplyBars() {
   if (player == nullptr) {
     return;
   }
-  if (const std::int32_t ring = g_ring.Resolve()) {
-    static bool logged = false;
-    // In a scenario without a home city the game hides the flag, which covers the middle of the ring: then nothing is
-    // drawn there. The layout gives the ring no picture: a second copy of the gadget may be under the one found here.
-    static std::int32_t pictured = 0;  // the ring that has its picture
-    if (uhc::ui::ShownState(g_flag.Resolve()) != 1) {
-      if (pictured == ring && SetBackground(ring, kNoPicture) != nullptr) {
-        pictured = 0;
-      }
-      uhc::HideGadgetPie(ring);
-    } else {
-      if (pictured != ring && SetBackground(ring, kRingPicture) != nullptr) {
-        pictured = ring;
-      }
-      const float share = kShipmentShare(player);
-      if (uhc::ShowGadgetPie(ring, share, kRingCover) && !logged) {
-        logged = true;
-        uhc::Log(L"minUILayout: the shipment ring runs (player %d, %.0f%% of the next one)", playerId, share * 100.0f);
-      }
-    }
-  }
+  ApplyShipments(player, playerId);
   ApplyAge(player);
+  ApplyAgeBoard();
   CentrePowers();
+  PlaceChat(true);
 }
 
 void BeforePresent() {
@@ -7163,12 +7493,12 @@ Outcome ApplyMinUiLayout(const Config& config) {
       !WriteJmp(sites::kNoticePlace.va + 0x38, reinterpret_cast<const void*>(&UhcNoticePlace), 9)) {
     Log(L"minUILayout: the game's notice stays over the flag");
   }
-  // Checked apart: without them the layout works, with an empty ring and the stock bar.
-  g_bars = VerifyProgressPie("minUILayout") &&
-           VerifyAll("minUILayout", {&sites::kShipmentShare, &sites::kBStringFromWide, &sites::kBStringFree,
-                                     &sites::kDrawableSetPath, &sites::kAgeBarCut, &sites::kGadgetMove});
+  // Checked apart: without them the layout works, with no shipments' bar, the stock age bar and the stock filter button.
+  g_bars = VerifyAll("minUILayout", {&sites::kShipmentShare, &sites::kBStringFromWide, &sites::kBStringFree,
+                                     &sites::kDrawableSetPath, &sites::kDrawableSetTexture, &sites::kAgeBarCut,
+                                     &sites::kGadgetMove, &sites::kGadgetSetRect, &sites::kButtonSetStates});
   if (!g_bars) {
-    Log(L"minUILayout: no shipment ring, no pictures of the age bar, no centred powers");
+    Log(L"minUILayout: no shipments' bar, no pictures of the age bar and the filter button, no centred powers");
   }
   g_present = AddD3D9Observer({nullptr, nullptr, &BeforePresent, nullptr}, "minUILayout");
   if (!g_present) {
