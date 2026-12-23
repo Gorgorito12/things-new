@@ -32,7 +32,9 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    ```
 
    and in the body's `Volley_standing_attack` remove the two `assetreference` blocks of `volley_ranged_attack2` and
-   `volley_ranged_attack3`, keeping `volley_ranged_attack`. Keep the file's Windows line endings: saved with Unix
+   `volley_ranged_attack3`, keeping `volley_ranged_attack`. In the body's `Volley_standing_reload` change the file
+   `animation_library\natives\tomahawk\iroquois\volley_reload` to
+   `WoL\units\infantry\boomerang\boomerang_reload`, the catch. Keep the file's Windows line endings: saved with Unix
    line endings, the game shows no unit at all.
 5. Rebuild any compiled `.xmb` file of `protoy.xml`, of the tactics and of the anim file, or move the stale copies out
    of the game folder so the game reads the loose data. Keep them with your backup for removal.
@@ -43,9 +45,10 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    ```
 
 The tag that makes the boomerang come back is in `wolboomerang.tactics`:
-`<ReturnProjectile time="1.73" curve="left" arc="0.15" height="1.4">WOLBoomerangProjectile</ReturnProjectile>`. `time`
-is the seconds from the throw to the catch; 1.73 fits the unit's rate of fire of 3. `curve="left"` makes the flight an
-oval that comes back on the thrower's left. The projectile's `<MaxVelocity>` of 19 sets the size of the oval.
+`<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">WOLBoomerangProjectile</ReturnProjectile>`.
+`catch` is the second of `boomerang_reload` when the hand is ready, and `hand` is where the boomerang is held at that
+moment: metres to the thrower's right, up and forward. Change them only with the animation. `curve="left"` makes the
+flight a narrow oval that comes back on the thrower's left. The projectile's `<MaxVelocity>` of 19 is its speed both ways.
 
 Place the unit from the Scenario Editor to try it. With Engine Extensions, check the launch log for
 `returningProjectile: applied`.

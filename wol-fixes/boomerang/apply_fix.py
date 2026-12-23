@@ -26,6 +26,8 @@ PROJECTILE_ANIM = "WoL\\units\\infantry\\boomerang\\boomerang_projectile.xml"
 HAND_CLIPS = (("Volley_standing_attack", "WoL\\units\\infantry\\boomerang\\boomerang_throw"),
               ("Volley_standing_reload", "WoL\\units\\infantry\\boomerang\\boomerang_catch"))
 THROW = "animation_library\\natives\\tomahawk\\iroquois\\volley_ranged_attack"
+RELOAD = "animation_library\\natives\\tomahawk\\iroquois\\volley_reload"  # he bends down for a new weapon
+CATCH = "WoL\\units\\infantry\\boomerang\\boomerang_reload"  # he catches the one that comes back
 
 
 def encoding(raw):
@@ -99,8 +101,8 @@ def edit_proto(text):
 
 def edit_anim(text):
     """The unit's anim file: the weapon's attachment plays the pack's clip during the throw and the reload (in the
-    hand until the release, away until the catch), and the throw keeps its first variation only, because the
-    weapon leaves the hand at one fixed moment."""
+    hand until the release, away until the catch); the throw keeps its first variation only, because the weapon
+    leaves the hand at one fixed moment; and the body's reload is the pack's catch."""
     attachment = one(r"<attachment>\s*boomerang\s.*?</attachment>", text, f"the boomerang attachment in {ANIM}")
     block = attachment.group()
     idle = one(r"([ \t]*)<anim>\s*Idle\s.*?</anim>(\r?\n)", block, "the attachment's Idle")
@@ -124,7 +126,14 @@ def edit_anim(text):
     for ref in refs:
         if ref is not first[0]:
             kept = kept.replace(ref, "", 1)
-    return text[:throw.start()] + kept + text[throw.end():]
+    text = text[:throw.start()] + kept + text[throw.end():]
+    reload = one(r"<anim>\s*Volley_standing_reload\s(?:(?!</anim>).)*?<component>ModelComp</component>.*?</anim>", text,
+                 f"the body's Volley_standing_reload in {ANIM}")
+    clip = one(r"<file>([^<]*)</file>", reload.group(), f"the clip of the body's Volley_standing_reload in {ANIM}")
+    if clip.group(1).strip().lower() not in (RELOAD.lower(), CATCH.lower()):
+        raise ValueError(f"the body's Volley_standing_reload in {ANIM} plays {clip.group(1).strip()}, not {RELOAD}")
+    start = reload.start() + clip.start(1)
+    return text[:start] + CATCH + text[start + len(clip.group(1)):]
 
 
 def desired_files(root):
