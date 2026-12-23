@@ -5450,16 +5450,27 @@ point, however long the update.
   (mode `[+20h]` = 1) to its target at every update, which made the way out a straight line. For the last 3 m the
   projectile gets its target back and a plain flight to it, so the hit, the miss and the damage are the stock ones. The
   curve leans to where the target has moved by then, more the nearer its end.
-- **The way back** is a cubic Bezier curve: it leaves in the direction the way out arrived in and reaches the thrower 30
-  degrees off the throw's line, on the side `curve` names. Its length is the speed of the way out times the time left (at
-  least 1.12 times the straight way), found by halving the range of its handles 24 times.
+- **The way back** is the same parabola to the other side, 16 % of its length off the straight line, so it reaches the
+  thrower some 30 degrees off the throw's line, on the side `curve` names. Its last 1.2 m are a straight line through its
+  end and past it, so that the key ends the flight there and not the engine.
+
+**The catch (`catch`, 2026-12-23).** An attack with a reload animation shows the attack animation, then the reload one,
+and its next cycle begins when that one ends; all at the rate `[unit+B0h]`, which takes effect as soon as it is written.
+At every update the key works out when the weapon arrives and when the thrower's hand will be ready (the rest of the attack
+animation, plus `catch`), and sets the rate so that both fall together, between 0.4 and 2 times the engine's own. From the
+catch on it sets the rate that ends the reload when the next attack is due (`[actions+B8h]` + `[+BCh]`), which is what the
+engine had planned: throws stay 3.000 s apart. The key leaves the rate alone as soon as the unit shows another animation or
+begins another cycle. In game, at 10 m: thrown at 0.57 s of the attack animation, caught 959 ms later at 0.49 s of the
+reload.
 
 **The way back.** A unit of the return proto is created with the same function, for the thrower's player, and set up
 as the launch does it: the unit's virtual 110h (0x4999E5) with the thrower as its shooter, no target and no action ID,
-then mode `[+20h]` = 2, the engine's miss, and the flight setter FUN_004A5725 with the aim point (the thrower's position
-plus `height`), the speed (the length over the time left, or −1 for the proto's own) and the arc height. Mode 2 never
+then mode `[+20h]` = 2, the engine's miss, and the flight setter FUN_004A5725 with the aim point (`hand` along the
+thrower's right `[unit+38h]` and forward `[unit+20h]`, or `height` above its position), the speed (the length over the
+time it takes, or −1 for the proto's own) and the arc height. Mode 2 never
 reaches the attack applier FUN_0049BE95. The engine would end such a shot on the ground with its terrain effect; the key
-removes the unit first (0x4726B2), when it is within one tick's travel plus 0.3 m of its aim, so nothing is played.
+removes the unit first (0x4726B2), when the next tick would bring it to its aim (0.3 m sooner without `curve`), so
+nothing is played.
 
 **What it does not do.** It does not follow a thrower that moves, it does not hide the weapon in the hand (the pack's
 attachment clips do), and it keeps no flight across a save or a data load: the records are dropped when the world's

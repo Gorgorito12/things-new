@@ -7,15 +7,19 @@ statistics, cost and roster as the mod has them.
 
 Today the unit throws a knife and its boomerang never leaves the hand. With
 the pack it throws the boomerang itself, spinning about its own centre and
-leaning to one side. It flies an oval at one pace: out to the target, on past
-it, round and back to the thrower's hand, which is empty from the release
-until the catch. The way back hits nothing and deals no damage.
+leaning to one side. It flies a narrow oval at one pace, out to the target
+and back. The thrower watches it come, raises the open hand, catches it and
+gets ready for the next throw. The hand is empty from the release until the
+catch. The way back hits nothing and deals no damage, and the rate of fire
+stays the same.
 
 The pack adds one projectile unit, WOLBoomerangProjectile (a copy of the
 copy's own Knife with the boomerang's model), gives the thrower its own
 tactics file, wolboomerang.tactics (the mod's nativeBolas.tactics with the
 projectile and the <ReturnProjectile> tag; the other units of that file are
-not touched), and adds two clips to the boomerang in the unit's anim file.
+not touched), adds two clips to the boomerang in the unit's anim file, and
+gives the body a reload of its own, the catch, instead of the tomahawk
+warriors', who bend down for another axe.
 The throw keeps its first animation only: the boomerang leaves the hand at
 one fixed moment, and the other two release at another time.
 

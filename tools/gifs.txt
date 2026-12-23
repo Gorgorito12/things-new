@@ -502,8 +502,8 @@ moveStartAnimation-combat-wol 1.1 10.4 1 1080:660:0:30
 moveStartAnimation-combat-wol-control 1.1 10.4 1 1080:660:0:30
 moveStartAnimation-plasencia-wol 1.4 9.0 1 1200:640:0:20
 moveStartAnimation-plasencia-wol-control 1.0 9.0 1 1200:640:0:20
-returningProjectile-wol 2.5 9 1
-returningProjectile-wol-control 2.5 9 1
+returningProjectile-wol 1 9 1
+returningProjectile-wol-control 1 9 1
 passiveAbilities-events-wol 0 22 2
 passiveAbilities-events-wol-control 0 22 2
 passiveAbilities-stats-wol 0 22 2
