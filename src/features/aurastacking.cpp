@@ -1,7 +1,7 @@
 // auraStacking: <ForbidUnitType> on an AutoRangedModify action, for any aura.
 //
 // In the aura update FUN_009D033E, a unit in range that the action does not hold yet goes through the
-// filter 0x9D0238, once (call 0x9D0633), and gets its modifier from 0x4DD22D. The key wraps that call:
+// filter 0x9D0238, once (call 0x9D0633), and gets its modifier from 0x4DD22D. The key adds to it (aurafilter.h):
 // <ForbidUnitType> (or <ForbidAbstractType>) refuses a target of the type. A refused target stays out of
 // [action+68h], so each update asks again, and a target that changes type is judged again.
 //
@@ -25,15 +25,12 @@
 #include <vector>
 
 #include "../actiontags.h"
+#include "../aurafilter.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
-
-extern "C" {
-void UhcAuraFilterHook();
-}
 
 namespace {
 
@@ -44,13 +41,11 @@ constexpr std::size_t kMaxClaims = 4096;           // beyond it, the old ones ar
 constexpr int kMaxRefusalLines = 20;               // they repeat at every update
 constexpr int kMaxRetiredLines = 20;
 
-using FilterFn = bool(__thiscall*)(const char* action, const char* target);
 using UnitByIdFn = const char*(__thiscall*)(const char* world, std::int32_t id);
 using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t typeId);
 using NameBucketFn = std::int32_t(__thiscall*)(const char* table, const char* name);
 using NameFindFn = bool(__thiscall*)(const char* table, const char* name, std::int32_t bucket, std::int32_t* id);
 
-const auto kFilter = reinterpret_cast<FilterFn>(0x009D0238);
 const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
 const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
 const auto kNameBucket = reinterpret_cast<NameBucketFn>(0x0058E685);
@@ -170,13 +165,8 @@ Aura* AuraOf(const char* action) {
   return found == g_auras.end() ? nullptr : &found->second;
 }
 
-}  // namespace
-
-extern "C" {
-
-// Instead of the filter 0x9D0238, at its one call 0x9D0633.
-bool __stdcall UhcAuraFilter(const char* action, const char* target) {
-  if (!kFilter(action, target)) {
+bool Filter(const char* action, const char* target, bool accepted) {
+  if (!accepted) {
     return false;
   }
   Aura* aura = AuraOf(action);
@@ -198,7 +188,8 @@ bool __stdcall UhcAuraFilter(const char* action, const char* target) {
   }
   return true;
 }
-}
+
+}  // namespace
 
 namespace uhc {
 
@@ -247,9 +238,7 @@ Outcome ApplyAuraStacking(const Config& config) {
     }
     g_log = true;
   }
-  if (!VerifyAll("auraStacking", {&sites::kAuraFilterCall, &sites::kAuraFilter}) ||
-      !AddActionTagHandler(&ActionTagRead) || !OnDatabaseLoad(&NewDatabase) ||
-      !WriteCall(sites::kAuraFilterCall.va, reinterpret_cast<const void*>(&UhcAuraFilterHook))) {
+  if (!AddActionTagHandler(&ActionTagRead) || !OnDatabaseLoad(&NewDatabase) || !AddAuraFilter(&Filter)) {
     return Outcome::kFailed;
   }
   Log(L"auraStacking: auras read <ForbidUnitType> and <ForbidAbstractType> (changes the simulation); <NoStack> is "

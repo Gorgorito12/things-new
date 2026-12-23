@@ -324,10 +324,14 @@ broadsideMuzzleLimit N [UnitType] [log]   broadsides fire from up to N muzzles p
                               <NumberProjectiles> P: P shots per side over the muzzles
 broadsideSoundSet [log]       a BroadsideAttack action's <BroadsideSoundSet> sound set at each
                               shot instead of ShipCannonShoot (rocket ships)
+broadsideMuzzleEffect [log]   a BroadsideAttack action's <BroadsideMuzzleEffect> particle set at
+                              each muzzle instead of the cannon smoke (none: no effect)
 broadsideArc [log]            a BroadsideAttack action's <BroadsideArc> D: each cannon fires only
                               within D degrees of its beam
 broadsideBothSides [log]      a BroadsideAttack action's <BroadsideBothSides>1: the other side fires
                               too, at a target of its own on that side
+landBroadside [log]           a land unit with a BroadsideAttack action fires it from its model's
+                              muzzle points, as a ship does (stock: ships only)
 abilitySlots N [log]          command panel shows up to N abilities per unit (stock 6)
 displayedRange [noPlacement] [log]   a selected unit shows a ring per ranged attack while Alt is
                               held (<AlwaysDisplayRange>: without Alt); a building being placed
@@ -345,6 +349,8 @@ randomMapPick [N]             a random map set does not repeat its last N maps (
                               restart; in a lobby, the host's
 randomCivLobby                LAN lobby: "Random" in the Home Cities dialog; the civ is drawn
                               when you are Ready and goes out as a normal pick
+lobbyDecks                    LAN lobby: a Decks button in your slot opens the deck builder of
+                              your home city; greyed while Ready
 civlessPlayerGuard            game start: a player whose civ cannot be set gets one from the
                               synced RNG instead of a crash (every player needs it)
 wonderPanelSkipAuras [log]    wonder power panel: a power listed after an aura gets a button
@@ -398,6 +404,9 @@ multiplierDecimals [N]        the attack rows' bonus multipliers with N decimals
                               1.25x instead of 1.3x, in both panels and their tooltips
 attackTypeIcons T S P ...     a bonus multiplier against these unit types shows in the attack
                               rows, with that icon (P) and name (string S)
+minUILayout [log]             for a minimized layout that has a gadget uhcMinUILayout: the map
+                              fills the screen, the unit panel and the grid hide with nothing
+                              selected, a ring for the next shipment, a colour per age
 techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the interface
                               shows once the tech is active, the other one before it
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
@@ -430,7 +439,7 @@ nurseryFactor [log]           NurseryFactor* units keep a factor that grows with
 containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fires faster with
                               the units inside (ROF / count, at most DamageFactorCap)
 desperateFight [log]          <DesperateFight below="0.5">1.25: attacks come faster under a share of the hit
-                              points, by proto tag or tech
+                              points, by proto tag or tech; a tech may change both numbers
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
@@ -482,9 +491,15 @@ pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gol
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
 perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) only for that civ
-detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
+detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies;
+                              <DetonateBuilding> in a tech: its building detonates when the research ends
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
+                              (over, uses, survive and killReduces are optional)
+passiveAbilities [log]        <PassiveAbility name="..." stat="Damage" below="0.5">1.25: passive abilities by
+                              proto tag: stats by hit points, for units around, on a kill or a death
+movingAttack [log]            <MovingAttack damage="1" rate="1">: a unit fires its ranged attack while it walks, by
+                              proto tag or tech
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)
@@ -514,6 +529,7 @@ attackOrderApproach [Type ...] [log]  artillery (AbstractArtillery, or the types
 autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explore the map on their own,
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
+                              (options: a stop clip, side clips, a start for a fight, blend)
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range

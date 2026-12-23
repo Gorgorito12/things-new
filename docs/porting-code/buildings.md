@@ -5719,9 +5719,9 @@ END
 
 Contract: [timedTechs](../porting-to-another-dll.md#timedtechs).
 
-Besides the core helpers, it needs: [`canresearch.h`](helpers.md#can-research-test), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`techtags.h`](helpers.md#tech-tags), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`canresearch.h`](helpers.md#can-research-test), [`researchend.h`](helpers.md#research-end), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`techtags.h`](helpers.md#tech-tags), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `TimedTechAddRoom` `0x506A5F` (12 B), `TimedTechRoomKey` `0x506A6B` (22 B), `TimedTechRemoveCall` `0x94DDBF` (9 B), `TimedTechActivateCall` `0x9E6374` (12 B).
+Sites: `TimedTechAddRoom` `0x506A5F` (12 B), `TimedTechRoomKey` `0x506A6B` (22 B), `TimedTechRemoveCall` `0x94DDBF` (9 B).
 
 ### src/features/timedtechs.cpp
 
@@ -5735,14 +5735,14 @@ Sites: `TimedTechAddRoom` `0x506A5F` (12 B), `TimedTechRoomKey` `0x506A6B` (22 B
 // every unit of a proto.
 //
 // The building's room. A research ends in the Research action's state 0Ah, whose call 0x9E637B activates the tech with
-// the unit: the one place that still knows the building. The key wraps that call. The room goes through the stock
-// function 0x506A5F(player, delta), which every building uses when it starts and stops counting. A marker on the unit
-// (savedmarkers.h, stat 73h) keeps the tech, the end in game time and the room, one marker per tech, so it goes
-// through a saved game. The player's raw room [player+74h] is saved too, so a load adds nothing. After each world
-// update the key takes the room back when the time is over, when the building is gone, or when it lost its marker (a
-// transform in place); a converted building takes its room to the new owner. While a building has the marker of a
-// tech, the can-research test refuses that tech there (canresearch.h), and only there; a research already queued there
-// starts the time again when it ends, without a second room.
+// the unit: the one place that still knows the building. The key observes that call (researchend.h). The room goes
+// through the stock function 0x506A5F(player, delta), which every building uses when it starts and stops counting.
+// A marker on the unit (savedmarkers.h, stat 73h) keeps the tech, the end in game time and the room, one marker per
+// tech, so it goes through a saved game. The player's raw room [player+74h] is saved too, so a load adds nothing.
+// After each world update the key takes the room back when the time is over, when the building is gone, or when it
+// lost its marker (a transform in place); a converted building takes its room to the new owner. While a building
+// has the marker of a tech, the can-research test refuses that tech there (canresearch.h), and only there; a
+// research already queued there starts the time again when it ends, without a second room.
 //
 // The tech's other effects. For a tech that can be researched once, the player's status entry keeps the time of the
 // activation ([entry+1Ch], saved by stock). When the duration is over the key undoes it with stock's own functions:
@@ -5765,6 +5765,7 @@ Sites: `TimedTechAddRoom` `0x506A5F` (12 B), `TimedTechRoomKey` `0x506A6B` (22 B
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../researchend.h"
 #include "../savedmarkers.h"
 #include "../techrollover.h"
 #include "../techtags.h"
@@ -5777,7 +5778,6 @@ extern "C" std::int32_t g_uhcPopScale;  // features/limits.cpp: decimalPopulatio
 namespace {
 
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // +13Ch world, +140h database
-constexpr std::uint32_t kActivateCall = 0x009E637B;
 constexpr std::uint32_t kPopKey = 0x00C6F894;      // what the population fields of a player are encoded with
 constexpr std::int32_t kStat = 0x73;               // savedmarkers.h: no other key uses it
 constexpr std::uint32_t kWord = 0x54540001;        // word 0: 'TT' << 16 | 1; then the tech, the end (ms), the room
@@ -5790,8 +5790,6 @@ constexpr std::uint32_t kTeam = 19;
 constexpr std::uint32_t kInfinite = 29;
 constexpr std::uint32_t kForceUnapply = 41;  // set unobtainable 0x94CDB3 removes the effects itself
 
-using ActivateFn = bool(__thiscall*)(char* entry, char* player, char* unit, std::int32_t, std::uint8_t* ok,
-                                     std::int32_t flags);
 using AddRoomFn = void(__thiscall*)(char* player, std::int32_t delta);
 using RoomFn = std::int32_t(__thiscall*)(const char* player);
 using EntryFn = char*(__thiscall*)(const char* techs, std::int32_t player, std::int32_t tech);
@@ -5800,7 +5798,6 @@ using RemoveEffectsFn = bool(__thiscall*)(char* definition, char* player, char* 
 using SetStatusFn = bool(__thiscall*)(char* entry, char* player, char* unit);
 using TechByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
 using IsAliveFn = bool(__thiscall*)(const char* unit);
-const auto kActivate = reinterpret_cast<ActivateFn>(0x0094CF27);
 const auto kAddRoom = reinterpret_cast<AddRoomFn>(0x00506A5F);
 const auto kRoom = reinterpret_cast<RoomFn>(0x004581A1);
 const auto kEntry = reinterpret_cast<EntryFn>(0x0094ADAA);
@@ -6122,23 +6119,14 @@ void Tick(char* world, std::int32_t) {
   EndPlayerTechs(world);
 }
 
-// The call 0x9E637B, where a Research action ends: the stock activation, then the building's room.
-bool __fastcall ActivateInBuilding(char* entry, void*, char* player, char* unit, std::int32_t a3, std::uint8_t* ok,
-                                   std::int32_t flags) {
-  static bool reached = false;
-  if (!reached) {
-    reached = true;
-    uhc::Log(L"hook reached: timedTechs research end (0x9E637B)");
-  }
-  const std::int32_t tech = TechIdOf(entry);
-  const bool result = kActivate(entry, player, unit, a3, ok, flags);
+// Where a Research action ends (researchend.h), after the stock activation: the building's room.
+void ResearchEnd(std::int32_t tech, char* unit, bool) {
   const char* world = MainWorld();
-  const Timed* timed = world == nullptr || unit == nullptr ? nullptr : TimedTech(tech);
+  const Timed* timed = world == nullptr ? nullptr : TimedTech(tech);
   if (timed != nullptr && timed->room != 0.0f) {
     Sync(world);  // a research that ends before the first tick of a loaded game
     StartRoom(world, unit, tech, *timed);
   }
-  return result;
 }
 
 bool RefuseWhileActive(const char* status, const char* unit) {
@@ -6216,13 +6204,12 @@ Outcome ApplyTimedTechs(const Config& config) {
       return Outcome::kFailed;
     }
   }
-  if (!VerifyAll("timedTechs", {&sites::kTimedTechActivateCall, &sites::kTimedTechAddRoom, &sites::kTimedTechRoomKey,
-                                &sites::kTimedTechRemoveCall}) ||
+  if (!VerifyAll("timedTechs", {&sites::kTimedTechAddRoom, &sites::kTimedTechRoomKey, &sites::kTimedTechRemoveCall}) ||
       !OnDatabaseLoad(&ForgetOnDataLoad) || !AddTechTagHandler("EffectDuration", &ReadDuration) ||
       !AddTechTagHandler("BuildingPopulation", &ReadRoom) || !AddCanResearchFilter("timedTechs", &RefuseWhileActive) ||
       !AddWorldTick(&Tick) ||
       (g_text && (!AddTechRolloverLine("timedTechs", &TimeLine) || !AddUnitPanelRow(&RoomRow))) ||
-      !WriteCall(kActivateCall, reinterpret_cast<const void*>(&ActivateInBuilding))) {
+      !AddResearchEndObserver(&ResearchEnd)) {
     return Outcome::kFailed;
   }
   Log(L"timedTechs: a rule of the match: every player needs the key and the same techtree");

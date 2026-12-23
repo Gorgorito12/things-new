@@ -1,20 +1,20 @@
 # Install the Plasencia Mountain Gun by hand
 
-Work on a copy of Wars of Liberty with the game closed. Before editing, back up `data/protoy.xml`, the
-configuration, and any file that already exists under `art/WoL/units/immigrants/plasencia/` in the copy.
+Work on a copy of Wars of Liberty with the game closed. Before editing, back up `data/protoy.xml` and any file that already exists under `art/WoL/units/immigrants/plasencia/` in the copy.
 
 1. Copy [`files/art/`](files/art/) into the game's `art/` directory, keeping its subdirectories. Copy
    [`plasencia500.tactics`](files/data/tactics/plasencia500.tactics) to `data/tactics/`.
 2. In `data/protoy.xml`, in the unit `IMPlasenciaCannon`, change `<Tactics>dynamitecannon.tactics</Tactics>` to
-   `<Tactics>plasencia500.tactics</Tactics>`. Nothing else of the unit changes: its `AnimFile` already names
+   `<Tactics>plasencia500.tactics</Tactics>`, and in its `CannonAttack` change `<ROF>5.000000</ROF>` to
+   `<ROF>6.000000</ROF>`: the shot and the reload are made for 6 s. Nothing else of the unit changes: its `AnimFile` already names
    `WoL\units\immigrants\plasencia\cannon.xml`.
 3. Rebuild any compiled `.xmb` file of `protoy.xml` and of the tactics, or move the stale copies out of the game
    folder so the game reads the loose data. Keep them with your backup for removal.
-4. For the start, stop and side clips of the march and the steps of a turn on the spot, install Engine Extensions
-   beside WoL's DLL and add this line to `engine-ext/engine-ext.cfg`. The key takes one line per unit.
+4. For the start and stop clips, install Engine Extensions beside WoL's DLL and add this line to
+   `engine-ext/engine-ext.cfg`. The key takes one line per unit.
 
    ```cfg
-   moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop Bombard_push_left Bombard_push_right pmSteps
+   moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
    ```
 
 Keep the Windows line endings of `cannon.xml`: saved with Unix line endings, the game shows no unit at all (seen
@@ -27,5 +27,4 @@ To remove a manual install, restore the backed-up table, XMBs and configuration,
 
 ## What it looks like
 
-The march, its starts to either side and the turns on the spot are filmed in the modding guide, under
-`moveStartAnimation`.
+The start, the march and the stop are filmed in the modding guide, under `moveStartAnimation`.

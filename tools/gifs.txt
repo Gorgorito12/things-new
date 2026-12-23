@@ -51,6 +51,7 @@ enableFarmAnim-wol-control 2 26 3
 farmingRadius-wol 2 26 3
 desperateFight-wol 0 30 2.5
 desperateFight-wol-control 0 30 2.5
+desperateFight-tech-wol 0 24 2
 gatherFix-wol 2 36 3
 gatherFix-wol-control 2 36 3
 hcShipmentPointFallback-wol 2 22 2
@@ -62,8 +63,11 @@ kothBaseProtection-wol 0 20 2
 kothBaseProtection-wol-control 0 20 2
 lifespanAfterConstruction-wol 1 48 3
 lifespanAfterConstruction-wol-control 1 30 2
-lowHitpointHeal-wol 0 27 2.5
+lowHitpointHeal-wol 0 28 2.5
 lowHitpointHeal-wol-control 0 20 2
+lowHitpointHeal-survive-wol 0 12 1
+lowHitpointHeal-over-wol 0 20 2
+lowHitpointHeal-kills-wol 0 26 2.5
 liveBuildingWorkRate-trainpoints-wol 2 40 3
 liveBuildingWorkRate-trainpoints-wol-control 2 40 3
 liveBuildingWorkRate-wol 2 40 2
@@ -168,6 +172,10 @@ nextResearchFree-wol 2 30 3
 nextResearchFree-wol-control 2 30 3
 cantBeSlowed-wol 0 12 1
 cantBeSlowed-wol-control 0 12 1
+detonationDeath-falloff-wol 1 11 1
+detonationDeath-falloff-wol-control 1 11 1
+detonationDeath-tech-wol 1 12 1
+detonationDeath-tech-wol-control 1 12 1
 detonationDeath-threshold-wol 9 11 1
 detonationDeath-threshold-wol-control 2 12 1
 detonationDeath-command-wol 3 9 1
@@ -476,13 +484,39 @@ wheelScrollsText-wol 1 12 2
 wheelScrollsText-wol-control 1 12 2
 shieldAuras-wol 2 24 2
 shieldAuras-wol-control 2 24 2
+shieldAuras-reflect-wol 1 24 2
+shieldAuras-reflect-wol-control 1 24 2
+shieldAuras-allies-wol 1 24 2
+shieldAuras-allies-wol-control 1 24 2
+shieldAuras-techs-wol 0 24 2
+shieldAuras-techs-wol-control 0 24 2
 timedTechs-wol 5 24 2 1150:660:220:240
 timedTechs-wol-control 5 24 2 1150:660:220:240
 attackTargetLock-wol 5 12 1
 attackTargetLock-wol-control 5 12 1
-moveStartAnimation-plasencia-wol 7.5 12 1
-moveStartAnimation-plasencia-wol-control 7.5 12 1
-moveStartAnimation-pmSteps-wol 0.3 12 1
-moveStartAnimation-pmSteps-wol-control 0.3 12 1
+moveStartAnimation-turn-wol 3.7 9.8 1 800:560:120:160
+moveStartAnimation-turn-wol-control 4.0 9.8 1 800:560:120:160
+moveStartAnimation-tow-wol 2.8 9.2 1 1040:640:0:30
+moveStartAnimation-tow-wol-control 2.8 9.2 1 1040:640:0:30
+moveStartAnimation-combat-wol 1.1 10.4 1 1080:660:0:30
+moveStartAnimation-combat-wol-control 1.1 10.4 1 1080:660:0:30
+moveStartAnimation-plasencia-wol 1.4 9.0 1 1200:640:0:20
+moveStartAnimation-plasencia-wol-control 1.0 9.0 1 1200:640:0:20
 returningProjectile-wol 2.5 9 1
 returningProjectile-wol-control 2.5 9 1
+passiveAbilities-events-wol 0 22 2
+passiveAbilities-events-wol-control 0 22 2
+passiveAbilities-stats-wol 0 22 2
+passiveAbilities-stats-wol-control 0 22 2
+passiveAbilities-rally-wol 8 14 1.5
+passiveAbilities-rally-wol-control 5 14 1.5
+movingAttack-wol 1.5 9 1 1000:620:200:120
+movingAttack-wol-control 1.5 9 1 1000:620:200:120
+landBroadside-wol 4 24 2
+landBroadside-wol-control 4 24 2
+broadsideMuzzleEffect-wol 9 12 1
+broadsideMuzzleEffect-wol-control 9 12 1
+lobbyDecks-wol 4 36 3
+lobbyDecks-wol-control 0 12 1.5
+minUILayout-wol 5 32 3 800:50:660:36+800:210:460:912+800:270:1120:852
+minUILayout-wol-control 5 20 2 800:50:660:36+800:210:460:912+800:270:1120:852

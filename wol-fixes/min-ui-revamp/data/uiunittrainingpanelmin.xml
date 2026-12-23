@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout>
+  <gadget name="unitTrainingPanel" type="unitTrainingPanel" size1024="4 148 28 508">
+
+
+
+
+    <gadget name="queuedPop" type="textBox" size1024="4 508 124 524" transparent="" datarefreshrate=".5" textcolor="255 255 255" z="8" textfont="TimerDisplays" textfontsize="12">$$36901$$Queued Pop: {futurepop}</gadget>
+
+
+
+    <gadget name="unitTrainingPanel-trainingPanel" type="gadget" size1024="4 472 28 508" z="10">
+      <gadget name="unittrainpanel-unitButton0" type="button" size1024="4 476 28 508" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton1" type="button" size1024="4 440 28 472" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton2" type="button" size1024="4 404 28 436" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton3" type="button" size1024="4 368 28 400" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton4" type="button" size1024="4 332 28 364" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton5" type="button" size1024="4 296 28 328" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton6" type="button" size1024="4 260 28 292" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton7" type="button" size1024="4 224 28 256" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton8" type="button" size1024="4 188 28 220" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+      <gadget name="unittrainpanel-unitButton9" type="button" size1024="4 152 28 184" z="11" activateondown="">
+        <piechartfilling color="0 255 0 128" rotation="cw" fill="false"/>
+      </gadget>
+    </gadget>
+  </gadget>
+</layout>

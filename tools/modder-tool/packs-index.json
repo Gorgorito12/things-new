@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "10db79140b201536f116de6fcceab148fc30ed950dd835548603af4ac42d7600"
+  "sha256": "c538e1d33e35d5d6897ee996b026368d463f4681fb35f46019d4221e54113e7b"
  },
  "packs": {
   "_common": {
@@ -32,6 +32,10 @@
   "campaign-historical": {
    "path": "wol-fixes/campaign-historical/pack.json",
    "sha256": "44a276adee1f06ae0b25b07f250f7754c814936718806b64a14860b612b4b696"
+  },
+  "carreta-blindada": {
+   "path": "wol-fixes/carreta-blindada/pack.json",
+   "sha256": "f91b64f738b8518e5324ad677d56fa8c87bbc1eb4d3fc007a62de586b5c72165"
   },
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",
@@ -85,6 +89,10 @@
    "path": "wol-fixes/leather-cannon/pack.json",
    "sha256": "e79719b73c107a7b35d9aaa9cc2325d687a4bf6a912190917373c5e1ef55be46"
   },
+  "lobby-decks": {
+   "path": "wol-fixes/lobby-decks/pack.json",
+   "sha256": "5681f564a7b2d116b9d55b5a0cd50c1c352584a98f891e6d6af51b89a5441d0c"
+  },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
    "sha256": "3c201f1874ab05a32abff6dbdebbddb7fe39473b58ebceabd4af7c794bf98cc7"
@@ -107,7 +115,11 @@
   },
   "min-ui": {
    "path": "wol-fixes/min-ui/pack.json",
-   "sha256": "4b12027ad52a16742557f4ec38129fc3f471014a13382d6fb2471f4e02146435"
+   "sha256": "bcfaaccdf3d09821a59e0c77c3c6976a93a4f9b97dab7901b5e40790802f3255"
+  },
+  "min-ui-revamp": {
+   "path": "wol-fixes/min-ui-revamp/pack.json",
+   "sha256": "2e0ed7db4e6849adf58d5ce01300e9afd36a7fc35be940eac026e9a7f43ec1f6"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
@@ -123,7 +135,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "4831ab1e8d31c38714126d9f47ac72f301d8edef2c9351ffd5a9464d823f8a8e"
+   "sha256": "7e57c504f79c9cad0f590717da69e73d7e6edef40abf584279af533e9c2f6a22"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",

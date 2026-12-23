@@ -127,6 +127,7 @@ NEEDS = {
     "multiLaunchpoint": [{"kind": "art"}],
     "faithResource": [_pack("faith", refuse=True)],
     "minUIStats": [_pack("min-ui")],
+    "minUILayout": [_pack("min-ui-revamp")],
     "editorSearch": [_pack("editor")],
     "selectFattened": [_pack("select-fattened")],
     "cultureUI": [_pack("culture-ui")],
@@ -146,9 +147,15 @@ NEEDS = {
                              "why": "for other units, the <ReturnProjectile> tag on the attack and a projectile proto"}],
     "moveStartAnimation": [_pack("leather-cannon", optional=True, why="the example cannon and both rammer clips"),
                            _pack("plasencia-cannon", optional=True,
-                                 why="the Plasencia gun with its start, stop, side clips and pmSteps turns"),
+                                 why="the Plasencia gun with its start and stop clips"),
                            {"kind": "manual", "link": "docs",
                             "why": "for other units, the one-shot clip and its entry in the unit's anim file"}],
+    "landBroadside": [_pack("carreta-blindada", optional=True, why="the war wagon that fires from its sides"),
+                      {"kind": "manual", "link": "docs",
+                       "why": "for other units, a BroadsideAttack action and MuzzleR / MuzzleL points on the model"}],
+    "broadsideMuzzleEffect": [_pack("carreta-blindada", optional=True, why="a unit that uses it (a musket flash)"),
+                              {"kind": "manual", "link": "docs",
+                               "why": "for other units, the <BroadsideMuzzleEffect> tag on the attack"}],
     "techGadgets": [_pack("oil-panel")],
     "incomeRates": [_pack("oil-panel", values={"rates": True})],
     "herdWalkAwayFix": [_pack("me-herdables", optional=True, why="for the nomads' herds")],
@@ -161,6 +168,7 @@ NEEDS = {
     "nextBuildFree": [{"kind": "manual", "link": "docs", "why": "the NextBuildIsFree effect in data\\techtreey.xml, its unit type on the buildings and the icons art\\ui\\uhc\\freebuild\\free_*.ddt"}],
     "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
                                                             "tools/make_avatar_table.py lists WoL's own"}],
+    "lobbyDecks": [_pack("lobby-decks", refuse=True)],
 }
 # A guide row that names one of these needs something we ship.
 SHIPPED = re.compile(r"wol-fixes/|options\.xml|`art[\\/]|art\\ui\\uhc|art/effects|tools/rings|dxvk|"

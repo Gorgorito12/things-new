@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+
+
+<layout>
+
+  <gadget name="nativecommandpanel2" type="gadget" backgroundcolor="0 0 0" size1024="822 628 1024 741" texturecoords="0.1875 0.00488281 0.640625 0.222656" z="7" background="ui\ingame\ingame_ui_small_01_ypack">
+  	<gadget name="uhcFrame-nativecommandpanel2RightLow" type="gadget" transparent="" size1024="1019 685 1024 743" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.111328 0.642578 0.220703"/>
+  	<gadget name="uhcFrame-nativecommandpanel2Right" type="gadget" transparent="" size1024="1019 633 1024 685" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.00976562 0.642578 0.109375"/>
+  	<gadget name="uhcFrame-nativecommandpanel2LeftLow" type="gadget" transparent="" size1024="822 685 827 743" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.111328 0.00878906 0.220703"/>
+  	<gadget name="uhcFrame-nativecommandpanel2Left" type="gadget" transparent="" size1024="822 633 827 685" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.00976562 0.00878906 0.109375"/>
+  	<gadget name="uhcFrame-nativecommandpanel2TopRight" type="gadget" transparent="" size1024="969 628 1024 633" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.533203 0.000976562 0.642578 0.00976562"/>
+  	<gadget name="uhcFrame-nativecommandpanel2TopLeft" type="gadget" transparent="" size1024="822 628 877 633" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.000976562 0.109375 0.00976562"/>
+  	<gadget name="uhcFrame-nativecommandpanel2Top" type="gadget" transparent="" size1024="877 628 969 633" z="8" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.117188 0.000976562 0.527344 0.00976562"/>
+    <gadget name="nativecommandpanel2-NativePortraitBack" type="button" size1024="831 634 887 708" z="10" outlinecolor="75 55 30" foreground="ui\ingame\background_black" activateondown=""/>
+    <gadget name="nativecommandpanel2-NativePortrait" type="button" size1024="831 634 887 708" z="11" texturecoords="0 0 .66 1" outlinecolor="75 55 30" activateondown=""/>
+    <gadget name="nativecommandpanel2-NativeName" z="13" type="formatText" background="" textfont="AgeUpgradeMedium" textcenterhoriz="" textcentervert="" textfontsize="17" textcolor="255 255 255" textjustifycenter="" size1024="826 710 892 738"/>
+
+    <gadget name="nativecommandpanel2-button00" type="button" size1024="895 634 919 666" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button01" type="button" size1024="927 634 951 666" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button02" type="button" size1024="959 634 983 666" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button03" type="button" size1024="991 634 1015 666" z="15" activateondown=""/>
+    <gadget name="ageOverlay2-button00" type="gadget" size1024="907 650 919 666" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button01" type="gadget" size1024="939 650 951 666" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button02" type="gadget" size1024="971 650 983 666" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button03" type="gadget" size1024="1003 650 1015 666" z="20" transparent=""/>
+
+    <gadget name="nativecommandpanel2-button10" type="button" size1024="895 671 919 703" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button11" type="button" size1024="927 671 951 703" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button12" type="button" size1024="959 671 983 703" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button13" type="button" size1024="991 671 1015 703" z="15" activateondown=""/>
+    <gadget name="ageOverlay2-button10" type="gadget" size1024="907 687 919 703" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button11" type="gadget" size1024="939 687 951 703" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button12" type="gadget" size1024="971 687 983 703" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button13" type="gadget" size1024="1003 687 1015 703" z="20" transparent=""/>
+
+    <gadget name="nativecommandpanel2-button20" type="button" size1024="895 708 919 740" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button21" type="button" size1024="927 708 951 740" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button22" type="button" size1024="959 708 983 740" z="15" activateondown=""/>
+    <gadget name="nativecommandpanel2-button23" type="button" size1024="991 708 1015 740" z="15" activateondown=""/>
+    <gadget name="ageOverlay2-button20" type="gadget" size1024="907 724 919 740" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button21" type="gadget" size1024="939 724 951 740" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button22" type="gadget" size1024="971 724 983 740" z="20" transparent=""/>
+    <gadget name="ageOverlay2-button23" type="gadget" size1024="1003 724 1015 740" z="20" transparent=""/>
+  </gadget>
+</layout>

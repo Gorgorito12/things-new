@@ -1,0 +1,61 @@
+New minimised interface (WoL request #150, JTMaston's "Min UI revamp", 2026-12-21)
+=================================================================================
+
+Another design of the minimised in-game interface, with WoL's own wood, borders and icons. Only the minimised
+interface changes (Options > minimised interface). The normal one shares some things with it: the age bar and the home
+city's header stand a little more to the right there too, and the menu, the wide pictures of patrol and guard and
+the small icons are the same files. The observer's interface stays as it is.
+
+What it does
+------------
+- The resources are a bar at the top left: each resource with its amount and, in brackets, who gathers it. Oil comes in
+  with the Great War, export only for the Asian panel, dancers only for the native one.
+    click an icon: selects who gathers it (dancers: the ones at the fire pit)
+    click an amount: the tribute screen (dancers: the fire pit)
+- The middle of the top has the age, with a bar of another colour in each age, and the home city's flag: the green
+  around it fills like a clock as the next shipment comes near, and the number beside it is the shipments to send.
+- The population is a box of its own at the top right: used / housing, villagers, military. The last two are
+  population, not a count of units (a click selects an idle one).
+- The minimap has no box around it.
+- The training queue of all buildings is a column at the left.
+- The unit panel: the unit's name, with its owner's colour in a square; the unit's armor by type, population, line of
+  sight, speed, train time and cost in a column; its portrait and hit points; what it holds and gathers; and its
+  attacks in four columns, Siege, Ranged, Hand and a fourth one for a special attack or a second one of a type. Each
+  has the damage, range, rate of fire, area and projectiles, then the multipliers farthest from 1 (the help text of
+  any cell lists them all).
+- The unit's orders are a row under the grid of buttons, and what a building trains or holds a row over it.
+- With nothing selected, the unit panel and the grid of buttons are gone and the map fills the screen.
+
+The pictures of patrol and guard are wide ones, and the menu is of dark wood, also in the normal interface.
+
+What it needs
+-------------
+Our DLL (dinput8.dll beside WoL's own uhc.dll, or our UHC.dll) with these lines, which apply_fix.py writes:
+    minUIStats      fills the unit panel (minuirows.xml says how)
+    multiplierDecimals   the multipliers as the data has them, 0.25x and not 0.3x (WoL's own DLL does it already)
+    minUILayout     the map behind the panels, the panels hidden with nothing selected, the ring of the next
+                    shipment, the age bar's colours and the two populations
+    techGadgets     six lines: the bar with oil from the Great War on, without it before
+
+Installing
+----------
+    python apply_fix.py "<WoL folder>"              apply (backup in <WoL folder>\min-ui-revamp-backup\)
+    python apply_fix.py "<WoL folder>" --check      what is applied
+    python apply_fix.py "<WoL folder>" --restore    everything back as it was, byte for byte
+Or from Engine Ext Manager's Packs tab.
+
+With other packs
+----------------
+- Minimised unit panel (min-ui), Oil panel and Faith panel edit the same panels: use this pack or those. Engine Ext
+  Manager takes them out first. This pack has no faith row and no income per second yet.
+- Select fattened livestock adds a button to uimainnew.xml: apply it after this pack.
+- Culture UI works on top: the layouts keep the names of WoL's own textures.
+
+Files
+-----
+    data\*.xml       the twelve layouts, made from WoL's current ones by mockup\make_pack.py (do not edit them by
+                     hand: change the script and run it again)
+    originals.json   the SHA-256 of WoL's own copy of each (null: WoL has none, the game's own is used)
+    minuirows.xml    what goes in the unit panel, for minUIStats
+    art\             the pictures, made by mockup\make_pack.py: WoL's own small icons, each at the same size and centred,
+                     some new ones (train time, dancers, patrol, guard), the costs, the ages, the menu and the ring
