@@ -7416,6 +7416,7 @@ idle. The second is the angle at the hitch. The game keeps the direction the tow
 nearer to the unit's at every update, so it bends less the faster the game draws. The tick keeps the angle itself, with a
 time constant of 650 ms and at most 90 degrees while the unit turns and of 140 ms once it has turned (at most 260
 degrees a second, so a right angle is straight in about half a second), and writes the direction that the game's 3 % turns into it.
+Both are in `src/features/towbend.cpp`, shared with [`towBend`](#towbend).
 
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
@@ -7434,6 +7435,21 @@ resets on a tactic change. It sends no commands. The selection ellipse is drawn 
 the unit's heading and so leads the figure during a turn; the code that draws it is
 not located (the decal effects are loaded at `0x7F0CE3`). The transport rig uses authored
 transition clips from the tactic file. See `grannyhooks.cpp` for the shared callback.
+
+### towBend
+
+The two things that `blend` does in tow, described above, for any proto: the angle at the hitch by the world's clock, and
+the walk animation until the turn ends. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its
+own unit from its own tick, and `Claim` takes its proto out of this key's list.
+
+The key writes no code. Its world tick goes through the world's unit list (`[world+0Ch]`, count at `+10h`) twice a second
+to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are alive
+and not inside another unit. It keeps the last heading, the angle and the walk of each one by unit ID, and starts again
+when the world changes or its clock goes back.
+
+It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the
+animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
+and the same on every machine.
 
 ### autoScout
 

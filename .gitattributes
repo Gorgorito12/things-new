@@ -30,6 +30,8 @@
 /wol-fixes/options-menu/** -text
 /wol-fixes/changelog-box/** -text
 /wol-fixes/plasencia-cannon/** -text
+/wol-fixes/shoulder-rockets/** -text
+/wol-fixes/armoured-cannon/** -text
 /wol-fixes/boomerang/** -text
 /wol-fixes/carreta-blindada/** -text
 /wol-fixes/lobby-decks/** -text
