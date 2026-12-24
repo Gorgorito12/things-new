@@ -1167,6 +1167,8 @@ nothing in the exe, so it needs no hook of its own, only a per-frame callback on
 - **A callback after each D3D9 `Present`**, on the game's main thread (`AddD3D9Observer` here). A DLL
   with its own present hook calls `AfterPresent` from it; a timer thread would not do, the UI is not
   thread safe.
+- **The player goes first:** before each step, read the screen in front (0x407DA9) and stop for good when it is not
+  the one the last step asked for ([how it works](how-it-works.md#lanautostart)).
 - **The action** comes from the command line (`+uhcLanHost`, `uhcLanJoin="<address>"`,
   `uhcLanRules=N`) when the cfg line has no argument. Read it at start with `GetCommandLineW`.
 - **The join wait** reads the dialog's own pending answer (`[dlg+1B0h]`, `[dlg+1B4h]`, the game clock

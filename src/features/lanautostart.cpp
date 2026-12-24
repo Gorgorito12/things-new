@@ -18,6 +18,15 @@
 // clicks do: the console command, the screen switch, the edit box's text through the gadget's set-text slot
 // (vtable +80h, the call the activation makes for the game name), then the button's routine. It writes nothing
 // in the exe; every address it calls is verified first.
+//
+// It acts only while nobody else does. The screen manager keeps the open screens as a stack (0x407DA9 reads the top
+// one), so every step knows which screen the player has in front. It starts when the main menu is that screen, and a
+// screen it did not ask for means the player went on by hand: it stops there and touches nothing again. Without that, a
+// host who pressed Host before it did was taken for a LAN screen that never opened, and 15 s later the retry threw
+// that host out of the game they had just made.
+//
+// The steps run from either of two places: this DLL's Present observer (the lanAutoStart key), or the game's window
+// procedure in the launcher's avifil32.dll (src/lanhelper.cpp), which has no cfg and hooks nothing.
 #include <windows.h>
 
 #include <cstdint>
@@ -26,11 +35,14 @@
 #include <cwctype>
 #include <string>
 
+#ifndef UHC_LAN_HELPER
 #include "../d3d9hooks.h"
 #include "../features.h"
+#endif
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "lanautostart.h"
 
 namespace uhc {
 namespace {
@@ -39,6 +51,8 @@ constexpr std::uint32_t kUiGlobal = 0x00C66244;          // [+44h] gadget manage
 constexpr std::uint32_t kConsoleObject = 0x00C672E4;
 constexpr std::uint32_t kLoginScreenVtable = 0x00B95788;  // MPLoginScreen (slot 18: its init 0x8BD408)
 constexpr std::uint32_t kLanBrowserVtable = 0x00B8CE10;   // MPLanBrowserDialog
+// Screen IDs, seen in game (the stock game and a mod). The hosted game's lobby is 5.
+constexpr std::int32_t kMainMenuScreen = 0x01;
 constexpr std::int32_t kSkirmHomeCityScreen = 0x36;
 constexpr std::int32_t kEditBoxType = 0x23;              // the type FUN_004420BA asks 0x40423C for
 constexpr std::int32_t kDropdownType = 0x0D;             // the type FUN_0046AC10 asks 0x40423C for
@@ -80,25 +94,29 @@ enum class Step { kWaitMenu, kAfterSetup, kWaitDialog, kSettle, kJoinRetry, kDon
 Action g_action = Action::kNone;
 std::wstring g_address;
 Step g_step = Step::kWaitMenu;
-ULONGLONG g_firstFrame = 0;
+ULONGLONG g_menuFirst = 0;   // when the main menu was first the open screen; the time limit counts from it
+ULONGLONG g_menuSince = 0;   // the main menu has been the open screen since then; 0 while it is not
+bool g_loginSeen = false;    // our LAN screen has been the open one since the last switch to it
 ULONGLONG g_stepStart = 0;
 int g_attempts = 0;
 constexpr int kMaxAttempts = 3;
-constexpr ULONGLONG kMenuDelayMs = 3000;      // after the first frame, so the main menu is up
-constexpr ULONGLONG kSetupDelayMs = 1500;     // doMPSetup -> the home city screen
+constexpr ULONGLONG kMenuSettleMs = 50;       // the main menu open, with no screen change pending, for this long
+constexpr ULONGLONG kSetupTimeoutMs = 2000;   // doMPSetup -> the home city screen's next screen
 constexpr ULONGLONG kDialogTimeoutMs = 15000;
-constexpr ULONGLONG kSettleMs = 750;          // the dialog's activation done and drawn once
+constexpr ULONGLONG kSettleMs = 150;          // the dialog's activation done and drawn once
 constexpr ULONGLONG kGiveUpMs = 120000;
-// Every copy is launched at once, so a joiner can press Connect before the host's game exists: the stock answer is
-// "game not found" and the LAN screen stays. While it stays, Connect is pressed again, never while the game is still
-// waiting for an answer to the last one (its countdown), for at most kJoinWindowMs.
-constexpr ULONGLONG kJoinRetryMs = 3000;
-// A joiner waits this much longer before its first Connect: the host loads the same game and hosts about a second
-// after its own dialog opens, so the first Connect then usually finds the game. A Connect that times out shows the
-// game's single message dialog ("No game was found"); a later one only rewrites it, it never stacks (0x5183C6).
-constexpr ULONGLONG kJoinFirstDelayMs = 5000;
+// Every copy is launched at about the same time, so a joiner can press Connect before the host's game exists. That is
+// fine: while the game waits for the answer (15 s, its countdown) it asks the address again three times a second (seen
+// on the wire, 2026-12-21), so it finds a host that opens meanwhile, and pressing at once is the fastest way in. When
+// the wait ends with no answer the LAN screen stays with the game's single message dialog ("No game was found"), which
+// a later one only rewrites (0x5183C6); Connect is then pressed again, for at most kJoinWindowMs.
+constexpr ULONGLONG kJoinRetryMs = 1000;
 constexpr ULONGLONG kJoinWindowMs = 180000;
 int g_joins = 0;
+// The dialog's [+1B4h], the game clock at the last Connect: as it was when the dialog opened, then as our own press left
+// it. Another value means the player pressed Connect. Only a change says so: the dialog does not clear [+1B0h] and
+// [+1B4h] when it is made, so before the first press they hold whatever the memory had.
+std::uint32_t g_lastPress = 0;
 ULONGLONG g_firstJoin = 0;
 // The host's Game Rules entry; -1 leaves the game's own choice.
 std::int32_t g_rules = -1;
@@ -135,6 +153,28 @@ void* FindScreen(bool (*match)(void* screen, std::int32_t id), std::int32_t id) 
 }
 
 bool ById(void* screen, std::int32_t id) { return Read<std::int32_t>(screen, 0x0C) == id; }
+
+// The open screens are a stack: descriptors [+2Ch], count [+30h]. The game's own "which screen is open" (0x407DA9, site
+// LanCurrentScreen) returns the ID of the last one, or -1. Read here the same way.
+std::int32_t CurrentScreen() {
+  void* manager = ScreenManager();
+  if (manager == nullptr) {
+    return -1;
+  }
+  const std::int32_t count = Read<std::int32_t>(manager, 0x30);
+  void* const* open = Read<void* const*>(manager, 0x2C);
+  if (count <= 0 || count > 512 || open == nullptr || open[count - 1] == nullptr) {
+    return -1;
+  }
+  return Read<std::int32_t>(open[count - 1], 0x0C);
+}
+
+// A change asked for and not made yet: the switches [+18h] (0x62922F appends to them) and the closings [+24h]
+// (0x56B5EA). The game makes them on its next frame.
+bool ScreenChangePending() {
+  void* manager = ScreenManager();
+  return manager != nullptr && (Read<std::int32_t>(manager, 0x18) > 0 || Read<std::int32_t>(manager, 0x24) > 0);
+}
 
 // The screen doMPSetup(false) makes the home city screen's next one (mov [eax+3Ch],2Eh, site LanDoMpSetupLan).
 constexpr std::int32_t kLoginScreen = 0x2E;
@@ -259,6 +299,12 @@ bool JoinPending(void* dialog) {
   return timeout != 0 && kGameClock() - started < timeout;
 }
 
+// The player went on by hand: whatever is open now is theirs.
+void LeaveItToThePlayer(const wchar_t* why) {
+  Log(L"lanAutoStart: %ls (screen %d); the rest is left to the player", why, CurrentScreen());
+  g_step = Step::kDone;
+}
+
 // What the Host button's click calls: the call at 0x8BC559 (site LanBrowserClickHost). Stock that is 0x8BBD88;
 // a mod's own DLL can point it at a wrapper that runs its code and then the stock routine, and calling 0x8BBD88 directly
 // would skip it. Read when hosting, since another DLL may patch it after this one applied. Taken only when it is
@@ -313,6 +359,7 @@ bool Act(void* dialog) {
   kBStringFree(&text, nullptr);
   Log(L"lanAutoStart: joining %ls by Direct IP", g_address.c_str());
   kJoinIp(dialog, nullptr);
+  g_lastPress = Read<std::uint32_t>(dialog, 0x1B4);
   // 0 is the browser refusing at once, with a message box: pressing again would stack them.
   if (Read<std::uint32_t>(dialog, 0x1B0) == 0) {
     Log(L"lanAutoStart: Connect was refused at once; not pressed again");
@@ -333,71 +380,97 @@ void Begin(ULONGLONG now) {
   g_stepStart = now;
 }
 
-void AfterPresent(HRESULT) {
+void RunStep() {
   if (g_step == Step::kDone) {
     return;
   }
   const ULONGLONG now = GetTickCount64();
-  if (g_firstFrame == 0) {
-    g_firstFrame = now;
-    return;
-  }
-  if (now - g_firstFrame > kGiveUpMs && g_step != Step::kJoinRetry) {
-    Log(L"lanAutoStart: gave up %llu s after the first frame", kGiveUpMs / 1000);
+  if (g_menuFirst != 0 && now - g_menuFirst > kGiveUpMs && g_step != Step::kJoinRetry) {
+    Log(L"lanAutoStart: gave up %llu s after the main menu", kGiveUpMs / 1000);
     g_step = Step::kDone;
     return;
   }
+  const std::int32_t screen = CurrentScreen();
+  const bool changing = ScreenChangePending();
   void* dialog = LanBrowser();
   switch (g_step) {
     case Step::kWaitMenu:
-      if (now - g_firstFrame >= kMenuDelayMs && Ui() != nullptr && ScreenManager() != nullptr &&
-          *reinterpret_cast<void* const*>(kConsoleObject) != nullptr) {
+      // Before the main menu the game is still loading; after it, any other screen is one the player opened.
+      if (screen != kMainMenuScreen) {
+        g_menuSince = 0;
+        if (g_menuFirst != 0 && screen != -1) {
+          LeaveItToThePlayer(L"the player left the main menu");
+        }
+        break;
+      }
+      if (g_menuFirst == 0) {
+        g_menuFirst = now;
+      }
+      if (changing || *reinterpret_cast<void* const*>(kConsoleObject) == nullptr) {
+        g_menuSince = 0;
+      } else if (g_menuSince == 0) {
+        g_menuSince = now;
+      } else if (now - g_menuSince >= kMenuSettleMs) {
         Begin(now);
       }
       break;
-    case Step::kAfterSetup:
-      if (now - g_stepStart >= kSetupDelayMs) {
-        void* homeCity = FindScreen(&ById, kSkirmHomeCityScreen);
-        const std::int32_t next = homeCity != nullptr ? Read<std::int32_t>(homeCity, 0x3C) : -1;
-        if (next != kLoginScreen) {
-          Log(L"lanAutoStart: doMPSetup did not take yet (home city next screen %d); retrying", next);
-          --g_attempts;  // the menu was not ready: not a failed attempt
-          g_step = Step::kWaitMenu;
-          g_firstFrame = now - kMenuDelayMs + 2000;  // the next attempt in 2 s
-          break;
-        }
+    case Step::kAfterSetup: {
+      // doMPSetup also asks for the home city screen, so that one may be open by now.
+      if (screen != kMainMenuScreen && screen != kSkirmHomeCityScreen) {
+        LeaveItToThePlayer(L"the player opened another screen");
+        break;
+      }
+      void* homeCity = FindScreen(&ById, kSkirmHomeCityScreen);
+      const std::int32_t next = homeCity != nullptr ? Read<std::int32_t>(homeCity, 0x3C) : -1;
+      if (next == kLoginScreen && !changing) {
         Log(L"lanAutoStart: home city screen -> screen %d", kLoginScreen);
         SwitchScreen(kLoginScreen);
+        g_loginSeen = false;
         g_step = Step::kWaitDialog;
         g_stepStart = now;
+      } else if (now - g_stepStart >= kSetupTimeoutMs) {
+        Log(L"lanAutoStart: doMPSetup did not take yet (home city next screen %d); retrying", next);
+        --g_attempts;  // the menu was not ready: not a failed attempt
+        g_step = Step::kWaitMenu;
+        g_menuSince = 0;
       }
       break;
+    }
     case Step::kWaitDialog:
-      if (BrowserReady(dialog)) {
+      g_loginSeen = g_loginSeen || screen == kLoginScreen;
+      if (g_loginSeen ? screen != kLoginScreen
+                      : screen != kLoginScreen && screen != kMainMenuScreen && screen != kSkirmHomeCityScreen) {
+        LeaveItToThePlayer(L"the player left the LAN screen");
+      } else if (BrowserReady(dialog)) {
         Log(L"lanAutoStart: the LAN / Direct IP dialog is open");
+        g_lastPress = Read<std::uint32_t>(dialog, 0x1B4);
         g_step = Step::kSettle;
         g_stepStart = now;
       } else if (now - g_stepStart >= kDialogTimeoutMs) {
         void* descriptor = FindScreen(&ById, kLoginScreen);
         const std::int32_t handle = descriptor != nullptr ? Read<std::int32_t>(descriptor, 4) : -1;
-        void* screen = descriptor != nullptr ? kScreenResolve(handle) : nullptr;
+        void* login = descriptor != nullptr ? kScreenResolve(handle) : nullptr;
         void* gadgets = GadgetManager();
-        void* browser = screen != nullptr && gadgets != nullptr
-                            ? kGadgetLookup(gadgets, nullptr, Read<std::int32_t>(screen, 0x54), 0)
+        void* browser = login != nullptr && gadgets != nullptr
+                            ? kGadgetLookup(gadgets, nullptr, Read<std::int32_t>(login, 0x54), 0)
                             : nullptr;
         Log(L"lanAutoStart: the LAN / Direct IP dialog did not open (descriptor %d: %p, handle %d, screen %p vtable "
             L"%08X, [+54h] %d -> %p vtable %08X); retrying",
-            kLoginScreen, descriptor, handle, screen, Vtable(screen),
-            screen != nullptr ? Read<std::int32_t>(screen, 0x54) : -1, browser, Vtable(browser));
+            kLoginScreen, descriptor, handle, login, Vtable(login),
+            login != nullptr ? Read<std::int32_t>(login, 0x54) : -1, browser, Vtable(browser));
         LogScreens();
         Begin(now);
       }
       break;
     case Step::kSettle:
-      if (!BrowserReady(dialog)) {
+      if (screen != kLoginScreen || changing) {
+        LeaveItToThePlayer(L"the player left the LAN screen");
+      } else if (!BrowserReady(dialog)) {
         g_step = Step::kWaitDialog;
         g_stepStart = now;
-      } else if (now - g_stepStart >= kSettleMs + (g_action == Action::kJoin ? kJoinFirstDelayMs : 0)) {
+      } else if (Read<std::uint32_t>(dialog, 0x1B4) != g_lastPress) {
+        LeaveItToThePlayer(L"the player pressed Connect");
+      } else if (now - g_stepStart >= kSettleMs) {
         // Before acting: the routines may show a dialog and present frames.
         g_step = g_action == Action::kJoin ? Step::kJoinRetry : Step::kDone;
         g_stepStart = now;
@@ -409,9 +482,11 @@ void AfterPresent(HRESULT) {
       }
       break;
     case Step::kJoinRetry:
-      if (dialog == nullptr || !BrowserReady(dialog)) {
+      if (screen != kLoginScreen || changing || !BrowserReady(dialog)) {
         Log(L"lanAutoStart: left the LAN screen after %d Connect(s)", g_joins);
         g_step = Step::kDone;
+      } else if (Read<std::uint32_t>(dialog, 0x1B4) != g_lastPress) {
+        LeaveItToThePlayer(L"the player pressed Connect");
       } else if (JoinPending(dialog)) {
         g_stepStart = now;  // the next press counts from the end of this wait
       } else if (now - g_stepStart >= kJoinRetryMs) {
@@ -532,6 +607,39 @@ bool ReadCommandLine() {
 
 }  // namespace
 
+bool LanStepsFromCommandLine() { return ReadCommandLine(); }
+
+bool LanStepsVerify() {
+  return VerifyAll("lanAutoStart",
+                 {&sites::kLanConsoleExecute, &sites::kLanDoMpSetupLan, &sites::kLanScreenLookup, &sites::kLanCurrentScreen,
+                  &sites::kLanScreenSwitch, &sites::kLanScreenClose,
+                  &sites::kLanLoginDescriptorHandle, &sites::kLanScreenResolve,
+                  &sites::kLanLoginScreenInit, &sites::kLanLoginScreenBrowser, &sites::kLanGadgetLookup,
+                  &sites::kLanGadgetShownFlag,
+                  &sites::kLanBrowserHostGadget, &sites::kLanBrowserIpGadget, &sites::kLanBrowserSession,
+                  &sites::kLanBrowserSetText, &sites::kLanBrowserClickHost, &sites::kLanBrowserClickHostNext,
+                  &sites::kLanBrowserClickJoinIp,
+                  &sites::kLanBrowserHost, &sites::kLanBrowserJoinIp, &sites::kBStringFromWide,
+                  &sites::kBStringFree, &sites::kLanBrowserRulesGadget, &sites::kLanBrowserNameGadget,
+                  &sites::kLanBrowserModeGadget, &sites::kLanDropdownSelect,
+                  &sites::kLanBrowserRulesFill, &sites::kLanDropdownCurrent, &sites::kLanGameClock,
+                  &sites::kLanBrowserJoinRequest, &sites::kLanBrowserJoinStart, &sites::kLanBrowserCountdown});
+}
+
+void LanStepsAnnounce() {
+  Log(L"lanAutoStart: will %ls once the main menu is up", g_action == Action::kHost ? L"host a LAN game"
+                                                                                    : (L"join " + g_address).c_str());
+  if (g_action == Action::kHost && g_rules >= 0) {
+    Log(L"lanAutoStart: Game Rules entry %d", g_rules);
+  }
+}
+
+bool LanStepsRun() {
+  RunStep();
+  return g_step != Step::kDone;
+}
+
+#ifndef UHC_LAN_HELPER
 Outcome ApplyLanAutoStart(const Config& config) {
   const auto* args = config.First("lanAutoStart");
   if (args == nullptr) {
@@ -571,30 +679,15 @@ Outcome ApplyLanAutoStart(const Config& config) {
     Log(L"lanAutoStart: no action (no +uhcLanHost or uhcLanJoin=\"<address>\" on the command line)");
     return Outcome::kApplied;
   }
-  if (!VerifyAll("lanAutoStart",
-                 {&sites::kLanConsoleExecute, &sites::kLanDoMpSetupLan, &sites::kLanScreenLookup,
-                  &sites::kLanLoginDescriptorHandle, &sites::kLanScreenResolve,
-                  &sites::kLanLoginScreenInit, &sites::kLanLoginScreenBrowser, &sites::kLanGadgetLookup,
-                  &sites::kLanGadgetShownFlag,
-                  &sites::kLanBrowserHostGadget, &sites::kLanBrowserIpGadget, &sites::kLanBrowserSession,
-                  &sites::kLanBrowserSetText, &sites::kLanBrowserClickHost, &sites::kLanBrowserClickHostNext,
-                  &sites::kLanBrowserClickJoinIp,
-                  &sites::kLanBrowserHost, &sites::kLanBrowserJoinIp, &sites::kBStringFromWide,
-                  &sites::kBStringFree, &sites::kLanBrowserRulesGadget, &sites::kLanBrowserNameGadget,
-                  &sites::kLanBrowserModeGadget, &sites::kLanDropdownSelect,
-                  &sites::kLanBrowserRulesFill, &sites::kLanDropdownCurrent, &sites::kLanGameClock,
-                  &sites::kLanBrowserJoinRequest, &sites::kLanBrowserJoinStart, &sites::kLanBrowserCountdown})) {
+  if (!LanStepsVerify()) {
     return Outcome::kFailed;
   }
-  if (!AddD3D9Observer({nullptr, nullptr, nullptr, &AfterPresent}, "lanAutoStart")) {
+  if (!AddD3D9Observer({nullptr, nullptr, nullptr, [](HRESULT) { RunStep(); }}, "lanAutoStart")) {
     return Outcome::kFailed;
   }
-  Log(L"lanAutoStart: will %ls once the main menu is up", g_action == Action::kHost ? L"host a LAN game"
-                                                                                    : (L"join " + g_address).c_str());
-  if (g_action == Action::kHost && g_rules >= 0) {
-    Log(L"lanAutoStart: Game Rules entry %d", g_rules);
-  }
+  LanStepsAnnounce();
   return Outcome::kApplied;
 }
+#endif
 
 }  // namespace uhc

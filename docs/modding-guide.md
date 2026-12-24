@@ -608,12 +608,13 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     Host: 0 Standard, 1 Classic, 2-6 the treaties, 7 King of the Hill. The Game Type stays as the
     game opens it (Supremacy).
   - `host` or `join <address>` in the cfg does the same with no command line; the command line wins.
-  - About 4 s after the main menu shows, the game opens the LAN / Direct IP screen and hosts, or,
-    5 s later, fills Direct IP and presses Connect (the host loads the same game and needs a
-    moment to host). A joiner whose host is not up yet gets "No game was found" when the game's
-    15-second wait for an answer ends; Connect is pressed again 3 s later, never while a wait is
+  - As soon as the main menu shows, the game opens the LAN / Direct IP screen and hosts, or fills Direct IP and
+    presses Connect: about 2 s from the menu to either. A joiner whose host opens during the game's 15-second wait
+    for an answer gets in by itself. If the host is not up when it ends, the game says "No game was found" and
+    Connect is pressed again 1 s later, never while a wait is
     running, for up to 3 minutes, while the screen stays. The game shows that message in its one
     message dialog, so it never stacks. A Connect the game refuses at once is not pressed again.
+  - A player who goes on by hand (another menu, Host, Connect, Back) is left alone: the key stops there.
   - **Record Game** needs nothing from this key: the lobby's box opens with the value of
     `gamerecordgame` in the host profile's `MultiplayerGameSettings` block (`Users3\*.xml`), which
     the game saves from the last lobby. A launcher sets it to `true` there before a competitive
@@ -626,6 +627,8 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     <address>`), or `no action` when the command line has neither;
   - `attempt 1: doMPSetup(false)`, `the LAN / Direct IP dialog is open`, then `hosting a LAN game`
     or `joining <address> by Direct IP`; with rules, `Game Rules entry N` before hosting;
+  - `the player left the LAN screen (screen N); the rest is left to the player` (or `the player pressed Connect`),
+    when the player went on by hand;
   - a bad address: `uhcLanJoin on the command line has no valid address; ignored`; a bad rules
     value: `uhcLanRules on the command line is not an entry number (0-63); ignored`, or `Game Rules
     entry N does not exist (8 entries); left as it is`.
@@ -654,8 +657,12 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     without the command line.
   - With the stock exe and no loader (`dinput8.dll` hooked at the entry point), 2026-11-15: host
     with the 20 minute treaty, Connect with no host, no action without the command line.
-  - Not tested: a join between two machines (two copies on one machine share the game's ports, so
-    they cannot).
+  - Faster, and it no longer interrupts the player, 2026-12-21, in copies of WoL and of the stock game: nine starts
+    of nine hosted, 1.6 to 2.0 s after the main menu; Host pressed by hand first: the hosted lobby stayed (before, the
+    retry closed it 15 s later); Back pressed by hand: left alone; a joiner that pressed Connect about 8 s before the
+    host opened found the game with that one press.
+  - Not tested: a join between two machines. Two copies on one machine find each other, but the joiner stays on
+    "Connecting..." and returns to the LAN screen after 10 s, with the earlier build too.
 
 #### loadingScreenCount
 

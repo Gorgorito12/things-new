@@ -8555,12 +8555,12 @@ joining at all: those are the LAN dialog's buttons.
 
 **What it does.** It writes nothing in the exe. After the first frame it does what the clicks do,
 calling the game's own routines, from an `AfterPresent` observer of `d3d9hooks.*`:
-1. 3 s after the first frame, with the UI object `[0xC66244]`, its screen manager `[+60h]` and the
-   console `[0xC672E4]` present, it runs `doMPSetup(false)` through the console's execute 0x433D0D
-   (thiscall, console, command, source). That sets the SkirmHomeCity screen's (ID 36h) next screen
-   `[+3Ch]` to 2Eh, MPLoginScreen (site `LanDoMpSetupLan`, 0x6F0C09).
-2. 1.5 s later, if `[+3Ch]` is 2Eh, it switches to screen 2Eh (the screen manager's vtable +14h,
-   `(id, 0)`). If not, the menu was not ready: it tries again in 2 s without counting an attempt.
+1. It waits for the main menu: the screen in front (0x407DA9, the top of the screen manager's stack) is ID 1 and no
+   screen switch or close is pending (`[+18h]`, `[+24h]`) for 50 ms. Then it runs `doMPSetup(false)` through the
+   console's execute 0x433D0D (thiscall, console, command, source). That sets the SkirmHomeCity screen's (ID 36h) next
+   screen `[+3Ch]` to 2Eh, MPLoginScreen (site `LanDoMpSetupLan`, 0x6F0C09). The menu takes about 1 s to run it.
+2. As soon as `[+3Ch]` is 2Eh and nothing is pending, it switches to screen 2Eh (the screen manager's vtable +14h,
+   `(id, 0)`). If that does not come in 2 s, the menu was not ready: it tries again without counting an attempt.
 3. It waits for MPLanBrowserDialog (`uimplanip.xml`): the screen list holds descriptors (count `[+8]`,
    array `[+4]`, ID `[+0Ch]`, as 0x44BEDD walks it), the screen is the handle `[descriptor+4]`
    resolved by 0x40439A, and must have vtable 0xB95788; the dialog is the gadget `[screen+54h]`
@@ -8568,7 +8568,7 @@ calling the game's own routines, from an `AfterPresent` observer of `d3d9hooks.*
    `[+0A4h]`, the bit the base activation 0x447BBC tests) and its LAN browser `[+1ACh]` exists. The
    deactivation releases the browser and leaves the pointer, so the pointer alone is not enough.
    15 s without it is an attempt; after 3, it stops.
-4. 750 ms later it acts (a joiner 5 s more: the host needs a moment to host). Host: with rules
+4. 150 ms later it acts. Host: with rules
    asked, the Game Rules dropdown (`MPLanIP-HostXtraRulesDropdown`, gadget `[dlg+190h]`, type 0Dh)
    gets that entry through 0x5C36AE(index, 0), the call its own fill makes for the first entry
    (0x8BA863), read back with 0xAC0D1B; Host reads the rules from that dropdown. The fill always adds
@@ -8578,16 +8578,31 @@ calling the game's own routines, from an `AfterPresent` observer of `d3d9hooks.*
    through its set-text slot (vtable +80h, the call the activation makes for the game name) with a
    string built by 0x401A12 and freed by 0x4010CA, then 0x8BB710(dlg), the routine of the Join IP
    button (0x8BC569), which reads that box.
-5. Joining: every copy is launched at once, so a joiner can press Connect before the host's game
+5. Joining: every copy is launched at about the same time, so a joiner can press Connect before the host's game
    exists. Join IP stores the browser's answer in `[dlg+1B0h]` (a wait in ms, 15000 for an unknown
    address; 0 when it refuses at once with a message) and the game clock 0x402DFF in `[dlg+1B4h]`;
-   the dialog's countdown shows their sum minus the clock. While that wait runs nothing is pressed;
-   3 s after it ends, if the dialog is still shown, Connect is pressed again, for up to 3 minutes. A
-   0 stops it, since another press would show the message again. A wait that ends unanswered shows
-   "No game was found" in the pre-game message dialog, a single gadget whose text each message
-   rewrites (0x5183C6), so the messages never stack. Leaving the screen ends it.
+   the dialog's countdown shows their sum minus the clock. During that wait the game asks the address again three
+   times a second (UDP port 2299, seen on the wire 2026-12-21), so it finds a host that opens meanwhile: pressing at
+   once is the fastest way in. Nothing is pressed while the wait runs; 1 s after it ends, if the dialog is still
+   shown, Connect is pressed again, for up to 3 minutes. A 0 stops it, since another press would show the message
+   again. A wait that ends unanswered shows "No game was found" in the pre-game message dialog, a single gadget whose
+   text each message rewrites (0x5183C6), so the messages never stack. Leaving the screen ends it.
 
-It gives up 120 s after the first frame unless it is retrying Connect.
+**The player goes first.** Each step knows which screen is in front. A screen the key did not ask for (after the main
+menu, or instead of 2Eh), or a `[dlg+1B4h]` that changed without its own press, means the player went on by hand: it
+logs `the rest is left to the player` and touches nothing again. `[dlg+1B0h]` alone does not say that a press is
+pending: the dialog does not clear it when it is made. Until 2026-12-21 the key did not look. A host who pressed Host
+before it did was taken for a LAN screen that never opened, and 15 s later the retry threw that host out of the game.
+
+It gives up 120 s after the main menu unless it is retrying Connect.
+
+**As a file of its own** (target `LanHelper`, `avifil32.dll`, `src/lanhelper.cpp`): the AoE3 Mod Launcher ships these
+steps alone. The exe imports AVIFIL32.dll, so it loads the file from its own folder; the exports go on to the system's
+(`src/lanhelper_forward.cpp`). There is no cfg and no Direct3D hook: a thread finds the game's window, puts a window
+procedure in front of the game's and posts it a message every 100 ms, on which one step runs. Without an action on the
+command line it starts nothing, and when a cfg of the folder turns `lanAutoStart` on it leaves the entry to that DLL.
+It logs to `lan-helper.log`. `cmake --build build --config Release --target LanHelper`; its version is in
+`CMakeLists.txt` (`configure_lan_helper_version`).
 
 **Beside another DLL** (`dinput8.dll` next to a mod's own `uhc.dll`, measured with a mod's own 2026 DLL):
 - That DLL points the Host button's call (0x8BC559, rel32 at 0x8BC55A) at a wrapper of its own. The key

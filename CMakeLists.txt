@@ -420,5 +420,22 @@ foreach(target UHC EngineExt)
     $<$<COMPILE_LANGUAGE:ASM_MASM>:/safeseh>
   )
 endforeach()
+# avifil32.dll: the lanAutoStart steps alone, for the AoE3 Mod Launcher (src/lanhelper.cpp). It has a version of its
+# own, since the launcher ships it apart from this repo's releases. Not in a plain build's release files.
+function(configure_lan_helper_version version)
+  string(REPLACE "." ";" parts ${version})
+  list(GET parts 0 PROJECT_VERSION_MAJOR)
+  list(GET parts 1 PROJECT_VERSION_MINOR)
+  list(GET parts 2 PROJECT_VERSION_PATCH)
+  set(PROJECT_VERSION ${version})
+  configure_file(src/version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated-lanhelper/version.h @ONLY)
+endfunction()
+configure_lan_helper_version(0.6.0)
+add_library(LanHelper SHARED EXCLUDE_FROM_ALL src/lanhelper.cpp src/lanhelper_forward.cpp src/lanhelper.def
+  src/features/lanautostart.cpp src/log.cpp src/patch.cpp src/version.rc)
+target_compile_definitions(LanHelper PRIVATE UHC_LAN_HELPER WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+target_include_directories(LanHelper PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated-lanhelper)
+target_compile_options(LanHelper PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4 /permissive->)
+set_target_properties(LanHelper PROPERTIES OUTPUT_NAME avifil32)
 set_target_properties(EngineExt PROPERTIES OUTPUT_NAME dinput8)
 set_target_properties(UHC PROPERTIES OUTPUT_NAME UHC)

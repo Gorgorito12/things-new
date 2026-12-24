@@ -2381,6 +2381,13 @@ SITES = [
     # lanAutoStart: the screen lookup FUN_0044BEDD (thiscall(manager, id), ret 4): count [ecx+8], array [ecx+4],
     # each screen's ID at [screen+0Ch]
     ("LanScreenLookup", 0x44BEDD, 0x21),
+    # lanAutoStart: which screen is open. The manager keeps the open ones as a stack, array [mgr+2Ch], count [mgr+30h];
+    # the game's own getter 0x407DA9 (thiscall(mgr), plain ret) returns [last+0Ch], or -1. Changes asked for and not made
+    # yet: the switch 0x62922F (vtable +14h) appends the ID to [mgr+14h] / [mgr+18h], and the close 0x56B5EA (vtable
+    # +1Ch) to [mgr+20h] / [mgr+24h].
+    ("LanCurrentScreen", 0x407DA9, 0x1E),
+    ("LanScreenSwitch", 0x629266, 0x0E),
+    ("LanScreenClose", 0x56B60A, 6),
     # lanAutoStart: those entries are descriptors; the screen itself is the handle at [descriptor+4]
     # (screen 46's descriptor method 0x8BCE8F: mov eax,[edi+4] / cmp eax,[0C672E8h], the invalid screen handle),
     # resolved by 0x40439A (screen* cdecl(handle): the table [[[0C66244h]+64h]+4], null when invalid)
