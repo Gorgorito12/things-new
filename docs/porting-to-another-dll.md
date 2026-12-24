@@ -1667,6 +1667,16 @@ Use the implementation in [Interface](porting-code/interface.md#movestartanimati
 network queue and the shared world tick. The data supplies a named one-shot clip for the configured
 proto and tactic. Test a move from rest and another move when the unit is already marching.
 
+### towBend
+
+Code: [interface](porting-code/interface.md#towbend). It needs `AddWorldTick`
+([world tick](porting-code/helpers.md#world-tick)) and writes no code. Called functions, verify only: the unit lookup
+by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animation). `Claim` matters only if you add
+`moveStartAnimation` with `blend` too.
+
+- **Test:** a unit in tow whose anim file has `<linksection>` entries, ordered back the way it came: it bends to about
+  90 degrees and is straight again in under half a second, at 60 and at several hundred frames a second.
+
 ### autoScout
 
 Code: [interface](porting-code/interface.md#autoscout). It needs `AddWorldTick`

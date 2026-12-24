@@ -1,0 +1,30 @@
+{
+ "targets": {
+  "art/WoL/units/artillery/Mussak/mussak.xml": "9982c5baf02af82e8d1bacfbc62ba6508dc0023b183a333d3c99ffc8774f4bd8",
+  "art/WoL/units/artillery/Mussak/shoulder_bored.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_cheer.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_death.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_idle.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_jog.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_ready.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_reload.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_run.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_shot.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_unit.gr2": null,
+  "art/WoL/units/artillery/Mussak/shoulder_walk.gr2": null,
+  "art/WoL/units/artillery/cohete/cohete.xml": "2c4e97ac41798c7774d01ae6fc66c62970cd0b2e719530165fe0a2f9c4af76a1",
+  "art/WoL/units/artillery/cohete/shoulder_bored.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_cheer.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_death.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_idle.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_jog.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_ready.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_reload.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_run.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_shot.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_unit.gr2": null,
+  "art/WoL/units/artillery/cohete/shoulder_walk.gr2": null,
+  "data/tactics/coheteHowitzer.tactics": "421d4b9b7d6106de146c7c6baa990a15648a6010e5b472bed8fbcf81f58fa95e"
+ },
+ "removes": {}
+}

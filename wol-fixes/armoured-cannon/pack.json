@@ -1,0 +1,48 @@
+{
+ "contract": 1,
+ "name": "armoured-cannon",
+ "title": "Armoured Cannon animations",
+ "description": "The barrel of the Armoured Cannon goes back into its turret when it fires and comes out again slowly, and the carriage bends behind the horse when it turns.",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "README.txt",
+  "MANUAL.md",
+  "files/"
+ ],
+ "backup": "armoured-cannon-backup",
+ "depends": [
+  "_common"
+ ],
+ "check_exit": true,
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [
+  {
+   "line": "towBend Fahrpanzer",
+   "mode": "multi"
+  }
+ ],
+ "version": "0.13.3",
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "362ea68001dce1780e1f98bd7ba9a268bb6d9902605b395bbcb9775060754fa2",
+  "originals.json": "48b8f5e75b1929cb55b520a3cb7ab1cd1548a86379624c70aa5adca0d70e2a29",
+  "README.txt": "60472cd26af28cb321b497708d9561ca67f4842a2616637282baaf3103beadcd",
+  "MANUAL.md": "94034f0e7df4bbedc21cb64734de3645ea410d4a766b4f80992cb575bed2a51e",
+  "files/art/units/artillery/Fahrpanzer/armoured_death.gr2": "c377d1e7d71a83654d425e3dbe2061cb0f910371ba96693ba4816d9f8c2df8bc",
+  "files/art/units/artillery/Fahrpanzer/armoured_gun.gr2": "8b5890891b8146028b8f4534eb1496b1a12eb0b1a68ffd64861045312db3396e",
+  "files/art/units/artillery/Fahrpanzer/armoured_limber.gr2": "234252473c166b976b19bf57ae975eb53dc3253abda45795e6b12d24eaa7f923",
+  "files/art/units/artillery/Fahrpanzer/armoured_ready.gr2": "4fc4ac9598d8d72c445b1ad2054edc82261f6b65cbc5cf03c9bdc37309fcba57",
+  "files/art/units/artillery/Fahrpanzer/armoured_shot.gr2": "76752ae7fb57151193e908eaa71b52306d6dbfca6d41ab382829bf1b0e4a92c7",
+  "files/art/units/artillery/Fahrpanzer/armoured_tow.gr2": "179bf7114e9350ec231a0a4547fea867f27768dadb77523ea4cf227d8c19283d",
+  "files/art/units/artillery/Fahrpanzer/armoured_tow_death.gr2": "f3082a69ea12d5061f23aedc78c75d5d984415af724744d1907fc042b9729e29",
+  "files/art/units/artillery/Fahrpanzer/armoured_tow_idle.gr2": "2049c7480093439ac63056507ad824bbd7c7350a0f9867a54bdb89f82a8a9f8c",
+  "files/art/units/artillery/Fahrpanzer/armoured_tow_walk.gr2": "3472f51c5a16a0d520b993fec107b2b7b56d4caec925d826d0cd9b3220e35305",
+  "files/art/units/artillery/Fahrpanzer/armoured_unlimber.gr2": "06c834d5d76120fcb782c02f8e6a93bc6c2f5d3e7eedf15eeb77ed34011786cc",
+  "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "2c1686b70ac1615f2b0852f1335c86d4bf9eb9367e434e948cd0f9337a6d41a0"
+ },
+ "size": 207175,
+ "manual": "MANUAL.md"
+}

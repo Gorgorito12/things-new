@@ -3480,6 +3480,35 @@
    "aliases": []
   },
   {
+   "key": "towBend",
+   "group": "Interface",
+   "summary": "Bend a towed piece at its hitch by up to 90 degrees while the unit turns, by the game's clock and not by the frame rate, and keep the team walking until the turn ends.",
+   "description": "Bend a towed piece at its hitch by up to 90 degrees while the unit turns, by the game's clock and not by the frame rate, and keep the team walking until the turn ends. List the protos (artillery in tow, carts). Their anim files need the <linksection> entries that split the model at the hitch, as the stock falconet's has. Changes only what is drawn. A unit whose moveStartAnimation line has \"blend\" bends already and is left to it.",
+   "example": [
+    "Fahrpanzer"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#towbend",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "the Armoured Cannon, whose carriage bends"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, the <linksection> entries in the unit's anim file"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "cultureUI",
    "group": "Interface",
    "summary": "Interface styles per culture: the in-game interface (minimised) takes other textures by the local player's civ. data\\uhc\\cultureui.xml (or a file.xml named here) lists...",
@@ -3546,8 +3575,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 215,
-  "in_catalog": 209,
+  "handled_keys": 216,
+  "in_catalog": 210,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

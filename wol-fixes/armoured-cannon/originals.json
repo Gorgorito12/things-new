@@ -1,0 +1,16 @@
+{
+ "targets": {
+  "art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "021aee78a6fc785faffb046be13279c5170c31dc2a8a3fd0f5f3622dc9ae6a9b",
+  "art/units/artillery/Fahrpanzer/armoured_death.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_gun.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_limber.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_ready.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_shot.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_tow.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_tow_death.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_tow_idle.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_tow_walk.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_unlimber.gr2": null
+ },
+ "removes": {}
+}
