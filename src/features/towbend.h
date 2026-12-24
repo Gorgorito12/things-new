@@ -12,6 +12,9 @@ struct State {
   int anim = -1;                         // the walk last shown so
   float bend = 0;                        // how far the piece is behind the unit's turn, at the hitch
   float bendRate = 0;                    // and how fast it comes back, per ms
+  bool rolls = false;                    // towBend: it rolls behind the hitch instead, from where that was
+  bool hitched = true;                   // and only in tow: unhitched, it goes straight and stays so
+  float x = 0, z = 0;
 };
 
 // Once per world tick for a live unit in tow: bends it and keeps its team walking until the turn ends.
