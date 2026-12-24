@@ -7438,13 +7438,19 @@ transition clips from the tactic file. See `grannyhooks.cpp` for the shared call
 
 ### towBend
 
-The two things that `blend` does in tow, described above, for any proto: the angle at the hitch by the world's clock, and
-the walk animation until the turn ends. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its
-own unit from its own tick, and `Claim` takes its proto out of this key's list.
+What `blend` does in tow, described above, for any proto, with one difference: the angle at the hitch goes by the way the
+unit has moved and not by the clock. The piece is a trailer with its axle 1.7 m behind the hitch, which is at the unit's
+position. The axle cannot slide sideways, so at each update the piece turns by the hitch's movement across it divided by
+that length, and the unit's own turn adds to the angle, up to 65 degrees. A step of 1.5 m or more is a unit placed
+somewhere else and turns nothing. The model that unhitches needs the same mesh names behind the hitch: it is another
+component, and it starts as bent as the towed one was. Out of the tactic `Limber` the angle goes to zero by the clock,
+in a third of a second, and turns add nothing to it. A unit that dies falls as bent as it was. The walk animation until
+the turn ends is the same. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its own unit
+from its own tick, and `Claim` takes its proto out of this key's list.
 
 The key writes no code. Its world tick goes through the world's unit list (`[world+0Ch]`, count at `+10h`) twice a second
-to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are alive
-and not inside another unit. It keeps the last heading, the angle and the walk of each one by unit ID, and starts again
+to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are not
+inside another unit. It keeps the last heading, the angle and the walk of each one by unit ID, and starts again
 when the world changes or its clock goes back.
 
 It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the

@@ -4,16 +4,19 @@ In Engine Ext Manager, install the latest Engine Extensions DLL, then open
 Packs, select Armoured Cannon animations and press Apply. The unit is the
 mod's own Fahrpanzer; its statistics and cost stay the same.
 
-When it fires, the barrel goes back into the turret by a quarter of what shows
-of it, and comes out again on its own, more slowly. The muzzle has a flash and
+When it fires, the barrel goes back into the turret by almost half of what
+shows of it, and comes out again on its own, more slowly. The muzzle has a flash and
 smoke, which it did not have. The rate of fire is the same.
 
-In tow, the carriage bends at the front axle when the horse turns.
+In tow, the horse, the bed and the front wheels turn together, joined by two
+shafts that the model did not have, and the turret follows them. When the
+horse falls, the shafts drop with it.
 
-The manager turns on towBend for it. With the key the carriage bends by up to
-90 degrees whatever the frame rate, and the horse keeps walking until the turn
-ends. Without the key it bends less, as the game's own falconet does. The key
-changes only what is drawn.
+The manager turns on towBend for it. With the key the turret rolls behind the
+hitch as a real trailer does, bent by up to 65 degrees at any frame rate, and
+the horse keeps walking until the turn ends. Without the key it bends less and
+is straight again at once, as the game's own falconet. The key changes only
+what is drawn.
 
 The pack replaces Fahrpanzer.xml, the unit's anim file. If your copy of it has
 other changes, the pack refuses it and writes nothing; MANUAL.md says what to

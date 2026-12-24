@@ -17,7 +17,8 @@ configuration first.
    ```
 
 The bend is in the `<linksection>` entries of the two components, `tow` and `gun`: the turret, the barrel and the rear
-wheels are behind the hitch, and the front wheels turn with the horse.
+wheels are behind the hitch, and the bed, the shafts and the front wheels turn with the horse. Both models use the same
+mesh names, so that the one that unhitches starts as bent as the towed one was.
 
 Place the unit from the Scenario Editor to try it, and check the launch log for `towBend: applied`. Without the DLL
 everything else works, and the carriage bends less.

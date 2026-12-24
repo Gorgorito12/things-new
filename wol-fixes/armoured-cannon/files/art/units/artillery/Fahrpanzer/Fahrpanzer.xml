@@ -4,14 +4,14 @@
  <definebone>Bone_horse</definebone>
  <attachment>horse<include>units\artillery\Fahrpanzer\horse.xml</include></attachment>
  <component>tow
-  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_front_wheels</linkcomponent><linkconstraint>0</linkconstraint></linksection>
+  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_front_wheels</linkcomponent><linkcomponent>towed_fore</linkcomponent><linkcomponent>towed_shafts</linkcomponent><linkconstraint>0</linkconstraint></linksection>
   <linksection><linkoffset>-1.74</linkoffset><linkcomponent>towed_turret</linkcomponent><linkcomponent>towed_gun</linkcomponent><linkcomponent>towed_wheels</linkcomponent><linkconstraint>1</linkconstraint></linksection>
   <assetreference type="GrannyModel"><file>units\artillery\Fahrpanzer\armoured_tow</file></assetreference>
   <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_square_128x128</selectedtexture><width>4.00</width><height>6.00</height></decal>
   <watersplash><texture>units\artillery\cannon\wheel_B</texture><width>1.75</width><height>2.00</height></watersplash>
  </component>
  <component>gun
-  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_front_wheels</linkcomponent><linkconstraint>0</linkconstraint></linksection>
+  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_front_wheels</linkcomponent><linkcomponent>towed_fore</linkcomponent><linkcomponent>towed_shafts</linkcomponent><linkconstraint>0</linkconstraint></linksection>
   <linksection><linkoffset>-1.74</linkoffset><linkcomponent>towed_turret</linkcomponent><linkcomponent>towed_gun</linkcomponent><linkcomponent>towed_wheels</linkcomponent><linkconstraint>1</linkconstraint></linksection>
   <assetreference type="GrannyModel"><file>units\artillery\Fahrpanzer\armoured_gun</file></assetreference>
   <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_square_128x128</selectedtexture><width>4.00</width><height>6.00</height></decal>
