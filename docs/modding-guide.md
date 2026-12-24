@@ -15988,6 +15988,41 @@ the mouse wheel. Asked for by the WoL team. It is the pack `wol-fixes/changelog-
 - **Status:** confirmed in the real WoL (2026-12-18, single player, UI) at 1920 × 1080 and 1024 × 768, with WoL 1.2.0e's text and
   with long test texts. The wheel was tested with simulated steps only, not with a real mouse.
 
+### The age-up windows in the new style
+
+The three windows where a player chooses how to age up, in the style of the new minimized interface: no outer container,
+opaque cards with round corners, bigger names, and the title and the buttons in containers of their own. Asked for by
+JTMaston (request #151). It is the pack `wol-fixes/age-up-ui`: three layouts and one picture, with no key.
+
+![The age-up windows with the pack](media/age-up-ui-wol.gif)
+
+*In WoL, with the pack:* the generic window (Canadians) with four candidates, the same civilization's revolution, the
+generic window with two, the native one (Mapuche) and the Asian one (Chinese).
+[Full video (MP4)](media/age-up-ui-wol.mp4).
+
+![The age-up windows without the pack](media/age-up-ui-wol-control.gif)
+
+*The same clicks without the pack:* WoL's windows of today. [Full video (MP4)](media/age-up-ui-wol-control.mp4).
+
+- **The edit:** `python wol-fixes/age-up-ui/apply_fix.py "<WoL folder>"` replaces `data\uipoliticianEuropeandlg.xml` (also the
+  revolution's window), `uipoliticianNativedlg.xml` and `uipoliticianAsiandlg.xml`, and adds `art\ui\ingame\uhc_ageup.ddt`.
+  [`MANUAL.md`](../wol-fixes/age-up-ui/MANUAL.md) says what changes in each.
+- **The names** use `TeamText` 16, the same letter as today's `ChatOutline` 12 and a third bigger. 64 of WoL's candidates have a
+  second line, the side they belong to ("James Wolfe", "» New England «"), which WoL's window leaves out up to 1920 x 1080;
+  the new one shows it.
+- **One to four candidates:** the game moves the generic window's cards, title and buttons to the middle. The buttons'
+  container hangs from `PoliticianDlg-TitleParent`, one of the pieces it moves, so it goes with them.
+- **A name of two lines** needs 43 pixels at 1024 x 768 and 1366 x 768: in a lower place the game leaves out the second
+  line. On a screen 768 pixels high a unit of the layout is one pixel, so `PoliticianDlg-Poli<n>Name` is at least 43 high.
+- **A revolution** fills the place of the name with its flag, so that place stays inside the card's ropes.
+- **The descriptions:** all the texts of WoL's 624 candidates fit, by calculation, from 1024 x 768 to 1920 x 1080. In WoL's
+  own Asian window 16 of them lose their end at 1024 x 768.
+- **With other packs:** apply it before `politician-ui`, which adds its icons to the same file. It shares no file with
+  `min-ui-revamp`. `culture-ui` still changes the green of the chosen card, not the containers.
+- **Status:** confirmed in WoL (2026-12-24, single player) at 1024 x 768, 1366 x 768 and 1920 x 1080: one to four candidates,
+  a revolution, choosing, accepting, cancelling, Escape, a wonder already built; with `min-ui-revamp` and with WoL's own
+  minimized interface, with `politician-ui`, and beside WoL's own `uhc.dll`. Not seen in game at 2560 x 1440. In English only.
+
 ### Five politicians in the European age-up
 
 JTMaston's #62 asks for up to five age-up choices, as in DE. The exe already holds five; WoL's European
@@ -16046,6 +16081,8 @@ Governor. [Full video (MP4)](media/fivePoliticians-wol.mp4). With WoL's four-pla
   Keep `Size4Politicians` the full width: the exe sizes the dialog with `Size1` to `Size3` for one to three
   politicians and with `Size4` for four or five (the compare chain at 0x81A069..0x81A099). So with four politicians in this
   file the fifth place stays empty at the right.
+- **With the pack [`age-up-ui`](#the-age-up-windows-in-the-new-style)** the places are others: `mockup/make_pack.py --five <folder>`
+  of the pack writes its generic window with five places. It was not tried in the game.
 - **Then:** a sixth obtainable politician is left out, never a crash.
 - **More than five:** not possible in data. The dialog keeps five entries (`+270h`, `+284h`, `+2ACh`
   arrays, the count at `+26Ch` compared with 5 at 0x8191FE and 0x81A82A) and binds five places by name

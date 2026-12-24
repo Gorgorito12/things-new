@@ -9,6 +9,10 @@
    "path": "wol-fixes/_common/pack.json",
    "sha256": "741ac41afa6107626953038c58e8a247b7294ef0be7eaccc64b2733809aecc2f"
   },
+  "age-up-ui": {
+   "path": "wol-fixes/age-up-ui/pack.json",
+   "sha256": "a341c0c37c06d03fe33f656564f5117b154cb86f88a7eb471671b86341439471"
+  },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
    "sha256": "377897c994cf23828ff5e776bc46bdc43eba56b256e0ada89f914fdae194a762"
