@@ -64,4 +64,12 @@
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_deploy</file></assetreference>
   <component>ModelComp</component>
  </anim>
+ <anim>Trot_left
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_trot_left</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Trot_right
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_trot_right</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
 </animfile>

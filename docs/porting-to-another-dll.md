@@ -964,6 +964,16 @@ Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`
 - **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none
   walks round the others, and the group stays at its full pace.
 
+### hitchToMove
+
+Code: [combat](porting-code/combat.md#hitchtomove).
+
+- It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick)).
+- **Hook** at `0x6AA3AA` (6 bytes, `fld [0C01BFCh]`), in FUN_004F9E05: ESI = the member, EBP = the group, ST0 = the metres it
+  has left. For a listed unit whose tactic has no speed, and that was not deployed by a later order than the group's: `fld` 2.0f and go on at `0x6AA3C8`. Otherwise the stock load and `0x6AA3B0`.
+  EAX, ECX, EDX and the flags are dead at both. The test must leave ST0 alone.
+- **Test in game:** a `Fahrpanzer` in Bombard ordered to attack a House 34 m away: it hitches up, goes to 29.5 m and fires.
+
 ### turretArc
 
 Code: [combat](porting-code/combat.md#turretarc). It needs `AddWorldTick`, and `grannyhooks.*` (in the same section):
@@ -1709,6 +1719,22 @@ by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animatio
 
 - **Test:** a unit in tow whose anim file has `<linksection>` entries, ordered back the way it came: it bends to about
   90 degrees and is straight again in under half a second, at 60 and at several hundred frames a second.
+
+### towTurn
+
+Code: [interface](porting-code/interface.md#towturn). It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick))
+and `InTow` of `towbend.cpp`.
+
+- **Step hook** at `0x4FA335` (6 bytes, `mov ebx,[0C66234h]`), continuing at `0x4FA33B`, and at `0x6A9DC5` (6 bytes,
+  `mov edx,[ebx] / fld [esp+14h]`), continuing at `0x6A9DCB`: ESI = the group, EBP = the member, its pace `[esp+14h]`, its
+  entry in the group `[esp+34h]` (its place at `+18h`), the unit vector it steps along `[esp+38h]`: toward its place at the
+  first, along the group's way at the second. The x87 stack is empty at both.
+- **Hold hook** at `0x4FAAB5` (7 bytes, `mov ecx,esi / call 4FAADFh`), continuing at `0x4FAABC`: ESI = the group, whose
+  target pace is `[esi+80h]`.
+- **Called, verify only:** `0x480FC2` (the group's direction), `0x4FA8F8` (the way left), `0x4F9BCB` (a member's pace), and
+  for the clips of a turn `0x4264C3`, `0x49DCD4` and the engine's string functions.
+- **Test in game:** one `Fahrpanzer` in tow, ordered to a point at 90 degrees and then back the way it came: a curve, with no
+  step to the side, and one animation all the way.
 
 ### autoScout
 

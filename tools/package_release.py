@@ -463,6 +463,7 @@ returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that p
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
 groupKeepsPace Proto [Proto ...]   a group of only these units walks on at its pace after an order
+hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is hitched up by any order that sends it away
                               instead of forming up again first
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
@@ -533,6 +534,7 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
                               (options: a stop clip, side clips, a start for a fight, blend)
+towTurn Proto degrees metres [Left Right]   a team in tow turns in a curve, by at most so many degrees a second
 towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees;
                               ready to fire, a carriage with a turret stays still while the turret aims
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's

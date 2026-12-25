@@ -100,7 +100,6 @@
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_ranged_attack
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_shot</file>
@@ -109,31 +108,26 @@
    <tag type="Particles" particlename="smallcannonmuzzle">0.17</tag>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_reload
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_load</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_aim
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_ranged_bored
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_melee_idle
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_melee_attack
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_shot</file>
@@ -142,25 +136,21 @@
    <tag type="Particles" particlename="smallcannonmuzzle">0.17</tag>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_walk
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_jog
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_run
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Bombard_limber
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_hitch</file>
@@ -184,6 +174,5 @@
    <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">1.04</tag>
   </assetreference>
   <component>unit</component>
-  <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
 </animfile>

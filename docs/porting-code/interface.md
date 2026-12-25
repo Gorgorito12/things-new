@@ -29,6 +29,7 @@ Contents:
 - [autoScout](#autoscout)
 - [moveStartAnimation](#movestartanimation)
 - [towBend](#towbend)
+- [towTurn](#towturn)
 - [transformChecks](#transformchecks)
 - [editorSearch](#editorsearch)
 - [editorAutosave](#editorautosave)
@@ -12824,6 +12825,9 @@ void Rest(State& state);
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
+// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
+bool InTow(const char* unit, const char* mgr);
+
 // A proto that another key bends already: towBend leaves it alone.
 void Claim(const std::string& proto);
 
@@ -12843,6 +12847,7 @@ void Claim(const std::string& proto);
 #include <unordered_map>
 #include <vector>
 
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
@@ -12990,6 +12995,40 @@ void TakeBack(State& t, const char* mgr) {
   }
 }
 
+// The number of the tactic name Limber, -1 if no tactics file has it. The names are read again in each game.
+int LimberName() {
+  static const char* previous = nullptr;
+  static int seen = -1, limber = -1;
+  const auto* game = *reinterpret_cast<const char* const*>(kGame);
+  const auto* world = game ? Field<const char*>(game, 0x13C) : nullptr;
+  const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
+  if (!world || !database) return -1;
+  const int now = Field<int>(world, 0x108);
+  if (world != previous || now < seen) {
+    previous = world;
+    limber = -1;
+    const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
+    for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count && limber < 0; ++i) {
+      if (names[i] && _wcsicmp(names[i], L"Limber") == 0) limber = i;
+    }
+  }
+  seen = now;
+  return limber;
+}
+
+bool InTow(const char* unit, const char* mgr) {
+  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
+  const int limber = LimberName(), now = Field<int>(mgr, 0xA8);
+  bool any = false;
+  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
+    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
+    if (i == now) return true;
+    any = true;
+  }
+  return !any;
+}
+
 }  // namespace uhc::towbend
 
 namespace {
@@ -13008,32 +13047,9 @@ bool Bends(const char* unit) {
   return name && Listed(g_protos, name) && !Listed(g_claimed, name);
 }
 
-// The number of the tactic name Limber, -1 if no tactics file has it.
-int LimberName(const char* database) {
-  const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
-  for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count; ++i) {
-    if (names[i] && _wcsicmp(names[i], L"Limber") == 0) return i;
-  }
-  return -1;
-}
-
-// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
-bool Hitched(const char* unit, const char* mgr, int limber) {
-  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
-  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
-  const int now = Field<int>(mgr, 0xA8);
-  bool any = false;
-  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
-    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
-    if (i == now) return true;
-    any = true;
-  }
-  return !any;
-}
-
 void Tick(char* world, std::int32_t) {
   static char* previous = nullptr;
-  static int scan = -1, limber = -1;
+  static int scan = -1;
   const int now = Field<std::int32_t>(world, 0x108);
   const bool fresh = previous != world || now < scan;
   uhc::towbend::ClearStands(fresh);
@@ -13041,9 +13057,6 @@ void Tick(char* world, std::int32_t) {
     g_units.clear();
     previous = world;
     scan = -1;
-    const auto* game = *reinterpret_cast<const char* const*>(kGame);
-    const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
-    limber = database ? LimberName(database) : -1;
   }
   if (scan < 0 || now-scan >= 500) {
     scan = now;
@@ -13071,7 +13084,7 @@ void Tick(char* world, std::int32_t) {
       seen = true;
       uhc::Log(L"towBend: follows unit %d", id);
     }
-    t.hitched = Hitched(unit, mgr, limber);
+    t.hitched = uhc::towbend::InTow(unit, mgr);
     uhc::towbend::Follow(t, id, unit, mgr, now, L"towBend:");
   }
 }
@@ -13095,7 +13108,7 @@ Outcome ApplyTowBend(const Config& config) {
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
   if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
-      !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
+      !towbend::PrepareStands() || !AddWorldTick(&Tick) || !AddEvenPace("towBend", &Bends)) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
@@ -13435,6 +13448,9 @@ void Rest(State& state);
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
+// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
+bool InTow(const char* unit, const char* mgr);
+
 // A proto that another key bends already: towBend leaves it alone.
 void Claim(const std::string& proto);
 
@@ -13454,6 +13470,7 @@ void Claim(const std::string& proto);
 #include <unordered_map>
 #include <vector>
 
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
@@ -13601,6 +13618,40 @@ void TakeBack(State& t, const char* mgr) {
   }
 }
 
+// The number of the tactic name Limber, -1 if no tactics file has it. The names are read again in each game.
+int LimberName() {
+  static const char* previous = nullptr;
+  static int seen = -1, limber = -1;
+  const auto* game = *reinterpret_cast<const char* const*>(kGame);
+  const auto* world = game ? Field<const char*>(game, 0x13C) : nullptr;
+  const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
+  if (!world || !database) return -1;
+  const int now = Field<int>(world, 0x108);
+  if (world != previous || now < seen) {
+    previous = world;
+    limber = -1;
+    const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
+    for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count && limber < 0; ++i) {
+      if (names[i] && _wcsicmp(names[i], L"Limber") == 0) limber = i;
+    }
+  }
+  seen = now;
+  return limber;
+}
+
+bool InTow(const char* unit, const char* mgr) {
+  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
+  const int limber = LimberName(), now = Field<int>(mgr, 0xA8);
+  bool any = false;
+  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
+    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
+    if (i == now) return true;
+    any = true;
+  }
+  return !any;
+}
+
 }  // namespace uhc::towbend
 
 namespace {
@@ -13619,32 +13670,9 @@ bool Bends(const char* unit) {
   return name && Listed(g_protos, name) && !Listed(g_claimed, name);
 }
 
-// The number of the tactic name Limber, -1 if no tactics file has it.
-int LimberName(const char* database) {
-  const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
-  for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count; ++i) {
-    if (names[i] && _wcsicmp(names[i], L"Limber") == 0) return i;
-  }
-  return -1;
-}
-
-// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
-bool Hitched(const char* unit, const char* mgr, int limber) {
-  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
-  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
-  const int now = Field<int>(mgr, 0xA8);
-  bool any = false;
-  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
-    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
-    if (i == now) return true;
-    any = true;
-  }
-  return !any;
-}
-
 void Tick(char* world, std::int32_t) {
   static char* previous = nullptr;
-  static int scan = -1, limber = -1;
+  static int scan = -1;
   const int now = Field<std::int32_t>(world, 0x108);
   const bool fresh = previous != world || now < scan;
   uhc::towbend::ClearStands(fresh);
@@ -13652,9 +13680,6 @@ void Tick(char* world, std::int32_t) {
     g_units.clear();
     previous = world;
     scan = -1;
-    const auto* game = *reinterpret_cast<const char* const*>(kGame);
-    const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
-    limber = database ? LimberName(database) : -1;
   }
   if (scan < 0 || now-scan >= 500) {
     scan = now;
@@ -13682,7 +13707,7 @@ void Tick(char* world, std::int32_t) {
       seen = true;
       uhc::Log(L"towBend: follows unit %d", id);
     }
-    t.hitched = Hitched(unit, mgr, limber);
+    t.hitched = uhc::towbend::InTow(unit, mgr);
     uhc::towbend::Follow(t, id, unit, mgr, now, L"towBend:");
   }
 }
@@ -13706,7 +13731,7 @@ Outcome ApplyTowBend(const Config& config) {
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
   if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
-      !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
+      !towbend::PrepareStands() || !AddWorldTick(&Tick) || !AddEvenPace("towBend", &Bends)) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
@@ -13903,6 +13928,789 @@ float Hold(Stand& s, char* unit, const Doing* doing) {
 }
 
 }  // namespace uhc::towbend
+```
+
+## towTurn
+
+Contract: [towTurn](../porting-to-another-dll.md#towturn).
+
+Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `TowTurnShowPart` `0x4264C3` (12 B), `UnitById` `0x44CC6D` (58 B), `TowTurnGroupWay` `0x480FC2` (32 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `TowTurnMemberPace` `0x4F9BCB` (12 B), `TowTurnPace` `0x4FA335` (10 B), `TowTurnWayLeft` `0x4FA8F8` (26 B), `TowTurnHold` `0x4FAAB5` (7 B), `TowTurnAheadPace` `0x6A9DC5` (12 B).
+
+### src/features/towturn.cpp
+
+```cpp
+// towTurn: a team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round.
+//
+// Stock: an order sends a unit at once at full speed along its new way, while its heading follows at the proto's
+// TurnRate (3 radians a second for the Fahrpanzer). The team stands well ahead of the point the unit turns about, so in
+// a turn of 90 degrees the horse goes 4 m sideways in half a second, and the piece slides sideways meanwhile.
+//
+// towTurn <proto> <degrees a second> <metres> [<left clip> <right clip>]: in tow, a member of a moving group steps along
+// its own heading, which turns toward the way no faster than that and takes a moment to get going; it slows down a little for it, and as much
+// as it must when it could not reach the end of the way in such a curve. It aims well ahead on the line its place in the
+// group goes along, so it comes back to that line without weaving, and the group waits for it: a group's places go on
+// by themselves, and would be 10 m ahead after half a turn. The game lets a member that is behind run at up to one and
+// a half times its pace: here it goes a tenth faster at most, so the team stays at its trot. The last metre is the
+// game's own step.
+// Standing, it turns no faster either. The walk is shown at the pace of the team, which goes round that many metres
+// ahead. Hitched up again, the unit takes the heading its carriage kept while it was deployed, and turns from there.
+// The two clips are of the pieces the unit carries (its team): one takes over from their walk, in the middle of a stride,
+// while the shafts swing them sideways. They are only drawn.
+// It changes the simulation: everything here comes from the unit's and its group's own state and the world's clock.
+// Hooks: hooks/towturn_hooks.asm.
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../worldtick.h"
+#include "towbend.h"
+
+extern "C" {
+void UhcTowTurnPaceHook();
+void UhcTowTurnAheadPaceHook();
+void UhcTowTurnHoldHook();
+}
+
+namespace {
+
+constexpr float kTwoPi = 6.283185307f;
+constexpr float kStarts = 180.f, kEnds = 150.f;  // ms until a turn has its full rate, and in which it ends
+constexpr float kSlows = .25f, kWide = .785f;    // so much slower with this far to turn, or more (45 degrees)
+constexpr float kBehind = 2.4f;                  // with this far to turn, or more, both sides are as good (137 degrees)
+constexpr float kLeast = .15f;                   // of its pace, that a unit never goes under: it would lose its way
+constexpr float kAhead = 7.f, kNear = 1.f;        // metres: how far on along the line it aims; the game's own last step
+constexpr float kLags = .5f, kStops = 3.5f;      // metres behind its place: the group begins to slow down, and stands
+constexpr float kWaits = .15f;                   // of its pace, that a group always keeps: one that is stuck does not stop the others
+constexpr float kMixed = .6f;                    // of its pace, that a group with other units in it always keeps: an army does not stop
+constexpr float kCatches = .1f, kLets = .3f;     // of its pace: so much faster at most behind its place, and slower ahead of it
+constexpr float kPerMetre = .1f;                 // and the change for each metre
+constexpr float kLeastAhead = .4f;               // of its pace, when it is far ahead with little way left
+constexpr std::uintptr_t kGame = 0x00C66234;     // game; +13Ch world, whose +104h is the update's time in s
+constexpr std::uint8_t kChangesMode = 42;
+
+struct Team {
+  std::string proto;
+  float rate;    // radians a ms
+  float reach;   // metres from the point the unit turns about to its team
+  std::wstring clips[2];             // what the team shows in a turn to the left and to the right, or none
+  int anims[2] = {-1, -1};           // their numbers, in this game
+};
+
+struct State {
+  int last = -1;
+  float heading = 0;    // at the last tick
+  float rate = 0;       // of the turn, now
+  float side = 0;       // and which way it goes
+  bool steered = false; // the step of this update chose where it looks
+  float looks = 0;      // there
+  float x = 0, z = 0;
+  float swing = 0, pace = 0;  // the team's own way, sideways and forward, metres a ms, evened
+  int shown = 0;        // the clip of a turn: -1 to the left, 1 to the right
+  bool tow = true;      // it was in tow then
+  float stood = 0;      // the heading in which it was unhitched
+  bool placed = false;  // and it was, in this game
+};
+
+using GroupWayFn = const float*(__thiscall*)(const char* group);
+using WayLeftFn = float(__thiscall*)(const char* group);
+using MemberPaceFn = float(__thiscall*)(const char* group, const char* unit);
+using ResolveFn = std::int32_t(__thiscall*)(const void* unit, void* const* name);
+using ShowPartFn = bool(__thiscall*)(char* visual, int animation, int variant, int repeats);
+using StringFromFn = void*(__thiscall*)(void* str, const wchar_t* text);
+using StringFreeFn = void(__thiscall*)(void* str);
+const auto kResolve = reinterpret_cast<ResolveFn>(uhc::sites::kMoveStartResolveAnim.va);
+const auto kShowPart = reinterpret_cast<ShowPartFn>(uhc::sites::kTowTurnShowPart.va);
+const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFromWide.va);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
+const auto kGroupWay = reinterpret_cast<GroupWayFn>(uhc::sites::kTowTurnGroupWay.va);
+const auto kMemberPace = reinterpret_cast<MemberPaceFn>(uhc::sites::kTowTurnMemberPace.va);
+const auto kWayLeft = reinterpret_cast<WayLeftFn>(uhc::sites::kTowTurnWayLeft.va);
+
+std::vector<Team> g_teams;
+const char* g_held = nullptr;  // the group whose members are stepping, and how far behind the last of them is
+float g_lag = 0;
+std::map<int, State> g_units;
+
+template <class T>
+T Field(const void* object, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(object) + offset);
+}
+
+Team* TeamOf(const char* unit) {
+  const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
+  const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
+  for (Team& t : g_teams) {
+    if (name && _stricmp(t.proto.c_str(), name) == 0) return &t;
+  }
+  return nullptr;
+}
+
+float Heading(const char* unit) { return std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28)); }
+
+// The unit's forward and right about its up. What its mover wants to face stays: it goes on turning there.
+void Turn(char* unit, float by) {
+  const float c = std::cos(by), n = std::sin(by);
+  for (const std::size_t at : {0x20u, 0x38u}) {
+    auto* v = reinterpret_cast<float*>(unit + at);
+    const float x = v[0], z = v[2];
+    v[0] = x*c + z*n;
+    v[2] = z*c - x*n;
+  }
+}
+
+// The number of an animation of a piece's own file, -1 if it has none of that name. The game's function takes the unit
+// and looks only at its visual (+60h).
+int AnimOf(const char* piece, const std::wstring& clip) {
+  char owner[0x64] = {};
+  std::memcpy(owner+0x60, &piece, sizeof piece);
+  void* name = nullptr;
+  kStringFrom(&name, clip.c_str());
+  const int animation = kResolve(owner, &name);
+  kStringFree(&name);
+  return animation;
+}
+
+// The pieces that walk with the unit take the clip of the turn, or go back to its walk, at the same moment of the stride:
+// the three clips have the same beats and the game goes from one to the other in a quarter of a second.
+void ShowTurn(const State& s, Team& team, char* unit) {
+  auto* visual = Field<char*>(unit, 0x60);
+  const auto* now = visual ? Field<const char*>(visual, 0) : nullptr;
+  if (!now || team.clips[0].empty()) return;
+  const int walk = Field<int>(now, 0x14), count = std::min(Field<int>(visual, 0x28), 16);
+  char* const* pieces = Field<char* const*>(visual, 0x24);
+  for (int i = 0; pieces && i < count; ++i) {
+    const auto* shown = pieces[i] ? Field<const char*>(pieces[i], 0) : nullptr;
+    if (!shown) continue;
+    const int is = Field<int>(shown, 0x14);
+    const bool turning = is >= 0 && (is == team.anims[0] || is == team.anims[1]);
+    if (s.shown == 0 ? !turning : !turning && is != walk) continue;
+    int want = walk;
+    if (s.shown != 0) {
+      int& known = team.anims[s.shown > 0];
+      if (known < 0) known = AnimOf(pieces[i], team.clips[s.shown > 0]);
+      want = known;
+    }
+    if (want < 0 || want == is) continue;
+    const float clock = Field<float>(pieces[i], 8);
+    const int repeats = Field<std::uint8_t>(pieces[i], 0x10);  // as its walk does: without it the clip stays at its end
+    if (kShowPart(pieces[i], want, 0, repeats)) *reinterpret_cast<float*>(pieces[i] + 8) = clock;
+  }
+}
+
+// Which clip: the turn's while the team goes more than some 18 degrees to one side of where its shafts point.
+void ChooseTurn(State& s, Team& team, char* unit, float side, float on, float ms) {
+  const float share = 1.f - std::exp(-ms/60.f);
+  s.swing += (side-s.swing)*share;
+  s.pace += (on-s.pace)*share;
+  const float size = std::abs(s.swing), most = (s.shown != 0 ? .21f : .32f)*s.pace;
+  const int to = s.swing > 0 ? 1 : -1;
+  s.shown = size > most && size > .0003f && (s.shown == 0 || s.shown == to) ? to : 0;
+  ShowTurn(s, team, unit);
+}
+
+void Follow(State& s, Team& team, char* unit, const char* mgr, int now) {
+  if (now == s.last) return;
+  const bool next = s.last >= 0 && now > s.last && now-s.last <= 250;
+  const auto* action = Field<const char*>(mgr, 0x24);
+  const bool tow = uhc::towbend::InTow(unit, mgr) && !(action && Field<std::uint8_t>(action, 0x60) == kChangesMode);
+  float h = Heading(unit);
+  const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C);
+  float swings = 0, goes = 0;
+  if (!next) {
+    s.rate = 0;
+  } else if (!tow) {
+    if (s.tow) {
+      s.stood = s.heading;
+      s.placed = true;
+    }
+  } else if (!s.tow) {
+    if (s.placed) {
+      Turn(unit, std::remainder(s.stood-h, kTwoPi));
+      h = s.stood;
+    }
+    s.placed = false;
+    s.rate = 0;
+  } else {
+    if (s.steered) {  // the game's own turn comes after the step, and would take back most of it
+      Turn(unit, std::remainder(s.looks-h, kTwoPi));
+      h = s.looks;
+    }
+    const float ms = float(now-s.last), turn = std::remainder(h-s.heading, kTwoPi);
+    if (std::abs(turn) < 1e-5f*ms && !s.steered) {
+      s.rate = std::max(0.f, s.rate - team.rate*ms/kStarts);
+    } else {
+      if (!s.steered) s.rate = std::min(team.rate, s.rate + team.rate*ms/kStarts);
+      const float most = s.rate*ms;
+      if (!s.steered && std::abs(turn) > most) {
+        const float by = std::copysign(most, turn);
+        Turn(unit, by-turn);
+        h = std::remainder(s.heading+by, kTwoPi);
+      }
+      // The walk's pace: the way the team goes, forward with the unit and sideways round it.
+      const float side = team.reach*std::remainder(h-s.heading, kTwoPi)/ms, on = std::hypot(x-s.x, z-s.z)/ms;
+      swings = side;
+      goes = on;
+      const float walk = Field<float>(Field<const char*>(unit, 0x5C), 0x80)/1000.f;
+      auto& shown = *reinterpret_cast<float*>(unit + 0xB0);
+      if (walk > 0) shown = std::max(shown, std::min(1.4f, std::hypot(side, on)/walk));
+    }
+  }
+  if (next && tow && s.tow) {
+    if (goes == 0) goes = std::hypot(x-s.x, z-s.z)/float(now-s.last);
+    ChooseTurn(s, team, unit, swings, goes, float(now-s.last));
+  } else {
+    s.shown = 0;
+    s.swing = s.pace = 0;
+  }
+  s.steered = false;
+  s.last = now;
+  s.heading = h;
+  s.x = x;
+  s.z = z;
+  s.tow = tow;
+}
+
+void Tick(char* world, std::int32_t) {
+  static const char* previous = nullptr;
+  static int scan = -1;
+  const int now = Field<int>(world, 0x108);
+  if (previous != world || now < scan) {
+    g_units.clear();
+    for (Team& t : g_teams) t.anims[0] = t.anims[1] = -1;
+    previous = world;
+    scan = -1;
+  }
+  const auto* units = Field<char* const*>(world, 0x0C);
+  const int count = std::min(Field<int>(world, 0x10), 0x40000);
+  if (!units) return;
+  if (scan < 0 || now-scan >= 500) {
+    scan = now;
+    for (int i = 0; i < count; ++i) {
+      if (TeamOf(units[i])) g_units.try_emplace(Field<int>(units[i], 0x10));
+    }
+  }
+  for (auto it = g_units.begin(); it != g_units.end();) {
+    const int slot = it->first & 0x3FFFF;
+    char* unit = slot < count ? units[slot] : nullptr;
+    Team* team = unit && Field<int>(unit, 0x10) == it->first ? TeamOf(unit) : nullptr;
+    if (!team) {
+      it = g_units.erase(it);
+      continue;
+    }
+    const auto* mgr = Field<const char*>(unit, 0x58);
+    if (!mgr || Field<int>(unit, 0x6C) != -1 || Field<float>(unit, 0x64) <= 0) {  // garrisoned, or dead
+      it->second.last = -1;
+    } else {
+      Follow(it->second, *team, unit, mgr, now);
+    }
+    ++it;
+  }
+}
+
+}  // namespace
+
+// The step of a member of a moving group: the unit vector it goes along, its pace, and its entry in the group.
+extern "C" void __stdcall UhcTowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
+  const Team* team = *pace > 0 ? TeamOf(unit) : nullptr;
+  if (!team) return;
+  const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
+  const float ms = Field<float>(world, 0x104)*1000.f, left = kWayLeft(group);
+  const float* on = kGroupWay(group);
+  // its place seen along the group's way and across it, and what is left of that way to where its place will be
+  const float toX = Field<float>(place, 0x18)-Field<float>(unit, 0x14), toZ = Field<float>(place, 0x20)-Field<float>(unit, 0x1C);
+  const float away = std::hypot(toX, toZ), along = toX*on[0] + toZ*on[2], rest = std::max(0.f, along + left);
+  const float sideX = toX - on[0]*along, sideZ = toZ - on[2]*along;
+  const float ahead = std::min(kAhead, rest), x = sideX + on[0]*ahead, z = sideZ + on[2]*ahead;
+  if (ms <= 0 || std::hypot(x, z) < .05f || (left < kNear && away < kNear)) return;
+  if (g_held != group) g_lag = 0;
+  g_held = group;
+  g_lag = std::max(g_lag, along);
+  State& s = g_units[Field<int>(unit, 0x10)];
+  const float h = Heading(unit);
+  float turn = std::remainder(std::atan2(x, z)-h, kTwoPi);
+  if (std::abs(turn) > kBehind && turn*s.side < 0) turn += std::copysign(kTwoPi, s.side);  // on the side it began
+  const float size = std::abs(turn);
+  if (turn*s.side < 0) s.rate = 0;
+  s.side = turn;
+  s.rate = std::min({s.rate + team->rate*ms/kStarts, team->rate, size/kEnds});
+  const float by = std::copysign(std::min(s.rate*ms, size), turn), more = size-std::abs(by);
+  s.steered = true;
+  s.looks = std::remainder(h+by, kTwoPi);
+  way[0] = std::sin(h+by);
+  way[1] = 0;
+  way[2] = std::cos(h+by);
+  const float wide = std::min(1.f, more/kWide), across = more < kTwoPi/4 ? std::sin(more) : 1.f;
+  // Ahead of its place it slows down so as to come to the end of the way with it, and not to stand there and wait.
+  const float early = along < 0 && left > 0 ? std::max(rest/left, kLeastAhead) : 1.f;
+  const float own = kMemberPace(group, unit)*std::min(early, 1.f + std::clamp(along*kPerMetre, -kLets, kCatches));
+  if (own <= 0) return;
+  float share = 1.f - kSlows*wide*wide*(3.f-2.f*wide);
+  if (across > .05f) share = std::min(share, team->rate*1000.f*.45f*std::hypot(sideX, sideZ, rest)/across / own);
+  *pace = own*std::max(share, kLeast);
+}
+
+// The pace the group is about to ease toward, [group+80h], once its members have stepped.
+extern "C" void __stdcall UhcTowTurnHold(char* group) {
+  if (g_held == group) {
+    const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
+    const auto* units = Field<const char* const*>(world, 0x0C);
+    const auto* members = Field<const int*>(group, 0x98);
+    float least = kWaits;
+    for (int i = 0; i < Field<int>(group, 0x9C) && least == kWaits; ++i) {
+      const int slot = members[i] & 0x3FFFF;
+      if (slot < Field<int>(world, 0x10) && units[slot] && !TeamOf(units[slot])) least = kMixed;
+    }
+    *reinterpret_cast<float*>(group + 0x80) *= std::clamp((kStops-g_lag)/(kStops-kLags), least, 1.f);
+  }
+  g_held = nullptr;
+}
+
+namespace uhc {
+
+Outcome ApplyTowTurn(const Config& config) {
+  const auto* entries = config.All("towTurn");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& line : *entries) {
+    const bool whole = line.size() == 3 || line.size() == 5;
+    const float rate = whole ? std::strtof(line[1].c_str(), nullptr) : 0.f;
+    const float reach = whole ? std::strtof(line[2].c_str(), nullptr) : 0.f;
+    if (!(rate >= 5.f && rate <= 1000.f) || !(reach >= 0.f && reach <= 20.f) || line[0].empty()) {
+      Log(L"towTurn: expected <proto> <degrees a second, 5 to 1000> <metres to the team, 0 to 20> [<left clip> <right clip>]");
+      return Outcome::kFailed;
+    }
+    Team team{line[0], rate*kTwoPi/360.f/1000.f, reach};
+    for (std::size_t i = 3; i < line.size(); ++i) team.clips[i-3].assign(line[i].begin(), line[i].end());
+    g_teams.push_back(std::move(team));
+  }
+  if (!VerifyAll("towTurn", {&sites::kTowTurnPace, &sites::kTowTurnAheadPace, &sites::kTowTurnGroupWay,
+                             &sites::kTowTurnWayLeft, &sites::kTowTurnHold, &sites::kTowTurnMemberPace, &sites::kTowTurnShowPart,
+                             &sites::kMoveStartResolveAnim, &sites::kBStringFromWide,
+                             &sites::kBStringFree}) || !AddWorldTick(&Tick) ||
+      !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcTowTurnPaceHook), 6) ||
+      !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcTowTurnAheadPaceHook), 6) ||
+      !WriteJmp(sites::kTowTurnHold.va, reinterpret_cast<const void*>(&UhcTowTurnHoldHook), 7)) {
+    return Outcome::kFailed;
+  }
+  for (const Team& t : g_teams) {
+    Log(L"towTurn: %hs turns at %.0f degrees a second in tow, its team %.2f m ahead", t.proto.c_str(),
+        double(t.rate*1000.f*360.f/kTwoPi), double(t.reach));
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/towturn_hooks.asm
+
+```asm
+; Hooks for towTurn, in the step of a group's member (FUN_004FA03B). Each is entered through a jmp written over the stock
+; code and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcTowTurnStep PROTO STDCALL grp:DWORD, unit:DWORD, way:DWORD, pace:DWORD, place:DWORD
+UhcTowTurnHold PROTO STDCALL grp:DWORD
+
+.data
+paceNext    dd 004FA33Bh    ; fld [esp+14h]
+aheadNext   dd 006A9DCBh    ; fmul [edx+104h]
+holdNext    dd 004FAABCh    ; mov edx,[esi]
+easePace    dd 004FAADFh    ; void thiscall(group): its pace [+84h] eases toward [+80h]
+
+.code
+
+; Replaces mov ebx,[0C66234h] (6 bytes) at 0x4FA335: ESI = the group, EBP = the member, [esp+14h] its pace,
+; [esp+34h] its entry in the group (its place at +18h), [esp+38h] the unit vector it steps along. The x87 stack is empty; EAX, ECX, EDX and the flags are dead at 0x4FA33B.
+UhcTowTurnPaceHook PROC
+    TRACE_ONCE "towTurn (0x4FA335)"
+    lea eax, [esp+14h]
+    lea ecx, [esp+38h]
+    push dword ptr [esp+34h]            ; its place in the group
+    push eax
+    push ecx
+    push ebp
+    push esi
+    call UhcTowTurnStep
+    mov ebx, dword ptr ds:[0C66234h]    ; stolen
+    jmp paceNext
+UhcTowTurnPaceHook ENDP
+
+; Replaces mov edx,[ebx] / fld [esp+14h] (6 bytes) at 0x6A9DC5, the same for a member ahead of its slot, which
+; steps along the group's way and not toward its place. EBX is kept by
+; the call; EAX, ECX and the flags are dead at 0x6A9DCB.
+UhcTowTurnAheadPaceHook PROC
+    lea eax, [esp+14h]
+    lea ecx, [esp+38h]
+    push dword ptr [esp+34h]            ; its place in the group
+    push eax
+    push ecx
+    push ebp
+    push esi
+    call UhcTowTurnStep
+    mov edx, dword ptr [ebx]            ; stolen
+    fld dword ptr [esp+14h]             ; stolen
+    jmp aheadNext
+UhcTowTurnAheadPaceHook ENDP
+
+; Replaces mov ecx,esi / call 4FAADFh (7 bytes) at 0x4FAAB5 in FUN_004FAA5D, the group's update: ESI = the group, whose
+; members have stepped (0x4FAA73) and whose [+80h] holds the pace it is to have. EAX, ECX, EDX and the flags are dead.
+UhcTowTurnHoldHook PROC
+    push esi
+    call UhcTowTurnHold
+    mov ecx, esi                        ; stolen
+    call easePace                       ; stolen
+    jmp holdNext
+UhcTowTurnHoldHook ENDP
+
+END
+```
+
+### src/features/towbend.h
+
+```cpp
+#pragma once
+
+#include <string>
+
+#include "towstand.h"
+
+namespace uhc::towbend {
+
+// One unit in tow. Any key that bends a unit at the hitch keeps one of these per unit.
+struct State {
+  int last = -1;
+  float heading = 0, yaw = 0, late = 0;  // the unit's turn so far, and as it was some 40 ms ago
+  bool walk = false;                     // it is shown walking until the turn ends
+  int still = 0;                         // ms since it last turned
+  int anim = -1;                         // the walk last shown so
+  float bend = 0;                        // how far the piece is behind the unit's turn, at the hitch
+  float bendRate = 0;                    // and how fast it comes back, per ms
+  bool rolls = false;                    // towBend: it rolls behind the hitch instead, from where that was
+  bool hitched = true;                   // and only in tow: unhitched, it goes straight and stays so
+  float x = 0, z = 0;
+  Stand stand;                           // of a model whose turret alone turns to aim
+};
+
+// Once per world tick for a live unit in tow: bends it and keeps its team walking until the turn ends.
+void Follow(State& state, int id, char* unit, const char* mgr, int now, const wchar_t* key);
+
+// For a unit that is not in tow now.
+void Rest(State& state);
+
+// Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
+void TakeBack(State& state, const char* mgr);
+
+// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
+bool InTow(const char* unit, const char* mgr);
+
+// A proto that another key bends already: towBend leaves it alone.
+void Claim(const std::string& proto);
+
+}  // namespace uhc::towbend
+```
+
+### src/features/towbend.cpp
+
+```cpp
+#include "towbend.h"
+
+#include <Windows.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+
+#include "../evenpace.h"
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../worldtick.h"
+
+namespace {
+
+constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
+constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
+constexpr std::uintptr_t kGame = 0x00C66234;
+
+using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
+using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
+using TacticAnimFn = std::int32_t(__thiscall*)(const char* unit);
+
+const auto kUnitById = reinterpret_cast<UnitByIdFn>(uhc::sites::kUnitById.va);
+const auto kShowAnim = reinterpret_cast<ShowAnimFn>(uhc::sites::kMoveStartShowAnim.va);
+const auto kWalkAnim = reinterpret_cast<TacticAnimFn>(uhc::sites::kMoveStartWalkAnim.va);
+
+template <class T>
+T Field(const void* object, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(object) + offset);
+}
+
+// The unit's idle action, whose [78h] is the animation shown instead of its own while it is not -1.
+char* IdleAction(const char* mgr) {
+  char* action = Field<char*>(mgr, 0x24);
+  return action != nullptr && Field<std::uint8_t>(action, 0x60) == kIdle ? action : nullptr;
+}
+
+// How far the piece bends at the hitch. The game keeps the direction the piece had ([visual+6Ch], a vector) and
+// brings it 3 % nearer to the unit's at every update, so the angle goes by the frame rate. Here it goes by the
+// world's clock, up to a right angle, or by the way the hitch has gone (towBend). Only the drawing reads it.
+constexpr float kBendTime = 650.f;  // ms: a turn back on itself at 170 degrees a second bends it 90
+constexpr float kStraightTime = 140.f, kStraightSpeed = .0045f;  // once it has turned: straight in half a second
+constexpr float kNearer = .97f;
+// A piece that rolls: its axle, this far behind the hitch, only goes where its wheels point, so the way the hitch
+// goes turns it. The front wheels of a wagon do not turn further than this.
+constexpr float kAxle = 1.7f, kMostRolling = 1.134f;  // metres; 65 degrees
+constexpr float kJump = 1.5f;                         // metres in one tick: it was placed there, not driven
+
+void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, int ms, bool changing = false) {
+  auto* visual = Field<char*>(unit, 0x60);
+  if (!visual) return;
+  auto* late = reinterpret_cast<float*>(visual + 0x6C);
+  const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C), dx = x-t.x, dz = z-t.z;
+  t.x = x;
+  t.z = z;
+  if (ms < 0) {
+    t.bend = late[0] == 0 && late[2] == 0 ? 0.f : std::remainder(heading-std::atan2(late[0], late[2]), kTwoPi);
+  } else if (t.rolls && (!t.hitched || changing)) {
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-float(ms)/kStraightTime)), kStraightSpeed*float(ms));
+    t.bend -= std::copysign(back, t.bend);
+  } else if (t.rolls) {
+    t.bend += turn;
+    const float piece = heading + t.stand.off - t.bend;
+    if (std::hypot(dx, dz) < kJump) t.bend -= (dx*std::cos(piece) - dz*std::sin(piece))/kAxle;
+  } else {
+    // From one pace to the other over some 100 ms, so that the piece does not jerk as the turn ends.
+    const float want = std::abs(turn) < .0005f*float(ms) ? 1.f/kStraightTime : 1.f/kBendTime;
+    t.bendRate += (want-t.bendRate)*(1.f-std::exp(-float(ms)/60.f));
+    t.bend += turn;
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-t.bendRate*float(ms))), kStraightSpeed*float(ms));
+    t.bend -= std::copysign(back, t.bend);
+  }
+  const float most = t.rolls ? kMostRolling : kHalfPi;
+  t.bend = std::clamp(t.bend, -most, most);
+  const float before = heading - t.bend/kNearer;
+  late[0] = std::sin(before);
+  late[1] = 0;
+  late[2] = std::cos(before);
+}
+
+}  // namespace
+
+namespace uhc::towbend {
+
+// A unit that arrives before it has turned all the way is given its idle animation while the game goes on turning
+// it, so its team glides round. They keep walking until the turn ends. The world's clock and the unit's heading
+// decide it, for every player's units: the same on every machine.
+void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_t* key) {
+  const float h = std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28));
+  if (now == t.last) {
+    if (t.rolls) Hold(t.stand, unit, nullptr);
+    return Bend(t, unit, h, 0, 0);
+  }
+  const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+  const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
+  const int ms = next ? now-t.last : -1;
+  const auto* action = Field<const char*>(mgr, 0x24);
+  const bool changing = action && Field<std::uint8_t>(action, 0x60) == kChangesMode;
+  float front = 0;
+  if (t.rolls) {
+    const bool moves = next && std::hypot(Field<float>(unit, 0x14)-t.x, Field<float>(unit, 0x1C)-t.z) > .0003f*float(ms);
+    const Doing doing{t.hitched, changing, moves, turn, ms};
+    front = Hold(t.stand, unit, &doing);
+  }
+  Bend(t, unit, h, turn+front, ms, changing);
+  t.yaw += turn+front;  // the team's own turn
+  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
+  const bool turns = std::abs(turn+front) > .0003f*float(ms);  // 17 degrees a second
+  t.still = turns || !next ? 0 : t.still+ms;
+  t.heading = h;
+  t.last = now;
+  const auto* visual = Field<const char*>(unit, 0x60);
+  const auto* model = visual ? Field<const char*>(visual, 0) : nullptr;
+  auto* idle = IdleAction(mgr);
+  if (!model || !idle || (t.stand.has && !t.hitched)) {  // an order has its own animation, and a turret turns alone
+    t.walk = false;
+    return;
+  }
+  auto& instead = *reinterpret_cast<int*>(idle + 0x78);
+  if (t.walk) {
+    if (t.still > 120) {  // the unit does not turn at every tick
+      t.walk = false;
+      if (instead == t.anim) instead = -1;  // and the game goes back to its own
+    }
+    return;
+  }
+  if (t.anim >= 0 && instead == t.anim) instead = -1;  // an order cut the last one short
+  if (instead != -1 || std::abs(t.yaw-t.late) < .05f || !turns) return;  // 3 degrees
+  const int walk = kWalkAnim(unit);
+  if (Field<int>(model, 0x14) != walk && !kShowAnim(unit, walk, 0, nullptr)) return;
+  *reinterpret_cast<float*>(unit + 0xB0) = 1.f;  // its pace: the game's own follows the unit's speed, now none
+  instead = t.anim = walk;
+  t.walk = true;
+  static int told = 0;
+  if (told < 12) {
+    ++told;
+    Log(L"%ls on unit %d at %d ms, walks until it has turned", key, id, now);
+  }
+}
+
+void Rest(State& t) {
+  t.last = -1;
+  t.walk = false;
+}
+
+void TakeBack(State& t, const char* mgr) {
+  if (t.anim < 0) return;
+  if (auto* idle = IdleAction(mgr)) {
+    if (Field<int>(idle, 0x78) == t.anim) *reinterpret_cast<int*>(idle + 0x78) = -1;
+    t.anim = -1;
+  }
+}
+
+// The number of the tactic name Limber, -1 if no tactics file has it. The names are read again in each game.
+int LimberName() {
+  static const char* previous = nullptr;
+  static int seen = -1, limber = -1;
+  const auto* game = *reinterpret_cast<const char* const*>(kGame);
+  const auto* world = game ? Field<const char*>(game, 0x13C) : nullptr;
+  const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
+  if (!world || !database) return -1;
+  const int now = Field<int>(world, 0x108);
+  if (world != previous || now < seen) {
+    previous = world;
+    limber = -1;
+    const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
+    for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count && limber < 0; ++i) {
+      if (names[i] && _wcsicmp(names[i], L"Limber") == 0) limber = i;
+    }
+  }
+  seen = now;
+  return limber;
+}
+
+bool InTow(const char* unit, const char* mgr) {
+  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
+  const int limber = LimberName(), now = Field<int>(mgr, 0xA8);
+  bool any = false;
+  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
+    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
+    if (i == now) return true;
+    any = true;
+  }
+  return !any;
+}
+
+}  // namespace uhc::towbend
+
+namespace {
+
+// Built once at startup, before the first tick.
+std::vector<std::string> g_protos, g_claimed;
+std::unordered_map<int, uhc::towbend::State> g_units;
+
+bool Listed(const std::vector<std::string>& list, const char* name) {
+  return std::any_of(list.begin(), list.end(), [name](const std::string& p) { return _stricmp(p.c_str(), name) == 0; });
+}
+
+bool Bends(const char* unit) {
+  const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
+  const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
+  return name && Listed(g_protos, name) && !Listed(g_claimed, name);
+}
+
+void Tick(char* world, std::int32_t) {
+  static char* previous = nullptr;
+  static int scan = -1;
+  const int now = Field<std::int32_t>(world, 0x108);
+  const bool fresh = previous != world || now < scan;
+  uhc::towbend::ClearStands(fresh);
+  if (fresh) {
+    g_units.clear();
+    previous = world;
+    scan = -1;
+  }
+  if (scan < 0 || now-scan >= 500) {
+    scan = now;
+    std::erase_if(g_units, [world](const auto& entry) { return !Bends(kUnitById(world, entry.first)); });
+    const auto* units = Field<const char* const*>(world, 0x0C);
+    const int count = std::min(Field<int>(world, 0x10), 0x40000);
+    for (int i = 0; units && i < count; ++i) {
+      if (Bends(units[i])) g_units[Field<int>(units[i], 0x10)].rolls = true;
+    }
+  }
+  for (auto& [id, t] : g_units) {
+    char* unit = kUnitById(world, id);
+    const auto* mgr = Bends(unit) ? Field<const char*>(unit, 0x58) : nullptr;
+    if (!mgr || Field<int>(unit, 0x6C) != -1) {
+      uhc::towbend::Rest(t);
+      continue;
+    }
+    if (Field<float>(unit, 0x64) <= 0) {  // it falls as bent as it was
+      if (t.last >= 0) Bend(t, unit, std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28)), 0, 0);
+      uhc::towbend::Hold(t.stand, unit, nullptr);
+      continue;
+    }
+    static bool seen = false;
+    if (!seen) {
+      seen = true;
+      uhc::Log(L"towBend: follows unit %d", id);
+    }
+    t.hitched = uhc::towbend::InTow(unit, mgr);
+    uhc::towbend::Follow(t, id, unit, mgr, now, L"towBend:");
+  }
+}
+
+}  // namespace
+
+namespace uhc {
+
+void towbend::Claim(const std::string& proto) { g_claimed.push_back(proto); }
+
+Outcome ApplyTowBend(const Config& config) {
+  const auto* entries = config.All("towBend");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& line : *entries) {
+    if (line.empty() || std::any_of(line.begin(), line.end(), [](const std::string& name) { return name.empty(); })) {
+      Log(L"towBend: expected <proto> [<proto> ...]");
+      return Outcome::kFailed;
+    }
+    g_protos.insert(g_protos.end(), line.begin(), line.end());
+  }
+  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
+      !towbend::PrepareStands() || !AddWorldTick(&Tick) || !AddEvenPace("towBend", &Bends)) {
+    return Outcome::kFailed;
+  }
+  for (const auto& proto : g_protos) {
+    Log(L"towBend: %hs%ls", proto.c_str(), Listed(g_claimed, proto.c_str()) ? L" already bends with moveStartAnimation's blend" : L"");
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
 ```
 
 ## transformChecks

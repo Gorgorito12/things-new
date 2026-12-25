@@ -30,6 +30,9 @@ void Rest(State& state);
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
+// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
+bool InTow(const char* unit, const char* mgr);
+
 // A proto that another key bends already: towBend leaves it alone.
 void Claim(const std::string& proto);
 

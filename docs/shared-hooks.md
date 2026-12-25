@@ -16,6 +16,7 @@ hook and an `Add…` function: a new key registers there.
 ## World update, units and deaths
 
 - `AddWorldTick` (`worldtick.*`, 0x481A57).
+- `AddEvenPace` (`evenpace.*`, `hooks/evenpace_hooks.asm`): the head 0x48BA26 of the function that picks a walking unit's walk, jog or run from the speed of its last step. The unit's speed is evened out and a pace is kept a moment, so the clip does not start again many times a second. `turretArc`, then `towBend`, each with a filter for its units; display only.
 - `AddTransformObserver` (`transformcalls.*`, the seven calls of 0x9C754C); a key's own transform calls `TransformUnit`; `AddTransformEffectReader` (same files: the TransformUnit effect's SetData and Apply slots 0xB96B64 and 0xB96B9C; `transformInventory`, `transformSpan`) reads an attribute of that effect, and `SetTransformEffectWrapper` (one key at most: `transformSpan`) takes the effect's call 0x7FBC79.
 - `AddDeathObserver` (`deathobservers.*`, the kill queue drain's call 0x493D8F of the kill handler; `detonationDeath`, `annexFacing` and `passiveAbilities` observe every death there; `AddDestroyObserver`, its second list, is the trigger `Destroy`'s call 0x9828E7 of the unit removal, which skips the kill queue: `annexFacing` only).
 - `AddKillObserver` (`killobservers.*`, `hooks/killobservers_hooks.asm`: TakeDamage's cold kill path 0x4D4F37, the killing blow with the attacker unit, its player and proto; `veterancyBonus`, then `killSpawn`, `lowHitpointHeal` and `passiveAbilities`).

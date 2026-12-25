@@ -2130,6 +2130,12 @@
      "pack": "zamburak",
      "optional": true,
      "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
     }
    ],
    "aliases": []

@@ -8,7 +8,8 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/WoL/units/a
    [`mussak.xml`](files/art/WoL/units/artillery/Mussak/mussak.xml) with the pack's. Every animation of the two files
    changes, so if yours have other changes, add yours to the pack's files.
 3. Replace `data/tactics/coheteHowitzer.tactics` with [the pack's](files/data/tactics/coheteHowitzer.tactics). It has one tactic,
-   `Normal`, in place of `Limber` and `Bombard`; the action `CannonAttack` is as it was.
+   `Limber`, in place of `Limber` and `Bombard`; the action `CannonAttack` is as it was. Keep that name: the game asks artillery
+   for a tactic called `Limber` when it is sent more than 50 m away, and a unit without one stands still.
 4. In `data/protoy.xml`, take these two lines out of the units `Cohete` and `Mussak`:
 
    ```xml

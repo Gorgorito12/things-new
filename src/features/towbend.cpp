@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
@@ -155,6 +156,40 @@ void TakeBack(State& t, const char* mgr) {
   }
 }
 
+// The number of the tactic name Limber, -1 if no tactics file has it. The names are read again in each game.
+int LimberName() {
+  static const char* previous = nullptr;
+  static int seen = -1, limber = -1;
+  const auto* game = *reinterpret_cast<const char* const*>(kGame);
+  const auto* world = game ? Field<const char*>(game, 0x13C) : nullptr;
+  const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
+  if (!world || !database) return -1;
+  const int now = Field<int>(world, 0x108);
+  if (world != previous || now < seen) {
+    previous = world;
+    limber = -1;
+    const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
+    for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count && limber < 0; ++i) {
+      if (names[i] && _wcsicmp(names[i], L"Limber") == 0) limber = i;
+    }
+  }
+  seen = now;
+  return limber;
+}
+
+bool InTow(const char* unit, const char* mgr) {
+  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
+  const int limber = LimberName(), now = Field<int>(mgr, 0xA8);
+  bool any = false;
+  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
+    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
+    if (i == now) return true;
+    any = true;
+  }
+  return !any;
+}
+
 }  // namespace uhc::towbend
 
 namespace {
@@ -173,32 +208,9 @@ bool Bends(const char* unit) {
   return name && Listed(g_protos, name) && !Listed(g_claimed, name);
 }
 
-// The number of the tactic name Limber, -1 if no tactics file has it.
-int LimberName(const char* database) {
-  const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
-  for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count; ++i) {
-    if (names[i] && _wcsicmp(names[i], L"Limber") == 0) return i;
-  }
-  return -1;
-}
-
-// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
-bool Hitched(const char* unit, const char* mgr, int limber) {
-  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
-  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
-  const int now = Field<int>(mgr, 0xA8);
-  bool any = false;
-  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
-    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
-    if (i == now) return true;
-    any = true;
-  }
-  return !any;
-}
-
 void Tick(char* world, std::int32_t) {
   static char* previous = nullptr;
-  static int scan = -1, limber = -1;
+  static int scan = -1;
   const int now = Field<std::int32_t>(world, 0x108);
   const bool fresh = previous != world || now < scan;
   uhc::towbend::ClearStands(fresh);
@@ -206,9 +218,6 @@ void Tick(char* world, std::int32_t) {
     g_units.clear();
     previous = world;
     scan = -1;
-    const auto* game = *reinterpret_cast<const char* const*>(kGame);
-    const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
-    limber = database ? LimberName(database) : -1;
   }
   if (scan < 0 || now-scan >= 500) {
     scan = now;
@@ -236,7 +245,7 @@ void Tick(char* world, std::int32_t) {
       seen = true;
       uhc::Log(L"towBend: follows unit %d", id);
     }
-    t.hitched = Hitched(unit, mgr, limber);
+    t.hitched = uhc::towbend::InTow(unit, mgr);
     uhc::towbend::Follow(t, id, unit, mgr, now, L"towBend:");
   }
 }
@@ -260,7 +269,7 @@ Outcome ApplyTowBend(const Config& config) {
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
   if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
-      !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
+      !towbend::PrepareStands() || !AddWorldTick(&Tick) || !AddEvenPace("towBend", &Bends)) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {

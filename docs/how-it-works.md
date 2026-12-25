@@ -5564,12 +5564,12 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   - **a turn beyond the arc under way,** or a target beyond it with no turn begun: 0Ch until the turn's end, so no fire
     clip starts before it.
   - otherwise 0, and the stock function answers.
-- **The pace of a walk** (2026-12-25, `UhcTurretGaitHook`, the head of FUN_0048BA26, 5 bytes `sub esp,0Ch / push ebx /
-  push esi` re-executed; continues at 0x48BA2B). The game picks the walk, the jog or the run at every step from the
+- **The pace of a walk** (2026-12-25, the shared `AddEvenPace` of `src/evenpace.cpp`, hook `UhcEvenPaceHook`, the head of
+  FUN_0048BA26, 5 bytes `sub esp,0Ch / push ebx / push esi` re-executed; continues at 0x48BA2B). The game picks the walk, the jog or the run at every step from the
   speed of that one step: the jog from a quarter of the way between the proto's `MaxVelocity` and `MaxRunVelocity`, the
   run from three quarters. With steps of 1 or 2 ms (no frame limit) the rounding of the position makes that speed jump
   from 3.4 to 5.6 for a unit that goes at 5.0, and each change starts the other clip: up to 72 times a second in a
-  group, legs trembling in place. Any cavalry does it, not only the listed units. For these `UhcTurretGait` evens the
+  group, legs trembling in place. Any cavalry does it, not only the listed units. For these `UhcEvenPace` evens the
   speed out (0.12 s), changes pace only 6 % past a limit and keeps it 250 ms, and hands the stock code the proto's own
   speed for that pace.
 - **The course of a walk** (2026-12-25, `TickCourses`). The game faces a moving unit along its last step, and the step
@@ -7359,6 +7359,30 @@ and stood in each other's way more often when they stopped to attack.
 The straggler bit is still set, and `snareOnlyHitUnit` keeps its own sites (0x4FA17D, 0x6AA514, 0x6AA56A, 0x4FD3FD). A
 group with one unit that is not listed takes the stock path at all of them.
 
+### hitchToMove
+
+**Who hitches up in the stock exe.** At every update of a group that walks, the loop over its members (FUN_004F9E05, from
+0x6AA288) looks at those of the abstract type 47h, `AbstractArtillery`. It compares the name of the member's tactic with
+`Limber`. For any other tactic, and while no change of tactic is under way (action 2Ah), it reads the way the group has left
+(0x4FA8F8) and, above 50 m (`[0xC01BFC]`, read at 0x6AA3AA; 30 m, `[0xBA0BC0]`, for a player whose `[player+4FCh]` is 1),
+asks for the tactic `Limber` (0x9CE889, then setTactic 0x4F7ECD). Nearer than that the member goes in the tactic it is in.
+
+Two cases never end:
+- a deployed tactic with a `<speedmodifier>` of 0: the member stands with its order open, neither going nor firing. An
+  Armoured Cannon (range 26) told to attack a House 30, 34 or 48 m away did that;
+- an artillery unit whose file has no tactic named `Limber`: the change fails at every update and the unit stands for good
+  when it is sent farther than 50 m. That is a matter of the data: a unit with one mode names it `Limber`.
+
+**The hook** (`UhcHitchToMoveHook`, 0x6AA3AA, 6 bytes `fld [0C01BFCh]`): for a member of a listed proto whose current tactic
+(`[[unit+58h]+0A8h]`, an index into `[[proto+44h]+10h]`) has a speed of 0 (`[tactic+2Ch]`), 2 m are loaded instead and the
+player's 30 m are skipped (continue 0x6AA3C8). Otherwise the stock load, and on at 0x6AA3B0. The rest is the game's: it
+hitches up, goes, and the attack deploys it again. A target in range starts no walk, so it does not come here.
+
+**A cannon deployed on its way stays.** Its group still has the old order, so the hook would hitch it up again at once.
+Orders are numbered: the group has the number of its own at `[group+60h]`, and the change of mode (action 2Ah) that of the
+order it came from at `[action+0Ch]`. The world tick, five times a second, remembers the number of the last change of each
+listed unit; when that is higher than the group's, the hook leaves the stock limit.
+
 ### attackOrderApproach
 
 **Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
@@ -7616,6 +7640,53 @@ when the world changes or its clock goes back.
 It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the
 sampled poses, the animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
 and the same on every machine.
+
+### towTurn
+
+**How a team turns in the stock exe.** The step of a member of a walking group (FUN_004FA03B) moves it straight toward its
+place in the formation, at once and at full pace, whatever way it looks. Its heading follows at the proto's `TurnRate`: 3
+radians a second for the `Fahrpanzer`. The horse is drawn 2.33 m ahead of the unit's position, so in a turn of 90 degrees
+it goes 4 m sideways in half a second while the piece slides across its wheels.
+
+**The step** (`UhcTowTurnStep`, called at 0x4FA335, and at 0x6A9DC5 for a member ahead of its place). It has the unit vector
+the member is about to step along and its pace, and changes both:
+- *Where it aims:* not at its place but at the line that place goes along (the group's direction, 0x480FC2), 7 m farther on
+  or at the end of the way (0x4FA8F8). A unit that chases a place that moves never comes parallel to it.
+- *How it turns:* from its own heading toward that point, by no more than the key's rate. The rate builds up in 180 ms and
+  falls in the last 150 ms. With more than 137 degrees to go it keeps the side it began, since both are as good.
+- *How fast it goes:* its own pace in the group (0x4F9BCB), a tenth of it more for each metre it is behind its place, up to
+  one tenth, and less when it is ahead, down to 0.7. One that is far ahead goes slower still, down to 0.4, by its own way
+  left over its place's, so that both arrive together. Stock lets one that is behind run at up to 1.5 times its pace. In the
+  turn it goes up to a quarter slower, and slower still when it could not reach the end of the way in such a curve.
+- The last metre is the stock step.
+
+**The heading.** After the step the mover turns the unit on its own (`TurnRate`) and takes back most of it. The step
+keeps the heading it chose, and the world tick, at the end of the same update, puts it back (`[unit+20h]`, `+38h`). A heading
+read from outside in the middle of an update is therefore up to 13 degrees off; what is drawn is not.
+
+**The group waits** (`UhcTowTurnHold`, 0x4FAAB5, in FUN_004FAA5D). The places go on by themselves while a member turns: they
+were 10 m ahead after half a turn. When a member is over 0.5 m behind along the way, the pace the group eases toward
+(`[group+80h]`) goes down, to 0.15 of it at 3.5 m: never to 0, so one that is stuck does not stop the others. A group with
+a unit of another proto in it keeps 0.6 of its pace at least, so an army does not stand still for its cannons.
+
+**Standing and hitching up.** A turn on the spot goes by the same rate, in the tick. A unit that is hitched up again takes the
+heading it had when it was unhitched, which is where its carriage points, and turns from there.
+
+**The walk.** The team goes round the unit's position, so it is faster than the unit. The rate of its clip (`[unit+0B0h]`)
+is raised to its own pace, by 1.4 at most.
+
+**The clips of a turn.** With two clip names in the line, each piece the unit carries (`[visual+24h]`, count `+28h`) that shows
+the unit's walk takes one of them while the shafts swing it sideways by more than 0.32 of its forward pace, and goes back
+under 0.21; both are evened over 60 ms. The clip is shown on that piece alone (0x4264C3, a crossfade of a quarter of a
+second), with the clock of the walk (`[visual+8]`) and its flag to repeat (`[visual+10h]`), so a clip with the same beats takes over in the middle of a stride. The
+clip's number comes from the piece's own anim file: 0x49DCD4 takes a unit and reads only its visual, so it gets a block with
+the piece's visual at `+60h`. When the unit's own animation changes, the game sets the new one on its pieces, and that ends the turn's clip.
+
+The simulation part reads the unit, its group and the world's clock, nothing of what is drawn.
+
+Measured in game (2026-12-25), one `Fahrpanzer` at 3.45 m/s: 90 degrees in 1.6 s, 180 in 3 s, one clip from the first step to
+the last. Five of them ordered together round three corners: 3.4 m/s on average, one change of clip each (the first step), and
+never nearer than 2.07 m to each other.
 
 ### autoScout
 

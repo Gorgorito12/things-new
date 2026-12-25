@@ -21,12 +21,14 @@ _spec.loader.exec_module(zipfix)
 
 UNIT = "Fahrpanzer"
 OLD_TACTICS, NEW_TACTICS = "cannon.tactics", "fahrpanzer.tactics"
+OLD_SPEED, NEW_SPEED = 3.0, "3.4500"
 TECHS = ("GuardFahrpanzer", "GuardFahrpanzerRo", "GuardFahrpanzerBu", "ImperialFahrpanzerGr", "ImperialFahrpanzerSe",
          "ImperialFahrpanzerRo", "ImperialFahrpanzerBu")
 
 
-def own_tactics(text):
-    """protoy.xml: the unit's tactics file; WoL's is shared by some 30 cannons."""
+def own_unit(text):
+    """protoy.xml: the unit's tactics file, as WoL's is shared by some 30 cannons, and how fast it goes in tow. The speed
+    is here and not in the tactics: the game multiplies by a tactic's <speedmodifier> only once the unit changes to it."""
     unit = zipfix.one(rf'<Unit\b[^>]*\bname\s*=\s*["\']{UNIT}["\'][^>]*>.*?</Unit>', text, f"unit {UNIT}")
     line = zipfix.one(r"<Tactics>([^<]*)</Tactics>", unit.group(), f"the tactics of {UNIT}")
     now = line.group(1).strip().lower()
@@ -34,8 +36,13 @@ def own_tactics(text):
         return text
     if now != OLD_TACTICS:
         raise ValueError(f"{UNIT} has the tactics {now}, not {OLD_TACTICS}")
-    start, end = (unit.start() + n for n in line.span(1))
-    return text[:start] + NEW_TACTICS + text[end:]
+    speed = zipfix.one(r"<MaxVelocity>([^<]*)</MaxVelocity>", unit.group(), f"the speed of {UNIT}")
+    if float(speed.group(1)) != OLD_SPEED:
+        raise ValueError(f"{UNIT} goes at {speed.group(1)}, not {OLD_SPEED}")
+    for found, new in sorted(((line, NEW_TACTICS), (speed, NEW_SPEED)), key=lambda e: -e[0].start(1)):
+        start, end = (unit.start() + n for n in found.span(1))
+        text = text[:start] + new + text[end:]
+    return text
 
 
 def new_looks(text):
@@ -57,7 +64,7 @@ SPEC = {
     "name": "armoured-cannon",
     "backup": "armoured-cannon-backup",
     "originals": "originals.json",
-    "edits": {"data/protoy.xml": own_tactics, "data/techtreey.xml": new_looks},
+    "edits": {"data/protoy.xml": own_unit, "data/techtreey.xml": new_looks},
     "sources": [
         {
             "folder": "files",

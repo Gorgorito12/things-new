@@ -96,6 +96,8 @@ Outcome ApplyStealthTargeting(const Config& config);
 Outcome ApplyAutoScout(const Config& config);
 Outcome ApplyMoveStart(const Config& config);
 Outcome ApplyTowBend(const Config& config);
+Outcome ApplyTowTurn(const Config& config);
+Outcome ApplyHitchToMove(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
@@ -537,10 +539,14 @@ inline constexpr Feature kFeatures[] = {
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
     {"nurseryFactor", ApplyNurseryFactor},
     {"moveStartAnimation", ApplyMoveStart},
+    // Before towBend: it sets the heading that key draws from, in the same tick.
+    {"towTurn", ApplyTowTurn},
     // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
     {"towBend", ApplyTowBend},
     // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
     {"groupKeepsPace", ApplyGroupKeepsPace},
+    // No order constraint: its own site in the group update's member loop.
+    {"hitchToMove", ApplyHitchToMove},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.

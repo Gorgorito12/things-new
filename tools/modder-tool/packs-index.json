@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "f43536176b2e3444a4f52ed5777bd92efa16277c83386966fa833b4498f18ed1"
+  "sha256": "cf295604f8cd1c631b1896e79f85fe862faef1cd7294cbb1c2dad746a12ffa60"
  },
  "packs": {
   "_common": {
@@ -11,7 +11,7 @@
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "ce48a1d0cd481b1f573e7470a34a3d48bba470bd1611bf49e67b308b4dc53070"
+   "sha256": "1789b096b5e0ce7b79ec621dd9437698eee0896da4266ab245557d5102ab7671"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
@@ -159,7 +159,7 @@
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "65fb8e04dd1c7f730a263b8ae4b34e0c58b21bdd174c020e5bb5913928d01917"
+   "sha256": "e3aab40ff756f08dcc91c45811dd59aac7894be9c1c735d72a77440313e6fd6f"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",

@@ -15,19 +15,8 @@
   <anim>Death_by_range<component>hat_2</component></anim>
   <anim>Limber<component>hat_2</component></anim>
   <anim>Unlimber<component>hat_2</component></anim>
-  <anim>Bombard_ranged_idle<component>hat_2</component></anim>
-  <anim>Bombard_ranged_attack<component>hat_2</component></anim>
-  <anim>Bombard_reload<component>hat_2</component></anim>
-  <anim>Bombard_aim<component>hat_2</component></anim>
-  <anim>Bombard_ranged_bored<component>hat_2</component></anim>
-  <anim>Bombard_melee_idle<component>hat_2</component></anim>
-  <anim>Bombard_melee_attack<component>hat_2</component></anim>
-  <anim>Bombard_walk<component>hat_2</component></anim>
-  <anim>Bombard_jog<component>hat_2</component></anim>
-  <anim>Bombard_run<component>hat_2</component></anim>
   <anim>Bombard_limber<component>hat_2</component></anim>
   <anim>Bombard_unlimber<component>hat_2</component></anim>
-  <anim>Bombard_death<component>hat_2</component></anim>
  </attachment>
  <attachment>hat_3
   <component>hat_3
@@ -43,19 +32,8 @@
   <anim>Death_by_range<component>hat_3</component></anim>
   <anim>Limber<component>hat_3</component></anim>
   <anim>Unlimber<component>hat_3</component></anim>
-  <anim>Bombard_ranged_idle<component>hat_3</component></anim>
-  <anim>Bombard_ranged_attack<component>hat_3</component></anim>
-  <anim>Bombard_reload<component>hat_3</component></anim>
-  <anim>Bombard_aim<component>hat_3</component></anim>
-  <anim>Bombard_ranged_bored<component>hat_3</component></anim>
-  <anim>Bombard_melee_idle<component>hat_3</component></anim>
-  <anim>Bombard_melee_attack<component>hat_3</component></anim>
-  <anim>Bombard_walk<component>hat_3</component></anim>
-  <anim>Bombard_jog<component>hat_3</component></anim>
-  <anim>Bombard_run<component>hat_3</component></anim>
   <anim>Bombard_limber<component>hat_3</component></anim>
   <anim>Bombard_unlimber<component>hat_3</component></anim>
-  <anim>Bombard_death<component>hat_3</component></anim>
  </attachment>
  <attachment>hat_4
   <component>hat_4
@@ -71,19 +49,8 @@
   <anim>Death_by_range<component>hat_4</component></anim>
   <anim>Limber<component>hat_4</component></anim>
   <anim>Unlimber<component>hat_4</component></anim>
-  <anim>Bombard_ranged_idle<component>hat_4</component></anim>
-  <anim>Bombard_ranged_attack<component>hat_4</component></anim>
-  <anim>Bombard_reload<component>hat_4</component></anim>
-  <anim>Bombard_aim<component>hat_4</component></anim>
-  <anim>Bombard_ranged_bored<component>hat_4</component></anim>
-  <anim>Bombard_melee_idle<component>hat_4</component></anim>
-  <anim>Bombard_melee_attack<component>hat_4</component></anim>
-  <anim>Bombard_walk<component>hat_4</component></anim>
-  <anim>Bombard_jog<component>hat_4</component></anim>
-  <anim>Bombard_run<component>hat_4</component></anim>
   <anim>Bombard_limber<component>hat_4</component></anim>
   <anim>Bombard_unlimber<component>hat_4</component></anim>
-  <anim>Bombard_death<component>hat_4</component></anim>
  </attachment>
  <component>man
   <logic type="Tech">
@@ -161,56 +128,12 @@
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_deploy</file></assetreference>
   <component>man</component>
  </anim>
- <anim>Bombard_ranged_idle
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_ranged_attack
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_reload
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_aim
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_ranged_bored
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_melee_idle
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_melee_attack
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_walk
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_jog
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_run
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
-  <component>man</component>
- </anim>
  <anim>Bombard_limber
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_hitch</file></assetreference>
   <component>man</component>
  </anim>
  <anim>Bombard_unlimber
   <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_deploy</file></assetreference>
-  <component>man</component>
- </anim>
- <anim>Bombard_death
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_within</file></assetreference>
   <component>man</component>
  </anim>
 </animfile>

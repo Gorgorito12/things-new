@@ -11,7 +11,7 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
 3. Copy [`fahrpanzer.tactics`](files/data/tactics/fahrpanzer.tactics) into `data/tactics/`. It is `cannon.tactics` with a speed of 0
    in `Bombard` and 2.5 seconds from `Bombard` to `Limber`.
 4. In `data/protoy.xml`, in the unit `Fahrpanzer`, change `<Tactics>cannon.tactics</Tactics>` to
-   `<Tactics>fahrpanzer.tactics</Tactics>`.
+   `<Tactics>fahrpanzer.tactics</Tactics>`, and `<MaxVelocity>3.0000</MaxVelocity>` to `<MaxVelocity>3.4500</MaxVelocity>`.
 5. In `data/techtreey.xml`, add this effect to `GuardFahrpanzer`, `GuardFahrpanzerRo`, `GuardFahrpanzerBu`,
    `ImperialFahrpanzerGr`, `ImperialFahrpanzerSe`, `ImperialFahrpanzerRo` and `ImperialFahrpanzerBu`. It makes the cannons already
    built change their gunner:
@@ -21,18 +21,24 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
    	<Target type ='Player' /></Effect>
    ```
 6. Rebuild any compiled `.xmb` file beside them, or move the stale copies out of the game folder.
-7. Install Engine Extensions beside WoL's DLL and add this line to `engine-ext/engine-ext.cfg`:
+7. Install Engine Extensions beside WoL's DLL and add these lines to `engine-ext/engine-ext.cfg`:
 
    ```cfg
    towBend Fahrpanzer
+   towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
+   hitchToMove Fahrpanzer
+   groupKeepsPace Fahrpanzer
    ```
+
+   The last three change where the unit goes, so in multiplayer every player needs the same lines.
 
 The bend is in the `<linksection>` entries of the model's component: the bed, the doors, the turret, the barrel and the rear
 wheels are behind the hitch, and the front axle, the shafts and the front wheels turn with the horse. The key finds two bones
 by their names, `bone_hold` (the carriage) and `bone_dome` (the turret), and turns them as the unit aims. Keep those names if you
 export the model again.
 
-Place the unit from the Scenario Editor to try it, and check the launch log for `towBend: applied`. Without the DLL
-everything else works, but the carriage bends less, and it turns with the turret to aim.
+Place the unit from the Scenario Editor to try it, and check the launch log for `applied` after each of the four keys. Without the
+DLL the new models and clips work, but the carriage bends less, it turns with the turret to aim, and a cannon in Bombard stands
+still when it is sent less than 50 m away: press Limber first.
 
 To remove a manual install, restore the four files and delete the `armoured_*` files and `fahrpanzer.tactics`.

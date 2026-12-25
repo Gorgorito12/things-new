@@ -23,6 +23,7 @@ Contents:
 - [returningProjectile](#returningprojectile)
 - [turretArc](#turretarc)
 - [groupKeepsPace](#groupkeepspace)
+- [hitchToMove](#hitchtomove)
 - [accuracyTechs](#accuracytechs)
 - [broadsideMuzzleLimit](#broadsidemuzzlelimit)
 - [broadsideSoundSet](#broadsidesoundset)
@@ -9791,7 +9792,7 @@ Contract: [turretArc](../porting-to-another-dll.md#turretarc).
 
 Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `TurretAttackState` `0x48A65A` (13 B), `TurretFaceHead` `0x48AA9F` (14 B), `TurretGait` `0x48BA26` (7 B), `TurretAttackWait` `0x48BFC7` (21 B), `TurretAnimLength` `0x4939BD` (17 B), `TurretLaunchStart` `0x4995D5` (13 B), `TurretCycleGate` `0x4A1087` (10 B), `TurretDeploy` `0x4F6CDB` (18 B).
+Sites: `TurretAttackState` `0x48A65A` (13 B), `TurretFaceHead` `0x48AA9F` (14 B), `TurretAttackWait` `0x48BFC7` (21 B), `TurretAnimLength` `0x4939BD` (17 B), `TurretLaunchStart` `0x4995D5` (13 B), `TurretCycleGate` `0x4A1087` (10 B), `TurretDeploy` `0x4F6CDB` (18 B).
 
 ### src/attackactions.h
 
@@ -9994,6 +9995,7 @@ bool TurretMustTurn(const char* unit, const char* target);
 #include <vector>
 
 #include "../attackactions.h"
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../grannyhooks.h"
@@ -10008,7 +10010,6 @@ void UhcTurretFaceHook();    // hooks/turretarc_hooks.asm
 void UhcTurretLaunchHook();  // hooks/turretarc_hooks.asm
 void UhcTurretStateHook();   // hooks/turretarc_hooks.asm
 void UhcTurretGateHook();    // hooks/turretarc_hooks.asm
-void UhcTurretGaitHook();    // hooks/turretarc_hooks.asm
 void UhcTurretDeployHook();  // hooks/turretarc_hooks.asm
 std::int32_t g_uhcTurretOn = 0;
 std::int32_t g_uhcTurnCount = 0;  // turns beyond the arc under way: the attack state hook calls in only above 0
@@ -10663,21 +10664,6 @@ const Load* LoadingOf(std::int32_t id, std::int32_t now) {
   return it == g_loads.end() || it->second.fresh || it->second.ready <= now + kWaitSlack ? nullptr : &it->second;
 }
 
-// The walk, the jog or the run a unit is shown in (0, 1, 2). The game picks it anew at every step from the speed of
-// that one step (0x48BA26: the jog from a quarter of the way between the proto's MaxVelocity and MaxRunVelocity, the
-// run from three quarters). With steps of 1 or 2 ms (hundreds of frames a second) the rounding of the position makes
-// that speed jump by a fifth from one step to the next, and a unit in a group changed its clip up to 70 times a second.
-struct Gait {
-  std::int32_t last = -1;      // game ms of the last call
-  std::int32_t since = -1;     // game ms of the last change
-  float speed = 0.0f;          // the speed, evened out
-  int tier = 0;
-  int stock = 0;               // for the log: the game's pick at the last step, its changes and ours in this stretch
-  int stockChanges = 0, changes = 0, steps = 0;
-  std::int32_t logged = -1;
-};
-std::unordered_map<std::int32_t, Gait> g_gaits;  // unit ID -> its pace
-
 // The course a unit has gone, from its place at each update. The game faces a moving unit along the last step it made,
 // and the step that ends a walk can be less than a millimetre long, in any direction: the unit then stands, or lies
 // down, facing anywhere (a camel that came along +90 degrees lay down at -14). A heading that jumps so in one update,
@@ -10697,10 +10683,6 @@ constexpr float kStretch = 0.15f;             // metres: long enough for the rou
 constexpr std::int32_t kCourseFresh = 400;    // ms after the last stretch in which a jump is put back
 constexpr float kJump = 25.0f;                // degrees in one update, and beyond twice the proto's turn
 
-constexpr float kGaitEven = 0.12f;            // s: the speed's time constant
-constexpr float kGaitBand = 0.06f;            // of the way between walk and run: past a limit by this, to change
-constexpr std::int32_t kGaitHold = 250;       // ms a pace is kept
-constexpr std::int32_t kGaitGap = 300;        // ms without a call: a new walk
 
 const Turn* TurnOf(std::int32_t id) {
   const auto it = g_turns.find(id);
@@ -11888,7 +11870,6 @@ void TickWalks(char* world, std::int32_t now) {
 void ResetForDataLoad(char*) {
   g_protoAim.clear();
   g_loads.clear();
-  g_gaits.clear();
   g_courses.clear();
   g_uhcLoadCount = 0;
 }
@@ -12200,56 +12181,6 @@ std::int32_t __stdcall UhcTurretDeploy(const char* action) {
   return hold(t);
 }
 
-// From the head of FUN_0048BA26 (which moving animation for this speed): the speed of the step is replaced by the
-// proto's own speed for the pace the unit keeps, so the game picks that one.
-void __stdcall UhcTurretGait(const char* unit, float* speed) {
-  if (unit == nullptr || AimOf(unit) < 0) {
-    return;
-  }
-  const char* proto = Field<const char*>(unit, 0x5C);
-  const float walk = Field<float>(proto, 0x80), run = Field<float>(proto, 0x84), way = run - walk;
-  if (way < 0.2f) {
-    return;
-  }
-  const std::int32_t now = Now(World());
-  Gait& g = g_gaits[Field<std::int32_t>(unit, 0x10)];
-  const float low = walk + 0.25f * way, high = walk + 0.75f * way, band = kGaitBand * way;
-  const int stock = *speed >= high ? 2 : *speed >= low ? 1 : 0;
-  if (g.last < 0 || now < g.last || now - g.last > kGaitGap) {
-    g = Gait{};
-    g.speed = *speed;
-    g.tier = g.stock = stock;
-    g.since = g.logged = now;
-  } else if (now > g.last) {
-    g.speed += (*speed - g.speed) * (1.0f - std::exp(-static_cast<float>(now - g.last) / (kGaitEven * 1000.0f)));
-    const float up = g.tier == 0 ? low + band : high + band, down = g.tier == 2 ? high - band : low - band;
-    const int next = g.tier < 2 && g.speed > up ? (g.speed > high + band ? 2 : 1)
-                     : g.tier > 0 && g.speed < down ? (g.speed < low - band ? 0 : 1) : g.tier;
-    if (next != g.tier && now - g.since >= kGaitHold) {
-      g.tier = next;
-      g.since = now;
-      ++g.changes;
-    }
-  }
-  g.last = now;
-  if (g_log) {
-    ++g.steps;
-    g.stockChanges += stock != g.stock ? 1 : 0;
-    g.stock = stock;
-    static unsigned gaitLines = 0;
-    if (now - g.logged >= 2000) {
-      if (g.stockChanges >= 10 && gaitLines < 60) {
-        ++gaitLines;
-        uhc::Log(L"turretArc: %d ms, unit %d in %d steps of its walk: the game picks another pace %d times, shown %d",
-                 now, Field<std::int32_t>(unit, 0x10), g.steps, g.stockChanges, g.changes);
-      }
-      g.logged = now;
-      g.steps = g.stockChanges = g.changes = 0;
-    }
-  }
-  *speed = g.tier == 0 ? walk : g.tier == 1 ? walk + 0.5f * way : run;
-}
-
 // From 0x4995D5 in the projectile launch: the shot's start (world) turned about the turret's pivot by the gun's yaw.
 void __stdcall UhcTurretLaunch(const char* unitAction, const char* unit, float* start, const float* aimPoint) {
   if (unit == nullptr || start == nullptr || aimPoint == nullptr) {
@@ -12415,17 +12346,17 @@ Outcome ApplyTurretArc(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("turretArc", {&sites::kTurretFaceHead, &sites::kTurretLaunchStart, &sites::kTurretAttackState,
-                               &sites::kTurretAttackWait, &sites::kTurretCycleGate, &sites::kTurretGait,
+                               &sites::kTurretAttackWait, &sites::kTurretCycleGate,
                                &sites::kTurretAnimLength, &sites::kTurretDeploy}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddWorldTick(&Tick) ||
-      !AddGrannySampleObserver(&AfterSample, "turretArc")) {
+      !AddGrannySampleObserver(&AfterSample, "turretArc") ||
+      !AddEvenPace("turretArc", [](const char* unit) { return AimOf(unit) >= 0; })) {
     return Outcome::kFailed;
   }
   if (!WriteJmp(sites::kTurretFaceHead.va, reinterpret_cast<const void*>(&UhcTurretFaceHook), 6) ||
       !WriteJmp(sites::kTurretLaunchStart.va, reinterpret_cast<const void*>(&UhcTurretLaunchHook), 9) ||
       !WriteJmp(sites::kTurretAttackState.va, reinterpret_cast<const void*>(&UhcTurretStateHook), 7) ||
       !WriteJmp(sites::kTurretCycleGate.va, reinterpret_cast<const void*>(&UhcTurretGateHook), 6) ||
-      !WriteJmp(sites::kTurretGait.va, reinterpret_cast<const void*>(&UhcTurretGaitHook), 5) ||
       !WriteJmp(sites::kTurretDeploy.va, reinterpret_cast<const void*>(&UhcTurretDeployHook), 6)) {
     return Outcome::kFailed;
   }
@@ -12455,7 +12386,6 @@ UhcTurretLaunch PROTO STDCALL :DWORD, :DWORD, :DWORD, :DWORD
 UhcTurretHold PROTO STDCALL :DWORD
 UhcTurretStateZero PROTO STDCALL :DWORD
 UhcTurretGate PROTO STDCALL :DWORD
-UhcTurretGait PROTO STDCALL :DWORD, :DWORD
 UhcTurretDeploy PROTO STDCALL :DWORD
 
 EXTERNDEF g_uhcTurretOn:DWORD    ; above 0 while the key has a unit to serve
@@ -12468,7 +12398,6 @@ faceContinue    dd 0048AAA5h    ; mov eax,[esi]: the stock body after the three 
 launchContinue  dd 004995DEh    ; fsub dword ptr [esp+20h]: the shot's direction, after the two re-executed here
 stateContinue   dd 0048A661h    ; ja 48A728h: the state switch, on the flags of the cmp re-executed here
 gateContinue    dd 004A108Dh    ; cmp dword ptr [esi+4],0: the gate of an attack cycle after its first three
-gaitContinue    dd 0048BA2Bh    ; mov esi,ecx: the moving animation for a speed after its first three
 deployContinue  dd 004F6CE1h    ; mov eax,[ecx+13Ch]: the time of a tactic change goes on
 deployLeave     dd 004F6D30h    ; pop esi / add esp,8 / ret
 stateWait       dd 0048BFC7h    ; the stock wait of a slow turner: vtable+34h(0), then the update's epilogue
@@ -12593,26 +12522,6 @@ stock:
     mov esi, ecx
     jmp gateContinue
 UhcTurretGateHook ENDP
-
-; Replaces sub esp,0Ch / push ebx / push esi (5 bytes) at 0x48BA26, the head of FUN_0048BA26, int thiscall(unit, float
-; speed, float* paceSpeed), ret 8: the walk, jog or run animation for a speed. UhcTurretGait puts the speed of the pace
-; the unit keeps in the argument's slot (the caller's, dead after the call); then the stock function runs.
-UhcTurretGaitHook PROC
-    TRACE_ONCE "turretArc pace (0x48BA26)"
-    cmp g_uhcTurretOn, 0
-    je stock
-    push ecx
-    lea eax, [esp+8]                    ; the speed (above the return address and the push)
-    push eax
-    push ecx
-    call UhcTurretGait
-    pop ecx
-stock:
-    sub esp, 0Ch
-    push ebx
-    push esi
-    jmp gaitContinue
-UhcTurretGaitHook ENDP
 
 ; Replaces mov ecx,[0C66234h] (6 bytes) at 0x4F6CDB, in the update of a tactic change (unit action 2Ah, vtable method
 ; 0x4F6CA5): its clip is shown, the elapsed time [esi+68h] is about to grow. ESI = the action. UhcTurretDeploy returns 1
@@ -12963,6 +12872,192 @@ go: push ebx                        ; stolen 0x9DF2FD
     mov ebx, ecx                    ; stolen 0x9DF303
     jmp holdNext
 UhcGroupHoldHook ENDP
+
+END
+```
+
+## hitchToMove
+
+Contract: [hitchToMove](../porting-to-another-dll.md#hitchtomove).
+
+Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `HitchToMoveLimit` `0x6AA3AA` (45 B).
+
+### src/features/hitchtomove.cpp
+
+```cpp
+// hitchToMove: a cannon that cannot move in its deployed mode is hitched up by any order that sends it away.
+//
+// Stock: a unit of AbstractArtillery ordered to go more than 50 m takes its tactic named Limber first (FUN_004F9E05, the
+// group's member loop, 0x6AA3AA); under that it goes in the tactic it is in, slowly. A cannon whose Bombard has a
+// <speedmodifier> of 0 then stands still for ever, with the order still open: told to attack a House 30 to 48 m away
+// (range 26) it neither went nor fired.
+//
+// hitchToMove: for the listed units, while their tactic has no speed, 2 m of way are enough. The order goes on when it is
+// hitched, and the attack deploys it again, as in stock beyond 50 m. An order on a target in range does not come here.
+// Orders are numbered as they are given. When the cannon was deployed by a later one than the group's, the player told it
+// to deploy on its way: it stays, as in stock.
+// Hook: hooks/hitchtomove_hooks.asm.
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../worldtick.h"
+
+extern "C" {
+void UhcHitchToMoveHook();
+float g_hitchDistance = 2.0f;  // metres of way left; read by the hook
+}
+
+namespace {
+
+constexpr std::uint8_t kChangesMode = 42;
+
+std::vector<std::string> g_protos;
+std::map<std::int32_t, std::int32_t> g_ordered;  // by unit: the order of its last change of mode
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+bool Listed(const char* unit) {
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  for (const std::string& p : g_protos) {
+    if (name != nullptr && _stricmp(p.c_str(), name) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A change of mode takes a second or more, so looking five times a second sees each one.
+void Tick(char* world, std::int32_t) {
+  static const char* previous = nullptr;
+  static std::int32_t last = 0;
+  const auto now = Field<std::int32_t>(world, 0x108);
+  if (world != previous || now < last) {
+    g_ordered.clear();
+    previous = world;
+  } else if (now - last < 200) {
+    return;
+  }
+  last = now;
+  const auto* units = Field<const char* const*>(world, 0x0C);
+  const auto count = units == nullptr ? 0 : Field<std::int32_t>(world, 0x10);
+  for (std::int32_t i = 0; i < count; ++i) {
+    if (!Listed(units[i])) {
+      continue;
+    }
+    const char* manager = Field<const char*>(units[i], 0x58);
+    const char* action = manager == nullptr ? nullptr : Field<const char*>(manager, 0x24);
+    if (action != nullptr && Field<std::uint8_t>(action, 0x60) == kChangesMode) {
+      g_ordered[Field<std::int32_t>(units[i], 0x10)] = Field<std::int32_t>(action, 0x0C);
+    }
+  }
+}
+
+}  // namespace
+
+// 1: a listed unit in a tactic with no speed, unless it was told to deploy after its group was told to go.
+extern "C" int __stdcall UhcHitchesToMove(const char* unit, const char* group) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* set = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+  if (set == nullptr || manager == nullptr || !Listed(unit)) {
+    return 0;
+  }
+  const std::int32_t now = Field<std::int32_t>(manager, 0xA8);
+  if (now < 0 || now >= Field<std::int32_t>(set, 0x14)) {
+    return 0;
+  }
+  const char* tactic = Field<const char* const*>(set, 0x10)[now];
+  if (tactic == nullptr || Field<float>(tactic, 0x2C) > 0.0f) {
+    return 0;
+  }
+  const auto change = g_ordered.find(Field<std::int32_t>(unit, 0x10));
+  if (change != g_ordered.end() && change->second > Field<std::int32_t>(group, 0x60)) {
+    return 0;
+  }
+  static int told = 0;
+  if (told < 20) {
+    ++told;
+    uhc::Log(L"hitchToMove: unit %d is hitched up to go where it is sent", Field<std::int32_t>(unit, 0x10));
+  }
+  return 1;
+}
+
+namespace uhc {
+
+Outcome ApplyHitchToMove(const Config& config) {
+  const auto* entries = config.All("hitchToMove");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& line : *entries) {
+    if (line.empty() || line.front().empty()) {
+      Log(L"hitchToMove: expected <proto> [<proto> ...]");
+      return Outcome::kFailed;
+    }
+    g_protos.insert(g_protos.end(), line.begin(), line.end());
+  }
+  if (!VerifyAll("hitchToMove", {&sites::kHitchToMoveLimit}) || !AddWorldTick(&Tick) ||
+      !WriteJmp(sites::kHitchToMoveLimit.va, reinterpret_cast<const void*>(&UhcHitchToMoveHook), 6)) {
+    return Outcome::kFailed;
+  }
+  for (const std::string& proto : g_protos) {
+    Log(L"hitchToMove: %hs", proto.c_str());
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/hitchtomove_hooks.asm
+
+```asm
+; Hook for hitchToMove. Entered through a jmp written over the stock code; leaves through an explicit jmp to a verified
+; continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcHitchesToMove PROTO STDCALL unit:DWORD, grp:DWORD
+EXTERN g_hitchDistance:REAL4
+
+.data
+stockLimit  dd 006AA3B0h    ; mov eax,[esi+44h]: 30 m for some players
+compareWay  dd 006AA3C8h    ; fxch / fcompp: more way left than ST0?
+
+.code
+
+; Replaces fld [0C01BFCh] = 50.0 (6 bytes) at 0x6AA3AA in FUN_004F9E05: ESI = the member, EBP = the group, ST0 = the way its group has
+; left. EAX, ECX, EDX and the flags are dead at both continuations.
+UhcHitchToMoveHook PROC
+    TRACE_ONCE "hitchToMove (0x6AA3AA)"
+    push ebp                        ; the group
+    push esi
+    call UhcHitchesToMove           ; leaves ST0 alone (no x87 code)
+    test eax, eax
+    jne short_way
+    fld dword ptr ds:[0C01BFCh]     ; stolen
+    jmp stockLimit
+short_way:
+    fld g_hitchDistance
+    jmp compareWay
+UhcHitchToMoveHook ENDP
 
 END
 ```

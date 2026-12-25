@@ -58,7 +58,7 @@
 		<active>0</active>
 	</action>
 	<tactic>
-		Normal
+		Limber
 		<speedmodifier>0.8333</speedmodifier>
 		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
 		<autoattacktype>LogicalTypeRangedUnitsAutoAttack</autoattacktype>

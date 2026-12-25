@@ -624,6 +624,24 @@ SITES = [
     ("GroupWaitPace", 0x4FAAA5, 0x10),
     # fmul 0.6 on the pace of a member that waits ahead of its slot (after call 48B891h), and what follows it
     ("GroupAheadPace", 0x6A9DAA, 0x17),
+    # towTurn: a member's step (FUN_004FA03B), its pace [esp+14h] about to be multiplied by the update's time: mov
+    # ebx,[0C66234h] (6 B, replaced) / fld [esp+14h]; and the same for a member ahead of its slot: mov edx,[ebx] / fld
+    # [esp+14h] (6 B, replaced) / fmul [edx+104h]. EBP = the member, [esp+38h] = the unit vector it steps along.
+    ("TowTurnPace", 0x4FA335, 0x0A),
+    ("TowTurnAheadPace", 0x6A9DC5, 0x0C),
+    # called: the group's direction, const Vec3* thiscall(group) (callers 0x6A9D08 in that step, ...), and the metres of
+    # its path that are left, float thiscall(group) (callers 0x6AA3A5, 0x4FAA11, 0x4FAA63)
+    ("TowTurnGroupWay", 0x480FC2, 0x20),
+    ("TowTurnWayLeft", 0x4FA8F8, 0x1A),
+    # 0x4FAAB5: the group's update, after its members' steps: its pace [group+84h] eases toward [group+80h] (0x4FAADF)
+    ("TowTurnHold", 0x4FAAB5, 7),
+    # a member's own pace in its group, with its tactic and what slows it: float thiscall(group, unit), ret 4 (caller 0x4FA24B)
+    ("TowTurnMemberPace", 0x4F9BCB, 0x0C),
+    # shows an animation on one visual, an attached one too: bool thiscall(visual, anim, variant, bool repeats), ret 0Ch
+    ("TowTurnShowPart", 0x4264C3, 0x0C),
+    # hitchToMove: the group's member loop (FUN_004F9E05) gives artillery its tactic Limber when more than 50 m of the
+    # way are left: fld [0C01BFCh] (6 B, replaced), 30 m for [player+4FCh] = 1, then the comparison at 0x6AA3C8.
+    ("HitchToMoveLimit", 0x6AA3AA, 0x2D),
     # the group's update (0x4F925A): it hands out the slots (call 0x4FB634), and it puts them in place (call 0x4FBC12)
     ("GroupAssignSlots", 0x4FB50D, 0x07),
     ("GroupPlaceSlots", 0x4FBBE5, 0x0D),

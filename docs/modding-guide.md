@@ -31,6 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-25 16:06 | [`hitchToMove`](#hitchtomove) | Added. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
+| Friday 2026-12-25 16:06 | [`towTurn`](#towturn) | Added. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Friday 2026-12-25 14:06 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Friday 2026-12-25 14:06 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -3734,6 +3736,7 @@ Attacks, armor, and what a hit does.
 | [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
 | [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
 | [`groupKeepsPace`](#groupkeepspace) | A group of only the listed units walks on at its own pace after an order instead of forming up again first. | **new** | Nothing. | confirmed (single player) |
+| [`hitchToMove`](#hitchtomove) | A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | **new** | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
 | [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | partly confirmed (on land only; see its section) |
@@ -5825,6 +5828,42 @@ A group with any other unit in it moves as before, and so does every other group
 - **Simulation:** changes where units walk: every player needs the same line.
 - **With other keys:** [`snareOnlyHitUnit`](bug-fixes.md#snareonlyhitunit) works on other instructions of the same functions.
 - **Log:** `groupKeepsPace: applied`, one line per proto, `hook reached: groupKeepsPace (0x4FAAA5)`, `(0x6A9DAF)`, `(0x4FB50F)`, `(0x4FBBED)` and `(0x9DF2FD)`.
+
+#### hitchToMove
+
+*A cannon that cannot move while it is deployed gets hitched up by any order that sends it away.*
+
+**Added:** Friday 2026-12-25 16:06
+
+```cfg
+hitchToMove Fahrpanzer
+```
+
+List the protos, on one line or on several.
+
+The game hitches artillery up by itself only when it has more than 50 m to go. Nearer than that the cannon goes in the mode it
+is in, slowly. If that mode has a speed of 0, as the Armoured Cannon's Bombard in the pack
+[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), it stands still with the order open: told to attack a
+building 34 m away with a range of 26, it neither goes nor fires. With the key:
+
+- an order to move, or to attack something out of its range, hitches it up first, and it goes;
+- an attack deploys it again once it is in range, as it already does from farther away;
+- a target in range is fired at from where the cannon stands;
+- a cannon that you deploy on its way stays there. It does not hitch up again to finish the old order.
+
+A listed unit whose deployed mode has a speed is left as it is.
+
+**The unit's tactics file needs a tactic named `Limber`, with or without this key.** For any unit of `AbstractArtillery` the
+game asks for the tactic of that name when it is sent more than 50 m away. If the file has none, the unit takes the order and
+stands still. So a cannon with a single mode has to name that mode `Limber`, whatever its button says. The
+one-mode Cohete and Mussak of [`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt) do.
+
+- **Tested in WoL (2026-12-25, single player):** Armoured Cannons in Bombard ordered to attack buildings 30, 34, 48 and 58 m
+  away: all hitch up, stop at about 29.5 m from its middle and fire. An enemy that walks in and out of range does not make a
+  cannon hitch up. One deployed on its way stays deployed.
+- **Simulation:** changes where units go: every player needs the same line.
+- **Log:** `hitchToMove: applied`, one line per proto, `hook reached: hitchToMove (0x6AA3AA)`, and a line for each of the first
+  20 units it hitches up.
 
 #### turretArc
 
@@ -12446,6 +12485,7 @@ What the panels and the fog of war show.
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
+| [`towTurn`](#towturn) | A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | **new** | Nothing. With two clips of the team it also steps sideways in the turn. | confirmed (single player) |
 | [`towBend`](#towbend) | A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. With a turret, the carriage stays still while it aims. | **new** | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. | confirmed (single player) |
 | [`editorSearch`](#editorsearch) | The scenario editor's Objects palette, its Forbidden Units/Techs dialog and its trigger editor (the Type list and the unit, unit type and tech lists, and the list of triggers) get a search field: typing part of a name keeps only the entries that match. | **new** | The search fields in `uieditorpalettes.xml`, `uiforbiddenunitstechs.xml` and `uitriggereditor.xml`: `wol-fixes/editor` has the three. | confirmed (editor, UI) |
 | [`editorAutosave`](#editorautosave) | The scenario editor saves the open scenario every few minutes to `autosave-1` ... `autosave-3`, the oldest overwritten, and the scenario keeps its own name. | **new** | Nothing. | confirmed (editor) |
@@ -14282,6 +14322,56 @@ turn, and the gun bends as far as the frame rate lets it.*
   transforms), which shows only because the scene runs at 600 fps; at 60 fps it is under half a percent of a frame.
   Measured before the 3 degree rule, which adds no work.
 
+#### towTurn
+
+*A horse that pulls a cannon turns in a curve, instead of jumping to its new place.*
+
+**Added:** Friday 2026-12-25 16:06
+
+```cfg
+towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
+```
+
+One line per proto:
+
+| Value | Meaning |
+|---|---|
+| `Fahrpanzer` | The proto. |
+| `70` | How many degrees a second it turns at most, from 5 to 1000. |
+| `2.33` | How many metres ahead of the unit's position its team is drawn, from 0 to 20. |
+| two names, optional | Animations in the team's own anim file: for a turn to the left and to the right. |
+
+The game moves a unit straight toward its new place at once, at full speed, and turns it meanwhile. With a horse well ahead of
+the unit's position, that swings the horse several metres sideways in half a second. With the key, in tow:
+
+- the unit goes where it looks, so the horse walks a curve and the piece follows it;
+- it slows down by up to a quarter in the turn, and more only when the end of its way is too near for the curve;
+- after a turn it comes back to the line of its group, which slows down for it: almost to a stop when all of the group are
+  listed units, and to 60 % of its speed when there are others in it, so an army does not stand still for its cannons;
+- behind its place it goes a tenth faster at most. The game lets such a unit run at one and a half times its speed;
+- ahead of its place it goes slower, so that it arrives with the others;
+- hitched up again, it starts from where its carriage points.
+
+At 70 degrees a second a turn of 90 degrees takes about 1.6 s, and one of 180 about 3 s. The unit is in tow in its tactic
+`Limber`; one with no tactic of that name is always in tow. A unit that is deployed is left to the game.
+
+The two animations are for the team that is attached to the unit, such as the horse. They need the length and the beats of its
+walk: one takes over from it in the middle of a stride and gives it back after the turn. Leave them out and the horse trots straight in the turn
+too.
+
+To make the piece bend at the hitch, add [`towBend`](#towbend). For groups, [`groupKeepsPace`](#groupkeepspace) keeps the
+formation from going round itself after each order. The pack
+[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) turns on the three of them and `hitchToMove`.
+
+- **Tested in WoL (2026-12-25, single player):** one Armoured Cannon round right angles and back the way it came; five of them
+  ordered together round three corners, at 3.2 m/s on average, never nearer than 2 m to each other; two of them in one group
+  with six Hussars, all in one line at the end; a new order in the middle of a turn, and one killed in a turn.
+- **In narrow places** the units of a group still stop for a moment when they get in each other's way. Five cannons through a
+  gap between houses, there and back: 8 stops, 1.8 s in all, with the key; 13 stops, 7.0 s, without it.
+- **Simulation:** changes where units walk: every player needs the same line.
+- **Not tested:** multiplayer.
+- **Log:** `towTurn: applied`, one line per proto and `hook reached: towTurn (0x4FA335)`.
+
 #### towBend
 
 *Make a towed cannon or cart bend at the hitch when the animal in front turns.*
@@ -14303,7 +14393,8 @@ it goes on turning, so the horse glides round with its legs still. With the key:
 - it bends by up to 65 degrees, as the front wheels of a wagon do; in a sharper turn it is dragged round with the horse;
 - a unit that stops or dies in the middle of a turn stays bent. It goes straight as it moves on, or in a third of a
   second when it leaves its tactic `Limber` (a unit with no tactic of that name, such as a cart, is always in tow);
-- the unit keeps its walk animation until its turn ends;
+- the unit keeps its walk animation until its turn ends, and does not go back and forth between the walk and the jog, which
+  started the clips of the horse again many times a second in a group;
 - ready to fire, a carriage with a turret stays as it stopped and only the turret turns to aim. Back in tow, the turret
   goes back to the rear by the shorter way and the carriage stays as it stands until the unit moves.
 
@@ -14314,7 +14405,7 @@ how much of the carriage's heading the turret must not follow. A model without t
 while it is ready to fire (`speedModifier` 0 in its tactics file), or its carriage slides without turning.
 
 The wheels of the piece are taken to be 1.7 metres behind the hitch, as those of the falconet and the Armoured Cannon.
-It changes only what is drawn. No order waits, and the turn takes the time it took.
+It changes only what is drawn: the unit goes where it went, and turns as fast. [`towTurn`](#towturn) makes the turn itself a curve.
 
 The unit's anim file needs the `<linksection>` entries that tell the game where the model bends and which meshes are
 behind the hitch, as the stock falconet's has. A model of one single mesh cannot bend. The pack

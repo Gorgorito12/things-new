@@ -2,14 +2,15 @@ Armoured Cannon animations, for Wars of Liberty
 
 In Engine Ext Manager, install the latest Engine Extensions DLL, then open
 Packs, select Armoured Cannon animations and press Apply. The unit is the
-mod's own Fahrpanzer; its damage, range, rate of fire, speed in tow and cost
-stay the same.
+mod's own Fahrpanzer; its damage, range, rate of fire and cost stay the
+same. In tow it goes 15% faster: 3.45 metres a second instead of 3.
 
 To fire, the gunner gets up, goes in by the doors and shuts them, and the
 horse walks off a few steps and is gone. In Bombard the cannon has no horse
 and does not move from its place: only the turret goes round. Back to Limber,
 the horse steps back into the shafts and the gunner comes out and sits down.
-That takes 2.5 seconds; it took 4. To move the cannon, press Limber first.
+That takes 2.5 seconds; it took 4. An order to move, or to attack something
+out of range, does it by itself, and the cannon deploys again to fire.
 
 When it fires, the barrel goes back into the turret by almost half of what
 shows of it, and comes out again on its own, more slowly. The muzzle has a
@@ -26,24 +27,37 @@ cannons already built too. The doors are plain steel, and the wheels are flat
 discs cut out by the texture, which leaves the model with a fifth of its
 triangles.
 
-The manager turns on towBend for it. With the key the turret rolls behind the
+The manager turns on four keys for it.
+
+towTurn: in tow the horse turns in a curve, at 70 degrees a second, instead
+of jumping to its new place. hitchToMove: an order from Bombard hitches the
+cannon up when it has to go. groupKeepsPace: several of them chosen together
+walk on after an order without going round each other first. These three
+change where the unit goes: in multiplayer every player needs them.
+
+towBend changes only what is drawn. With it the turret rolls behind the
 hitch as a real trailer does, bent by up to 65 degrees at any frame rate, and
 the horse keeps walking until the turn ends. Ready to fire, the carriage stays
 as it stopped while the turret aims; back in tow, both stay as they are until
 the unit moves. Without the key it bends less, and to aim the whole cannon
-turns with the turret. The key changes only what is drawn.
+turns with the turret.
 
 The pack replaces Fahrpanzer.xml, the unit's anim file, and adds its own
 tactics file, fahrpanzer.tactics, because some 30 cannons share the mod's. In
-protoy.xml the Fahrpanzer names it, and in techtreey.xml its seven
+protoy.xml the Fahrpanzer names it and has its new speed, and in techtreey.xml its seven
 improvements refresh the look of the unit. If your copy of one of these places
 is not as the mod has it, the pack refuses it and writes nothing; MANUAL.md
 says what to do by hand.
 
-Remove in Engine Ext Manager puts the previous files back and takes the key
+Remove in Engine Ext Manager puts the previous files back and takes the keys
 out.
 
 For console use, keep this folder beside wol-fixes/_common and run
 python apply_fix.py <WoL folder>. Use --check to inspect or --restore to undo
-the installation. The script does not write the key: add the line
-towBend Fahrpanzer to engine-ext/engine-ext.cfg.
+the installation. The script does not write the keys: add these lines to
+engine-ext/engine-ext.cfg.
+
+towBend Fahrpanzer
+towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
+hitchToMove Fahrpanzer
+groupKeepsPace Fahrpanzer
