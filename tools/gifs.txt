@@ -418,6 +418,8 @@ editorAutosave-wol 18 36 3 800:640:0:0
 editorAutosave-wol-control 18 36 3 800:640:0:0
 selectFattened-wol 5 36 3
 selectFattened-wol-control 5 36 3
+overlappingGroups-wol 1.5 23.5 2 800:96:0:84+800:340:500:430+800:60:500:925
+overlappingGroups-wol-control 1.5 23.5 2 800:96:0:84+800:340:500:430+800:60:500:925
 progressPie-wol 1 12 1 800:330:0:0
 progressPie-wol-control 1 12 1 800:330:0:0
 garrisonConvert-wol 0 14 1.5

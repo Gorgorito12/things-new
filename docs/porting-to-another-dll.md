@@ -1039,11 +1039,27 @@ Code: [game-files](porting-code/game-files.md#menuoptions).
   `uhc-options.cfg`), else the key's own line (present: on, absent: off), removes the key's lines (off) or adds an empty
   one (on without a line). The keys then apply as usual. In a DLL whose keys read the cfg each on their own, do the same
   before they run.
-- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox): never removed from the cfg; the key
+- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox; `overlappingGroups` is another): never removed from the cfg; the key
   applies and reads the choice, and the setter hook calls it on each new one, so the rings come or go at once. In
   `displayedRange`, a flag read first by the world tick and the ghost observer: off, they take down what they hung and
   draw nothing.
 - **Why it can differ between players:** only keys that change nothing of the simulation can be named.
+
+### overlappingGroups
+
+Code: [interface](porting-code/interface.md#overlappinggroups).
+
+- **What it adds:** a unit can be in several control groups. A live switch of `menuOptions` (field
+  `OptionOverlappingGroups`, a CheckBox); without it, always on when the key is in the cfg.
+- **Three calls redirected**, each hook with the arguments and the return of the function it stands for:
+  - `0x931A50` (`call 4716FCh`, ECX = the selection, one stack argument, `ret 4`): the group is the caller's second
+    argument, `[esp+24h]` at the hook's entry. Point `[selection+48h]` at an array of ten lists of which only the
+    group's own is real and the rest are empty (`{0, 0, 0}`), call `0x4716FC`, put the pointer back.
+  - `0x8EB846` (`call 92FC1Ah`, `ret 0Ch`): call it, and remember which of the ten lists have the unit's ID.
+  - `0x8EB8E7` (`call 93197Bh`, `ret 8`): call it; if the group's list now has the new unit, append its ID to the other
+    lists remembered (`0x401F74(list, &id)`).
+- **Why it can differ between players:** the lists are local, and the network commands of the three functions are sent as
+  in the stock game.
 
 ### rendererOption
 

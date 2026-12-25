@@ -116,7 +116,9 @@ def _pack(name, **more):
 NEEDS = {
     "rendererOption": [{"kind": "options-field", "fields": ["OptionRenderer"]}, {"kind": "dxvk"}],
     "menuOptions": [{"kind": "options-field", "fields": "named"},
-                    _pack("options-menu", optional=True, why="the Show Range Rings box, for displayedRange")],
+                    _pack("options-menu", optional=True, why="the Show Range Rings box, for displayedRange"),
+                    _pack("control-groups", optional=True, why="the Overlapping Control Groups box, for overlappingGroups")],
+    "overlappingGroups": [_pack("control-groups", optional=True, why="its switch in the options menu, off at the start")],
     "displayedRange": [{"kind": "art"}, _pack("options-menu", optional=True, why="its switch in the options menu")],
     "veterancyBonus": [{"kind": "art"}],
     "overhealHitpointBars": [{"kind": "art"}],

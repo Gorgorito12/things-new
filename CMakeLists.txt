@@ -162,6 +162,7 @@ set(UHC_SOURCES
   src/features/selection.cpp
   src/features/loadingscreens.cpp
   src/features/selectfattened.cpp
+  src/features/controlgroups.cpp
   src/features/modelcache.cpp
   src/features/dmgpartbone.cpp
   src/features/faith.cpp
@@ -275,6 +276,7 @@ set(UHC_SOURCES
   src/hooks/clothfill_hooks.asm
   src/hooks/lastinline_hooks.asm
   src/hooks/menuoptions_hooks.asm
+  src/hooks/controlgroups_hooks.asm
   src/hooks/bwraura_hooks.asm
   src/hooks/civfirsttc_hooks.asm
   src/hooks/scenariocivs_hooks.asm

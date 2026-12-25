@@ -2097,6 +2097,21 @@ The granny analysis of the old stacks is `granny.py` / `grannyeip.py` in the sam
 with its main thread at 100 % (in `MultiByteToWideChar` / `CompareStringW`) and had to be killed. It is not known
 whether the tracer caused it.
 
+## Overlapping control groups (2026-12-25)
+
+What `overlappingGroups` costs, asked before it was built: copy of WoL, 473 units of the player on an empty map, a still
+camera, `perfStats` frame times, 12 rounds of 4 s of each case, alternated.
+
+| Groups | Frame, mean | Frame, median of the rounds |
+|---|---|---|
+| None | 7.417 ms | – |
+| Nine of 22 units, no unit in two (what stock allows) | 7.517 ms | 7.501 ms |
+| Nine of the same 75 units (only with the option) | 7.511 ms | 7.515 ms |
+
+Per round, overlapping minus apart: median +0.04 ms, higher in 6 of the 12. The groups' cost is the buttons' (one update
+each per frame, counted with breakpoints), the same with and without overlap. Ctrl+n with 75 units: 5.04 ms on, 5.16 ms
+off. A first pass of 5 rounds of 8 s had one round at 9.2 ms for the overlapping case; it did not come back in the 12.
+
 ## Unit abilities in a full match (2026-12-19)
 
 `legacybench.py` on a saved scenario of 8 players in two teams, 200 units each, every group 20 m from an enemy one: 45 s from the

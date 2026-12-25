@@ -19,10 +19,10 @@
   {
    "key": "menuOptions",
    "group": "Performance",
-   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange.",
-   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine or OptionDisplayedRange: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but displayedRange's: its rings come or go at once, also during a match (that key is applied either way, with its own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
+   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups.",
+   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange or OptionOverlappingGroups: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange and overlappingGroups: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
    "example": [
-    "bufferedFileReads fastVertexFill fastLastInLine displayedRange"
+    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -40,6 +40,12 @@
      "pack": "options-menu",
      "optional": true,
      "why": "the Show Range Rings box, for displayedRange"
+    },
+    {
+     "kind": "pack",
+     "pack": "control-groups",
+     "optional": true,
+     "why": "the Overlapping Control Groups box, for overlappingGroups"
     }
    ],
    "aliases": []
@@ -3473,6 +3479,28 @@
    "aliases": []
   },
   {
+   "key": "overlappingGroups",
+   "group": "Interface",
+   "summary": "A unit added to a control group (Ctrl + 1 to 9) also stays in the other groups it is in; the stock game takes it out of them.",
+   "description": "A unit added to a control group (Ctrl + 1 to 9) also stays in the other groups it is in; the stock game takes it out of them. Each player's own groups only: what goes over the network is what the stock game sends. With \"menuOptions overlappingGroups\" the player switches it in the options menu, where it starts off without this line (the check box and that line come from a separate pack). Add \"log\" to log each unit kept in several groups.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#overlappinggroups",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "control-groups",
+     "optional": true,
+     "why": "its switch in the options menu, off at the start"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "moveStartAnimation",
    "group": "Interface",
    "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
@@ -3605,8 +3633,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 217,
-  "in_catalog": 211,
+  "handled_keys": 218,
+  "in_catalog": 212,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
