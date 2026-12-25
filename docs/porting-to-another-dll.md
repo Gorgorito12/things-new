@@ -1671,7 +1671,7 @@ proto and tactic. Test a move from rest and another move when the unit is alread
 
 Code: [interface](porting-code/interface.md#towbend). It needs `AddWorldTick`
 ([world tick](porting-code/helpers.md#world-tick)) and writes no code. Called functions, verify only: the unit lookup
-by ID, `0x4888D2` (the tactic's walk animation), `0x486E40` (show an animation) and `0x4264C3` (the same on one visual).
+by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animation).
 `towstand.cpp`, for a carriage with a turret, also needs the Granny sample hook of `grannyhooks.cpp`. `Claim` matters only if you add
 `moveStartAnimation` with `blend` too.
 

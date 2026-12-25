@@ -18,18 +18,22 @@ SPEC (a dict in each pack's apply_fix.py):
                 and then only the sources of the chosen variant (--variant, default SPEC["default_variant"]) are used
     skip        zip members that are not game files (a README inside the zip)
     remove      a file of the pack listing "old path -> new path" lines: the old paths are taken out on apply
+    edits       {path: function} for the game's XML files that the pack edits in place: the function takes the file's text
+                and returns it edited, the same text when it already is, and raises ValueError when it does not find
+                what it edits. The encoding and every other byte are kept, and a compiled copy (.xmb) is taken out
     originals   originals.json of the pack: {"targets": {path: SHA-256 of WoL's file, or null when WoL has none},
                 "removes": {path: SHA-256}}
 
 Apply checks every file first: a target must hold WoL's original bytes (or be absent where WoL has none) or the
 fix's own bytes; a file to remove must hold WoL's bytes or be gone already. Anything else stops it, nothing
-written ("other"), unless --force. Then it copies each file it replaces or removes to <WoL folder>\\<backup>\\,
+written ("other"), unless --force. An edit that does not fit stops it too, and --force does not change that. Then it copies each file it replaces or removes to <WoL folder>\\<backup>\\,
 writes the fix, removes the old copies, and writes <backup>\\manifest.json ("changed", "added", "removed",
 "folders", "variant"). --restore reads that manifest. Standard library only.
 """
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import sys
 import zipfile
@@ -45,6 +49,21 @@ def file_sha(path):
 
 def norm(rel):
     return rel.replace("\\", "/").strip("/")
+
+
+def one(pattern, text, what):
+    """The only match of the pattern, for an edit."""
+    found = list(re.finditer(pattern, text, re.S | re.I))
+    if len(found) != 1:
+        raise ValueError(f"{what}: found {len(found)} times, the pack needs exactly one")
+    return found[0]
+
+
+def edit_bytes(raw, edit):
+    """The file's text edited, its byte order mark, encoding and every untouched byte kept."""
+    bom, codec = next(((b, c) for b, c in ((b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be"), (b"\xef\xbb\xbf", "utf-8"))
+                       if raw.startswith(b)), (b"", "utf-8"))
+    return bom + edit(raw[len(bom):].decode(codec, errors="surrogateescape")).encode(codec, errors="surrogateescape")
 
 
 class Fix:
@@ -102,6 +121,19 @@ class Fix:
             z.close()
         return out
 
+    def edited(self, root):
+        """{path: (its bytes now, its bytes with the pack's edit)} for the files the pack edits in place."""
+        out = {}
+        for rel, edit in self.spec.get("edits", {}).items():
+            if not (root / rel).is_file():
+                raise SystemExit(f"apply_fix: {rel} is missing; nothing changed")
+            now = (root / rel).read_bytes()
+            try:
+                out[rel] = (now, edit_bytes(now, edit))
+            except ValueError as error:
+                raise SystemExit(f"apply_fix: {rel}: {error}; nothing changed")
+        return out
+
     def states(self, root, fixed=None):
         """{path: "fixed" | "original" | "other"} for the targets, {path: "removed" | "original" | "other"} for
         the files to remove."""
@@ -150,6 +182,8 @@ def main(spec, doc, argv=None, here=None):
         raise SystemExit("apply_fix: these files are not WoL's originals nor this pack's; nothing changed "
                          "(--force writes them anyway, with the same backup):\n  " + "\n  ".join(other[:12])
                          + (f"\n  ... and {len(other) - 12} more" if len(other) > 12 else ""))
+    edited = {rel: new for rel, (now, new) in fix.edited(root).items() if new != now}
+    compiled = [rel + ".xmb" for rel in spec.get("edits", {}) if (root / (rel + ".xmb")).is_file()]
     manifest = {"pack": spec["name"], "variant": fix.variant, "changed": [], "added": [], "removed": [],
                 "folders": []}
     backup.mkdir(parents=True)
@@ -169,7 +203,11 @@ def main(spec, doc, argv=None, here=None):
                 made.append(parent.relative_to(root).as_posix())
                 parent = parent.parent
             manifest["folders"] += [m for m in made if m not in manifest["folders"]]
-    for rel in fix.removes:
+    for rel in edited:
+        (backup / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(root / rel, backup / rel)
+        manifest["changed"].append(rel)
+    for rel in [*fix.removes, *compiled]:
         p = root / rel
         if p.is_file():
             (backup / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -179,13 +217,13 @@ def main(spec, doc, argv=None, here=None):
     for rel in manifest["changed"] + manifest["added"]:
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(fix.data(rel))
+        p.write_bytes(edited[rel] if rel in edited else fix.data(rel))
     for rel in manifest["removed"]:
         (root / rel).unlink()
     already = sum(1 for s in t.values() if s == "fixed")
     print(f"applied {spec['name']}" + (f" ({fix.variant})" if fix.variant else "")
           + f": {len(manifest['changed'])} files replaced, {len(manifest['added'])} added"
-          + (f", {len(manifest['removed'])} old copies removed" if fix.removes else "")
+          + (f", {len(manifest['removed'])} old copies removed" if manifest["removed"] else "")
           + (f", {already} already fixed" if already else "") + f"; backup in {backup}")
     return 0
 
@@ -218,8 +256,11 @@ def check(root, fix, applied):
     if r:
         gone = sum(1 for v in r.values() if v == "removed")
         print(f"old copies removed: {gone} of {len(r)}")
+    edits = [now == new for now, new in fix.edited(root).values()]
+    if edits:
+        print(f"edited: {sum(edits)} of {len(edits)}")
     print(f"backup: {'present (applied)' if applied is not None else 'none'}")
-    done = counts["fixed"] == len(t) and all(v == "removed" for v in r.values())
+    done = counts["fixed"] == len(t) and all(v == "removed" for v in r.values()) and all(edits)
     raise SystemExit(0 if done else 1)
 
 

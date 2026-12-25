@@ -1165,7 +1165,6 @@ SITES = [
     ("MoveStartShowAnim", 0x486E40, 0x0D),
     ("MoveStartWalkAnim", 0x4888D2, 0x0C),
     # towBend: the same on a visual, an attached one too, thiscall(visual, anim, variant, bool), ret 0Ch
-    ("VisualSetAnim", 0x4264C3, 0x0E),
     ("MoveStartQueueCall", 0x83366B, 5),
     ("MoveStartUiQueueCall", 0x8461B7, 5),  # the world view's right-click path to the same queue
     # killSpawn: the head of the placement test PLACE FUN_0050703D (world vtable +14h, thiscall, 11 arguments,

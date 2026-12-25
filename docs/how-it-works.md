@@ -7450,23 +7450,19 @@ because the game does not turn it at every update. `src/features/towbend.cpp` ho
 from its own tick, and `Claim` takes its proto out of this key's list.
 
 **A carriage with a turret** (`src/features/towstand.cpp`). The game turns a deployed unit to its target at about 170
-degrees a second, and the whole model with it. When the model has the bones `bone_hold`, `bone_dome` and `bone_fore`, the
-key undoes that turn for the carriage. The tick keeps the angle between the carriage and the unit: each turn of the unit
-is taken off it, so the carriage stays where it points. A Granny sample observer (`grannyhooks.cpp`) writes the angle
-into `bone_hold` of the sampled pose and takes it off `bone_dome`, before the game draws the model or asks for a bone.
-So the attached team follows the carriage, and the shot leaves from the turret. How much of the angle is taken off goes
-by the turn the turret has in the clip, from 180 degrees (ready to fire) to 0 (in tow); on the way back the turret takes
-the shorter way round.
+degrees a second, and the whole model with it. When the model has the bones `bone_hold` and `bone_dome`, the key undoes
+that turn for the carriage. The tick keeps the angle between the carriage and the unit: each turn of the unit is taken
+off it, so the carriage stays where it points. A Granny sample observer (`grannyhooks.cpp`) writes the angle into
+`bone_hold` of the sampled pose and the turret's into `bone_dome`, before the game draws the model or asks for a bone. So
+what is attached to the carriage stays with it, and the shot leaves from the turret.
 
-- The angle eases to zero at 60 degrees a second when the unit moves, and 0.9 s into its change of mode back into tow
-  (the action of type 42, 2Ah, during which the tactic index keeps the old mode). What is left once it is in tow turns
-  the piece as any other turn does.
-- When the turret has stood for 0.2 s and looks between 12 and 52 degrees to the side the team stands on, the carriage
-  turns away at the same pace to the nearer edge.
-- The front axle follows its clip, but no faster than 60 degrees a second: an order in the middle of a clip would make
-  it jump.
-- While the key turns the carriage or the axle and the unit stands, the team's own model is shown walking: `0x4264C3`
-  sets an animation on one visual, here the first attached one (`[visual+24h][0]`), and then the unit's own again.
+- **The turret:** ready to fire it looks where the unit looks. The key remembers that angle, from the carriage, and in tow
+  it stays there. In the next change of mode it goes from there to the target by the shorter way round. How far it has
+  gone goes by its turn in the clip, from 0 (in tow) to 180 degrees (ready to fire).
+- **Back in tow:** the carriage stays where it stood until the unit moves (more than 0.3 m a second). Then its angle eases
+  to zero at 90 degrees a second, and turns the piece behind the hitch as any other turn does. The walk animation that
+  lasts until a turn ends counts this turn too.
+- The change of mode is the action of type 42 (2Ah); while it lasts the tactic index keeps the old mode.
 
 The key writes no code. Its world tick goes through the world's unit list (`[world+0Ch]`, count at `+10h`) twice a second
 to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are not
@@ -7474,7 +7470,7 @@ inside another unit. It keeps the last heading, the angle and the walk of each o
 when the world changes or its clock goes back.
 
 It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the
-sampled poses, the team's animation, the animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
+sampled poses, the animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
 and the same on every machine.
 
 ### autoScout

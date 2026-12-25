@@ -1,39 +1,24 @@
 # Install the Cohete and Mussak animations by hand
 
 Work on a copy of Wars of Liberty with the game closed. Back up `art/WoL/units/artillery/cohete/cohete.xml`,
-`art/WoL/units/artillery/Mussak/mussak.xml` and `data/tactics/coheteHowitzer.tactics` first.
+`art/WoL/units/artillery/Mussak/mussak.xml`, `data/tactics/coheteHowitzer.tactics` and `data/protoy.xml` first.
 
-1. Copy the `shoulder_*.gr2` files of [`files/art/`](files/art/) into the game's `art/` directory, keeping their
-   subdirectories: eleven in `cohete`, eleven in `Mussak`.
+1. Copy the `shoulder_*` files of [`files/art/`](files/art/) into the game's `art/` directory, keeping their subdirectories.
 2. Replace [`cohete.xml`](files/art/WoL/units/artillery/cohete/cohete.xml) and
    [`mussak.xml`](files/art/WoL/units/artillery/Mussak/mussak.xml) with the pack's. Every animation of the two files
    changes, so if yours have other changes, add yours to the pack's files.
-3. In `data/tactics/coheteHowitzer.tactics`, in the `Limber` tactic (the one whose lines below name `Bombard_`
-   animations; leave the `Bombard` tactic as it is), change
+3. Replace `data/tactics/coheteHowitzer.tactics` with [the pack's](files/data/tactics/coheteHowitzer.tactics). It has one tactic,
+   `Normal`, in place of `Limber` and `Bombard`; the action `CannonAttack` is as it was.
+4. In `data/protoy.xml`, take these two lines out of the units `Cohete` and `Mussak`:
 
    ```xml
-   <idleanim>Bombard_ranged_idle</idleanim>
-   <boredanim>Bombard_bored</boredanim>
-   <walkanim>Bombard_Walk</walkanim>
-   <joganim>Bombard_Jog</joganim>
-   <runanim>Bombard_Run</runanim>
-   <deathanim>Bombard_Death</deathanim>
+   <Command column="0" page="9">Tactic4</Command>
+   <Command column="1" page="9">Tactic3</Command>
    ```
 
-   to
-
-   ```xml
-   <idleanim>Idle</idleanim>
-   <boredanim>Bored</boredanim>
-   <walkanim>Walk</walkanim>
-   <joganim>Jog</joganim>
-   <runanim>Run</runanim>
-   <deathanim>Death_by_melee</deathanim>
-   ```
-
-Keep the Windows line endings of the three files. With Unix line endings the game shows no unit, and a tactics file can
+Keep the Windows line endings of the files. With Unix line endings the game shows no unit, and a tactics file can
 stop the AI from compiling. Rebuild any compiled `.xmb` file beside them, or move the stale copies out of the game folder.
 
 Place a `Cohete` and a `Mussak` from the Scenario Editor to try it. No key is needed.
 
-To remove a manual install, restore the three files and delete the `shoulder_*.gr2` files.
+To remove a manual install, restore the four files and delete the `shoulder_*` files.

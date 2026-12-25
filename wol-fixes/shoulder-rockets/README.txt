@@ -1,30 +1,35 @@
 Cohete and Mussak on the shoulder, for Wars of Liberty
 
 In Engine Ext Manager, open Packs, select Cohete and Mussak on the shoulder
-and press Apply. The pack needs no key and no DLL: it is art and one tactics
-file.
+and press Apply. The pack needs no key and no DLL.
 
-Today the launcher of the Cohete and the Mussak stands unfolded beside the
-gunner all the time, also when he walks. With the pack he carries it on his
-right shoulder with its legs folded, as the Abus gunner carries his gun. To
-fire, its two front legs stand on the ground, the tube rests on his shoulder
-and points up 20 degrees. After the shot he lowers the tube, takes a rocket
-from behind his hip, pushes it into the muzzle and lifts the tube again.
-Standing, bored, cheering and dying have animations of their own too.
+Without the pack the launcher of the Cohete and the Mussak stands unfolded
+beside the gunner all the time, also when he walks. With it he carries the
+launcher on his right shoulder with its legs folded, as the Abus gunner
+carries his gun, and has one mode: no Limber and no Bombard. To fire, its two
+front legs stand on the ground, the tube rests on his shoulder and points up
+20 degrees, and he stays so until he moves. After the shot he lowers the tube,
+takes a rocket from behind his hip, pushes it into the muzzle and lifts the
+tube again. At rest the launcher stands upright beside him. He cheers as the
+game's infantry does, his fist shaken with the whole body.
 
-Damage, range, rate of fire, speed and cost stay the same: the shot and the
-reload last what they lasted (3 seconds for the Cohete, 5 for the Mussak) and
-the rocket leaves at the same moment.
+The sticks of the stand are dark wood with their grain, lashed with jute here
+and there.
+
+One mode changes how they play: they walk at 2.5 all the time (3 in Limber and
+1.2 in Bombard before) and need no change of mode to fire. Damage, range, rate
+of fire and cost stay the same: the shot and the reload last what they lasted
+(3 seconds for the Cohete, 5 for the Mussak) and the rocket leaves at the same
+moment.
 
 The torch in his hand and the stick of dynamite are gone, because both hands
 hold the tube. The third leg of the stand stays folded, because the shoulder
 holds that end. The dark blotch under the unit is gone too.
 
 The pack replaces cohete.xml, mussak.xml and coheteHowitzer.tactics, a tactics
-file that only these two units use: its Limber tactic now names its own
-animations instead of the ones of Bombard. If your copy of one of them has
-other changes, the pack refuses it and writes nothing; MANUAL.md has the lines
-to change by hand.
+file that only these two units use, and takes the two buttons of the modes out
+of both units in protoy.xml. If your copy of one of them has other changes, the
+pack refuses it and writes nothing; MANUAL.md says what to do by hand.
 
 Remove in Engine Ext Manager puts the previous files back.
 

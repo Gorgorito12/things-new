@@ -97,19 +97,19 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
   }
   const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
-  t.yaw += turn;
-  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
   const bool changing = action && Field<std::uint8_t>(action, 0x60) == kChangesMode;
   float front = 0;
   if (t.rolls) {
     const bool moves = next && std::hypot(Field<float>(unit, 0x14)-t.x, Field<float>(unit, 0x1C)-t.z) > .0003f*float(ms);
-    const Doing doing{t.hitched, changing, moves, turn, ms, now};
+    const Doing doing{t.hitched, changing, moves, turn, ms};
     front = Hold(t.stand, unit, &doing);
   }
   Bend(t, unit, h, turn+front, ms, changing);
-  const bool turns = std::abs(turn) > .0003f*float(ms);  // 17 degrees a second
+  t.yaw += turn+front;  // the team's own turn
+  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
+  const bool turns = std::abs(turn+front) > .0003f*float(ms);  // 17 degrees a second
   t.still = turns || !next ? 0 : t.still+ms;
   t.heading = h;
   t.last = now;
@@ -259,8 +259,7 @@ Outcome ApplyTowBend(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim,
-                             &sites::kVisualSetAnim}) ||
+  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
       !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }

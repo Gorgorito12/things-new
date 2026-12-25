@@ -11346,7 +11346,7 @@ Contract: [moveStartAnimation](../porting-to-another-dll.md#movestartanimation).
 
 Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `VisualSetAnim` `0x4264C3` (14 B), `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `NetCommandQueue` `0x568A1A` (8 B), `MoveStartSendAnim` `0x82F689` (24 B), `MoveStartQueueCall` `0x83366B` (5 B), `MoveStartUiQueueCall` `0x8461B7` (5 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `NetCommandQueue` `0x568A1A` (8 B), `MoveStartSendAnim` `0x82F689` (24 B), `MoveStartQueueCall` `0x83366B` (5 B), `MoveStartUiQueueCall` `0x8461B7` (5 B).
 
 ### src/grannyhooks.h
 
@@ -12932,19 +12932,19 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
   }
   const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
-  t.yaw += turn;
-  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
   const bool changing = action && Field<std::uint8_t>(action, 0x60) == kChangesMode;
   float front = 0;
   if (t.rolls) {
     const bool moves = next && std::hypot(Field<float>(unit, 0x14)-t.x, Field<float>(unit, 0x1C)-t.z) > .0003f*float(ms);
-    const Doing doing{t.hitched, changing, moves, turn, ms, now};
+    const Doing doing{t.hitched, changing, moves, turn, ms};
     front = Hold(t.stand, unit, &doing);
   }
   Bend(t, unit, h, turn+front, ms, changing);
-  const bool turns = std::abs(turn) > .0003f*float(ms);  // 17 degrees a second
+  t.yaw += turn+front;  // the team's own turn
+  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
+  const bool turns = std::abs(turn+front) > .0003f*float(ms);  // 17 degrees a second
   t.still = turns || !next ? 0 : t.still+ms;
   t.heading = h;
   t.last = now;
@@ -13094,8 +13094,7 @@ Outcome ApplyTowBend(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim,
-                             &sites::kVisualSetAnim}) ||
+  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
       !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
@@ -13115,19 +13114,15 @@ Outcome ApplyTowBend(const Config& config) {
 
 namespace uhc::towbend {
 
-// A towed piece whose model has the bones `bone_hold` (its carriage), `bone_dome` (its turret) and `bone_fore` (its
-// front axle, with the team): unhitched, the carriage stays as it stopped and only the turret turns with the unit.
+// A towed piece whose model has the bones `bone_hold` (its carriage) and `bone_dome` (its turret): unhitched, the
+// carriage stays as it stopped and only the turret turns with the unit. Hitched again, both stay as they are until the
+// unit moves on: then the carriage follows it, and the turret keeps looking where it looked, from the carriage.
 struct Stand {
-  bool has = false;          // its model has the bones
-  float off = 0;             // the carriage's heading less the unit's, as drawn
-  float laps = 0;            // what the turret goes round besides `off` on its way back to the carriage
-  float aside = 0;           // the front axle's turn as drawn
-  float baked = 0;           // and as the clip has it
-  int sampled = -1, now = 0; // the world's clock when it was last drawn, and now
-  int still = 0;             // ms since the unit last turned
-  int since = 0;             // ms of the change of mode so far
-  bool avoids = false;       // the team is getting out of the turret's way
-  bool walks = false;        // and is shown walking
+  bool has = false;      // its model has the bones
+  bool placed = false;   // it stands where it was unhitched
+  float off = 0;         // the carriage's heading less the unit's, as drawn
+  float aim = 0;         // in tow, where the turret looks: its turn on the carriage
+  float way = 0;         // and how far from there to its target as it gets ready to fire, the shorter way round
 };
 
 // What the unit does, for Stands.
@@ -13136,7 +13131,6 @@ struct Doing {
   bool moves;                // it goes somewhere
   float turn;                // its turn in this tick
   int ms;                    // the tick; below 0 when there was none before it
-  int now;                   // the world's clock
 };
 
 // Once at startup, for the first piece of `towBend`: false when the pose hook cannot be had.
@@ -13171,29 +13165,21 @@ namespace {
 
 using uhc::towbend::Stand;
 
-constexpr float kPi = 3.141592654f, kTwoPi = 2*kPi, kDegree = kPi/180;
-constexpr float kSwing = 60*kDegree/1000;       // a ms: the team goes round at a trot
-constexpr float kNear = 2*kDegree;              // the clip moves the axle at its own pace: this far behind is none
-constexpr float kFrom = 12*kDegree, kTo = 52*kDegree;  // the team beside the bed, seen from the turret
-constexpr float kBeside = 30*kDegree;           // the axle turned as much: the team stands beside the bed
-constexpr int kTurretFirst = 900, kOwnSteps = 3300;  // ms of the way back into tow: the horse's steps in its own clip
-constexpr int kWalk = 13;                       // the animation Walk
-constexpr int kUnseen = 300;                    // ms
+constexpr float kPi = 3.141592654f, kTwoPi = 2*kPi;
+constexpr float kSwing = kPi/2/1000;  // a ms, once it moves on: the horse comes round at a trot
 
 struct Transform {
   std::uint32_t flags;
   float position[3], rotation[4], scale[9];
 };
 struct Bones {
-  int hold = -1, dome = -1, fore = -1;
+  int hold = -1, dome = -1;
 };
 
-using SetAnimFn = bool(__thiscall*)(char* visual, int animation, int variant, bool);
 using SourceFn = const char*(__stdcall*)(const void* instance);
 using FindFn = int(__stdcall*)(const void* skeleton, const char* name, int* index);
 using LocalFn = Transform*(__stdcall*)(void* pose, int bone);
 
-const auto kSetAnim = reinterpret_cast<SetAnimFn>(uhc::sites::kVisualSetAnim.va);
 SourceFn g_source = nullptr;
 FindFn g_find = nullptr;
 LocalFn g_local = nullptr;
@@ -13219,9 +13205,9 @@ const Bones* BonesOf(const void* instance) {
   const auto* skeleton = model ? Field<const void*>(model, 4) : nullptr;
   if (!skeleton) return nullptr;
   const auto [it, added] = g_bones.try_emplace(skeleton);
-  if (added) it->second = {Find(skeleton, "bone_hold"), Find(skeleton, "bone_dome"), Find(skeleton, "bone_fore")};
+  if (added) it->second = {Find(skeleton, "bone_hold"), Find(skeleton, "bone_dome")};
   const Bones& b = it->second;
-  return b.hold >= 0 && b.dome >= 0 && b.fore >= 0 ? &b : nullptr;
+  return b.hold >= 0 && b.dome >= 0 ? &b : nullptr;
 }
 
 float Yaw(const Transform& t) {
@@ -13235,44 +13221,21 @@ void SetYaw(Transform& t, float yaw) {
   t.flags |= 2;
 }
 
-// The clip's pose, before it is drawn or anything asks for a bone. The turret's own turn in the clip, from half round
-// (ready to fire) to none (in tow), says how much of the carriage's heading is its own.
+// The clip's pose, before it is drawn or anything asks for a bone. The turret's own turn in the clip, from none (in tow)
+// to half round (ready to fire), says how far it has gone from where it looked to the unit's target.
 void Pose(void* instance, int first, int count, void* pose) {
   if (g_active.empty() || first != 0 || !pose) return;
   const auto it = g_active.find(instance);
   const Bones* b = it == g_active.end() ? nullptr : BonesOf(instance);
-  if (!b || std::max({b->hold, b->dome, b->fore}) >= count) return;
+  if (!b || std::max(b->hold, b->dome) >= count) return;
   Stand& s = *it->second;
-  Transform *hold = g_local(pose, b->hold), *dome = g_local(pose, b->dome), *fore = g_local(pose, b->fore);
-  if (!hold || !dome || !fore) return;
-  s.baked = Yaw(*fore);
-  if (s.sampled < 0 || s.now < s.sampled || s.now-s.sampled > kUnseen) s.aside = s.baked;
-  s.sampled = s.now;
-  if (std::abs(s.aside-s.baked) > kNear) SetYaw(*fore, s.aside);
-  const float turned = Yaw(*dome), own = std::clamp(1-std::abs(turned)/kPi, 0.f, 1.f);
-  if (own < .001f) {
-    s.laps = s.off < 0 ? kTwoPi : 0.f;  // it goes back to the carriage the shorter way
-  } else if (own > .999f) {
-    s.laps = 0;
-  }
-  if (s.off == 0 && s.laps == 0) return;
-  SetYaw(*hold, s.off);
-  SetYaw(*dome, turned + (s.off+s.laps)*own - s.off);
-}
-
-// The team walks while the carriage's front goes round, and then does what the piece does.
-void Walk(Stand& s, char* visual, bool on) {
-  const auto* model = Field<const char*>(visual, 0);
-  const auto* attached = Field<char* const*>(visual, 0x24);
-  char* team = Field<int>(visual, 0x28) > 0 && attached ? attached[0] : nullptr;
-  const auto* its = team ? Field<const char*>(team, 0) : nullptr;
-  if (!model || !its) return;
-  if (on && Field<int>(its, 0x14) != kWalk) {
-    kSetAnim(team, kWalk, 0, true);
-  } else if (!on && s.walks) {
-    kSetAnim(team, Field<int>(model, 0x14), 0, true);
-  }
-  s.walks = on;
+  Transform *hold = g_local(pose, b->hold), *dome = g_local(pose, b->dome);
+  if (!hold || !dome) return;
+  const float ready = std::clamp(std::abs(Yaw(*dome))/kPi, 0.f, 1.f), target = kPi - s.off;
+  const float way = std::remainder(target-s.aim, kTwoPi);
+  s.way = ready < .001f || ready > .999f ? way : s.way + std::remainder(way-s.way, kTwoPi);  // not across to the other way
+  if (s.off != 0) SetYaw(*hold, s.off);
+  SetYaw(*dome, s.aim + s.way*ready);
 }
 
 }  // namespace
@@ -13301,34 +13264,25 @@ float Hold(Stand& s, char* unit, const Doing* doing) {
   g_active[instance] = &s;
   if (!doing) return 0;
   const Doing& d = *doing;
-  s.now = d.now;
   if (d.ms < 0) {
     s.off = 0;
-    s.since = s.still = 0;
-    s.avoids = false;
+    s.aim = d.hitched ? 0.f : kPi;
+    s.placed = !d.hitched;
     return 0;
   }
-  const float swing = kSwing*float(d.ms);
-  s.still = std::abs(d.turn) > .0003f*float(d.ms) ? 0 : s.still+d.ms;
-  s.since = d.changing ? s.since+d.ms : 0;
-  if (!d.hitched) s.off = std::remainder(s.off-d.turn, kTwoPi);
   const float held = s.off;
-  const bool back = d.changing && !d.hitched;
-  if (d.hitched || d.moves || (back && s.since > kTurretFirst)) {
-    s.off -= std::clamp(s.off, -swing, swing);
-    s.avoids = false;
-  } else if (!back) {
-    const float side = std::copysign(1.f, s.aside), over = -s.off*side;  // the turret's way, from the carriage's front
-    const float margin = s.avoids ? 0.f : 3*kDegree;
-    s.avoids = std::abs(s.aside) > kBeside && over > kFrom+margin && over < kTo-margin && (s.avoids || s.still > 200);
-    if (s.avoids) s.off += over < (kFrom+kTo)/2 ? side*swing : -side*swing;
+  if (!d.hitched || d.changing) {
+    s.placed = true;
+  } else if (d.moves) {
+    s.placed = false;
   }
-  // The axle turns no faster than the team goes. On the way back into tow it does not first go aside again.
-  const float gap = s.baked-s.aside;
-  if (!back || std::abs(s.aside) > std::abs(s.baked)) s.aside += std::abs(gap) < kNear ? gap : std::clamp(gap, -swing, swing);
-  const bool round = s.off != held && (s.walks || s.avoids || std::abs(s.off) > .1f);
-  const bool steps = !d.moves && (round || (!d.changing && std::abs(s.baked-s.aside) > kNear));
-  Walk(s, visual, steps && !(d.changing && s.since < kOwnSteps));
+  if (s.placed) {
+    s.off = std::remainder(s.off-d.turn, kTwoPi);
+  } else {
+    const float swing = kSwing*float(d.ms);
+    s.off -= std::clamp(s.off, -swing, swing);
+  }
+  if (!d.hitched && !d.changing) s.aim = std::remainder(kPi-s.off, kTwoPi);
   static bool told = false;
   if (!told && !d.hitched && std::abs(s.off) > .1f) {
     told = true;
@@ -13346,7 +13300,7 @@ Contract: [towBend](../porting-to-another-dll.md#towbend).
 
 Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `VisualSetAnim` `0x4264C3` (14 B), `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B).
+Sites: `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B).
 
 ### src/grannyhooks.h
 
@@ -13589,19 +13543,19 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
   }
   const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
-  t.yaw += turn;
-  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
   const bool changing = action && Field<std::uint8_t>(action, 0x60) == kChangesMode;
   float front = 0;
   if (t.rolls) {
     const bool moves = next && std::hypot(Field<float>(unit, 0x14)-t.x, Field<float>(unit, 0x1C)-t.z) > .0003f*float(ms);
-    const Doing doing{t.hitched, changing, moves, turn, ms, now};
+    const Doing doing{t.hitched, changing, moves, turn, ms};
     front = Hold(t.stand, unit, &doing);
   }
   Bend(t, unit, h, turn+front, ms, changing);
-  const bool turns = std::abs(turn) > .0003f*float(ms);  // 17 degrees a second
+  t.yaw += turn+front;  // the team's own turn
+  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
+  const bool turns = std::abs(turn+front) > .0003f*float(ms);  // 17 degrees a second
   t.still = turns || !next ? 0 : t.still+ms;
   t.heading = h;
   t.last = now;
@@ -13751,8 +13705,7 @@ Outcome ApplyTowBend(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim,
-                             &sites::kVisualSetAnim}) ||
+  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
       !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
@@ -13772,19 +13725,15 @@ Outcome ApplyTowBend(const Config& config) {
 
 namespace uhc::towbend {
 
-// A towed piece whose model has the bones `bone_hold` (its carriage), `bone_dome` (its turret) and `bone_fore` (its
-// front axle, with the team): unhitched, the carriage stays as it stopped and only the turret turns with the unit.
+// A towed piece whose model has the bones `bone_hold` (its carriage) and `bone_dome` (its turret): unhitched, the
+// carriage stays as it stopped and only the turret turns with the unit. Hitched again, both stay as they are until the
+// unit moves on: then the carriage follows it, and the turret keeps looking where it looked, from the carriage.
 struct Stand {
-  bool has = false;          // its model has the bones
-  float off = 0;             // the carriage's heading less the unit's, as drawn
-  float laps = 0;            // what the turret goes round besides `off` on its way back to the carriage
-  float aside = 0;           // the front axle's turn as drawn
-  float baked = 0;           // and as the clip has it
-  int sampled = -1, now = 0; // the world's clock when it was last drawn, and now
-  int still = 0;             // ms since the unit last turned
-  int since = 0;             // ms of the change of mode so far
-  bool avoids = false;       // the team is getting out of the turret's way
-  bool walks = false;        // and is shown walking
+  bool has = false;      // its model has the bones
+  bool placed = false;   // it stands where it was unhitched
+  float off = 0;         // the carriage's heading less the unit's, as drawn
+  float aim = 0;         // in tow, where the turret looks: its turn on the carriage
+  float way = 0;         // and how far from there to its target as it gets ready to fire, the shorter way round
 };
 
 // What the unit does, for Stands.
@@ -13793,7 +13742,6 @@ struct Doing {
   bool moves;                // it goes somewhere
   float turn;                // its turn in this tick
   int ms;                    // the tick; below 0 when there was none before it
-  int now;                   // the world's clock
 };
 
 // Once at startup, for the first piece of `towBend`: false when the pose hook cannot be had.
@@ -13828,29 +13776,21 @@ namespace {
 
 using uhc::towbend::Stand;
 
-constexpr float kPi = 3.141592654f, kTwoPi = 2*kPi, kDegree = kPi/180;
-constexpr float kSwing = 60*kDegree/1000;       // a ms: the team goes round at a trot
-constexpr float kNear = 2*kDegree;              // the clip moves the axle at its own pace: this far behind is none
-constexpr float kFrom = 12*kDegree, kTo = 52*kDegree;  // the team beside the bed, seen from the turret
-constexpr float kBeside = 30*kDegree;           // the axle turned as much: the team stands beside the bed
-constexpr int kTurretFirst = 900, kOwnSteps = 3300;  // ms of the way back into tow: the horse's steps in its own clip
-constexpr int kWalk = 13;                       // the animation Walk
-constexpr int kUnseen = 300;                    // ms
+constexpr float kPi = 3.141592654f, kTwoPi = 2*kPi;
+constexpr float kSwing = kPi/2/1000;  // a ms, once it moves on: the horse comes round at a trot
 
 struct Transform {
   std::uint32_t flags;
   float position[3], rotation[4], scale[9];
 };
 struct Bones {
-  int hold = -1, dome = -1, fore = -1;
+  int hold = -1, dome = -1;
 };
 
-using SetAnimFn = bool(__thiscall*)(char* visual, int animation, int variant, bool);
 using SourceFn = const char*(__stdcall*)(const void* instance);
 using FindFn = int(__stdcall*)(const void* skeleton, const char* name, int* index);
 using LocalFn = Transform*(__stdcall*)(void* pose, int bone);
 
-const auto kSetAnim = reinterpret_cast<SetAnimFn>(uhc::sites::kVisualSetAnim.va);
 SourceFn g_source = nullptr;
 FindFn g_find = nullptr;
 LocalFn g_local = nullptr;
@@ -13876,9 +13816,9 @@ const Bones* BonesOf(const void* instance) {
   const auto* skeleton = model ? Field<const void*>(model, 4) : nullptr;
   if (!skeleton) return nullptr;
   const auto [it, added] = g_bones.try_emplace(skeleton);
-  if (added) it->second = {Find(skeleton, "bone_hold"), Find(skeleton, "bone_dome"), Find(skeleton, "bone_fore")};
+  if (added) it->second = {Find(skeleton, "bone_hold"), Find(skeleton, "bone_dome")};
   const Bones& b = it->second;
-  return b.hold >= 0 && b.dome >= 0 && b.fore >= 0 ? &b : nullptr;
+  return b.hold >= 0 && b.dome >= 0 ? &b : nullptr;
 }
 
 float Yaw(const Transform& t) {
@@ -13892,44 +13832,21 @@ void SetYaw(Transform& t, float yaw) {
   t.flags |= 2;
 }
 
-// The clip's pose, before it is drawn or anything asks for a bone. The turret's own turn in the clip, from half round
-// (ready to fire) to none (in tow), says how much of the carriage's heading is its own.
+// The clip's pose, before it is drawn or anything asks for a bone. The turret's own turn in the clip, from none (in tow)
+// to half round (ready to fire), says how far it has gone from where it looked to the unit's target.
 void Pose(void* instance, int first, int count, void* pose) {
   if (g_active.empty() || first != 0 || !pose) return;
   const auto it = g_active.find(instance);
   const Bones* b = it == g_active.end() ? nullptr : BonesOf(instance);
-  if (!b || std::max({b->hold, b->dome, b->fore}) >= count) return;
+  if (!b || std::max(b->hold, b->dome) >= count) return;
   Stand& s = *it->second;
-  Transform *hold = g_local(pose, b->hold), *dome = g_local(pose, b->dome), *fore = g_local(pose, b->fore);
-  if (!hold || !dome || !fore) return;
-  s.baked = Yaw(*fore);
-  if (s.sampled < 0 || s.now < s.sampled || s.now-s.sampled > kUnseen) s.aside = s.baked;
-  s.sampled = s.now;
-  if (std::abs(s.aside-s.baked) > kNear) SetYaw(*fore, s.aside);
-  const float turned = Yaw(*dome), own = std::clamp(1-std::abs(turned)/kPi, 0.f, 1.f);
-  if (own < .001f) {
-    s.laps = s.off < 0 ? kTwoPi : 0.f;  // it goes back to the carriage the shorter way
-  } else if (own > .999f) {
-    s.laps = 0;
-  }
-  if (s.off == 0 && s.laps == 0) return;
-  SetYaw(*hold, s.off);
-  SetYaw(*dome, turned + (s.off+s.laps)*own - s.off);
-}
-
-// The team walks while the carriage's front goes round, and then does what the piece does.
-void Walk(Stand& s, char* visual, bool on) {
-  const auto* model = Field<const char*>(visual, 0);
-  const auto* attached = Field<char* const*>(visual, 0x24);
-  char* team = Field<int>(visual, 0x28) > 0 && attached ? attached[0] : nullptr;
-  const auto* its = team ? Field<const char*>(team, 0) : nullptr;
-  if (!model || !its) return;
-  if (on && Field<int>(its, 0x14) != kWalk) {
-    kSetAnim(team, kWalk, 0, true);
-  } else if (!on && s.walks) {
-    kSetAnim(team, Field<int>(model, 0x14), 0, true);
-  }
-  s.walks = on;
+  Transform *hold = g_local(pose, b->hold), *dome = g_local(pose, b->dome);
+  if (!hold || !dome) return;
+  const float ready = std::clamp(std::abs(Yaw(*dome))/kPi, 0.f, 1.f), target = kPi - s.off;
+  const float way = std::remainder(target-s.aim, kTwoPi);
+  s.way = ready < .001f || ready > .999f ? way : s.way + std::remainder(way-s.way, kTwoPi);  // not across to the other way
+  if (s.off != 0) SetYaw(*hold, s.off);
+  SetYaw(*dome, s.aim + s.way*ready);
 }
 
 }  // namespace
@@ -13958,34 +13875,25 @@ float Hold(Stand& s, char* unit, const Doing* doing) {
   g_active[instance] = &s;
   if (!doing) return 0;
   const Doing& d = *doing;
-  s.now = d.now;
   if (d.ms < 0) {
     s.off = 0;
-    s.since = s.still = 0;
-    s.avoids = false;
+    s.aim = d.hitched ? 0.f : kPi;
+    s.placed = !d.hitched;
     return 0;
   }
-  const float swing = kSwing*float(d.ms);
-  s.still = std::abs(d.turn) > .0003f*float(d.ms) ? 0 : s.still+d.ms;
-  s.since = d.changing ? s.since+d.ms : 0;
-  if (!d.hitched) s.off = std::remainder(s.off-d.turn, kTwoPi);
   const float held = s.off;
-  const bool back = d.changing && !d.hitched;
-  if (d.hitched || d.moves || (back && s.since > kTurretFirst)) {
-    s.off -= std::clamp(s.off, -swing, swing);
-    s.avoids = false;
-  } else if (!back) {
-    const float side = std::copysign(1.f, s.aside), over = -s.off*side;  // the turret's way, from the carriage's front
-    const float margin = s.avoids ? 0.f : 3*kDegree;
-    s.avoids = std::abs(s.aside) > kBeside && over > kFrom+margin && over < kTo-margin && (s.avoids || s.still > 200);
-    if (s.avoids) s.off += over < (kFrom+kTo)/2 ? side*swing : -side*swing;
+  if (!d.hitched || d.changing) {
+    s.placed = true;
+  } else if (d.moves) {
+    s.placed = false;
   }
-  // The axle turns no faster than the team goes. On the way back into tow it does not first go aside again.
-  const float gap = s.baked-s.aside;
-  if (!back || std::abs(s.aside) > std::abs(s.baked)) s.aside += std::abs(gap) < kNear ? gap : std::clamp(gap, -swing, swing);
-  const bool round = s.off != held && (s.walks || s.avoids || std::abs(s.off) > .1f);
-  const bool steps = !d.moves && (round || (!d.changing && std::abs(s.baked-s.aside) > kNear));
-  Walk(s, visual, steps && !(d.changing && s.since < kOwnSteps));
+  if (s.placed) {
+    s.off = std::remainder(s.off-d.turn, kTwoPi);
+  } else {
+    const float swing = kSwing*float(d.ms);
+    s.off -= std::clamp(s.off, -swing, swing);
+  }
+  if (!d.hitched && !d.changing) s.aim = std::remainder(kPi-s.off, kTwoPi);
   static bool told = false;
   if (!told && !d.hitched && std::abs(s.off) > .1f) {
     told = true;

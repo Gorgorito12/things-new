@@ -14228,15 +14228,14 @@ it goes on turning, so the horse glides round with its legs still. With the key:
 - a unit that stops or dies in the middle of a turn stays bent. It goes straight as it moves on, or in a third of a
   second when it leaves its tactic `Limber` (a unit with no tactic of that name, such as a cart, is always in tow);
 - the unit keeps its walk animation until its turn ends;
-- ready to fire, a carriage with a turret stays as it stopped and only the turret turns to aim. When the barrel would
-  come over the team, the team walks out of its way, and the front of the carriage with it. Back in tow, the turret goes
-  back to the rear by the shorter way.
+- ready to fire, a carriage with a turret stays as it stopped and only the turret turns to aim. Back in tow, the turret
+  goes back to the rear by the shorter way and the carriage stays as it stands until the unit moves.
 
-The last one is for a model with three bones of these names, as the Armoured Cannon's: `bone_hold`, the whole carriage;
-`bone_dome`, the turret, inside it; and `bone_fore`, the front axle with the team's attachment. They have no rotation at
-rest and turn about their own vertical axis. The turret's bone is half round in the clips of a unit that is ready to
-fire and at zero in those in tow, which is how the key tells how much of the carriage's heading the turret must not
-follow. A model without them turns whole.
+The last one is for a model with two bones of these names, as the Armoured Cannon's: `bone_hold`, the whole carriage, and
+`bone_dome`, the turret, inside it. They have no rotation at rest and turn about their own vertical axis. The turret's
+bone is half round in the clips of a unit that is ready to fire and at zero in those in tow, which is how the key tells
+how much of the carriage's heading the turret must not follow. A model without them turns whole. The unit should not move
+while it is ready to fire (`speedModifier` 0 in its tactics file), or its carriage slides without turning.
 
 The wheels of the piece are taken to be 1.7 metres behind the hitch, as those of the falconet and the Armoured Cannon.
 It changes only what is drawn. No order waits, and the turn takes the time it took.
@@ -15756,25 +15755,31 @@ speed and snaps to each new course.* [Full video (MP4)](media/turretArc-walk-wol
 
 ### The Cohete, the Mussak and the Armoured Cannon
 
-*The gunners of the Cohete and the Mussak carry the launcher on the shoulder and fire it from there. The Armoured
-Cannon's barrel recoils into its turret, and its carriage bends behind the horse.*
+*The gunners of the Cohete and the Mussak carry the launcher on the shoulder and fire it from there, with no change of
+mode. The Armoured Cannon's barrel recoils into its turret, its carriage bends behind the horse, and the horse goes away
+while it fires.*
 
 Request (JTMaston, 2026-12-24, "Cohete and mussak animation improvements" and "Armoured Cannon animations"). Two packs,
-each with `apply_fix.py <WoL folder>`, `--check` and `--restore`. Neither changes damage, rate of fire, speed or cost.
+each with `apply_fix.py <WoL folder>`, `--check` and `--restore`. Neither changes damage, rate of fire or cost. JTMaston
+looked at the clips on 2026-12-25 and asked for the changes marked with that date.
 
 **[`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), for `Cohete` and `Mussak`.** No key.
 
-- **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun. The
-  change is instant, as the Abus's is: no order waits.
+- **One mode (2026-12-25).** No Limber and no Bombard, as WoL's next patch has it: they walk at 2.5 all the time (3 and 1.2
+  before) and fire as soon as they stop. The pack's `coheteHowitzer.tactics`, which only these two units use, has the
+  tactic `Normal` alone, and `protoy.xml` loses the two buttons of the modes in both units.
+- **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun.
 - **Ready to fire** the two front legs stand on the ground, the tube rests on the shoulder and points up 20 degrees. After
   the shot he lowers the tube, takes a rocket from behind his hip, pushes it into the muzzle and lifts the tube again.
 - The shot and the reload last what they lasted (3 s for the Cohete, 5 s for the Mussak) and the rocket leaves at the same
   moment.
+- **The cheer (2026-12-25)** is the game's own infantry cheer: he bends his knees, stretches, leans back and shakes his
+  left fist three times, while his right hand stays on the launcher.
+- **The stand (2026-12-25)** has a texture of its own, `shoulder_launcher.ddt`: wood as dark as the stick under the barrel,
+  with more grain and jute cords here and there. WoL's `cohete.ddt` stays as it is.
 - **What is gone:** the torch in his hand and the stick of dynamite, since both hands hold the tube, and the third leg
   of the stand, which stays folded, since the shoulder holds that end.
 - The dark blotch under the unit is gone too: its fake shadow is now marked as one (`isfakeshadow="1"`), as the Abus's.
-- The tactic `Limber` of `coheteHowitzer.tactics`, which only these two units use, names its own animations now. It used
-  the ones of `Bombard`.
 
 ![The Cohete and the Mussak fire, march and die with the pack](media/shoulderRockets-wol.gif)
 
@@ -15793,17 +15798,22 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
 - **The shot:** the barrel goes back into the turret by almost half of what shows of it, in 0.1 s, and comes out again on
   its own in 1.3 s, slowing down at the end. The turret does not move. The muzzle has a flash and smoke
   (`smallCannonMuzzle`), which it did not have.
-- **The horse never leaves it.** WoL's disappeared as the cannon deployed and came back as it limbered. Now it steps
-  aside with the front wheels in the 2 seconds the change takes, its hooves planted, while the turret goes half round.
-  With the key the carriage then stays as it stopped and only the turret aims. In the 4 seconds back into tow the turret
-  looks to the rear again and the horse walks to the front. Without our DLL the carriage and the horse turn with the
-  turret.
+- **To fire (2026-12-25)** the gunner goes in by the doors and shuts them, and the horse walks off a few steps and is gone,
+  in the 2 seconds the change takes. In `Bombard` the cannon stays in its place and only the turret goes round. Back to
+  `Limber` takes 2.5 seconds, 4 before: the horse steps back into the shafts and the gunner comes out and sits down.
+  Without our DLL the carriage turns with the turret.
+- **The gunner (2026-12-25)** is WoL's own recruit, with his hat: `recruit_age2`, `recruit_age3` with the cannon's Guard
+  improvement and `recruit_age4` with its Imperial one. The seven improvements get an `UpdateVisual` effect, so that the
+  cannons already built change too.
+- **The model (2026-12-25)** has plain steel doors in a texture of its own. Its wheels are flat discs whose spokes are in
+  the texture's alpha, not in the mesh.
 - **In tow** the bed, the front axle and two shafts, which WoL's model did not have, turn with the horse. With the key
   the turret rolls behind them. Without our DLL it bends less and is straight again at once, as the stock falconet.
   When the horse falls, the shafts drop with it.
 - **On a long straight march** the carriage no longer jerks. It used the clip of a cannon pushed by men, which surged 7 cm
   every 2 seconds, out of step with the horse. Its new clip lasts three of the horse's trots.
-- Deployed and on the move, the horse draws it at a slow walk and its wheels turn. In WoL it slid on still wheels.
+- **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and the 2.5
+  seconds, because some 30 cannons share WoL's, and names it in `protoy.xml`.
 
 ![The Armoured Cannon fires and its barrel recoils](media/armouredCannon-wol.gif)
 
