@@ -3347,6 +3347,30 @@ inline constexpr Site kSelectionAdd{"SelectionAdd", 0x0079F534, kSelectionAddByt
 inline constexpr std::uint8_t kSelectionAddCappedBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x56, 0x8B, 0xF1, 0x8B, 0x88, 0x3C, 0x01, 0x00, 0x00, 0x85, 0xC9, 0x74, 0x11, 0xE8, 0x92, 0x09, 0xBB, 0xFF, 0x39, 0x46, 0x08, 0x7C, 0x0D, 0x80};
 inline constexpr Site kSelectionAddCapped{"SelectionAddCapped", 0x00930245, kSelectionAddCappedBytes, sizeof(kSelectionAddCappedBytes)};
 
+inline constexpr std::uint8_t kGroupAddHeadBytes[] = {0x51, 0x8B, 0x44, 0x24, 0x0C, 0x85, 0xC0, 0x57, 0x8B, 0xF9, 0x0F, 0x8C};
+inline constexpr Site kGroupAddHead{"GroupAddHead", 0x0093197B, kGroupAddHeadBytes, sizeof(kGroupAddHeadBytes)};
+
+inline constexpr std::uint8_t kGroupAddGroupArgBytes[] = {0x8B, 0x44, 0x24, 0x1C, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x50};
+inline constexpr Site kGroupAddGroupArg{"GroupAddGroupArg", 0x00931A30, kGroupAddGroupArgBytes, sizeof(kGroupAddGroupArgBytes)};
+
+inline constexpr std::uint8_t kGroupAddTakeOutBytes[] = {0x53, 0x8B, 0xCF, 0xE8, 0xA7, 0xFC, 0xB3, 0xFF};
+inline constexpr Site kGroupAddTakeOut{"GroupAddTakeOut", 0x00931A4D, kGroupAddTakeOutBytes, sizeof(kGroupAddTakeOutBytes)};
+
+inline constexpr std::uint8_t kGroupTakeOutBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00};
+inline constexpr Site kGroupTakeOut{"GroupTakeOut", 0x004716FC, kGroupTakeOutBytes, sizeof(kGroupTakeOutBytes)};
+
+inline constexpr std::uint8_t kGroupTakeOutListsBytes[] = {0x33, 0xDB, 0x8B, 0x44, 0x24, 0x14, 0x8B, 0x48, 0x48, 0x8B, 0x3C, 0x0B, 0x8B, 0x75, 0x08, 0x8D, 0x54, 0x24, 0x20, 0x52, 0x8B, 0xCF, 0x89, 0x74, 0x24, 0x24, 0xE8, 0x8B, 0xF1, 0xF8, 0xFF, 0x84, 0xC0, 0x0F, 0x85, 0xB3, 0x13, 0x1D, 0x00, 0x83, 0xC3, 0x04, 0x83, 0xFB, 0x28, 0x7C, 0xD3};
+inline constexpr Site kGroupTakeOutLists{"GroupTakeOutLists", 0x004B8D92, kGroupTakeOutListsBytes, sizeof(kGroupTakeOutListsBytes)};
+
+inline constexpr std::uint8_t kGroupOfUnitBytes[] = {0x57, 0x8B, 0xF9, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0xE8, 0x62, 0x82, 0xAD, 0xFF};
+inline constexpr Site kGroupOfUnit{"GroupOfUnit", 0x0092FC1A, kGroupOfUnitBytes, sizeof(kGroupOfUnitBytes)};
+
+inline constexpr std::uint8_t kGroupReplaceFindBytes[] = {0x6A, 0x01, 0x8D, 0x4C, 0x24, 0x44, 0x51, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8D, 0x54, 0x24, 0x1C, 0x52, 0xE8, 0x72, 0x99, 0xB1, 0xFF, 0x8B, 0xC8, 0xE8, 0xCF, 0x43, 0x04, 0x00};
+inline constexpr Site kGroupReplaceFind{"GroupReplaceFind", 0x008EB82D, kGroupReplaceFindBytes, sizeof(kGroupReplaceFindBytes)};
+
+inline constexpr std::uint8_t kGroupReplaceAddBytes[] = {0x8B, 0x4C, 0x24, 0x40, 0x51, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8D, 0x54, 0x24, 0x18, 0x52, 0xE8, 0xD1, 0x98, 0xB1, 0xFF, 0x8B, 0xC8, 0xE8, 0x8F, 0x60, 0x04, 0x00};
+inline constexpr Site kGroupReplaceAdd{"GroupReplaceAdd", 0x008EB8D0, kGroupReplaceAddBytes, sizeof(kGroupReplaceAddBytes)};
+
 inline constexpr std::uint8_t kEditorPaletteAddProtoBytes[] = {0x8D, 0x54, 0x24, 0x58, 0x52, 0x8D, 0x44, 0x24, 0x14, 0x50, 0x8B, 0xCF, 0xE8, 0xD4, 0xAC, 0x2D, 0x00};
 inline constexpr Site kEditorPaletteAddProto{"EditorPaletteAddProto", 0x007F5371, kEditorPaletteAddProtoBytes, sizeof(kEditorPaletteAddProtoBytes)};
 
@@ -4600,6 +4624,7 @@ float GatherAuraFactorFor(const char* unit, const char* targetProto, std::int32_
 bool GatherBothRates(const char* world, const char* unit, std::int32_t* resources, float* rates, std::int32_t maxCount,
                      std::int32_t* outCount, std::int32_t* outTarget = nullptr);
 Outcome ApplySelectFattened(const Config& config);
+Outcome ApplyOverlappingGroups(const Config& config);
 Outcome ApplyProgressPieDemo(const Config& config);
 Outcome ApplyNurseryFactor(const Config& config);
 Outcome ApplyGarrisonConvert(const Config& config);
@@ -4945,6 +4970,8 @@ inline constexpr Feature kFeatures[] = {
     {"cultureUI", ApplyCultureUi},
     // After rendererOption: it shows its button from the Present of whichever Direct3DCreate9 the game gets.
     {"selectFattened", ApplySelectFattened},
+    // No order constraint: the only key that writes 0x931A50, 0x8EB846 and 0x8EB8E7.
+    {"overlappingGroups", ApplyOverlappingGroups},
     // Dev key: the test bed of the shared progress pie (progresspie.h), an observer of the shared panel tail.
     {"progressPieDemo", ApplyProgressPieDemo},
     // Last: plugins load once every other hook is in place.
@@ -4969,7 +4996,7 @@ inline constexpr const char* kHandledKeys[] = {
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };

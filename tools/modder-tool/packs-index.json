@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "f7aaf1a54b1ee88d7cfbbf78c396cf04a58b50fa8547ecec4684e727350475f5"
+  "sha256": "15a682c0695b2275bc51b20c906fc0bd54519464632e2008678f5e4b2751e549"
  },
  "packs": {
   "_common": {
@@ -44,6 +44,10 @@
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",
    "sha256": "acff4daa6cdf60dd0b93d45e8272db0c23d3db106ced67b52b1d1e5acdc1d998"
+  },
+  "control-groups": {
+   "path": "wol-fixes/control-groups/pack.json",
+   "sha256": "af00abef90ae4aaa6b41c54d39b7bcf2fbd2a5a7ad3e00cba56e15439dfd255e"
   },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",
@@ -131,7 +135,7 @@
   },
   "options-menu": {
    "path": "wol-fixes/options-menu/pack.json",
-   "sha256": "8ca81cbff071a45541d880b646a8753b946fefeeed72b950462f45afc74ec21b"
+   "sha256": "2fa89ce9e892356126485e5634eebdd78d05c4d958697d0da3caaf045f07a4e6"
   },
   "paraguayan-works": {
    "path": "wol-fixes/paraguayan-works/pack.json",

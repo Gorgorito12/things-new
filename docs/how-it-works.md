@@ -8579,7 +8579,7 @@ With the key, two interleaved 150 s A/B pairs on the mod's save went from 12 and
 [rendererOption](#rendereroption), "The virtual options"). The keys that may be named are a table in `menuoptions.cpp`
 (`kMenuSwitches`: the key, its field's `<name>` and whether it is live), today `bufferedFileReads`
 (`OptionBufferedReads`), `fastVertexFill` (`OptionFastVertexFill`), `fastLastInLine` (`OptionFastLastInLine`) and the
-live `displayedRange` (`OptionDisplayedRange`); another key that changes nothing of the simulation takes one line there.
+live `displayedRange` (`OptionDisplayedRange`) and `overlappingGroups` (`OptionOverlappingGroups`); another key that changes nothing of the simulation takes one line there.
 
 It runs in `ApplyFeatures` after the cfg is read and before the first key of `kFeatures`, and edits the cfg those keys
 then see:
@@ -9283,6 +9283,42 @@ registered at 0x530D50):
   each). Measured over 249 units: 18 to 19 µs per count on average, 257 µs at most: about 0.2 ms per second of game
   time.
 
+### overlappingGroups
+
+**Why it exists.** The stock game keeps a unit in one control group: adding it to another takes it out of the first.
+<!-- private -->WoL request #154.
+
+**How the stock keeps the groups** (REA, 2026-12-25: `ev_eefed7b0…` 0x93197B, `ev_a741a55f…` 0x4716FC, `ev_8cc3b45f…`
+0x471766, `ev_b9cb33a0…` 0x8EB6F8, `ev_baff6975…` 0x92FC1A). The local selection object has ten int lists of unit IDs,
+`[selection+48h]`, one per group; they are the local player's own and only on that machine. The keys, the buttons on
+screen, the "look at" and the save read one list each, so none of them needs a unit to be in only one.
+- The add, `0x93197B(selection, handle*, group)`, checks the unit (it exists, it is the local player's, and its proto
+  has flag 0 or 2), calls the take-out `0x4716FC` and appends the ID to the group's list. It also sends one network
+  command (`0x569647`): the unit joins the army that stands for the group in the simulation.
+- The take-out `0x4716FC` (→ `0x471766`) sends the command that takes the unit out of its army and then removes its ID
+  from all ten lists. That second half is what keeps a unit to one group.
+- The replacement of a unit by one of another type, `0x8EB6F8`, asks for the old unit's group (`0x92FC1A`, by its
+  army), takes it out, creates the new one and adds it to that group.
+
+**What it does.** Three calls are redirected (`WriteCall`), nothing else:
+- `0x931A50`, the take-out inside the add. With the switch on, `[selection+48h]` points for the length of the call at an
+  array whose lists are empty but for the group being joined, so the stock code finds the unit in none of the others.
+  The commands it sends are the stock ones: the unit's army is that of its last group, as in the stock game, and the
+  simulation cannot tell whether the option is on.
+- `0x8EB846`, the question for the old unit's group: every list that has the unit is noted. When the army's own group
+  was made again without the unit and it is still in another, that one is the answer.
+- `0x8EB8E7`, the add of the new unit: after the stock add, the ID goes into the other lists noted. If the stock add
+  refuses the unit (a proto that cannot be grouped), it joins none.
+
+A dead unit, a unit that changes owner and "remove from any group" go through the take-out from other places, which stay
+stock: all ten lists.
+
+**The switch.** `overlappingGroups` is a live name of [menuOptions](#menuoptions) (`OptionOverlappingGroups`): the hooks
+are always written, and `g_enabled` picks the stock take-out or the one above.
+
+**Why it is safe.** Interface only: the lists are not part of the simulation, and the commands are the stock ones in the
+stock order. Nothing runs per frame. The three calls are cold: a key press or a replacement.
+
 ### cultureUI
 
 **Why it exists.** The stock game has one in-game interface for every civ, but for the resource panel, which has
@@ -9575,7 +9611,7 @@ Films: [with the pie](media/progressPie-wol.gif), [control, key absent](media/pr
 - **The same result, fewer steps** (`fastLastInLine`): computes the bits the stock loop writes, with the stock tests,
   skipping only tests that cannot pass; the tests write nothing. `verify` compares every bit with the stock loop.
 - **Interface only** (`abilitySlots`, `wonderPanelSkipAuras`, `customHotkeyContexts`,
-  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`): change only what the local player sees or which keys
+  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`, `overlappingGroups`): change only what the local player sees or which keys
   work; every button or key sends the same command as stock. `showGatherRate`'s record hook runs in
   the gather code on every machine, but only copies values into the DLL's own memory.
 - **Logs never feed back:** every `log` option only writes `UHC.log`; its dedupe tables decide

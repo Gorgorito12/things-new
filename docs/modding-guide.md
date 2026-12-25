@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-25 15:35 | [`overlappingGroups`](#overlappinggroups) | Filmed in WoL, with a control. A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. | The check box: `wol-fixes/control-groups`. |
 | Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Friday 2026-12-25 14:06 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Friday 2026-12-25 14:06 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -143,7 +144,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Thursday 2026-11-12 15:52 | [`stealthTargeting`](bug-fixes.md#stealthtargeting) | Filmed in WoL, with a control. A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | Nothing. |
 | Thursday 2026-11-12 15:40 | [`researchGrants`](#researchgrants) | Filmed in WoL, with a control. A building with `<ResearchGrantInterval>` gathers grant points over game time, and each point makes one of its player's researches cheaper or free. | The tags on the buildings that grant; optional `Data` effects in `techtreey.xml`. |
 | Thursday 2026-11-12 13:25 | [`overhealHitpointBars`](#overhealhitpointbars) | Filmed in WoL, with a control. The HP bars and HP texts of marked units take `InitialHitpoints` as 100 %, not `MaxHitpoints`. | `MaxHitpoints` above `InitialHitpoints` on those units (no unit has it today), and the unit type on them, or an existing type such as `AbstractCavalryInfantry`. With `segment`, `art\ui\uhc\health_overheal.ddt` for the orange portrait end. |
-| Thursday 2026-11-12 11:40 | [`menuOptions`](bug-fixes.md#menuoptions) | Added. Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` at once, also during a match. | A field per key in `data\options.xml` (the pack `wol-fixes/options-menu` adds the rings' one). |
+| Thursday 2026-11-12 11:40 | [`menuOptions`](bug-fixes.md#menuoptions) | Added. Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` and the control groups of `overlappingGroups` at once, also during a match. | A field per key in `data\options.xml` (the packs `wol-fixes/options-menu` and `wol-fixes/control-groups` add those of the last two). |
 | Thursday 2026-11-12 08:17 | [`fastLastInLine`](bug-fixes.md#fastlastinline) | Added. Removes the freeze of a third of a second after each home city shipment of any player: the game's check of which tech of each line is the last one runs through a list instead of testing every tech against every other. | Nothing. |
 | Wednesday 2026-11-11 15:50 | [`smartHealTargets`](#smarthealtargets) | Filmed in WoL, with a control. A healer's automatic search heals the best candidate, not the first: listed unit types, then the lowest HP ratio, the nearest, the lowest unit ID; with `switch`, a running heal moves to a much worse unit. | Nothing (unit types or proto names are optional). |
 | Wednesday 2026-11-11 15:49 | [`healNonIdle`](#healnonidle) | Filmed in WoL, with a control. Lets healers marked with a unit type heal units that are busy (moving, fighting or doing something else); options pick the states and a lower rate on busy units. | That unit type on the healers in `protoy.xml`, or the name of an existing type (`xpMedicineMan`, `AbstractMonk`). |
@@ -12452,6 +12453,7 @@ What the panels and the fog of war show.
 | [`techGadgets`](#techgadgets) | Shows one interface gadget once a tech is active for the player, and another before it: WoL's resource panel without the oil row before the Great War, with it after. | **new** | Two named children per panel variant in `uimainnew.xml` (the oil panel pack, `wol-fixes/oil-panel/`), and one line per variant. | confirmed (single player, UI) |
 | [`incomeRates`](#incomerates) | A text for the resource panel, `{uhcIncome(food)}`: what the player's gatherers, AutoGather units and trickles bring in per second, as DE's panel shows its gather rates. | **new** | The text in the panel's layout (the oil panel pack, `wol-fixes/oil-panel/` with `--rates`, has it under each amount and in the tooltips). | confirmed (single player, UI) |
 | [`selectFattened`](#selectfattened) | A button and a hotkey select the player's livestock that has reached its maximum food, on the whole map; the button shows how many there are and hides at none. | **new** | The button and the hotkey: `wol-fixes/select-fattened`. | confirmed (single player, UI); hotkey not tested in game |
+| [`overlappingGroups`](#overlappinggroups) | A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. A check box of the options menu, off until the player ticks it; it takes effect at once. | **new** | The check box: `wol-fixes/control-groups`. | confirmed (single player, UI) |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
@@ -14881,6 +14883,84 @@ fit): the count took 18.9 µs on average and 72 µs at most (600 counts), 18.2 �
 0.2 ms per second of game time. `perfprobe.py`, 60 s each, the same scenario, key on, off, on: 257 / 286 / 268 fps,
 update 0.36 / 0.31 / 0.34 ms per frame; render time moved as much (3.53 / 3.19 / 3.41 ms) with games of other tests
 running on the machine, and the count is not in the render: no difference that the count explains.
+
+#### overlappingGroups
+
+*A unit can be in several control groups at once: put it in group 3 and it stays in group 2 too. The player switches it on in the options menu; it starts off.*
+
+**Added:** Friday 2026-12-25 15:22 · **Filmed in WoL:** Friday 2026-12-25 15:35
+
+```
+menuOptions overlappingGroups
+overlappingGroups [log]
+```
+
+- **The request (WoL #154, JTMaston, 2026-12-25, "Control groups qol"):** a unit may be in more than one control group,
+  as an option of the gameplay options, off by default, with its cost measured first.
+- **Today:** adding a unit to a group (Ctrl+3) takes it out of its other one.
+- **Effect, with the option on:** the unit is added and stays where it was. Everything else is as today:
+
+  | What the player does | Off (stock) | On |
+  |---|---|---|
+  | Ctrl+3 with units of group 2 | they leave 2 | they are in 2 and 3 |
+  | Ctrl+2 with other units | group 2 is made anew | the same; the units that leave 2 stay in their other groups |
+  | Key 2, twice to centre, the button on screen | selects group 2 | the same |
+  | "Remove from any group" | leaves its group | leaves all of them |
+  | A unit dies or changes owner | leaves its group | leaves all of them |
+  | A unit is replaced by a power (Pongos into K'ellu Runas) | the new one takes its place in its group | the new one takes its place in every group |
+  | A unit changes type (a transform) or goes into a building | keeps its group | keeps all of them |
+  | Save and load | the group comes back | all of them come back |
+
+- **Who decides:** the player, with the check box "Overlapping Control Groups" (Options → Game Options → In-Game, under
+  "Enable Easy Drag Military"). It takes effect on OK, also during a match, and is kept in `uhc-options.cfg` for the
+  next start. Until the player ticks it, it is off. An `overlappingGroups` line of its own in the cfg makes it start on.
+- **Switched off again:** the groups already made stay; a unit goes back to one group the next time it is grouped.
+- **What it needs:** the check box: the pack `wol-fixes/control-groups`
+  (`python wol-fixes/control-groups/apply_fix.py "<WoL folder>"`), which adds the field to `data\options.xml` and the
+  line `menuOptions overlappingGroups` to the cfg. `--check` and `--restore` as in the other packs. It works with
+  `wol-fixes/options-menu` in either order.
+- **Multiplayer:** the groups are each player's own and the game sends the same orders with the option on or off, so
+  players may set it differently. Not tested over a network.
+- **Log:** `overlappingGroups: a unit added to a control group stays in its other groups; off in the options menu (one
+  group per unit until it is on)`, then `on from the options menu` / `off from the options menu`. With `log`: `unit 14
+  added to group 3, still in 0, 2` and `replacement unit 262144 in group 6 and in 2, 3`.
+
+Tests (2026-12-25, copy of WoL, single player, minimized interface; the groups read from the game's memory after each
+step):
+
+| Test | Result |
+|---|---|
+| The table above, option on and option off | pass: 0 differences from the expected in both; the orders sent to the game (a unit's army) the same |
+| A Pongo in groups 2, 3 and 6 turned into a K'ellu Runa by *Sarnas* (test data: the ability needs no tech and is cast on its owner) | pass: on, the K'ellu Runa is in 2, 3 and 6; off, one in a single group stays in that one |
+| The Egyptian wagon turned into a town center caravan | the caravan joins no group: the stock game does not let that unit be grouped, not even by hand |
+| A unit of four groups goes into an Outpost and comes out | pass: in its four groups all the time |
+| Save with units in several groups, load with the option on, and with it off | pass: every group as saved, both times |
+| The check box during a match, and after closing the game | pass: takes effect on OK; the choice is still there at the next start |
+| The group buttons on screen | pass: each selects its group |
+| Beside WoL's own `uhc.dll` (our `dinput8.dll`, build of 2026-12-25) | pass: the key applied, the same table of behaviours with 0 differences; the videos below were filmed so |
+| 7 minutes against three European AIs (Germans, British, French), units grouped at random in two groups more every 9 s | pass: 45 rounds, no unit twice in a group and no dead unit in any; the AIs grew and no script error in the log |
+
+![overlappingGroups in WoL](media/overlappingGroups-wol.gif)
+
+*In WoL, Ethiopians, the option on, minimized interface:* infantry and cannons go to group 2, the cannons to group 3, the
+cannons and the cavalry to group 4. Then the keys 2, 3 and 4: each selects all it was given, the cannons in the three.
+The groups' buttons are at the top left; the numbers at the bottom are the units selected.
+[Full video (MP4)](media/overlappingGroups-wol.mp4).
+
+![overlappingGroups in WoL, option off](media/overlappingGroups-wol-control.gif)
+
+*The same orders with the option switched off in the menu, during the same match:* the cannons leave group 2 for group 3
+and then group 3 for group 4: key 2 selects only the infantry, and group 3 is empty and its button gone.
+[Full video (MP4)](media/overlappingGroups-wol-control.mp4).
+
+![The check box in the options menu](media/overlappingGroups-wol.png)
+
+*Options → Game Options, with the pack `wol-fixes/control-groups`:* the check box and its tooltip.
+
+**Performance** (473 units of the player, `perfStats`, 12 rounds of 4 s of each, alternated): nine groups of the same 75
+units 7.51 ms a frame, nine groups of 22 with no unit in two of them 7.52 ms, no group at all 7.42 ms. The option adds
+nothing measurable per frame: it works only when a group is made. Ctrl+3 with 75 units takes 5.0 ms with it and 5.2 ms
+without.
 
 #### cultureUI
 

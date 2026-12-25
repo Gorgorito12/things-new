@@ -14,7 +14,8 @@
  "options": [],
  "keys": [
   {
-   "line": "menuOptions displayedRange"
+   "line": "menuOptions displayedRange",
+   "mode": "multi"
   },
   {
    "line": "displayedRange"
