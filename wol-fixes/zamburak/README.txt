@@ -13,10 +13,12 @@ What it is
 - One unit with two modes, as the stock field guns (data\tactics\zamburakCannon.tactics):
   - Limber (as trained): it walks, trots and runs with the gun angled down beside the camel's neck, the rider's
     left hand on its cascabel. It cannot fire. An attack order unlimbers it first.
-  - Unlimber (6.67 s): the camel lies down, kneeling with its belly on the ground and its legs folded under it,
-    and turns its neck aside. The artillerist draws his linstock from its
-    holster, swings the gun out over the camel's right side (+90, square to its spine), gets off on the left and
-    stands at his station behind the breech.
+  - Unlimber (4.0 s since 2026-12-25, 6.67 s before): the camel lies down, kneeling with its belly on the ground and its
+    legs folded under it, and turns its neck aside. Meanwhile the artillerist, still in the saddle, bends to the holster,
+    draws his linstock and swings the gun out over the camel's right side (+90, square to its spine). Then he gets off on
+    the left and stands at his station behind the breech. With the DLL of 2026-12-25 or later the camel first turns on its
+    feet to put its right side to the target, in quick short steps (0.6 s for 90 degrees, 1.0 s for 180), so it lies down
+    ready to fire; with an older one it lies down the way it came and turns lying (1.9 to 2.9 s).
   - Bombard: it moves slowly (1.25 a second; see "Deployed, it walks" below). To fire (2.0 s) he touches the vent
     with the hot red tip of his linstock, a short
     plain stick, at 0.70 s. The fuse burns on the vent with sparks and a thread of smoke while he takes the
@@ -25,12 +27,14 @@ What it is
     To reload (3.0 s) he sticks the linstock in the ground and pushes the gun round through its back until the
     muzzle points at him. He loads the charge and the ball by hand from the pouch at his hip, showing the ball
     over the muzzle before he pushes it in. Then he pushes the gun back to its rest and takes the linstock up.
-    The kneeling camel is alive meanwhile: it breathes and sways its tail, pins its ears back and flicks its
-    tail at the shot, and in the reload chews its cud, flicks its ears and turns its head to watch the gun.
+    The kneeling camel is alive meanwhile: it breathes, ducks its head with its ears back at the shot, and in the
+    reload chews its cud, flicks its ears and turns its head to watch the gun. Left idle, it looks at the artillerist,
+    lays its head on the ground or shakes off flies.
   - Limber (5.5 s, the limber button): he swings the gun back to its travel pose, puts the linstock in its holster,
     gets on, and the camel rises.
-  - Deaths: unlimbered, the camel slumps and he falls back. Limbered, three of today's camel deaths play on a model
-    with the cannon built in. The other five drove the cannon into the ground and are not played.
+  - Deaths: unlimbered, the camel rolls onto its side with the cannon and he falls back. Limbered, three of today's
+    camel deaths play on a model with the cannon built in. The other five drove the cannon into the ground and are not
+    played.
 - With the turretArc key, the gun turns on its swivel from +30 to +150 to a target inside that arc; he stays at his
   station and reaches the turned vent. A target outside the arc turns the camel until it sits at +90. Without the
   key the camel turns its right side to the target.
@@ -109,6 +113,13 @@ Version 2 of the aim file needs the DLL of 2026-11-26 or later. With the gatling
     turretArc GatlingCamel art\WoL\units\cavalry_ranged\gatling_camel\gatling_camel_A55.aim GatlingCamelDeployed art\WoL\units\cavalry_ranged\gatling_camel\gatling_camel_B55.aim MEZamburak art\WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon.aim
 Only ONE turretArc line counts: a second turretArc line is ignored, so list every unit in this single line.
 
+Two more keys of the DLL of 2026-12-25 or later, optional, in the same file:
+    groupKeepsPace MEZamburak
+    attackOrderApproach
+groupKeepsPace: a group of only these units walks on at its pace after an order instead of forming up again first. With the
+gatling camels too, list the three protos. attackOrderApproach (all artillery): when the target of an order dies, the
+camel takes the nearest enemy in sight, one that needs no turn first.
+
 Known limits
 - The camel's rank skins (Veteran, Guard, Imperial) are not carried over: every rank shows the basic camel. The
   rider keeps his rank models and hats.
@@ -152,6 +163,21 @@ TESTED (2026-11-26, a test copy of Wars of Liberty, single player, the DLL of 20
   turns of 90 and 135 degrees, each walk logged; the rise, the steps, the artillerist pushing and the settling seen
   frame by frame; then shots with the gun turned 40 degrees from its rest, the flash and smoke along the barrel. The
   control (the key off): the kneeling camel slides and snaps to each course. A 2-minute skirmish: the AI played.
+- A second look at the animations (2026-12-24, asked for and approved by the user as sketches, a beat list and
+  previews; every clip is rebuilt):
+  - lying: the camel goes down on its front knees first, then its rump, and up the other way; its rump and thighs lie
+    on the ground (they stood in the air); its tail, a stiff board fixed to the hips before, hangs and sways;
+  - alive: the lying idle lasts 8 s (it chews, breathes, looks about); left idle, it plays one of three gestures (it
+    turns to the artillerist, who looks at it; it lays its head on the ground and rests; it shakes off flies);
+  - limbered, the rider moves too in the three bored clips. The game showed only one of those three and one of the
+    four cheers: the anim files repeated the name, and the game keeps the last one alone. Now it picks among them all;
+  - killed lying down, it shakes its head and rolls onto its side, away from him; limbered, his linstock lies on the
+    ground (it hung in the air);
+  - the steps that slid (the reload's, the climb off and on) are gone.
+  In game (2026-12-24, a test copy, single player): unlimbering, the fuse, the shots with the gun turned, the reload,
+  the turn, the walk, the idle, the three gestures and the death, seen frame by frame; limbered, getting up, the walk,
+  the three bored clips, the four cheers and the death. Then 200 s of a skirmish against three European AIs, with no
+  script error.
 - Not tested: an attack order (right click) unlimbering it. The bed could not aim a real click; the tactics are the
   stock pattern (GatlingCamel, falconet). Also not tested: multiplayer, and the AI with the pack.
 

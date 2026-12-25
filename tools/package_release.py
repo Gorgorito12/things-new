@@ -462,6 +462,8 @@ returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that p
                               to the thrower when its projectile lands, with no damage
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
+groupKeepsPace Proto [Proto ...]   a group of only these units walks on at its pace after an order
+                              instead of forming up again first
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
 auraStacking [log]            <ForbidUnitType> on any aura

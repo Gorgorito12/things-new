@@ -620,6 +620,16 @@ SITES = [
     # pointer is replaced by its ID) through mov eax,[eax+4] / or byte [eax],80h and the
     # jmp 4F9F99h it continues at
     ("SnarePathCheck", 0x6AA537, 0x3E),
+    # groupKeepsPace: fld [esp+4] / fmul 0.8333 / fstp [group+80h], the pace of a group with a member behind
+    ("GroupWaitPace", 0x4FAAA5, 0x10),
+    # fmul 0.6 on the pace of a member that waits ahead of its slot (after call 48B891h), and what follows it
+    ("GroupAheadPace", 0x6A9DAA, 0x17),
+    # the group's update (0x4F925A): it hands out the slots (call 0x4FB634), and it puts them in place (call 0x4FBC12)
+    ("GroupAssignSlots", 0x4FB50D, 0x07),
+    ("GroupPlaceSlots", 0x4FBBE5, 0x0D),
+    # the same key: the head of FUN_009DF2FD, void thiscall(group, member ID, float seconds), ret 8, which holds a member
+    # (state 5, [entry+2Ch] the time left): push ebx / push edi / mov edi,[esp+0Ch] / mov ebx,ecx (the hook, 8 B)
+    ("GroupHoldMember", 0x9DF2FD, 0x18),
     # snareOnlyHitUnit, code the helpers mirror: the TargetSpeedBoost call 0x4DD22D(target, 0,
     # 0.65f, -1f, -1f, 0, 2, 3000, -1, -1, 1), the snare signature
     ("SnareCreate", 0x4DD201, 0x2C),
@@ -1649,6 +1659,20 @@ SITES = [
     # 0x48BFC7, the same frame: vtable+34h(0), pop edi / pop esi / pop ebx / add esp,8 / ret; verified, not written).
     ("TurretAttackState", 0x48A65A, 0x0D),
     ("TurretAttackWait", 0x48BFC7, 0x15),
+    # turretArc: the head of FUN_004A1087, the gate of an attack cycle, byte thiscall(attack unit action), one caller
+    # (0x48D300 in setState(1)): sub esp,8 / push esi / mov esi,ecx (6 B, replaced; no branch lands inside) / cmp
+    # dword ptr [esi+4],0 (the continuation 0x4A108D). It answers the state to enter: 1 a new cycle, 15h the reload
+    # clip or 0Ch a standing wait while [manager+B8h] + [manager+BCh] is not over, 9 with no animations known yet.
+    ("TurretCycleGate", 0x4A1087, 0x0A),
+    # turretArc: the head of FUN_0048BA26, int thiscall(unit, float speed, float* paceSpeed), ret 8: the moving
+    # animation (walk, jog, run) for a speed. Callers 0x4F9C67 (group move) and 0x48B7C9 (the approach). sub esp,0Ch /
+    # push ebx / push esi (5 B, replaced; no branch lands inside) / mov esi,ecx (the continuation 0x48BA2B).
+    ("TurretGait", 0x48BA26, 0x07),
+    # turretArc: in the update of a tactic change (unit action 2Ah, 0x4F6CA5): mov ecx,[0C66234h] (6 B, replaced; four
+    # branches lead to its first byte, none inside), then the elapsed time [action+68h] grows by the update's ms
+    ("TurretDeploy", 0x4F6CDB, 0x12),
+    # turretArc: the length (s) of the animation shown on a unit, float thiscall(unit); called, not written.
+    ("TurretAnimLength", 0x4939BD, 0x11),
     # handReachCharge: the attack unit action's setState(0) (case 0x4B2B07) loads the tolerance of the approach Move it
     # creates (0x4B7474 / 0x4B3770) from the attack's max range: mov edx,[esi+24h] / mov [esp+0Ch],edx (replaced, 7 B;
     # nothing branches inside) / jle 4B7602h (the continuation, on the flags of cmp [esi+50h],0 at 0x4B2B85).
@@ -2750,6 +2774,8 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # the same key: a tactic's <attacktype> covers a target, bool thiscall(tactic, target), ret 4 (called at 0x489FA6)
+    ("AttackTypeCovers", 0x488945, 0x18),
     # showButtonHotkeys: each panel sets a button's click command, then its shift-click (EDI the button). The hook is
     # the shift-click's lea at +0Fh (7 B); the range before it ties the click buffer to the frame: the command panel
     # FUN_0046188E (lea ecx,[esp+1C0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+3C0h]), the native panel

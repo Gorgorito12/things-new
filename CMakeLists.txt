@@ -94,6 +94,7 @@ set(UHC_SOURCES
   src/features/autoscout.cpp
   src/features/movestart.cpp
   src/features/towbend.cpp
+  src/features/groupkeepspace.cpp
   src/features/towstand.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
@@ -336,6 +337,7 @@ set(UHC_SOURCES
   src/hooks/powershots_hooks.asm
   src/hooks/targetlock_hooks.asm
   src/hooks/turretarc_hooks.asm
+  src/hooks/grouppace_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm
   src/hooks/multilaunchpoint_hooks.asm
