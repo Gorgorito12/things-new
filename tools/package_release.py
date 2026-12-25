@@ -531,7 +531,8 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
                               (options: a stop clip, side clips, a start for a fight, blend)
-towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees
+towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees;
+                              ready to fire, a carriage with a turret stays still while the turret aims
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range

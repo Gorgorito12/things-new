@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "67267a2716e52e14a6f78d21158bc471ddef394b19b7f721d724d7dedee0bb8c"
+  "sha256": "8064701d0ffe27f286acb9051b055de8092daa6e269cfd73be83b336149d7fe4"
  },
  "packs": {
   "_common": {
@@ -11,7 +11,7 @@
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "6e31e0c906c6fca821fa54bf33f3e5800ed2894cc75cd906009a9a14a12d77a5"
+   "sha256": "b4348e99a8e6230ac0984130c566041f3a4f9e13799e66e2b826f1efebc5e5b2"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",

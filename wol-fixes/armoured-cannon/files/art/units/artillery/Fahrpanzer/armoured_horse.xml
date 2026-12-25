@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animfile>
+ <component>ModelComp
+  <assetreference type="GrannyModel"><file>units\villagers\covered_wagon\covered_wagon_horse</file></assetreference>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_64x128</selectedtexture><width>2.50</width><height>7.00</height><xoffset>0.00</xoffset><zoffset>-2.00</zoffset></decal>
+ </component>
+ <anim>Walk
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_trot</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Jog
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_jog</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Run
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_canter</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Idle
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_b</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_c</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_d</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_f</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_g</file><weight>10</weight></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bored
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_b</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_c</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_d</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_f</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_g</file><weight>10</weight></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Cheer
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_b</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_c</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_d</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_f</file><weight>10</weight></assetreference>
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_g</file><weight>10</weight></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Death_by_melee
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_deathA</file><tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.03</tag><tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.15</tag><tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.15</tag><tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.42</tag><tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.5</tag><tag type="SpecificSoundSet" checkvisible="1" set="AmbienceHorse">0.09</tag><tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.41</tag></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Death_by_range
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_deathA</file><tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.03</tag><tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.15</tag><tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.15</tag><tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.42</tag><tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.5</tag><tag type="SpecificSoundSet" checkvisible="1" set="AmbienceHorse">0.09</tag><tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.41</tag></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Limber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_hitch</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Unlimber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_deploy</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_ranged_idle
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_a</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_ranged_attack
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_shot</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_reload
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_load</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_aim
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_a</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_ranged_bored
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_a</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_melee_idle
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_idle_a</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_melee_attack
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_shot</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_walk
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_amble</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_jog
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_amble</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_run
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_amble</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_limber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_hitch</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_unlimber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_horse_deploy</file></assetreference>
+  <component>ModelComp</component>
+ </anim>
+ <anim>Bombard_death
+  <assetreference type="GrannyAnim"><file>animation_library\cavalry\horse_deathA</file><tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.03</tag><tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.15</tag><tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.15</tag><tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.42</tag><tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.5</tag><tag type="SpecificSoundSet" checkvisible="1" set="AmbienceHorse">0.09</tag><tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.41</tag></assetreference>
+  <component>ModelComp</component>
+ </anim>
+</animfile>

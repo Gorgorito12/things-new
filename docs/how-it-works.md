@@ -7442,11 +7442,31 @@ What `blend` does in tow, described above, for any proto, with one difference: t
 unit has moved and not by the clock. The piece is a trailer with its axle 1.7 m behind the hitch, which is at the unit's
 position. The axle cannot slide sideways, so at each update the piece turns by the hitch's movement across it divided by
 that length, and the unit's own turn adds to the angle, up to 65 degrees. A step of 1.5 m or more is a unit placed
-somewhere else and turns nothing. The model that unhitches needs the same mesh names behind the hitch: it is another
-component, and it starts as bent as the towed one was. Out of the tactic `Limber` the angle goes to zero by the clock,
+somewhere else and turns nothing. A unit with another component for the model that
+unhitches needs the same mesh names behind the hitch in it, to start as bent as the towed one was. Out of the tactic `Limber`, and while it changes mode, the angle goes to zero by the clock,
 in a third of a second, and turns add nothing to it. A unit that dies falls as bent as it was. The walk animation until
-the turn ends is the same. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its own unit
+the turn ends is the same; the turn has ended when the unit has turned slower than 17 degrees a second for 120 ms,
+because the game does not turn it at every update. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its own unit
 from its own tick, and `Claim` takes its proto out of this key's list.
+
+**A carriage with a turret** (`src/features/towstand.cpp`). The game turns a deployed unit to its target at about 170
+degrees a second, and the whole model with it. When the model has the bones `bone_hold`, `bone_dome` and `bone_fore`, the
+key undoes that turn for the carriage. The tick keeps the angle between the carriage and the unit: each turn of the unit
+is taken off it, so the carriage stays where it points. A Granny sample observer (`grannyhooks.cpp`) writes the angle
+into `bone_hold` of the sampled pose and takes it off `bone_dome`, before the game draws the model or asks for a bone.
+So the attached team follows the carriage, and the shot leaves from the turret. How much of the angle is taken off goes
+by the turn the turret has in the clip, from 180 degrees (ready to fire) to 0 (in tow); on the way back the turret takes
+the shorter way round.
+
+- The angle eases to zero at 60 degrees a second when the unit moves, and 0.9 s into its change of mode back into tow
+  (the action of type 42, 2Ah, during which the tactic index keeps the old mode). What is left once it is in tow turns
+  the piece as any other turn does.
+- When the turret has stood for 0.2 s and looks between 12 and 52 degrees to the side the team stands on, the carriage
+  turns away at the same pace to the nearer edge.
+- The front axle follows its clip, but no faster than 60 degrees a second: an order in the middle of a clip would make
+  it jump.
+- While the key turns the carriage or the axle and the unit stands, the team's own model is shown walking: `0x4264C3`
+  sets an animation on one visual, here the first attached one (`[visual+24h][0]`), and then the unit's own again.
 
 The key writes no code. Its world tick goes through the world's unit list (`[world+0Ch]`, count at `+10h`) twice a second
 to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are not
@@ -7454,7 +7474,7 @@ inside another unit. It keeps the last heading, the angle and the walk of each o
 when the world changes or its clock goes back.
 
 It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the
-animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
+sampled poses, the team's animation, the animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
 and the same on every machine.
 
 ### autoScout

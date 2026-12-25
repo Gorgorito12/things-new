@@ -31,7 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Thursday 2026-12-24 14:43 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
+| Thursday 2026-12-24 18:59 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
 | Wednesday 2026-12-23 16:31 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
@@ -12370,7 +12370,7 @@ What the panels and the fog of war show.
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
-| [`towBend`](#towbend) | A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | **new** | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. | confirmed (single player) |
+| [`towBend`](#towbend) | A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. With a turret, the carriage stays still while it aims. | **new** | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. | confirmed (single player) |
 | [`editorSearch`](#editorsearch) | The scenario editor's Objects palette, its Forbidden Units/Techs dialog and its trigger editor (the Type list and the unit, unit type and tech lists, and the list of triggers) get a search field: typing part of a name keeps only the entries that match. | **new** | The search fields in `uieditorpalettes.xml`, `uiforbiddenunitstechs.xml` and `uitriggereditor.xml`: `wol-fixes/editor` has the three. | confirmed (editor, UI) |
 | [`editorAutosave`](#editorautosave) | The scenario editor saves the open scenario every few minutes to `autosave-1` ... `autosave-3`, the oldest overwritten, and the scenario keeps its own name. | **new** | Nothing. | confirmed (editor) |
 | [`techGadgets`](#techgadgets) | Shows one interface gadget once a tech is active for the player, and another before it: WoL's resource panel without the oil row before the Great War, with it after. | **new** | Two named children per panel variant in `uimainnew.xml` (the oil panel pack, `wol-fixes/oil-panel/`), and one line per variant. | confirmed (single player, UI) |
@@ -14210,7 +14210,7 @@ turn, and the gun bends as far as the frame rate lets it.*
 
 *Make a towed cannon or cart bend at the hitch when the animal in front turns.*
 
-**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Thursday 2026-12-24 14:43
+**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Thursday 2026-12-24 18:59
 
 ```cfg
 towBend Fahrpanzer
@@ -14227,7 +14227,16 @@ it goes on turning, so the horse glides round with its legs still. With the key:
 - it bends by up to 65 degrees, as the front wheels of a wagon do; in a sharper turn it is dragged round with the horse;
 - a unit that stops or dies in the middle of a turn stays bent. It goes straight as it moves on, or in a third of a
   second when it leaves its tactic `Limber` (a unit with no tactic of that name, such as a cart, is always in tow);
-- the unit keeps its walk animation until its turn ends.
+- the unit keeps its walk animation until its turn ends;
+- ready to fire, a carriage with a turret stays as it stopped and only the turret turns to aim. When the barrel would
+  come over the team, the team walks out of its way, and the front of the carriage with it. Back in tow, the turret goes
+  back to the rear by the shorter way.
+
+The last one is for a model with three bones of these names, as the Armoured Cannon's: `bone_hold`, the whole carriage;
+`bone_dome`, the turret, inside it; and `bone_fore`, the front axle with the team's attachment. They have no rotation at
+rest and turn about their own vertical axis. The turret's bone is half round in the clips of a unit that is ready to
+fire and at zero in those in tow, which is how the key tells how much of the carriage's heading the turret must not
+follow. A model without them turns whole.
 
 The wheels of the piece are taken to be 1.7 metres behind the hitch, as those of the falconet and the Armoured Cannon.
 It changes only what is drawn. No order waits, and the turn takes the time it took.
@@ -14241,20 +14250,36 @@ key on. The Plasencia Mountain Gun does not need this key: the `blend` option of
 ![The Armoured Cannon turns in tow and bends at the hitch](media/towBend-wol.gif)
 
 *In WoL (2026-12-24), with the pack: one `Fahrpanzer` in tow, on a test map whose triggers send it round a square,
-back the way it came and to a last stop. The horse, the shafts, the bed and the front wheels turn together, and the
-turret rolls in behind them. The game clock runs about 1.9 times faster than the recording.* [Full video (MP4)](media/towBend-wol.mp4).
+back the way it came and to a last stop. The horse, the shafts and the front wheels turn together, and the rest rolls in
+behind them. The game clock runs about 1.6 times faster than the recording.* [Full video (MP4)](media/towBend-wol.mp4).
 
 ![The same orders without the key](media/towBend-wol-control.gif)
 
 *Control: the same copy, pack, map and orders with the `towBend` line taken out of the cfg. The carriage turns almost in
 one piece with the horse.* [Full video (MP4)](media/towBend-wol-control.mp4).
 
+![The turret aims while the carriage stays still](media/towBend-aim-wol.gif)
+
+*In WoL (2026-12-24), with the pack: a `Fahrpanzer` unhitches and gets three targets in turn, on three sides of it. The
+carriage stays as it stopped and the horse steps aside. In the video it is hitched up again at the end.*
+[Full video (MP4)](media/towBend-aim-wol.mp4).
+
+![The same targets without the key](media/towBend-aim-wol-control.gif)
+
+*Control: the same copy, pack, map and orders without the `towBend` line. The carriage and the horse turn round with the
+turret at every new target.* [Full video (MP4)](media/towBend-aim-wol-control.mp4).
+
 - **Tested in WoL (2026-12-24, single player, our `UHC.dll`):** `applied`, no `FAILED`, no XS error. Turns of about 90
   and 180 degrees, unhitching while bent, hitching, and death in tow while bent and deployed. The Plasencia Mountain Gun,
   whose code is shared with this key, bends in tow as before. Five and a half minutes of a skirmish against three European
   AIs, with no error.
+- **The turret and the team (2026-12-24, the same copy):** targets ahead, to both sides, behind and where the team
+  stands, two of them in a row with no pause; back into tow in the middle of a fight with the turret at some 115
+  degrees from the carriage; a slow move while deployed; a march of 90 metres with a steady speed and no restart of a clip;
+  deaths in both modes; and the Plasencia Mountain Gun in tow.
 - **Not tested:** multiplayer, and many units at once. The cost was not measured: every half second the key goes through
-  the units of the map once, as `moveStartAnimation` with `blend` does.
+  the units of the map once, as `moveStartAnimation` with `blend` does, and it reads a pose more for each piece with a
+  turret.
 
 #### autoScout
 
@@ -15768,19 +15793,27 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
 - **The shot:** the barrel goes back into the turret by almost half of what shows of it, in 0.1 s, and comes out again on
   its own in 1.3 s, slowing down at the end. The turret does not move. The muzzle has a flash and smoke
   (`smallCannonMuzzle`), which it did not have.
+- **The horse never leaves it.** WoL's disappeared as the cannon deployed and came back as it limbered. Now it steps
+  aside with the front wheels in the 2 seconds the change takes, its hooves planted, while the turret goes half round.
+  With the key the carriage then stays as it stopped and only the turret aims. In the 4 seconds back into tow the turret
+  looks to the rear again and the horse walks to the front. Without our DLL the carriage and the horse turn with the
+  turret.
 - **In tow** the bed, the front axle and two shafts, which WoL's model did not have, turn with the horse. With the key
   the turret rolls behind them. Without our DLL it bends less and is straight again at once, as the stock falconet.
   When the horse falls, the shafts drop with it.
-- When it is deployed and moves, it still slides with its wheels still, as in WoL.
+- **On a long straight march** the carriage no longer jerks. It used the clip of a cannon pushed by men, which surged 7 cm
+  every 2 seconds, out of step with the horse. Its new clip lasts three of the horse's trots.
+- Deployed and on the move, the horse draws it at a slow walk and its wheels turn. In WoL it slid on still wheels.
 
 ![The Armoured Cannon fires and its barrel recoils](media/armouredCannon-wol.gif)
 
-*In WoL (2026-12-24): one `Fahrpanzer` in Bombard fires at a building.* [Full video (MP4)](media/armouredCannon-wol.mp4).
+*In WoL (2026-12-24), with the pack and the key: one `Fahrpanzer` unhitches, fires at a building and is hitched up again.*
+[Full video (MP4)](media/armouredCannon-wol.mp4).
 
-![The same shots with WoL's own animations](media/armouredCannon-wol-control.gif)
+![The same orders with WoL's own animations](media/armouredCannon-wol-control.gif)
 
-*Control: the same copy, map and orders without the pack. Nothing moves when it fires.*
-[Full video (MP4)](media/armouredCannon-wol-control.mp4).
+*Control: the same copy, map and orders without the pack, filmed from the first shot on. The horse is gone, nothing moves
+when it fires, and to be hitched up the whole cannon turns on its wheels and the horse appears in front of it.* [Full video (MP4)](media/armouredCannon-wol-control.mp4).
 
 - **Tested in WoL (2026-12-24, single player):** march, both modes, several shots in a row, an order in the middle of a
   reload, hitching and unhitching, deaths in both modes, and six minutes of a skirmish against three European AIs with

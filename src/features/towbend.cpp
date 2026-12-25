@@ -17,7 +17,7 @@
 namespace {
 
 constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
-constexpr std::uint8_t kIdle = 7;
+constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
 constexpr std::uintptr_t kGame = 0x00C66234;
 
 using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
@@ -50,7 +50,7 @@ constexpr float kNearer = .97f;
 constexpr float kAxle = 1.7f, kMostRolling = 1.134f;  // metres; 65 degrees
 constexpr float kJump = 1.5f;                         // metres in one tick: it was placed there, not driven
 
-void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, int ms) {
+void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, int ms, bool changing = false) {
   auto* visual = Field<char*>(unit, 0x60);
   if (!visual) return;
   auto* late = reinterpret_cast<float*>(visual + 0x6C);
@@ -59,12 +59,12 @@ void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, i
   t.z = z;
   if (ms < 0) {
     t.bend = late[0] == 0 && late[2] == 0 ? 0.f : std::remainder(heading-std::atan2(late[0], late[2]), kTwoPi);
-  } else if (t.rolls && !t.hitched) {
+  } else if (t.rolls && (!t.hitched || changing)) {
     const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-float(ms)/kStraightTime)), kStraightSpeed*float(ms));
     t.bend -= std::copysign(back, t.bend);
   } else if (t.rolls) {
     t.bend += turn;
-    const float piece = heading - t.bend;
+    const float piece = heading + t.stand.off - t.bend;
     if (std::hypot(dx, dz) < kJump) t.bend -= (dx*std::cos(piece) - dz*std::sin(piece))/kAxle;
   } else {
     // From one pace to the other over some 100 ms, so that the piece does not jerk as the turn ends.
@@ -91,31 +91,45 @@ namespace uhc::towbend {
 // decide it, for every player's units: the same on every machine.
 void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_t* key) {
   const float h = std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28));
-  if (now == t.last) return Bend(t, unit, h, 0, 0);
+  if (now == t.last) {
+    if (t.rolls) Hold(t.stand, unit, nullptr);
+    return Bend(t, unit, h, 0, 0);
+  }
   const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
   t.yaw += turn;
   t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
-  Bend(t, unit, h, turn, next ? now-t.last : -1);
+  const int ms = next ? now-t.last : -1;
+  const auto* action = Field<const char*>(mgr, 0x24);
+  const bool changing = action && Field<std::uint8_t>(action, 0x60) == kChangesMode;
+  float front = 0;
+  if (t.rolls) {
+    const bool moves = next && std::hypot(Field<float>(unit, 0x14)-t.x, Field<float>(unit, 0x1C)-t.z) > .0003f*float(ms);
+    const Doing doing{t.hitched, changing, moves, turn, ms, now};
+    front = Hold(t.stand, unit, &doing);
+  }
+  Bend(t, unit, h, turn+front, ms, changing);
+  const bool turns = std::abs(turn) > .0003f*float(ms);  // 17 degrees a second
+  t.still = turns || !next ? 0 : t.still+ms;
   t.heading = h;
   t.last = now;
   const auto* visual = Field<const char*>(unit, 0x60);
   const auto* model = visual ? Field<const char*>(visual, 0) : nullptr;
   auto* idle = IdleAction(mgr);
-  if (!model || !idle) {  // an order has its own animation
+  if (!model || !idle || (t.stand.has && !t.hitched)) {  // an order has its own animation, and a turret turns alone
     t.walk = false;
     return;
   }
   auto& instead = *reinterpret_cast<int*>(idle + 0x78);
   if (t.walk) {
-    if (std::abs(turn) < .002f) {
+    if (t.still > 120) {  // the unit does not turn at every tick
       t.walk = false;
       if (instead == t.anim) instead = -1;  // and the game goes back to its own
     }
     return;
   }
   if (t.anim >= 0 && instead == t.anim) instead = -1;  // an order cut the last one short
-  if (instead != -1 || std::abs(t.yaw-t.late) < .05f || std::abs(turn) < .002f) return;  // 3 degrees
+  if (instead != -1 || std::abs(t.yaw-t.late) < .05f || !turns) return;  // 3 degrees
   const int walk = kWalkAnim(unit);
   if (Field<int>(model, 0x14) != walk && !kShowAnim(unit, walk, 0, nullptr)) return;
   *reinterpret_cast<float*>(unit + 0xB0) = 1.f;  // its pace: the game's own follows the unit's speed, now none
@@ -186,7 +200,9 @@ void Tick(char* world, std::int32_t) {
   static char* previous = nullptr;
   static int scan = -1, limber = -1;
   const int now = Field<std::int32_t>(world, 0x108);
-  if (previous != world || now < scan) {
+  const bool fresh = previous != world || now < scan;
+  uhc::towbend::ClearStands(fresh);
+  if (fresh) {
     g_units.clear();
     previous = world;
     scan = -1;
@@ -212,6 +228,7 @@ void Tick(char* world, std::int32_t) {
     }
     if (Field<float>(unit, 0x64) <= 0) {  // it falls as bent as it was
       if (t.last >= 0) Bend(t, unit, std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28)), 0, 0);
+      uhc::towbend::Hold(t.stand, unit, nullptr);
       continue;
     }
     static bool seen = false;
@@ -242,8 +259,9 @@ Outcome ApplyTowBend(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
-      !AddWorldTick(&Tick)) {
+  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim,
+                             &sites::kVisualSetAnim}) ||
+      !towbend::PrepareStands() || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
