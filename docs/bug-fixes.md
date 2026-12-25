@@ -464,7 +464,7 @@ stealthTargeting [log]
 
 *Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on.*
 
-**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 13:54
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Friday 2026-12-25 14:06
 
 ![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
 
@@ -476,6 +476,18 @@ their range):* each cannon rolls up to its range and fires; when the wagon dies,
 
 *In WoL, key off (the same scene):* the cannons that are out of range slide sideways into a clump, turn back, and drive
 to where the wagon stood, well past their range, before they fire. [Full video (MP4)](media/attackOrderApproach-wol-control.mp4).
+
+![attackOrderApproach with camels that lie down](media/attackOrderApproach-camels-wol.gif)
+
+*In WoL (filmed on 2026-12-25, the zamburak pack), three `MEZamburak` ordered on a House; a trigger destroys it after some 20 s of
+the game's clock, and the one behind it 8 s later:* they walk to their own range, turn on their feet and lie down facing it. When it
+is gone, the one that can hit the second House fires at it, and then all three fire at the third.
+[Full video (MP4)](media/attackOrderApproach-camels-wol.mp4).
+
+![attackOrderApproach with camels, key off](media/attackOrderApproach-camels-wol-control.gif)
+
+*In WoL, key off (the same scene, filmed on 2026-12-25): once the first two Houses are gone they lie there and leave the third one
+alone, though it is within their range.* [Full video (MP4)](media/attackOrderApproach-camels-wol-control.mp4).
 
 ```
 attackOrderApproach [Type ...] [log]

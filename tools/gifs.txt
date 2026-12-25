@@ -404,15 +404,15 @@ faithResource-wol-control 3 24 2
 gatlingCamel-wol 2.5 27 3 800:400:80:80
 gatlingCamel-wol-control 0 22 2
 camelsMounted-wol 0 28 2.4 960:640:0:0
-camelsWalk-wol 1 25 2.1 960:560:0:40
+camelsWalk-wol 0 24 2 960:560:0:40
 gatlingCamelDeployed-wol 1 22 2 800:400:80:80
 techGadgets-wol 0 12 1
 techGadgets-wol-control 0 12 1
 incomeRates-wol 0 24 2
 incomeRates-wol-control 0 24 2
-turretArc-wol-control 0 28 3 800:400:80:80
+turretArc-wol-control 0 28 4 800:400:80:80
 turretArc-turn-gatling-wol 2 8 1 800:400:80:80
-turretArc-turn-zamburak-wol 1 9 1 800:400:80:80
+turretArc-turn-zamburak-wol 2 9 1 800:400:80:80
 turretArc-turn-wol-control 16 6 1 800:560:80:40
 editorAutosave-wol 18 36 3 800:640:0:0
 editorAutosave-wol-control 18 36 3 800:640:0:0
@@ -422,8 +422,8 @@ progressPie-wol 1 12 1 800:330:0:0
 progressPie-wol-control 1 12 1 800:330:0:0
 garrisonConvert-wol 0 14 1.5
 garrisonConvert-wol-control 0 14 1.5
-zamburakCannon-wol 1 24 2 800:400:80:80
-zamburakCannon-wol-control 1 24 2 800:400:80:80
+zamburakCannon-wol 0 24 2 800:400:80:80
+zamburakCannon-wol-control 0 24 2 800:400:80:80
 zamburakAlive-wol 0 24 2 960:640:0:0
 cultureUI-wol 9 12 1
 cultureUI-wol-control 9 12 1
@@ -432,9 +432,9 @@ gatlingCamelAlive-wol 0 24 2 960:640:0:0
 perCivEffects-wol 16 12 1
 perCivEffects-wol-control 9 12 1
 turretArc-walk-zamburak-wol 0 17 1.5 800:400:80:80
-turretArc-walk-wol-control 0 17 1.5 800:400:80:80
+turretArc-walk-wol-control 0 13 1.25 800:400:80:80
 turretArc-walk-gatling-wol 1 23 2 800:400:80:80
-turretArc-smoke-zamburak-wol 2 12 1 800:400:80:80
+turretArc-smoke-zamburak-wol 4 12 1 800:400:80:80
 damagePropagation-wol 2 24 2
 damagePropagation-wol-control 0 24 2
 handChargeRetarget-wol 11 10 1 800:480:80:120
@@ -529,3 +529,7 @@ shoulderRockets-wol 3.5 24 2
 shoulderRockets-wol-control 1.5 22 2
 armouredCannon-wol 0 11.5 1 800:534:100:60
 armouredCannon-wol-control 0 11.5 1 800:534:100:60
+groupKeepsPace-wol 0 19 1.7
+groupKeepsPace-wol-control 0 19 1.7
+attackOrderApproach-camels-wol 0 32 2.8
+attackOrderApproach-camels-wol-control 0 32 2.8

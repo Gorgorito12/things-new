@@ -31,8 +31,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Friday 2026-12-25 13:12 | [`groupKeepsPace`](#groupkeepspace) | Added. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
-| Friday 2026-12-25 13:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Friday 2026-12-25 14:06 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
+| Friday 2026-12-25 14:06 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Thursday 2026-12-24 18:59 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
 | Wednesday 2026-12-23 16:31 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
@@ -78,7 +79,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
-| Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Saturday 2026-11-28 10:23 | [`handReachCharge`](#handreachcharge) | Filmed in WoL, with a control. A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | Nothing: it works on the reach the data already gives. |
 | Saturday 2026-11-28 10:23 | [`handChargeRetarget`](bug-fixes.md#handchargeretarget) | Filmed in WoL, with a control. Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | Nothing. |
 | Saturday 2026-11-28 10:20 | [`damagePropagation`](#damagepropagation) | Added. A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | `<DamagePropagation>` on the buildings in `protoy.xml`. |
@@ -5781,7 +5781,18 @@ returningProjectile [log]
 
 *A group of the listed units walks on at its own pace after an order, instead of forming up again first.*
 
-**Added:** Friday 2026-12-25 13:12
+**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Friday 2026-12-25 14:06
+
+![groupKeepsPace in WoL](media/groupKeepsPace-wol.gif)
+
+*In WoL (filmed on 2026-12-25, the gatling camel pack, 9 `GatlingCamelDeployed`, selected): five move orders, one every 3 s, round
+the corners of a square. The camels turn and walk on together at each corner.*
+[Full video (MP4)](media/groupKeepsPace-wol.mp4).
+
+![groupKeepsPace in WoL, key off](media/groupKeepsPace-wol-control.gif)
+
+*The same orders with the key off (filmed on 2026-12-25): at each corner the camels walk round one another to form up again, and some
+stand and wait.* [Full video (MP4)](media/groupKeepsPace-wol-control.mp4).
 
 ```cfg
 groupKeepsPace GatlingCamel GatlingCamelDeployed MEZamburak
@@ -5808,6 +5819,9 @@ A group with any other unit in it moves as before, and so does every other group
   - `Jamal` without the key, for comparison: 1.7 to 2.5 s, or not before the next order;
   - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
+- **Performance:** in WoL (`perfprobe.py`, 25 s a run, 100 riders walking without a stop, 40 of them camels of both kinds; two runs with
+  this version of the DLL and two with the one before it, which has neither this key nor the new parts of `turretArc`): the game's
+  update 0.69 ms a frame against 0.64 ms, and no frame over 50 ms in any.
 - **Simulation:** changes where units walk: every player needs the same line.
 - **With other keys:** [`snareOnlyHitUnit`](bug-fixes.md#snareonlyhitunit) works on other instructions of the same functions.
 - **Log:** `groupKeepsPace: applied`, one line per proto, `hook reached: groupKeepsPace (0x4FAAA5)`, `(0x6A9DAF)`, `(0x4FB50F)`, `(0x4FBBED)` and `(0x9DF2FD)`.
@@ -5816,7 +5830,7 @@ A group with any other unit in it moves as before, and so does every other group
 
 *A gun on a mount turns toward its target by itself, inside its arc, instead of the whole unit turning.*
 
-**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Friday 2026-12-25 13:12
+**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Friday 2026-12-25 14:12
 
 ![turretArc in WoL](media/gatlingCamel-wol.gif)
 
@@ -5827,14 +5841,14 @@ the breech, the tracers leaving the turned muzzle. For the last House, behind it
 
 ![turretArc in WoL, the gunner on foot](media/gatlingCamelDeployed-wol.gif)
 
-*A `GatlingCamelDeployed`, whose gun rests at +90, square to the camel's spine, and turns from +30 to +150 (filmed on 2026-12-24):
+*A `GatlingCamelDeployed`, whose gun rests at +90, square to the camel's spine, and turns from +30 to +150 (filmed on 2026-12-25):
 the camel lies down, the gunner gets off, takes the gun's crank and swings the gun out over the camel's right side. He
 fires at a House there, reloads, and turns the gun toward the next House, stepping round the post with it.*
 [Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
 
 ![turretArc in WoL, key off](media/turretArc-wol-control.gif)
 
-*The first scene with the key off (the same pack, models and tactics; filmed on 2026-12-24): the camel turns its whole
+*The first scene with the key off (the same pack, models and tactics; filmed on 2026-12-25): the camel turns its whole
 body to each House it fires at, the gun fixed ahead.* [Full video (MP4)](media/turretArc-wol-control.mp4).
 
 ```
@@ -5975,26 +5989,26 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
 
 ![turretArc: the zamburak's smoke down the turned barrel](media/turretArc-smoke-zamburak-wol.gif)
 
-*In WoL (filmed on 2026-12-24, `MEZamburak` deployed, the pack and the key): a House appears off the gun's rest. The gun turns to it and
+*In WoL (filmed on 2026-12-25, `MEZamburak` deployed, the pack and the key): a House appears off the gun's rest. The gun turns to it and
 fires; the flash and the smoke leave down the turned barrel. After each shot he swings the gun round to load it.*
 [Full video (MP4)](media/turretArc-smoke-zamburak-wol.mp4).
 
 ![turretArc: the deployed gatling camel walks](media/turretArc-walk-gatling-wol.gif)
 
-*In WoL (filmed on 2026-12-24, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it gets two move orders. Each time the
+*In WoL (filmed on 2026-12-25, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it gets two move orders. Each time the
 camel rises and walks with the gunner pushing at its flank, and lies down again; then it fires at a new House.*
 [Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The control, the key off: the lying camel slides
 ([zamburak cannon](#the-zamburak-cannon)).
 
 ![turretArc: the deployed gatling camel turns beyond its arc](media/turretArc-turn-gatling-wol.gif)
 
-*In WoL (filmed on 2026-12-24, `GatlingCamelDeployed`): a House is destroyed and another appears behind it. The camel rises with its rump
-high and turns 180 degrees in big steps while the gunner lets go of the crank and walks round; it lies down again, and
+*In WoL (filmed on 2026-12-25, `GatlingCamelDeployed`): a House is destroyed and another appears behind it. The camel gets up on its
+four feet and turns 180 degrees in steps while the gunner lets go of the crank and walks round; it lies down again, and
 only then he fires.* [Full video (MP4)](media/turretArc-turn-gatling-wol.mp4).
 
 ![turretArc: the zamburak cannon turns beyond its arc](media/turretArc-turn-zamburak-wol.gif)
 
-*The same with the zamburak cannon (`MEZamburak`, filmed on 2026-12-24): the artillerist walks round with the camel.*
+*The same with the zamburak cannon (`MEZamburak`, filmed on 2026-12-25): the artillerist walks round with the camel.*
 [Full video (MP4)](media/turretArc-turn-zamburak-wol.mp4).
 
 ![turretArc: the turn as it was](media/turretArc-turn-wol-control.gif)
@@ -15591,7 +15605,7 @@ clips and their cheers, one after the other by a map trigger (the gatling has on
 
 ![Both camels: walking, lying down, getting up](media/camelsWalk-wol.gif)
 
-*The same two, filmed on 2026-12-24: they walk to and fro, turn to the camera, lie down by their tactic, and get up again:
+*The same two, filmed on 2026-12-25: they walk to and fro, turn to the camera, lie down by their tactic, and get up again:
 the rump first, the rider back in the saddle.* [Full video (MP4)](media/camelsWalk-wol.mp4).
 
 ![The new gatling camel, from the saddle](media/gatlingCamel-wol.gif)
@@ -15602,7 +15616,7 @@ gun turns on its post while the camel keeps still; for the House behind, the cam
 
 ![The new gatling camel, deployed](media/gatlingCamelDeployed-wol.gif)
 
-*One `GatlingCamelDeployed`, selected, with `turretArc` (filmed on 2026-12-24), deployed by its tactic: the camel lies down, on its front
+*One `GatlingCamelDeployed`, selected, with `turretArc` (filmed on 2026-12-25), deployed by its tactic: the camel lies down, on its front
 knees first; the gunner gets off and swings the gun out over the camel's right side, cranks it, reloads where he stands
 (the empty magazine falls) and turns it to the next House, stepping round the post.*
 [Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
@@ -15780,18 +15794,18 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
 
 ![The zamburak cannon in WoL](media/zamburakCannon-wol.gif)
 
-*In WoL (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-24): unlimbered by its tactic, the camel lies down, on its front
+*In WoL (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-25): unlimbered by its tactic, the camel lies down, on its front
 knees first, and he swings the gun out and takes his station. He fires at a House, plants his stick, swings the gun round
 to load it and back, and turns it to the next House on its swivel.* [Full video (MP4)](media/zamburakCannon-wol.mp4).
 
 ![The zamburak cannon, key off](media/zamburakCannon-wol-control.gif)
 
-*The same scene with the key off (filmed on 2026-12-24): at each House the lying camel turns its whole body at once, and the gun stays at
+*The same scene with the key off (filmed on 2026-12-25): at each House the lying camel turns its whole body at once, and the gun stays at
 +90.* [Full video (MP4)](media/zamburakCannon-wol-control.mp4).
 
 ![The zamburak cannon: the fuse, the recoil, the ball](media/zamburakFuse-wol.gif)
 
-*The shot up close (filmed on 2026-12-24): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
+*The shot up close (filmed on 2026-12-25): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
 kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round, holds the grey ball
 over the muzzle and pushes it in, while the camel chews and turns its head to watch.*
 [Full video (MP4)](media/zamburakFuse-wol.mp4).
@@ -15809,13 +15823,13 @@ In the saddle, beside the gatling camel (the walk, the bored clips, the cheers, 
 
 ![The zamburak cannon: deployed, it walks](media/turretArc-walk-zamburak-wol.gif)
 
-*Deployed, it gets two move orders (filmed on 2026-12-24): the camel rises, turns to its course and walks in big steps with the artillerist
+*Deployed, it gets two move orders (filmed on 2026-12-25): the camel rises, turns to its course and walks in big steps with the artillerist
 pushing at its left flank, then lies down again. A House appears off the gun's rest: the gun turns and fires.*
 [Full video (MP4)](media/turretArc-walk-zamburak-wol.mp4). The smoke down the turned barrel: [turretArc's video](#turretarc).
 
 ![The zamburak cannon: the walk, key off](media/turretArc-walk-wol-control.gif)
 
-*The control, the same orders with the key off (filmed on 2026-12-24): the lying camel slides along and snaps to each new course.*
+*The control, the same orders with the key off (filmed on 2026-12-25): the lying camel slides along and snaps to each new course.*
 [Full video (MP4)](media/turretArc-walk-wol-control.mp4).
 
 - **Tested in WoL** (2026-11-26, single player, `C:\AoE3-UHC-WoLReal8`, the round branch's DLL), checked frame by
