@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include "towstand.h"
+
 namespace uhc::towbend {
 
 // One unit in tow. Any key that bends a unit at the hitch keeps one of these per unit.
@@ -9,12 +11,14 @@ struct State {
   int last = -1;
   float heading = 0, yaw = 0, late = 0;  // the unit's turn so far, and as it was some 40 ms ago
   bool walk = false;                     // it is shown walking until the turn ends
+  int still = 0;                         // ms since it last turned
   int anim = -1;                         // the walk last shown so
   float bend = 0;                        // how far the piece is behind the unit's turn, at the hitch
   float bendRate = 0;                    // and how fast it comes back, per ms
   bool rolls = false;                    // towBend: it rolls behind the hitch instead, from where that was
   bool hitched = true;                   // and only in tow: unhitched, it goes straight and stays so
   float x = 0, z = 0;
+  Stand stand;                           // of a model whose turret alone turns to aim
 };
 
 // Once per world tick for a live unit in tow: bends it and keeps its team walking until the turn ends.
