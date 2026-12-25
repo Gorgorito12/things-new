@@ -54,7 +54,7 @@
 			<tactic>Bombard</tactic>
 			<action>Limber</action>
 			<anim>Bombard_unlimber</anim>
-			<length>6.67</length>
+			<length>4.0</length>
 			<exit>1</exit>
 			<commandautomatic>1</commandautomatic>
 			<automatic>1</automatic>

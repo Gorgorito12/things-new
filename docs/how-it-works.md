@@ -5544,13 +5544,46 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   as the switch's frame, verified as a site), as the stock update does for a slow turner. The turn is game state (the
   unit ID, game time and the facing's numbers, cleared by the world tick when it ends or the unit is gone), the same on
   every machine; a saved game does not keep a turn under way. In game (two camels, Houses created and destroyed round
-  them every 20 s): 0 shots in 12 turns of 90 and 180 degrees, the first shot 0.4 to 1.3 s after each.
+  them every 20 s): 0 shots in 12 turns of 90 and 180 degrees, the first shot 0.4 to 1.3 s after each. That test
+  missed the turn an order begins (2026-12-25): state 0 sent the attack back to state 1 on the next update, so it went
+  0, 1, 0, 1 for the whole turn with the fire clip running underneath, and the shot left halfway round. The gate below
+  ends that.
+- **The gate of an attack cycle** (2026-12-25, `UhcTurretGateHook`, the head of FUN_004A1087, 6 bytes `sub esp,8 / push
+  esi / mov esi,ecx` re-executed; continues at 0x4A108D). `setState(1)` (0x48D272) asks this function, its only caller,
+  which state to enter: 1 begins a cycle, 15h plays the reload clip and 0Ch stands idle while the wait `[manager+B8h] +
+  [manager+BCh]` is not over, 9 when the animations are not known yet. For a listed unit's turret attack
+  `UhcTurretGate` answers first:
+  - **still loading:** 15h, the wait set to what is left of the loading. The stock game ties the reload clip to the
+    attack action, and an order on another target makes a new action: the unit stood idle for the rest of the wait and
+    fired with no loading seen. `g_loads` keeps, per unit, when its gun is loaded: the launch hook marks a shot, the next
+    world tick (`TickLoads`) reads the wait the game wrote. The time stands still while a deployed unit walks, and the
+    entry goes when the tactic changes. While state 15h shows it, the tick puts the clip's clock back where it was cut
+    and sets the unit's animation rate so that it ends with the loading. In state 0 the stock wait would keep the
+    attack from reaching its gate, so the state hook drops that wait while a loading is pending (`UhcTurretStateZero`).
+    Until it is loaded the facing hook also keeps the body still for a target beyond the arc: it loads, turns, fires.
+  - **a turn beyond the arc under way,** or a target beyond it with no turn begun: 0Ch until the turn's end, so no fire
+    clip starts before it.
+  - otherwise 0, and the stock function answers.
+- **The pace of a walk** (2026-12-25, `UhcTurretGaitHook`, the head of FUN_0048BA26, 5 bytes `sub esp,0Ch / push ebx /
+  push esi` re-executed; continues at 0x48BA2B). The game picks the walk, the jog or the run at every step from the
+  speed of that one step: the jog from a quarter of the way between the proto's `MaxVelocity` and `MaxRunVelocity`, the
+  run from three quarters. With steps of 1 or 2 ms (no frame limit) the rounding of the position makes that speed jump
+  from 3.4 to 5.6 for a unit that goes at 5.0, and each change starts the other clip: up to 72 times a second in a
+  group, legs trembling in place. Any cavalry does it, not only the listed units. For these `UhcTurretGait` evens the
+  speed out (0.12 s), changes pace only 6 % past a limit and keeps it 250 ms, and hands the stock code the proto's own
+  speed for that pace.
+- **The course of a walk** (2026-12-25, `TickCourses`). The game faces a moving unit along its last step, and the step
+  that ends a walk can be shorter than a millimetre in any direction: a camel that came along +90 degrees lay down facing
+  -14. A heading that jumps over 25 degrees in one update, and farther than twice the proto's `TurnRate` allows, within
+  400 ms of the unit's last 15 cm of way is put back on that way's course (`[unit+20h]`, `+38h` and the mover's wanted
+  forward `[[unit+4Ch]+18h]`). On screen, a type with a `WALK` section also turns no faster than 360 degrees a second
+  while mounted.
 - **Launch hook** (`UhcTurretLaunchHook`, 0x4995D5, 9 bytes `fld [esp+28h] / push 40A00000h` re-executed; continues at
   0x4995DE): for a listed unit whose current attack is the tagged one, the start becomes the aim file's pivot plus its
   muzzle (given at the rest yaw) turned by the angle to the aim point clamped to the arc, less the rest yaw, in the
   unit's axes (`[unit+14h]` position, `+20h` forward, `+2Ch` up, `+38h` right; the model's +x is the unit's right).
-- Both use only the unit, its action list, its tactics and the aim point: game state, the same on every machine. The
-  key keeps no game state between updates.
+- All of these use only the unit, its action list, its tactics, the aim point, its places and game time: the same on
+  every machine. What the key keeps between updates (a turn, a loading, a pace, a course) is not in a saved game.
 - **Display** (`grannyhooks.*`, the shared owner of the import slot 0xB847AC: `AddGrannySampleObserver`; the slot is
   checked against `GetProcAddress("_GrannySampleModelAnimations@16")` before it is written). After the stock sample,
   for the instances the key mapped (each world tick, `AddWorldTick`, from the units that aimed, through their visual and
@@ -5618,6 +5651,26 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   pivot and the muzzle from the aim files, which the tools write again from the moved post and the lowered, levelled
   lying body, so the gun turns about the new post and the shots leave its turned muzzle with no DLL change. The humped
   camel's mesh is in the plain skinned vertex layout: the game drew nothing of the packed stream edited in place.
+- **The camels' second look (2026-12-24).** Art and anim files only, no DLL change. The lying gestures are named
+  `deployed_bored_a/b/c`: `IsHomeClip` finds `deploy` in the name and keeps the gun at its rest while one plays, since the
+  clip's gunner stands at his rest station. The aim files are written again from the new clips; the mounted unit's is
+  smaller because its spine bone no longer moves in the shot. An anim file keeps only the last of several `<anim>`
+  blocks with one name, so every clip of one animation is an `<assetreference>` of a single block (`engine-symbols.md`,
+  0x426C50).
+- **The turn on its feet before it deploys (2026-12-25).** `STND`, the aim file's last section, has the layout of `TURN` (pace
+  in degrees a second, degrees a cycle of steps, points a cycle, body bones), with no gunner: he is still in the saddle.
+  - A limbered unit's change of tactic is a unit action of type 2Ah that knows the target it goes on to (`+14h`). Its update
+    0x4F6CA5 shows the clip and then adds the time gone; the hook sits between the two (0x4F6CDB), at time 0.
+  - When the new tactic's attack has the turret and the target, seen from the unit's heading, lies outside its arc, the unit's
+    heading is set at once to where the target is at the gun's rest, rounded to whole steps so every hoof is down at the end,
+    and the shown heading follows at the section's pace. Until it is there the update leaves without counting time, and the
+    deploy clip is held at its first pose.
+  - The walk's last step, later in the same update, faces the unit along its way again, so the heading is put back on every
+    update of the hold.
+  - That step can also be of no length and leave the unit facing anywhere *before* the hook runs; the course kept for such
+    jumps (`Course`) is then put back first. Judged by the false heading, one of six camels took its target to be at its side,
+    lay down and turned 161° lying.
+  - The start heading is the one *shown* (the walk smooths it), so the model never jumps.
 <!-- private:end -->
 
 ### unitResourceAuras
@@ -7246,6 +7299,66 @@ poison read it on the unit that attached it. It was retired: an attack that shou
 that still lists `<UnitType>CannotSnare</UnitType>` loads as with any unknown type: the line is dropped (or, with
 `customAbstractTypes` naming it, it is a plain type that nothing reads).
 
+### groupKeepsPace
+
+**How a group walks in the stock exe.** After every order the group takes its formation again (its update 0x4F925A, the pace
+FUN_004FAA5D, FUN_004FA03B for each member). Five things slow it:
+- the formation turns with the group, so after a turn of 90° a line of units walks round itself to be a line again;
+- the slots are handed out (FUN_004FB634, once per turn of more than 45°) so that every member walks about as far as the
+  others: it takes the least spread of the distances, not the least distance, so the members cross each other;
+- while any member is more than 2.0 from its slot, the group's pace is 0.8333 of the normal one (0x4FAAA5);
+- a member whose slot lies behind it walks at 0.6 of that (0x6A9DAF) until the slot reaches it;
+- a member that would run into another one walks round it on a way of its own (state 1 of its slot entry), and there, when
+  two ways cross, one of the two is held for 0.5 s (FUN_009DF2FD(ID, seconds): state 5, the time left at `[entry+2Ch]`; its
+  three callers 0x489271, 0x48928E and 0x4892AB all pass 0.5). It stands all that time, also when the way is free at once.
+  This is what one sees as jerks in a group that turns often: a unit stood still 9 to 10 % of the time.
+
+A slot is as wide as the largest member's radius (`[formation+14h]`, FUN_004FC30F), so wide units have far slots and need
+more time to reach them. Orders that come closer together than that never let them settle.
+
+**The hooks**, each only when every live member of the group is of a listed proto (`UhcGroupKeepsPace`: the IDs at
+`[group+98h]`, count `[group+9Ch]`, looked up in the world's table):
+1. **Pace, `0x4FAAA5`** (10h bytes): the full pace, already in `[group+80h]`, is left as it is. Otherwise the stock multiply.
+2. **A member ahead, `0x6A9DAF`** (6 bytes): × 0.7 instead of × 0.6, so it does not nearly stop.
+3. **The slots** (`UhcGroupNearSlots`), after they were handed out (`0x4FB50F`, the only call of FUN_004FB634) and after each
+   time they were put in place for the group's new spot (`0x4FBBED`, every update of a group that walks). For the formation as
+   placed and for the same one a quarter turn round, the members change slots two by two while that shortens their ways (the
+   sum of the squares, so nobody is left with a long one; only between slots for the same kind of unit). The quarter turn is
+   taken when its sum is under 0.7 of the other's. Nothing is kept between updates: the members' own places decide, and since
+   they walk toward the choice it does not flip back.
+4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
+   not free, so the unit goes on as soon as it is.
+
+Measured in game, 12 units ordered round three corners, the seconds until all walk in step again (three runs with the first three hooks only):
+
+| | first order | turns of 90° |
+|---|---|---|
+| `GatlingCamelDeployed` without the key | 2.8 to 3.0 | 3.2 to 3.3 |
+| `GatlingCamelDeployed` with it | 1.7 to 2.0 | 0.3 to 2.2 |
+| `MEZamburak` without the key | 1.7 to 1.9 | 1.8 to 2.1 |
+| `MEZamburak` with it | 1.0 to 1.3 | 0.4 to 1.5 |
+| `Jamal` (not listed), for comparison | 2.1 to 2.8 | 1.7 to 2.5, or not before the next order |
+
+With a new order every 3 s, all in turns of 90° (18 units each; mean speed from 22 to 34 s, m/s, and in brackets that of the
+slowest unit), the hold matters most:
+
+| | without the key | hooks 1 to 3 | with the hold (two runs) |
+|---|---|---|---|
+| `GatlingCamel` | 4.43 (3.99) | 4.30 (3.70) | 4.62 (4.18), 4.65 (4.33) |
+| `GatlingCamelDeployed` | 4.37 (3.54) | 4.50 (4.10) | 4.75 (4.45), 4.65 (4.39) |
+| `MEZamburak` | 4.41 (3.76) | 4.51 (4.01) | 4.64 (4.21), 4.72 (4.33) |
+
+That is 93 to 95 % of their own 5.0; `Jamal`, not listed, keeps 90 % of its 6.75. The time a unit stands still went from 9 to
+10 % down to 2 to 3 %. The distance to the nearest neighbour did not change (5 % of the time under 1.8 m for the gatling
+camels, 0.9 m for `MEZamburak`), so nobody walks through anybody. A member ahead at 0.85 instead of 0.7 changed nothing
+measurable.
+
+Tried and dropped: a slot at most 0.75 wide. The camels walked closer together, settled no sooner than with the slots above,
+and stood in each other's way more often when they stopped to attack.
+
+The straggler bit is still set, and `snareOnlyHitUnit` keeps its own sites (0x4FA17D, 0x6AA514, 0x6AA56A, 0x4FD3FD). A
+group with one unit that is not listed takes the stock path at all of them.
+
 ### attackOrderApproach
 
 **Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
@@ -7295,6 +7408,25 @@ configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtiller
     attack on the first enemy that comes into its line of sight, an attack-move. The move starts on the watch's first
     look, one update later: a move started in the plan update was cancelled when the ended plan let its group go later in
     the same update (measured: it lasted 40 ms).
+- **A unit that turns on its feet before it deploys** (a `turretArc` unit whose aim file has a `STND` section;
+  `src/turretunits.h`):
+  - *limbered, target alive:* left to the stock update. It deploys the moment its work starts, so started at its line of
+    sight (26 m, range 22) it lay down there and crawled the last 4 m;
+  - *target dead, deployed:* a candidate out of its range counts 100 m farther and one it must turn for 8 m farther, so it
+    first takes what it can hit without turning, then what it can hit, and crawls toward what it only sees. With no enemy
+    in sight it stays where it lies;
+  - *where it looks:* its line of sight, or 4 m past its range when that is more (the zamburak sees 17 m and fires 18), at what
+    its player sees;
+  - *the enemy it takes is out of range:* it walks straight to a metre inside its range, limbered or lying, then attacks. Lying,
+    its attack's own approach once picked a stand point behind its neighbours: 9 s round them to gain 1.4 m;
+  - *its order over before its target died:* the plan is done as soon as its members work, so for a unit already in range at
+    the order the "target dead" step above never came: the unit sat out the rest of its reload (3 s) and the stock search
+    then took any enemy in range, a turn of 153° included, and none it only saw. So each member of such a unit's order
+    (states 0, 0Bh and 0FFh) is noted with its target, and the world tick looks at it every update until that target dies.
+    A plan not updated for 100 ms counts as over; then the unit makes the choice above at once, and again after each kill.
+    One that does something else in the meantime (an order of its player) is dropped;
+  - *its stance* (`[manager+0C9h]`: 0 aggressive, 1 defensive, 2 passive, 3 stand ground; the leash's switch 0x48CA54): in
+    Stand Ground only what is in its range counts, in Passive nothing does.
 - **An approach that gives up.** The watch also follows the units that attack. Measured on the middle cannon of a line,
   hemmed in by its neighbours: the stand point its approach picked lay sideways, it drove 5 m away from the target for
   3.4 s, then the attack ended with the target alive (and the leash walked it back).
@@ -7304,6 +7436,18 @@ configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtiller
     an enemy already in range, so it does not take the same sideways stand point again.
   - The watch drops a unit when its target dies after it fought, when it arrives with nothing in sight, when its player
     gives it an order, after 8 starts, or 40 s after the death. A new world empties the list.
+
+- **A camel that stops half way** (the same `turretArc` units, limbered, in state 0). Stock leaves a member in state 0 when its
+  group move ends early, against a neighbour that stands or lies in its way: it then waits there, out of range, until the
+  target dies. Measured with 25 groups of three, one order each: 3 of 75 camels without any key, 8 of 75 in tighter groups.
+  A member that stands idle for 100 ms joins the group move again (the plan's setter with state 0), and every second time
+  walks straight to its range. One that has not moved 0.2 m in 700 ms although its move goes on walks straight too (seen once
+  in a film: 13 s behind two camels that lay in its way). `ResumeHalted`, at most 12 times for one target. With it, all 75
+  fired, in three runs.
+- **What a limbered camel can attack.** The game's question 0x489ECC is always "no" for a limbered `turretArc` unit
+  (measured), also for its Bombard tactic. So for one that still walked when its target died, `NearestEnemy` asks what that
+  function asks, on the attack of the order: the target's abstract type 0Eh (0x44CAC4), the attack's `<rate>` for it (0x487C45) and a
+  tactic's `<attacktype>` (0x488945, `[tactic+170h]`). Before that it saw no enemy and walked to the rubble of its target.
 
 **Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
 member setter, the completion path, the work order and the move are the stock functions, with the arguments the stock code

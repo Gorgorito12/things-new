@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "67267a2716e52e14a6f78d21158bc471ddef394b19b7f721d724d7dedee0bb8c"
+  "sha256": "46d7ba19f545d1e96846388ccef16348f4e956480c9262975806b3c00406a71e"
  },
  "packs": {
   "_common": {
@@ -71,7 +71,7 @@
   },
   "gatling-camel": {
    "path": "wol-fixes/gatling-camel/pack.json",
-   "sha256": "d57476be4d73aacf301e064fd5b69aee2cb33c7f4a717a9a7d32d7a5b4a4e1ce"
+   "sha256": "03ba417d8a9ccb340c03fdeb3dd7e9afb4a61c3d73f49a750aaf9d0b25567584"
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
@@ -175,7 +175,7 @@
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "d700df4f8d8623f77864124e0eab3977249e5ad951dd24e894eaf91bbd5dcbfa"
+   "sha256": "2c3da48d0726600fa83cd5a2c1685a9e3b402ea0f77eb0a5c6de34070f4ad18c"
   }
  }
 }

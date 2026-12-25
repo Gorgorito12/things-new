@@ -511,6 +511,12 @@ attackOrderApproach [Type ...] [log]
     attacks the first enemy that comes into its line of sight.
   - A unit whose approach gives up (a cannon hemmed in by its neighbours) steps straight toward its target and attacks again;
     if that fails too, it goes on toward that spot and attacks the first enemy in range.
+  - **The gatling camel that lies down and the zamburak** (2026-12-25; units whose [`turretArc`](modding-guide.md#turretarc) aim file has
+    a turn on their feet): they walk to their own range before they lie down, not only to where they see the target. When the
+    target dies, one that lies takes first an enemy it can hit without turning, then any it can hit, then the nearest it
+    sees; with none in sight it stays where it lies. It does so at once, without waiting for the end of its reload, and goes
+    on from one enemy to the next. In Stand Ground it takes only what is in its range; in Passive it takes nothing. One that
+    a neighbour stops half way walks on; without the key 3 of 75 stood there until the target died.
 - **Unchanged:**
   - move orders and attack-move;
   - orders on Gaia units (treasure guardians, hunts), allies, or one's own units;

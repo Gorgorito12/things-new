@@ -49,7 +49,7 @@ Copy one block per clip:
 # Worked example: the zamburak cannon's camel
 
 How the camel was scripted.
-- **The life layer:** in the kneeling clips, the camel breathes, sways its tail, moves its ears, chews and turns its head. This is mild in the idle, reacts to the shot when firing, and is busiest in the reload.
+- **The life layer:** in the kneeling clips, the camel breathes, sways its tail, moves its ears, chews and turns its head. The idle is long (8 s), so nobody sees it repeat. Left alone, it plays a gesture now and then. At the shot it starts.
 - **The chest stays still:** it carries the gun.
 - **Seamless joins:** each clip starts and ends in the same pose, so the idle, the shot and the reload follow each other without a jump.
 
@@ -57,27 +57,36 @@ Only the sync points have numbers.
 
 ## Limbered (on the move)
 
-The camel's own clips play as they are, with its head kept clear of the barrel beside its neck:
+The camel's own clips play as they are, with its head kept clear of the barrel beside its neck and its tail hanging:
 - idle, walk, jog and run;
-- bored idles and cheers.
+- three bored idles, in which the rider moves too, and four cheers.
 
 ## Unlimber
 
 | Camel | Meanwhile |
 |---|---|
-| Kneels: the front goes down first, then the hindquarters | The rider leans back, then forward, holding the reins |
-| Settles lying on its belly, legs folded under it | |
+| Looks at the ground and kneels on its front knees, one after the other | The rider leans back, holding the reins |
+| Steps its hind feet out, then lets its rump down | The rider leans forward |
+| Settles on its belly and its rump, legs folded under it, its tail down the rump | |
 | Turns its neck aside, out of the gun's way | He draws the linstock and swings the gun out over the camel's right side |
 | Lies still | He gets off on the left and walks to his station |
 
 ## Deployed idle (looped)
 
-| Camel |
-|---|
-| One slow breath: the belly rises and falls |
-| The tail sways lazily, once to each side |
-| Chews its cud twice |
-| Flicks one ear |
+| Camel | Meanwhile |
+|---|---|
+| Breathes slowly: the belly rises and falls | |
+| Chews its cud, looks slowly to one side, then to the other | |
+| Turns its neck toward the gunner | He looks at it for a moment |
+| Flicks an ear now and then; the tail swishes once | |
+
+## Bored, lying (the game picks one of the three every half minute or so)
+
+| Camel | Meanwhile |
+|---|---|
+| **1.** Turns its neck round to the gunner, looks at him, nods and turns back | He looks at it |
+| **2.** Stretches its neck out, lays its chin on the ground, dozes, lifts it again | He looks about |
+| **3.** Shakes off flies: the head and the ears, then the tail, then the head again | He looks at it |
 
 ## Fire
 
@@ -88,7 +97,7 @@ Sync points: the linstock touches the vent at 0.70 s, the gun fires at 1.40 s, a
 | Breathes, and its tail sways | |
 | Still | The linstock goes to the vent and touches it |
 | Still | The fuse burns on the vent: sparks and a thread of smoke |
-| **As the gun fires:** pins its ears back and flicks its tail up and back | The muzzle jumps up; flash and smoke at the muzzle |
+| **As the gun fires:** starts: ducks its neck and head, pins its ears back and flicks its tail | The muzzle jumps up; flash and smoke at the muzzle |
 | **The shot's jolt:** rocks away from the shot on its far knees (the near side lifts, nothing sinks); the neck nods just after | |
 | Rebounds a little past rest and settles before the clip ends | The gun settles too |
 
@@ -119,29 +128,31 @@ The only number here is a rate: 90 degrees a second.
 |---|---|
 | Lies still | He pulls the gun round, gets on, sets the gun in its travel pose and holsters the linstock |
 | Turns its neck back to the front | |
-| Gets up | The rider on the reins |
+| Gets up: the rump first, then the front legs, one after the other | The rider on the reins |
 
 ## Deaths
 
-- **Unlimbered:** the camel's neck bends down until its head lies on the ground, and its body slumps to one side without rolling over. The gunner falls back and drops the linstock beside him.
+- **Unlimbered:** the camel shakes its head and rolls onto its side, away from the gunner, with a last kick; the cannon goes with it. The gunner falls back and drops the linstock beside him.
 - **Limbered:** three of the game's deaths play, on a model with the cannon built in. Gone: the other five, which drove the cannon into the ground.
 
 ## The gatling camel
 
-Its kneeling clips (deployed, fire, reload) get the same layer of life:
-- at each burst, the tail flicks, the ears stay pinned back through the burst, and the body gives a small shudder at each shot;
-- in the reload, the camel turns its head toward the gunner.
+It lies down, gets up, idles, plays the three gestures and dies the same way. What differs:
+- at each burst, it stays ducked with its ears back through the burst, and feels each shot in its neck;
+- in the reload, it turns its head toward the gunner;
+- from the saddle, it has one bored clip and one cheer.
 
 ---
 
 # Appendix: the zamburak camel's full script, as built
 
-The same clips with every time and size, as built on 2026-11-26.
+The same clips with every time and size, as built on 2026-12-24.
 - **You don't need this much detail to ask for an animation.** It is here for reference, and to compare against a video of the game.
 - **Clip sources:**
   - the limbered clips are the camel's own;
-  - the lying-down ones are borrowed from the game's bighorn sheep (lie down, lying idle, get up), fitted to a camel's kush.
+  - the lying ones are written by the tool. Until 2026-12-24 they were the game's bighorn sheep's, which left the rump in the air and the hooves sliding.
 - **Life layer:** the kneeling clips carry the layer of life described above. It is zero at each clip's first and last frames, and it never moves the chest.
+- **The tail** is one stiff piece. It hangs from the hips and swings less than the clip asks: a lift of 80° shows as 27°.
 
 ## Limbered (on the move)
 
@@ -156,21 +167,33 @@ The only change is that the head is kept clear of the barrel beside its neck.
 
 | Time (s) | Camel | Meanwhile |
 |---|---|---|
-| 0.00–0.30 | Standing, starts to lie down | The rider on the reins |
-| 0.30–1.60 | Kneels: the front goes down | The rider leans back 15° |
-| 1.60–3.00 | The hindquarters go down | The rider leans forward |
-| 3.00–3.33 | Settles in the kush | |
+| 0.00–0.45 | Lets its neck down 26° and looks where it will kneel | The rider on the reins |
+| 0.20–1.10 | Kneels on its left knee, then its right (0.42) | The rider leans back |
+| 1.18–1.62 | Steps its left hind foot out, then its right | |
+| 1.58–2.46 | The rump goes down | The rider leans forward |
+| 2.46–3.33 | Settles in the kush, its tail down the rump | |
 | 3.33–4.73 | Turns its neck aside | He draws the linstock; the gun swings from 30° to its rest at 90° (3.83–4.63) |
 | 4.73–6.67 | Lies still | He gets off on the left (4.73–5.63) and walks to his station |
 
-## Deployed idle (2.0 s, looped)
+## Deployed idle (8.0 s, looped)
 
-| Time (s) | Camel |
-|---|---|
-| 0.00–2.00 | One breath: the belly rises 0.8°, at its fullest at 1.0 s |
-| 0.00–2.00 | The tail sways once, ±14° (one side at 0.5 s, the other at 1.5 s) |
-| 0.60–1.40 | Chews its cud twice: the jaw opens 7° and moves 4° sideways |
-| 1.10–1.40 | Flicks its right ear 25° |
+| Time (s) | Camel | Meanwhile |
+|---|---|---|
+| 0.00–8.00 | Three breaths: the rump rises 2° about the belly, and the neck with it | He breathes, four times 2.0 s |
+| 0.90–3.00 | Turns its neck 16° to its left and looks there | |
+| 3.00–4.90 | Turns it 8° to its right | |
+| 4.90–7.70 | Turns it 30° toward the gunner, then back | He looks at it (5.9–7.1) |
+| 0.25, 2.30, 4.30, 6.20 | Chews its cud, three or four times | |
+| 1.30, 3.30, 5.60 | Flicks its right ear, its left, pins both | |
+| 5.00–7.10 | Swishes its tail 24° | |
+
+## Bored, lying
+
+| Gesture | Camel | Meanwhile |
+|---|---|---|
+| 1 (4.67 s) | Turns its neck 84° and its head 40° to the gunner (0.20–1.45), nods (1.90–2.45), chews twice, turns back (3.10–4.45) | He looks at it (0.75–3.60) |
+| 2 (6.67 s) | Stretches its neck out (0.20–0.95), lays its chin on the ground (2.35), dozes, flicks an ear (3.30), lifts it (4.60–5.70) | He looks about |
+| 3 (3.67 s) | Shakes its head 17°, four times a second (0.50–1.45), lashes its tail 36°, shakes its head again (2.25–2.75) | He looks at it (0.60–2.60) |
 
 ## Fire (2.0 s)
 
@@ -179,11 +202,11 @@ The only change is that the head is kept clear of the barrel beside its neck.
 | 0.00–2.00 | Breath and tail sway, as in the idle | |
 | 0.00–0.70 | Still | The linstock goes to the vent and touches it at 0.70 |
 | 0.70–1.40 | Still | The fuse burns on the vent: sparks and a thread of smoke |
-| 1.38–1.46 | Pins its ears back 40° (held to 1.66, eased off by 2.00) | |
+| 1.38–1.46 | Pins its ears back 40° (held to 1.66, eased off by 2.00) and ducks: the neck 13°, the head 9° | |
 | **1.40** | **The shot** | The muzzle jumps 15° in 0.08 s; flash and smoke at the muzzle |
 | 1.40–1.50 | Rocks 4° away from the shot, about its far knees on the ground: the near side lifts, nothing sinks | |
 | 1.45 | The neck nods 5°, 0.05 s behind the rock; the head tips back by a third of it | |
-| 1.40–1.65 | Flicks its tail 35° up and back | |
+| 1.40–1.85 | Flicks its tail 24° back | |
 | 1.50–1.95 | Rebounds 30% past rest and settles | The gun rebounds and settles by 2.00 |
 
 ## Reload (3.0 s)
@@ -213,17 +236,18 @@ A target outside +30° to +150° turns the whole camel until the target sits at 
 |---|---|---|
 | 0.00–3.10 | Lies still | He pulls the gun to 60°, gets on (0.90–1.80), sets the gun to its travel pose and holsters the linstock |
 | 3.10–3.33 | The neck turns back to the front | |
-| 3.33–5.50 | Gets up | The rider on the reins |
+| 3.33–4.51 | Gets up on its hind legs: the rump rises, the hind feet step in one after the other | The rider on the reins |
+| 4.31–5.50 | Rises off its right knee, then its left | |
 
 ## Deaths
 
-- **Unlimbered (3.0 s):** over 1.4 s the camel's neck bends down at its base until its head lies on the ground, and its body slumps 12° to one side without rolling over. The gunner falls back; the linstock leaves his hand at 0.10 s and lies beside him.
+- **Unlimbered (3.0 s):** the camel throws its head up, rolls onto its side away from the gunner with the cannon on it, lays its head down and kicks once. The gunner falls back; the linstock leaves his hand at 0.10 s and lies beside him.
 - **Limbered:** three of the game's camel and cavalry deaths (two melee deaths and the fall to the right) play on a model with the cannon built in. The other five drove the cannon into the ground and are not played.
 
 ## The gatling camel
 
-The gatling camel's kneeling clips (deployed, fire, reload) get the same layer of life:
-- breath and a tail sway;
-- at each burst, the tail flicked and the ears pinned back, held through the burst;
-- a 0.6° shudder at each shot;
-- in the reload, a head turn toward the gunner, chewing and ear flicks.
+The gatling camel's kneeling clips are the same camel's, with:
+- at each burst, the ears pinned back and the neck ducked, held through the burst;
+- a 1.6° jolt of the neck and a 0.6° shudder of the body at each shot;
+- in the reload, a head turn toward the gunner, chewing and ear flicks;
+- from the saddle, a bored clip and a cheer of its own, 2.67 s, that start and end in the idle's pose.
