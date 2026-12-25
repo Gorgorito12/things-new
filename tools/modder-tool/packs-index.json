@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "15a682c0695b2275bc51b20c906fc0bd54519464632e2008678f5e4b2751e549"
+  "sha256": "961e9fd9e998ef8d2ce785e7f58148b81e83dddb59da3b60163ab35c257776dc"
  },
  "packs": {
   "_common": {
@@ -68,6 +68,10 @@
   "faith-panel": {
    "path": "wol-fixes/faith-panel/pack.json",
    "sha256": "d831369a27a39ecac40d5a55e43222debfa393b02567bf262460b3609f94f0f7"
+  },
+  "filled-decals": {
+   "path": "wol-fixes/filled-decals/pack.json",
+   "sha256": "2b8092b86fc7b0f36089676c0451862296218c69b099909504b61a449a043d0f"
   },
   "fonts": {
    "path": "wol-fixes/fonts/pack.json",

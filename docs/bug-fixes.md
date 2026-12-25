@@ -1880,7 +1880,7 @@ and `perfFileLog` are for measuring, not for players: they are in [performance.m
 | [`fastVertexFill`](#fastvertexfill) | Builds the waving flags' vertices without reading back from video memory, for more frames per second when flags are on screen. | **new** | Nothing. | confirmed (single player) |
 | [`fastLastInLine`](#fastlastinline) | Removes the freeze of a third of a second after each home city shipment of any player: the game's check of which tech of each line is the last one runs through a list instead of testing every tech against every other. | **new** | Nothing. | confirmed (single player) |
 | [`rendererOption`](#rendereroption) | Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | **new** | The field in `data\options.xml` and the `dxvk` folder. | confirmed (single player) |
-| [`menuOptions`](#menuoptions) | Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` and the control groups of `overlappingGroups` at once, also during a match. | **new** | A field per key in `data\options.xml` (the packs `wol-fixes/options-menu` and `wol-fixes/control-groups` add those of the last two). | confirmed (single player) |
+| [`menuOptions`](#menuoptions) | Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange`, the control groups of `overlappingGroups` and the circles of `filledDecals` at once, also during a match. | **new** | A field per key in `data\options.xml` (the packs `wol-fixes/options-menu`, `wol-fixes/control-groups` and `wol-fixes/filled-decals` add those of the last three). | confirmed (single player) |
 
 #### bufferedFileReads
 
@@ -2291,7 +2291,7 @@ switch itself is the same dropdown as the Renderer's, filmed in [`rendererOption
 
 ```
 menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange,
-                                     overlappingGroups
+                                     overlappingGroups, filledDecals
 ```
 
 - **In WoL today:** `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` are on or off for every player as
@@ -2304,6 +2304,7 @@ menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill
   chooses, the cfg line decides as for the other keys: with the pack's `displayedRange` line, the rings start on.
 - **The control groups, at once** (2026-12-25): [`overlappingGroups`](modding-guide.md#overlappinggroups) is a live
   switch too. Its pack writes no `overlappingGroups` line, so it starts off until the player ticks it.
+- **The circles, at once** (2026-12-25): [`filledDecals`](modding-guide.md#filleddecals), the same, with its own pack.
 - **Effect:** each key named on the line gets an Off / On entry in the options menu (Options → Graphics, next to
   [`rendererOption`](#rendereroption)'s Renderer). The choice is used from the next start and kept in
   `uhc-options.cfg` next to `UHC.log`, as the renderer's; the profile is not touched.
@@ -2316,7 +2317,8 @@ menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill
   So the mod keeps control: it decides which keys players may switch, what each starts as, and the arguments a key
   applies with. A key switched on in the menu with no line in the cfg applies with its defaults.
 - **WoL needs:** a field per key in `data\options.xml`. The name is fixed per key (`OptionBufferedReads`,
-  `OptionFastVertexFill`, `OptionFastLastInLine`, `OptionDisplayedRange`, `OptionOverlappingGroups`); the label and tooltip are free text. A field
+  `OptionFastVertexFill`, `OptionFastLastInLine`, `OptionDisplayedRange`, `OptionOverlappingGroups`,
+  `OptionFilledDecals`); the label and tooltip are free text. A field
   may be a `CheckBox` (ticked = on) or a `DropDown` whose first `<value>` is Off and second On. Keep the file's Windows
   line ends: a field written with Unix line ends into WoL's `options.xml` is left off the screen with no error (seen
   2026-11-25).

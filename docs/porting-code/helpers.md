@@ -3371,6 +3371,27 @@ inline constexpr Site kGroupReplaceFind{"GroupReplaceFind", 0x008EB82D, kGroupRe
 inline constexpr std::uint8_t kGroupReplaceAddBytes[] = {0x8B, 0x4C, 0x24, 0x40, 0x51, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8D, 0x54, 0x24, 0x18, 0x52, 0xE8, 0xD1, 0x98, 0xB1, 0xFF, 0x8B, 0xC8, 0xE8, 0x8F, 0x60, 0x04, 0x00};
 inline constexpr Site kGroupReplaceAdd{"GroupReplaceAdd", 0x008EB8D0, kGroupReplaceAddBytes, sizeof(kGroupReplaceAddBytes)};
 
+inline constexpr std::uint8_t kDecalUpdateHeadBytes[] = {0x83, 0xEC, 0x14, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x87, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00};
+inline constexpr Site kDecalUpdateHead{"DecalUpdateHead", 0x0044F1CB, kDecalUpdateHeadBytes, sizeof(kDecalUpdateHeadBytes)};
+
+inline constexpr std::uint8_t kDecalDefinitionBytes[] = {0x8B, 0x81, 0xA8, 0x00, 0x00, 0x00, 0x8B, 0x40, 0x38, 0x8B, 0xE8};
+inline constexpr Site kDecalDefinition{"DecalDefinition", 0x0044F23E, kDecalDefinitionBytes, sizeof(kDecalDefinitionBytes)};
+
+inline constexpr std::uint8_t kDecalPictureBytes[] = {0x80, 0x78, 0x38, 0x00, 0x0F, 0x84, 0xA1, 0x22, 0xF9, 0xFF, 0x8B, 0x45, 0x18, 0x50, 0xE9, 0x9A, 0x22, 0xF9, 0xFF};
+inline constexpr Site kDecalPicture{"DecalPicture", 0x004BD18C, kDecalPictureBytes, sizeof(kDecalPictureBytes)};
+
+inline constexpr std::uint8_t kDecalPictureStoreBytes[] = {0x6A, 0xFF, 0x8B, 0xCE, 0x83, 0xEC, 0x04, 0x8B, 0x81, 0x84, 0x00, 0x00, 0x00, 0x8B, 0x4C, 0x24, 0x04, 0x89, 0x08, 0x83, 0xC4, 0x08};
+inline constexpr Site kDecalPictureStore{"DecalPictureStore", 0x0044F437, kDecalPictureStoreBytes, sizeof(kDecalPictureStoreBytes)};
+
+inline constexpr std::uint8_t kDecalLandSelectedBytes[] = {0x8B, 0xC8, 0xE8, 0xCA, 0x13, 0xFF, 0xFF, 0x84, 0xC0, 0x0F, 0x85, 0xB8, 0xFF, 0x05, 0x00};
+inline constexpr Site kDecalLandSelected{"DecalLandSelected", 0x0045D270, kDecalLandSelectedBytes, sizeof(kDecalLandSelectedBytes)};
+
+inline constexpr std::uint8_t kDecalWaterSelectedBytes[] = {0x8B, 0xC8, 0xE8, 0x17, 0x14, 0xF9, 0xFF, 0x84, 0xC0, 0x0F, 0x84, 0x69, 0x00, 0xFA, 0xFF};
+inline constexpr Site kDecalWaterSelected{"DecalWaterSelected", 0x004BD223, kDecalWaterSelectedBytes, sizeof(kDecalWaterSelectedBytes)};
+
+inline constexpr std::uint8_t kIsSelectedBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x83, 0x78, 0x04, 0x00, 0x8B, 0xD1, 0x0F, 0x85, 0x32, 0x8A, 0x01, 0x00};
+inline constexpr Site kIsSelected{"IsSelected", 0x0044E641, kIsSelectedBytes, sizeof(kIsSelectedBytes)};
+
 inline constexpr std::uint8_t kEditorPaletteAddProtoBytes[] = {0x8D, 0x54, 0x24, 0x58, 0x52, 0x8D, 0x44, 0x24, 0x14, 0x50, 0x8B, 0xCF, 0xE8, 0xD4, 0xAC, 0x2D, 0x00};
 inline constexpr Site kEditorPaletteAddProto{"EditorPaletteAddProto", 0x007F5371, kEditorPaletteAddProtoBytes, sizeof(kEditorPaletteAddProtoBytes)};
 
@@ -4625,6 +4646,7 @@ bool GatherBothRates(const char* world, const char* unit, std::int32_t* resource
                      std::int32_t* outCount, std::int32_t* outTarget = nullptr);
 Outcome ApplySelectFattened(const Config& config);
 Outcome ApplyOverlappingGroups(const Config& config);
+Outcome ApplyFilledDecals(const Config& config);
 Outcome ApplyProgressPieDemo(const Config& config);
 Outcome ApplyNurseryFactor(const Config& config);
 Outcome ApplyGarrisonConvert(const Config& config);
@@ -4972,6 +4994,8 @@ inline constexpr Feature kFeatures[] = {
     {"selectFattened", ApplySelectFattened},
     // No order constraint: the only key that writes 0x931A50, 0x8EB846 and 0x8EB8E7.
     {"overlappingGroups", ApplyOverlappingGroups},
+    // No order constraint: the only key that writes 0x45D272 and 0x4BD225.
+    {"filledDecals", ApplyFilledDecals},
     // Dev key: the test bed of the shared progress pie (progresspie.h), an observer of the shared panel tail.
     {"progressPieDemo", ApplyProgressPieDemo},
     // Last: plugins load once every other hook is in place.
@@ -4996,7 +5020,7 @@ inline constexpr const char* kHandledKeys[] = {
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };

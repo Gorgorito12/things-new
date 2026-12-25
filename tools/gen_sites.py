@@ -2590,6 +2590,19 @@ SITES = [
     ("GroupOfUnit", 0x92FC1A, 0x0E),
     ("GroupReplaceFind", 0x8EB82D, 0x1E),
     ("GroupReplaceAdd", 0x8EB8D0, 0x1C),
+    # filledDecals: each frame the walk of the units in view, FUN_0045CF72 (thiscall(decals, int list*, unit list*),
+    # ret 8), brings each unit's ground decal up to date with 0x44F1CB (decal* thiscall(unit)), which puts in
+    # [[decal+84h]] the selection picture [def+18h] when the unit is selected (0x4BD18C) or -1 (0x44F437), stored at
+    # 0x44F439; def is [[[unit+60h]+0A8h]+38h] (0x44F23E). Then it asks 0x44E641 (bool thiscall(selection, unit
+    # handle*), ret 4) again: at 0x45D272 on land (a yes and [selection+38h] go to 0x4BD258, the owner's list) and at
+    # 0x4BD225 for a decal on water ([decal+1], to 0x65B422). At both EBP is the unit and EDI the decal.
+    ("DecalUpdateHead", 0x44F1CB, 0x13),
+    ("DecalDefinition", 0x44F23E, 0x0B),
+    ("DecalPicture", 0x4BD18C, 0x13),
+    ("DecalPictureStore", 0x44F437, 0x16),
+    ("DecalLandSelected", 0x45D270, 0x0F),
+    ("DecalWaterSelected", 0x4BD223, 0x0F),
+    ("IsSelected", 0x44E641, 0x10),
     # editorSearch: the Objects palette fill FUN_007F501E (the fill callback [palette+17Ch] that 0x7F5C51 gives
     # EditorProtoPalette) adds each proto with lea edx,[esp+58h] / push edx / lea eax,[esp+14h] / push eax /
     # mov ecx,edi / call 0AD0056h (0x7F537D, ESI = the player's proto), the add thiscall(palette, entry*,
