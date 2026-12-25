@@ -77,7 +77,7 @@ hook and an `Add…` function: a new key registers there.
 
 - `AddSyscall` (`syscalls.*`, the group sites).
 - `d3d9hooks.*`: the IAT slot 0xB84164 of `Direct3DCreate9` and the CreateDevice / Reset / Present vtable entries. `ReplaceDirect3DCreate9` (only `rendererOption`, before any observer) swaps the D3D9 the game gets; `AddD3D9Observer` (`perfStats`, `rendererOption`, `lanAutoStart`, `editorSearch`, `techGadgets`, `editorAutosave`, `selectFattened`; 8 slots, `kMaxObservers`) watches the device. Never write the slot or those vtable entries elsewhere.
-- `AddGrannySampleObserver` (`grannyhooks.*`): the IAT slot 0xB847AC of `GrannySampleModelAnimations`, every pose the game samples (the four sample sites 0x40768B, 0x4DB727, 0xADCC34 and 0xADCE4F), seen between the sampling and the world pose; `turretArc` turns its gun bone there. Never write that slot elsewhere.
+- `AddGrannySampleObserver` (`grannyhooks.*`): the IAT slot 0xB847AC of `GrannySampleModelAnimations`, every pose the game samples (the four sample sites 0x40768B, 0x4DB727, 0xADCC34 and 0xADCE4F), seen between the sampling and the world pose; `turretArc` turns its gun bone there, and `towBend` the carriage and the turret of a towed piece. Never write that slot elsewhere.
 - the type 17h command's per-unit execute head 0x7D64F7 (`hooks/nurserycmd_hooks.asm`): `nurseryFactor`'s commands travel as that command with `'NR' << 16` in `[cmd+8Ch]`; a key that needs its own command extends that hook with another magic.
 
 ## Shared helpers

@@ -3513,7 +3513,7 @@
    "key": "towBend",
    "group": "Interface",
    "summary": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the...",
-   "description": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the turn ends. List the protos (artillery in tow, carts). Their anim files need the <linksection> entries that split the model at the hitch, as the stock falconet's has. Changes only what is drawn. A unit whose moveStartAnimation line has \"blend\" bends already and is left to it.",
+   "description": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the turn ends. List the protos (artillery in tow, carts). Their anim files need the <linksection> entries that split the model at the hitch, as the stock falconet's has. If the model also has the bones bone_hold, bone_dome and bone_fore, the carriage stays as it stopped while its turret aims, and the team steps out of the barrel's way. Changes only what is drawn. A unit whose moveStartAnimation line has \"blend\" bends already and is left to it.",
    "example": [
     "Fahrpanzer"
    ],

@@ -95,6 +95,7 @@ set(UHC_SOURCES
   src/features/movestart.cpp
   src/features/towbend.cpp
   src/features/groupkeepspace.cpp
+  src/features/towstand.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp

@@ -521,9 +521,11 @@ lobbyDecks-wol 4 36 3
 lobbyDecks-wol-control 0 12 1.5
 minUILayout-wol 8 30 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
 minUILayout-wol-control 8 30 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
-towBend-wol 0 9 1
-towBend-wol-control 0 9 1
+towBend-wol 0 8.5 1 800:534:100:60
+towBend-wol-control 0 8.5 1 800:534:100:60
+towBend-aim-wol 0 13 1.5 800:534:100:60
+towBend-aim-wol-control 0 13 1.5 800:534:100:60
 shoulderRockets-wol 3.5 24 2
 shoulderRockets-wol-control 1.5 22 2
-armouredCannon-wol 0.5 12 1 800:534:60:40
-armouredCannon-wol-control 0.5 12 1 800:534:60:40
+armouredCannon-wol 0 11.5 1 800:534:100:60
+armouredCannon-wol-control 0 11.5 1 800:534:100:60
