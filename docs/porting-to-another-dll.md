@@ -898,6 +898,11 @@ Code: [combat](porting-code/combat.md#attackorderapproach). It needs `AddWorldTi
   does at its start), the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
   (setState 0Dh); new attacks only through `0x4EFCB2` and moves only through `0x50E36A`; the leash anchor
   `[[unit+58h]+7Ch..84h]` of a unit it sends to a new target (its position).
+- **A limbered `turretArc` unit that stands in state 0** out of its range gets the plan's setter with state 0 again, or a
+  move (`ResumeHalted`). For what such a unit can attack, verify `0x488945` (`bool thiscall(tactic, target)`, `ret 4`),
+  `0x487C45` (`float thiscall(action, target)`, `ret 4`) and `0x44CAC4` (`bool thiscall(proto, abstract type index)`, `ret 4`).
+- **With `turretArc`:** `src/turretunits.h` asks it whether a unit is deployed and whether it must turn for a target. Without
+  `turretArc`, make `TurretStanceOf` return `kNone`: every such rule then does nothing.
 - **Test:** ten Falconets in Bombard in a line, one attack order on a wagon 3 m beyond their range: every cannon rolls to
   its range and fires within a few seconds, none slides into a formation; when the wagon dies, the order ends (`log`) and
   the cannons take the nearest wagons in sight. Ten Musketeers with the same order: no switch logged, as without the
@@ -935,6 +940,30 @@ Code: [combat](porting-code/combat.md#attacktargetlock). It needs `AddActionTagH
   flags.
 - **Must preserve:** EBX, ESI, EDI and the frame; after hook 2, EAX, ECX and EDX are dead.
 
+### groupKeepsPace
+
+Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`.
+
+- **Test:** every live member of the group is of a listed proto. A group: member IDs `[group+98h]`, count `[group+9Ch]`; a
+  formation: `[formation+8]`, `[formation+0Ch]`. An ID is looked up in the world (`[[0xC66234]+13Ch]`: units `[world+0Ch]`,
+  count `[world+10h]`, index `id & 0x3FFFF`, `[unit+10h]` must be the same ID).
+- **Pace hook** at `0x4FAAA5` (10h bytes: `fld [esp+4] / fmul [0BA0BD4h] / fstp [esi+80h]`), continuing at `0x4FAAB5`: ESI =
+  group. All listed: skip the three.
+- **Ahead hook** at `0x6A9DAF` (6 bytes, `fmul [0C29E30h]`), continuing at `0x6A9DB5`: ESI = group, ST0 = the pace. All
+  listed: multiply by 0.7f. The test must leave ST0 alone.
+- **Slots handed out:** the call at `0x4FB50F` (5 bytes, stock target 0x4FB634, ECX = ESI = group, the result is not read)
+  goes to a function that calls 0x4FB634 and then `UhcGroupNearSlots(group)`.
+- **Slots put in place:** `0x4FBBED` (5 bytes, `jmp 4F961Bh`): call `UhcGroupNearSlots(group)` with ESI = group, then
+  `jmp 4F961Bh`. EAX, ECX, EDX and the flags are dead there.
+- **Hold hook** at `0x9DF2FD`, the head of FUN_009DF2FD (`void thiscall(group, int memberId, float seconds)`, `ret 8`), 8 bytes
+  (`53 57 8B 7C 24 0C 8B D9`: `push ebx / push edi / mov edi,[esp+0Ch] / mov ebx,ecx`), re-executed, continuing at
+  `0x9DF305`. ECX = group. All listed: write 0.1f over the seconds, `[esp+8]` at entry.
+- **What `UhcGroupNearSlots` writes:** the member IDs in the planned slots `[group+0B4h]` and the placed ones
+  `[group+0C0h]` (counts `[+0B8h]` and `[+0C4h]`, 3Ch bytes a slot, `+0` the ID), and the places `+18h` and `+20h` of the
+  placed ones. It returns when both arrays do not hold the same IDs yet.
+- **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none
+  walks round the others, and the group stays at its full pace.
+
 ### turretArc
 
 Code: [combat](porting-code/combat.md#turretarc). It needs `AddWorldTick`, and `grannyhooks.*` (in the same section):
@@ -951,6 +980,9 @@ the owner of the `GrannySampleModelAnimations` import slot.
   loader's resolved imports). If WoL's DLL wraps that import, chain the two.
 - **Must preserve:** ECX and EDX at the facing head (saved around the call; EAX is the return value when the facing is
   kept), every register at the launch (`pushad` / `popad`).
+- **Deploy hook** at `0x4F6CDB`, in the update of a change of tactic (unit action type 2Ah), 6 bytes (`8B 0D 34 62 C6 00`:
+  `mov ecx,[0C66234h]`), re-executed, continuing at `0x4F6CE1`; while the unit turns on its feet it leaves at `0x4F6D30`
+  (`pop esi / add esp,8 / ret`). ESI = the action; EAX, ECX, EDX and the flags are dead at both places.
 - **No range of WoL's DLL overlaps** 0x48AA9F..0x48AAA4 or 0x4995D5..0x4995DD (its 287 patched ranges, `wol-memdiff.txt`).
 - **Data:** `<Turret tracking="always" maxTurnAnglePerSecond="240">90</Turret>` on the attack, and the aim file of the
   model (aoe3-blender-tools' `make_gun_camel.py`).

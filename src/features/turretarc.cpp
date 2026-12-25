@@ -43,6 +43,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -54,6 +55,7 @@
 #include "../grannyhooks.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../turretunits.h"
 #include "../unittypes.h"
 #include "../worldtick.h"
 
@@ -61,8 +63,12 @@ extern "C" {
 void UhcTurretFaceHook();    // hooks/turretarc_hooks.asm
 void UhcTurretLaunchHook();  // hooks/turretarc_hooks.asm
 void UhcTurretStateHook();   // hooks/turretarc_hooks.asm
+void UhcTurretGateHook();    // hooks/turretarc_hooks.asm
+void UhcTurretGaitHook();    // hooks/turretarc_hooks.asm
+void UhcTurretDeployHook();  // hooks/turretarc_hooks.asm
 std::int32_t g_uhcTurretOn = 0;
 std::int32_t g_uhcTurnCount = 0;  // turns beyond the arc under way: the attack state hook calls in only above 0
+std::int32_t g_uhcLoadCount = 0;  // units still loading after a shot: the same hook calls in for state 0 only above 0
 }
 
 namespace {
@@ -72,6 +78,8 @@ constexpr float kPi = 3.14159265358979f;
 constexpr std::int32_t kAimHoldMs = 500;      // game time a shown yaw is kept after the last aim, then it goes home
 constexpr float kDefaultRate = 240.0f;        // degrees a second, when the tag gives none
 constexpr int kMaxChain = 16;
+using AnimLengthFn = float(__thiscall*)(const char* unit);  // the length of the animation shown on the unit, s
+const auto kAnimLength = reinterpret_cast<AnimLengthFn>(uhc::sites::kTurretAnimLength.va);
 constexpr double kSettleSeconds = 0.20;       // a step under way when the gun comes to rest finishes in this time
 
 template <typename T>
@@ -153,6 +161,14 @@ struct AimFile {
   int walkK = 0;
   std::vector<std::string> walkClips;  // lower case
   WalkPart walkBody, walkGunner, walkGun;
+  // optional, "STND": the turn standing, before the unit deploys toward a target its gun would not reach: the pace and
+  // the poses as TURN's, blended over the first moment of the deploy clip
+  bool hasStand = false;
+  float standStep = 45.0f;
+  float standRise = 0.075f, standSettle = 0.075f;  // seconds
+  float standRate = 200.0f;                        // degrees a second
+  int standPhases = 0;
+  TurnPart standBody, standGunner;
   // the yaws the aim file covers (degrees): the gun turns no farther than its table goes
   float lowest() const { return yaws.empty() ? 0.0f : yaws.front(); }
   float highest() const { return yaws.empty() ? 0.0f : yaws.back(); }
@@ -262,6 +278,29 @@ bool ReadAim(AimFile& aim) {
     }
     aim.clips[name] = std::move(clip);
   }
+  // the poses of a turn, per part: the bones' names, then [way 2][point][bone][7]
+  auto readParts = [&](std::uint32_t phases, std::initializer_list<AimFile::TurnPart*> parts) {
+    for (AimFile::TurnPart* part : parts) {
+      if (!need(4)) {
+        return false;
+      }
+      const std::uint32_t nb = u32();
+      if (nb > 256 || !need(32 * nb)) {
+        return false;
+      }
+      for (std::uint32_t i = 0; i < nb; ++i) {
+        part->bones.push_back(str(32));
+      }
+      const std::size_t floats = 2u * phases * nb * 7u;
+      if (!need(floats * 4)) {
+        return false;
+      }
+      part->data.resize(floats);
+      std::memcpy(part->data.data(), &b[at], floats * 4);
+      at += floats * 4;
+    }
+    return true;
+  };
   // the optional sections
   while (need(8)) {
     if (std::memcmp(&b[at], "TURN", 4) == 0) {
@@ -279,26 +318,29 @@ bool ReadAim(AimFile& aim) {
         return false;
       }
       aim.turnPhases = static_cast<int>(phases);
-      for (AimFile::TurnPart* part : {&aim.turnBody, &aim.turnGunner}) {
-        if (!need(4)) {
-          return false;
-        }
-        const std::uint32_t nb = u32();
-        if (nb > 256 || !need(32 * nb)) {
-          return false;
-        }
-        for (std::uint32_t i = 0; i < nb; ++i) {
-          part->bones.push_back(str(32));
-        }
-        const std::size_t floats = 2u * phases * nb * 7u;
-        if (!need(floats * 4)) {
-          return false;
-        }
-        part->data.resize(floats);
-        std::memcpy(part->data.data(), &b[at], floats * 4);
-        at += floats * 4;
+      if (!readParts(phases, {&aim.turnBody, &aim.turnGunner})) {
+        return false;
       }
       aim.hasTurn = true;
+      continue;
+    }
+    if (std::memcmp(&b[at], "STND", 4) == 0) {
+      at += 4;
+      if (!need(24) || u32() != 1) {
+        return false;
+      }
+      aim.standStep = f32();
+      aim.standRise = f32();
+      aim.standSettle = f32();
+      aim.standRate = f32();
+      const std::uint32_t phases = u32();
+      if (phases < 2 || phases > 256 || !(aim.standStep > 0.0f) || !(aim.standRate > 0.0f) || aim.standRise < 0.0f ||
+          aim.standSettle < 0.0f || aim.standRise > 5.0f || aim.standSettle > 5.0f ||
+          !readParts(phases, {&aim.standBody, &aim.standGunner})) {
+        return false;
+      }
+      aim.standPhases = static_cast<int>(phases);
+      aim.hasStand = true;
       continue;
     }
     if (std::memcmp(&b[at], "RISE", 4) == 0) {
@@ -408,7 +450,7 @@ bool ReadAim(AimFile& aim) {
 
 std::unordered_map<std::int32_t, int> g_protoAim;  // proto ID -> index in g_aims, -1 none
 
-void ResetForDataLoad(char*) { g_protoAim.clear(); }
+void ResetForDataLoad(char*);  // below, with the state it forgets
 
 int AimOf(const char* unit) {
   const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
@@ -482,13 +524,8 @@ const char* FindAttack(const char* list, int depth) {
   return nullptr;
 }
 
-bool TurretOf(const char* unit, Turret* out) {
-  const char* manager = Field<const char*>(unit, 0x58);
-  const char* ua = manager == nullptr ? nullptr : FindAttack(manager + 0x14, 0);
-  if (ua == nullptr) {
-    return false;
-  }
-  const char* action = Field<const char*>(ua, 0x04);
+// The tactics action has a turret: the bit and an arc.
+bool TurretOfTactics(const char* action, Turret* out) {
   if (action == nullptr || Field<std::uint32_t>(action, 0x68) <= 25 ||
       (Field<const std::uint8_t*>(action, 0x64)[3] & 2) == 0) {
     return false;
@@ -498,8 +535,48 @@ bool TurretOf(const char* unit, Turret* out) {
     return false;
   }
   const float rate = Field<float>(action, 0x98) * 180.0f / kPi;
-  *out = Turret{ua, static_cast<float>(arc > 180 ? 180 : arc), rate > 0.0f ? rate : kDefaultRate};
+  *out = Turret{nullptr, static_cast<float>(arc > 180 ? 180 : arc), rate > 0.0f ? rate : kDefaultRate};
   return true;
+}
+
+// The first action of a tactic with a turret: its entries [tactic+44h] (12 bytes each, count +48h), each with the index
+// (+4) of its action in the set [tactic+0]. The game's own choice of an attack (0x489ECC) has none for a unit that is
+// changing its tactic: it cannot attack then.
+bool TurretOfTactic(const char* tactic, Turret* out) {
+  const char* set = tactic == nullptr ? nullptr : Field<const char*>(tactic, 0);
+  const char* entries = tactic == nullptr ? nullptr : Field<const char*>(tactic, 0x44);
+  if (set == nullptr || entries == nullptr) {
+    return false;
+  }
+  for (std::int32_t i = 0; i < Field<std::int32_t>(tactic, 0x48) && i < 64; ++i) {
+    const std::int32_t index = Field<std::int32_t>(entries + 12 * i, 4);
+    if (index >= 0 && index < Field<std::int32_t>(set, 0x20) &&
+        TurretOfTactics(Field<const char* const*>(set, 0x1C)[index], out)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The attack unit action `ua` is one with a turret.
+bool TurretAction(const char* ua, Turret* out) {
+  if (!TurretOfTactics(Field<const char*>(ua, 0x04), out)) {
+    return false;
+  }
+  out->unitAction = ua;
+  return true;
+}
+
+// The unit's turret attack: the current action's first. In the update in which an order on another target comes, the
+// list still holds the last attack, before the new one.
+bool TurretOf(const char* unit, Turret* out) {
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* current = manager == nullptr ? nullptr : Field<const char*>(manager, 0x24);
+  const char* ua = current == nullptr ? nullptr : uhc::IsAttackAction(current) ? current : FindAttack(current + 0x40, 1);
+  if (ua == nullptr && manager != nullptr) {
+    ua = FindAttack(manager + 0x14, 0);
+  }
+  return ua != nullptr && TurretAction(ua, out);
 }
 
 // The angle from the unit's forward to the point, about its up, degrees: positive toward its right [unit+38h].
@@ -580,15 +657,23 @@ struct Turn {
   float by = 0.0f;             // the turn, signed (positive toward the unit's right)
   float step = 30.0f;          // degrees of turn per step: the planted feet are baked for exactly this
   int steps = 1;               // for the log: about how many steps (it may end mid-step; the settling puts it down)
+  const char* deploy = nullptr;  // a turn standing: the tactic change (action 2Ah) that waits for it
 };
 std::map<std::int32_t, Turn> g_turns;  // unit ID -> its turn
 
 // The pace of a turn: the aim file's TURN section, else a rise and a settling of 0.3 s and 90 degrees a second.
-Turn TurnFor(int aim, float from, float by, std::int32_t now) {
+Turn TurnFor(int aim, float from, float by, std::int32_t now, const char* deploy = nullptr) {
   const bool own = aim >= 0 && aim < static_cast<int>(g_aims.size()) && g_aims[aim].hasTurn;
-  const float rise = own ? g_aims[aim].turnRise : 0.3f, settle = own ? g_aims[aim].turnSettle : 0.3f;
-  const float rate = own ? g_aims[aim].turnRate : 90.0f, step = own ? g_aims[aim].turnStep : 30.0f;
+  float rise = own ? g_aims[aim].turnRise : 0.3f, settle = own ? g_aims[aim].turnSettle : 0.3f;
+  float rate = own ? g_aims[aim].turnRate : 90.0f, step = own ? g_aims[aim].turnStep : 30.0f;
+  if (deploy != nullptr) {
+    rise = g_aims[aim].standRise;
+    settle = g_aims[aim].standSettle;
+    rate = g_aims[aim].standRate;
+    step = g_aims[aim].standStep;
+  }
   Turn t;
+  t.deploy = deploy;
   t.start = now;
   t.from = from;
   t.by = by;
@@ -606,6 +691,72 @@ Turn TurnFor(int aim, float from, float by, std::int32_t now) {
 bool Turning(const Turn& sh, std::int32_t now) {
   return sh.start >= 0 && now >= sh.start && now < sh.start + sh.ms;
 }
+
+// ----- the loading after a shot, and the pace of the walk (simulation state, by game time and unit only)
+
+// A shot starts the wait until the next one ([manager+B8h] when, [manager+BCh] how long, ms), and the reload clip
+// plays at the end of it. The game keeps the clip only while the same attack goes on: an order on another target makes
+// a new attack action, which waits the rest standing idle (state 0Ch), and a unit that walks to it has waited it all by
+// the time it arrives. So the loading is kept here: the gate of the next attack cycle (UhcTurretGate) shows what is
+// left of it first (state 15h, the reload clip from where it was cut). The time does not run while a deployed unit
+// walks: nobody loads the gun then.
+struct Load {
+  std::int32_t ready = -1;     // game ms when the gun is loaded
+  std::int32_t last = -1;      // game ms of the last tick
+  std::int32_t tactic = -1;    // [manager+A8h]: another tactic (it limbers) drops the loading
+  int aim = -1;
+  bool fresh = false;          // a shot since the last tick: the game has a new wait to read
+  bool resume = false;         // the reload clip is to go on from `clock`
+  float clock = 0.0f;          // how far the reload clip was shown (s)
+  float x = 0.0f, z = 0.0f;
+};
+std::map<std::int32_t, Load> g_loads;  // unit ID -> its loading
+
+constexpr std::int32_t kWaitSlack = 10;  // ms: the stock wait is over this much before its end (0x4A10A7)
+
+const Load* LoadingOf(std::int32_t id, std::int32_t now) {
+  const auto it = g_loads.find(id);
+  return it == g_loads.end() || it->second.fresh || it->second.ready <= now + kWaitSlack ? nullptr : &it->second;
+}
+
+// The walk, the jog or the run a unit is shown in (0, 1, 2). The game picks it anew at every step from the speed of
+// that one step (0x48BA26: the jog from a quarter of the way between the proto's MaxVelocity and MaxRunVelocity, the
+// run from three quarters). With steps of 1 or 2 ms (hundreds of frames a second) the rounding of the position makes
+// that speed jump by a fifth from one step to the next, and a unit in a group changed its clip up to 70 times a second.
+struct Gait {
+  std::int32_t last = -1;      // game ms of the last call
+  std::int32_t since = -1;     // game ms of the last change
+  float speed = 0.0f;          // the speed, evened out
+  int tier = 0;
+  int stock = 0;               // for the log: the game's pick at the last step, its changes and ours in this stretch
+  int stockChanges = 0, changes = 0, steps = 0;
+  std::int32_t logged = -1;
+};
+std::unordered_map<std::int32_t, Gait> g_gaits;  // unit ID -> its pace
+
+// The course a unit has gone, from its place at each update. The game faces a moving unit along the last step it made,
+// and the step that ends a walk can be less than a millimetre long, in any direction: the unit then stands, or lies
+// down, facing anywhere (a camel that came along +90 degrees lay down at -14). A heading that jumps so in one update,
+// farther than the unit can turn in it, is put back on the course.
+struct Course {
+  std::int32_t last = -1;      // game ms of the last update
+  float x = 0.0f, z = 0.0f;    // the place then
+  float heading = 0.0f;        // the heading then
+  float fromX = 0.0f, fromZ = 0.0f;  // where the stretch measured now began
+  float course = 0.0f;         // the way of the last stretch (degrees)
+  std::int32_t movedAt = -1;   // game ms of the last stretch's end; -1 none yet
+};
+std::map<std::int32_t, Course> g_courses;  // unit ID -> its course
+
+constexpr std::size_t kProtoTurnRate = 0x94;  // TurnRate, radians a second
+constexpr float kStretch = 0.15f;             // metres: long enough for the rounding of a place not to turn it
+constexpr std::int32_t kCourseFresh = 400;    // ms after the last stretch in which a jump is put back
+constexpr float kJump = 25.0f;                // degrees in one update, and beyond twice the proto's turn
+
+constexpr float kGaitEven = 0.12f;            // s: the speed's time constant
+constexpr float kGaitBand = 0.06f;            // of the way between walk and run: past a limit by this, to change
+constexpr std::int32_t kGaitHold = 250;       // ms a pace is kept
+constexpr std::int32_t kGaitGap = 300;        // ms without a call: a new walk
 
 const Turn* TurnOf(std::int32_t id) {
   const auto it = g_turns.find(id);
@@ -628,6 +779,9 @@ float ShownHeading(const Turn& sh, std::int32_t now, float* lift, float* phase =
   } else if (t < sh.rise + middle) {
     l = 1.0f;
     k = middle > 0 ? static_cast<float>(t - sh.rise) / static_cast<float>(middle) : 1.0f;
+    if (sh.deploy != nullptr) {
+      k = 0.5f * (k + Smooth(k));  // quick, so it eases in and out; the step follows the angle, so no foot slides
+    }
   } else {
     l = sh.settle > 0 ? 1.0f - Smooth(static_cast<float>(t - sh.rise - middle) / static_cast<float>(sh.settle)) : 0.0f;
     k = 1.0f;
@@ -781,6 +935,7 @@ struct BoneMap {
   int root = -1;  // the skeleton's first bone with no parent (a Granny bone: +4 its parent index)
   std::vector<int> gunner;
   std::vector<int> turnBody, turnGunner;  // the aim file's TURN bones in this skeleton (-1 where it lacks one)
+  std::vector<int> standBody, standGunner;  // and STND's
   bool anyTurnBody = false, anyTurnGunner = false;
   std::vector<int> walkBody, walkGunner, walkGun;  // the WALK parts' bones in this skeleton (-1 where it lacks one)
   bool anyWalkGunner = false;
@@ -834,6 +989,12 @@ const BoneMap& BonesFor(int aim, const void* skeleton) {
   for (const std::string& b : a.turnGunner.bones) {
     m.turnGunner.push_back(BoneIndex(skeleton, b));
     m.anyTurnGunner = m.anyTurnGunner || m.turnGunner.back() >= 0;
+  }
+  for (const std::string& b : a.standBody.bones) {
+    m.standBody.push_back(BoneIndex(skeleton, b));
+  }
+  for (const std::string& b : a.standGunner.bones) {
+    m.standGunner.push_back(BoneIndex(skeleton, b));
   }
   for (const std::string& b : a.walkBody.bones) {
     m.walkBody.push_back(BoneIndex(skeleton, b));
@@ -1178,8 +1339,8 @@ void Nlerp(const float* a, const float* b, float w, float* out) {
 }
 
 void PoseTurnPart(void* pose, int first, int end, const AimFile& aim, const AimFile::TurnPart& part,
-                  const std::vector<int>& bones, int dir, float phase, float lift) {
-  const int np = aim.turnPhases;
+                  const std::vector<int>& bones, int dir, float phase, float lift, bool standing) {
+  const int np = standing ? aim.standPhases : aim.turnPhases;
   const std::size_t nb = part.bones.size();
   if (np < 2 || nb == 0 || bones.size() != nb || lift <= 0.0f) {
     return;
@@ -1190,7 +1351,7 @@ void PoseTurnPart(void* pose, int first, int end, const AimFile& aim, const AimF
   p0 %= np;
   const int p1 = (p0 + 1) % np;  // a step's last point runs into its first
   auto at = [&](int ph, std::size_t b) { return &part.data[((static_cast<std::size_t>(dir) * np + ph) * nb + b) * 7]; };
-  const int K = aim.riseSteps;
+  const int K = standing ? 0 : aim.riseSteps;
   const bool table = K > 0 && part.rise.size() == 2u * static_cast<std::size_t>(K) * nb * 7 && lift < 1.0f;
   auto riseAt = [&](int kk, std::size_t b) {
     return &part.rise[((static_cast<std::size_t>(dir) * K + kk) * nb + b) * 7];
@@ -1454,8 +1615,10 @@ void AfterSample(void* instance, int first, int count, void* pose) {
         if (IsDeathClip(PlayingClip(instance, &bodyClock))) {
           lift = 0.0f;  // killed while it turns: its death plays as it is, only the heading still eases round
         }
-        PoseTurnPart(pose, first, end, g_aims[sh.aim], g_aims[sh.aim].turnBody, m.turnBody, bodyTurn->by < 0.0f,
-                     phase, lift);
+        const bool standing = bodyTurn->deploy != nullptr;
+        const AimFile& a = g_aims[sh.aim];
+        PoseTurnPart(pose, first, end, a, standing ? a.standBody : a.turnBody, standing ? m.standBody : m.turnBody,
+                     bodyTurn->by < 0.0f, phase, lift, standing);
         if (m.root >= first && m.root < end) {
           const float sim = HeadingOf(reinterpret_cast<const float*>(unit + 0x20));
           const float fix = Wrap(shown - sim);
@@ -1477,12 +1640,12 @@ void AfterSample(void* instance, int first, int count, void* pose) {
           const Walk& wk = w->second;
           PoseWalkPart(pose, first, end, g_aims[sh.aim], g_aims[sh.aim].walkBody, m.walkBody,
                        WalkPhase(wk, g_aims[sh.aim]), WalkLift(wk), !wk.moving);
-          const char* u = UnitById(world, sh.unitId);
-          if (u != nullptr && wk.shownSet && m.root >= first && m.root < end) {
-            const float fix = Wrap(wk.shown - HeadingOf(reinterpret_cast<const float*>(u + 0x20)));
-            if (fix != 0.0f) {
-              TurnRoot(pose, m.root, kModelSense * fix);
-            }
+        }
+        const char* u = w == g_walks.end() ? nullptr : UnitById(world, sh.unitId);
+        if (u != nullptr && w->second.shownSet && m.root >= first && m.root < end) {
+          const float fix = Wrap(w->second.shown - HeadingOf(reinterpret_cast<const float*>(u + 0x20)));
+          if (fix != 0.0f) {
+            TurnRoot(pose, m.root, kModelSense * fix);
           }
         }
       }
@@ -1509,8 +1672,10 @@ void AfterSample(void* instance, int first, int count, void* pose) {
       if (turning && !IsDeathClip(clip)) {  // he steps round with the body
         float lift = 0.0f, phase = 0.0f;
         ShownHeading(*bodyTurn, gameNow, &lift, &phase);
-        PoseTurnPart(pose, first, end, g_aims[sh.aim], g_aims[sh.aim].turnGunner, m.turnGunner, bodyTurn->by < 0.0f,
-                     phase, lift);
+        const bool standing = bodyTurn->deploy != nullptr;
+        const AimFile& a = g_aims[sh.aim];
+        PoseTurnPart(pose, first, end, a, standing ? a.standGunner : a.turnGunner,
+                     standing ? m.standGunner : m.turnGunner, bodyTurn->by < 0.0f, phase, lift, standing);
       }
       break;
     }
@@ -1540,15 +1705,142 @@ void StartTurn(const char* unit, std::int32_t id, int aim, float by) {
   }
 }
 
+// The animation shown on the unit ([[vis]+14h], -1 none), its clock [vis+8] and its length (s).
+std::int32_t ShownAnim(const char* unit) {
+  const char* vis = Field<const char*>(unit, 0x60);
+  const char* top = vis == nullptr ? nullptr : Field<const char*>(vis, 0);
+  return top == nullptr ? -1 : Field<std::int32_t>(top, 0x14);
+}
+
+// Each world update: a shot's wait is read, the time stands still while a deployed unit walks, and the reload clip
+// shown again goes on from where it was cut and ends when the gun is loaded.
+void TickLoads(char* world, std::int32_t now) {
+  for (auto it = g_loads.begin(); it != g_loads.end();) {
+    Load& l = it->second;
+    char* unit = const_cast<char*>(UnitById(world, it->first));
+    const char* manager = unit == nullptr ? nullptr : Field<const char*>(unit, 0x58);
+    if (manager == nullptr || AimOf(unit) != l.aim || now < l.last ||
+        Field<std::int32_t>(manager, 0xA8) != l.tactic) {
+      it = g_loads.erase(it);
+      continue;
+    }
+    if (l.fresh) {
+      l.fresh = false;
+      l.resume = false;
+      l.clock = 0.0f;
+      l.ready = Field<std::int32_t>(manager, 0xB8) + Field<std::int32_t>(manager, 0xBC);
+    }
+    const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C);
+    const std::int32_t dt = l.last < 0 ? 0 : now - l.last;
+    if (g_aims[l.aim].hasWalk && dt > 0 && l.ready > l.last && std::hypot(x - l.x, z - l.z) > 1e-4f) {
+      l.ready += dt;
+    }
+    l.last = now;
+    l.x = x;
+    l.z = z;
+    if (l.ready <= now) {
+      it = g_loads.erase(it);
+      continue;
+    }
+    Turret turret;
+    char* vis = Field<char*>(unit, 0x60);
+    if (vis != nullptr && TurretOf(unit, &turret) && Field<std::uint8_t>(turret.unitAction, 0x61) == 0x15 &&
+        ShownAnim(unit) == Field<std::int32_t>(turret.unitAction, 0x84)) {
+      float& clock = *reinterpret_cast<float*>(vis + 8);
+      if (l.resume && clock < l.clock) {
+        clock = l.clock;
+      }
+      l.resume = false;
+      l.clock = clock;
+      const float left = kAnimLength(unit) - clock;
+      const float rate = left / (static_cast<float>(l.ready - now) / 1000.0f);
+      float& shown = *reinterpret_cast<float*>(unit + 0xB0);
+      if (left > 0.05f && l.ready - now > 50 && std::fabs(rate - shown) > 0.02f * rate) {
+        shown = rate;
+      }
+    }
+    ++it;
+  }
+  g_uhcLoadCount = static_cast<std::int32_t>(g_loads.size());
+}
+
+// Turns the unit in the simulation about its up by `by` degrees: its forward and right, and the forward its mover wants.
+void TurnUnit(char* unit, float by) {
+  const float a = by * kPi / 180.0f, c = std::cos(a), n = std::sin(a);
+  float* fwd = reinterpret_cast<float*>(unit + 0x20);
+  for (float* v : {fwd, reinterpret_cast<float*>(unit + 0x38)}) {
+    const float x = v[0], z = v[2];
+    v[0] = x * c + z * n;  // a heading is atan2(x, z)
+    v[2] = z * c - x * n;
+  }
+  if (char* mover = Field<char*>(unit, 0x4C)) {
+    std::memcpy(mover + 0x18, fwd, 3 * sizeof(float));
+  }
+}
+
+// The heading jumped since the last update, just after a walk, farther than the unit can turn.
+bool Jumped(const Course& c, const char* unit, float heading, std::int32_t now) {
+  if (c.movedAt < 0 || now - c.movedAt >= kCourseFresh) {
+    return false;
+  }
+  const std::int32_t dt = now > c.last ? now - c.last : 1;
+  const float most = 2.0f * Field<float>(Field<const char*>(unit, 0x5C), kProtoTurnRate) * 180.0f / kPi *
+                     static_cast<float>(dt) / 1000.0f;
+  const float jump = std::fabs(Wrap(heading - c.heading));
+  return jump > kJump && jump > most;
+}
+
+void TickCourses(char* world, std::int32_t now) {
+  for (auto it = g_courses.begin(); it != g_courses.end();) {
+    char* unit = const_cast<char*>(UnitById(world, it->first));
+    Course& c = it->second;
+    if (unit == nullptr || AimOf(unit) < 0 || now < c.last) {
+      it = g_courses.erase(it);
+      continue;
+    }
+    ++it;
+    const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C);
+    float heading = HeadingOf(reinterpret_cast<const float*>(unit + 0x20));
+    const std::int32_t dt = c.last < 0 ? 0 : now - c.last;
+    const float step = std::hypot(x - c.x, z - c.z);
+    if (dt <= 0 || step > 5.0f) {  // new, or placed elsewhere
+      c.fromX = x;
+      c.fromZ = z;
+      c.movedAt = -1;
+    } else {
+      const float way = std::hypot(x - c.fromX, z - c.fromZ);
+      if (Jumped(c, unit, heading, now)) {
+        const float by = Wrap(c.course - heading);
+        static unsigned lines = 0;
+        if (g_log && lines < 60) {
+          ++lines;
+          uhc::Log(L"turretArc: %d ms, unit %d: a last step of %.4f turned it from %.1f to %.1f degrees; back to its "
+                   L"course, %.1f", now, Field<std::int32_t>(unit, 0x10), static_cast<double>(step),
+                   static_cast<double>(c.heading), static_cast<double>(heading), static_cast<double>(c.course));
+        }
+        TurnUnit(unit, by);
+        heading = c.course;
+      }
+      if (way >= kStretch) {
+        c.course = std::atan2(x - c.fromX, z - c.fromZ) * 180.0f / kPi;
+        c.movedAt = now;
+        c.fromX = x;
+        c.fromZ = z;
+      }
+    }
+    c.last = now;
+    c.x = x;
+    c.z = z;
+    c.heading = heading;
+  }
+}
+
 // The deployed walk's state of each unit of a type with a WALK section, from its position (display only).
+constexpr float kMountedRate = 360.0f;      // degrees a second the shown heading follows a mounted unit's
 constexpr std::int32_t kWalkScanMs = 1000;  // new units of those types are found this often (game time)
 
 void TickWalks(char* world, std::int32_t now) {
-  bool any = false;
-  for (const AimFile& a : g_aims) {
-    any = any || a.hasWalk;
-  }
-  if (!any || world == nullptr) {
+  if (g_aims.empty() || world == nullptr) {
     return;
   }
   if (now < g_walkScanMs || now - g_walkScanMs >= kWalkScanMs) {  // find them (a new game restarts the clock)
@@ -1561,6 +1853,9 @@ void TickWalks(char* world, std::int32_t now) {
         continue;
       }
       const int aim = AimOf(unit);
+      if (aim >= 0) {
+        g_courses.try_emplace(Field<std::int32_t>(unit, 0x10));
+      }
       if (aim >= 0 && g_aims[aim].hasWalk) {
         Walk& w = g_walks[Field<std::int32_t>(unit, 0x10)];
         if (w.aim != aim) {
@@ -1608,11 +1903,11 @@ void TickWalks(char* world, std::int32_t now) {
     if (turn != nullptr && Turning(*turn, now)) {
       w.shown = ShownHeading(*turn, now, nullptr);
       w.shownSet = true;
-    } else if (!w.shownSet || !w.deployed) {
+    } else if (!w.shownSet || d >= 5.0f) {
       w.shown = sim;
       w.shownSet = true;
     } else {
-      const float diff = Wrap(sim - w.shown), step = a.walkRate * dt;
+      const float diff = Wrap(sim - w.shown), step = (w.deployed ? a.walkRate : kMountedRate) * dt;
       w.shown = std::fabs(diff) <= step ? sim : Wrap(w.shown + (diff > 0.0f ? step : -step));
     }
     static unsigned walkLines = 0;
@@ -1646,11 +1941,21 @@ void TickWalks(char* world, std::int32_t now) {
   }
 }
 
+void ResetForDataLoad(char*) {
+  g_protoAim.clear();
+  g_loads.clear();
+  g_gaits.clear();
+  g_courses.clear();
+  g_uhcLoadCount = 0;
+}
+
 // Each world update: the units the key serves keep their instances mapped (a death or a transform changes them);
 // a unit gone, or back home and not aiming for a while, leaves.
 void Tick(char* world, std::int32_t) {
   g_instances.clear();
   const std::int32_t now = Now(world);
+  TickLoads(world, now);
+  TickCourses(world, now);
   TickWalks(world, now);
   for (auto it = g_shown.begin(); it != g_shown.end();) {
     const char* unit = UnitById(world, it->first);
@@ -1666,8 +1971,13 @@ void Tick(char* world, std::int32_t) {
     ++it;
   }
   for (auto it = g_turns.begin(); it != g_turns.end();) {  // simulation state: by game time and unit only
-    // ended, the unit gone, or from another game (a game time before its start)
-    it = (now >= it->second.start + it->second.ms || now < it->second.start || UnitById(world, it->first) == nullptr)
+    // ended, the unit gone, from another game (a game time before its start), or the tactic change it leads to dropped
+    // (an order to move): the shown heading then follows the simulation's as a mounted unit's (TickWalks)
+    const char* unit = UnitById(world, it->first);
+    const char* manager = unit == nullptr ? nullptr : Field<const char*>(unit, 0x58);
+    const bool dropped = it->second.deploy != nullptr &&
+                         (manager == nullptr || Field<const char*>(manager, 0x24) != it->second.deploy);
+    it = (now >= it->second.start + it->second.ms || now < it->second.start || unit == nullptr || dropped)
              ? g_turns.erase(it)
              : std::next(it);
   }
@@ -1719,11 +2029,19 @@ std::int32_t __stdcall UhcTurretFace(const char* unit, const float* point) {
   }
   // beyond an arc about a rest yaw that is not ahead, the unit turns until the point sits at that yaw: the stock turn
   // gets the point turned by minus the rest yaw about the unit (its attack must be the current action
-  // [[unit+58h]+24h], so no other caller of the turn is redirected)
+  // [[unit+58h]+24h], so no other caller of the turn is redirected; none is current in the one update in which an
+  // order's new attack takes over from the last one)
   bool redirect = false;
   if (!inside && home != 0.0f) {
     const char* manager = Field<const char*>(unit, 0x58);
-    redirect = manager != nullptr && Holds(Field<const char*>(manager, 0x24), turret.unitAction, 0);
+    const char* current = manager == nullptr ? nullptr : Field<const char*>(manager, 0x24);
+    redirect = manager != nullptr && (current == nullptr || Holds(current, turret.unitAction, 0));
+    if (redirect && LoadingOf(id, Now(world)) != nullptr) {
+      sh.gameYaw = AimYaw(angle, home, lo, hi);
+      sh.aimedAt = Now(world);
+      sh.rate = turret.rate;
+      return 1;  // it loads first, then it turns
+    }
     if (redirect) {
       const float* pos = reinterpret_cast<const float*>(unit + 0x14);
       const float* fwd = reinterpret_cast<const float*>(unit + 0x20);
@@ -1771,8 +2089,8 @@ std::int32_t __stdcall UhcTurretHold(const char* unitAction) {
   const std::int32_t id = Field<std::int32_t>(unit, 0x10);
   const Turn* turn = TurnOf(id);
   const std::int32_t now = Now(World());
-  if (turn == nullptr || !Turning(*turn, now)) {
-    return 0;
+  if (turn == nullptr || !Turning(*turn, now) || turn->start + turn->ms <= now + kWaitSlack) {
+    return 0;  // (the wait for a turn ends this much early, as every stock wait)
   }
   static std::int32_t loggedStart = -1;
   if (g_log && g_logLines < kMaxLogLines && loggedStart != turn->start) {
@@ -1784,6 +2102,210 @@ std::int32_t __stdcall UhcTurretHold(const char* unitAction) {
   return 1;
 }
 
+// From the same switch in state 0 (about to start): while the gun is being loaded the stock wait is dropped, so the
+// attack goes on to its gate at once and shows the loading instead of standing idle until it is over.
+void __stdcall UhcTurretStateZero(const char* unitAction) {
+  const char* unit = unitAction == nullptr ? nullptr : Field<const char*>(unitAction, 0x10);
+  char* manager = unit == nullptr ? nullptr : Field<char*>(unit, 0x58);
+  Turret turret;
+  if (manager != nullptr && AimOf(unit) >= 0 && LoadingOf(Field<std::int32_t>(unit, 0x10), Now(World())) != nullptr &&
+      TurretAction(unitAction, &turret)) {
+    *reinterpret_cast<std::int32_t*>(manager + 0xBC) = 0;
+  }
+}
+
+// From the head of FUN_004A1087, the gate of an attack cycle (setState(1) asks it which state to enter): 0 lets the
+// game answer; 15h shows the rest of the loading; 0Ch waits standing (a turn beyond the arc is shown meanwhile).
+std::int32_t __stdcall UhcTurretGate(const char* unitAction) {
+  const char* unit = unitAction == nullptr ? nullptr : Field<const char*>(unitAction, 0x10);
+  const int aim = unit == nullptr ? -1 : AimOf(unit);
+  char* manager = aim < 0 ? nullptr : Field<char*>(unit, 0x58);
+  Turret turret;
+  if (manager == nullptr || Field<const char*>(unitAction, 0x04) == nullptr ||
+      Field<std::int32_t>(unitAction, 0x7C) < 0 || !TurretAction(unitAction, &turret)) {
+    return 0;  // not ours, or its animations are not known yet (the game answers 9 then)
+  }
+  const std::int32_t id = Field<std::int32_t>(unit, 0x10), now = Now(World());
+  std::int32_t& from = *reinterpret_cast<std::int32_t*>(manager + 0xB8);
+  std::int32_t& wait = *reinterpret_cast<std::int32_t*>(manager + 0xBC);
+  const bool hasReload = Field<std::int32_t>(unitAction, 0x84) >= 0 && Field<std::int32_t>(unitAction, 0x88) >= 0;
+  if (LoadingOf(id, now) != nullptr) {  // (with no reload clip it waits standing, as the game's own wait)
+    Load& l = g_loads[id];
+    l.resume = true;
+    from = now;
+    wait = l.ready - now;
+    if (g_log && g_logLines < kMaxLogLines) {
+      ++g_logLines;
+      uhc::Log(L"turretArc: %d ms, unit %d goes on loading (the clip at %.2f s, %d ms left)", now, id,
+               static_cast<double>(l.clock), wait);
+    }
+    return hasReload ? 0x15 : 0x0C;
+  }
+  const float home = HomeOf(aim);
+  if (home == 0.0f) {
+    return 0;
+  }
+  const Turn* turn = TurnOf(id);
+  if (turn == nullptr || !Turning(*turn, now)) {  // the target may be beyond the arc with no turn begun yet
+    const char* target = UnitById(World(), Field<std::int32_t>(unitAction, 0x14));
+    if (target == nullptr) {
+      return 0;
+    }
+    float lo, hi;
+    ArcOf(turret, aim, &lo, &hi);
+    const float rel = Wrap(AngleTo(unit, reinterpret_cast<const float*>(target + 0x14)) - home);
+    if (rel >= lo - home - 2.0f && rel <= hi - home + 2.0f) {
+      return 0;
+    }
+    StartTurn(unit, id, aim, rel);
+    turn = TurnOf(id);
+  }
+  const std::int32_t end = turn == nullptr ? now : turn->start + turn->ms;
+  if (end <= now + kWaitSlack) {
+    return 0;
+  }
+  if (from == 0 || wait == 0 || from + wait < end) {
+    from = now;
+    wait = end - now;
+  }
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"turretArc: %d ms, unit %d: its attack waits for its turn (until %d ms)", now, id, end);
+  }
+  return 0x0C;
+}
+
+// From the update of a tactic change (unit action 2Ah, 0x4F6CDB: its clip is shown, its time not yet counted): 1 keeps
+// it at its start. A unit that deploys to attack a target its gun would not reach turns first, standing: the
+// simulation at once, the model at the aim file's STND pace; the deploy clip stays at its first pose meanwhile.
+std::int32_t __stdcall UhcTurretDeploy(const char* action) {
+  char* unit = Field<char*>(action, 0x10);
+  const int aim = unit == nullptr ? -1 : AimOf(unit);
+  if (aim < 0 || !g_aims[aim].hasStand || Field<std::int32_t>(action, 0x68) != 0) {
+    return 0;
+  }
+  const std::int32_t id = Field<std::int32_t>(unit, 0x10), now = Now(World());
+  char* vis = Field<char*>(unit, 0x60);
+  const auto hold = [&](const Turn& t) {
+    if (vis != nullptr) {
+      *reinterpret_cast<float*>(vis + 8) = 0.0f;
+    }
+    // The walk's last step, later in the update in which the change began, faces the unit along itself again; and the
+    // game skips a turn to the forward its mover already wants, so the two must agree.
+    const float off = Wrap(t.from + t.by - HeadingOf(reinterpret_cast<const float*>(unit + 0x20)));
+    if (std::fabs(off) > 0.5f) {
+      TurnUnit(unit, off);
+      if (const auto course = g_courses.find(id); course != g_courses.end()) {
+        course->second.movedAt = -1;  // our own turn: not a jump to put back
+      }
+    }
+    return now < t.start + t.ms ? 1 : 0;
+  };
+  if (const Turn* turn = TurnOf(id); turn != nullptr && turn->deploy == action) {
+    return hold(*turn);
+  }
+  const char* target = UnitById(World(), Field<std::int32_t>(action, 0x14));
+  const char* tactics = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const std::int32_t to = Field<std::int32_t>(action, 0x64);
+  if (target == nullptr || tactics == nullptr || to < 0 || to >= Field<std::int32_t>(tactics, 0x14)) {
+    return 0;
+  }
+  const char* tactic = Field<const char* const*>(tactics, 0x10)[to];
+  Turret turret;
+  if (!TurretOfTactic(tactic, &turret)) {
+    return 0;  // not the way to an attack with the turret (it limbers)
+  }
+  // The step that ended the walk may have left it facing anywhere (Course), and TickCourses puts that back only at the end
+  // of this update: judged by it, one of six camels lay down with the target behind it and turned 161 degrees lying.
+  if (const auto course = g_courses.find(id); course != g_courses.end()) {
+    const float heading = HeadingOf(reinterpret_cast<const float*>(unit + 0x20));
+    if (Jumped(course->second, unit, heading, now)) {
+      TurnUnit(unit, Wrap(course->second.course - heading));
+    }
+  }
+  const float home = HomeOf(aim);
+  float lo, hi;
+  ArcOf(turret, aim, &lo, &hi);
+  const float rel = Wrap(AngleTo(unit, reinterpret_cast<const float*>(target + 0x14)) - home);
+  if (rel >= lo - home && rel <= hi - home) {
+    return 0;
+  }
+  const Walk* walk = WalkOf(id);
+  const float heading = HeadingOf(reinterpret_cast<const float*>(unit + 0x20));
+  const float from = walk != nullptr && walk->shownSet ? walk->shown : heading;
+  // Whole steps, so it stops with every hoof down: the gun's arc takes the few degrees left.
+  const float whole = Wrap(heading + rel - from), step = g_aims[aim].standStep;
+  const float steps = std::fmax(1.0f, std::floor(std::fabs(whole) / step + 0.5f));
+  const float by = std::copysign(std::fmin(steps * step, 180.0f), whole);
+  Turn& t = g_turns[id];
+  t = TurnFor(aim, from, by, now, action);
+  g_uhcTurnCount = static_cast<std::int32_t>(g_turns.size());
+  Shown& sh = g_shown[id];
+  if (sh.unitId < 0 || sh.aim != aim) {
+    sh = Shown{};
+    sh.unitId = id;
+    sh.aim = aim;
+    sh.shownYaw = home;
+    MapInstances(unit, aim);
+  }
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"turretArc: %d ms, unit %d turns %+.1f degrees standing before it deploys toward unit %d: %d ms", now, id,
+             static_cast<double>(t.by), Field<std::int32_t>(target, 0x10), t.ms);
+  }
+  return hold(t);
+}
+
+// From the head of FUN_0048BA26 (which moving animation for this speed): the speed of the step is replaced by the
+// proto's own speed for the pace the unit keeps, so the game picks that one.
+void __stdcall UhcTurretGait(const char* unit, float* speed) {
+  if (unit == nullptr || AimOf(unit) < 0) {
+    return;
+  }
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const float walk = Field<float>(proto, 0x80), run = Field<float>(proto, 0x84), way = run - walk;
+  if (way < 0.2f) {
+    return;
+  }
+  const std::int32_t now = Now(World());
+  Gait& g = g_gaits[Field<std::int32_t>(unit, 0x10)];
+  const float low = walk + 0.25f * way, high = walk + 0.75f * way, band = kGaitBand * way;
+  const int stock = *speed >= high ? 2 : *speed >= low ? 1 : 0;
+  if (g.last < 0 || now < g.last || now - g.last > kGaitGap) {
+    g = Gait{};
+    g.speed = *speed;
+    g.tier = g.stock = stock;
+    g.since = g.logged = now;
+  } else if (now > g.last) {
+    g.speed += (*speed - g.speed) * (1.0f - std::exp(-static_cast<float>(now - g.last) / (kGaitEven * 1000.0f)));
+    const float up = g.tier == 0 ? low + band : high + band, down = g.tier == 2 ? high - band : low - band;
+    const int next = g.tier < 2 && g.speed > up ? (g.speed > high + band ? 2 : 1)
+                     : g.tier > 0 && g.speed < down ? (g.speed < low - band ? 0 : 1) : g.tier;
+    if (next != g.tier && now - g.since >= kGaitHold) {
+      g.tier = next;
+      g.since = now;
+      ++g.changes;
+    }
+  }
+  g.last = now;
+  if (g_log) {
+    ++g.steps;
+    g.stockChanges += stock != g.stock ? 1 : 0;
+    g.stock = stock;
+    static unsigned gaitLines = 0;
+    if (now - g.logged >= 2000) {
+      if (g.stockChanges >= 10 && gaitLines < 60) {
+        ++gaitLines;
+        uhc::Log(L"turretArc: %d ms, unit %d in %d steps of its walk: the game picks another pace %d times, shown %d",
+                 now, Field<std::int32_t>(unit, 0x10), g.steps, g.stockChanges, g.changes);
+      }
+      g.logged = now;
+      g.steps = g.stockChanges = g.changes = 0;
+    }
+  }
+  *speed = g.tier == 0 ? walk : g.tier == 1 ? walk + 0.5f * way : run;
+}
+
 // From 0x4995D5 in the projectile launch: the shot's start (world) turned about the turret's pivot by the gun's yaw.
 void __stdcall UhcTurretLaunch(const char* unitAction, const char* unit, float* start, const float* aimPoint) {
   if (unit == nullptr || start == nullptr || aimPoint == nullptr) {
@@ -1793,6 +2315,13 @@ void __stdcall UhcTurretLaunch(const char* unitAction, const char* unit, float* 
   Turret turret;
   if (aim < 0 || !TurretOf(unit, &turret) || turret.unitAction != unitAction) {
     return;
+  }
+  if (const char* manager = Field<const char*>(unit, 0x58)) {  // the game writes the wait after this
+    Load& l = g_loads[Field<std::int32_t>(unit, 0x10)];
+    l.aim = aim;
+    l.tactic = Field<std::int32_t>(manager, 0xA8);
+    l.fresh = true;
+    g_uhcLoadCount = static_cast<std::int32_t>(g_loads.size());
   }
   float lo, hi;
   ArcOf(turret, aim, &lo, &hi);
@@ -1834,6 +2363,41 @@ void __stdcall UhcTurretLaunch(const char* unitAction, const char* unit, float* 
 }  // extern "C"
 
 namespace uhc {
+
+namespace {
+
+const char* CurrentTacticOf(const char* unit) {
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* tactics = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const std::int32_t index = manager == nullptr ? -1 : Field<std::int32_t>(manager, 0xA8);
+  return tactics == nullptr || index < 0 || index >= Field<std::int32_t>(tactics, 0x14)
+             ? nullptr
+             : Field<const char* const*>(tactics, 0x10)[index];
+}
+
+}  // namespace
+
+TurretStance TurretStanceOf(const char* unit) {
+  const int aim = g_uhcTurretOn == 0 || unit == nullptr ? -1 : AimOf(unit);
+  if (aim < 0 || !g_aims[aim].hasStand) {
+    return TurretStance::kNone;
+  }
+  Turret turret;
+  return TurretOfTactic(CurrentTacticOf(unit), &turret) ? TurretStance::kDeployed : TurretStance::kLimbered;
+}
+
+bool TurretMustTurn(const char* unit, const char* target) {
+  const int aim = g_uhcTurretOn == 0 || unit == nullptr || target == nullptr ? -1 : AimOf(unit);
+  Turret turret;
+  if (aim < 0 || !TurretOfTactic(CurrentTacticOf(unit), &turret)) {
+    return false;
+  }
+  const float home = HomeOf(aim);
+  float lo, hi;
+  ArcOf(turret, aim, &lo, &hi);
+  const float rel = Wrap(AngleTo(unit, reinterpret_cast<const float*>(target + 0x14)) - home);
+  return rel < lo - home || rel > hi - home;
+}
 
 Outcome ApplyTurretArc(const Config& config) {
   const Config::Args* args = config.First("turretArc");
@@ -1887,6 +2451,12 @@ Outcome ApplyTurretArc(const Config& config) {
         Log(L"turretArc: %hs: it rises and settles through %d poses", aim.proto.c_str(), aim.riseSteps);
       }
     }
+    if (aim.hasStand) {
+      Log(L"turretArc: %hs: before it deploys toward a target beyond its gun it turns standing, %.0f degrees a second in "
+          L"steps of %.0f degrees (%d points a step; %u body bones, %u gunner bones)",
+          aim.proto.c_str(), static_cast<double>(aim.standRate), static_cast<double>(aim.standStep), aim.standPhases,
+          static_cast<unsigned>(aim.standBody.bones.size()), static_cast<unsigned>(aim.standGunner.bones.size()));
+    }
     if (aim.hasWalk) {
       Log(L"turretArc: %hs: deployed, it walks: rises in %.2f s, steps %.2f a cycle (%d points; %u body, %u gunner, %u "
           L"gun bones), its heading follows %.0f degrees a second, settles in %.2f s, on %u clips",
@@ -1901,14 +2471,18 @@ Outcome ApplyTurretArc(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("turretArc", {&sites::kTurretFaceHead, &sites::kTurretLaunchStart, &sites::kTurretAttackState,
-                               &sites::kTurretAttackWait}) ||
+                               &sites::kTurretAttackWait, &sites::kTurretCycleGate, &sites::kTurretGait,
+                               &sites::kTurretAnimLength, &sites::kTurretDeploy}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddWorldTick(&Tick) ||
       !AddGrannySampleObserver(&AfterSample, "turretArc")) {
     return Outcome::kFailed;
   }
   if (!WriteJmp(sites::kTurretFaceHead.va, reinterpret_cast<const void*>(&UhcTurretFaceHook), 6) ||
       !WriteJmp(sites::kTurretLaunchStart.va, reinterpret_cast<const void*>(&UhcTurretLaunchHook), 9) ||
-      !WriteJmp(sites::kTurretAttackState.va, reinterpret_cast<const void*>(&UhcTurretStateHook), 7)) {
+      !WriteJmp(sites::kTurretAttackState.va, reinterpret_cast<const void*>(&UhcTurretStateHook), 7) ||
+      !WriteJmp(sites::kTurretCycleGate.va, reinterpret_cast<const void*>(&UhcTurretGateHook), 6) ||
+      !WriteJmp(sites::kTurretGait.va, reinterpret_cast<const void*>(&UhcTurretGaitHook), 5) ||
+      !WriteJmp(sites::kTurretDeploy.va, reinterpret_cast<const void*>(&UhcTurretDeployHook), 6)) {
     return Outcome::kFailed;
   }
   g_uhcTurretOn = 1;

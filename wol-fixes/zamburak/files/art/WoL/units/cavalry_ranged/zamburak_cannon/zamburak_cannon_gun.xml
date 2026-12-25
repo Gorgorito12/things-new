@@ -146,17 +146,9 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_bored_a</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Bored
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_bored_b</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Bored
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_bored_c</file>
 		</assetreference>
@@ -167,24 +159,12 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_cheer_a</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_cheer_b</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_cheer_c</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_cheer_d</file>
 		</assetreference>
@@ -214,7 +194,13 @@
 	<anim>
 		Bombard_bored
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_deployed</file>
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_deployed_bored_a</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_deployed_bored_b</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_gun_deployed_bored_c</file>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>

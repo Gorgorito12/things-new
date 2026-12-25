@@ -150,6 +150,8 @@ NEEDS = {
                                  why="the Plasencia gun with its start and stop clips"),
                            {"kind": "manual", "link": "docs",
                             "why": "for other units, the one-shot clip and its entry in the unit's anim file"}],
+    "groupKeepsPace": [_pack("gatling-camel", optional=True, why="a unit that uses it"),
+                       _pack("zamburak", optional=True, why="a unit that uses it")],
     "towBend": [_pack("armoured-cannon", optional=True, why="the Armoured Cannon, whose carriage bends"),
                 {"kind": "manual", "link": "docs",
                  "why": "for other units, the <linksection> entries in the unit's anim file"}],

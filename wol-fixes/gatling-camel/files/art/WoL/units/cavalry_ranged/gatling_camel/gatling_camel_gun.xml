@@ -329,14 +329,14 @@
 	<anim>
 		Bored
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_gun_A55_idle</file>
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_gun_A55_bored</file>
 		</assetreference>
 		<component>gatling</component>
 	</anim>
 	<anim>
 		Cheer
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_gun_A55_idle</file>
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_gun_A55_cheer</file>
 		</assetreference>
 		<component>gatling</component>
 	</anim>

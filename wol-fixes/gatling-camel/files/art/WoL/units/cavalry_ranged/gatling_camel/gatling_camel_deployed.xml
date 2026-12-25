@@ -56,14 +56,14 @@
 	<anim>
 		Bored
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_idle</file>
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_bored</file>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>
 	<anim>
 		Cheer
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_idle</file>
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_cheer</file>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>
@@ -124,7 +124,13 @@
 	<anim>
 		Bombard_bored
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_deployed</file>
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_deployed_bored_a</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_deployed_bored_b</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\gatling_camel\gatling_camel_camel_B_deployed_bored_c</file>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>

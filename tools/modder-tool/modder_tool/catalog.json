@@ -2105,6 +2105,36 @@
    "aliases": []
   },
   {
+   "key": "groupKeepsPace",
+   "group": "Combat",
+   "summary": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp...",
+   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. Changes the simulation: every player needs the same line.",
+   "example": [
+    "GatlingCamel GatlingCamelDeployed MEZamburak"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#groupkeepspace",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "gatling-camel",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "zamburak",
+     "optional": true,
+     "why": "a unit that uses it"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "returningProjectile",
    "group": "Combat",
    "summary": "A thrown weapon comes back: an attack with <ReturnProjectile catch=\"0.5\" curve=\"left\" arc=\"0.15\" hand=\"0.1 1.9 1.2\">Proto</ReturnProjectile> (in its tactics <action> or...",
@@ -3575,8 +3605,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 216,
-  "in_catalog": 210,
+  "handled_keys": 217,
+  "in_catalog": 211,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

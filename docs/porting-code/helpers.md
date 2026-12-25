@@ -875,6 +875,21 @@ inline constexpr Site kSnarePathWait{"SnarePathWait", 0x006AA510, kSnarePathWait
 inline constexpr std::uint8_t kSnarePathCheckBytes[] = {0x8B, 0x76, 0x10, 0x8D, 0x4C, 0x24, 0x24, 0xC7, 0x44, 0x24, 0x28, 0x00, 0x00, 0x00, 0x00, 0xE8, 0x51, 0x2B, 0xDA, 0xFF, 0xD9, 0x5C, 0x24, 0x1C, 0x56, 0x8B, 0xCB, 0xE8, 0x12, 0xF6, 0xE4, 0xFF, 0xD8, 0x5C, 0x24, 0x1C, 0x8B, 0xEB, 0xDF, 0xE0, 0xF6, 0xC4, 0x05, 0x0F, 0x8A, 0x31, 0xFA, 0xE4, 0xFF, 0x8B, 0xC3, 0x8B, 0x40, 0x04, 0x80, 0x08, 0x80, 0xE9, 0x24, 0xFA, 0xE4, 0xFF};
 inline constexpr Site kSnarePathCheck{"SnarePathCheck", 0x006AA537, kSnarePathCheckBytes, sizeof(kSnarePathCheckBytes)};
 
+inline constexpr std::uint8_t kGroupWaitPaceBytes[] = {0xD9, 0x44, 0x24, 0x04, 0xD8, 0x0D, 0xD4, 0x0B, 0xBA, 0x00, 0xD9, 0x9E, 0x80, 0x00, 0x00, 0x00};
+inline constexpr Site kGroupWaitPace{"GroupWaitPace", 0x004FAAA5, kGroupWaitPaceBytes, sizeof(kGroupWaitPaceBytes)};
+
+inline constexpr std::uint8_t kGroupAheadPaceBytes[] = {0xE8, 0xE2, 0x1A, 0xDE, 0xFF, 0xD8, 0x0D, 0x30, 0x9E, 0xC2, 0x00, 0x8B, 0x1D, 0x34, 0x62, 0xC6, 0x00, 0x81, 0xC3, 0x3C, 0x01, 0x00, 0x00};
+inline constexpr Site kGroupAheadPace{"GroupAheadPace", 0x006A9DAA, kGroupAheadPaceBytes, sizeof(kGroupAheadPaceBytes)};
+
+inline constexpr std::uint8_t kGroupAssignSlotsBytes[] = {0x8B, 0xCE, 0xE8, 0x20, 0x01, 0x00, 0x00};
+inline constexpr Site kGroupAssignSlots{"GroupAssignSlots", 0x004FB50D, kGroupAssignSlotsBytes, sizeof(kGroupAssignSlotsBytes)};
+
+inline constexpr std::uint8_t kGroupPlaceSlotsBytes[] = {0x56, 0x8B, 0xCB, 0xE8, 0x25, 0x00, 0x00, 0x00, 0xE9, 0x29, 0xDA, 0xFF, 0xFF};
+inline constexpr Site kGroupPlaceSlots{"GroupPlaceSlots", 0x004FBBE5, kGroupPlaceSlotsBytes, sizeof(kGroupPlaceSlotsBytes)};
+
+inline constexpr std::uint8_t kGroupHoldMemberBytes[] = {0x53, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x8B, 0xD9, 0x57, 0x8D, 0x8B, 0xB0, 0x00, 0x00, 0x00, 0xE8, 0xA6, 0xAA, 0xB1, 0xFF, 0x8B, 0xC8, 0xD9, 0x41};
+inline constexpr Site kGroupHoldMember{"GroupHoldMember", 0x009DF2FD, kGroupHoldMemberBytes, sizeof(kGroupHoldMemberBytes)};
+
 inline constexpr std::uint8_t kSnareCreateBytes[] = {0x6A, 0x01, 0x6A, 0xFF, 0x6A, 0xFF, 0x68, 0xB8, 0x0B, 0x00, 0x00, 0x6A, 0x02, 0x6A, 0x00, 0x68, 0x00, 0x00, 0x80, 0xBF, 0x68, 0x00, 0x00, 0x80, 0xBF, 0x68, 0x66, 0x66, 0x26, 0x3F, 0x6A, 0x00, 0x8B, 0xCE, 0xE8, 0x05, 0x00, 0x00, 0x00, 0xE9, 0x1C, 0x28, 0xFB, 0xFF};
 inline constexpr Site kSnareCreate{"SnareCreate", 0x004DD201, kSnareCreateBytes, sizeof(kSnareCreateBytes)};
 
@@ -2164,6 +2179,18 @@ inline constexpr Site kTurretAttackState{"TurretAttackState", 0x0048A65A, kTurre
 
 inline constexpr std::uint8_t kTurretAttackWaitBytes[] = {0x8B, 0x16, 0x6A, 0x00, 0x8B, 0xCE, 0x8B, 0x42, 0x34, 0xE8, 0x82, 0xCF, 0x02, 0x00, 0x5F, 0x5E, 0x5B, 0x83, 0xC4, 0x08, 0xC3};
 inline constexpr Site kTurretAttackWait{"TurretAttackWait", 0x0048BFC7, kTurretAttackWaitBytes, sizeof(kTurretAttackWaitBytes)};
+
+inline constexpr std::uint8_t kTurretCycleGateBytes[] = {0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x04, 0x00};
+inline constexpr Site kTurretCycleGate{"TurretCycleGate", 0x004A1087, kTurretCycleGateBytes, sizeof(kTurretCycleGateBytes)};
+
+inline constexpr std::uint8_t kTurretGaitBytes[] = {0x83, 0xEC, 0x0C, 0x53, 0x56, 0x8B, 0xF1};
+inline constexpr Site kTurretGait{"TurretGait", 0x0048BA26, kTurretGaitBytes, sizeof(kTurretGaitBytes)};
+
+inline constexpr std::uint8_t kTurretDeployBytes[] = {0x8B, 0x0D, 0x34, 0x62, 0xC6, 0x00, 0x8B, 0x81, 0x3C, 0x01, 0x00, 0x00, 0x8B, 0x90, 0x00, 0x01, 0x00, 0x00};
+inline constexpr Site kTurretDeploy{"TurretDeploy", 0x004F6CDB, kTurretDeployBytes, sizeof(kTurretDeployBytes)};
+
+inline constexpr std::uint8_t kTurretAnimLengthBytes[] = {0x8B, 0x49, 0x60, 0x85, 0xC9, 0x0F, 0x84, 0x56, 0xC0, 0x20, 0x00, 0xE8, 0xEA, 0xFA, 0xF8, 0xFF, 0xC3};
+inline constexpr Site kTurretAnimLength{"TurretAnimLength", 0x004939BD, kTurretAnimLengthBytes, sizeof(kTurretAnimLengthBytes)};
 
 inline constexpr std::uint8_t kHandApproachRangeBytes[] = {0x8B, 0x56, 0x24, 0x89, 0x54, 0x24, 0x0C, 0x0F, 0x8E, 0x6C, 0x4A, 0x00, 0x00};
 inline constexpr Site kHandApproachRange{"HandApproachRange", 0x004B2B89, kHandApproachRangeBytes, sizeof(kHandApproachRangeBytes)};
@@ -3578,6 +3605,9 @@ inline constexpr Site kAttackUnitSeeable{"AttackUnitSeeable", 0x0048A9EF, kAttac
 inline constexpr std::uint8_t kAttackForTargetBytes[] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x56};
 inline constexpr Site kAttackForTarget{"AttackForTarget", 0x00489ECC, kAttackForTargetBytes, sizeof(kAttackForTargetBytes)};
 
+inline constexpr std::uint8_t kAttackTypeCoversBytes[] = {0x56, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x85, 0xFF, 0x8B, 0xF1, 0x0F, 0x84, 0x63, 0xA1, 0x05, 0x00, 0x8B, 0xCF, 0x8B, 0x41, 0x5C, 0x85, 0xC0, 0x0F};
+inline constexpr Site kAttackTypeCovers{"AttackTypeCovers", 0x00488945, kAttackTypeCoversBytes, sizeof(kAttackTypeCoversBytes)};
+
 inline constexpr std::uint8_t kHotkeyCmdButtonBytes[] = {0x8D, 0x8C, 0x24, 0xC0, 0x01, 0x00, 0x00, 0x51, 0x8B, 0xCF, 0xE8, 0x70, 0x2B, 0x06, 0x00, 0x8D, 0x94, 0x24, 0xC0, 0x03, 0x00, 0x00};
 inline constexpr Site kHotkeyCmdButton{"HotkeyCmdButton", 0x004625C4, kHotkeyCmdButtonBytes, sizeof(kHotkeyCmdButtonBytes)};
 
@@ -4422,6 +4452,7 @@ Outcome ApplyStealthTargeting(const Config& config);
 Outcome ApplyAutoScout(const Config& config);
 Outcome ApplyMoveStart(const Config& config);
 Outcome ApplyTowBend(const Config& config);
+Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
 Outcome ApplyHerdWalkAwayFix(const Config& config);
@@ -4864,6 +4895,8 @@ inline constexpr Feature kFeatures[] = {
     {"moveStartAnimation", ApplyMoveStart},
     // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
     {"towBend", ApplyTowBend},
+    // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
+    {"groupKeepsPace", ApplyGroupKeepsPace},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.
@@ -4933,7 +4966,7 @@ inline constexpr const char* kHandledKeys[] = {
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "towbend", "progresspiedemo",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };
