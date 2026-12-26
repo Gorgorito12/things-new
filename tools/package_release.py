@@ -433,6 +433,9 @@ selectFattened [gadget <name>] [log]   the command uhcSelectFattened selects the
                               while there is some
 overlappingGroups [log]       a unit can be in several control groups at once; with menuOptions
                               overlappingGroups the player switches it in the options menu
+filledDecals [log]            every player's unit always shows its selection circle in its
+                              owner's colour, filled when it is selected; with menuOptions
+                              filledDecals the player switches it in the options menu
 workRateByAbstractType [UnitType ...] [log | log=Proto]   WorkRate effects on an abstract
                               type also reach the rates units have for its protos
 autoGatherScaleByContained    ScaleByContainedUnits also works on AutoGather actions
@@ -572,8 +575,9 @@ rendererOption [vulkan|dx9] [folder=D] [log] [conf=...]   a Renderer entry in th
                               menu: Vulkan (DXVK, from dxvk\\) at the next start, more fps
 menuOptions <key> ...         players switch bufferedFileReads / fastVertexFill / fastLastInLine
                               on or off in the options menu, from the next start, and the
-                              range rings of displayedRange and the control groups of
-                              overlappingGroups at once, also during a match
+                              range rings of displayedRange, the control groups of
+                              overlappingGroups and the circles of filledDecals at
+                              once, also during a match
 
 What each key needs from your mod, and how well it is tested: see the guide.
 Single player only: no feature has been tested in multiplayer. License: MIT, see LICENSE.txt.

@@ -1,0 +1,46 @@
+# The selection pictures that units use in WoL (every <SelectedTexture> of the anim files under art, 2026-12-25), for
+# aoe3-blender-tools' make_filled_decals.py, which makes files\art from this list:
+#   python tools/make_filled_decals.py <WoL folder>\art <this file> --out <this folder>\files\art --level 0.7
+# `centre`, after a tab: only the middle is filled (the star of heroes and mercenaries).
+# Left out: the pictures that only buildings use, which stay as they are.
+effects\chiefpower\icon_warchief
+shadows_selections\selection_circle_128x128
+shadows_selections\selection_circle_16x16
+shadows_selections\selection_circle_32x32
+shadows_selections\selection_circle_64x64
+shadows_selections\selection_hero_64x64	centre
+shadows_selections\selection_mapuche_128x128
+shadows_selections\selection_me_foreign
+shadows_selections\selection_native_64x64
+shadows_selections\selection_native_hero_64x64	centre
+shadows_selections\selection_oval_16x32
+shadows_selections\selection_oval_32x64
+shadows_selections\selection_oval_64x128
+shadows_selections\selection_square_128x128
+shadows_selections\selection_square_32x32
+shadows_selections\selection_square_64x64
+shadows_selections\selection_warchief_128x128
+shadows_selections\selection_warlord
+shadows_selections\shadow_circle_128x128
+shadows_selections\shadow_circle_32x32
+shadows_selections\shadow_hero_64x64	centre
+units\polynesia\maori\rangatira_selection
+war of the triple alliance\immigrants\units\select
+war of the triple alliance\units\cartographer\selection
+war of the triple alliance\units\coronel\arrendatario
+war of the triple alliance\units\coronel\calunia
+war of the triple alliance\units\coronel\saquo
+war of the triple alliance\units\coronel\selection_coronel	centre
+war of the triple alliance\units\delta\balkans\cartographer\selection
+war of the triple alliance\units\delta\balkans\romanians\domnitor\select
+war of the triple alliance\units\delta\zulu\explorer\selection
+war of the triple alliance\units\domnitor\select
+war of the triple alliance\units\general\selection
+war of the triple alliance\units\inca\selection
+war of the triple alliance\units\priest\basilica
+wol\shadows_selections\selection_immigrant
+wol\shadows_selections\selection_sapa_inca
+wol\units\explorers\chieftain\selection
+shadows_selections\selection_consulate_64x64
+war of the triple alliance\buildingsets\delta\egyptian\towncenter\selected
+wol\shadows_selections\selection_egyptian_caravan

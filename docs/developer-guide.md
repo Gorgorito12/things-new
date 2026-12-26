@@ -366,6 +366,9 @@ there:
   those units on every frame, `--log <regex>` the latest matching `UHC.log` lines (the feature's
   own `log` output); select the key unit (`exec 'uiLookAtAndSelectUnit(<id>)'`) so its stat panel
   shows too. `scenario` sets `flashHitpointBarsOnDamage`, so damaged units show their HP bar.
+- **Black pictures now and then, in a heavy scene,** are the capture, not the game: `PrintWindow` catches the window
+  between its clearing and the next frame. At 2 ms a frame 10 shots of 10 were good, at 8 ms 3 of 10, at 15 ms one of
+  about 80 (2026-12-25). Take the shot again until it is not black, and film with fewer units.
 - **Black screenshots and videos** mean the game stopped drawing: it does so while another window
   has the foreground (`record` and real clicks bring it to the front; `focus()` falls back to a
   click on the title bar, since Windows refuses `SetForegroundWindow` to a background process) and

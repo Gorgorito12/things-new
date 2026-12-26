@@ -1691,6 +1691,18 @@ have no Ghidra function: capstone (`cs`). Read in game (WoLReal8): the vtable an
 | Selection add, capped | FUN_00930245, `bool thiscall(sel, handle*, bool force)`, `ret 8` | confirmed (REA) | Without the world: false. Count `[sel+8]` below the cap 0x4E0BEE (or force): not already in (0x44E641), `[sel+2Bh]` set: 0x717FB6, 0x92F8F3, `[sel+28h] = 1`, true. FUN_0093032B (`thiscall(sel, handle*)`, `ret 4`) is the same without force, plus a duplicate test 0x44CC3C. Site `SelectionAddCapped`. |
 | Camera | `[game+148h]`: `+4` position, `+10h` forward, `+1Ch` up, `+28h` right (floats) | in game | After `uiLookAtUnit(88)` (unit at 63, 43): position (31.7, 47.5, 11.7), forward (0.48, -0.73, 0.48): the line meets the ground at (62.9, 42.9). |
 
+### Selection circles (for `filledDecals`, WoL #155, 2026-12-25)
+
+Evidence: REA bundle `rea/evidence/age3y-b1a1dab7-filled-decals-20261225.json`; in game (WoL).
+
+| Name | Address | Status | Notes |
+|---|---|---|---|
+| Walk of the units in view | FUN_0045CF72, `thiscall(decals, int list*, unit list*)`, `ret 8`; caller 0x450E23; goes on at 0x45D1A8 | confirmed (REA `ev_ecac9706…`, `ev_e6f5da5c…`, in game) | Per frame. EBP = the unit, EDI = its decal, `[esp+10h]` = the decals' manager. Skips unit flag 33h and proto flag 31h. |
+| Decal brought up to date | FUN_0044F1CB, `decal* thiscall(unit)`; 7 callers | confirmed (REA `ev_6d938e49…`) | Definition `[[[unit+60h]+0A8h]+38h]` (null when the anim file has no `<Decal>` in use); selection picture `[def+18h]` at 0x4BD196, or −1 at 0x44F437, stored in `[[decal+84h]]` at 0x44F448. The owner's index for the list is `[[decal+84h]+14h]`. |
+| Is it selected | 0x44E641, `bool thiscall(selection, unit handle*)`, `ret 4` | confirmed (REA `ev_cd1cb671…`) | Asked at 0x45D272 (land, `[decal+1]` = 0) and 0x4BD225 (water). The lists: manager `+18h` and `+0E4h`, 0Ch per player; added only with `[selection+38h]`. |
+| Pointed unit | 0x44F4A7 | confirmed (REA `ev_6f3cb381…`) | The blink of the unit under the pointer: on and off every 300 ms. |
+| `NotSelectable` | string 0xBC9F10, read at 0x5F6620 → 0x5F85A0 | confirmed (REA `ev_59367484…`, `cs`) | Clears bit 0Ch of the proto's flags (`[proto+50h]`, count `[proto+54h]`; the test 0x45EE02). |
+
 ### Control groups (for `overlappingGroups`, WoL #154, 2026-12-25)
 
 Evidence: REA bundle `rea/evidence/age3y-b1a1dab7-control-groups-decals-20261225.json`; in game (WoL), the lists read

@@ -2097,6 +2097,20 @@ The granny analysis of the old stacks is `granny.py` / `grannyeip.py` in the sam
 with its main thread at 100 % (in `MultiByteToWideChar` / `CompareStringW`) and had to be killed. It is not known
 whether the tracer caused it.
 
+## Player colour circles (2026-12-25)
+
+What `filledDecals` costs, with the option switched on and off in the same match: copy of WoL, 480 units of the player
+(cavalry and infantry), more than 300 in view, a still camera, `perfStats` frame times.
+
+| Scene | Rounds | Off, median | On, median | On minus off, per round |
+|---|---|---|---|---|
+| 480 units, none selected | 8 of 2.5 s | 15.179 ms | 15.243 ms | +0.028 ms, higher in 5 of 8 |
+| 480 units, 75 selected | 8 of 2.5 s | 15.190 ms | 15.226 ms | +0.015 ms, higher in 4 of 8 |
+| 480 units, an earlier run, nothing else on the PC | 9 of 3 s | 15.286 ms | 15.416 ms | +0.049 ms, higher in 7 of 9 |
+| 259 units, 50 of them cannons | 7 of 3 s | 9.728 ms | 9.685 ms | −0.044 ms, higher in 2 of 7 |
+
+The first two rows are beside WoL's own DLL, with another copy of the game open.
+
 ## Overlapping control groups (2026-12-25)
 
 What `overlappingGroups` costs, asked before it was built: copy of WoL, 473 units of the player on an empty map, a still
