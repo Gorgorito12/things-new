@@ -105,6 +105,10 @@
    "path": "wol-fixes/lobby-decks/pack.json",
    "sha256": "5681f564a7b2d116b9d55b5a0cd50c1c352584a98f891e6d6af51b89a5441d0c"
   },
+  "madrid-homecity": {
+   "path": "wol-fixes/madrid-homecity/pack.json",
+   "sha256": "48a5b539786e2c32e70af9f9ec87b2aa8cf06f864d0858d1cb9c038a122cae90"
+  },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
    "sha256": "3c201f1874ab05a32abff6dbdebbddb7fe39473b58ebceabd4af7c794bf98cc7"

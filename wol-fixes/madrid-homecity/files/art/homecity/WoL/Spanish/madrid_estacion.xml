@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<animfile>
+  <definebone>bone_prop</definebone>
+  <component>madrid_estacion
+    <assetreference type="GrannyModel">
+      <file>homecity\WoL\Spanish\madrid_estacion</file>
+    </assetreference>
+  </component>
+  <anim>Idle
+    <component>madrid_estacion</component>
+  </anim>
+</animfile>
