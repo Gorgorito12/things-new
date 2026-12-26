@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "e9c9e19726bc714e90307e18cd34012c0d7e68f9297ecdb3e79e31c52199cef2"
+  "sha256": "cbc85d803969fa284187d426e66827c6c69afd25d31076d77b8a55b2ef239a3c"
  },
  "packs": {
   "_common": {
@@ -11,7 +11,7 @@
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "da3139fff95e2ceb9b11315cdefac20a5716e9df071a0b27f22b8cf327d8b6f5"
+   "sha256": "90f39fd98f77a01b240bc1b319dfe3d390b13820914269bf37b7a75d4bc1fd63"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
@@ -19,11 +19,11 @@
   },
   "auto-scout": {
    "path": "wol-fixes/auto-scout/pack.json",
-   "sha256": "a0f7473ad67ea4f8ac405eaf49af5f921f6f46ebaee8b0649ec6864118c9a7f0"
+   "sha256": "24e3864f8c39e2c3796281a16417d322300133b493b42c2be820897042b8dbf7"
   },
   "boomerang": {
    "path": "wol-fixes/boomerang/pack.json",
-   "sha256": "140073176995713335a7e11fc4a2531f6a11ffd1694abd794e0ee61fd31a19a9"
+   "sha256": "7b35600b9a4b91cb7b672fae427e6602784d63b932d6a79749ecf46d8a3e4bb7"
   },
   "building-bones": {
    "path": "wol-fixes/building-bones/pack.json",
@@ -39,7 +39,7 @@
   },
   "carreta-blindada": {
    "path": "wol-fixes/carreta-blindada/pack.json",
-   "sha256": "f91b64f738b8518e5324ad677d56fa8c87bbc1eb4d3fc007a62de586b5c72165"
+   "sha256": "ba66227b77851a179ac075f25e63ce056b9caa07c5e92d5edc92487ce460e033"
   },
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",
@@ -79,7 +79,7 @@
   },
   "gatling-camel": {
    "path": "wol-fixes/gatling-camel/pack.json",
-   "sha256": "cfbfc7c7e2b9fbba77953bf2bfa05e83c4e3e8b13223dc3e58042f251b4dfbdf"
+   "sha256": "92a0e5543f44f260a5bc6f632b2c955c7f912e4cf613f8d885930dee62cbd5d0"
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
@@ -99,7 +99,7 @@
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
-   "sha256": "a4e26eb4efc616c01c4c827da86f03da587bd8e1b7c9302dc3f2b3d2feab9421"
+   "sha256": "527263f616bf288a62be8424bd4572a12a29ed4dd6318a56c66f021de4166c72"
   },
   "lobby-decks": {
    "path": "wol-fixes/lobby-decks/pack.json",
@@ -147,7 +147,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "3e778bb06b77643f25f4fa760762101c1ed781fc59a466098b263d8327cca0f9"
+   "sha256": "196b0b9d44af3c95db11c5d27eebf62838f315f5ed64fbbac6f5dfb828cbec7c"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
@@ -167,7 +167,7 @@
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "6be852ee5dc5ffbf1224bc27bbf8fc478a3c4e49faed732638bc58319284923e"
+   "sha256": "738931f9fcb85aa1d66995f781431aa84aafc222646bd3089bdd458ef2a2ab7d"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",
@@ -183,7 +183,7 @@
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "5fdd3449f54abe725cabe488e4e6a7181b5ec64a22420af698e249c1f74d3d5d"
+   "sha256": "4933ef3ad6559b089b9a7f92deb5d79b85e304abb1b52f31d42e83be9b3098fb"
   }
  }
 }

@@ -34,6 +34,7 @@ hook and an `Add…` function: a new key registers there.
 - `AddRofFilter` (`rofreads.*`, `hooks/rofreads_hooks.asm`): the five reads of an attack's tactics ROF, 0x48A821, 0x48A99A and 0x48EA0C (after an attack that did not fire), 0x48F8B5 (after a shot) and 0x4A1189 (a cycle begins); `containedUnitsROF`, `numberOfShots`, `desperateFight` and `passiveAbilities` filter them, each with its gate (`SetRofGate`; up to 6 filters), and `retargetInAction` logs the shots there with `log`. `AddBroadsideRofFilter`: the same filter also gets a ship's broadside, at the schedule's read 0x4CEE84 (`desperateFight` and `passiveAbilities`).
 - `AddAuraFilter` (`aurafilter.*`, `hooks/aurafilter_hooks.asm`): the aura update's one call 0x9D0633 of the stock target filter 0x9D0238, for each unit in range that the aura does not hold yet; `shieldAuras` accepts the units of allies, then `auraStacking` refuses its `<ForbidUnitType>`.
 - `AuraClaim` (`aurastacking.h`): a take that replaces the aura update asks it, as the filter 0x9D0633 does not see it: one payer per target for an aura with `<ModifyExclusive>`, with `auraStacking` on or off.
+- `AddModeChangeClip` and `SetModeChangeResume` (`modechange.*`, `hooks/modechange_hooks.asm`): 0x4F7D0E, where a change of mode (unit action 2Ah) starts and is about to show its clip. `hitchBehind` writes another animation to `[action+70h]`, then `keepModeChange`, the one owner of the resume, goes on with a change an order cut off. Its neighbours in FUN_004F6CA5 are other keys' own: 0x4F6CDB `turretArc`, 0x4F6D1D `keepModeChange`, 0x4F7513 `hitchBehind`.
 
 ## Data files: tags, types and subtypes
 
@@ -79,7 +80,7 @@ hook and an `Add…` function: a new key registers there.
 
 - `AddSyscall` (`syscalls.*`, the group sites).
 - `d3d9hooks.*`: the IAT slot 0xB84164 of `Direct3DCreate9` and the CreateDevice / Reset / Present vtable entries. `ReplaceDirect3DCreate9` (only `rendererOption`, before any observer) swaps the D3D9 the game gets; `AddD3D9Observer` (`perfStats`, `rendererOption`, `lanAutoStart`, `editorSearch`, `techGadgets`, `editorAutosave`, `selectFattened`; 8 slots, `kMaxObservers`) watches the device. Never write the slot or those vtable entries elsewhere.
-- `AddGrannySampleObserver` (`grannyhooks.*`): the IAT slot 0xB847AC of `GrannySampleModelAnimations`, every pose the game samples (the four sample sites 0x40768B, 0x4DB727, 0xADCC34 and 0xADCE4F), seen between the sampling and the world pose; `turretArc` turns its gun bone there, and `towBend` the carriage and the turret of a towed piece. Never write that slot elsewhere.
+- `AddGrannySampleObserver` (`grannyhooks.*`): the IAT slot 0xB847AC of `GrannySampleModelAnimations`, every pose the game samples (the four sample sites 0x40768B, 0x4DB727, 0xADCC34 and 0xADCE4F), seen between the sampling and the world pose; `turretArc` turns its gun bone there, `towBend` the carriage and the turret of a towed piece, and `hitchBehind` holds the root bone of a gun just hitched up or laid down. Never write that slot elsewhere.
 - the type 17h command's per-unit execute head 0x7D64F7 (`hooks/nurserycmd_hooks.asm`): `nurseryFactor`'s commands travel as that command with `'NR' << 16` in `[cmd+8Ch]`; a key that needs its own command extends that hook with another magic.
 
 ## Shared helpers

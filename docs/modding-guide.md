@@ -31,11 +31,13 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Saturday 2026-12-26 11:13 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
+| Saturday 2026-12-26 17:15 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
+| Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
+| Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
+| Saturday 2026-12-26 17:15 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
 | Saturday 2026-12-26 11:13 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Saturday 2026-12-26 11:13 | [`fadeAttached`](#fadeattached) | Filmed in WoL, with a control. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
-| Saturday 2026-12-26 11:13 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Saturday 2026-12-26 11:13 | [`towTurn`](#towturn) | Filmed in WoL, with a control. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Saturday 2026-12-26 11:13 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
 | Friday 2026-12-25 21:30 | [`hideInactiveMode`](#hideinactivemode) | Added. A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | `<active>0</active>` in the tactic. |
@@ -3744,6 +3746,7 @@ Attacks, armor, and what a hit does.
 | [`hitchToMove`](#hitchtomove) | A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | **new** | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. | confirmed (single player) |
 | [`keepModeChange`](#keepmodechange) | A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | **new** | Nothing. | confirmed (single player) |
 | [`fadeAttached`](#fadeattached) | A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | **new** | The clip with its `<attach>`. | confirmed (single player) |
+| [`hitchBehind`](#hitchbehind) | A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. With a third value, the mode button also lays it down where it stands. | **new** | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. | confirmed (single player) |
 | [`hideInactiveMode`](#hideinactivemode) | A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | **new** | `<active>0</active>` in the tactic. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
@@ -5792,7 +5795,7 @@ returningProjectile [log]
 
 *A group of the listed units walks on at its own pace after an order, instead of forming up again first.*
 
-**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Saturday 2026-12-26 11:13
+**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Saturday 2026-12-26 17:15
 
 ![groupKeepsPace in WoL](media/groupKeepsPace-wol.gif)
 
@@ -5870,6 +5873,7 @@ on for their units.
   - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, at 4 and 2.5 m/s, three turns of 90°), until every one
     is within 1 m of its place in the group: 0.3 to 3.1 s and 1.9 to 6.7 s. The `Falconet` beside them takes 7.3 s after one turn, and is
     not in place before the next order after the other two. The groups go at 4.0 and 2.5 m/s and the hindmost at up to 5.5 and 3.2.
+    Since later that day the Plasencia goes at 2 m/s in Bombard, half its speed in tow;
     Without the key, when the two still went at 3 and 4 m/s: 5.8 to 7.4 s and 4.8 to 7.2 s;
   - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns, 4 m/s): a mule is inside another gun of its group 7 % of the time on the
     march and 20 % in the first 3 s of a turn, 46 % and 62 % for the `Falconet`. Without the key, at 3 m/s: 45 % and 38 %. The rows are
@@ -5881,7 +5885,8 @@ on for their units.
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
 - **Performance:** in WoL (`perfprobe.py`, 25 s a run, 100 riders walking without a stop, 40 of them camels of both kinds; two runs with
   this version of the DLL and two with the one before it, which has neither this key nor the new parts of `turretArc`): the game's
-  update 0.69 ms a frame against 0.64 ms, and no frame over 50 ms in any.
+  update 0.69 ms a frame against 0.64 ms, and no frame over 50 ms in any. With the other keys of the cannons and the camels,
+  [measured together](performance.md#the-keys-of-the-cannons-and-the-camels-2026-12-26).
 - **Simulation:** changes where units walk: every player needs the same line.
 - **With other keys:** [`snareOnlyHitUnit`](bug-fixes.md#snareonlyhitunit) works on other instructions of the same functions.
 - **Log:** `groupKeepsPace: applied`, one line per proto, `hook reached: groupKeepsPace (0x4FAAA5)`, `(0x6A9DAF)`, `(0x4FB50F)`, `(0x4FBBED)` and `(0x9DF2FD)`.
@@ -6062,8 +6067,67 @@ in the middle of a stride. With the key it can go off and fade. When the clip is
   line are drawn as before. Saved 1.9 s into a change and loaded, it goes on from there.
 - A unit killed in the middle of the clip shows its death clip at once, as in the stock game, and what the key was fading is there
   or not as that clip says.
+- **Performance:** [measured together](performance.md#the-keys-of-the-cannons-and-the-camels-2026-12-26).
 - **Simulation:** display only.
 - **Log:** `fadeAttached: applied`, one line for each clip and `hook reached: fadeAttached (0x40E52D)`.
+
+#### hitchBehind
+
+*A gun stays where it is while its animal backs up to it and is hitched, instead of turning half round to meet it.*
+
+**Added:** Saturday 2026-12-26 17:15 · **Filmed in WoL:** Saturday 2026-12-26 17:15
+
+![hitchBehind in WoL](media/hitchBehind-wol.gif)
+
+*In WoL (2026-12-26), one `IMPlasenciaCannon` in tow, selected, is ordered to attack a House ahead: the gunner swings the gun round to it and
+fires. Then the button for Limber: the gun stays and the mule backs up to it. Then the button for Bombard: he lays the gun down where it stands and fires again.*
+[Full video (MP4)](media/hitchBehind-wol.mp4).
+
+![hitchBehind in WoL, key off](media/hitchBehind-wol-control.gif)
+
+*Control: the same map and orders with the key off. At the end of the change to Limber the gun jumps round to its old side, and the
+button for Bombard swings it half round again.*
+[Full video (MP4)](media/hitchBehind-wol-control.mp4).
+
+```cfg
+hitchBehind IMPlasenciaCannon 1.74 Bombard_lay
+```
+
+One line per proto: its name in `protoy.xml`, and how many metres behind the unit's position the hitch is while the gun is deployed
+(0 to 10). That is where the unit's position is in tow. The third value is optional: an animation that lays the gun down where it stands (below).
+
+A gun points forward when it is deployed and backward in tow. The game keeps a unit's heading and its place through a change of
+mode, so the clip that hitches it up has to swing the whole gun round. With the key the unit itself is turned half round and set
+back, in one step, at the moment the change ends. So the clip can leave the gun alone: the gunner lifts the trail and the mule backs
+up to it.
+
+- **Afterwards the unit looks to the rear.** An order to go back leaves in a straight line. An order to go forward begins with a
+  curve when the unit is also in [`towTurn`](#towturn).
+- **The clip** of the change to `Limber` is made for it: the gun does not move, and before the end the root bone turns half round with everything else
+  held still against it, so that its last frame is the first of the rest in tow. A model that is hung on the unit in that clip does the same.
+  aoe3-blender-tools' `tools/plasencia_change.py` writes such a clip. With an ordinary clip the gun would jump round at the end.
+- **The way back, with the third value.** Without it, the change to the deployed mode is as in the stock game: its clip swings the gun half
+  round, so that it points where the unit looked. With it the game chooses between two clips as the change starts:
+
+  | What the change is made for | Clip | The gun |
+  |---|---|---|
+  | The mode button, no target | the third value, here `Bombard_lay` | stays as it stands, and the unit then looks to the rear |
+  | A target behind or right beside it | the third value | stays: it already points that way |
+  | A target ahead | the tactic's own, here `Bombard_unlimber` | is swung round to it |
+
+  The clip lasts what the tactic's `<transition>` says, as the other one does, and is made like the one that hitches it up: the gun does not
+  move, and its root bone turns half round before the end. A model hung on the unit needs the same animation in its own file, and a
+  [`fadeAttached`](#fadeattached) line of its own if it fades. A gun laid down by the button that then finds a target ahead turns to it as any cannon does.
+- **Tested in WoL (2026-12-26, single player, minimized UI), with the Plasencia Mountain Gun:** the last frames of the change and the
+  first ones in tow, one by one: nothing moves but the health bar and the selection ellipse, which go to the unit's new place. Orders
+  to the front and to the rear, orders in the middle of either change, and eight guns killed at eight points of each change. The third
+  value: by the button; with a House behind, ahead, to either side and 58 m off; a new order in the middle, which waits for the clip to end;
+  twelve guns at once beside twelve `Falconet`, all ready in the same instant; at the edge of a lake, where the mule stands in the
+  shallow water; between two Houses; and with enemies that come by themselves: from ahead the gun is swung, from behind it is laid down.
+- **A limit:** a gun killed while it is laid down, after the mule has gone, dies with the mule there again: until the change ends it is in `Limber`.
+- **Not tested:** multiplayer.
+- **Simulation:** changes where the unit is and where it looks: every player needs the same line.
+- **Log:** `hitchBehind: applied`, one line per proto and a line for each of the first 20 guns hitched up.
 
 #### turretArc
 
@@ -14357,7 +14421,7 @@ lobbyDecks
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Saturday 2026-12-26 11:13
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Saturday 2026-12-26 17:15
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -14400,6 +14464,8 @@ Two options go at the end of the line, in any order.
   each other. In tow (any tactic but the line's), a unit that arrives before it has turned all the way keeps its walk
   until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
   the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
+  A unit with a line of [`towBend`](#towbend) is bent by that key instead, and one with [`towTurn`](#towturn) turns while it goes on, as
+  the Plasencia of the pack does since 2026-12-26: `blend` then has nothing left to do in tow.
   It changes only what is drawn: no order waits, and the turn takes the time it took.
 
 ```cfg
@@ -14443,7 +14509,7 @@ trail with both hands, pushes the gun at 2.5 m/s, and on arrival sets it down an
 
 *In WoL (2026-12-26), the pack's line (`Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend`) on one `IMPlasenciaCannon` in
 Bombard, selected, that gets two move orders. The gunner goes round to the trail's end, stoops and lifts it
-(`Bombard_push_start`, 0.9 s, which the order waits), pushes the gun at 4 m/s, and on arrival sets the trail down and goes back to
+(`Bombard_push_start`, 0.9 s, which the order waits), pushes the gun at 2 m/s, and on arrival sets the trail down and goes back to
 his place (`Bombard_push_stop`, 0.85 s).*
 [Full video (MP4)](media/moveStartAnimation-plasencia-wol.mp4).
 
@@ -14476,19 +14542,6 @@ after the other. The gun turns at the game's own speed (about 170 degrees a seco
 
 *Control: the same map and orders with the line without `blend`. He swings round with the gun, his feet still.*
 [Full video (MP4)](media/moveStartAnimation-turn-wol-control.mp4).
-
-![The mule tows the gun and turns back, with blend](media/moveStartAnimation-tow-wol.gif)
-
-*`blend` in tow in WoL (2026-12-26): one `IMPlasenciaCannon` is in tow and gets three move orders, each back the way it came. The
-mule and the man step until the turn ends, the gun bends at the hitch to nearly 90 degrees, and it is straight again in
-under half a second.*
-[Full video (MP4)](media/moveStartAnimation-tow-wol.mp4).
-
-![The same orders in tow without blend](media/moveStartAnimation-tow-wol-control.gif)
-
-*Control: the same map and orders with the line without `blend`. The mule and the man glide round for the end of each turn, and
-the gun bends as far as the frame rate lets it.*
-[Full video (MP4)](media/moveStartAnimation-tow-wol-control.mp4).
 
 - **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` in tow:** `applied`, no `FAILED`, no XS error. Turns of
   about 180 degrees, one after the other, and orders given in the middle of a turn: one walk per turn with no break, the
@@ -14572,7 +14625,8 @@ the unit's position, that swings the horse several metres sideways in half a sec
 - hitched up again, it starts from where its carriage points.
 
 At 70 degrees a second a turn of 90 degrees takes about 1.6 s, and one of 180 about 3 s. The unit is in tow in its tactic
-`Limber`; one with no tactic of that name is always in tow. A unit that is deployed is left to the game.
+`Limber`; one with no tactic of that name is always in tow. A unit that is deployed is left to the game, also when it can move (since
+2026-12-26; before, it went a quarter slower and off its line).
 
 The two animations are for the team that is attached to the unit, such as the horse. They need the length and the beats of its
 walk: one takes over from it in the middle of a stride and gives it back after the turn. Leave them out and the horse trots straight in the turn
@@ -14589,6 +14643,7 @@ formation from going round itself after each order. The pack
   group: see [`groupKeepsPace`](#groupkeepspace).
 - **In narrow places** the units of a group still stop for a moment when they get in each other's way. Five cannons through a
   gap between houses, there and back: 8 stops, 1.8 s in all, with the key; 13 stops, 7.0 s, without it.
+- **Performance:** [measured together](performance.md#the-keys-of-the-cannons-and-the-camels-2026-12-26).
 - **Simulation:** changes where units walk: every player needs the same line.
 - **Not tested:** multiplayer.
 - **Log:** `towTurn: applied`, one line per proto and `hook reached: member step (0x4FA335)`.
@@ -14632,8 +14687,8 @@ It changes only what is drawn: the unit goes where it went, and turns as fast. [
 The unit's anim file needs the `<linksection>` entries that tell the game where the model bends and which meshes are
 behind the hitch, as the stock falconet's has. A model of one single mesh cannot bend. The pack
 [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon and turns the
-key on. The Plasencia Mountain Gun does not need this key: the `blend` option of its
-[`moveStartAnimation`](#movestartanimation) line bends it in a way of its own, and a proto with that option is left to it.
+key on, and so does [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt). The `blend` option of
+[`moveStartAnimation`](#movestartanimation) also bends a gun in tow, by the clock; a proto listed here is left to this key.
 
 ![The Armoured Cannon turns in tow and bends at the hitch](media/towBend-wol.gif)
 
@@ -14666,9 +14721,10 @@ stopped.*
   stands, two of them in a row with no pause; back into tow in the middle of a fight with the turret at some 115
   degrees from the carriage; a slow move while deployed; a march of 90 metres with a steady speed and no restart of a clip;
   deaths in both modes; and the Plasencia Mountain Gun in tow.
-- **Not tested:** multiplayer, and many units at once. The cost was not measured: every half second the key goes through
-  the units of the map once, as `moveStartAnimation` with `blend` does, and it reads a pose more for each piece with a
-  turret.
+- **Not tested:** multiplayer.
+- **Performance:** with the other keys of the cannons and the camels, [measured together](performance.md#the-keys-of-the-cannons-and-the-camels-2026-12-26): about 7 % fewer fps with 200 units on the march. Every
+  half second this one goes through the units of the map once, as `moveStartAnimation` with `blend` does, and it reads a pose more
+  for each piece with a turret.
 
 #### autoScout
 

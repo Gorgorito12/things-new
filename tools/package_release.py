@@ -473,9 +473,13 @@ hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is h
                               order that sends it away
 keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it
                               again
+modeCheer                     a unit celebrates with its mode's own animation, <Mode>_cheer, when it
+                              has one
 hideInactiveMode Proto [Proto ...]   no button for a mode that is not active, not even in use
 fadeAttached Proto Animation Bone From To Starts Ends   a model hung on a unit fades in or out
                               during one of its clips
+hitchBehind Proto metres [Animation]   a gun is hitched up where it stands, and the unit then looks to the
+                              rear; with an animation, the mode button lays it down where it stands
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
 auraStacking [log]            <ForbidUnitType> on any aura

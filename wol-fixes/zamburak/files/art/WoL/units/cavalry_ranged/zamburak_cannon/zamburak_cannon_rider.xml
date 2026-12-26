@@ -197,6 +197,13 @@
 		<component>ModelComp</component>
 	</anim>
 	<anim>
+		Bombard_cheer
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_deployed_cheer</file>
+		</assetreference>
+		<component>ModelComp</component>
+	</anim>
+	<anim>
 		Bombard_aim
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_deployed</file>

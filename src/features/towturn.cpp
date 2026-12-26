@@ -32,6 +32,7 @@
 #include "../memberstep.h"
 #include "../patch.h"
 #include "../worldtick.h"
+#include "hitchbehind.h"
 #include "towbend.h"
 #include "towturn.h"
 
@@ -115,6 +116,12 @@ Team* TeamOf(const char* unit) {
     if (name && _stricmp(t.proto.c_str(), name) == 0) return &t;
   }
   return nullptr;
+}
+
+Team* TeamInTow(const char* unit) {
+  Team* team = TeamOf(unit);
+  const auto* mgr = team ? Field<const char*>(unit, 0x58) : nullptr;
+  return mgr && uhc::towbend::InTow(unit, mgr) ? team : nullptr;
 }
 
 float Heading(const char* unit) { return std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28)); }
@@ -211,7 +218,7 @@ void Follow(State& s, Team& team, char* unit, const char* mgr, int now) {
       s.placed = true;
     }
   } else if (!s.tow) {
-    if (s.placed) {
+    if (s.placed && !uhc::hitchbehind::Listed(unit)) {  // that key has set its heading
       Turn(unit, std::remainder(s.stood-h, kTwoPi));
       h = s.stood;
     }
@@ -308,7 +315,7 @@ void Tick(char* world, std::int32_t) {
 
 // The step of a member of a moving group: the unit vector it goes along, its pace, and its entry in the group.
 void TowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
-  const Team* team = *pace > 0 ? TeamOf(unit) : nullptr;
+  const Team* team = *pace > 0 ? TeamInTow(unit) : nullptr;  // deployed, it goes as the game has it
   if (!team) return;
   const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
   const float ms = Field<float>(world, 0x104)*1000.f, left = kWayLeft(group);
@@ -355,7 +362,7 @@ extern "C" void __stdcall UhcTowTurnHold(char* group) {
     bool all = true;  // with other units in it, those are in their places
     for (int i = 0; i < Field<int>(group, 0x9C) && all; ++i) {
       const int slot = members[i] & 0x3FFFF;
-      all = slot >= Field<int>(world, 0x10) || !units[slot] || TeamOf(units[slot]);
+      all = slot >= Field<int>(world, 0x10) || !units[slot] || TeamInTow(units[slot]);
     }
     if (all) *reinterpret_cast<float*>(group + 0x80) *= std::clamp((kStops-g_lag)/(kStops-kLags), kWaits, 1.f);
   }

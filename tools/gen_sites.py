@@ -654,6 +654,15 @@ SITES = [
     ("ModeChangeTime", 0x4F6D1D, 0x13),
     ("ModeChangeShow", 0x4F7D0E, 0x1C),
     ("ModeChangeClip", 0x4F7D3A, 0x0E),
+    # hitchBehind: a change of mode is over: mov ecx,[esi+64h] / mov edx,[esi+10h] / push ecx / mov ecx,[edx+58h] / call
+    # 0x4F7389 (at +0Ah, the call the key redirects), which sets the new tactic: void thiscall(unit actions, int), ret 4
+    ("ModeChangeEnd", 0x4F7509, 0x0F),
+    # the same key: where a unit is after this update, void thiscall(unit, const float place[3]), ret 4: [unit+48h] is the
+    # place, then the forward, the up and the right
+    ("UnitSetPlace", 0x48CE2D, 0x2D),
+    # modeCheer: the idle action's celebration looks up L"Cheer": push 0xC373B0 / lea ecx,[esp+14h] / call 0x401A12 /
+    # mov ecx,[esi+10h] / lea edx,[esp+10h] / push edx / call 0x49DCD4 (at +16h, the call the key redirects)
+    ("CheerLookup", 0x6AAD13, 0x1B),
     # the group's update (0x4F925A): it hands out the slots (call 0x4FB634), and it puts them in place (call 0x4FBC12)
     ("GroupAssignSlots", 0x4FB50D, 0x07),
     ("GroupPlaceSlots", 0x4FBBE5, 0x0D),

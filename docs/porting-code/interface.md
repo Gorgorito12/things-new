@@ -12287,7 +12287,8 @@ void Update(Turn& t, char* unit, int now, const char* db) {
   const auto* set = mgr ? Field<const char*>(Field<const char*>(unit, 0x5C), 0x44) : nullptr;
   if (!set || !db || Field<float>(unit, 0x64) <= 0 || Field<int>(unit, 0x6C) != -1 ||
       !ConfiguredTactic(db, set, mgr, *rule)) {
-    if (set && db && rule->blend && Field<float>(unit, 0x64) > 0 && Field<int>(unit, 0x6C) == -1) {
+    if (set && db && rule->blend && Field<float>(unit, 0x64) > 0 && Field<int>(unit, 0x6C) == -1 &&
+        !uhc::towbend::Listed(unit)) {  // that key bends it
       uhc::towbend::Follow(t.tow, t.id, unit, mgr, now, L"moveStartAnimation: blend (tow)");
     } else {
       uhc::towbend::Rest(t.tow);
@@ -12312,11 +12313,13 @@ void Update(Turn& t, char* unit, int now, const char* db) {
   t.blend = rule->blend;
   t.afoot = action != kIdle && action != kMove && action != kMoveByGroup && !IsAttack(action);
   if (t.blend) {
-    const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+    const float turned = std::remainder(h-t.heading, XM_2PI);
+    // A metre and a half or a right angle in one update: it was set elsewhere (hitchBehind, a teleport), it has not walked there.
+    const bool next = t.last >= 0 && now > t.last && now-t.last <= 250 && std::abs(turned) < XM_PIDIV2 && std::hypot(x-t.x, z-t.z) < 1.5f;
     const float step = next ? (x-t.x)*std::sin(h) + (z-t.z)*std::cos(h) : 0.f;
     t.ahead += step;
     t.speed = next ? step/float(now-t.last) : now == t.last ? t.speed : 0.f;
-    const float turn = next ? std::remainder(h-t.heading, XM_2PI) : 0.f;
+    const float turn = next ? turned : 0.f;
     t.yaw += turn;
     t.yawLate = next ? t.yaw - (t.yaw-t.yawLate)*std::exp(-float(now-t.last)/40.f) : now == t.last ? t.yawLate : t.yaw;
     t.rate = next ? turn/float(now-t.last) : now == t.last ? t.rate : 0.f;
@@ -12736,7 +12739,6 @@ Outcome ApplyMoveStart(const Config& config) {
       return i < args.size() ? std::wstring(args[i].begin(), args[i].end()) : std::wstring{};
     };
     steps::enabled |= stepsOn || blend;
-    if (blend) towbend::Claim(args[0]);
     g_motions.push_back({args[0], wide(1), wide(2), wide(3), wide(4), wide(5),
                          std::wstring(combat.begin(), combat.end()), stepsOn, blend});
   }
@@ -12797,8 +12799,6 @@ END
 ```cpp
 #pragma once
 
-#include <string>
-
 #include "towstand.h"
 
 namespace uhc::towbend {
@@ -12824,14 +12824,17 @@ void Follow(State& state, int id, char* unit, const char* mgr, int now, const wc
 // For a unit that is not in tow now.
 void Rest(State& state);
 
+// The unit was set elsewhere, with another heading: its piece is not bent by that (hitchBehind).
+void Placed(int id, float heading);
+
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
 // Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
 bool InTow(const char* unit, const char* mgr);
 
-// A proto that another key bends already: towBend leaves it alone.
-void Claim(const std::string& proto);
+// Whether towBend bends this unit: another key that can leaves it to it.
+bool Listed(const char* unit);
 
 }  // namespace uhc::towbend
 ```
@@ -12846,6 +12849,7 @@ void Claim(const std::string& proto);
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -12861,6 +12865,8 @@ namespace {
 constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
 constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
 constexpr std::uintptr_t kGame = 0x00C66234;
+
+std::unordered_map<int, float> g_placed;  // units about to be set elsewhere, and the heading they will have
 
 using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
 using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
@@ -12944,7 +12950,16 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     if (t.rolls) Hold(t.stand, unit, nullptr);
     return Bend(t, unit, h, 0, 0);
   }
-  const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+  const auto set = g_placed.find(id);
+  const bool placed = set != g_placed.end() && std::abs(std::remainder(h-set->second, kTwoPi)) < kHalfPi;
+  if (placed) {
+    g_placed.erase(set);
+    if (auto* visual = Field<char*>(unit, 0x60)) {
+      *reinterpret_cast<float*>(visual + 0x6C) = std::sin(h);
+      *reinterpret_cast<float*>(visual + 0x74) = std::cos(h);
+    }
+  }
+  const bool next = !placed && t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
@@ -12990,6 +13005,8 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     Log(L"%ls on unit %d at %d ms, walks until it has turned", key, id, now);
   }
 }
+
+void Placed(int id, float heading) { g_placed[id] = heading; }
 
 void Rest(State& t) {
   t.last = -1;
@@ -13043,7 +13060,7 @@ bool InTow(const char* unit, const char* mgr) {
 namespace {
 
 // Built once at startup, before the first tick.
-std::vector<std::string> g_protos, g_claimed;
+std::vector<std::string> g_protos;
 std::unordered_map<int, uhc::towbend::State> g_units;
 
 bool Listed(const std::vector<std::string>& list, const char* name) {
@@ -13053,7 +13070,7 @@ bool Listed(const std::vector<std::string>& list, const char* name) {
 bool Bends(const char* unit) {
   const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
   const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
-  return name && Listed(g_protos, name) && !Listed(g_claimed, name);
+  return name && Listed(g_protos, name);
 }
 
 void Tick(char* world, std::int32_t) {
@@ -13102,7 +13119,7 @@ void Tick(char* world, std::int32_t) {
 
 namespace uhc {
 
-void towbend::Claim(const std::string& proto) { g_claimed.push_back(proto); }
+bool towbend::Listed(const char* unit) { return Bends(unit); }
 
 Outcome ApplyTowBend(const Config& config) {
   const auto* entries = config.All("towBend");
@@ -13121,7 +13138,7 @@ Outcome ApplyTowBend(const Config& config) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
-    Log(L"towBend: %hs%ls", proto.c_str(), Listed(g_claimed, proto.c_str()) ? L" already bends with moveStartAnimation's blend" : L"");
+    Log(L"towBend: %hs", proto.c_str());
   }
   return Outcome::kApplied;
 }
@@ -13427,8 +13444,6 @@ bool AddGrannySampleObserver(GrannySampleObserver observer, const char* who) {
 ```cpp
 #pragma once
 
-#include <string>
-
 #include "towstand.h"
 
 namespace uhc::towbend {
@@ -13454,14 +13469,17 @@ void Follow(State& state, int id, char* unit, const char* mgr, int now, const wc
 // For a unit that is not in tow now.
 void Rest(State& state);
 
+// The unit was set elsewhere, with another heading: its piece is not bent by that (hitchBehind).
+void Placed(int id, float heading);
+
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
 // Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
 bool InTow(const char* unit, const char* mgr);
 
-// A proto that another key bends already: towBend leaves it alone.
-void Claim(const std::string& proto);
+// Whether towBend bends this unit: another key that can leaves it to it.
+bool Listed(const char* unit);
 
 }  // namespace uhc::towbend
 ```
@@ -13476,6 +13494,7 @@ void Claim(const std::string& proto);
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -13491,6 +13510,8 @@ namespace {
 constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
 constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
 constexpr std::uintptr_t kGame = 0x00C66234;
+
+std::unordered_map<int, float> g_placed;  // units about to be set elsewhere, and the heading they will have
 
 using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
 using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
@@ -13574,7 +13595,16 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     if (t.rolls) Hold(t.stand, unit, nullptr);
     return Bend(t, unit, h, 0, 0);
   }
-  const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+  const auto set = g_placed.find(id);
+  const bool placed = set != g_placed.end() && std::abs(std::remainder(h-set->second, kTwoPi)) < kHalfPi;
+  if (placed) {
+    g_placed.erase(set);
+    if (auto* visual = Field<char*>(unit, 0x60)) {
+      *reinterpret_cast<float*>(visual + 0x6C) = std::sin(h);
+      *reinterpret_cast<float*>(visual + 0x74) = std::cos(h);
+    }
+  }
+  const bool next = !placed && t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
@@ -13620,6 +13650,8 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     Log(L"%ls on unit %d at %d ms, walks until it has turned", key, id, now);
   }
 }
+
+void Placed(int id, float heading) { g_placed[id] = heading; }
 
 void Rest(State& t) {
   t.last = -1;
@@ -13673,7 +13705,7 @@ bool InTow(const char* unit, const char* mgr) {
 namespace {
 
 // Built once at startup, before the first tick.
-std::vector<std::string> g_protos, g_claimed;
+std::vector<std::string> g_protos;
 std::unordered_map<int, uhc::towbend::State> g_units;
 
 bool Listed(const std::vector<std::string>& list, const char* name) {
@@ -13683,7 +13715,7 @@ bool Listed(const std::vector<std::string>& list, const char* name) {
 bool Bends(const char* unit) {
   const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
   const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
-  return name && Listed(g_protos, name) && !Listed(g_claimed, name);
+  return name && Listed(g_protos, name);
 }
 
 void Tick(char* world, std::int32_t) {
@@ -13732,7 +13764,7 @@ void Tick(char* world, std::int32_t) {
 
 namespace uhc {
 
-void towbend::Claim(const std::string& proto) { g_claimed.push_back(proto); }
+bool towbend::Listed(const char* unit) { return Bends(unit); }
 
 Outcome ApplyTowBend(const Config& config) {
   const auto* entries = config.All("towBend");
@@ -13751,7 +13783,7 @@ Outcome ApplyTowBend(const Config& config) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
-    Log(L"towBend: %hs%ls", proto.c_str(), Listed(g_claimed, proto.c_str()) ? L" already bends with moveStartAnimation's blend" : L"");
+    Log(L"towBend: %hs", proto.c_str());
   }
   return Outcome::kApplied;
 }
@@ -13991,6 +14023,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `To
 #include "../memberstep.h"
 #include "../patch.h"
 #include "../worldtick.h"
+#include "hitchbehind.h"
 #include "towbend.h"
 #include "towturn.h"
 
@@ -14074,6 +14107,12 @@ Team* TeamOf(const char* unit) {
     if (name && _stricmp(t.proto.c_str(), name) == 0) return &t;
   }
   return nullptr;
+}
+
+Team* TeamInTow(const char* unit) {
+  Team* team = TeamOf(unit);
+  const auto* mgr = team ? Field<const char*>(unit, 0x58) : nullptr;
+  return mgr && uhc::towbend::InTow(unit, mgr) ? team : nullptr;
 }
 
 float Heading(const char* unit) { return std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28)); }
@@ -14170,7 +14209,7 @@ void Follow(State& s, Team& team, char* unit, const char* mgr, int now) {
       s.placed = true;
     }
   } else if (!s.tow) {
-    if (s.placed) {
+    if (s.placed && !uhc::hitchbehind::Listed(unit)) {  // that key has set its heading
       Turn(unit, std::remainder(s.stood-h, kTwoPi));
       h = s.stood;
     }
@@ -14267,7 +14306,7 @@ void Tick(char* world, std::int32_t) {
 
 // The step of a member of a moving group: the unit vector it goes along, its pace, and its entry in the group.
 void TowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
-  const Team* team = *pace > 0 ? TeamOf(unit) : nullptr;
+  const Team* team = *pace > 0 ? TeamInTow(unit) : nullptr;  // deployed, it goes as the game has it
   if (!team) return;
   const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
   const float ms = Field<float>(world, 0x104)*1000.f, left = kWayLeft(group);
@@ -14314,7 +14353,7 @@ extern "C" void __stdcall UhcTowTurnHold(char* group) {
     bool all = true;  // with other units in it, those are in their places
     for (int i = 0; i < Field<int>(group, 0x9C) && all; ++i) {
       const int slot = members[i] & 0x3FFFF;
-      all = slot >= Field<int>(world, 0x10) || !units[slot] || TeamOf(units[slot]);
+      all = slot >= Field<int>(world, 0x10) || !units[slot] || TeamInTow(units[slot]);
     }
     if (all) *reinterpret_cast<float*>(group + 0x80) *= std::clamp((kStops-g_lag)/(kStops-kLags), kWaits, 1.f);
   }
@@ -14535,8 +14574,6 @@ float Reach(const char* unit);
 ```cpp
 #pragma once
 
-#include <string>
-
 #include "towstand.h"
 
 namespace uhc::towbend {
@@ -14562,14 +14599,17 @@ void Follow(State& state, int id, char* unit, const char* mgr, int now, const wc
 // For a unit that is not in tow now.
 void Rest(State& state);
 
+// The unit was set elsewhere, with another heading: its piece is not bent by that (hitchBehind).
+void Placed(int id, float heading);
+
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
 // Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
 bool InTow(const char* unit, const char* mgr);
 
-// A proto that another key bends already: towBend leaves it alone.
-void Claim(const std::string& proto);
+// Whether towBend bends this unit: another key that can leaves it to it.
+bool Listed(const char* unit);
 
 }  // namespace uhc::towbend
 ```
@@ -14584,6 +14624,7 @@ void Claim(const std::string& proto);
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -14599,6 +14640,8 @@ namespace {
 constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
 constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
 constexpr std::uintptr_t kGame = 0x00C66234;
+
+std::unordered_map<int, float> g_placed;  // units about to be set elsewhere, and the heading they will have
 
 using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
 using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
@@ -14682,7 +14725,16 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     if (t.rolls) Hold(t.stand, unit, nullptr);
     return Bend(t, unit, h, 0, 0);
   }
-  const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+  const auto set = g_placed.find(id);
+  const bool placed = set != g_placed.end() && std::abs(std::remainder(h-set->second, kTwoPi)) < kHalfPi;
+  if (placed) {
+    g_placed.erase(set);
+    if (auto* visual = Field<char*>(unit, 0x60)) {
+      *reinterpret_cast<float*>(visual + 0x6C) = std::sin(h);
+      *reinterpret_cast<float*>(visual + 0x74) = std::cos(h);
+    }
+  }
+  const bool next = !placed && t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
@@ -14728,6 +14780,8 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     Log(L"%ls on unit %d at %d ms, walks until it has turned", key, id, now);
   }
 }
+
+void Placed(int id, float heading) { g_placed[id] = heading; }
 
 void Rest(State& t) {
   t.last = -1;
@@ -14781,7 +14835,7 @@ bool InTow(const char* unit, const char* mgr) {
 namespace {
 
 // Built once at startup, before the first tick.
-std::vector<std::string> g_protos, g_claimed;
+std::vector<std::string> g_protos;
 std::unordered_map<int, uhc::towbend::State> g_units;
 
 bool Listed(const std::vector<std::string>& list, const char* name) {
@@ -14791,7 +14845,7 @@ bool Listed(const std::vector<std::string>& list, const char* name) {
 bool Bends(const char* unit) {
   const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
   const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
-  return name && Listed(g_protos, name) && !Listed(g_claimed, name);
+  return name && Listed(g_protos, name);
 }
 
 void Tick(char* world, std::int32_t) {
@@ -14840,7 +14894,7 @@ void Tick(char* world, std::int32_t) {
 
 namespace uhc {
 
-void towbend::Claim(const std::string& proto) { g_claimed.push_back(proto); }
+bool towbend::Listed(const char* unit) { return Bends(unit); }
 
 Outcome ApplyTowBend(const Config& config) {
   const auto* entries = config.All("towBend");
@@ -14859,7 +14913,7 @@ Outcome ApplyTowBend(const Config& config) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
-    Log(L"towBend: %hs%ls", proto.c_str(), Listed(g_claimed, proto.c_str()) ? L" already bends with moveStartAnimation's blend" : L"");
+    Log(L"towBend: %hs", proto.c_str());
   }
   return Outcome::kApplied;
 }

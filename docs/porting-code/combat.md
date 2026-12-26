@@ -25,6 +25,8 @@ Contents:
 - [groupKeepsPace](#groupkeepspace)
 - [hitchToMove](#hitchtomove)
 - [keepModeChange](#keepmodechange)
+- [modeCheer](#modecheer)
+- [hitchBehind](#hitchbehind)
 - [fadeAttached](#fadeattached)
 - [hideInactiveMode](#hideinactivemode)
 - [accuracyTechs](#accuracytechs)
@@ -13435,7 +13437,7 @@ Sites: `ModeChangeTime` `0x4F6D1D` (19 B), `ModeChangeShow` `0x4F7D0E` (28 B), `
 // made at once after it changes to the same tactic, it takes that time, and the clip that is still showing goes on
 // (0x4F7D0E). Another tactic, or a pause in between, starts as in stock, and a mode button still does nothing until the
 // change ends. What decides is simulation state only: the unit, the tactic, the time.
-// Hooks: hooks/keepmodechange_hooks.asm.
+// Hooks: hooks/keepmodechange_hooks.asm, and the shared one of modechange.h.
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -13446,10 +13448,10 @@ Sites: `ModeChangeTime` `0x4F6D1D` (19 B), `ModeChangeShow` `0x4F7D0E` (28 B), `
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../modechange.h"
 #include "../patch.h"
 
 extern "C" {
-void UhcModeShowHook();
 void UhcModeTimeHook();
 }
 
@@ -13494,6 +13496,48 @@ bool Listed(const char* unit) {
   return false;
 }
 
+// A change of mode is about to show its clip, at its start: the ms it had gone when an order cut it off, -1 for a new one.
+std::int32_t Gone(char* action) {
+  const char* unit = Field<const char*>(action, 0x10);
+  const char* world = World();
+  if (world == nullptr || !Listed(unit)) {
+    return -1;
+  }
+  const auto found = g_changes.find(Field<std::int32_t>(unit, 0x10));
+  if (found == g_changes.end()) {
+    return -1;
+  }
+  const Change& change = found->second;
+  const std::int32_t pause = Field<std::int32_t>(world, 0x108) - change.at;
+  return change.world != world || pause < 0 || pause > kPauseMs || change.to != Field<std::int32_t>(action, 0x64) ||
+                 change.gone >= Field<std::int32_t>(action, 0x6C)
+             ? -1
+             : change.gone;
+}
+
+// 1: its clip is still showing. 2: it has been shown from there.
+int Resume(char* action, std::int32_t gone) {
+  char* unit = Field<char*>(action, 0x10);
+  const std::int32_t length = Field<std::int32_t>(action, 0x6C), clip = Field<std::int32_t>(action, 0x70);
+  *reinterpret_cast<std::int32_t*>(action + 0x68) = gone;
+  static int told = 0;
+  if (told < 20) {
+    ++told;
+    uhc::Log(L"keepModeChange: unit %d goes on with its change of mode, %d of %d ms gone", Field<std::int32_t>(unit, 0x10),
+             gone, length);
+  }
+  char* visual = Field<char*>(unit, 0x60);
+  const char* shown = visual == nullptr ? nullptr : Field<const char*>(visual, 0x00);
+  if (shown != nullptr && Field<std::int32_t>(shown, 0x14) == clip) {
+    return 1;
+  }
+  kShow(unit, clip, action);
+  if (visual != nullptr) {
+    *reinterpret_cast<float*>(visual + 0x08) = kLength(unit) * static_cast<float>(gone) / static_cast<float>(length);
+  }
+  return 2;
+}
+
 }  // namespace
 
 // After the update has added its time.
@@ -13511,44 +13555,6 @@ extern "C" void __stdcall UhcNoteModeChange(const char* action) {
   g_changes[id] = {world, Field<std::int32_t>(action, 0x64), gone, Field<std::int32_t>(world, 0x108)};
 }
 
-// A change of mode is about to show its clip, at its start. 0: as in stock. 1: it goes on, and its clip is still showing.
-// 2: it goes on, and its clip has been shown from there.
-extern "C" int __stdcall UhcResumeModeChange(char* action) {
-  char* unit = Field<char*>(action, 0x10);
-  const char* world = World();
-  if (world == nullptr || !Listed(unit)) {
-    return 0;
-  }
-  const auto found = g_changes.find(Field<std::int32_t>(unit, 0x10));
-  if (found == g_changes.end()) {
-    return 0;
-  }
-  const Change change = found->second;
-  const std::int32_t pause = Field<std::int32_t>(world, 0x108) - change.at, length = Field<std::int32_t>(action, 0x6C);
-  if (change.world != world || pause < 0 || pause > kPauseMs || change.to != Field<std::int32_t>(action, 0x64) ||
-      change.gone >= length) {
-    return 0;
-  }
-  *reinterpret_cast<std::int32_t*>(action + 0x68) = change.gone;
-  static int told = 0;
-  if (told < 20) {
-    ++told;
-    uhc::Log(L"keepModeChange: unit %d goes on with its change of mode, %d of %d ms gone", Field<std::int32_t>(unit, 0x10),
-             change.gone, length);
-  }
-  char* visual = Field<char*>(unit, 0x60);
-  const std::int32_t clip = Field<std::int32_t>(action, 0x70);
-  const char* shown = visual == nullptr ? nullptr : Field<const char*>(visual, 0x00);
-  if (shown != nullptr && Field<std::int32_t>(shown, 0x14) == clip) {
-    return 1;
-  }
-  kShow(unit, clip, action);
-  if (visual != nullptr) {
-    *reinterpret_cast<float*>(visual + 0x08) = kLength(unit) * static_cast<float>(change.gone) / static_cast<float>(length);
-  }
-  return 2;
-}
-
 namespace uhc {
 
 Outcome ApplyKeepModeChange(const Config& config) {
@@ -13563,9 +13569,9 @@ Outcome ApplyKeepModeChange(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("keepModeChange", {&sites::kModeChangeTime, &sites::kModeChangeShow, &sites::kModeChangeClip}) ||
+  if (!VerifyAll("keepModeChange", {&sites::kModeChangeTime}) ||
       !WriteJmp(sites::kModeChangeTime.va, reinterpret_cast<const void*>(&UhcModeTimeHook), 9) ||
-      !WriteJmp(sites::kModeChangeShow.va, reinterpret_cast<const void*>(&UhcModeShowHook), 10)) {
+      !SetModeChangeResume({&Gone, &Resume})) {
     return Outcome::kFailed;
   }
   for (const std::string& proto : g_protos) {
@@ -13580,8 +13586,8 @@ Outcome ApplyKeepModeChange(const Config& config) {
 ### src/hooks/keepmodechange_hooks.asm
 
 ```asm
-; Hooks for keepModeChange. Each is entered through a jmp written over the stock code and leaves through an explicit jmp to
-; a verified continuation.
+; The hook of keepModeChange alone (modechange_hooks.asm has the one it shares). It is entered through a jmp written over the
+; stock code and leaves through an explicit jmp to a verified continuation.
 .686
 .model flat, c
 option casemap :none
@@ -13589,13 +13595,9 @@ option casemap :none
 include common.inc
 
 UhcNoteModeChange PROTO STDCALL action:DWORD
-UhcResumeModeChange PROTO STDCALL action:DWORD
 
 .data
 timeContinue  dd 004F6D26h  ; fldcw [esp+6] / jae 4F7509h: is it over?
-stockShow     dd 0048713Ch  ; void thiscall(unit, animation, action), ret 8
-showContinue  dd 004F7D18h  ; cmp dword ptr [esi+70h],2: the clip does not repeat
-showDone      dd 004F7D3Ah  ; mov ecx,[esi+10h]: the pace of the clip
 
 .code
 
@@ -13612,18 +13614,1177 @@ UhcModeTimeHook PROC
     jmp timeContinue
 UhcModeTimeHook ENDP
 
-; Replaces mov ecx,[esi+10h] / push esi / push eax / call 48713Ch (10 bytes) at 0x4F7D0E, in the same update when the action
-; starts: ESI = the action, EAX = its animation. EAX, ECX, EDX and the flags are dead at the continuations.
+END
+```
+
+### src/modechange.h
+
+```cpp
+// One hook where a change of mode (unit action 2Ah) starts and is about to show its clip (0x4F7D0E, in its update
+// FUN_004F6CA5), shared by the keys that have something to say there: hitchBehind picks the clip, keepModeChange goes on with
+// the change that a new order has cut off.
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// Before the clip is shown: it may write another animation to [action+70h]. goesOn: the change was under way and goes on.
+using ModeChangeClip = void (*)(char* action, bool goesOn);
+
+// How the change goes on: gone(action) is the ms it had gone, -1 for a new one; resume(action, ms) sets it there and returns
+// 1 when its clip is still showing, 2 when it has shown it.
+struct ModeChangeResume {
+  std::int32_t (*gone)(char* action);
+  int (*resume)(char* action, std::int32_t gone);
+};
+
+// Each writes the hook's jmp the first time (after checking the site's stock bytes). The clips are picked first, whatever
+// the order of the keys.
+bool AddModeChangeClip(ModeChangeClip clip);
+bool SetModeChangeResume(const ModeChangeResume& resume);
+
+}  // namespace uhc
+```
+
+### src/modechange.cpp
+
+```cpp
+#include "modechange.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+namespace {
+
+constexpr std::size_t kMaxClips = 4;  // one key adds one
+
+uhc::ModeChangeClip g_clips[kMaxClips] = {};
+std::size_t g_clipCount = 0;
+uhc::ModeChangeResume g_resume = {};
+bool g_installed = false;
+
+}  // namespace
+
+extern "C" {
+void UhcModeShowHook();  // hooks/modechange_hooks.asm
+
+// 0: the stock code shows the clip at [action+70h]. 1: it is still showing. 2: it has been shown.
+int __stdcall UhcModeChangeStart(char* action) {
+  const std::int32_t gone = g_resume.gone == nullptr ? -1 : g_resume.gone(action);
+  for (std::size_t i = 0; i < g_clipCount; ++i) {
+    g_clips[i](action, gone >= 0);
+  }
+  return gone < 0 ? 0 : g_resume.resume(action, gone);
+}
+}
+
+namespace uhc {
+namespace {
+
+bool Install() {
+  if (g_installed) {
+    return true;
+  }
+  if (!VerifyAll("change of mode", {&sites::kModeChangeShow, &sites::kModeChangeClip}) ||
+      !WriteJmp(sites::kModeChangeShow.va, reinterpret_cast<const void*>(&UhcModeShowHook), 10)) {
+    return false;
+  }
+  g_installed = true;
+  return true;
+}
+
+}  // namespace
+
+bool AddModeChangeClip(ModeChangeClip clip) {
+  if (g_clipCount == kMaxClips) {
+    Log(L"change of mode: more than %u keys pick its clip", static_cast<unsigned>(kMaxClips));
+    return false;
+  }
+  if (!Install()) {
+    return false;
+  }
+  g_clips[g_clipCount++] = clip;
+  return true;
+}
+
+bool SetModeChangeResume(const ModeChangeResume& resume) {
+  if (g_resume.gone != nullptr || !Install()) {
+    return false;
+  }
+  g_resume = resume;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/modechange_hooks.asm
+
+```asm
+; The hook of modechange.cpp, where a change of mode shows its clip. It is entered through a jmp written over the stock code
+; and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcModeChangeStart PROTO STDCALL action:DWORD
+
+.data
+stockShow     dd 0048713Ch  ; void thiscall(unit, animation, action), ret 8
+showContinue  dd 004F7D18h  ; cmp dword ptr [esi+70h],2: the clip does not repeat
+showDone      dd 004F7D3Ah  ; mov ecx,[esi+10h]: the pace of the clip
+
+.code
+
+; Replaces mov ecx,[esi+10h] / push esi / push eax / call 48713Ch (10 bytes) at 0x4F7D0E, in the update of a change of mode
+; when the action starts: ESI = the action, EAX = its animation, [esi+70h]. EAX, ECX, EDX and the flags are dead at the
+; continuations.
 UhcModeShowHook PROC
-    TRACE_ONCE "keepModeChange show (0x4F7D0E)"
+    TRACE_ONCE "change of mode, its clip (0x4F7D0E)"
     push esi
-    call UhcResumeModeChange
+    call UhcModeChangeStart
     cmp eax, 1
     je goes_on
     ja shown
     mov ecx, dword ptr [esi+10h]        ; stolen
     push esi                            ; stolen
-    push dword ptr [esi+70h]            ; stolen
+    push dword ptr [esi+70h]            ; stolen, and a key may have written another there
+    call stockShow                      ; stolen
+shown:
+    jmp showContinue
+goes_on:
+    jmp showDone
+UhcModeShowHook ENDP
+
+END
+```
+
+## modeCheer
+
+Contract: [modeCheer](../porting-to-another-dll.md#modecheer).
+
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `CheerLookup` `0x6AAD13` (27 B).
+
+### src/features/modecheer.cpp
+
+```cpp
+// modeCheer: a unit that celebrates in a mode uses that mode's own animation, <Tactic>_cheer, when its model has one.
+//
+// Stock: the end of a battle tells the units left of the side that won it to stand idle with a celebration
+// (FUN_00502B97: ten or more of them, and 75 or more points of <bounty> killed, 0x4E2D02 and 0x64AB57). The idle action
+// (unit action 7, update 0x4893AF) then looks up the animation L"Cheer" by that fixed name (0x6AAD13) at every update
+// while the celebration lasts. Idle, bored, walk and death come from the tactic; this one does not. So a cannon that
+// celebrates while it is deployed shows the clip of the crew on the march, though its anim file has a Bombard_cheer.
+//
+// modeCheer: the lookup at 0x6AAD29 asks for "<the current tactic's name>_cheer" first. A model without it, and every
+// unit with no such clip, gets the stock lookup. The clip is asked for again at each update and the unit cannot change
+// its mode while it stands idle, so the answer stays the same while it plays.
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;
+
+using StringFromFn = void(__thiscall*)(void** string, const wchar_t* text);
+using StringFreeFn = void(__thiscall*)(void** string);
+using ResolveFn = std::int32_t(__thiscall*)(const char* unit, void* const* name);
+
+const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFromWide.va);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
+const auto kResolve = reinterpret_cast<ResolveFn>(uhc::sites::kMoveStartResolveAnim.va);
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+// The name of the tactic the unit is in, or null.
+const wchar_t* TacticName(const char* unit) {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  const char* database = game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  const char* actions = unit == nullptr ? nullptr : Field<const char*>(unit, 0x58);
+  const char* tactics = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+  if (database == nullptr || actions == nullptr || tactics == nullptr) {
+    return nullptr;
+  }
+  const std::int32_t index = Field<std::int32_t>(actions, 0xA8);
+  if (index < 0 || index >= Field<std::int32_t>(tactics, 0x14)) {
+    return nullptr;
+  }
+  const char* tactic = Field<const char* const*>(tactics, 0x10)[index];
+  const std::int32_t id = tactic == nullptr ? -1 : Field<std::int32_t>(tactic, 8);
+  return id < 0 || id >= Field<std::int32_t>(database, 0x1FF4) ? nullptr
+                                                               : Field<const wchar_t* const*>(database, 0x1FF0)[id];
+}
+
+// In place of the call at 0x6AAD29: int thiscall(unit, const BString* L"Cheer"), ret 4. -1: the model has no such clip.
+std::int32_t __fastcall CheerOfMode(const char* unit, void*, void* const* stockName) {
+  if (const wchar_t* tactic = TacticName(unit)) {
+    void* name = nullptr;
+    kStringFrom(&name, (std::wstring(tactic) + L"_cheer").c_str());
+    const std::int32_t animation = kResolve(unit, &name);
+    kStringFree(&name);
+    if (animation >= 0) {
+      static bool told = false;
+      if (!told) {
+        told = true;
+        uhc::Log(L"hook reached: modeCheer (0x6AAD29), %ls_cheer", tactic);
+      }
+      return animation;
+    }
+  }
+  return kResolve(unit, stockName);
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyModeCheer(const Config& config) {
+  if (config.All("modeCheer") == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  if (!VerifyAll("modeCheer", {&sites::kCheerLookup, &sites::kBStringFromWide, &sites::kBStringFree,
+                               &sites::kMoveStartResolveAnim}) ||
+      !WriteCall(sites::kCheerLookup.va + 0x16, reinterpret_cast<const void*>(&CheerOfMode))) {
+    return Outcome::kFailed;
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+## hitchBehind
+
+Contract: [hitchBehind](../porting-to-another-dll.md#hitchbehind).
+
+Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B), `UnitSetPlace` `0x48CE2D` (45 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `ModeChangeEnd` `0x4F7509` (15 B), `ModeChangeShow` `0x4F7D0E` (28 B), `ModeChangeClip` `0x4F7D3A` (14 B).
+
+### src/grannyhooks.h
+
+```cpp
+// The game's Granny pose sampling, owned here for every key that needs it: the IAT slot 0xB847AC of
+// granny2!GrannySampleModelAnimations (an import bound at load time, no delay load). Every pose the game builds
+// goes through it: the four sample sites (0x40768B, the bone frame getter's path that attachments and tags read;
+// 0x4DB727; 0xADCC34 and 0xADCE4F, the draw) each sample a model instance [visual+24h] into the shared local pose
+// [[0xC67318]+8] and then build its world pose from it (GrannyBuildWorldPose). An observer sees the local pose
+// between the two and may change bones in it: what it writes shows in the draw and in every bone a later read takes.
+// One owner, so two keys never write the slot twice.
+#pragma once
+
+namespace uhc {
+
+// After the stock sampling of `modelInstance`'s bones [first, first + count) into `localPose` (granny_local_pose*).
+using GrannySampleObserver = void (*)(void* modelInstance, int first, int count, void* localPose);
+
+// Adds an observer, in kFeatures order. The first one points the IAT slot at the wrapper. False (logged with `who`)
+// if the slot does not point at granny2.dll's GrannySampleModelAnimations (another DLL changed it).
+bool AddGrannySampleObserver(GrannySampleObserver observer, const char* who);
+
+// granny2.dll's export `name` (e.g. "_GrannyGetLocalPoseTransform@8"), or nullptr (logged with `who`).
+void* GrannyExport(const char* name, const char* who);
+
+}  // namespace uhc
+```
+
+### src/grannyhooks.cpp
+
+```cpp
+#include "grannyhooks.h"
+
+#include <windows.h>
+
+#include <cstdint>
+
+#include "log.h"
+#include "patch.h"
+
+namespace uhc {
+namespace {
+
+// IAT slot of granny2!GrannySampleModelAnimations (docs/engine-symbols.md, "Turrets, facing and the Granny pose"). It
+// holds a runtime address, so it is checked against GetProcAddress instead of generated/sites.h.
+constexpr std::uint32_t kSlot = 0x00B847AC;
+constexpr int kMaxObservers = 4;
+
+using SampleFn = void(__stdcall*)(void* modelInstance, int first, int count, void* localPose);
+
+SampleFn g_stock = nullptr;
+bool g_wrapped = false;
+GrannySampleObserver g_observers[kMaxObservers] = {};
+int g_observerCount = 0;
+
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+
+void __stdcall SampleHook(void* modelInstance, int first, int count, void* localPose) {
+  g_stock(modelInstance, first, count, localPose);
+  for (int i = 0; i < g_observerCount; ++i) {
+    g_observers[i](modelInstance, first, count, localPose);
+  }
+}
+
+}  // namespace
+
+void* GrannyExport(const char* name, const char* who) {
+  HMODULE granny = GetModuleHandleW(L"granny2.dll");
+  void* p = granny != nullptr ? reinterpret_cast<void*>(GetProcAddress(granny, name)) : nullptr;
+  if (p == nullptr) {
+    Log(L"%hs: granny2.dll has no %hs", who, name);
+  }
+  return p;
+}
+
+bool AddGrannySampleObserver(GrannySampleObserver observer, const char* who) {
+  if (g_observerCount == kMaxObservers) {
+    Log(L"%hs: too many Granny sample observers", who);
+    return false;
+  }
+  if (!g_wrapped) {
+    void* real = GrannyExport("_GrannySampleModelAnimations@16", who);
+    if (real == nullptr || *reinterpret_cast<void* const*>(kSlot) != real) {
+      Log(L"%hs: IAT slot 0x%08X does not point at granny2!GrannySampleModelAnimations", who, kSlot);
+      return false;
+    }
+    g_stock = reinterpret_cast<SampleFn>(real);
+    if (!WriteDword(kSlot, Address(reinterpret_cast<void*>(&SampleHook)))) {
+      return false;
+    }
+    g_wrapped = true;
+  }
+  g_observers[g_observerCount++] = observer;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/features/hitchbehind.h
+
+```cpp
+#pragma once
+
+namespace uhc::hitchbehind {
+
+// A unit that is turned round as it is hitched up: hitchBehind has set its heading, and another key leaves it.
+bool Listed(const char* unit);
+
+}  // namespace uhc::hitchbehind
+```
+
+### src/features/hitchbehind.cpp
+
+```cpp
+// hitchBehind: a gun is hitched up where it stands: as the change to Limber ends, its unit is turned round and set back.
+//
+// Stock: a gun looks forward in the line and backward in tow, and a unit keeps its heading and its place through a change
+// of mode (unit action 2Ah). So the clip of that change has to swing the gun half a turn round, team and all.
+//
+// hitchBehind: when the change ends (the call of 0x4F7389 at 0x4F7513, which sets the new tactic) and the unit is now in
+// its tactic Limber, it is turned half round and set back by the metres of the line: the place of the hitch, which is
+// the unit's own place in tow. The game's setter does it (0x48CE2D, a walking unit's own), so it is one step of the unit: the
+// next update of the world puts it there, and the frame drawn before that still has the old place and the old clip.
+// The clip can then leave the gun alone and bring the team to its trail.
+//
+// The next clip comes in with a crossfade of a quarter of a second, between a pose made for the old heading and one made
+// for the new. So the clip turns its root bone round before it ends, with everything else held still against it: at the
+// end only the root differs from the clip in tow. From the moment the unit is turned, its root bone and those of the
+// models hung on it are held at rest (after the sampling, grannyhooks.h) until the crossfade is over.
+// The turn is simulation state only: the unit, its tactic, its place. The bones are display.
+//
+// With the name of a clip at the end of the line, the way back can leave the gun alone too. As a change out of Limber
+// starts (modechange.h), the unit's target is looked at ([action+14h], the one the change is made for). With one ahead the
+// tactic's own clip plays, which swings the gun round to it. With none, or with one behind, where the gun already points, the
+// named clip plays instead, and as it ends the unit is turned round and set on the gun's place, in the very same way.
+#include "hitchbehind.h"
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../grannyhooks.h"
+#include "../log.h"
+#include "../modechange.h"
+#include "../patch.h"
+#include "../worldtick.h"
+#include "towbend.h"
+
+namespace {
+
+constexpr std::uintptr_t kGameGlobal = 0x00C66234;
+constexpr std::uint32_t kModelNode = 0x00B964A0;
+constexpr std::int32_t kHoldMs = 600;  // game time: the crossfade takes 250 ms of its clip
+
+struct Gun {
+  std::string proto;
+  float back = 0;    // metres
+  std::string lay;   // the clip that leaves the gun where it stands, "" for none
+};
+struct Transform {
+  std::uint32_t flags;
+  float position[3], rotation[4], scale[9];
+};
+
+std::vector<Gun> g_guns;
+struct Turned {
+  const char* world;
+  std::int32_t at;       // game time
+  float ahead[3];        // the way it will look
+  bool there = false;    // and it does
+};
+std::map<std::int32_t, Turned> g_held;             // by unit
+std::map<std::int32_t, const char*> g_laid;        // by unit, the world: its change out of Limber leaves the gun where it stands
+std::unordered_set<const void*> g_instances;       // of the models whose root is held, built again at every tick
+
+using SetTacticFn = void(__thiscall*)(char* actions, std::int32_t tactic);
+using SetPlaceFn = void(__thiscall*)(char* unit, const float* place);
+using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
+using LocalFn = Transform*(__stdcall*)(void* pose, int bone);
+const auto kSetTactic = reinterpret_cast<SetTacticFn>(0x004F7389);
+const auto kSetPlace = reinterpret_cast<SetPlaceFn>(uhc::sites::kUnitSetPlace.va);
+const auto kUnitById = reinterpret_cast<UnitByIdFn>(uhc::sites::kUnitById.va);
+using StringFromFn = void(__thiscall*)(void** string, const wchar_t* text);
+using StringFreeFn = void(__thiscall*)(void** string);
+using ResolveFn = std::int32_t(__thiscall*)(const char* unit, void* const* name);
+const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFromWide.va);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
+const auto kResolve = reinterpret_cast<ResolveFn>(uhc::sites::kMoveStartResolveAnim.va);
+LocalFn g_local = nullptr;
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+const Gun* GunOf(const char* unit) {
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  for (const Gun& g : g_guns) {
+    if (name != nullptr && _stricmp(g.proto.c_str(), name) == 0) {
+      return &g;
+    }
+  }
+  return nullptr;
+}
+
+char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<char*>(game, 0x13C);
+}
+
+void HoldModel(const char* visual) {
+  const char* node = visual == nullptr ? nullptr : Field<const char*>(visual, 0x1C);
+  const void* instance = node != nullptr && Field<std::uint32_t>(node, 0) == kModelNode ? Field<const void*>(node, 0x24) : nullptr;
+  if (instance != nullptr) {
+    g_instances.insert(instance);
+  }
+}
+
+// The unit's own model and those hung on it.
+void HoldModels(const char* unit) {
+  const char* visual = Field<const char*>(unit, 0x60);
+  HoldModel(visual);
+  if (visual == nullptr) {
+    return;
+  }
+  const char* const* hung = Field<const char* const*>(visual, 0x24);
+  for (std::int32_t i = 0; hung != nullptr && i < Field<std::int32_t>(visual, 0x28) && i < 16; ++i) {
+    HoldModel(hung[i]);
+  }
+}
+
+void TurnRound(char* unit, float back, bool laid) {
+  const float* on = reinterpret_cast<const float*>(unit + 0x20);
+  const float level = std::hypot(on[0], on[2]);
+  if (!(level > 0)) {
+    return;
+  }
+  const float place[3] = {Field<float>(unit, 0x14) - back * on[0] / level, Field<float>(unit, 0x18),
+                          Field<float>(unit, 0x1C) - back * on[2] / level};
+  float ahead[3], right[3];
+  for (int i = 0; i < 3; ++i) {  // half a turn about its own up
+    ahead[i] = -on[i];
+    right[i] = -Field<float>(unit, 0x38 + 4 * i);
+  }
+  kSetPlace(unit, place);
+  char* next = Field<char*>(unit, 0x48);  // where the unit is after this update: place, forward, up, right
+  if (next == nullptr) {
+    return;
+  }
+  std::memcpy(next + 0x0C, ahead, sizeof ahead);
+  std::memcpy(next + 0x24, right, sizeof right);
+  if (char* mover = Field<char*>(unit, 0x4C)) {  // and the way it wants to look
+    std::memcpy(mover + 0x18, ahead, sizeof ahead);
+  }
+  const std::int32_t id = Field<std::int32_t>(unit, 0x10), now = Field<std::int32_t>(World(), 0x108);
+  uhc::towbend::Placed(id, std::atan2(ahead[0], ahead[2]));
+  g_held[id] = {World(), now, {ahead[0], ahead[1], ahead[2]}};
+  static int told = 0;
+  if (told < 20) {
+    ++told;
+    uhc::Log(L"hitchBehind: unit %d %ls at %d ms, turned round and set back %.2f m", id, laid ? L"laid down" : L"hitched up", now,
+             static_cast<double>(back));
+  }
+}
+
+// The number of an animation of the unit's model, -1 without it.
+std::int32_t Animation(const char* unit, const std::string& name) {
+  void* text = nullptr;
+  kStringFrom(&text, std::wstring(name.begin(), name.end()).c_str());
+  const std::int32_t animation = kResolve(unit, &text);
+  kStringFree(&text);
+  return animation;
+}
+
+// Whether what the change is made for is ahead of the unit: the gun, which looks back in tow, has to come round to it.
+bool TargetAhead(const char* unit, const char* action) {
+  const std::int32_t id = Field<std::int32_t>(action, 0x14);
+  const char* target = id < 0 ? nullptr : kUnitById(World(), id);
+  if (target == nullptr) {
+    return false;
+  }
+  const float x = Field<float>(target, 0x14) - Field<float>(unit, 0x14), z = Field<float>(target, 0x1C) - Field<float>(unit, 0x1C);
+  return x * Field<float>(unit, 0x20) + z * Field<float>(unit, 0x28) > 0;
+}
+
+// A change of mode is about to show its clip (modechange.h).
+void PickClip(char* action, bool goesOn) {
+  const char* unit = Field<const char*>(action, 0x10);
+  const Gun* gun = GunOf(unit);
+  if (gun == nullptr || gun->lay.empty() || World() == nullptr || !uhc::towbend::InTow(unit, Field<const char*>(unit, 0x58))) {
+    return;
+  }
+  const std::int32_t id = Field<std::int32_t>(unit, 0x10);
+  const auto found = g_laid.find(id);
+  const bool lay = goesOn && found != g_laid.end() ? found->second == World() : !TargetAhead(unit, action);
+  const std::int32_t clip = lay ? Animation(unit, gun->lay) : -1;
+  static int told = 0;
+  if (told < 20 && !goesOn) {
+    ++told;
+    uhc::Log(L"hitchBehind: unit %d leaves the tow at %d ms, its target %d: %ls", id, Field<std::int32_t>(World(), 0x108),
+             Field<std::int32_t>(action, 0x14), !lay ? L"it swings round" : clip < 0 ? L"no such clip in its model" : L"it stays as it stands");
+  }
+  if (clip < 0) {
+    g_laid.erase(id);
+    return;
+  }
+  *reinterpret_cast<std::int32_t*>(action + 0x70) = clip;
+  g_laid[id] = World();
+}
+
+// Whether the change that ends now has played that clip.
+bool Laid(const char* unit, const char* actions, const Gun& gun) {
+  const char* action = Field<const char*>(actions, 0x24);
+  g_laid.erase(Field<std::int32_t>(unit, 0x10));
+  return !gun.lay.empty() && action != nullptr && Field<std::uint8_t>(action, 0x60) == 0x2A &&
+         Field<std::int32_t>(action, 0x70) == Animation(unit, gun.lay);
+}
+
+// In place of the call at 0x4F7513: void thiscall(unit actions, int tactic), ret 4. The change of mode is over.
+void __fastcall ChangeEnds(char* actions, void*, std::int32_t tactic) {
+  char* unit = Field<char*>(actions, 4);
+  const Gun* gun = GunOf(unit);
+  const bool before = gun != nullptr && uhc::towbend::InTow(unit, actions);
+  const bool laid = before && Laid(unit, actions, *gun);
+  kSetTactic(actions, tactic);
+  if (gun != nullptr && (laid || !before) && uhc::towbend::InTow(unit, actions) != laid && World() != nullptr && Field<float>(unit, 0x64) > 0) {
+    TurnRound(unit, gun->back, laid);
+  }
+}
+
+void Tick(char* world, std::int32_t) {
+  if (g_held.empty()) {
+    return;
+  }
+  const std::int32_t now = Field<std::int32_t>(world, 0x108);
+  g_instances.clear();
+  for (auto it = g_held.begin(); it != g_held.end();) {
+    Turned& turned = it->second;
+    char* unit = turned.world == world ? kUnitById(world, it->first) : nullptr;
+    if (unit == nullptr || GunOf(unit) == nullptr || now < turned.at || now - turned.at > kHoldMs) {
+      it = g_held.erase(it);
+      continue;
+    }
+    ++it;
+    const float* on = reinterpret_cast<const float*>(unit + 0x20);
+    if (!turned.there && on[0] * turned.ahead[0] + on[2] * turned.ahead[2] > 0) {
+      turned.there = true;
+      turned.at = now;
+      if (char* visual = Field<char*>(unit, 0x60)) {  // the piece behind the hitch looks the same way: it is not bent
+        std::memcpy(visual + 0x6C, turned.ahead, sizeof turned.ahead);
+      }
+    }
+    if (turned.there) {
+      HoldModels(unit);
+    }
+  }
+}
+
+void Pose(void* instance, int first, int count, void* pose) {
+  if (g_instances.empty() || first != 0 || count < 1 || pose == nullptr || g_instances.count(instance) == 0) {
+    return;
+  }
+  if (Transform* root = g_local(pose, 0)) {
+    root->flags &= ~3u;  // no place and no turn of its own
+    root->position[0] = root->position[1] = root->position[2] = 0;
+    root->rotation[0] = root->rotation[1] = root->rotation[2] = 0;
+    root->rotation[3] = 1;
+  }
+}
+
+}  // namespace
+
+namespace uhc {
+
+bool hitchbehind::Listed(const char* unit) { return GunOf(unit) != nullptr; }
+
+Outcome ApplyHitchBehind(const Config& config) {
+  const auto* entries = config.All("hitchBehind");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  bool lays = false;
+  for (const auto& line : *entries) {
+    char* end = nullptr;
+    const float back = line.size() == 2 || line.size() == 3 ? std::strtof(line[1].c_str(), &end) : -1.f;
+    if (end == nullptr || *end != '\0' || line[0].empty() || !(back >= 0 && back <= 10)) {
+      Log(L"hitchBehind: expected <proto> <metres from the gun's place to its hitch, 0 to 10> [<clip that leaves it where it stands>]");
+      return Outcome::kFailed;
+    }
+    g_guns.push_back({line[0], back, line.size() == 3 ? line[2] : std::string()});
+    lays = lays || line.size() == 3;
+  }
+  g_local = reinterpret_cast<LocalFn>(GrannyExport("_GrannyGetLocalPoseTransform@8", "hitchBehind"));
+  if (g_local == nullptr || !VerifyAll("hitchBehind", {&sites::kModeChangeEnd, &sites::kUnitSetPlace, &sites::kUnitById}) ||
+      (lays && (!VerifyAll("hitchBehind", {&sites::kBStringFromWide, &sites::kBStringFree, &sites::kMoveStartResolveAnim}) ||
+                !AddModeChangeClip(&PickClip))) ||
+      !AddGrannySampleObserver(&Pose, "hitchBehind") || !AddWorldTick(&Tick) ||
+      !WriteCall(sites::kModeChangeEnd.va + 0x0A, reinterpret_cast<const void*>(&ChangeEnds))) {
+    return Outcome::kFailed;
+  }
+  for (const Gun& g : g_guns) {
+    Log(L"hitchBehind: %hs, %.2f m%hs%hs", g.proto.c_str(), static_cast<double>(g.back), g.lay.empty() ? "" : ", ", g.lay.c_str());
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/features/towbend.h
+
+```cpp
+#pragma once
+
+#include "towstand.h"
+
+namespace uhc::towbend {
+
+// One unit in tow. Any key that bends a unit at the hitch keeps one of these per unit.
+struct State {
+  int last = -1;
+  float heading = 0, yaw = 0, late = 0;  // the unit's turn so far, and as it was some 40 ms ago
+  bool walk = false;                     // it is shown walking until the turn ends
+  int still = 0;                         // ms since it last turned
+  int anim = -1;                         // the walk last shown so
+  float bend = 0;                        // how far the piece is behind the unit's turn, at the hitch
+  float bendRate = 0;                    // and how fast it comes back, per ms
+  bool rolls = false;                    // towBend: it rolls behind the hitch instead, from where that was
+  bool hitched = true;                   // and only in tow: unhitched, it goes straight and stays so
+  float x = 0, z = 0;
+  Stand stand;                           // of a model whose turret alone turns to aim
+};
+
+// Once per world tick for a live unit in tow: bends it and keeps its team walking until the turn ends.
+void Follow(State& state, int id, char* unit, const char* mgr, int now, const wchar_t* key);
+
+// For a unit that is not in tow now.
+void Rest(State& state);
+
+// The unit was set elsewhere, with another heading: its piece is not bent by that (hitchBehind).
+void Placed(int id, float heading);
+
+// Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
+void TakeBack(State& state, const char* mgr);
+
+// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
+bool InTow(const char* unit, const char* mgr);
+
+// Whether towBend bends this unit: another key that can leaves it to it.
+bool Listed(const char* unit);
+
+}  // namespace uhc::towbend
+```
+
+### src/features/towbend.cpp
+
+```cpp
+#include "towbend.h"
+
+#include <Windows.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "../evenpace.h"
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../worldtick.h"
+
+namespace {
+
+constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
+constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
+constexpr std::uintptr_t kGame = 0x00C66234;
+
+std::unordered_map<int, float> g_placed;  // units about to be set elsewhere, and the heading they will have
+
+using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
+using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
+using TacticAnimFn = std::int32_t(__thiscall*)(const char* unit);
+
+const auto kUnitById = reinterpret_cast<UnitByIdFn>(uhc::sites::kUnitById.va);
+const auto kShowAnim = reinterpret_cast<ShowAnimFn>(uhc::sites::kMoveStartShowAnim.va);
+const auto kWalkAnim = reinterpret_cast<TacticAnimFn>(uhc::sites::kMoveStartWalkAnim.va);
+
+template <class T>
+T Field(const void* object, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(object) + offset);
+}
+
+// The unit's idle action, whose [78h] is the animation shown instead of its own while it is not -1.
+char* IdleAction(const char* mgr) {
+  char* action = Field<char*>(mgr, 0x24);
+  return action != nullptr && Field<std::uint8_t>(action, 0x60) == kIdle ? action : nullptr;
+}
+
+// How far the piece bends at the hitch. The game keeps the direction the piece had ([visual+6Ch], a vector) and
+// brings it 3 % nearer to the unit's at every update, so the angle goes by the frame rate. Here it goes by the
+// world's clock, up to a right angle, or by the way the hitch has gone (towBend). Only the drawing reads it.
+constexpr float kBendTime = 650.f;  // ms: a turn back on itself at 170 degrees a second bends it 90
+constexpr float kStraightTime = 140.f, kStraightSpeed = .0045f;  // once it has turned: straight in half a second
+constexpr float kNearer = .97f;
+// A piece that rolls: its axle, this far behind the hitch, only goes where its wheels point, so the way the hitch
+// goes turns it. The front wheels of a wagon do not turn further than this.
+constexpr float kAxle = 1.7f, kMostRolling = 1.134f;  // metres; 65 degrees
+constexpr float kJump = 1.5f;                         // metres in one tick: it was placed there, not driven
+// Where it stops it comes round behind the team, no faster than the team turns, so that nobody ends beside their piece.
+constexpr float kSettleTime = 220.f, kSettleSpeed = .0011f;  // ms; radians a ms, 63 degrees a second
+constexpr float kStands = .0006f;                            // metres a ms: slower than this it begins to
+
+void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, int ms, bool changing = false) {
+  auto* visual = Field<char*>(unit, 0x60);
+  if (!visual) return;
+  auto* late = reinterpret_cast<float*>(visual + 0x6C);
+  const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C), dx = x-t.x, dz = z-t.z;
+  t.x = x;
+  t.z = z;
+  if (ms < 0) {
+    t.bend = late[0] == 0 && late[2] == 0 ? 0.f : std::remainder(heading-std::atan2(late[0], late[2]), kTwoPi);
+  } else if (t.rolls && (!t.hitched || changing)) {
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-float(ms)/kStraightTime)), kStraightSpeed*float(ms));
+    t.bend -= std::copysign(back, t.bend);
+  } else if (t.rolls) {
+    t.bend += turn;
+    const float piece = heading + t.stand.off - t.bend, way = std::hypot(dx, dz);
+    if (way < kJump) t.bend -= (dx*std::cos(piece) - dz*std::sin(piece))/kAxle;
+    const float stands = ms > 0 ? std::max(0.f, 1.f - way/(kStands*float(ms))) : 0.f;
+    t.bendRate += (stands-t.bendRate)*(1.f-std::exp(-float(ms)/120.f));
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-float(ms)/kSettleTime)), kSettleSpeed*float(ms));
+    t.bend -= std::copysign(back*t.bendRate, t.bend);
+  } else {
+    // From one pace to the other over some 100 ms, so that the piece does not jerk as the turn ends.
+    const float want = std::abs(turn) < .0005f*float(ms) ? 1.f/kStraightTime : 1.f/kBendTime;
+    t.bendRate += (want-t.bendRate)*(1.f-std::exp(-float(ms)/60.f));
+    t.bend += turn;
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-t.bendRate*float(ms))), kStraightSpeed*float(ms));
+    t.bend -= std::copysign(back, t.bend);
+  }
+  const float most = t.rolls ? kMostRolling : kHalfPi;
+  t.bend = std::clamp(t.bend, -most, most);
+  const float before = heading - t.bend/kNearer;
+  late[0] = std::sin(before);
+  late[1] = 0;
+  late[2] = std::cos(before);
+}
+
+}  // namespace
+
+namespace uhc::towbend {
+
+// A unit that arrives before it has turned all the way is given its idle animation while the game goes on turning
+// it, so its team glides round. They keep walking until the turn ends. The world's clock and the unit's heading
+// decide it, for every player's units: the same on every machine.
+void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_t* key) {
+  const float h = std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28));
+  if (now == t.last) {
+    if (t.rolls) Hold(t.stand, unit, nullptr);
+    return Bend(t, unit, h, 0, 0);
+  }
+  const auto set = g_placed.find(id);
+  const bool placed = set != g_placed.end() && std::abs(std::remainder(h-set->second, kTwoPi)) < kHalfPi;
+  if (placed) {
+    g_placed.erase(set);
+    if (auto* visual = Field<char*>(unit, 0x60)) {
+      *reinterpret_cast<float*>(visual + 0x6C) = std::sin(h);
+      *reinterpret_cast<float*>(visual + 0x74) = std::cos(h);
+    }
+  }
+  const bool next = !placed && t.last >= 0 && now > t.last && now-t.last <= 250;
+  const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
+  const int ms = next ? now-t.last : -1;
+  const auto* action = Field<const char*>(mgr, 0x24);
+  const bool changing = action && Field<std::uint8_t>(action, 0x60) == kChangesMode;
+  float front = 0;
+  if (t.rolls) {
+    const bool moves = next && std::hypot(Field<float>(unit, 0x14)-t.x, Field<float>(unit, 0x1C)-t.z) > .0003f*float(ms);
+    const Doing doing{t.hitched, changing, moves, turn, ms};
+    front = Hold(t.stand, unit, &doing);
+  }
+  Bend(t, unit, h, turn+front, ms, changing);
+  t.yaw += turn+front;  // the team's own turn
+  t.late = next ? t.yaw - (t.yaw-t.late)*std::exp(-float(now-t.last)/40.f) : t.yaw;
+  const bool turns = std::abs(turn+front) > .0003f*float(ms);  // 17 degrees a second
+  t.still = turns || !next ? 0 : t.still+ms;
+  t.heading = h;
+  t.last = now;
+  const auto* visual = Field<const char*>(unit, 0x60);
+  const auto* model = visual ? Field<const char*>(visual, 0) : nullptr;
+  auto* idle = IdleAction(mgr);
+  if (!model || !idle || (t.stand.has && !t.hitched)) {  // an order has its own animation, and a turret turns alone
+    t.walk = false;
+    return;
+  }
+  auto& instead = *reinterpret_cast<int*>(idle + 0x78);
+  if (t.walk) {
+    if (t.still > 120) {  // the unit does not turn at every tick
+      t.walk = false;
+      if (instead == t.anim) instead = -1;  // and the game goes back to its own
+    }
+    return;
+  }
+  if (t.anim >= 0 && instead == t.anim) instead = -1;  // an order cut the last one short
+  if (instead != -1 || std::abs(t.yaw-t.late) < .05f || !turns) return;  // 3 degrees
+  const int walk = kWalkAnim(unit);
+  if (Field<int>(model, 0x14) != walk && !kShowAnim(unit, walk, 0, nullptr)) return;
+  *reinterpret_cast<float*>(unit + 0xB0) = 1.f;  // its pace: the game's own follows the unit's speed, now none
+  instead = t.anim = walk;
+  t.walk = true;
+  static int told = 0;
+  if (told < 12) {
+    ++told;
+    Log(L"%ls on unit %d at %d ms, walks until it has turned", key, id, now);
+  }
+}
+
+void Placed(int id, float heading) { g_placed[id] = heading; }
+
+void Rest(State& t) {
+  t.last = -1;
+  t.walk = false;
+}
+
+void TakeBack(State& t, const char* mgr) {
+  if (t.anim < 0) return;
+  if (auto* idle = IdleAction(mgr)) {
+    if (Field<int>(idle, 0x78) == t.anim) *reinterpret_cast<int*>(idle + 0x78) = -1;
+    t.anim = -1;
+  }
+}
+
+// The number of the tactic name Limber, -1 if no tactics file has it. The names are read again in each game.
+int LimberName() {
+  static const char* previous = nullptr;
+  static int seen = -1, limber = -1;
+  const auto* game = *reinterpret_cast<const char* const*>(kGame);
+  const auto* world = game ? Field<const char*>(game, 0x13C) : nullptr;
+  const auto* database = game ? Field<const char*>(game, 0x140) : nullptr;
+  if (!world || !database) return -1;
+  const int now = Field<int>(world, 0x108);
+  if (world != previous || now < seen) {
+    previous = world;
+    limber = -1;
+    const auto* names = Field<const wchar_t* const*>(database, 0x1FF0);
+    for (int i = 0, count = Field<int>(database, 0x1FF4); names && i < count && limber < 0; ++i) {
+      if (names[i] && _wcsicmp(names[i], L"Limber") == 0) limber = i;
+    }
+  }
+  seen = now;
+  return limber;
+}
+
+bool InTow(const char* unit, const char* mgr) {
+  const auto* set = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const auto* tactics = set ? Field<const char* const*>(set, 0x10) : nullptr;
+  const int limber = LimberName(), now = Field<int>(mgr, 0xA8);
+  bool any = false;
+  for (int i = 0, count = tactics ? Field<int>(set, 0x14) : 0; i < count; ++i) {
+    if (!tactics[i] || Field<int>(tactics[i], 8) != limber) continue;
+    if (i == now) return true;
+    any = true;
+  }
+  return !any;
+}
+
+}  // namespace uhc::towbend
+
+namespace {
+
+// Built once at startup, before the first tick.
+std::vector<std::string> g_protos;
+std::unordered_map<int, uhc::towbend::State> g_units;
+
+bool Listed(const std::vector<std::string>& list, const char* name) {
+  return std::any_of(list.begin(), list.end(), [name](const std::string& p) { return _stricmp(p.c_str(), name) == 0; });
+}
+
+bool Bends(const char* unit) {
+  const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
+  const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
+  return name && Listed(g_protos, name);
+}
+
+void Tick(char* world, std::int32_t) {
+  static char* previous = nullptr;
+  static int scan = -1;
+  const int now = Field<std::int32_t>(world, 0x108);
+  const bool fresh = previous != world || now < scan;
+  uhc::towbend::ClearStands(fresh);
+  if (fresh) {
+    g_units.clear();
+    previous = world;
+    scan = -1;
+  }
+  if (scan < 0 || now-scan >= 500) {
+    scan = now;
+    std::erase_if(g_units, [world](const auto& entry) { return !Bends(kUnitById(world, entry.first)); });
+    const auto* units = Field<const char* const*>(world, 0x0C);
+    const int count = std::min(Field<int>(world, 0x10), 0x40000);
+    for (int i = 0; units && i < count; ++i) {
+      if (Bends(units[i])) g_units[Field<int>(units[i], 0x10)].rolls = true;
+    }
+  }
+  for (auto& [id, t] : g_units) {
+    char* unit = kUnitById(world, id);
+    const auto* mgr = Bends(unit) ? Field<const char*>(unit, 0x58) : nullptr;
+    if (!mgr || Field<int>(unit, 0x6C) != -1) {
+      uhc::towbend::Rest(t);
+      continue;
+    }
+    if (Field<float>(unit, 0x64) <= 0) {  // it falls as bent as it was
+      if (t.last >= 0) Bend(t, unit, std::atan2(Field<float>(unit, 0x20), Field<float>(unit, 0x28)), 0, 0);
+      uhc::towbend::Hold(t.stand, unit, nullptr);
+      continue;
+    }
+    static bool seen = false;
+    if (!seen) {
+      seen = true;
+      uhc::Log(L"towBend: follows unit %d", id);
+    }
+    t.hitched = uhc::towbend::InTow(unit, mgr);
+    uhc::towbend::Follow(t, id, unit, mgr, now, L"towBend:");
+  }
+}
+
+}  // namespace
+
+namespace uhc {
+
+bool towbend::Listed(const char* unit) { return Bends(unit); }
+
+Outcome ApplyTowBend(const Config& config) {
+  const auto* entries = config.All("towBend");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& line : *entries) {
+    if (line.empty() || std::any_of(line.begin(), line.end(), [](const std::string& name) { return name.empty(); })) {
+      Log(L"towBend: expected <proto> [<proto> ...]");
+      return Outcome::kFailed;
+    }
+    g_protos.insert(g_protos.end(), line.begin(), line.end());
+  }
+  if (!VerifyAll("towBend", {&sites::kUnitById, &sites::kMoveStartShowAnim, &sites::kMoveStartWalkAnim}) ||
+      !towbend::PrepareStands() || !AddWorldTick(&Tick) || !AddEvenPace("towBend", &Bends)) {
+    return Outcome::kFailed;
+  }
+  for (const auto& proto : g_protos) {
+    Log(L"towBend: %hs", proto.c_str());
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/modechange.h
+
+```cpp
+// One hook where a change of mode (unit action 2Ah) starts and is about to show its clip (0x4F7D0E, in its update
+// FUN_004F6CA5), shared by the keys that have something to say there: hitchBehind picks the clip, keepModeChange goes on with
+// the change that a new order has cut off.
+#pragma once
+
+#include <cstdint>
+
+namespace uhc {
+
+// Before the clip is shown: it may write another animation to [action+70h]. goesOn: the change was under way and goes on.
+using ModeChangeClip = void (*)(char* action, bool goesOn);
+
+// How the change goes on: gone(action) is the ms it had gone, -1 for a new one; resume(action, ms) sets it there and returns
+// 1 when its clip is still showing, 2 when it has shown it.
+struct ModeChangeResume {
+  std::int32_t (*gone)(char* action);
+  int (*resume)(char* action, std::int32_t gone);
+};
+
+// Each writes the hook's jmp the first time (after checking the site's stock bytes). The clips are picked first, whatever
+// the order of the keys.
+bool AddModeChangeClip(ModeChangeClip clip);
+bool SetModeChangeResume(const ModeChangeResume& resume);
+
+}  // namespace uhc
+```
+
+### src/modechange.cpp
+
+```cpp
+#include "modechange.h"
+
+#include <cstddef>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+namespace {
+
+constexpr std::size_t kMaxClips = 4;  // one key adds one
+
+uhc::ModeChangeClip g_clips[kMaxClips] = {};
+std::size_t g_clipCount = 0;
+uhc::ModeChangeResume g_resume = {};
+bool g_installed = false;
+
+}  // namespace
+
+extern "C" {
+void UhcModeShowHook();  // hooks/modechange_hooks.asm
+
+// 0: the stock code shows the clip at [action+70h]. 1: it is still showing. 2: it has been shown.
+int __stdcall UhcModeChangeStart(char* action) {
+  const std::int32_t gone = g_resume.gone == nullptr ? -1 : g_resume.gone(action);
+  for (std::size_t i = 0; i < g_clipCount; ++i) {
+    g_clips[i](action, gone >= 0);
+  }
+  return gone < 0 ? 0 : g_resume.resume(action, gone);
+}
+}
+
+namespace uhc {
+namespace {
+
+bool Install() {
+  if (g_installed) {
+    return true;
+  }
+  if (!VerifyAll("change of mode", {&sites::kModeChangeShow, &sites::kModeChangeClip}) ||
+      !WriteJmp(sites::kModeChangeShow.va, reinterpret_cast<const void*>(&UhcModeShowHook), 10)) {
+    return false;
+  }
+  g_installed = true;
+  return true;
+}
+
+}  // namespace
+
+bool AddModeChangeClip(ModeChangeClip clip) {
+  if (g_clipCount == kMaxClips) {
+    Log(L"change of mode: more than %u keys pick its clip", static_cast<unsigned>(kMaxClips));
+    return false;
+  }
+  if (!Install()) {
+    return false;
+  }
+  g_clips[g_clipCount++] = clip;
+  return true;
+}
+
+bool SetModeChangeResume(const ModeChangeResume& resume) {
+  if (g_resume.gone != nullptr || !Install()) {
+    return false;
+  }
+  g_resume = resume;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/modechange_hooks.asm
+
+```asm
+; The hook of modechange.cpp, where a change of mode shows its clip. It is entered through a jmp written over the stock code
+; and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcModeChangeStart PROTO STDCALL action:DWORD
+
+.data
+stockShow     dd 0048713Ch  ; void thiscall(unit, animation, action), ret 8
+showContinue  dd 004F7D18h  ; cmp dword ptr [esi+70h],2: the clip does not repeat
+showDone      dd 004F7D3Ah  ; mov ecx,[esi+10h]: the pace of the clip
+
+.code
+
+; Replaces mov ecx,[esi+10h] / push esi / push eax / call 48713Ch (10 bytes) at 0x4F7D0E, in the update of a change of mode
+; when the action starts: ESI = the action, EAX = its animation, [esi+70h]. EAX, ECX, EDX and the flags are dead at the
+; continuations.
+UhcModeShowHook PROC
+    TRACE_ONCE "change of mode, its clip (0x4F7D0E)"
+    push esi
+    call UhcModeChangeStart
+    cmp eax, 1
+    je goes_on
+    ja shown
+    mov ecx, dword ptr [esi+10h]        ; stolen
+    push esi                            ; stolen
+    push dword ptr [esi+70h]            ; stolen, and a key may have written another there
     call stockShow                      ; stolen
 shown:
     jmp showContinue

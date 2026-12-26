@@ -34,6 +34,13 @@
    "mode": "multi"
   }
  ],
+ "animations": [
+  {
+   "unit": "LeatherCannon",
+   "animfile": "art/WoL/units/artillery/leather_cannon/leather_cannon.xml",
+   "tactics": "data/tactics/leather_cannon.tactics"
+  }
+ ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {

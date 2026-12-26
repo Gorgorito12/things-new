@@ -9,7 +9,7 @@
 // made at once after it changes to the same tactic, it takes that time, and the clip that is still showing goes on
 // (0x4F7D0E). Another tactic, or a pause in between, starts as in stock, and a mode button still does nothing until the
 // change ends. What decides is simulation state only: the unit, the tactic, the time.
-// Hooks: hooks/keepmodechange_hooks.asm.
+// Hooks: hooks/keepmodechange_hooks.asm, and the shared one of modechange.h.
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -20,10 +20,10 @@
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../modechange.h"
 #include "../patch.h"
 
 extern "C" {
-void UhcModeShowHook();
 void UhcModeTimeHook();
 }
 
@@ -68,6 +68,48 @@ bool Listed(const char* unit) {
   return false;
 }
 
+// A change of mode is about to show its clip, at its start: the ms it had gone when an order cut it off, -1 for a new one.
+std::int32_t Gone(char* action) {
+  const char* unit = Field<const char*>(action, 0x10);
+  const char* world = World();
+  if (world == nullptr || !Listed(unit)) {
+    return -1;
+  }
+  const auto found = g_changes.find(Field<std::int32_t>(unit, 0x10));
+  if (found == g_changes.end()) {
+    return -1;
+  }
+  const Change& change = found->second;
+  const std::int32_t pause = Field<std::int32_t>(world, 0x108) - change.at;
+  return change.world != world || pause < 0 || pause > kPauseMs || change.to != Field<std::int32_t>(action, 0x64) ||
+                 change.gone >= Field<std::int32_t>(action, 0x6C)
+             ? -1
+             : change.gone;
+}
+
+// 1: its clip is still showing. 2: it has been shown from there.
+int Resume(char* action, std::int32_t gone) {
+  char* unit = Field<char*>(action, 0x10);
+  const std::int32_t length = Field<std::int32_t>(action, 0x6C), clip = Field<std::int32_t>(action, 0x70);
+  *reinterpret_cast<std::int32_t*>(action + 0x68) = gone;
+  static int told = 0;
+  if (told < 20) {
+    ++told;
+    uhc::Log(L"keepModeChange: unit %d goes on with its change of mode, %d of %d ms gone", Field<std::int32_t>(unit, 0x10),
+             gone, length);
+  }
+  char* visual = Field<char*>(unit, 0x60);
+  const char* shown = visual == nullptr ? nullptr : Field<const char*>(visual, 0x00);
+  if (shown != nullptr && Field<std::int32_t>(shown, 0x14) == clip) {
+    return 1;
+  }
+  kShow(unit, clip, action);
+  if (visual != nullptr) {
+    *reinterpret_cast<float*>(visual + 0x08) = kLength(unit) * static_cast<float>(gone) / static_cast<float>(length);
+  }
+  return 2;
+}
+
 }  // namespace
 
 // After the update has added its time.
@@ -85,44 +127,6 @@ extern "C" void __stdcall UhcNoteModeChange(const char* action) {
   g_changes[id] = {world, Field<std::int32_t>(action, 0x64), gone, Field<std::int32_t>(world, 0x108)};
 }
 
-// A change of mode is about to show its clip, at its start. 0: as in stock. 1: it goes on, and its clip is still showing.
-// 2: it goes on, and its clip has been shown from there.
-extern "C" int __stdcall UhcResumeModeChange(char* action) {
-  char* unit = Field<char*>(action, 0x10);
-  const char* world = World();
-  if (world == nullptr || !Listed(unit)) {
-    return 0;
-  }
-  const auto found = g_changes.find(Field<std::int32_t>(unit, 0x10));
-  if (found == g_changes.end()) {
-    return 0;
-  }
-  const Change change = found->second;
-  const std::int32_t pause = Field<std::int32_t>(world, 0x108) - change.at, length = Field<std::int32_t>(action, 0x6C);
-  if (change.world != world || pause < 0 || pause > kPauseMs || change.to != Field<std::int32_t>(action, 0x64) ||
-      change.gone >= length) {
-    return 0;
-  }
-  *reinterpret_cast<std::int32_t*>(action + 0x68) = change.gone;
-  static int told = 0;
-  if (told < 20) {
-    ++told;
-    uhc::Log(L"keepModeChange: unit %d goes on with its change of mode, %d of %d ms gone", Field<std::int32_t>(unit, 0x10),
-             change.gone, length);
-  }
-  char* visual = Field<char*>(unit, 0x60);
-  const std::int32_t clip = Field<std::int32_t>(action, 0x70);
-  const char* shown = visual == nullptr ? nullptr : Field<const char*>(visual, 0x00);
-  if (shown != nullptr && Field<std::int32_t>(shown, 0x14) == clip) {
-    return 1;
-  }
-  kShow(unit, clip, action);
-  if (visual != nullptr) {
-    *reinterpret_cast<float*>(visual + 0x08) = kLength(unit) * static_cast<float>(change.gone) / static_cast<float>(length);
-  }
-  return 2;
-}
-
 namespace uhc {
 
 Outcome ApplyKeepModeChange(const Config& config) {
@@ -137,9 +141,9 @@ Outcome ApplyKeepModeChange(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("keepModeChange", {&sites::kModeChangeTime, &sites::kModeChangeShow, &sites::kModeChangeClip}) ||
+  if (!VerifyAll("keepModeChange", {&sites::kModeChangeTime}) ||
       !WriteJmp(sites::kModeChangeTime.va, reinterpret_cast<const void*>(&UhcModeTimeHook), 9) ||
-      !WriteJmp(sites::kModeChangeShow.va, reinterpret_cast<const void*>(&UhcModeShowHook), 10)) {
+      !SetModeChangeResume({&Gone, &Resume})) {
     return Outcome::kFailed;
   }
   for (const std::string& proto : g_protos) {

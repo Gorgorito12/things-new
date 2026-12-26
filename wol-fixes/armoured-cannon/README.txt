@@ -42,6 +42,10 @@ after an order without going round each other first, each a little to the side
 of the one before it, so that no horse walks through another cannon. These four
 change how the unit moves: in multiplayer every player needs them.
 
+modeCheer: after a battle won in Bombard, where the gunner is inside, it stays at
+rest. Without the key he and his horse are there from nowhere to celebrate, and
+go again. In multiplayer every player needs it too.
+
 fadeAttached, twice, makes the horse fade away and come back little by little;
 without it the horse is there or not from one moment to the next. It changes
 only what is drawn, and so does towBend. With towBend the turret rolls behind the
@@ -72,5 +76,6 @@ towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
 hitchToMove Fahrpanzer
 keepModeChange Fahrpanzer
 groupKeepsPace Fahrpanzer
+modeCheer
 fadeAttached Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85
 fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55

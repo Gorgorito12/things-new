@@ -12,19 +12,28 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    `WoL\units\immigrants\plasencia\cannon.xml`.
 3. Rebuild any compiled `.xmb` file of `protoy.xml` and of the tactics, or move the stale copies out of the game
    folder so the game reads the loose data. Keep them with your backup for removal.
-4. For the start and stop clips, and for groups that keep their pace, install Engine Extensions beside WoL's DLL and add
-   these lines to `engine-ext/engine-ext.cfg`. In multiplayer every player needs the second one.
+4. Install Engine Extensions beside WoL's DLL and add these lines to `engine-ext/engine-ext.cfg`. The clips that hitch the gun up
+   and lay it down where it stands are made for `hitchBehind`: without that line the gun jumps half round as it is hitched up, and the
+   second clip never plays. In multiplayer every player needs all of them.
 
    ```cfg
    moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
    groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1
+   keepModeChange IMPlasenciaCannon
+   hitchBehind IMPlasenciaCannon 1.74 Bombard_lay
+   towTurn IMPlasenciaCannon 70 1.2
+   towBend IMPlasenciaCannon
+   fadeAttached IMPlasenciaCannon Bombard_unlimber Bone_mule 1 0 0.90 1.60
+   fadeAttached IMPlasenciaCannon Bombard_lay Bone_mule 1 0 0.90 1.60
+   fadeAttached IMPlasenciaCannon Bombard_limber Bone_mule 0 1 0.20 0.85
+   modeCheer
    ```
 
 Keep the Windows line endings of `cannon.xml`: saved with Unix line endings, the game shows no unit at all (seen
 on 2026-12-18).
 
 Place the unit from the Scenario Editor to try it. With Engine Extensions, check the launch log for
-`moveStartAnimation: applied` and `groupKeepsPace: applied`.
+`moveStartAnimation: applied`, `hitchBehind: applied` and no `FAILED`.
 
 To remove a manual install, restore the backed-up table, XMBs and configuration, and remove the files you added.
 

@@ -52,6 +52,16 @@
   {
    "line": "fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55",
    "mode": "multi"
+  },
+  {
+   "line": "modeCheer"
+  }
+ ],
+ "animations": [
+  {
+   "unit": "Fahrpanzer",
+   "animfile": "art/units/artillery/Fahrpanzer/Fahrpanzer.xml",
+   "tactics": "data/tactics/fahrpanzer.tactics"
   }
  ],
  "version": "0.13.3",
@@ -59,8 +69,8 @@
  "hashes": {
   "apply_fix.py": "31b0bf0ce3900dce4563c320bf2cc8a7d8efafdb5fcb0719b5619ca8021c411a",
   "originals.json": "a01200d3207cba89457dcbdab4035e68aa53a76f8c44084035a49d554f23422e",
-  "README.txt": "17d5e8ac265d9943ee21260d2bc169e274e60b63bca9fb87cf32fe2e1eafe1b3",
-  "MANUAL.md": "7d860c9798a8f78cd3ddfb8c16c597d808d8df33e340d7bf37c07b55c0e2165f",
+  "README.txt": "ebc12028587aa9181ecf0c6161792f96f21afd8a9b6f44cf1d653bc51bedb0c7",
+  "MANUAL.md": "9b6d9dd7d24cb5c2649d89440382903fd0fc916db210129f95a3e45d83daa83c",
   "files/art/units/artillery/Fahrpanzer/armoured_body.ddt": "bc7a79099cfb51be4bc1e781bdde48bebc040697c73987732104ae271d011800",
   "files/art/units/artillery/Fahrpanzer/armoured_body_b.ddt": "f68fc90ef1a0babdf361e72af59c11a5652c9678b9cbb3122a741c0078922e85",
   "files/art/units/artillery/Fahrpanzer/armoured_crew.xml": "f8fb0434e5fb100fd9ba19d1d22fc5a69a3cccf6d3028151e58be3502991622a",
@@ -105,9 +115,9 @@
   "files/art/units/artillery/Fahrpanzer/armoured_waits.gr2": "549b62dbfc4bba8e12c6268716497561f5875b768453e01d550e80aa9b812652",
   "files/art/units/artillery/Fahrpanzer/armoured_wheel.ddt": "a4a203dc3bfc55692ae23c14d0c8b277812f5374aab5bbe5ce5cfec78f60e7c8",
   "files/art/units/artillery/Fahrpanzer/armoured_wheel_b.ddt": "70299f934acdce9ada734ba954142f9c45697d3b72b447906b4642f9b0302352",
-  "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "18db0ac65b99343f011fa13a6fcafeac5fc17b50296d8cf4d2879950504663c6",
+  "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "7bf32d6ef3592cb0e710af55a1cdf0921a651da154b304a6faebfdea3a0c5afa",
   "files/data/tactics/fahrpanzer.tactics": "3b51f7e3908c2269d18e3b3366fea07aff49fe31cd19f2886c0b59f74781877e"
  },
- "size": 3237005,
+ "size": 3237412,
  "manual": "MANUAL.md"
 }

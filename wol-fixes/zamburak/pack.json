@@ -3,6 +3,16 @@
  "name": "zamburak",
  "title": "Zamburak cannon",
  "description": "The zamburak gets a bronze cannon on its camel, which it limbers and unlimbers.",
+ "animations": [
+  {
+   "unit": "MEZamburak",
+   "animfile": "art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon.xml",
+   "tactics": "data/tactics/zamburakCannon.tactics",
+   "not_needed": {
+    "Limber death": "the gun rides on the saddle: it goes down with the camel"
+   }
+  }
+ ],
  "version": "0.13.3",
  "files": [
   "apply_fix.py",
@@ -35,11 +45,14 @@
   {
    "line": "keepModeChange MEZamburak",
    "mode": "multi"
+  },
+  {
+   "line": "modeCheer"
   }
  ],
  "hashes": {
   "apply_fix.py": "ad17310a143b403b7ea8e298f18e0faea76a6f5c5d8404d8a01944f5e875df97",
-  "README.txt": "2aa8feddcd304c58593335ffa280a78bf112781f778e804c7deb93c4a707b7ec",
+  "README.txt": "2ed0b45868e34bb65f02c1c54daee76de664572eb34439db58d092e37b173327",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/fuse_smoke.particle": "81128bf98950f27d5b2f730e5adbb38c7817d380decbee37a2941b167f853b9d",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/fuse_sparks.particle": "5a9b94bddbb961a79f48836743fa9ed5b4e21e7ea465b2ec13748cd28c4aef1e",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/muzzle_barrel_explosion.particle": "50e7781dc82cee2904aec8ff877828e3c981a3a0b1ad0a7cba93c6d51d07f2a8",
@@ -49,7 +62,7 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/muzzle_smoking_barrel.particle": "f8821bf977b27d7e3ae396a7f9c013453c23af7c2ba132effe80c989f5225c8a",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/muzzle_sparks.particle": "19bff38db630b0006b039b156421da4feabf718b4a19f5aa52e3f2b02de7224c",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon.aim": "c1be79d79e17ce8bad3eac810698f16f3da9d307c416d38a112c9dec49756284",
-  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon.xml": "ea2756980895bd39d7297a6d13a1407e1b8a0c45c850d23203d2f7f4e3f94b27",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon.xml": "36805f702a1c1aa3ae71ba97ae198398ede5ef075120d89144e48bf4bd6e9139",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel.gr2": "9a5f76581778b01f2f441e266f97eaa502c6d1c9dd757a085112eb0a3e1cc33f",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_bored_a.gr2": "46d783e746005d7d5c59935091b707348dbccf7af2d07d21ecf3ef24327feb1e",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_bored_a.gr2.precomp": "8822b9903786e6a86a5241a928f12b17a063e8ed5ac3e9847a02fdafd93e5116",
@@ -79,6 +92,8 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_deployed_bored_b.gr2.precomp": "d75a61e375e49766f05f1eb692ebc9f9537c7a81128c94af2ee346f0f7d0e4a4",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_deployed_bored_c.gr2": "e2cd600b1d20172ae1a0f87d3688888c4ea916f70247b1a5b2f197628de5b17f",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_deployed_bored_c.gr2.precomp": "ec4ef908a400486c557ec407d40c93b018a09e765be44ddbf2f3c3aa2c140a8b",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_deployed_cheer.gr2": "1331732fa41a8ac1e81e7badc9a70d17d81e44ddf0d5286c8a6a16d6b464ba43",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_deployed_cheer.gr2.precomp": "8e2689e22c501b260fbb9acedcc8d425f87116a5b4bfa734ab83c5fca11368c4",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_fire.gr2": "8f13ff141d8fc62625de1d227a3bd3a783f2637bb3bbfa9833f183810e275fab",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_fire.gr2.precomp": "b12e9e1fac96486d4adf2d02a31f523a4e6b7a8fd13277941b2c3d809b819b32",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_idle.gr2": "4fc06e587a2593ea0edfaf4945bf067ff0b935c3c687f96163415763eb55cf10",
@@ -94,7 +109,7 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_walk.gr2": "d37d80602db95651b18216b687dbd2d0027c4646b9bd9b902129a2227ca97474",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_camel_walk.gr2.precomp": "aef8d1e5054501d85c8a7f29fd0bafaa31c8f81c1126b9665239a3dd660f03c5",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun.gr2": "3b900c1442ff882c07896338fbcdde2b7060a9248a1ade5064893f1755bd7292",
-  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun.xml": "0e2498a589bb8ce997f8b2e9e727432107325c165a254a8af6379eea0c815793",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun.xml": "05c59d2c2220cbd5b76ec06bacd3a0d6965769a4d355f522e89d89312d867728",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_bored_a.gr2": "6eeb23c5d4c9ae58eb295dafd53ff007fd58a6758ae81f28b6885608ea08005a",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_bored_b.gr2": "5265b67909a61e9c04b9c6a71020042534128be06b80bf65495f3b62a5f4a9b8",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_bored_c.gr2": "fbd7de61525dd0502f50368ed81f82b6ec1a373f52dcc2534d3469ea96ef4e5b",
@@ -108,6 +123,7 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_deployed_bored_a.gr2": "e6d97fb99ddb19090a7c12a435b5a31cb782be00dc1be2d3b64d4252470d8c51",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_deployed_bored_b.gr2": "766d3b61491f02b9f0e4a1945766bef0f7103e86def1c71d405251d6578a8b2e",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_deployed_bored_c.gr2": "b1071d2cd113e852035358c45f420ce44510178dd75f141bb1532dece8b4033b",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_deployed_cheer.gr2": "0f5819b5a959eef7250d9c8b546f133e04c6add366951e0c1be73240ea5cf074",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_fire.gr2": "16bce740501d047fe8af1aeaa4424e2b062fdf36340d8bf574646f3eab92a635",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_idle.gr2": "f61670f66034b313f45233eea57e477955be975d465bd3d45d92ba70f7fa522d",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_jog.gr2": "eece5612c59d25833b1e93f282eeb4be59997694955554283b5bcb3a14921b68",
@@ -115,7 +131,7 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_run.gr2": "82e7b2937cce329a8cdc1f9456ba98840c4acf004ba0a065e46534bce918d9a7",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_undeploy.gr2": "105681d0c1bc479918acc432f75fb44558f056f6caa25432cec2bc61aefeddf7",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_gun_walk.gr2": "c2c7a37408f31c74f7b94c00c0519a543143e19f118f42fe3c2b53e7458095d9",
-  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider.xml": "893eabd861ef69cc1e36de7795cd39b6f2960df9cd6cab610819034ffc46006b",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider.xml": "3e6067df9678862d1570f5c086a2a49779af3d704e775ab57c6b8a0cdefd5560",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_bored_a.gr2": "d736dbd952c08cc2dbae0541591b50d5e14a2ce141994df677f077f3158e93e0",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_bored_b.gr2": "13763431ec4cc066e5d1b13a43bbcb4b6d60d56caea4c2bc5ae67070ed2e7567",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_bored_c.gr2": "204de8f755f4ac7ea23f6c4051e15849e355ad6a667267594e57cad15f767bb8",
@@ -129,6 +145,7 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_deployed_bored_a.gr2": "5a9123dcd8354ab327643fe808a8e9e44442eab47002a380fc9cf249d425e170",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_deployed_bored_b.gr2": "b4144d2dd0581abda0a2986ecf94fe72809bd4edef2a9226d8b6b52b5f89e663",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_deployed_bored_c.gr2": "3c49c0fb02c226d5387874a6e8da302fe3e2844a46bcb05182316eaf5d8cab75",
+  "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_deployed_cheer.gr2": "5aea1665ee73ec49bf6e6e46b15335997693d292ae8a200c30a04941aa3b80d8",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_fire.gr2": "0d7369de7ca6e743db4235230033bea43c603e857d64bc9a01a2f04dd110d5f8",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_idle.gr2": "55551ef92b74f47a8e190fa22ccc3b72b186cd2703927480446532dcf11ade0a",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_jog.gr2": "bcbb08ab40fadb50f4976d7ea4a3cc81689b6db39db0725ca246746ec723cbcf",
@@ -136,9 +153,9 @@
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_run.gr2": "80cd2a58887c4c666415f98b7b3e9e67b0ae337912e01a57baf9691d296cffa3",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_undeploy.gr2": "f3aeeb49a11c1757e6c0c335cacf4d28247294c7bd72e8a774843999973ad2de",
   "files/art/WoL/units/cavalry_ranged/zamburak_cannon/zamburak_cannon_rider_walk.gr2": "5466850b114f85cf0968d5ba4759ebb665001badb74c0dc87e7edc4d62b5fe33",
-  "files/data/tactics/zamburakCannon.tactics": "ee4723823f6575b6102a887c21408ba9311398ff8d2c42d938f7454b4e9ca5ea"
+  "files/data/tactics/zamburakCannon.tactics": "19e14c02fe7fbe809a39b2045b5da6262a9b9302208cd85c2d1bfe781f60e95f"
  },
- "size": 4018842,
+ "size": 4138457,
  "edits": [
   "data/protoy.xml"
  ],

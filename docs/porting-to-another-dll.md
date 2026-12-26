@@ -994,10 +994,21 @@ Code: [combat](porting-code/combat.md#keepmodechange).
 - **Time hook** at `0x4F6D1D` (9 bytes, `01 46 68 8B 46 68 3B 46 6C`: `add [esi+68h],eax / mov eax,[esi+68h] / cmp eax,[esi+6Ch]`),
   in the update of a change of tactic, FUN_004F6CA5; ESI = the action. All three are re-executed, the note is taken after the
   first, and the flags of the `cmp` must reach the continuation `0x4F6D26`. ECX and EDX are dead.
-- **Show hook** at `0x4F7D0E` (10 bytes, `8B 4E 10 56 50 E8 ...`: `mov ecx,[esi+10h] / push esi / push eax / call 48713Ch`), in its first
-  update; ESI = the action, EAX = its animation. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
+- **Show hook**, shared with `hitchBehind` (`modechange.*`), at `0x4F7D0E` (10 bytes, `8B 4E 10 56 50 E8 ...`: `mov ecx,[esi+10h] / push esi / push eax /
+  call 48713Ch`), in its first update; ESI = the action, EAX = its animation, `[esi+70h]`. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
   and the flags are dead at both.
 - **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 4 s after the first one.
+
+### modeCheer
+
+Code: [combat](porting-code/combat.md#modecheer).
+
+- **Replaced call** at `0x6AAD29` (5 bytes, `E8 A6 2F DF FF`: `call 49DCD4h`, verified from `0x6AAD13`); ECX = the unit, one argument on the
+  stack, the string `Cheer`, `ret 4`. The new function asks `0x49DCD4` for `<tactic>_cheer`, then for the stock name when that
+  gives -1. The tactic's name: `[unit+58h]+0A8h` its number, `[[unit+5Ch]+44h]+10h` the unit's tactics, `+8` of the tactic the index in
+  the names at `[[0C66234h]+140h]+1FF0h`.
+- **Test in game:** six `Falconet` in Bombard that kill nine enemies worth 12 points each while ten or more of theirs live: they show
+  `Bombard_cheer`, not `Cheer`.
 
 ### hideInactiveMode
 
@@ -1018,6 +1029,19 @@ Code: [combat](porting-code/combat.md#fadeattached). It needs `AddWorldTick`.
   model's visual, EBX = its place in the list, EBP = the visual it hangs on, and two arguments on the stack, which the call takes
   off. It continues at `0x40E532`. EAX, ECX and EDX are dead there; EBX, EBP and EDI are not.
 - **Test in game:** a `Fahrpanzer` goes to Bombard near the camera: its horse fades as it goes off, and nothing else does.
+
+### hitchBehind
+
+Code: [combat](porting-code/combat.md#hitchbehind). It needs `AddWorldTick`, the Granny sample hook of `grannyhooks.cpp`, and `InTow` and `Placed` of
+`towbend.cpp`. With a third value it needs the show hook of [`keepModeChange`](#keepmodechange) too (`modechange.*`): there it writes the other clip to `[action+70h]`.
+
+- **Replaced call** at `0x4F7513` (5 bytes, `call 4F7389h`, verified from `0x4F7509`), where a change of tactic ends; ECX = the unit's actions, one
+  argument on the stack, the new tactic, `ret 4`. Call the stock function first.
+- **Called, verify only:** `0x48CE2D` (`void thiscall(unit, const float place[3])`, `ret 4`) and the unit lookup by ID; with a third value the
+  string calls and the animation lookup `0x49DCD4`, as `fadeAttached` does.
+- **Test in game:** an `IMPlasenciaCannon` with the pack's clips, from Bombard to Limber: the gun does not move, and at the end the unit is 1.74 m
+  farther back and looks to the rear. Then the Bombard button: the same, back to its first place. Hitched up again, an attack order on something
+  ahead swings the gun round to it, and the unit does not turn.
 
 ### turretArc
 
@@ -1792,8 +1816,8 @@ proto and tactic. Test a move from rest and another move when the unit is alread
 Code: [interface](porting-code/interface.md#towbend). It needs `AddWorldTick`
 ([world tick](porting-code/helpers.md#world-tick)) and writes no code. Called functions, verify only: the unit lookup
 by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animation).
-`towstand.cpp`, for a carriage with a turret, also needs the Granny sample hook of `grannyhooks.cpp`. `Claim` matters only if you add
-`moveStartAnimation` with `blend` too.
+`towstand.cpp`, for a carriage with a turret, also needs the Granny sample hook of `grannyhooks.cpp`. `Listed` matters only if you add
+`moveStartAnimation` with `blend` too, and `Placed` only with `hitchBehind`.
 
 - **Test:** a unit in tow whose anim file has `<linksection>` entries, ordered back the way it came: it bends to about
   65 degrees, rolls straight as it goes on, and stands straight about a second after it stops, at 60 and at several hundred

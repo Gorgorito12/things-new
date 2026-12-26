@@ -35,6 +35,18 @@
    "mode": "multi"
   }
  ],
+ "animations": [
+  {
+   "unit": "Cohete",
+   "animfile": "art/WoL/units/artillery/cohete/cohete.xml",
+   "tactics": "data/tactics/coheteHowitzer.tactics"
+  },
+  {
+   "unit": "Mussak",
+   "animfile": "art/WoL/units/artillery/Mussak/mussak.xml",
+   "tactics": "data/tactics/coheteHowitzer.tactics"
+  }
+ ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {

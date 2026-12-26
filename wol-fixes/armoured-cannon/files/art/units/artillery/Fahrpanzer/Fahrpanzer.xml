@@ -175,4 +175,9 @@
   </assetreference>
   <component>unit</component>
  </anim>
+ <anim>Bombard_cheer
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
+  </assetreference>
+  <component>unit</component>
+ </anim>
 </animfile>

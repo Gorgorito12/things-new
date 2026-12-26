@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -20,6 +21,8 @@ namespace {
 constexpr float kTwoPi = 6.283185307f, kHalfPi = 1.570796327f;
 constexpr std::uint8_t kIdle = 7, kChangesMode = 42;
 constexpr std::uintptr_t kGame = 0x00C66234;
+
+std::unordered_map<int, float> g_placed;  // units about to be set elsewhere, and the heading they will have
 
 using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
 using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t animation, std::int32_t variant, void* action);
@@ -103,7 +106,16 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     if (t.rolls) Hold(t.stand, unit, nullptr);
     return Bend(t, unit, h, 0, 0);
   }
-  const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+  const auto set = g_placed.find(id);
+  const bool placed = set != g_placed.end() && std::abs(std::remainder(h-set->second, kTwoPi)) < kHalfPi;
+  if (placed) {
+    g_placed.erase(set);
+    if (auto* visual = Field<char*>(unit, 0x60)) {
+      *reinterpret_cast<float*>(visual + 0x6C) = std::sin(h);
+      *reinterpret_cast<float*>(visual + 0x74) = std::cos(h);
+    }
+  }
+  const bool next = !placed && t.last >= 0 && now > t.last && now-t.last <= 250;
   const float turn = next ? std::remainder(h-t.heading, kTwoPi) : 0.f;
   const int ms = next ? now-t.last : -1;
   const auto* action = Field<const char*>(mgr, 0x24);
@@ -149,6 +161,8 @@ void Follow(State& t, int id, char* unit, const char* mgr, int now, const wchar_
     Log(L"%ls on unit %d at %d ms, walks until it has turned", key, id, now);
   }
 }
+
+void Placed(int id, float heading) { g_placed[id] = heading; }
 
 void Rest(State& t) {
   t.last = -1;
@@ -202,7 +216,7 @@ bool InTow(const char* unit, const char* mgr) {
 namespace {
 
 // Built once at startup, before the first tick.
-std::vector<std::string> g_protos, g_claimed;
+std::vector<std::string> g_protos;
 std::unordered_map<int, uhc::towbend::State> g_units;
 
 bool Listed(const std::vector<std::string>& list, const char* name) {
@@ -212,7 +226,7 @@ bool Listed(const std::vector<std::string>& list, const char* name) {
 bool Bends(const char* unit) {
   const auto* proto = unit ? Field<const char*>(unit, 0x5C) : nullptr;
   const auto* name = proto ? Field<const char*>(proto, 0x10) : nullptr;
-  return name && Listed(g_protos, name) && !Listed(g_claimed, name);
+  return name && Listed(g_protos, name);
 }
 
 void Tick(char* world, std::int32_t) {
@@ -261,7 +275,7 @@ void Tick(char* world, std::int32_t) {
 
 namespace uhc {
 
-void towbend::Claim(const std::string& proto) { g_claimed.push_back(proto); }
+bool towbend::Listed(const char* unit) { return Bends(unit); }
 
 Outcome ApplyTowBend(const Config& config) {
   const auto* entries = config.All("towBend");
@@ -280,7 +294,7 @@ Outcome ApplyTowBend(const Config& config) {
     return Outcome::kFailed;
   }
   for (const auto& proto : g_protos) {
-    Log(L"towBend: %hs%ls", proto.c_str(), Listed(g_claimed, proto.c_str()) ? L" already bends with moveStartAnimation's blend" : L"");
+    Log(L"towBend: %hs", proto.c_str());
   }
   return Outcome::kApplied;
 }

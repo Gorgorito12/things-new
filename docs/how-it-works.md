@@ -7422,7 +7422,7 @@ deploys at its target does not drop the action (it has no group then).
 **The two hooks**, both in FUN_004F6CA5 and only for the listed protos:
 - `UhcModeTimeHook` (0x4F6D1D, 9 bytes), after the update adds its time: it notes the unit, the new tactic, the ms gone and the
   game time. Once the time is over it forgets them;
-- `UhcModeShowHook` (0x4F7D0E, 10 bytes), at the first update of an action, where it shows its clip: if the unit's last note is of the
+- the shared hook of `modechange.*` (0x4F7D0E, 10 bytes), at the first update of an action, where it shows its clip: if the unit's last note is of the
   same tactic and at most 100 ms of game time old, the action gets the ms gone. When the unit still shows the same animation, the
   call that shows it (0x48713C) is skipped, so the clip and all that hangs from it go on (continue 0x4F7D3A); otherwise it is
   shown and set to that point.
@@ -7431,6 +7431,25 @@ deploys at its target does not drop the action (it has no group then).
 on has more, so the unit does not turn again. What decides is the unit, the tactic and the game's clock, never what is drawn.
 
 `<length>` is read as a whole number of seconds: `2.5` gives 2000 ms, and the clip's pace is set to fit.
+
+### modeCheer
+
+**When a unit celebrates.** The end of a battle (FUN_00502B97, called from the battle manager at 0x4CBA8D) goes over the units
+left in it, `[battle+34h]`, count `[battle+38h]`, 1Ch each: living ones that took part. With ten or more of them (0x4E2D02) it
+asks each one's side what it has destroyed (0x7A96E2: the sum of `<bounty>` of the enemies killed), and 75 or more (0x64AB57, the
+number at 0xC09E40) starts the idle action with a celebration (0x48CCC0) for every unit of that side that is idle at that moment.
+
+**Which animation.** The idle action's update is 0x4893AF. While flag 18h is set it goes to 0x6AAD13, which looks up the
+animation `Cheer` by that fixed name (0x49DCD4), shows it at a pace of 0.75 to 1.25 drawn from the synced random numbers, and goes back
+to idle when the clip ends; with no such animation it stands idle at once. Idle, bored, walk, attack and death come from the
+tactic; this one does not, so a cannon that celebrates deployed shows the clip of its crew on the march.
+
+**The change.** The call at 0x6AAD29 goes to `CheerOfMode`, a function with the same arguments: it asks for the name of the unit's
+current tactic with `_cheer` first, and for `Cheer` when the model has none. The site is reached only by a unit that celebrates.
+The update asks again each time and compares, and the answer cannot change under it: a change of tactic ends the idle action.
+
+**Multiplayer.** The end of the clip ends the celebration, so its length decides when the unit is plainly idle again: every
+player needs the same line and the same anim files.
 
 ### hideInactiveMode
 
@@ -7452,6 +7471,38 @@ listed clip, and the definition's `tobone` is the listed bone, the share comes f
 start and end: the hook sets mode 9 and the colour, draws, and puts the mode back, as the game does after a unit that fades.
 At 0 it does not draw. In the pass of the shadows, and when the unit itself is fading, the model is whole or absent, at one half.
 The world tick keeps the visuals of the listed units; with none of them in the game the hook is one comparison.
+
+### hitchBehind
+
+**What the stock exe does.** At the end of a change of tactic (unit action 2Ah) FUN_004F6CA5 calls 0x4F7389 (`thiscall(actions, tactic)`, `ret 4`)
+at 0x4F7513. The unit's place and heading stay as they are, while its model goes from one whose gun points along the heading to one
+whose gun points against it.
+
+**The key** replaces that call. After the stock function, when the unit is listed and has just come to its tactic `Limber`, it is
+turned half round and set back:
+- *The place* goes through the game's own setter, 0x48CE2D (`thiscall(unit, const float place[3])`, `ret 4`), the one a step of a
+  walking group and the teleport command use. It fills the unit's pending record (`[unit+48h]`, made by 0x482CC9: place `+0`, forward `+0Ch`,
+  up `+18h`, right `+24h`), which the unit takes over in its next update. The key writes the forward and the right there too, and the way
+  the mover wants to look (`[[unit+4Ch]+18h]`), so the unit does not turn back.
+- *The drawing.* The next clip comes in with a crossfade of 0.25 s, between a pose made for the old heading and one made for
+  the new. The clip of the change has turned its root bone round before its end, so that only the root differs. From the update in which the unit
+  is seen to look the new way, the root bone of its model and of those hung on it is held at rest after the game samples a pose
+  (the shared Granny observer), for 600 ms of game time. Not before: the frame drawn between the call and that update still has the old
+  place.
+- *Other keys:* `towBend` is told (`Placed`), and `towTurn` does not give a listed unit the heading its carriage had. `moveStartAnimation` with
+  `blend` takes a jump of 1.5 m or of a right angle in one update for what it is, a unit set elsewhere, and draws no steps for it.
+
+The turn depends on the unit, its tactic and its place alone. A game saved within the 600 ms and loaded draws the crossfade without the
+held root.
+
+**The clip that leaves the gun where it stands** (the third value). A change out of `Limber` starts at 0x4F7D0E, where the shared hook of
+`modechange.*` lets the key write another animation to `[action+70h]` before the game shows it:
+- `[action+14h]` is what the change is made for: the ID of the unit to attack, -1 for a mode button. With one ahead (its direction times the unit's
+  forward is above 0) the tactic's own clip plays. With none, or with one level with the unit or behind it, the named clip does.
+- As the change ends, `[action+70h]` of the action that is ending (`[actions+24h]`) tells which clip it was, so a game saved in the middle of
+  a change and loaded ends it as it should. With the named one the unit is turned round and set back by the very same step: half a
+  turn about the hitch is its own way back.
+- A change that `keepModeChange` goes on with keeps the clip it began with, wherever the new target is.
 
 ### attackOrderApproach
 
@@ -7686,7 +7737,8 @@ unhitches needs the same mesh names behind the hitch in it, to start as bent as 
 in a third of a second, and turns add nothing to it. A unit that dies falls as bent as it was. The walk animation until
 the turn ends is the same; the turn has ended when the unit has turned slower than 17 degrees a second for 120 ms,
 because the game does not turn it at every update. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its own unit
-from its own tick, and `Claim` takes its proto out of this key's list.
+from its own tick, except for a unit that this key lists (`Listed`). `Placed` tells it that a unit is about to be turned and set
+elsewhere (`hitchBehind`): the piece then takes the new heading at once and is not bent.
 
 **A carriage with a turret** (`src/features/towstand.cpp`). The game turns a deployed unit to its target at about 170
 degrees a second, and the whole model with it. When the model has the bones `bone_hold` and `bone_dome`, the key undoes
@@ -7742,8 +7794,11 @@ were 10 m ahead after half a turn. When the first of the members is over 0.5 m b
 the group eases toward (`[group+80h]`) goes down, to 0.15 of it at 3.5 m. One that is left behind alone stops nobody: it runs. In a
 group with a unit of another proto the pace stays as it is, since those are in their places.
 
+**Only in tow.** The step, and the count of the members that are behind, look at the tactic: a listed unit that is deployed and can move
+walks as the game has it.
+
 **Standing and hitching up.** A turn on the spot goes by the same rate, in the tick. A unit that is hitched up again takes the
-heading it had when it was unhitched, which is where its carriage points, and turns from there.
+heading it had when it was unhitched, which is where its carriage points, and turns from there. One of `hitchBehind` has its heading from that key.
 
 **The walk.** The team goes round the unit's position, so it is faster than the unit. The rate of its clip (`[unit+0B0h]`)
 is raised to its own pace, by 1.4 at most, from the speed of the walk, the jog or the run that is shown.

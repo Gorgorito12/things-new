@@ -30,11 +30,12 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
    hitchToMove Fahrpanzer
    keepModeChange Fahrpanzer
    groupKeepsPace Fahrpanzer
+   modeCheer
    fadeAttached Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85
    fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55
    ```
 
-   The four in the middle, from `towTurn` to `groupKeepsPace`, change how the unit moves, so in multiplayer every player needs the same lines.
+   The five in the middle, from `towTurn` to `modeCheer`, count in the simulation, so in multiplayer every player needs the same lines.
 
 The bend is in the `<linksection>` entries of the model's component: the bed, the doors, the turret, the barrel and the rear
 wheels are behind the hitch, and the front axle, the shafts and the front wheels turn with the horse. The key finds two bones

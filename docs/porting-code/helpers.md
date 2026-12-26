@@ -921,6 +921,15 @@ inline constexpr Site kModeChangeShow{"ModeChangeShow", 0x004F7D0E, kModeChangeS
 inline constexpr std::uint8_t kModeChangeClipBytes[] = {0x8B, 0x4E, 0x10, 0xE8, 0x7B, 0xBC, 0xF9, 0xFF, 0xD8, 0x0D, 0xB8, 0x57, 0xB8, 0x00};
 inline constexpr Site kModeChangeClip{"ModeChangeClip", 0x004F7D3A, kModeChangeClipBytes, sizeof(kModeChangeClipBytes)};
 
+inline constexpr std::uint8_t kModeChangeEndBytes[] = {0x8B, 0x4E, 0x64, 0x8B, 0x56, 0x10, 0x51, 0x8B, 0x4A, 0x58, 0xE8, 0x71, 0xFE, 0xFF, 0xFF};
+inline constexpr Site kModeChangeEnd{"ModeChangeEnd", 0x004F7509, kModeChangeEndBytes, sizeof(kModeChangeEndBytes)};
+
+inline constexpr std::uint8_t kUnitSetPlaceBytes[] = {0x56, 0x8B, 0xF1, 0xE8, 0x94, 0x5E, 0xFF, 0xFF, 0x84, 0xC0, 0x74, 0x1D, 0x8B, 0x4E, 0x48, 0x8B, 0x44, 0x24, 0x08, 0x8B, 0x10, 0x89, 0x11, 0x8B, 0x50, 0x04, 0x89, 0x51, 0x04, 0x8B, 0x40, 0x08, 0x89, 0x41, 0x08, 0x8B, 0x46, 0x04, 0x80, 0x08, 0x01, 0x5E, 0xC2, 0x04, 0x00};
+inline constexpr Site kUnitSetPlace{"UnitSetPlace", 0x0048CE2D, kUnitSetPlaceBytes, sizeof(kUnitSetPlaceBytes)};
+
+inline constexpr std::uint8_t kCheerLookupBytes[] = {0x68, 0xB0, 0x73, 0xC3, 0x00, 0x8D, 0x4C, 0x24, 0x14, 0xE8, 0xF1, 0x6C, 0xD5, 0xFF, 0x8B, 0x4E, 0x10, 0x8D, 0x54, 0x24, 0x10, 0x52, 0xE8, 0xA6, 0x2F, 0xDF, 0xFF};
+inline constexpr Site kCheerLookup{"CheerLookup", 0x006AAD13, kCheerLookupBytes, sizeof(kCheerLookupBytes)};
+
 inline constexpr std::uint8_t kGroupAssignSlotsBytes[] = {0x8B, 0xCE, 0xE8, 0x20, 0x01, 0x00, 0x00};
 inline constexpr Site kGroupAssignSlots{"GroupAssignSlots", 0x004FB50D, kGroupAssignSlotsBytes, sizeof(kGroupAssignSlotsBytes)};
 
@@ -4558,6 +4567,8 @@ Outcome ApplyTowBend(const Config& config);
 Outcome ApplyTowTurn(const Config& config);
 Outcome ApplyHitchToMove(const Config& config);
 Outcome ApplyKeepModeChange(const Config& config);
+Outcome ApplyModeCheer(const Config& config);
+Outcome ApplyHitchBehind(const Config& config);
 Outcome ApplyHideInactiveMode(const Config& config);
 Outcome ApplyFadeAttached(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
@@ -5005,7 +5016,7 @@ inline constexpr Feature kFeatures[] = {
     {"moveStartAnimation", ApplyMoveStart},
     // Before towBend: it sets the heading that key draws from, in the same tick.
     {"towTurn", ApplyTowTurn},
-    // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
+    // No order constraint with moveStartAnimation: its `blend` option leaves a unit that this key lists to it.
     {"towBend", ApplyTowBend},
     // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
     {"hideInactiveMode", ApplyHideInactiveMode},
@@ -5015,8 +5026,14 @@ inline constexpr Feature kFeatures[] = {
     {"groupKeepsPace", ApplyGroupKeepsPace},
     // No order constraint: its own site in the group update's member loop.
     {"hitchToMove", ApplyHitchToMove},
-    // keepModeChange: 0x4F6D1D and 0x4F7D0E are its own; turretArc's hook 0x4F6CDB lies between them and is not touched.
+    // keepModeChange: 0x4F6D1D is its own, 0x4F7D0E the shared hook of modechange.h; turretArc's hook 0x4F6CDB lies between them and
+    // is not touched.
     {"keepModeChange", ApplyKeepModeChange},
+    // No order constraint: its own site, the call that ends a change of mode, and the shared hook where one starts, which picks
+    // the clip before keepModeChange goes on with it, whatever their order here.
+    {"hitchBehind", ApplyHitchBehind},
+    // No order constraint: its own site, a call that only a celebrating unit makes.
+    {"modeCheer", ApplyModeCheer},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.

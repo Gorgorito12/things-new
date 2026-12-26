@@ -23,6 +23,7 @@ set(UHC_SOURCES
   src/unittypes.cpp
   src/xmllist.cpp
   src/worldtick.cpp
+  src/modechange.cpp
   src/evenpace.cpp
   src/memberstep.cpp
   src/takedamage.cpp
@@ -101,6 +102,8 @@ set(UHC_SOURCES
   src/features/towturn.cpp
   src/features/hitchtomove.cpp
   src/features/keepmodechange.cpp
+  src/features/modecheer.cpp
+  src/features/hitchbehind.cpp
   src/features/hideinactivemode.cpp
   src/features/fadeattached.cpp
   src/features/autogatherfrom.cpp
@@ -353,6 +356,7 @@ set(UHC_SOURCES
   src/hooks/memberstep_hooks.asm
   src/hooks/hitchtomove_hooks.asm
   src/hooks/keepmodechange_hooks.asm
+  src/hooks/modechange_hooks.asm
   src/hooks/hideinactivemode_hooks.asm
   src/hooks/fadeattached_hooks.asm
   src/hooks/towturn_hooks.asm

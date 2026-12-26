@@ -15,9 +15,20 @@ FILES = HERE / "files"
 BACKUP = "plasencia-cannon-backup"
 EXT_CFG = "engine-ext/engine-ext.cfg"
 UNIT = "IMPlasenciaCannon"
-KEY = ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop "
-       "combat Bombard_push_hurry blend")
-GROUP = "groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1"
+# Each key line, and how many of its first words say what it is for: the same words with other values are the team's own and
+# stop the pack. 0: a key that lists its units, so any line of it that has this one will do.
+LINES = (
+    ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend", 2),
+    ("groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1", 0),
+    ("keepModeChange IMPlasenciaCannon", 0),
+    ("hitchBehind IMPlasenciaCannon 1.74 Bombard_lay", 2),
+    ("towTurn IMPlasenciaCannon 70 1.2", 2),
+    ("towBend IMPlasenciaCannon", 0),
+    ("fadeAttached IMPlasenciaCannon Bombard_unlimber Bone_mule 1 0 0.90 1.60", 4),
+    ("fadeAttached IMPlasenciaCannon Bombard_lay Bone_mule 1 0 0.90 1.60", 4),
+    ("fadeAttached IMPlasenciaCannon Bombard_limber Bone_mule 0 1 0.20 0.85", 4),
+    ("modeCheer", 1),
+)
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/plasencia500.tactics"
 OLD_ROF, NEW_ROF = 5.0, 6.0          # the culverin's; the shot and the reload are made for it
@@ -82,20 +93,19 @@ def plan_cfg(root, managed):
     rel = EXT_CFG if managed or (root / "engine-ext").is_dir() else "Startup/wol.cfg"
     old = read_optional(root / rel) or b""
     text = old.decode("latin-1")
-    missing = {KEY, GROUP}
-    for line in text.splitlines():
-        words = line.split("//", 1)[0].replace("=", " ", 1).lower().split()
-        if words[:2] == ["movestartanimation", UNIT.lower()]:
-            if words != KEY.lower().split():
-                raise ValueError(f"{rel} already sets moveStartAnimation for {UNIT} with different arguments")
-            missing.discard(KEY)
-        if words[:1] == ["groupkeepspace"] and UNIT.lower() in words[1:]:
-            missing.discard(GROUP)
+    there = [re.split("//|#", line, maxsplit=1)[0].replace("=", " ", 1).lower().split() for line in text.splitlines()]
+    missing = []
+    for line, own in LINES:
+        ours = line.lower().split()
+        same = [w for w in there if w[:max(own, 1)] == ours[:max(own, 1)] and (own or UNIT.lower() in w[1:])]
+        if own and any(w != ours for w in same):
+            raise ValueError(f"{rel} already sets {' '.join(line.split()[:own])} with different arguments")
+        if not same:
+            missing.append(line)
     if not missing:
         return rel, old
     newline = "\r\n" if "\r\n" in text or not text else "\n"
-    return rel, (text.rstrip("\r\n") + (newline if text else "") + newline.join(k for k in (KEY, GROUP) if k in missing)
-                 + newline).encode("latin-1")
+    return rel, (text.rstrip("\r\n") + (newline if text else "") + newline.join(missing) + newline).encode("latin-1")
 
 
 def write_atomic(path, data):

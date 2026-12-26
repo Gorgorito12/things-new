@@ -89,6 +89,7 @@ its files byte for byte and GitHub serves the bytes that were hashed and tested.
 | `no_cfg_flag` | `true` when the script takes `--no-cfg`. |
 | `options` | The form: `type` is `flag`, `number`, `integer`, `choice` (with `choices`), `text` or `folder`; `arg` is the script's option (`null`: an option of the program only, as a key to add); `default`, `min`, `max`, `min_exclusive`, `requires` (another option), `test_only`, `label`, `help`. |
 | `keys` | The cfg lines the pack needs: `line`, `when` (an option that must be on) and `mode`: `single` (one line), `multi` (several lines, as techGadgets) or `merge` (one line for every pack, as turretArc, of which the DLL reads one). |
+| `animations` | For a pack with a `.tactics` file: each unit's `unit`, `animfile` and `tactics` (paths in `files/`; `null` when the unit keeps WoL's own), and `not_needed`: the states it does without and why. `tools/anim_states.py` checks them ([unit-animations.md](../docs/unit-animations.md#the-check)). |
 | `depends`, `conflicts` | Packs whose files it uses (oil-panel uses faith-panel's; the file packs use `_common`); packs it includes (removed first, then shown as "in <title>"). |
 | `excludes` | Packs that replace the same files with another version (maps-koth and maps, `RM4\NEWLevant.xs`): one or the other; the program refuses the second until the first is removed. |
 | `requires_applied` | Packs it goes on top of (campaign-historical on campaign): the program applies them first, and the reverse-order rule keeps them until it is removed. |

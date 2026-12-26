@@ -57,8 +57,29 @@
 		<active>0</active>
 	</action>
 	<tactic>
-		Bombard
+		Limber
 		<speedmodifier>1.0</speedmodifier>
+		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
+		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>
+		<transition>
+			<tactic>Bombard</tactic>
+			<action>Limber</action>
+			<anim>Bombard_unlimber</anim>
+			<length>3</length>
+			<exit>1</exit>
+			<commandautomatic>1</commandautomatic>
+			<automatic>1</automatic>
+		</transition>
+		<idleanim>Limber_idle</idleanim>
+		<boredanim>Limber_bored</boredanim>
+		<walkanim>Limber_walk</walkanim>
+		<joganim>Limber_walk</joganim>
+		<runanim>Limber_walk</runanim>
+		<deathanim>Limber_death</deathanim>
+	</tactic>
+	<tactic>
+		Bombard
+		<speedmodifier>0.5</speedmodifier>
 		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
 		<autoattacktype>LogicalTypeRangedUnitsAutoAttack</autoattacktype>
 		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>
@@ -70,7 +91,7 @@
 			<tactic>Limber</tactic>
 			<action>Limber</action>
 			<anim>Bombard_limber</anim>
-			<length>4</length>
+			<length>3</length>
 			<exit>1</exit>
 		</transition>
 		<idleanim>Bombard_ranged_idle</idleanim>
@@ -79,26 +100,5 @@
 		<joganim>Bombard_Walk</joganim>
 		<runanim>Bombard_Walk</runanim>
 		<deathanim>Bombard_Death</deathanim>
-	</tactic>
-	<tactic>
-		Limber
-		<speedmodifier>1.0</speedmodifier>
-		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
-		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>
-		<transition>
-			<tactic>Bombard</tactic>
-			<action>Limber</action>
-			<anim>Bombard_unlimber</anim>
-			<length>2</length>
-			<exit>1</exit>
-			<commandautomatic>1</commandautomatic>
-			<automatic>1</automatic>
-		</transition>
-		<idleanim>Limber_idle</idleanim>
-		<boredanim>Limber_bored</boredanim>
-		<walkanim>Limber_walk</walkanim>
-		<joganim>Limber_walk</joganim>
-		<runanim>Limber_walk</runanim>
-		<deathanim>Limber_death</deathanim>
 	</tactic>
 </tactics>
