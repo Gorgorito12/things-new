@@ -1,0 +1,145 @@
+<animfile>
+ <definebone>bone_launchpoint</definebone>
+ <component>unit
+  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_soldier11</linkcomponent><linkcomponent>towed_soldier12</linkcomponent><linkcomponent>towed_soldier13</linkcomponent><linkcomponent>towed_soldier14</linkcomponent><linkcomponent>towed_soldier15</linkcomponent><linkcomponent>towed_soldier16</linkcomponent><linkcomponent>towed_hat17</linkcomponent><linkcomponent>towed_mule19</linkcomponent><linkcomponent>towed_harness20</linkcomponent><linkcomponent>towed_harness21</linkcomponent><linkcomponent>towed_harness22</linkcomponent><linkcomponent>towed_harness23</linkcomponent><linkcomponent>towed_harness24</linkcomponent><linkcomponent>towed_harness25</linkcomponent><linkcomponent>towed_harness26</linkcomponent><linkcomponent>towed_harness27</linkcomponent><linkconstraint>0</linkconstraint></linksection>
+  <linksection><linkoffset>-1.74</linkoffset><linkcomponent>towed_maston_carriage</linkcomponent><linkcomponent>towed_stripe</linkcomponent><linkcomponent>towed_wheel_R</linkcomponent><linkcomponent>towed_wheel_R_spokes</linkcomponent><linkcomponent>towed_wheel_L</linkcomponent><linkcomponent>towed_wheel_L_spokes</linkcomponent><linkcomponent>towed_plasencia_tube</linkcomponent><linkcomponent>towed_breech_handle</linkcomponent><linkcomponent>towed_breech_grip</linkcomponent><linkcomponent>towed_tow_eye</linkcomponent><linkcomponent>towed_muzzle_sight_detail</linkcomponent><linkconstraint>1</linkconstraint></linksection>
+  <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_unit</file></assetreference>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.6</width><height>4.2</height><xoffset>0</xoffset><zoffset>-0.8</zoffset></decal>
+ </component>
+ <component>props
+  <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_props</file></assetreference>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.6</width><height>4.2</height><xoffset>0</xoffset><zoffset>-0.8</zoffset></decal>
+ </component>
+ <component>travel
+  <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_travel</file></assetreference>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_oval_32x64</selectedtexture><width>2.0</width><height>3.8</height></decal>
+ </component>
+ <anim>Idle
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bored
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_bored</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Death
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_die</file>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.45</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.63</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.62</tag>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_ranged_idle
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_idle
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_bored
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_bored</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_aim
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_Death
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_die</file>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.45</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.63</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.62</tag>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_cheer
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_cheer</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_Recoil
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_ranged_attack
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_act</file>
+   <tag type="Attack">0.254545</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="FalconetShoot">0.254545</tag>
+   <tag type="Particles" particlename="smallcannonmuzzle">0.254545</tag>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_reload
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_back</file>
+  </assetreference><component>props</component>
+ </anim>
+ <anim>Bombard_walk
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_roll</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_jog
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_roll</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Bombard_run
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_roll</file>
+  </assetreference><component>unit</component>
+ </anim>
+ <anim>Limber_idle
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest_tow</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Limber_bored
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_bored_tow</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Limber_death
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_die_tow</file>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.45</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.63</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.62</tag>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Walk
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Jog
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Run
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Limber_walk
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Limber_jog
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Limber_run
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file>
+  </assetreference><component>travel</component>
+ </anim>
+ <anim>Bombard_push_start
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_start</file></assetreference>
+  <component>unit</component>
+ </anim>
+ <anim>Bombard_push_hurry
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_hurry</file></assetreference>
+  <component>unit</component>
+ </anim>
+ <anim>Bombard_push_stop
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_stop</file></assetreference>
+  <component>unit</component>
+ </anim>
+ <anim>Bombard_limber
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_limber</file></assetreference>
+  <component>travel</component>
+ </anim>
+ <anim>Bombard_unlimber
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_unlimber</file></assetreference>
+  <component>travel</component>
+ </anim>
+</animfile>

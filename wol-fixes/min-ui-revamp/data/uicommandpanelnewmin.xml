@@ -1,0 +1,205 @@
+<layout>
+  <gadget name="commandpanel2" type="commandpanel2" size1024="822 628 1024 768" z="5">
+  	<gadget name="uhcFrame-OrdersRightKnot" type="gadget" transparent="" size1024="1016 739 1024 747" z="4" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.654297 0.472656 0.668945 0.487305"/>
+  	<gadget name="uhcFrame-OrdersLeftKnot" type="gadget" transparent="" size1024="822 739 830 747" z="4" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.654297 0.472656 0.668945 0.487305"/>
+  	<gadget name="uhcFrame-Orders" type="gadget" transparent="" size1024="830 741 1016 745" z="3" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.015625 0.300781 0.625 0.310547"/>
+  	<gadget name="uhcFrame-OrderRod5" type="gadget" transparent="" size1024="987 743 989 768" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
+  	<gadget name="uhcFrame-OrderRod4" type="gadget" transparent="" size1024="955 743 957 768" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
+  	<gadget name="uhcFrame-OrderRod3" type="gadget" transparent="" size1024="923 743 925 768" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
+  	<gadget name="uhcFrame-OrderRod2" type="gadget" transparent="" size1024="891 743 893 768" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
+  	<gadget name="uhcFrame-OrderRod1" type="gadget" transparent="" size1024="859 743 861 768" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
+  	<gadget name="uhcFrame-GridBendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="2" background="ui\ingame\uhc_corners" texturecoords="0.484375 0.171875 0.609375 0.296875"/>
+  	<gadget name="uhcFrame-GridBendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="2" background="ui\ingame\uhc_corners" texturecoords="0.328125 0.171875 0.453125 0.296875"/>
+  	<gadget name="uhcFrame-GridRightLow" type="gadget" transparent="" size1024="1019 685 1024 768" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.111328 0.642578 0.220703"/>
+  	<gadget name="uhcFrame-GridRight" type="gadget" transparent="" size1024="1019 641 1024 685" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.0250901 0.642578 0.109375"/>
+  	<gadget name="uhcFrame-GridLeftLow" type="gadget" transparent="" size1024="822 685 827 768" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.111328 0.00878906 0.220703"/>
+  	<gadget name="uhcFrame-GridLeft" type="gadget" transparent="" size1024="822 641 827 685" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.0250901 0.00878906 0.109375"/>
+  	<gadget name="uhcFrame-GridTopRight" type="gadget" transparent="" size1024="969 628 1014 633" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.533203 0.000976562 0.622692 0.00976562"/>
+  	<gadget name="uhcFrame-GridTopLeft" type="gadget" transparent="" size1024="832 628 877 633" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.0198864 0.000976562 0.109375 0.00976562"/>
+  	<gadget name="uhcFrame-GridTop" type="gadget" transparent="" size1024="877 628 969 633" z="2" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.117188 0.000976562 0.527344 0.00976562"/>
+  	<gadget name="uhcFrame-GridBoardA" type="gadget" transparent="" size1024="826 641 1020 743" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.198242 0.0243269 0.629883 0.222656"/>
+  	<gadget name="uhcFrame-GridBoard" type="gadget" transparent="" size1024="832 631 1014 641" z="1" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.211592 0.00488281 0.616533 0.0243269"/>
+  	<gadget name="uhcFrame-GridBack" type="gadget" size1024="822 628 1024 768" z="0"><gadget name="uhcFrame-GridBackA" type="gadget" transparent="" size1024="832 628 1014 641" z="0" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.229579 0.242188 0.604405 0.247356"/><gadget name="uhcFrame-GridBackB" type="gadget" transparent="" size1024="822 641 1024 768" z="0" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.247356 0.625 0.297852"/></gadget>
+  	<gadget name="uhcMinUILayout" type="gadget" transparent="" size1024="1100 0 1110 10"/>
+    <gadget name="commandpanel2-main" type="gadget" size1024="822 628 1024 741" z="5">
+      <gadget name="commandpanel2-rowLabel0" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="10" hidden="">Row0</gadget>
+      <gadget name="commandpanel2-rowLabel1" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="10" hidden="">Row0</gadget>
+      <gadget name="commandpanel2-rowLabel2" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="10" hidden="">Row0</gadget>
+      <gadget name="commandpanel2-button00" type="button" size1024="829 634 859 667" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button01" type="button" size1024="861 634 891 667" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button02" type="button" size1024="893 634 923 667" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button03" type="button" size1024="925 634 955 667" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button04" type="button" size1024="957 634 987 667" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button05" type="button" size1024="989 634 1019 667" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="ageOverlay2-button00" type="gadget" size1024="847 651 859 667" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button01" type="gadget" size1024="879 651 891 667" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button02" type="gadget" size1024="911 651 923 667" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button03" type="gadget" size1024="943 651 955 667" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button04" type="gadget" size1024="975 651 987 667" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button05" type="gadget" size1024="1007 651 1019 667" z="20" transparent="">
+      </gadget>
+      <gadget name="commandpanel2-button10" type="button" size1024="829 671 859 704" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button11" type="button" size1024="861 671 891 704" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button12" type="button" size1024="893 671 923 704" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button13" type="button" size1024="925 671 955 704" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button14" type="button" size1024="957 671 987 704" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button15" type="button" size1024="989 671 1019 704" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="ageOverlay2-button10" type="gadget" size1024="847 688 859 704" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button11" type="gadget" size1024="879 688 891 704" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button12" type="gadget" size1024="911 688 923 704" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button13" type="gadget" size1024="943 688 955 704" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button14" type="gadget" size1024="975 688 987 704" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button15" type="gadget" size1024="1007 688 1019 704" z="20" transparent="">
+      </gadget>
+      <gadget name="commandpanel2-button20" type="button" size1024="829 708 859 741" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button21" type="button" size1024="861 708 891 741" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button22" type="button" size1024="893 708 923 741" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button23" type="button" size1024="925 708 955 741" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button24" type="button" size1024="957 708 987 741" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-button25" type="button" size1024="989 708 1019 741" z="15" hidden="" activateondown="" anchortooltipbottomleft="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="ageOverlay2-button20" type="gadget" size1024="847 725 859 741" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button21" type="gadget" size1024="879 725 891 741" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button22" type="gadget" size1024="911 725 923 741" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button23" type="gadget" size1024="943 725 955 741" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button24" type="gadget" size1024="975 725 987 741" z="20" transparent="">
+      </gadget>
+      <gadget name="ageOverlay2-button25" type="gadget" size1024="1007 725 1019 741" z="20" transparent="">
+      </gadget>
+      <gadget name="commandpanel2nativepanel-Button0" type="button" size1024="957 638 1019 737" z="35" hidden="" activateondown="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-bigbutton2" type="button" size1024="893 638 955 737" z="35" hidden="" activateondown="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-bigbutton3" type="button" size1024="829 638 891 737" z="35" hidden="" activateondown="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="commandpanel2-bighugebutton" type="button" size1024="829 639 1019 736" z="35" hidden="" activateondown="">
+        <piechartfilling color="255 0 0 100" rotation="cw" fill="false">
+        </piechartfilling>
+      </gadget>
+      <gadget name="ageOverlay2-nativebutton" type="gadget" size1024="1002 720 1018 736" z="40" transparent="">
+      </gadget>
+    </gadget>
+    <gadget name="commandpanel2commands" type="gadget" size1024="822 741 1024 768" z="5">
+      <gadget name="commandpanel2commands-Label" type="formatText" size1024="1100 0 1110 10" textfont="StatAreaText" textfontsize="12" textcentervert="" textcenterhoriz="" textcolor="255 255 255" z="10" hidden="">Row0</gadget>
+      <gadget name="commandpanel2commands-Button0" type="button" size1024="828 746 858 766" z="15" hidden="" activateondown="">
+      </gadget>
+      <gadget name="commandpanel2commands-Button1" type="button" size1024="860 746 890 766" z="15" hidden="" activateondown="">
+      </gadget>
+      <gadget name="commandpanel2commands-Button2" type="button" size1024="892 746 922 766" z="15" hidden="" activateondown="">
+      </gadget>
+      <gadget name="commandpanel2commands-Button3" type="button" size1024="924 746 954 766" z="15" hidden="" activateondown="">
+      </gadget>
+      <gadget name="commandpanel2commands-Button4" type="button" size1024="956 746 986 766" z="15" hidden="" activateondown="">
+      </gadget>
+      <gadget name="commandpanel2commands-Button5" type="button" size1024="988 746 1018 766" z="15" hidden="" activateondown="">
+      </gadget>
+    </gadget>
+  </gadget>
+  <gadget name="SocketPanel2" type="gadget" size1024="822 628 1024 768" hidden="" z="7">
+  	<gadget name="uhcFrame-SocketPanel2BendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.796875 0.171875 0.921875 0.296875"/>
+  	<gadget name="uhcFrame-SocketPanel2BendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.640625 0.171875 0.765625 0.296875"/>
+  	<gadget name="uhcFrame-SocketPanel2A" type="gadget" transparent="" size1024="822 641 1024 768" z="7" background="ui\ingame\ingame_ui_small_04x_ypack" texturecoords="0 0.0246071 0.642578 0.265"/>
+  	<gadget name="uhcFrame-SocketPanel2" type="gadget" transparent="" size1024="832 628 1014 641" z="7" background="ui\ingame\ingame_ui_small_04x_ypack" texturecoords="0.0318108 0 0.610767 0.0246071"/>
+    <gadget name="SocketPanel2-portrait" type="gadget" size1024="831 654 887 729" z="11">
+    </gadget>
+    <gadget name="SocketPanel2-textUnitLabel" z="13" type="formatText" background="" textfont="StatText" textcenterhoriz="" textcentervert="" textfontsize="12" textcolor="255 255 255" textjustifycenter="" size1024="827 633 1019 653">
+    </gadget>
+    <gadget name="SocketPanel2-textDescription" z="13" type="formatText" background="" textfont="StatText" textcenterhoriz="" textfontsize="12" textcolor="255 255 255" textjustifycenter="" size1024="895 654 1017 763">
+    </gadget>
+  </gadget>
+  <gadget name="TreasurePanel" type="gadget" size1024="822 628 1024 768" hidden="" z="7">
+  	<gadget name="uhcFrame-TreasurePanelBendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.796875 0.171875 0.921875 0.296875"/>
+  	<gadget name="uhcFrame-TreasurePanelBendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.640625 0.171875 0.765625 0.296875"/>
+  	<gadget name="uhcFrame-TreasurePanelA" type="gadget" transparent="" size1024="822 641 1024 768" z="7" background="ui\ingame\ingame_ui_small_04x_ypack" texturecoords="0 0.0246071 0.642578 0.265"/>
+  	<gadget name="uhcFrame-TreasurePanel" type="gadget" transparent="" size1024="832 628 1014 641" z="7" background="ui\ingame\ingame_ui_small_04x_ypack" texturecoords="0.0318108 0 0.610767 0.0246071"/>
+    <gadget name="TreasurePanel-portrait" type="gadget" size1024="831 654 887 729" z="11">
+    </gadget>
+    <gadget name="TreasurePanel-textUnitLabel" z="13" type="formatText" background="" textfont="StatText" textcenterhoriz="" textcentervert="" textfontsize="12" textcolor="255 255 255" textjustifycenter="" size1024="827 633 1019 653">
+    </gadget>
+    <gadget name="TreasurePanel-textTreasure" z="13" type="formatText" background="" textfont="AgeUpgradeMedium" textfontsize="17" textcolor="255 255 255" size1024="1100 0 1110 10">
+    </gadget>
+    <gadget name="TreasurePanel-textTreasureItem" z="13" type="formatText" background="" textfont="StatText" textfontsize="12" textcolor="255 255 255" size1024="895 654 1017 684">
+    </gadget>
+    <gadget name="TreasurePanel-textGuardian" z="13" type="formatText" background="" textfont="StatText" textfontsize="12" textcolor="255 255 255" size1024="895 684 1017 698">
+    </gadget>
+    <gadget name="TreasurePanel-textGuard0" z="13" type="formatText" background="" textfont="StatText" textfontsize="12" textcolor="255 255 255" size1024="895 698 1017 712">
+    </gadget>
+    <gadget name="TreasurePanel-textGuard1" z="13" type="formatText" background="" textfont="StatText" textfontsize="12" textcolor="255 255 255" size1024="895 712 1017 726">
+    </gadget>
+    <gadget name="TreasurePanel-textGuard2" z="13" type="formatText" background="" textfont="StatText" textfontsize="12" textcolor="255 255 255" size1024="895 726 1017 740">
+    </gadget>
+  </gadget>
+</layout>

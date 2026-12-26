@@ -1,0 +1,37 @@
+{
+ "contract": 1,
+ "name": "auto-scout",
+ "title": "Auto scout",
+ "description": "Flying scouts explore on their own; the envoy and the explorers get buttons to switch it on and off.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "auto-scout-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "autoScout"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "ce0b825b45e51ddf768ba7c669318bd29fc0dbbb08e643e08ddbdaa3d00d0474",
+  "README.txt": "8ad7b1bde509512b4b1ed60a274c1144a61ec69f29d5de66cb6ea149996fe47f",
+  "files/art/ui/command/uhc_autoscout_start.ddt": "5225594fe1a473a55726a954675fd540d5811d0d1570b1531a56dd78ada7a204",
+  "files/art/ui/command/uhc_autoscout_stop.ddt": "1138470a26bc8571fddbc3dc14aed7ef65da646803f82100f294fb44200d60f1",
+  "files/data/tactics/wolautoscoutflyer.tactics": "8d6a7e5d6a669dcbca704620bc67113bd25aad2fbceace2342e9f58b48d32d63",
+  "files/data/tactics/wolenvoyautoscout.tactics": "cb19ca8cb40d6bd004b859a131b88481464e9776a6ec18b2289c2df7fd37a4b4"
+ },
+ "size": 57943,
+ "edits": [
+  "data/protounitcommands.xml",
+  "data/protoy.xml",
+  "data/stringtabley.xml",
+  "data/uhc/customprotounitcommands.xml"
+ ],
+ "readme": "README.txt"
+}

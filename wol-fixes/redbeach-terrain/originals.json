@@ -1,0 +1,16 @@
+{
+ "targets": {
+  "art/War of the Triple Alliance/Nature/red_beach_grass.ddt": "35f5aa6fcd6b1ddc29e13adbb85badf7fafe8d8c9d4f75970960b4c77be8a018",
+  "art/terrain/terraintypes.xml": "a62f525b0b20fd262562a84a1e846b2208d96680d1876594f0fc898791bd1859",
+  "art/terrain/wotta/red beach/dirt.ddt": "42957daa00dfaad4cb6475e99279df92eb8f524c5c6cceab509834f666e9bf2f",
+  "art/terrain/wotta/red beach/grass1.ddt": "af071b828293ebadc89c6ab85033bafd1113065929c55ede18b75856f8f1a80d",
+  "art/terrain/wotta/red beach/grass1b.ddt": "e721860621b3469145b221bef71875e86be5e12884a07e90ee49715cb25ca2f3",
+  "art/terrain/wotta/red beach/grass1c.ddt": "7160816862c437a1a9fd8cb4b5fedd1b2cb856f32573bc8d695e4bd0ca8dcab2",
+  "art/terrain/wotta/red beach/grass1d.ddt": "6182621899054db461049c3c548fd633baa9914dda3c4420cf04359790ac7822",
+  "art/terrain/wotta/red beach/grass1e.ddt": "3f6bb45a0e5101c70b6a18945126153b9fc54fd834204759157de8692576ee92",
+  "art/terrain/wotta/red beach/grass2.ddt": "14880a53a818984354d26783dd93c4661a29d4a89f635a87dfa31ad0a94796fb",
+  "art/terrain/wotta/red beach/grass3.ddt": "93c434722439631e792c0ac03e2d228b10437fa9582f2d6c83068931c1ec5b40",
+  "art/terrain/wotta/red beach/grass3b.ddt": "0d1da180e4de4f3db4c4a71afa99a0a9fd60fbe877d4066fd8f86d907e8badd7"
+ },
+ "removes": {}
+}

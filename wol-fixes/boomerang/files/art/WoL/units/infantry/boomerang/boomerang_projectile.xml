@@ -1,0 +1,15 @@
+<animfile>
+	<component>
+		ModelComp
+		<assetreference type="GrannyModel">
+			<file>WoL\units\infantry\boomerang\boomerang_projectile</file>
+		</assetreference>
+	</component>
+	<anim>
+		Idle
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\infantry\boomerang\boomerang_spin</file>
+		</assetreference>
+		<component>ModelComp</component>
+	</anim>
+</animfile>

@@ -1,0 +1,19 @@
+{
+ "contract": 1,
+ "name": "_common",
+ "title": "Shared code of the packs",
+ "description": "The applier the file packs share (not a pack to apply).",
+ "version": "0.13.3",
+ "files": [
+  "zipfix.py",
+  "pack.json"
+ ],
+ "hidden": true,
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "hashes": {
+  "zipfix.py": "044bc1f304ad93c282a754d1b209c8e10c6305819eeb190e7d8670a550677a09"
+ },
+ "size": 12232
+}

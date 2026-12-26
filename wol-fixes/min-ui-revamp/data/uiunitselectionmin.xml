@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout>
+	<gadget name="unitselectionpanel" type="unitselectionpanel" size1024="244 628 780 768" z="105">
+		<gadget name="unitselectionpanel-showCommands" type="button" size1024="1100 0 1110 10" z="125" foreground="ui\ingame\ingame_ui_tab_command_ypack" texturecoords="0 0 1 0.21484375" mouseovertext="$$42185$$Available Commands">
+			<command>uiShowCommandPanel()</command>
+		</gadget>
+		<gadget name="unitselectionpanel-showStats" type="button" size1024="1100 0 1110 10" z="125" foreground="ui\ingame\ingame_ui_tab_command_ypack" texturecoords="0 0 1 0.21484375" mouseovertext="$$42184$$Unit Information">
+			<command>uiShowStatPanel()</command>
+		</gadget>
+	<!--gadget name="unitborder" Type="gadget" background="ui/WOL/Unit_border" z="4" size1024="625 0 916 30" donthighlight="">
+		<gadget name="Artillery-Avaible" type="formatText" transparent="" textcenterhoriz="" size1024="648 0 658 30" donthighlight="" anchortooltiptopright="" datarefreshrate="100" textcolor="255 255 255" textfont="NumbersFont" mouseovertext="Click here to find Idle Artillery" textfontsize="12" textcentervert="" z="9" background="">{numUnits(AbstractArtillery)}</gadget>
+			<gadget name="Iconartillery" type="FormatText" textcenterhoriz="" size1024="628 3 648 29" donthighlight="" anchortooltiptopright="" background="ui/WOL/art2"></gadget>
+				<gadget name="Artillery-idle-button" type="stateButton" size1024="648 0 658 30" foreground="" donthighlight="" activateondown="" z="10">
+				<command>uiFindIdleType("AbstractArtillery")</command>
+				</gadget>
+		<gadget name="Cav-Avaible" type="formatText" transparent="" textcenterhoriz="" size1024="690 0 715 30" donthighlight="" anchortooltiptopright="" datarefreshrate="100" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" mouseovertext="Click here to find Idle Cavaly" textcentervert="" z="9" background="">{numUnits(AbstractCavalry)}</gadget>
+			<gadget name="Iconcav" type="formatText" textcenterhoriz="" size1024="670 3 695 27" donthighlight="" anchortooltiptopright="" background="ui/WOL/cav"></gadget>
+				<gadget name="Cav-idle-button" type="stateButton" size1024="690 0 715 30" foreground="" donthighlight="" activateondown="" z="10">
+				<command>uiFindIdleType("AbstractCavalry")</command>
+				</gadget>
+		<gadget name="Inf-Avaible" type="formatText" transparent="" textcenterhoriz="" size1024="745 0 765 30" donthighlight="" anchortooltiptopright="" datarefreshrate="100" textcolor="255 255 255" mouseovertext="Click here to find Idle Infantry" textfont="NumbersFont" textfontsize="12" textcentervert="" z="9" background="">{numUnits(AbstractInfantry)}</gadget>
+			<gadget name="IconInf" type="formatText" textcenterhoriz="" size1024="720 3 740 27" donthighlight="" anchortooltiptopright="" background="ui/WOL/inf"></gadget>
+				<gadget name="Inf-idle-button" type="stateButton" size1024="745 0 765 30" foreground="" donthighlight="" activateondown="" z="10">
+				<command>uiFindIdleType("AbstractInfantry")</command>
+				</gadget>
+		<gadget name="Mil-Avaible" type="formatText" transparent="" textcenterhoriz="" size1024="790 0 820 30" donthighlight="" anchortooltiptopright="" datarefreshrate="100" textcolor="255 255 255" textfont="NumbersFont" mouseovertext="Click here to find Idle Military" textfontsize="12" textcentervert="" z="9" background="">{numUnits(Military)}</gadget>
+			<gadget name="IconALL" type="formatText" transparent="" textcenterhoriz="" size1024="775 3 795 27" donthighlight="" anchortooltiptopright="" background="ui/WOL/all"></gadget>
+				<gadget name="mil-idle-button" type="stateButton" foreground="" donthighlight="" activateondown="" size1024="790 0 820 30" z="10">
+				<command>uiFindIdleType("Military")</command>
+				</gadget>
+	</gadget-->
+		<gadget name="unitselectionpanel-unit" type="gadget" size1024="244 628 780 768" z="105">
+			<gadget name="uhcFrame-ropeStats" type="gadget" transparent="" size1024="307 633 312 768" z="106" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.429688 0.488281 0.443359 0.711914"/>
+			<gadget name="uhcFrame-ropeNames" type="gadget" transparent="" size1024="310 666 776 670" z="106" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.443359 0.517578 0.654297 0.523438"/>
+			<gadget name="uhcFrame-names" type="gadget" size1024="310 628 780 668" z="104"><gadget name="uhcFrame-namesA" type="gadget" transparent="" size1024="310 628 770 641" z="104" background="ui\ingame\ingame_ui_small_02_ypack" texturecoords="0.015625 0.121094 0.659824 0.145215"/><gadget name="uhcFrame-namesB" type="gadget" transparent="" size1024="310 641 780 668" z="104" background="ui\ingame\ingame_ui_small_02_ypack" texturecoords="0.015625 0.145215 0.673828 0.195312"/></gadget>
+			<gadget name="uhcFrame-body" type="gadget" size1024="310 668 780 768" z="104"><gadget name="uhcFrame-bodyA" type="gadget" transparent="" size1024="310 668 780 768" z="104" background="ui\ingame\ingame_ui_small_02_ypack" texturecoords="0.015625 0.121094 0.673828 0.269531"/></gadget>
+			<gadget name="uhcFrame-stats" type="gadget" size1024="244 628 310 768" z="104"><gadget name="uhcFrame-statsA" type="gadget" transparent="" size1024="254 628 310 641" z="104" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.039536 0.452148 0.195312 0.47627"/><gadget name="uhcFrame-statsB" type="gadget" transparent="" size1024="244 641 310 768" z="104" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.0117188 0.47627 0.195312 0.711914"/></gadget>
+			<gadget name="uhcFrame-UnitTop" type="gadget" transparent="" size1024="299 628 725 633" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.117188 0.000976562 0.527344 0.00976562"/>
+			<gadget name="uhcFrame-UnitTopLeft" type="gadget" transparent="" size1024="254 628 299 633" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.0198864 0.000976562 0.109375 0.00976562"/>
+			<gadget name="uhcFrame-UnitTopRight" type="gadget" transparent="" size1024="725 628 770 633" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.533203 0.000976562 0.622692 0.00976562"/>
+			<gadget name="uhcFrame-UnitLeft" type="gadget" transparent="" size1024="244 641 249 685" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.0250901 0.00878906 0.109375"/>
+			<gadget name="uhcFrame-UnitLeftLow" type="gadget" transparent="" size1024="244 685 249 768" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.111328 0.00878906 0.220703"/>
+			<gadget name="uhcFrame-UnitRight" type="gadget" transparent="" size1024="775 641 780 685" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.0250901 0.642578 0.109375"/>
+			<gadget name="uhcFrame-UnitRightLow" type="gadget" transparent="" size1024="775 685 780 768" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.111328 0.642578 0.220703"/>
+			<gadget name="uhcFrame-UnitBendTopLeft" type="gadget" transparent="" size1024="244 628 254 641" z="109" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.171875 0.140625 0.296875"/>
+			<gadget name="uhcFrame-UnitBendTopRight" type="gadget" transparent="" size1024="770 628 780 641" z="109" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.171875 0.296875 0.296875"/>
+			<gadget name="uhcFrame-StatsKnot" type="gadget" transparent="" size1024="306 628 314 636" z="110" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.654297 0.472656 0.668945 0.487305"/>
+			<gadget name="uhcFrame-NamesKnot" type="gadget" transparent="" size1024="306 664 314 672" z="110" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.654297 0.472656 0.668945 0.487305"/>
+			<gadget name="uhcFrame-column0" type="gadget" transparent="" size1024="474 670 477 768" z="106" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.220703"/>
+			<gadget name="uhcFrame-column1" type="gadget" transparent="" size1024="574 670 577 768" z="106" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.220703"/>
+			<gadget name="uhcFrame-column2" type="gadget" transparent="" size1024="675 670 678 768" z="106" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.220703"/>
+			<gadget name="unitselectionpanel-uhcStat0Icon" type="gadget" background="ui\uhc\empty" size1024="251 748 266 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 748 306 768" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStat1Icon" type="gadget" background="ui\uhc\empty" size1024="251 729 266 749" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 729 306 749" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStat2Icon" type="gadget" background="ui\uhc\empty" size1024="251 710 266 730" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 710 306 730" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStat3Icon" type="gadget" background="ui\uhc\empty" size1024="251 691 266 711" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 691 306 711" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStat4Icon" type="gadget" background="ui\uhc\empty" size1024="251 672 266 692" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat4" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 672 306 692" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStat5Icon" type="gadget" background="ui\uhc\empty" size1024="251 653 266 673" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat5" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 653 306 673" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStat6Icon" type="gadget" background="ui\uhc\empty" size1024="251 634 266 654" z="108"/>
+			<gadget name="unitselectionpanel-uhcStat6" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="268 634 306 654" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStatSide1Icon" type="gadget" background="ui\uhc\empty" size1024="280 729 295 749" z="108"/>
+			<gadget name="unitselectionpanel-uhcStatSide1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="297 729 310 749" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStatSide2Icon" type="gadget" background="ui\uhc\empty" size1024="280 710 295 730" z="108"/>
+			<gadget name="unitselectionpanel-uhcStatSide2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="297 710 310 730" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStatSide3Icon" type="gadget" background="ui\uhc\empty" size1024="280 691 295 711" z="108"/>
+			<gadget name="unitselectionpanel-uhcStatSide3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="297 691 310 711" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcStatus" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="316 653 495 668" z="108" datarefreshrate=".5" textcolor="255 220 90" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Name" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="378 668 433 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0NameSmall" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="378 668 433 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="8" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0DamageIcon" type="gadget" background="ui\uhc\empty" size1024="434 668 449 688" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Damage" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="451 668 483 688" z="108" datarefreshrate=".5" textcolor="110 200 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Trait0Icon" type="gadget" background="ui\uhc\empty" size1024="378 688 393 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Trait0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="395 688 434 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus0Icon" type="gadget" background="ui\uhc\empty" size1024="378 728 393 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="395 728 434 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Trait1Icon" type="gadget" background="ui\uhc\empty" size1024="434 688 449 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Trait1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="451 688 483 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus1Icon" type="gadget" background="ui\uhc\empty" size1024="434 728 449 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="451 728 483 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Trait2Icon" type="gadget" background="ui\uhc\empty" size1024="378 708 393 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Trait2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="395 708 434 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus2Icon" type="gadget" background="ui\uhc\empty" size1024="378 748 393 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="395 748 434 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Trait3Icon" type="gadget" background="ui\uhc\empty" size1024="434 708 449 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Trait3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="451 708 483 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus3Icon" type="gadget" background="ui\uhc\empty" size1024="434 748 449 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack0Bonus3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="451 748 483 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Name" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="478 668 533 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1NameSmall" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="478 668 533 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="8" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1DamageIcon" type="gadget" background="ui\uhc\empty" size1024="534 668 549 688" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Damage" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="551 668 583 688" z="108" datarefreshrate=".5" textcolor="110 200 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Trait0Icon" type="gadget" background="ui\uhc\empty" size1024="478 688 493 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Trait0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="495 688 534 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus0Icon" type="gadget" background="ui\uhc\empty" size1024="478 728 493 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="495 728 534 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Trait1Icon" type="gadget" background="ui\uhc\empty" size1024="534 688 549 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Trait1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="551 688 583 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus1Icon" type="gadget" background="ui\uhc\empty" size1024="534 728 549 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="551 728 583 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Trait2Icon" type="gadget" background="ui\uhc\empty" size1024="478 708 493 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Trait2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="495 708 534 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus2Icon" type="gadget" background="ui\uhc\empty" size1024="478 748 493 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="495 748 534 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Trait3Icon" type="gadget" background="ui\uhc\empty" size1024="534 708 549 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Trait3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="551 708 583 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus3Icon" type="gadget" background="ui\uhc\empty" size1024="534 748 549 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack1Bonus3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="551 748 583 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Name" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="578 668 634 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2NameSmall" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="578 668 634 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="8" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2DamageIcon" type="gadget" background="ui\uhc\empty" size1024="635 668 650 688" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Damage" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="652 668 684 688" z="108" datarefreshrate=".5" textcolor="110 200 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Trait0Icon" type="gadget" background="ui\uhc\empty" size1024="578 688 593 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Trait0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="595 688 635 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus0Icon" type="gadget" background="ui\uhc\empty" size1024="578 728 593 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="595 728 635 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Trait1Icon" type="gadget" background="ui\uhc\empty" size1024="635 688 650 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Trait1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="652 688 684 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus1Icon" type="gadget" background="ui\uhc\empty" size1024="635 728 650 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="652 728 684 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Trait2Icon" type="gadget" background="ui\uhc\empty" size1024="578 708 593 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Trait2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="595 708 635 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus2Icon" type="gadget" background="ui\uhc\empty" size1024="578 748 593 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="595 748 635 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Trait3Icon" type="gadget" background="ui\uhc\empty" size1024="635 708 650 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Trait3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="652 708 684 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus3Icon" type="gadget" background="ui\uhc\empty" size1024="635 748 650 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack2Bonus3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="652 748 684 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Name" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="679 668 734 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3NameSmall" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="679 668 734 688" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="StatAreaText" textfontsize="8" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3DamageIcon" type="gadget" background="ui\uhc\empty" size1024="735 668 750 688" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Damage" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="752 668 784 688" z="108" datarefreshrate=".5" textcolor="110 200 255" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Trait0Icon" type="gadget" background="ui\uhc\empty" size1024="679 688 694 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Trait0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="696 688 735 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus0Icon" type="gadget" background="ui\uhc\empty" size1024="679 728 694 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus0" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="696 728 735 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Trait1Icon" type="gadget" background="ui\uhc\empty" size1024="735 688 750 708" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Trait1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="752 688 784 708" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus1Icon" type="gadget" background="ui\uhc\empty" size1024="735 728 750 748" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus1" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="752 728 784 748" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Trait2Icon" type="gadget" background="ui\uhc\empty" size1024="679 708 694 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Trait2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="696 708 735 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus2Icon" type="gadget" background="ui\uhc\empty" size1024="679 748 694 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus2" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="696 748 735 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Trait3Icon" type="gadget" background="ui\uhc\empty" size1024="735 708 750 728" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Trait3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="752 708 784 728" z="108" datarefreshrate=".5" textcolor="150 235 130" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus3Icon" type="gadget" background="ui\uhc\empty" size1024="735 748 750 768" z="108"/>
+			<gadget name="unitselectionpanel-uhcAttack3Bonus3" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="752 748 784 768" z="108" datarefreshrate=".5" textcolor="255 180 80" textfont="StatText" textfontsize="12" textcentervert=""></gadget>
+			<gadget name="unitselectionpanel-uhcNameAsideSmall" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="628 648 772 668" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="SmallIngame" textfontsize="12" textcentervert="" textjustifyright=""></gadget>
+			<gadget name="unitselectionpanel-uhcNameAside" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="628 648 772 668" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="TimerDisplays" textfontsize="18" textcentervert="" textjustifyright=""></gadget>
+			<gadget name="unitselectionpanel-uhcNameSmall" type="formatText" background="" textmarkup="" formattextusedatareplace="" size1024="316 639 495 661" z="108" datarefreshrate=".5" textcolor="255 255 255" textfont="SmallIngame" textfontsize="12" textcentervert=""></gadget>
+
+			<gadget name="unitselectionpanel-unitPortrait" type="button" background="" size1024="312 670 372 750" z="110">
+			</gadget>
+			<gadget name="unitselectionpanel-unitTypeName" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="TimerDisplays" textfontsize="18" size1024="316 639 495 661" z="107">
+			<gadget name="unitselectionpanel-unitPlayerName" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="ScoreFont" textfontsize="12" size1024="545 642 756 658" z="107" textjustifyright=""/>
+			<gadget name="unitselectionpanel-unitHitPointsLabel" type="formatText" textwrapon="" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="StatText" textfontsize="10" size1024="1100 0 1110 10" z="107"/>
+    		<gadget name="unitselectionpanel-unitHitPointsValue" type="formatText" texttruecentervert="" background="" transparent="" textcolor="255 255 255" textfont="NumbersFont" textfontsize="12" size1024="307 752 377 767" z="112" textcenterhoriz=""/>
+			<gadget name="unitselectionpanel-unitResistsLabel" type="formatText" texttruecentervert="" textcolor="255 255 255" textfont="StatText" textfontsize="10" size1024="1100 0 1110 10" z="107"/>
+            <gadget name="unitselectionpanel-unitResistsValue" type="formatText" textcentervert="" textmarkup="" formattextusedatareplace="" textcolor="255 255 255" textfont="StatText" textfontsize="10" size1024="1100 0 1110 10" z="107">
+			</gadget>
+			<gadget name="unitselectionpanel-unitHealthBarGreen" type="progressBar" size1024="312 752 372 767" z="110" progressbarbackground="ui\ingame\ui_health_bar" progressbarbackgroundsize="104 8" progressbarmask="ui\ingame\ingame_ui_health_green">
+							</gadget>
+			<gadget name="unitselectionpanel-unitHealthBarYellow" type="progressBar" size1024="312 752 372 767" z="110" progressbarbackground="ui\ingame\ui_health_bar" progressbarbackgroundsize="104 8" progressbarmask="ui\ingame\ingame_ui_health_yellow">
+							</gadget>
+			<gadget name="unitselectionpanel-unitHealthBarRed" type="progressBar" size1024="312 752 372 767" z="110" progressbarbackground="ui\ingame\ui_health_bar" progressbarbackgroundsize="104 8" progressbarmask="ui\ingame\ingame_ui_health_red">
+							</gadget>			
+			<gadget name="unitselectionpanel-unitResourceLabel" type="formatText" size1024="1100 0 1110 10" texttruecentervert="" textmarkup="" formattextusedatareplace="" textwrapon="" textfont="StatText" textfontsize="10" z="107"/>
+			<gadget name="unitselectionpanel-unitResourceValue" type="formatText" size1024="545 649 770 667" texttruecentervert="" textmarkup="" formattextusedatareplace="" textwrapon="" textfont="StatText" textfontsize="12" z="107" textjustifyright=""/>
+			<gadget name="unitselectionpanel-unitResourceRateLabel" type="formatText" size1024="1100 0 1110 10" texttruecentervert="" textmarkup="" formattextusedatareplace="" textwrapon="" textfont="StatText" textfontsize="10" z="107"/>
+			<gadget name="unitselectionpanel-unitResourceRateValue" type="formatText" size1024="545 649 770 667" texttruecentervert="" textmarkup="" formattextusedatareplace="" textwrapon="" textfont="StatText" textfontsize="12" z="107" textjustifyright=""/>
+			<gadget name="unitselectionpanel-StackLabel0" type="formatText" size1024="1100 0 1110 10" texttruecentervert="" textmarkup="" formattextusedatareplace="" textwrapon="" textfont="StatText" textfontsize="10" z="107"/>
+			<gadget name="unitselectionpanel-StackLabel1" type="formatText" size1024="1100 0 1110 10" texttruecentervert="" textmarkup="" formattextusedatareplace="" textcentervert="" textfont="StatText" textfontsize="10" z="107"/>
+			<gadget name="unitselectionpanel-StackLabel2" type="formatText" size1024="1100 0 1110 10" texttruecentervert="" textmarkup="" formattextusedatareplace="" textcentervert="" textfont="StatText" textfontsize="10" z="107"/>
+			<gadget name="unitselectionpanel-unitPortraitCountBackground" type="gadget" background="ui\ingame\ingame_ui_small_02_ypack" transparent="" size1024="1100 0 1110 10" z="107" texturecoords="0.861328125 0.62890625 0.923828125 0.69140625"/>
+			<gadget name="unitselectionpanel-unitPortraitCount" textfont="TimerDisplays" textfontsize="16" type="formatText" formattextbottomfill="" textjustifyright="" transparent="" textcolor="255 255 255" size1024="1100 0 1110 10" z="108"/>
+		</gadget>
+
+		<gadget name="unitselectionpanel-stackQueue" type="gadget" size1024="310 628 780 668" z="107">
+			<gadget name="unitselectionpanel-buttonArea" type="gadget" size1024="310 632 714 668" z="107"/>
+			<gadget name="unitselectionpanel-unitStackButton0" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton1" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton2" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton3" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton4" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton5" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton6" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton7" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButton8" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButtonBig0" textfont="TimerDisplays" textfontsize="12" type="button" size1024="330 634 354 666" z="108" activateondown=""/>
+			<gadget name="unitselectionpanel-unitStackButtonBigBackground" type="gadget" size1024="328 632 356 668" z="107" activateondown="" background="ui\ingame\ingame_ui_small_02_ypack" texturecoords="0.857421875 0.72265625 0.927734375 0.79296875"/>
+		</gadget>
+			<gadget name="unitselectionpanel-uhcOwnerBoard" type="gadget" transparent="" size1024="758 640 773 660" z="107" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.208984 0.242188 0.625 0.297852"/>
+			<gadget name="unitselectionpanel-uhcOwnerColour" type="gadget" transparent="" size1024="761 644 770 656" z="108"/>
+	</gadget>
+
+
+
+	</gadget>
+</layout>
