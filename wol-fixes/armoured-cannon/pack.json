@@ -38,6 +38,10 @@
    "mode": "multi"
   },
   {
+   "line": "keepModeChange Fahrpanzer",
+   "mode": "multi"
+  },
+  {
    "line": "groupKeepsPace Fahrpanzer",
    "mode": "multi"
   }
@@ -47,8 +51,8 @@
  "hashes": {
   "apply_fix.py": "d9194bc3b6a82a1f6d6bb5f88a4242cb21d0dec0617a8b3ac23c79a345fa72f2",
   "originals.json": "a88776e1da8d9bdd375e80b093b74525b05ecf6092a26749238b0d0c9654933d",
-  "README.txt": "3bb1ccb97230f024b56eebc00c5b86819d0ee5b9cb594e9a71ce70a37adefa2f",
-  "MANUAL.md": "5a12e824365bc89aa892541604e140bfac0e88de0b6eff3bbd02e4cd9e1b9da8",
+  "README.txt": "a0dfa16ce385d4dad630d103d6249bc9aae67030f990ecd5d7143c1dd4951fb6",
+  "MANUAL.md": "4fdcfa236d49930d15ab1636c86f54e88706d992a1ff81c87a4a51fe12ecdcb0",
   "files/art/units/artillery/Fahrpanzer/armoured_body.ddt": "bc7a79099cfb51be4bc1e781bdde48bebc040697c73987732104ae271d011800",
   "files/art/units/artillery/Fahrpanzer/armoured_body_b.ddt": "f68fc90ef1a0babdf361e72af59c11a5652c9678b9cbb3122a741c0078922e85",
   "files/art/units/artillery/Fahrpanzer/armoured_crew.xml": "40b0a0cf6701cc6ad8ccbc962d8bb852af4672a4aee9f781aa8002e1593ab641",
@@ -90,8 +94,8 @@
   "files/art/units/artillery/Fahrpanzer/armoured_wheel.ddt": "a4a203dc3bfc55692ae23c14d0c8b277812f5374aab5bbe5ce5cfec78f60e7c8",
   "files/art/units/artillery/Fahrpanzer/armoured_wheel_b.ddt": "70299f934acdce9ada734ba954142f9c45697d3b72b447906b4642f9b0302352",
   "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "349fe37a33bcf48d1cf17d27799d6c2941f71dcb929f7ce84d08846f5f698fbf",
-  "files/data/tactics/fahrpanzer.tactics": "cc8ebaef5c8579e21d126989a2b4c4520ed5c92c81a39ac164f1bab14c3d6919"
+  "files/data/tactics/fahrpanzer.tactics": "2a24a718c00a8cbf2fcc8eb803b7f3206407975e663cd2bc313b728b912c7c8f"
  },
- "size": 2477405,
+ "size": 2477596,
  "manual": "MANUAL.md"
 }

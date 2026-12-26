@@ -90,10 +90,12 @@ packs, put all three units in this single line:
 The key takes the attack's <turret> from the tactics above; without the line the units work, the gun facing
 ahead.
 
-Two more keys of the DLL of 2026-12-25 or later, optional, in the same file:
+Three more keys of the DLL of 2026-12-25 or later, optional, in the same file:
     groupKeepsPace GatlingCamel GatlingCamelDeployed
+    keepModeChange GatlingCamelDeployed
     attackOrderApproach
 groupKeepsPace: a group of only these units walks on at its pace after an order instead of forming up again first.
+keepModeChange: a new order lets the camel go on lying down or getting up instead of starting again.
 attackOrderApproach (all artillery): when the target of an order dies, the camel takes the nearest enemy
 in sight, one that needs no turn first.
 
@@ -258,8 +260,9 @@ archivo de puntería de cada unidad (el de GatlingCamelDeployed es de la versió
 DLL del 2026-11-26 o posterior). Sin la línea GatlingCamel funciona con el arma mirando al frente;
 GatlingCamelDeployed la necesita.
 
-Otras dos claves de la DLL del 2026-12-25 o posterior, opcionales, en el mismo archivo (las líneas están en la parte en
+Otras tres claves de la DLL del 2026-12-25 o posterior, opcionales, en el mismo archivo (las líneas están en la parte en
 inglés). groupKeepsPace: un grupo solo de estas unidades sigue a su paso tras una orden, sin volver a formar primero.
+keepModeChange: con una orden nueva el camello sigue echándose o levantándose, sin empezar otra vez.
 attackOrderApproach (toda la artillería): cuando muere el objetivo de una orden, el camello va por el
 enemigo más cercano que ve, primero por uno que no le obligue a girar.
 

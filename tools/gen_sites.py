@@ -642,6 +642,18 @@ SITES = [
     # hitchToMove: the group's member loop (FUN_004F9E05) gives artillery its tactic Limber when more than 50 m of the
     # way are left: fld [0C01BFCh] (6 B, replaced), 30 m for [player+4FCh] = 1, then the comparison at 0x6AA3C8.
     ("HitchToMoveLimit", 0x6AA3AA, 0x2D),
+    # the same key asks the game what its cannon can hit from where it stands, as FUN_0049E88E does here: the arguments and
+    # the call of 0x489ECC, int thiscall(tactic, unit, target, bool within range, 1, 0, 1, -1.0f); its head has another owner
+    ("HitchAttackAsk", 0x4F7247, 0x21),
+    # the same key: the pointer over a target asks 0x47C884, int thiscall(unit actions, id, proto, player, vector*, bool
+    # within range, 0, 0), ret 1Ch: the arguments and the call at 0x5967D6 (replaced)
+    ("PointerAsk", 0x5967C5, 0x18),
+    # keepModeChange: the update of a change of mode (FUN_004F6CA5): add [esi+68h],eax / mov eax,[esi+68h] / cmp
+    # eax,[esi+6Ch] (the hook, 9 B), and where it shows its clip: mov ecx,[esi+10h] / push esi / push eax / call 48713Ch
+    # (the hook, 10 B); the third is where it goes on when the clip is still showing
+    ("ModeChangeTime", 0x4F6D1D, 0x13),
+    ("ModeChangeShow", 0x4F7D0E, 0x1C),
+    ("ModeChangeClip", 0x4F7D3A, 0x0E),
     # the group's update (0x4F925A): it hands out the slots (call 0x4FB634), and it puts them in place (call 0x4FBC12)
     ("GroupAssignSlots", 0x4FB50D, 0x07),
     ("GroupPlaceSlots", 0x4FBBE5, 0x0D),

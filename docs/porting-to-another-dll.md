@@ -972,7 +972,25 @@ Code: [combat](porting-code/combat.md#hitchtomove).
 - **Hook** at `0x6AA3AA` (6 bytes, `fld [0C01BFCh]`), in FUN_004F9E05: ESI = the member, EBP = the group, ST0 = the metres it
   has left. For a listed unit whose tactic has no speed, and that was not deployed by a later order than the group's: `fld` 2.0f and go on at `0x6AA3C8`. Otherwise the stock load and `0x6AA3B0`.
   EAX, ECX, EDX and the flags are dead at both. The test must leave ST0 alone.
-- **Test in game:** a `Fahrpanzer` in Bombard ordered to attack a House 34 m away: it hitches up, goes to 29.5 m and fires.
+- **In range already:** before loading 2.0f, ask 0x489ECC (`int thiscall(tactic, unit, target, 1, 1, 0, 1, -1.0f)`, `ret 1Ch`) with
+  the first target of the unit's order; 0 or more: the stock load.
+- **Pointer:** the call at `0x5967D6` (5 bytes, `call 47C884h`: `int thiscall(unit actions, id, proto, player, vector*, bool within
+  range, 0, 0)`, `ret 1Ch`; the unit is `[ECX+4]`) goes to a function with the same arguments. For a listed unit whose answer is
+  not an attack, it asks again with 0 for "within range" and gives that answer only when it is 15.
+- **Test in game:** a `Fahrpanzer` in Bombard ordered to attack a House 34 m away: it hitches up, goes to 29.5 m and fires. In Bombard,
+  the pointer shows the sword over a House 100 m away.
+
+### keepModeChange
+
+Code: [combat](porting-code/combat.md#keepmodechange).
+
+- **Time hook** at `0x4F6D1D` (9 bytes, `01 46 68 8B 46 68 3B 46 6C`: `add [esi+68h],eax / mov eax,[esi+68h] / cmp eax,[esi+6Ch]`),
+  in the update of a change of tactic, FUN_004F6CA5; ESI = the action. All three are re-executed, the note is taken after the
+  first, and the flags of the `cmp` must reach the continuation `0x4F6D26`. ECX and EDX are dead.
+- **Show hook** at `0x4F7D0E` (10 bytes, `8B 4E 10 56 50 E8 ...`: `mov ecx,[esi+10h] / push esi / push eax / call 48713Ch`), in its first
+  update; ESI = the action, EAX = its animation. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
+  and the flags are dead at both.
+- **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 2 s after the first one.
 
 ### turretArc
 

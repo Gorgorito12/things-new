@@ -9,7 +9,7 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
    the file changes, so if yours has other changes, add yours to the pack's file. Keep the Windows line endings of the `.xml`
    files: with Unix line endings the game shows no unit. WoL's `horse.xml` stays as it is, but this file no longer uses it.
 3. Copy [`fahrpanzer.tactics`](files/data/tactics/fahrpanzer.tactics) into `data/tactics/`. It is `cannon.tactics` with a speed of 0
-   in `Bombard` and 2.5 seconds from `Bombard` to `Limber`.
+   in `Bombard` and 2 seconds from `Bombard` to `Limber`.
 4. In `data/protoy.xml`, in the unit `Fahrpanzer`, change `<Tactics>cannon.tactics</Tactics>` to
    `<Tactics>fahrpanzer.tactics</Tactics>`, and `<MaxVelocity>3.0000</MaxVelocity>` to `<MaxVelocity>3.4500</MaxVelocity>`.
 5. In `data/techtreey.xml`, add this effect to `GuardFahrpanzer`, `GuardFahrpanzerRo`, `GuardFahrpanzerBu`,
@@ -27,17 +27,18 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
    towBend Fahrpanzer
    towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
    hitchToMove Fahrpanzer
+   keepModeChange Fahrpanzer
    groupKeepsPace Fahrpanzer
    ```
 
-   The last three change where the unit goes, so in multiplayer every player needs the same lines.
+   The last four change how the unit moves, so in multiplayer every player needs the same lines.
 
 The bend is in the `<linksection>` entries of the model's component: the bed, the doors, the turret, the barrel and the rear
 wheels are behind the hitch, and the front axle, the shafts and the front wheels turn with the horse. The key finds two bones
 by their names, `bone_hold` (the carriage) and `bone_dome` (the turret), and turns them as the unit aims. Keep those names if you
 export the model again.
 
-Place the unit from the Scenario Editor to try it, and check the launch log for `applied` after each of the four keys. Without the
+Place the unit from the Scenario Editor to try it, and check the launch log for `applied` after each of the five keys. Without the
 DLL the new models and clips work, but the carriage bends less, it turns with the turret to aim, and a cannon in Bombard stands
 still when it is sent less than 50 m away: press Limber first.
 

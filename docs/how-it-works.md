@@ -7383,6 +7383,41 @@ Orders are numbered: the group has the number of its own at `[group+60h]`, and t
 order it came from at `[action+0Ch]`. The world tick, five times a second, remembers the number of the last change of each
 listed unit; when that is higher than the group's, the hook leaves the stock limit.
 
+**A target in range already.** An order given while the cannon deploys waits for the end of that change, and then its new group
+goes through this loop once before the attack starts, so the cannon hitched up beside its target. The hook now asks what the
+game asks (0x489ECC, with the unit, the target of its order and "within range"): when an attack answers, the stock limit
+stays. The target is found through the unit: its army `[[unit+0B4h]+14h]` in `[world+148h]`, that army's list of plans
+`[army+1Ch]` (`+28h` the plans, `+2Ch` how many), the one whose number `[plan+4]` is `[[unit+0B4h]+18h]`, and its first
+target entry `[plan+1Ch]`.
+
+**The sword over a far target.** The pointer asks each selected unit what it can do to what lies under it: 0x5967D6 calls
+0x47C884 (`int thiscall(unit actions, id, proto, player, vector*, bool within range, 0, 0)`; 15 is attack). It asks "within
+range", and 0x489ECC heeds that only for a unit that cannot move (its vtable `+8Ch`), as a building. A cannon deployed with a
+speed of 0 is one, so it answered nothing beyond its range. The call is replaced: when the answer is not an attack and the unit
+is listed, it is asked again without the range, and only an attack counts. Nothing else reads that answer.
+
+### keepModeChange
+
+**Why the change starts again in the stock exe.** A change of tactic is a unit action of type 2Ah: `[action+64h]` the new tactic,
+`[action+68h]` the ms gone, `[action+6Ch]` its length, `[action+70h]` its animation. Its update is FUN_004F6CA5. A right click
+makes a new order plan, and the destructor of the old one (FUN_004FFD55, 0x68C898) calls each member's vtable `+6Ch`
+(0x4947D4), which drops all it was doing, the change of mode included. In the same update the new group asks for the same
+tactic, and FUN_004F7C58 makes the action anew: 0 ms gone, the clip from its first frame. An order that arrives while a unit
+deploys at its target does not drop the action (it has no group then).
+
+**The two hooks**, both in FUN_004F6CA5 and only for the listed protos:
+- `UhcModeTimeHook` (0x4F6D1D, 9 bytes), after the update adds its time: it notes the unit, the new tactic, the ms gone and the
+  game time. Once the time is over it forgets them;
+- `UhcModeShowHook` (0x4F7D0E, 10 bytes), at the first update of an action, where it shows its clip: if the unit's last note is of the
+  same tactic and at most 100 ms of game time old, the action gets the ms gone. When the unit still shows the same animation, the
+  call that shows it (0x48713C) is skipped, so the clip and all that hangs from it go on (continue 0x4F7D3A); otherwise it is
+  shown and set to that point.
+
+`turretArc` holds the same action at 0x4F6CDB while its unit turns on its feet, only while 0 ms are gone. An action that goes
+on has more, so the unit does not turn again. What decides is the unit, the tactic and the game's clock, never what is drawn.
+
+`<length>` is read as a whole number of seconds: `2.5` gives 2000 ms, and the clip's pace is set to fit.
+
 ### attackOrderApproach
 
 **Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,

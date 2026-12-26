@@ -127,6 +127,7 @@ PAGES = {
                       "src/features/turretarc.cpp", "src/hooks/turretarc_hooks.asm"],
         "groupKeepsPace": ["src/features/groupkeepspace.cpp", "src/hooks/grouppace_hooks.asm"],
         "hitchToMove": ["src/features/hitchtomove.cpp", "src/hooks/hitchtomove_hooks.asm"],
+        "keepModeChange": ["src/features/keepmodechange.cpp", "src/hooks/keepmodechange_hooks.asm"],
         "accuracyTechs": ["src/features/accuracy.cpp"],
         "broadsideMuzzleLimit": ["src/features/broadside.cpp", "src/hooks/broadside_hooks.asm"],
         "broadsideSoundSet": ["src/features/broadsidesound.cpp", "src/hooks/broadsidesound_hooks.asm"],

@@ -98,6 +98,7 @@ Outcome ApplyMoveStart(const Config& config);
 Outcome ApplyTowBend(const Config& config);
 Outcome ApplyTowTurn(const Config& config);
 Outcome ApplyHitchToMove(const Config& config);
+Outcome ApplyKeepModeChange(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
@@ -547,6 +548,8 @@ inline constexpr Feature kFeatures[] = {
     {"groupKeepsPace", ApplyGroupKeepsPace},
     // No order constraint: its own site in the group update's member loop.
     {"hitchToMove", ApplyHitchToMove},
+    // keepModeChange: 0x4F6D1D and 0x4F7D0E are its own; turretArc's hook 0x4F6CDB lies between them and is not touched.
+    {"keepModeChange", ApplyKeepModeChange},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.

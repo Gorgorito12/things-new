@@ -1,7 +1,8 @@
 Cohete and Mussak on the shoulder, for Wars of Liberty
 
 In Engine Ext Manager, open Packs, select Cohete and Mussak on the shoulder
-and press Apply. The pack needs no key and no DLL.
+and press Apply. The manager turns on one key for it, groupKeepsPace; without
+the DLL the pack works too.
 
 Without the pack the launcher of the Cohete and the Mussak stands unfolded
 beside the gunner all the time, also when he walks. With it he carries the
@@ -22,6 +23,12 @@ of fire and cost stay the same: the shot and the reload last what they lasted
 (3 seconds for the Cohete, 5 for the Mussak) and the rocket leaves at the same
 moment.
 
+groupKeepsPace: several of them chosen together turn and walk on at their pace
+after an order. Without the key they walk round each other to form up again
+first, as they did before the pack, and lose about a fifth of the way in the
+first four seconds. It changes where the units go: in multiplayer every player
+needs it.
+
 The torch in his hand and the stick of dynamite are gone, because both hands
 hold the tube. The third leg of the stand stays folded, because the shoulder
 holds that end. The dark blotch under the unit is gone too.
@@ -35,4 +42,7 @@ Remove in Engine Ext Manager puts the previous files back.
 
 For console use, keep this folder beside wol-fixes/_common and run
 python apply_fix.py <WoL folder>. Use --check to inspect or --restore to undo
-the installation.
+the installation. The script does not write the key: add this line to
+engine-ext/engine-ext.cfg.
+
+groupKeepsPace Cohete Mussak

@@ -24,6 +24,7 @@ Contents:
 - [turretArc](#turretarc)
 - [groupKeepsPace](#groupkeepspace)
 - [hitchToMove](#hitchtomove)
+- [keepModeChange](#keepmodechange)
 - [accuracyTechs](#accuracytechs)
 - [broadsideMuzzleLimit](#broadsidemuzzlelimit)
 - [broadsideSoundSet](#broadsidesoundset)
@@ -12882,7 +12883,7 @@ Contract: [hitchToMove](../porting-to-another-dll.md#hitchtomove).
 
 Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `HitchToMoveLimit` `0x6AA3AA` (45 B).
+Sites: `HitchAttackAsk` `0x4F7247` (33 B), `PointerAsk` `0x5967C5` (24 B), `HitchToMoveLimit` `0x6AA3AA` (45 B).
 
 ### src/features/hitchtomove.cpp
 
@@ -12897,7 +12898,11 @@ Sites: `HitchToMoveLimit` `0x6AA3AA` (45 B).
 // hitchToMove: for the listed units, while their tactic has no speed, 2 m of way are enough. The order goes on when it is
 // hitched, and the attack deploys it again, as in stock beyond 50 m. An order on a target in range does not come here.
 // Orders are numbered as they are given. When the cannon was deployed by a later one than the group's, the player told it
-// to deploy on its way: it stays, as in stock.
+// to deploy on its way: it stays, as in stock. It stays too when the target of its order is within its range already: an order
+// given while it deploys waits for the end of that in a new group.
+// The pointer: the game asks a unit what it can do to what is under it (0x47C884), and a unit that cannot move only answers for
+// what is in its range, as a building does. So a deployed cannon showed no sword over a far enemy, though the right click
+// works. For the listed units the question at 0x5967D6 is asked again without the range.
 // Hook: hooks/hitchtomove_hooks.asm.
 #include <cstddef>
 #include <cstdint>
@@ -12920,6 +12925,16 @@ float g_hitchDistance = 2.0f;  // metres of way left; read by the hook
 namespace {
 
 constexpr std::uint8_t kChangesMode = 42;
+constexpr int kAttack = 15, kMove = 8, kMoveByGroup = 9;  // answers of 0x47C884; below 0: nothing
+
+// What the unit's tactic can hit: an action of it, or -1. `inRange`: from where it stands, when it cannot move.
+using AttackChoiceFn = int(__thiscall*)(const char* tactic, const char* unit, const char* target, int inRange, int, int, int,
+                                        float);
+const auto kAttackChoice = reinterpret_cast<AttackChoiceFn>(0x00489ECC);
+using PointerAskFn = int(__thiscall*)(void* manager, int id, int proto, int player, const float* at, int inRange, int, int);
+const auto kPointerAsk = reinterpret_cast<PointerAskFn>(0x0047C884);
+constexpr std::uint32_t kPointerCall = 0x005967D6;
+constexpr std::uint32_t kGameGlobal = 0x00C66234;
 
 std::vector<std::string> g_protos;
 std::map<std::int32_t, std::int32_t> g_ordered;  // by unit: the order of its last change of mode
@@ -12938,6 +12953,54 @@ bool Listed(const char* unit) {
     }
   }
   return false;
+}
+
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+const char* UnitById(const char* world, std::int32_t id) {
+  if (world == nullptr || id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  const char* unit = Field<const char* const*>(world, 0x0C)[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+// The first target of the order the unit walks for. The unit has the numbers of its army and of its plan; the army's plans
+// are in a list, by number (as 0x4F83E9 reads them).
+const char* TargetOf(const char* unit) {
+  const char* world = World();
+  const char* state = Field<const char*>(unit, 0xB4);
+  const auto army = state == nullptr ? -1 : Field<std::int32_t>(state, 0x14);
+  if (world == nullptr || army < 0 || army >= Field<std::int32_t>(world, 0x14C)) {
+    return nullptr;
+  }
+  const char* owner = Field<const char* const*>(world, 0x148)[army];
+  const char* list = owner == nullptr ? nullptr : Field<const char*>(owner, 0x1C);
+  if (list == nullptr) {
+    return nullptr;
+  }
+  const auto number = Field<std::int32_t>(state, 0x18), count = Field<std::int32_t>(list, 0x2C);
+  const auto* plans = Field<const char* const*>(list, 0x28);
+  for (std::int32_t i = 0; number >= 0 && plans != nullptr && i < count; ++i) {
+    if (plans[i] != nullptr && Field<std::int32_t>(plans[i], 0x04) == number) {
+      const auto* targets = Field<const std::int32_t*>(plans[i], 0x1C);
+      return targets != nullptr && Field<std::int32_t>(plans[i], 0x20) > 0 ? UnitById(world, targets[0]) : nullptr;
+    }
+  }
+  return nullptr;
+}
+
+// Instead of the call of 0x47C884 at 0x5967D6 (both take their arguments off the stack).
+int __fastcall PointerAsk(void* manager, void*, int id, int proto, int player, const float* at, int inRange, int a, int b) {
+  const int answer = kPointerAsk(manager, id, proto, player, at, inRange, a, b);
+  if (inRange == 0 || (answer >= 0 && answer != kMove && answer != kMoveByGroup) ||
+      !Listed(Field<const char*>(manager, 0x04))) {
+    return answer;
+  }
+  return kPointerAsk(manager, id, proto, player, at, 0, a, b) == kAttack ? kAttack : answer;
 }
 
 // A change of mode takes a second or more, so looking five times a second sees each one.
@@ -12968,7 +13031,8 @@ void Tick(char* world, std::int32_t) {
 
 }  // namespace
 
-// 1: a listed unit in a tactic with no speed, unless it was told to deploy after its group was told to go.
+// 1: a listed unit in a tactic with no speed, unless it was told to deploy after its group was told to go, or its target is
+// within its range.
 extern "C" int __stdcall UhcHitchesToMove(const char* unit, const char* group) {
   const char* proto = Field<const char*>(unit, 0x5C);
   const char* manager = Field<const char*>(unit, 0x58);
@@ -12986,6 +13050,10 @@ extern "C" int __stdcall UhcHitchesToMove(const char* unit, const char* group) {
   }
   const auto change = g_ordered.find(Field<std::int32_t>(unit, 0x10));
   if (change != g_ordered.end() && change->second > Field<std::int32_t>(group, 0x60)) {
+    return 0;
+  }
+  const char* target = TargetOf(unit);
+  if (target != nullptr && kAttackChoice(tactic, unit, target, 1, 1, 0, 1, -1.0f) >= 0) {
     return 0;
   }
   static int told = 0;
@@ -13010,8 +13078,10 @@ Outcome ApplyHitchToMove(const Config& config) {
     }
     g_protos.insert(g_protos.end(), line.begin(), line.end());
   }
-  if (!VerifyAll("hitchToMove", {&sites::kHitchToMoveLimit}) || !AddWorldTick(&Tick) ||
-      !WriteJmp(sites::kHitchToMoveLimit.va, reinterpret_cast<const void*>(&UhcHitchToMoveHook), 6)) {
+  if (!VerifyAll("hitchToMove", {&sites::kHitchToMoveLimit, &sites::kHitchAttackAsk, &sites::kPointerAsk}) ||
+      !AddWorldTick(&Tick) ||
+      !WriteJmp(sites::kHitchToMoveLimit.va, reinterpret_cast<const void*>(&UhcHitchToMoveHook), 6) ||
+      !WriteCall(kPointerCall, reinterpret_cast<const void*>(&PointerAsk))) {
     return Outcome::kFailed;
   }
   for (const std::string& proto : g_protos) {
@@ -13058,6 +13128,225 @@ short_way:
     fld g_hitchDistance
     jmp compareWay
 UhcHitchToMoveHook ENDP
+
+END
+```
+
+## keepModeChange
+
+Contract: [keepModeChange](../porting-to-another-dll.md#keepmodechange).
+
+Sites: `ModeChangeTime` `0x4F6D1D` (19 B), `ModeChangeShow` `0x4F7D0E` (28 B), `ModeChangeClip` `0x4F7D3A` (14 B).
+
+### src/features/keepmodechange.cpp
+
+```cpp
+// keepModeChange: a new order does not start a change of mode again: the unit goes on with the one under way.
+//
+// Stock: an order makes a new plan, and the end of the old one drops every action of its members (FUN_004FFD55, 0x68C898:
+// the unit's vtable +6Ch, 0x4947D4), a change of mode (unit action 2Ah) too. In the same update the new plan asks for the
+// same mode, so FUN_004F7C58 makes the action anew: its time ([action+68h]) from 0 and its clip from the first frame. A
+// cannon told again and again to go far never finished hitching up.
+//
+// keepModeChange: for the listed units the time gone is noted at every update of the action (0x4F6D1D). When an action
+// made at once after it changes to the same tactic, it takes that time, and the clip that is still showing goes on
+// (0x4F7D0E). Another tactic, or a pause in between, starts as in stock, and a mode button still does nothing until the
+// change ends. What decides is simulation state only: the unit, the tactic, the time.
+// Hooks: hooks/keepmodechange_hooks.asm.
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+extern "C" {
+void UhcModeShowHook();
+void UhcModeTimeHook();
+}
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;
+constexpr std::int32_t kPauseMs = 100;  // game time: an update is about 50 ms
+
+struct Change {
+  const char* world = nullptr;
+  std::int32_t to = -1;    // the tactic it changes to
+  std::int32_t gone = 0;   // ms
+  std::int32_t at = 0;     // game time of that update
+};
+
+std::vector<std::string> g_protos;
+std::map<std::int32_t, Change> g_changes;  // by unit
+
+using ShowFn = void(__thiscall*)(char* unit, std::int32_t animation, char* action);
+const auto kShow = reinterpret_cast<ShowFn>(0x0048713C);
+using LengthFn = float(__thiscall*)(const char* unit);  // of the clip the unit shows, s
+const auto kLength = reinterpret_cast<LengthFn>(0x004939BD);
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+bool Listed(const char* unit) {
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  for (const std::string& p : g_protos) {
+    if (name != nullptr && _stricmp(p.c_str(), name) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+// After the update has added its time.
+extern "C" void __stdcall UhcNoteModeChange(const char* action) {
+  const char* unit = Field<const char*>(action, 0x10);
+  const char* world = World();
+  if (world == nullptr || !Listed(unit)) {
+    return;
+  }
+  const std::int32_t id = Field<std::int32_t>(unit, 0x10), gone = Field<std::int32_t>(action, 0x68);
+  if (gone >= Field<std::int32_t>(action, 0x6C)) {
+    g_changes.erase(id);
+    return;
+  }
+  g_changes[id] = {world, Field<std::int32_t>(action, 0x64), gone, Field<std::int32_t>(world, 0x108)};
+}
+
+// A change of mode is about to show its clip, at its start. 0: as in stock. 1: it goes on, and its clip is still showing.
+// 2: it goes on, and its clip has been shown from there.
+extern "C" int __stdcall UhcResumeModeChange(char* action) {
+  char* unit = Field<char*>(action, 0x10);
+  const char* world = World();
+  if (world == nullptr || !Listed(unit)) {
+    return 0;
+  }
+  const auto found = g_changes.find(Field<std::int32_t>(unit, 0x10));
+  if (found == g_changes.end()) {
+    return 0;
+  }
+  const Change change = found->second;
+  const std::int32_t pause = Field<std::int32_t>(world, 0x108) - change.at, length = Field<std::int32_t>(action, 0x6C);
+  if (change.world != world || pause < 0 || pause > kPauseMs || change.to != Field<std::int32_t>(action, 0x64) ||
+      change.gone >= length) {
+    return 0;
+  }
+  *reinterpret_cast<std::int32_t*>(action + 0x68) = change.gone;
+  static int told = 0;
+  if (told < 20) {
+    ++told;
+    uhc::Log(L"keepModeChange: unit %d goes on with its change of mode, %d of %d ms gone", Field<std::int32_t>(unit, 0x10),
+             change.gone, length);
+  }
+  char* visual = Field<char*>(unit, 0x60);
+  const std::int32_t clip = Field<std::int32_t>(action, 0x70);
+  const char* shown = visual == nullptr ? nullptr : Field<const char*>(visual, 0x00);
+  if (shown != nullptr && Field<std::int32_t>(shown, 0x14) == clip) {
+    return 1;
+  }
+  kShow(unit, clip, action);
+  if (visual != nullptr) {
+    *reinterpret_cast<float*>(visual + 0x08) = kLength(unit) * static_cast<float>(change.gone) / static_cast<float>(length);
+  }
+  return 2;
+}
+
+namespace uhc {
+
+Outcome ApplyKeepModeChange(const Config& config) {
+  const auto* entries = config.All("keepModeChange");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& line : *entries) {
+    if (line.empty() || line.front().empty()) {
+      Log(L"keepModeChange: expected <proto> [<proto> ...]");
+      return Outcome::kFailed;
+    }
+    g_protos.insert(g_protos.end(), line.begin(), line.end());
+  }
+  if (!VerifyAll("keepModeChange", {&sites::kModeChangeTime, &sites::kModeChangeShow, &sites::kModeChangeClip}) ||
+      !WriteJmp(sites::kModeChangeTime.va, reinterpret_cast<const void*>(&UhcModeTimeHook), 9) ||
+      !WriteJmp(sites::kModeChangeShow.va, reinterpret_cast<const void*>(&UhcModeShowHook), 10)) {
+    return Outcome::kFailed;
+  }
+  for (const std::string& proto : g_protos) {
+    Log(L"keepModeChange: %hs", proto.c_str());
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/keepmodechange_hooks.asm
+
+```asm
+; Hooks for keepModeChange. Each is entered through a jmp written over the stock code and leaves through an explicit jmp to
+; a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcNoteModeChange PROTO STDCALL action:DWORD
+UhcResumeModeChange PROTO STDCALL action:DWORD
+
+.data
+timeContinue  dd 004F6D26h  ; fldcw [esp+6] / jae 4F7509h: is it over?
+stockShow     dd 0048713Ch  ; void thiscall(unit, animation, action), ret 8
+showContinue  dd 004F7D18h  ; cmp dword ptr [esi+70h],2: the clip does not repeat
+showDone      dd 004F7D3Ah  ; mov ecx,[esi+10h]: the pace of the clip
+
+.code
+
+; Replaces add [esi+68h],eax / mov eax,[esi+68h] / cmp eax,[esi+6Ch] (9 bytes) at 0x4F6D1D, in the update of a change of
+; mode (FUN_004F6CA5): ESI = the action, EAX = the ms of this update. The flags of the comparison are read after the fldcw.
+; ECX and EDX are dead.
+UhcModeTimeHook PROC
+    TRACE_ONCE "keepModeChange time (0x4F6D1D)"
+    add dword ptr [esi+68h], eax        ; stolen
+    push esi
+    call UhcNoteModeChange
+    mov eax, dword ptr [esi+68h]        ; stolen
+    cmp eax, dword ptr [esi+6Ch]        ; stolen
+    jmp timeContinue
+UhcModeTimeHook ENDP
+
+; Replaces mov ecx,[esi+10h] / push esi / push eax / call 48713Ch (10 bytes) at 0x4F7D0E, in the same update when the action
+; starts: ESI = the action, EAX = its animation. EAX, ECX, EDX and the flags are dead at the continuations.
+UhcModeShowHook PROC
+    TRACE_ONCE "keepModeChange show (0x4F7D0E)"
+    push esi
+    call UhcResumeModeChange
+    cmp eax, 1
+    je goes_on
+    ja shown
+    mov ecx, dword ptr [esi+10h]        ; stolen
+    push esi                            ; stolen
+    push dword ptr [esi+70h]            ; stolen
+    call stockShow                      ; stolen
+shown:
+    jmp showContinue
+goes_on:
+    jmp showDone
+UhcModeShowHook ENDP
 
 END
 ```

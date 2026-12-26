@@ -9,7 +9,7 @@ To fire, the gunner gets up, goes in by the doors and shuts them, and the
 horse walks off a few steps and is gone. In Bombard the cannon has no horse
 and does not move from its place: only the turret goes round. Back to Limber,
 the horse steps back into the shafts and the gunner comes out and sits down.
-That takes 2.5 seconds; it took 4. An order to move, or to attack something
+That takes 2 seconds; it took 4. An order to move, or to attack something
 out of range, does it by itself, and the cannon deploys again to fire.
 
 When it fires, the barrel goes back into the turret by almost half of what
@@ -27,13 +27,15 @@ cannons already built too. The doors are plain steel, and the wheels are flat
 discs cut out by the texture, which leaves the model with a fifth of its
 triangles.
 
-The manager turns on four keys for it.
+The manager turns on five keys for it.
 
 towTurn: in tow the horse turns in a curve, at 70 degrees a second, instead
 of jumping to its new place. hitchToMove: an order from Bombard hitches the
-cannon up when it has to go. groupKeepsPace: several of them chosen together
-walk on after an order without going round each other first. These three
-change where the unit goes: in multiplayer every player needs them.
+cannon up when it has to go, and the pointer shows the sword over a far enemy
+in Bombard too. keepModeChange: several clicks do not make it start hitching
+up again each time. groupKeepsPace: several of them chosen together walk on
+after an order without going round each other first. These four change how the
+unit moves: in multiplayer every player needs them.
 
 towBend changes only what is drawn. With it the turret rolls behind the
 hitch as a real trailer does, bent by up to 65 degrees at any frame rate, and
@@ -60,4 +62,5 @@ engine-ext/engine-ext.cfg.
 towBend Fahrpanzer
 towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
 hitchToMove Fahrpanzer
+keepModeChange Fahrpanzer
 groupKeepsPace Fahrpanzer

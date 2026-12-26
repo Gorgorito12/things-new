@@ -2136,6 +2136,12 @@
      "pack": "armoured-cannon",
      "optional": true,
      "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "shoulder-rockets",
+     "optional": true,
+     "why": "two units that use it"
     }
    ],
    "aliases": []

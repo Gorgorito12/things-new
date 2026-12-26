@@ -113,11 +113,13 @@ Version 2 of the aim file needs the DLL of 2026-11-26 or later. With the gatling
     turretArc GatlingCamel art\WoL\units\cavalry_ranged\gatling_camel\gatling_camel_A55.aim GatlingCamelDeployed art\WoL\units\cavalry_ranged\gatling_camel\gatling_camel_B55.aim MEZamburak art\WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon.aim
 Only ONE turretArc line counts: a second turretArc line is ignored, so list every unit in this single line.
 
-Two more keys of the DLL of 2026-12-25 or later, optional, in the same file:
+Three more keys of the DLL of 2026-12-25 or later, optional, in the same file:
     groupKeepsPace MEZamburak
+    keepModeChange MEZamburak
     attackOrderApproach
 groupKeepsPace: a group of only these units walks on at its pace after an order instead of forming up again first. With the
-gatling camels too, list the three protos. attackOrderApproach (all artillery): when the target of an order dies, the
+gatling camels too, list the three protos. keepModeChange: a new order lets the camel go on lying down or getting up
+instead of starting again. attackOrderApproach (all artillery): when the target of an order dies, the
 camel takes the nearest enemy in sight, one that needs no turn first.
 
 Known limits

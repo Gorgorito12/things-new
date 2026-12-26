@@ -99,6 +99,7 @@ set(UHC_SOURCES
   src/features/towstand.cpp
   src/features/towturn.cpp
   src/features/hitchtomove.cpp
+  src/features/keepmodechange.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -343,6 +344,7 @@ set(UHC_SOURCES
   src/hooks/grouppace_hooks.asm
   src/hooks/evenpace_hooks.asm
   src/hooks/hitchtomove_hooks.asm
+  src/hooks/keepmodechange_hooks.asm
   src/hooks/towturn_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm

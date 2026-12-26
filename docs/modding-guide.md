@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2026-12-25 18:00 | [`keepModeChange`](#keepmodechange) | Added. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Friday 2026-12-25 16:06 | [`hitchToMove`](#hitchtomove) | Added. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
 | Friday 2026-12-25 16:06 | [`towTurn`](#towturn) | Added. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
@@ -3737,6 +3738,7 @@ Attacks, armor, and what a hit does.
 | [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
 | [`groupKeepsPace`](#groupkeepspace) | A group of only the listed units walks on at its own pace after an order instead of forming up again first. | **new** | Nothing. | confirmed (single player) |
 | [`hitchToMove`](#hitchtomove) | A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | **new** | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. | confirmed (single player) |
+| [`keepModeChange`](#keepmodechange) | A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | **new** | Nothing. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
 | [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | partly confirmed (on land only; see its section) |
@@ -5816,10 +5818,17 @@ suffer most, since their places are far apart. With the key, for a group made on
 
 A group with any other unit in it moves as before, and so does every other group. `MaxVelocity` does not change.
 
+The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
+[`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) and [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt) turn it
+on for their units.
+
 - **What it gains, measured in WoL** (12 units round three corners, three runs with the key), until all walk in step again:
   - `GatlingCamelDeployed`: 0.3 to 2.2 s after a turn of 90°, 3.2 to 3.3 s without the key;
   - `MEZamburak`: 0.4 to 1.5 s, 1.8 to 2.1 s without it;
   - `Jamal` without the key, for comparison: 1.7 to 2.5 s, or not before the next order;
+  - `Cohete` (12, turns of 90°): all of them face the new way after 1.4 to 1.6 s, and 11.8 m on after 4 s; without the key they do not
+    before the next order comes, 8 s later, and are 9.4 m on. `Mussak`: 0.3 to 0.8 s and 12 m, 0.3 to 2.6 s and 11 m without it.
+    WoL's own files give the same as the pack's without the key;
   - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
 - **Performance:** in WoL (`perfprobe.py`, 25 s a run, 100 riders walking without a stop, 40 of them camels of both kinds; two runs with
@@ -5848,7 +5857,9 @@ building 34 m away with a range of 26, it neither goes nor fires. With the key:
 
 - an order to move, or to attack something out of its range, hitches it up first, and it goes;
 - an attack deploys it again once it is in range, as it already does from farther away;
-- a target in range is fired at from where the cannon stands;
+- a target in range is fired at from where the cannon stands, also when the order comes while it deploys;
+- the pointer shows the sword over a far enemy while the cannon is deployed, as it does for any other cannon. Without the key it
+  shows it only within range, although the right click works;
 - a cannon that you deploy on its way stays there. It does not hitch up again to finish the old order.
 
 A listed unit whose deployed mode has a speed is left as it is.
@@ -5861,9 +5872,43 @@ one-mode Cohete and Mussak of [`wol-fixes/shoulder-rockets`](../wol-fixes/should
 - **Tested in WoL (2026-12-25, single player):** Armoured Cannons in Bombard ordered to attack buildings 30, 34, 48 and 58 m
   away: all hitch up, stop at about 29.5 m from its middle and fire. An enemy that walks in and out of range does not make a
   cannon hitch up. One deployed on its way stays deployed.
-- **Simulation:** changes where units go: every player needs the same line.
+- **The pointer, tested the same day:** the cannon in Bombard over buildings 36, 54, 70, 103 and 142 m away, seen or remembered under
+  the fog: the sword over all of them, and over none of them before. A building never seen shows no sword.
+- **Simulation:** changes where units go: every player needs the same line. The pointer is only drawn.
 - **Log:** `hitchToMove: applied`, one line per proto, `hook reached: hitchToMove (0x6AA3AA)`, and a line for each of the first
   20 units it hitches up.
+
+#### keepModeChange
+
+*Clicking several times no longer makes a cannon or a camel start its change of mode again each time.*
+
+**Added:** Friday 2026-12-25 18:00
+
+```cfg
+keepModeChange Fahrpanzer GatlingCamelDeployed MEZamburak
+```
+
+List the protos, on one line or on several.
+
+Hitching up, deploying, lying down and standing up take a few seconds. In the stock game any new order cuts the change under way
+and starts another from the first frame, even when it goes to the same mode. Somebody who right-clicks a far target again and
+again sees the animation jump back at every click, and the unit only leaves some seconds after the last one. With the key:
+
+- an order that needs the same change lets it go on from where it was, and the unit then obeys the last order;
+- the mode buttons stay as they are in the stock game, which ignores them until the change ends;
+- the change lasts what its tactic says, however many orders arrive.
+
+`<length>` in a `<transition>` takes whole seconds: the game drops the decimals, so 2.5 lasts 2 seconds.
+
+- **Tested in WoL (2026-12-25, single player):** eight right clicks on one far target, and four on two targets by turns, with the
+  Armoured Cannon, the gatling camel and the zamburak: 2, 4 and 5 seconds in all, as with one click, and the clip never goes back.
+  Five clicks on the target while they deploy at it: they finish and fire. A cannon killed in the middle of the change dies as
+  usual, and a game saved there goes on from the same point.
+- **Simulation:** changes when a unit is ready: every player needs the same line.
+- **With other keys:** [`hitchToMove`](#hitchtomove) and [`turretArc`](#turretarc) work on other instructions of the same
+  functions. A camel that turned on its feet before it lay down does not turn again.
+- **Log:** `keepModeChange: applied`, one line per proto, `hook reached: keepModeChange time (0x4F6D1D)` and
+  `show (0x4F7D0E)`, and a line for each of the first 20 changes that go on.
 
 #### turretArc
 
@@ -14361,7 +14406,7 @@ too.
 
 To make the piece bend at the hitch, add [`towBend`](#towbend). For groups, [`groupKeepsPace`](#groupkeepspace) keeps the
 formation from going round itself after each order. The pack
-[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) turns on the three of them and `hitchToMove`.
+[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) turns on the three of them, `hitchToMove` and `keepModeChange`.
 
 - **Tested in WoL (2026-12-25, single player):** one Armoured Cannon round right angles and back the way it came; five of them
   ordered together round three corners, at 3.2 m/s on average, never nearer than 2 m to each other; two of them in one group
@@ -15954,11 +15999,12 @@ Request (JTMaston, 2026-12-24, "Cohete and mussak animation improvements" and "A
 each with `apply_fix.py <WoL folder>`, `--check` and `--restore`. Neither changes damage, rate of fire or cost. JTMaston
 looked at the clips on 2026-12-25 and asked for the changes marked with that date.
 
-**[`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), for `Cohete` and `Mussak`.** No key.
+**[`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), for `Cohete` and `Mussak`.** With the key
+[`groupKeepsPace`](#groupkeepspace).
 
 - **One mode (2026-12-25).** No Limber and no Bombard, as WoL's next patch has it: they walk at 2.5 all the time (3 and 1.2
   before) and fire as soon as they stop. The pack's `coheteHowitzer.tactics`, which only these two units use, has the
-  tactic `Normal` alone, and `protoy.xml` loses the two buttons of the modes in both units.
+  tactic `Limber` alone, and `protoy.xml` loses the two buttons of the modes in both units.
 - **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun.
 - **Ready to fire** the two front legs stand on the ground, the tube rests on the shoulder and points up 20 degrees. After
   the shot he lowers the tube, takes a rocket from behind his hip, pushes it into the muzzle and lifts the tube again.
@@ -15983,15 +16029,16 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
 *Control: the same copy, map and orders without the pack. The stand walks beside the gunner, unfolded.*
 [Full video (MP4)](media/shoulderRockets-wol-control.mp4).
 
-**[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), for `Fahrpanzer`.** With the key
-[`towBend`](#towbend).
+**[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), for `Fahrpanzer`.** With the keys
+[`towBend`](#towbend), [`towTurn`](#towturn), [`hitchToMove`](#hitchtomove), [`keepModeChange`](#keepmodechange) and
+[`groupKeepsPace`](#groupkeepspace).
 
 - **The shot:** the barrel goes back into the turret by almost half of what shows of it, in 0.1 s, and comes out again on
   its own in 1.3 s, slowing down at the end. The turret does not move. The muzzle has a flash and smoke
   (`smallCannonMuzzle`), which it did not have.
 - **To fire (2026-12-25)** the gunner goes in by the doors and shuts them, and the horse walks off a few steps and is gone,
   in the 2 seconds the change takes. In `Bombard` the cannon stays in its place and only the turret goes round. Back to
-  `Limber` takes 2.5 seconds, 4 before: the horse steps back into the shafts and the gunner comes out and sits down.
+  `Limber` takes 2 seconds, 4 before: the horse steps back into the shafts and the gunner comes out and sits down.
   Without our DLL the carriage turns with the turret.
 - **The gunner (2026-12-25)** is WoL's own recruit, with his hat: `recruit_age2`, `recruit_age3` with the cannon's Guard
   improvement and `recruit_age4` with its Imperial one. The seven improvements get an `UpdateVisual` effect, so that the
@@ -16003,7 +16050,7 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
   When the horse falls, the shafts drop with it.
 - **On a long straight march** the carriage no longer jerks. It used the clip of a cannon pushed by men, which surged 7 cm
   every 2 seconds, out of step with the horse. Its new clip lasts three of the horse's trots.
-- **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and the 2.5
+- **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and the 2
   seconds, because some 30 cannons share WoL's, and names it in `protoy.xml`.
 
 ![The Armoured Cannon fires and its barrel recoils](media/armouredCannon-wol.gif)

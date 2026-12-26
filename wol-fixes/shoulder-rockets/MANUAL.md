@@ -20,6 +20,15 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/WoL/units/a
 Keep the Windows line endings of the files. With Unix line endings the game shows no unit, and a tactics file can
 stop the AI from compiling. Rebuild any compiled `.xmb` file beside them, or move the stale copies out of the game folder.
 
-Place a `Cohete` and a `Mussak` from the Scenario Editor to try it. No key is needed.
+To make a group of them turn without forming up again first, install Engine Extensions beside WoL's DLL and add this line to
+`engine-ext/engine-ext.cfg`:
+
+```cfg
+groupKeepsPace Cohete Mussak
+```
+
+It changes where the units go, so in multiplayer every player needs the same line. The models and clips work without it.
+
+Place a `Cohete` and a `Mussak` from the Scenario Editor to try it.
 
 To remove a manual install, restore the four files and delete the `shoulder_*` files.
