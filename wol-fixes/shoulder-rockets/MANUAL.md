@@ -26,22 +26,14 @@ For the rest, install Engine Extensions beside WoL's DLL and add these lines to 
 
 ```cfg
 groupKeepsPace Cohete Mussak
-betweenAnimation Cohete Walk,Jog,Run Idle Idle_set_down
-betweenAnimation Cohete Walk,Jog,Run Bombard_ranged_idle Bombard_set_up
-aimAfterMoving Cohete 1.2
-betweenAnimation Mussak Walk,Jog,Run Idle Idle_set_down
-betweenAnimation Mussak Walk,Jog,Run Bombard_ranged_idle Bombard_set_up
-aimAfterMoving Mussak 1.2
 hideInactiveMode Cohete Mussak
 ```
 
 - `groupKeepsPace`: a group of them turns without forming up again first, and their walk is steady.
-- `betweenAnimation`: they put the launcher down when they stop, instead of dropping it.
-- `aimAfterMoving`: the first shot after a walk waits until it stands.
 - `hideInactiveMode`: no `Limber` button.
 
-The first and the third change where the units go and when they fire, so in multiplayer every player needs the same lines. The models
-and clips work without any of them.
+The first changes where the units go, so in multiplayer every player needs the same line. The models
+and clips work without either of them.
 
 Place a `Cohete` and a `Mussak` from the Scenario Editor to try it.
 

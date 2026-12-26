@@ -1203,10 +1203,6 @@ SITES = [
     # blend, the turn that goes on after the unit has arrived: shows an animation on the unit, thiscall(unit, anim,
     # variant, unit action or 0), ret 0Ch; the current tactic's walk animation, thiscall(unit)
     ("MoveStartShowAnim", 0x486E40, 0x0D),
-    # betweenAnimation: verify only, float thiscall(unit, animation, variant), a clip's length in seconds
-    ("BetweenClipLength", 0x48F702, 0x1D),
-    # aimAfterMoving: verify only, an attack starts when last launch + wait <= now + 10 ms ([mgr+0B8h], [mgr+0BCh])
-    ("AimAttackReady", 0x4A85D6, 0x2E),
     # hideInactiveMode: the panel's row of modes, `test ebx,ebx / je 996C28h / test eax,eax / je 996C28h` and the call after
     # them; verify only, bool thiscall(tactic, bit): bit 0 is <active>
     ("ModeButtonActive", 0x996C0F, 0x19),

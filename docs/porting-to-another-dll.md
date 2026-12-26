@@ -997,27 +997,6 @@ Code: [combat](porting-code/combat.md#keepmodechange).
   and the flags are dead at both.
 - **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 2 s after the first one.
 
-### betweenAnimation
-
-Code: [combat](porting-code/combat.md#betweenanimation). It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick)).
-
-- **Hook** at `0x486E40` (7 bytes, `51 55 8B E9 8B 4D 60`: `push ecx / push ebp / mov ebp,ecx / mov ecx,[ebp+60h]`), the head of the
-  function that shows a clip; ECX = the unit, `[esp+4]` the clip, `[esp+8]` its variant, both changed in place. The four are
-  re-executed, continuing at `0x486E47`. When the clip between is on show and its time is not over, leave with `al` = 1 and `ret 0Ch`:
-  the function would start it again.
-- `moveStartAnimation` and `towBend` check the bytes of that head: apply this one after them.
-- A clip's length: `0x48F702`, `float thiscall(unit, clip, variant)`, seconds in ST0.
-- **Test in game:** a `Cohete` that stops in the open puts its launcher down in 1.5 s; watch it, since the animation number alone looks
-  right also when the clip starts again in every update.
-
-### aimAfterMoving
-
-Code: [combat](porting-code/combat.md#aimaftermoving). It needs `AddWorldTick` and no hook of its own; `0x4A85D6` (the test of the
-attack's wait) is only verified.
-
-- **Test in game:** a `Cohete` sent at a House out of its range fires 1.5 s after it stops (1.2 s, and 0.3 s into the clip of the shot),
-  then every 3 s.
-
 ### hideInactiveMode
 
 Code: [combat](porting-code/combat.md#hideinactivemode).

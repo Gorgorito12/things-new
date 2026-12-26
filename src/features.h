@@ -99,8 +99,6 @@ Outcome ApplyTowBend(const Config& config);
 Outcome ApplyTowTurn(const Config& config);
 Outcome ApplyHitchToMove(const Config& config);
 Outcome ApplyKeepModeChange(const Config& config);
-Outcome ApplyBetweenAnimation(const Config& config);
-Outcome ApplyAimAfterMoving(const Config& config);
 Outcome ApplyHideInactiveMode(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
@@ -547,10 +545,6 @@ inline constexpr Feature kFeatures[] = {
     {"towTurn", ApplyTowTurn},
     // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
     {"towBend", ApplyTowBend},
-    // After moveStartAnimation and towBend: they verify the head of the function that shows a clip (0x486E40), which this hooks.
-    {"betweenAnimation", ApplyBetweenAnimation},
-    // No order constraint: the shared world tick only.
-    {"aimAfterMoving", ApplyAimAfterMoving},
     // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
     {"hideInactiveMode", ApplyHideInactiveMode},
     // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.

@@ -31,8 +31,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Friday 2026-12-25 21:30 | [`aimAfterMoving`](#aimaftermoving) | Added. A unit that has walked waits the seconds you give before its first shot, so its weapon has time to be set up. | Nothing. |
-| Friday 2026-12-25 21:30 | [`betweenAnimation`](#betweenanimation) | Added. A unit shows a clip of its own between two others, as putting its weapon down when it stops, instead of jumping from one to the other. | The clip, and its name in the unit's anim file. The pack [`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt) has two for the Cohete and the Mussak. |
 | Friday 2026-12-25 21:30 | [`hideInactiveMode`](#hideinactivemode) | Added. A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | `<active>0</active>` in the tactic. |
 | Friday 2026-12-25 18:00 | [`keepModeChange`](#keepmodechange) | Added. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Friday 2026-12-25 16:06 | [`hitchToMove`](#hitchtomove) | Added. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
@@ -3742,8 +3740,6 @@ Attacks, armor, and what a hit does.
 | [`groupKeepsPace`](#groupkeepspace) | A group of only the listed units walks on at its own pace after an order instead of forming up again first. | **new** | Nothing. | confirmed (single player) |
 | [`hitchToMove`](#hitchtomove) | A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | **new** | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. | confirmed (single player) |
 | [`keepModeChange`](#keepmodechange) | A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | **new** | Nothing. | confirmed (single player) |
-| [`aimAfterMoving`](#aimaftermoving) | A unit that has walked waits the seconds you give before its first shot, so its weapon has time to be set up. | **new** | Nothing. | confirmed (single player) |
-| [`betweenAnimation`](#betweenanimation) | A unit shows a clip of its own between two others, as putting its weapon down when it stops, instead of jumping from one to the other. | **new** | The clip, and its name in the unit's anim file. The pack [`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt) has two for the Cohete and the Mussak. | confirmed (single player) |
 | [`hideInactiveMode`](#hideinactivemode) | A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | **new** | `<active>0</active>` in the tactic. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
@@ -5934,76 +5930,6 @@ again sees the animation jump back at every click, and the unit only leaves some
   functions. A camel that turned on its feet before it lay down does not turn again.
 - **Log:** `keepModeChange: applied`, one line per proto, `hook reached: keepModeChange time (0x4F6D1D)` and
   `show (0x4F7D0E)`, and a line for each of the first 20 changes that go on.
-
-#### aimAfterMoving
-
-*A unit that has just walked takes a moment to set its weapon up before it fires.*
-
-**Added:** Friday 2026-12-25 21:30
-
-```cfg
-aimAfterMoving Cohete 1.2
-```
-
-A proto and the seconds, up to 60. One line per proto.
-
-In the stock game a unit may fire in the same moment in which it stops, when it walked for longer than its rate of fire. A gunner
-who carries his weapon on his shoulder then fires before he has it on the ground. With the key, a listed unit is not ready
-before that many seconds after its last step:
-
-- the time runs inside the rate of fire, not on top of it: a unit still reloading waits for the later of the two;
-- the shots that follow keep their rate;
-- a walk shorter than a quarter of a second does not count. Every order makes a unit step for an instant, also a second click on
-  the target it is firing at.
-
-[`betweenAnimation`](#betweenanimation) shows the clip of that moment.
-
-- **Tested in WoL (2026-12-25, single player):** two `Cohete` and two `Mussak` with 1.2 seconds, sent to a House out of their range
-  twice: the clip of the shot begins 1.2 seconds after they stop, and the next ones every 3.0 and 5.0 seconds, their own rate. Five
-  more clicks on the same House do not make them wait again.
-- **Simulation:** changes when a unit fires: every player needs the same line.
-- **With other keys:** `rofFix` works on other instructions.
-- **Log:** `aimAfterMoving: applied`, one line per proto, and `hook reached: aimAfterMoving (world tick)` the first time a unit waits.
-
-#### betweenAnimation
-
-*A unit shows the movement between two poses, instead of jumping from one to the other.*
-
-**Added:** Friday 2026-12-25 21:30
-
-```cfg
-betweenAnimation Cohete Walk,Jog,Run Idle Idle_set_down
-betweenAnimation Cohete Walk,Jog,Run Bombard_ranged_idle Bombard_set_up
-```
-
-A proto, the animation it comes from (one, or several joined by commas), the one it goes to, and the clip between them. One line
-per pair; a proto may have several.
-
-The game goes from any clip to the next one in a quarter of a second. A man who walks with a rocket launcher on his shoulder and
-rests with it on the ground makes it fall there in a blink. With the key, when the unit shows one of the first animations and the
-game asks for the second one, it plays the clip once, and then the second animation.
-
-Give the clip a name of its own in the unit's anim file, as any other animation:
-
-```xml
-<anim>Idle_set_down
- <assetreference type="GrannyAnim"><file>WoL\units\artillery\cohete\shoulder_down</file></assetreference>
- <component>gunner</component>
-</anim>
-```
-
-It should begin in a pose near the first animation and end in the first frame of the second.
-
-- Any other animation, as a walk, a shot or a death, comes at once: the unit never waits for the clip. To give it that time before
-  a shot, use [`aimAfterMoving`](#aimaftermoving) with the clip's length.
-- An order given while the clip plays, which leaves the unit where it is, does not start it again.
-- `Idle` and the other names are the ones in the anim file. For the pose before a shot, use the `<idleanim>` of the attack.
-- **Tested in WoL (2026-12-25, single player):** `Cohete` and `Mussak`: 1.5 seconds to stand the launcher beside them when they stop
-  to rest, 1.2 to plant it when they stop to fire; five clicks on the same target, four turns in five seconds; one killed in the
-  middle of the clip dies as usual, and a game saved there goes on from it.
-- **Simulation:** display only.
-- **With other keys:** after [`moveStartAnimation`](#movestartanimation) and [`towBend`](#towbend), whose clips it leaves alone.
-- **Log:** `betweenAnimation: applied`, one line per rule, and `hook reached: betweenAnimation (0x486E40)`.
 
 #### hideInactiveMode
 
@@ -16133,15 +16059,11 @@ each with `apply_fix.py <WoL folder>`, `--check` and `--restore`. Neither change
 looked at the clips on 2026-12-25 and asked for the changes marked with that date.
 
 **[`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), for `Cohete` and `Mussak`.** With the keys
-[`groupKeepsPace`](#groupkeepspace), [`betweenAnimation`](#betweenanimation), [`aimAfterMoving`](#aimaftermoving) and
-[`hideInactiveMode`](#hideinactivemode).
+[`groupKeepsPace`](#groupkeepspace) and [`hideInactiveMode`](#hideinactivemode).
 
 - **One mode (2026-12-25).** No Limber and no Bombard, as WoL's next patch has it. The pack's `coheteHowitzer.tactics`, which only these two units use, has the
   tactic `Limber` alone, not active, and `protoy.xml` loses the two buttons of the modes in both units. With the key
   `hideInactiveMode` no mode button is left.
-- **They put the launcher down (2026-12-25)** instead of dropping it: in 1.5 seconds beside them when they stop to rest, in 1.2 on
-  its two front legs when they stop to fire. The first shot after a walk comes when it stands, 1.2 seconds after they stop; the
-  ones that follow keep their rate. A new order to walk cuts it at once.
 - **They walk as the `AbusGun` does (2026-12-25):** `MaxVelocity` 4 and `MaxRunVelocity` 6 (3 and 5 before). The `Cohete` also gets
   its `TurnRate`, 18 (3 before, a cannon's), and its obstruction radius, 0.49 (0.99 before), which the `Mussak` had already.
 - **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun.

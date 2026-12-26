@@ -101,8 +101,6 @@ set(UHC_SOURCES
   src/features/towturn.cpp
   src/features/hitchtomove.cpp
   src/features/keepmodechange.cpp
-  src/features/betweenanimation.cpp
-  src/features/aimaftermoving.cpp
   src/features/hideinactivemode.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
@@ -350,7 +348,6 @@ set(UHC_SOURCES
   src/hooks/memberstep_hooks.asm
   src/hooks/hitchtomove_hooks.asm
   src/hooks/keepmodechange_hooks.asm
-  src/hooks/betweenanimation_hooks.asm
   src/hooks/hideinactivemode_hooks.asm
   src/hooks/towturn_hooks.asm
   src/hooks/shots_hooks.asm

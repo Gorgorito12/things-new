@@ -7431,31 +7431,6 @@ on has more, so the unit does not turn again. What decides is the unit, the tact
 
 `<length>` is read as a whole number of seconds: `2.5` gives 2000 ms, and the clip's pace is set to fit.
 
-### betweenAnimation
-
-**Where a clip starts.** Every clip of a unit's own visual goes through FUN_00486E40 (`bool thiscall(unit, clip, variant, unit
-action)`, `ret 0Ch`), which hands it to 0x4264C3 for the crossfade of 0.25 s. The clip on show is `[[[unit+60h]]+14h]`, its time
-`[[unit+60h]+8]`. Asked for the clip that is on show, the function starts it from the beginning.
-
-**The hook** (`UhcBetweenAnimationHook`, 7 bytes at the head, continue 0x486E47) looks at the pair of what is shown and what is asked.
-When a rule fits, it changes the two arguments to the rule's clip and notes the unit with the end of the clip, by the world's
-clock and its length (0x48F702, `float thiscall(unit, clip, variant)`). The idle action asks for its clip in every update while
-another one is shown, so until that end the hook answers "shown" (`al` = 1) and does nothing. The world tick then asks for the
-second animation, since an attack asks for its pose only once. During the clip it keeps `[unit+0B0h]`, the pace, at 1.
-
-**Orders.** A right click on what a unit does already makes it walk for one update. A first animation shorter than the crossfade
-therefore does not count: the clip under way goes on at its time, a clip of another rule starts at the same share of its length,
-and a unit that had ended its clip goes straight to the second animation. A clip left before its own crossfade ended does not
-end the walk before it.
-
-### aimAfterMoving
-
-An attack starts when the action manager's last launch `[[unit+58h]+0B8h]` plus its wait `[+0BCh]` is at most now + 10 ms
-(0x4A85CB), or when either is 0. An order clears the first one. The key has no hook of its own: on every world tick it compares
-each listed unit's place with the last one. After a walk of 250 ms or more (stops shorter than that are part of it; under 0.3 m/s
-it is only pushed) the unit is due at its last step plus the seconds of the line, and until then the tick raises the sum to that
-time when it is lower. New units are looked for twice a second. All of it is simulation state and the world's clock.
-
 ### hideInactiveMode
 
 FUN_00996A04 fills the row of modes: it writes the title (string 24283), then goes over the modes of `battle.xml` (`[world+580h]`),

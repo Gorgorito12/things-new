@@ -468,9 +468,6 @@ hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is h
                               order that sends it away
 keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it
                               again
-betweenAnimation Proto From[,From] To Clip   a clip of its own between two animations, as a
-                              weapon put down when its bearer stops
-aimAfterMoving Proto seconds  the first shot after a walk waits that long
 hideInactiveMode Proto [Proto ...]   no button for a mode that is not active, not even in use
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it

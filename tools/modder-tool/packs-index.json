@@ -159,7 +159,7 @@
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "9b6b956c875f1368603a57a487dfec0dce392aec91abf4315c75d03b86de4227"
+   "sha256": "6be852ee5dc5ffbf1224bc27bbf8fc478a3c4e49faed732638bc58319284923e"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",
