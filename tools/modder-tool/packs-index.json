@@ -107,7 +107,7 @@
   },
   "madrid-homecity": {
    "path": "wol-fixes/madrid-homecity/pack.json",
-   "sha256": "b77d0a360405c2ef51d1e008b47ae3033d97869acd8b383b636490aa7b2a248d"
+   "sha256": "48a5b539786e2c32e70af9f9ec87b2aa8cf06f864d0858d1cb9c038a122cae90"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",

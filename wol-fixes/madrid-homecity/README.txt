@@ -49,6 +49,7 @@ Drawing cost
 the game keeps the vertices of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB):
 a larger model is not drawn, and more models of one size than drawers make the game copy them again every frame.
 
-Not finished
-------------
-The textures will be polished last. The two looks of the hermitages have the icons of Seville's cathedral for now.
+To decide with the WoL team
+---------------------------
+The tabs of Customize keep their names (Colonial Office, Torre del Oro, Cathedral, Manufacturing Plant, Harbor), and
+Seville's own colours and props are out of the list.

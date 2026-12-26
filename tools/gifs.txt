@@ -537,3 +537,5 @@ groupKeepsPace-wol 0 19 1.7
 groupKeepsPace-wol-control 0 19 1.7
 attackOrderApproach-camels-wol 0 32 2.8
 attackOrderApproach-camels-wol-control 0 32 2.8
+madridHomeCity-wol 6 24 2
+madridHomeCity-wol-control 0 7 1
