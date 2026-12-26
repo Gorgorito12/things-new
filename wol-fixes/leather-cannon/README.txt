@@ -14,6 +14,12 @@ Both uniforms use the same 48-triangle cream hat with a fixed black band.
 
 The manager turns on moveStartAnimation for this cannon. The key takes one
 line per unit, so another unit's line stays as it is.
+
+It also turns on groupKeepsPace for it: several cannons chosen together walk on
+after an order without going round each other first, and one that is left behind
+goes up to twice as fast to its place while the others keep their pace. It
+changes how the unit moves, so in multiplayer every player needs it.
+
 Remove in Engine Ext Manager restores the previous files and its managed
 configuration. Any superseded XMB caches are backed up with the original XML.
 To update an installed pack, use Remove, then Apply the updated pack.

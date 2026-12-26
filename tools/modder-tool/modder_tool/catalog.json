@@ -2142,6 +2142,18 @@
      "pack": "shoulder-rockets",
      "optional": true,
      "why": "two units that use it"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "leather-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
     }
    ],
    "aliases": []

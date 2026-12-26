@@ -17,6 +17,7 @@ EXT_CFG = "engine-ext/engine-ext.cfg"
 UNIT = "IMPlasenciaCannon"
 KEY = ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop "
        "combat Bombard_push_hurry blend")
+GROUP = "groupKeepsPace IMPlasenciaCannon"
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/plasencia500.tactics"
 OLD_ROF, NEW_ROF = 5.0, 6.0          # the culverin's; the shot and the reload are made for it
@@ -78,14 +79,20 @@ def plan_cfg(root, managed):
     rel = EXT_CFG if managed or (root / "engine-ext").is_dir() else "Startup/wol.cfg"
     old = read_optional(root / rel) or b""
     text = old.decode("latin-1")
+    missing = {KEY, GROUP}
     for line in text.splitlines():
         words = line.split("//", 1)[0].replace("=", " ", 1).lower().split()
         if words[:2] == ["movestartanimation", UNIT.lower()]:
             if words != KEY.lower().split():
                 raise ValueError(f"{rel} already sets moveStartAnimation for {UNIT} with different arguments")
-            return rel, old
+            missing.discard(KEY)
+        if words[:1] == ["groupkeepspace"] and UNIT.lower() in words[1:]:
+            missing.discard(GROUP)
+    if not missing:
+        return rel, old
     newline = "\r\n" if "\r\n" in text or not text else "\n"
-    return rel, (text.rstrip("\r\n") + (newline if text else "") + KEY + newline).encode("latin-1")
+    return rel, (text.rstrip("\r\n") + (newline if text else "") + newline.join(k for k in (KEY, GROUP) if k in missing)
+                 + newline).encode("latin-1")
 
 
 def write_atomic(path, data):

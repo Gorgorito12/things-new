@@ -26,14 +26,18 @@
   {
    "line": "moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend",
    "mode": "multi"
+  },
+  {
+   "line": "groupKeepsPace IMPlasenciaCannon",
+   "mode": "multi"
   }
  ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "d0c7c8bcbbb224ddd839899dabf3ba50f1aaec78cd2deba2116f613bb99ce115",
-  "README.txt": "b5c61decbe6594e0e4ac4f18a32d2aa7360c1541dfc3349d75394f5cb7a53abc",
-  "MANUAL.md": "771035348ae5678d7033b3fc4987f8fecd89960e8189643eb2e2cb8c3af16a15",
+  "apply_fix.py": "551d830d002a54d7f8e8b71c577f31f43e656a080f93a5bac566a0c9e8b9835a",
+  "README.txt": "707d1be7b73613b38262bf81d8ec5e83200c5615259a8e71be5af148900de50f",
+  "MANUAL.md": "99061ebc12e816778633daf559b07a18593a3b4367e6e265981555d440da9eb6",
   "files/art/WoL/units/immigrants/plasencia/cannon.xml": "ea1955a2c9344a35969131b4b83387d230769efa4fd62fddaa78974d0258c870",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
   "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
@@ -69,5 +73,5 @@
   "files/data/tactics/plasencia500.tactics": "35625ba99ac1e295b9bee473ba12706e2b235eb4e9106d2ed76c3b8b1f7a549d"
  },
  "manual": "MANUAL.md",
- "size": 4105947
+ "size": 4106650
 }

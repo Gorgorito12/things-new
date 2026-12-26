@@ -44,6 +44,11 @@ gun when it turns on the spot to aim; the mule steps until its turn ends, and
 the gun bends at the hitch the same at any frame rate. The key takes one line per unit, so another unit's line stays as it is. Without the key
 the unit still works: he is behind the trail at once when the gun moves.
 
+It also turns on groupKeepsPace for it: several guns chosen together walk on
+after an order without going round each other first, and one that is left behind
+hurries to its place while the others keep their pace. It changes how the unit
+moves, so in multiplayer every player needs it.
+
 Remove in Engine Ext Manager restores the previous files and its managed
 configuration. Any superseded XMB caches are backed up with the original XML.
 To update an installed pack, use Remove, then Apply the updated pack.
