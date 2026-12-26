@@ -93,11 +93,11 @@
   <component>man</component>
  </anim>
  <anim>Jog
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_march</file></assetreference>
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_jog</file></assetreference>
   <component>man</component>
  </anim>
  <anim>Run
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_march</file></assetreference>
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_run</file></assetreference>
   <component>man</component>
  </anim>
  <anim>Idle

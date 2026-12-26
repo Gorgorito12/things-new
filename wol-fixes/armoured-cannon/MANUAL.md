@@ -11,7 +11,8 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
 3. Copy [`fahrpanzer.tactics`](files/data/tactics/fahrpanzer.tactics) into `data/tactics/`. It is `cannon.tactics` with a speed of 0
    in `Bombard` and 2 seconds from `Bombard` to `Limber`.
 4. In `data/protoy.xml`, in the unit `Fahrpanzer`, change `<Tactics>cannon.tactics</Tactics>` to
-   `<Tactics>fahrpanzer.tactics</Tactics>`, and `<MaxVelocity>3.0000</MaxVelocity>` to `<MaxVelocity>3.4500</MaxVelocity>`.
+   `<Tactics>fahrpanzer.tactics</Tactics>`, `<MaxVelocity>3.0000</MaxVelocity>` to `<MaxVelocity>4.0000</MaxVelocity>` and
+   `<MaxRunVelocity>5.0000</MaxRunVelocity>` to `<MaxRunVelocity>6.0000</MaxRunVelocity>`, the speeds of the `Falconet`.
 5. In `data/techtreey.xml`, add this effect to `GuardFahrpanzer`, `GuardFahrpanzerRo`, `GuardFahrpanzerBu`,
    `ImperialFahrpanzerGr`, `ImperialFahrpanzerSe`, `ImperialFahrpanzerRo` and `ImperialFahrpanzerBu`. It makes the cannons already
    built change their gunner:

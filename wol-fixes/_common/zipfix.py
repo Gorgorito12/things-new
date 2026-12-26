@@ -59,6 +59,16 @@ def one(pattern, text, what):
     return found[0]
 
 
+def set_values(unit, name, values):
+    """A unit's text with {tag: (the game's value, the pack's)} set. A value that is neither is somebody else's: refused."""
+    for tag, (old, new) in values.items():
+        found = one(rf"<{tag}>([^<]*)</{tag}>", unit, f"<{tag}> of {name}")
+        if float(found.group(1)) not in (old, float(new)):
+            raise ValueError(f"{name} has <{tag}>{found.group(1)}, not {old:g}")
+        unit = unit[:found.start(1)] + new + unit[found.end(1):]
+    return unit
+
+
 def edit_bytes(raw, edit):
     """The file's text edited, its byte order mark, encoding and every untouched byte kept."""
     bom, codec = next(((b, c) for b, c in ((b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be"), (b"\xef\xbb\xbf", "utf-8"))

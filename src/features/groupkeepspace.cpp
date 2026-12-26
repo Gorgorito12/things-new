@@ -16,6 +16,7 @@
 // three corners, until all walk in step again after a turn of 90 degrees): 3.2 to 3.3 s before for the gatling camels,
 // 0.3 to 2.6 s now; MEZamburak 1.8 to 2.1 s before, 0.4 to 1.5 s now; Jamal, for comparison, 1.7 to 2.8 s or not before
 // the next order.
+// A group with a team in it that stands ahead of its unit (towTurn) goes in echelon, also beside other units: InEchelon.
 // Hooks: hooks/grouppace_hooks.asm.
 #include <cstdint>
 #include <cstring>
@@ -24,11 +25,13 @@
 #include <utility>
 #include <vector>
 
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "towturn.h"
 
 extern "C" {
 void UhcGroupWaitPaceHook();
@@ -48,6 +51,9 @@ constexpr int kMaxPasses = 16;
 constexpr float kInPlace = 0.25f;                  // square metres a member: nearer than this, nobody changes slots
 constexpr float kSwapGain = 0.25f;                 // square metres two members must gain by changing slots
 constexpr float kTurnedShare = 0.7f;               // the quarter turn must be this much better
+constexpr float kLongTeam = 1.0f;                  // metres ahead of its unit: a team that reaches the row before it
+constexpr float kEchelonAhead = 1.19f;             // 1.33 cos and 1.33 sin of atan(1/2): from 3.2 m between two to 4.26 m,
+constexpr float kEchelonAside = 0.595f;            // of which 3.8 m are to the front and 1.9 m to the side
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
 
 std::vector<std::string> g_protos;
@@ -99,6 +105,19 @@ bool AllListed(const std::int32_t* ids, std::int32_t count) {
   return any;
 }
 
+struct Place {
+  float x, z;
+};
+
+// A group with teams in it goes in echelon: a piece with its team is 6.5 m long and the rows are 3.2 m apart, so the horse
+// would walk through the piece in the row before it. The same square of places, turned by atan(1/2) and a third wider,
+// has every piece 1.9 m to the side of the one before it, which leaves the horse its way between two of them. A quarter
+// turn round it is the same places again, so a group that turns at a right angle has nothing to rearrange.
+Place InEchelon(Place slot, Place centre) {
+  const float x = slot.x - centre.x, z = slot.z - centre.z;
+  return {centre.x + kEchelonAhead * x + kEchelonAside * z, centre.z + kEchelonAhead * z - kEchelonAside * x};
+}
+
 }  // namespace
 
 // 1: every member of the group is listed.
@@ -112,9 +131,7 @@ extern "C" int __stdcall UhcGroupKeepsPace(const char* group) {
 // shortens their ways (the sum of the squares, so nobody is left with a long one): after such a turn they all just walk
 // on. Nothing is kept from one update to the next: the members' own places decide, and they come nearer to the choice.
 extern "C" void __stdcall UhcGroupNearSlots(char* group) {
-  if (!UhcGroupKeepsPace(group)) {
-    return;
-  }
+  const bool listed = UhcGroupKeepsPace(group) != 0;
   char* plan = Field<char*>(group, 0xB4);
   char* placed = Field<char*>(group, 0xC0);
   const std::int32_t count = Field<std::int32_t>(group, 0xB8);
@@ -122,13 +139,11 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
     return;
   }
   const char* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGameGlobal), 0x13C);
-  struct Place {
-    float x, z;
-  };
   Place at[kMaxSlots];         // the member that holds the slot at entry
   Place slots[2][kMaxSlots];   // as placed, and a quarter turn round the group's spot
   std::int32_t holds[2][kMaxSlots];
   const Place centre = {Field<float>(group, 0x14), Field<float>(group, 0x1C)};
+  bool teams = false;
   for (std::int32_t i = 0; i < count; ++i) {
     const std::int32_t id = Field<std::int32_t>(placed, i * kSlotSize);
     const char* unit = id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)
@@ -141,6 +156,14 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
     slots[0][i] = {Field<float>(placed, i * kSlotSize + 0x18), Field<float>(placed, i * kSlotSize + 0x20)};
     slots[1][i] = {centre.x + (slots[0][i].z - centre.z), centre.z - (slots[0][i].x - centre.x)};
     holds[0][i] = holds[1][i] = i;
+    teams = teams || uhc::towturn::Reach(unit) > kLongTeam;
+  }
+  if (!listed && !teams) {
+    return;
+  }
+  for (std::int32_t i = 0; teams && i < count; ++i) {
+    slots[0][i] = InEchelon(slots[0][i], centre);
+    slots[1][i] = InEchelon(slots[1][i], centre);
   }
   const auto way = [&](int turned, std::int32_t slot, std::int32_t member) {
     const float dx = slots[turned][slot].x - at[member].x;
@@ -156,7 +179,7 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
   };
   total(0);
   total(1);
-  if ((sum[0] < sum[1] ? sum[0] : sum[1]) > kInPlace * static_cast<float>(count)) {
+  if (listed && (sum[0] < sum[1] ? sum[0] : sum[1]) > kInPlace * static_cast<float>(count)) {
     for (int turned = 0; turned < 2; ++turned) {
       std::int32_t* held = holds[turned];
       bool changed = true;
@@ -177,7 +200,7 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
       total(turned);
     }
   }
-  const int turned = sum[1] < kTurnedShare * sum[0] ? 1 : 0;
+  const int turned = listed && sum[1] < kTurnedShare * sum[0] ? 1 : 0;
   std::int32_t ids[kMaxSlots];
   for (std::int32_t i = 0; i < count; ++i) {
     ids[i] = Field<std::int32_t>(placed, holds[turned][i] * kSlotSize);
@@ -206,7 +229,7 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
   }
   if (!VerifyAll("groupKeepsPace", {&sites::kGroupWaitPace, &sites::kGroupAheadPace, &sites::kGroupAssignSlots,
                                    &sites::kGroupPlaceSlots, &sites::kGroupHoldMember}) ||
-      !OnDatabaseLoad(&ResetForDataLoad) ||
+      !OnDatabaseLoad(&ResetForDataLoad) || !AddEvenPace("groupKeepsPace", &Listed) ||
       !WriteJmp(0x004FAAA5, reinterpret_cast<const void*>(&UhcGroupWaitPaceHook), 0x10) ||
       !WriteJmp(0x006A9DAF, reinterpret_cast<const void*>(&UhcGroupAheadPaceHook), 6) ||
       !WriteCall(0x004FB50F, reinterpret_cast<const void*>(&UhcGroupAssignHook)) ||

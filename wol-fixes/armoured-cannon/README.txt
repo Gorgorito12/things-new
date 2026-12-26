@@ -3,7 +3,8 @@ Armoured Cannon animations, for Wars of Liberty
 In Engine Ext Manager, install the latest Engine Extensions DLL, then open
 Packs, select Armoured Cannon animations and press Apply. The unit is the
 mod's own Fahrpanzer; its damage, range, rate of fire and cost stay the
-same. In tow it goes 15% faster: 3.45 metres a second instead of 3.
+same. In tow it goes as fast as the Falconet: 4 metres a second instead of 3,
+and up to 6 to catch up with its group.
 
 To fire, the gunner gets up, goes in by the doors and shuts them, and the
 horse walks off a few steps and is gone. In Bombard the cannon has no horse
@@ -30,18 +31,21 @@ triangles.
 The manager turns on five keys for it.
 
 towTurn: in tow the horse turns in a curve, at 70 degrees a second, instead
-of jumping to its new place. hitchToMove: an order from Bombard hitches the
+of jumping to its new place, and one that is left behind canters until it is
+in its place again. hitchToMove: an order from Bombard hitches the
 cannon up when it has to go, and the pointer shows the sword over a far enemy
 in Bombard too. keepModeChange: several clicks do not make it start hitching
 up again each time. groupKeepsPace: several of them chosen together walk on
-after an order without going round each other first. These four change how the
-unit moves: in multiplayer every player needs them.
+after an order without going round each other first, each a little to the side
+of the one before it, so that no horse walks through another cannon. These four
+change how the unit moves: in multiplayer every player needs them.
 
 towBend changes only what is drawn. With it the turret rolls behind the
 hitch as a real trailer does, bent by up to 65 degrees at any frame rate, and
 the horse keeps walking until the turn ends. Ready to fire, the carriage stays
 as it stopped while the turret aims; back in tow, both stay as they are until
-the unit moves. Without the key it bends less, and to aim the whole cannon
+the unit moves. Where it stops in tow, the cannon comes to stand straight
+behind the horse. Without the key it bends less, and to aim the whole cannon
 turns with the turret.
 
 The pack replaces Fahrpanzer.xml, the unit's anim file, and adds its own

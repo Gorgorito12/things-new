@@ -942,7 +942,8 @@ Code: [combat](porting-code/combat.md#attacktargetlock). It needs `AddActionTagH
 
 ### groupKeepsPace
 
-Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`.
+Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad` and `AddEvenPace`
+([even pace](porting-code/helpers.md#even-pace)).
 
 - **Test:** every live member of the group is of a listed proto. A group: member IDs `[group+98h]`, count `[group+9Ch]`; a
   formation: `[formation+8]`, `[formation+0Ch]`. An ID is looked up in the world (`[[0xC66234]+13Ch]`: units `[world+0Ch]`,
@@ -961,6 +962,8 @@ Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`
 - **What `UhcGroupNearSlots` writes:** the member IDs in the planned slots `[group+0B4h]` and the placed ones
   `[group+0C0h]` (counts `[+0B8h]` and `[+0C4h]`, 3Ch bytes a slot, `+0` the ID), and the places `+18h` and `+20h` of the
   placed ones. It returns when both arrays do not hold the same IDs yet.
+- **With `towTurn`:** when a member's team stands more than 1 m ahead of it, the function also runs for a group that is not all listed,
+  and only moves the places there: `x' = 1.19x + 0.595z`, `z' = 1.19z - 0.595x` about the group's spot `[group+14h]`, `[group+1Ch]`.
 - **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none
   walks round the others, and the group stays at its full pace.
 
@@ -1736,7 +1739,8 @@ by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animatio
 `moveStartAnimation` with `blend` too.
 
 - **Test:** a unit in tow whose anim file has `<linksection>` entries, ordered back the way it came: it bends to about
-  90 degrees and is straight again in under half a second, at 60 and at several hundred frames a second.
+  65 degrees, rolls straight as it goes on, and stands straight about a second after it stops, at 60 and at several hundred
+  frames a second.
 
 ### towTurn
 
@@ -1748,9 +1752,9 @@ and `InTow` of `towbend.cpp`.
   entry in the group `[esp+34h]` (its place at `+18h`), the unit vector it steps along `[esp+38h]`: toward its place at the
   first, along the group's way at the second. The x87 stack is empty at both.
 - **Hold hook** at `0x4FAAB5` (7 bytes, `mov ecx,esi / call 4FAADFh`), continuing at `0x4FAABC`: ESI = the group, whose
-  target pace is `[esi+80h]`.
-- **Called, verify only:** `0x480FC2` (the group's direction), `0x4FA8F8` (the way left), `0x4F9BCB` (a member's pace), and
-  for the clips of a turn `0x4264C3`, `0x49DCD4` and the engine's string functions.
+  target pace is `[esi+80h]`. Lower it only when the first of its members is behind its place too.
+- **Called, verify only:** `0x480FC2` (the group's direction), `0x4FA8F8` (the way left), `0x4F9BCB` (a member's pace),
+  `0x4888D2` (the tactic's walk animation), and for the clips of a turn `0x4264C3`, `0x49DCD4` and the engine's string functions.
 - **Test in game:** one `Fahrpanzer` in tow, ordered to a point at 90 degrees and then back the way it came: a curve, with no
   step to the side, and one animation all the way.
 

@@ -34,10 +34,10 @@
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "6d998e11c923e688a9e5b81596665be3ef962627a97801299c1ed83dad834a84",
+  "apply_fix.py": "da3299653e1c5aee498879d6bc89c6329e0cc3eb16a205eb8fba10e9da69427f",
   "originals.json": "c8002729ced0b52299694d94dea98d2b4929898786f8115471355f10328e1519",
-  "README.txt": "9374aad32e3d068b1ef30fa25633a22c6c735ae0d6862b702f3d40bbd9cf2811",
-  "MANUAL.md": "dd0c4e53d56ab0a0bce6b73f1b297c46eed73d1f59ae87f8e3a35be8aac86c6b",
+  "README.txt": "845c4ed0cfc8cab953a98962797f9bf0a5ce58f58859c91a97a2a3b581e10eb8",
+  "MANUAL.md": "8d93cc898f5df7379f4fa969a6c7b4b73f85b0a4ff7f266e283602ebc5a208eb",
   "files/art/WoL/units/artillery/cohete/cohete.xml": "a5dd8e4f549dcef9994e51c98bcedbb3e2b13dd0439c0ae4c4bef0ff9ee752a5",
   "files/art/WoL/units/artillery/cohete/shoulder_bored.gr2": "a7877d4a45c8ccf0a70c00e8fc8736e7dc963051237bf9fb2601385e3f8bca5c",
   "files/art/WoL/units/artillery/cohete/shoulder_cheer.gr2": "22853ba2d24c914d6fe32e0ccd0b6625e9fb4ad11c77a8e79f7156ba45eb0db6",
@@ -63,8 +63,8 @@
   "files/art/WoL/units/artillery/Mussak/shoulder_shot.gr2": "8c7bb89d85c937e0d00b9c12536f6daff8ab6805eb1418cc84224e00c7cbbc4c",
   "files/art/WoL/units/artillery/Mussak/shoulder_unit.gr2": "54f39866a7a7575fb24f9890cff23dba8eaad6ab10131e96e9f9182b75c9aa54",
   "files/art/WoL/units/artillery/Mussak/shoulder_walk.gr2": "905ffe9aae80c568b69616ed6778239976e7076d4620ea2e8a6e1835976fd88c",
-  "files/data/tactics/coheteHowitzer.tactics": "36dbe35df61fb8f80cdafd0c3e95ae65973d7cdbfb539171507b140667e1a20d"
+  "files/data/tactics/coheteHowitzer.tactics": "797f30a14e7ebd396cc1e64fe3a2d521b81de614179e08b539a8180b98c596da"
  },
- "size": 1404909,
+ "size": 1405989,
  "manual": "MANUAL.md"
 }

@@ -17,25 +17,28 @@ game's infantry does, his fist shaken with the whole body.
 The sticks of the stand are dark wood with their grain, lashed with jute here
 and there.
 
-One mode changes how they play: they walk at 2.5 all the time (3 in Limber and
-1.2 in Bombard before) and need no change of mode to fire. Damage, range, rate
+They move as the Abus gunner does: at 4 metres a second (3 in Limber and 1.2
+in Bombard before) and up to 6 to catch up with their group. The Cohete, which
+still turned as slowly as a cannon and took as much room as one, also gets his
+turn rate and his width. They need no change of mode to fire. Damage, range, rate
 of fire and cost stay the same: the shot and the reload last what they lasted
 (3 seconds for the Cohete, 5 for the Mussak) and the rocket leaves at the same
 moment.
 
 groupKeepsPace: several of them chosen together turn and walk on at their pace
 after an order. Without the key they walk round each other to form up again
-first, as they did before the pack, and lose about a fifth of the way in the
-first four seconds. It changes where the units go: in multiplayer every player
-needs it.
+first, as they did before the pack. It also keeps their walk steady: without
+it the game goes back and forth between the walk and the run and starts the
+clip again each time. It changes where the units go: in multiplayer every
+player needs it.
 
 The torch in his hand and the stick of dynamite are gone, because both hands
 hold the tube. The third leg of the stand stays folded, because the shoulder
 holds that end. The dark blotch under the unit is gone too.
 
 The pack replaces cohete.xml, mussak.xml and coheteHowitzer.tactics, a tactics
-file that only these two units use, and takes the two buttons of the modes out
-of both units in protoy.xml. If your copy of one of them has other changes, the
+file that only these two units use. In protoy.xml it takes the two buttons of
+the modes out of both units and sets their speeds. If your copy of one of them has other changes, the
 pack refuses it and writes nothing; MANUAL.md says what to do by hand.
 
 Remove in Engine Ext Manager puts the previous files back.

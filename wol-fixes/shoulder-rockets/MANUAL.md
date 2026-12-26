@@ -16,11 +16,13 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/WoL/units/a
    <Command column="0" page="9">Tactic4</Command>
    <Command column="1" page="9">Tactic3</Command>
    ```
+5. In the same file, give both units the way of moving of the `AbusGun`: `<MaxVelocity>` 4.0000 and `<MaxRunVelocity>` 6.0000 (3 and
+   5 before). In `Cohete` also `<TurnRate>` 18.0000 (3 before), `<ObstructionRadiusX>` and `<ObstructionRadiusZ>` 0.4900 (0.99 before).
 
 Keep the Windows line endings of the files. With Unix line endings the game shows no unit, and a tactics file can
 stop the AI from compiling. Rebuild any compiled `.xmb` file beside them, or move the stale copies out of the game folder.
 
-To make a group of them turn without forming up again first, install Engine Extensions beside WoL's DLL and add this line to
+To make a group of them turn without forming up again first, and to keep their walk steady, install Engine Extensions beside WoL's DLL and add this line to
 `engine-ext/engine-ext.cfg`:
 
 ```cfg

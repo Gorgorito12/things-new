@@ -11,7 +11,8 @@ What it is
   and hat by rank, as today). The camel has a dromedary hump under its saddle cloth (the stock camel's back was
   flat), and the rider sits on it.
 - One unit with two modes, as the stock field guns (data\tactics\zamburakCannon.tactics):
-  - Limber (as trained): it walks, trots and runs with the gun angled down beside the camel's neck, the rider's
+  - Limber (as trained): since 2026-12-25 it is as fast as the game's own Zamburak, 7.5 and 9.5 running (5 and 7
+    before). It walks, trots and runs with the gun angled down beside the camel's neck, the rider's
     left hand on its cascabel. It cannot fire. An attack order unlimbers it first.
   - Unlimber (4.0 s since 2026-12-25, 6.67 s before): the camel lies down, kneeling with its belly on the ground and its
     legs folded under it, and turns its neck aside. Meanwhile the artillerist, still in the saddle, bends to the holster,
@@ -45,7 +46,7 @@ What it is
   It does not fire until it has knelt again. An older DLL turns it at once, lying.
 - Deployed, it walks (2026-11-27, JTMaston: "A slow moving animation is needed for deploy mode. Maybe the gunner
   pushing against the camel and barely moving it"; the DLL of 2026-11-27 or later): the Bombard tactic moves at
-  speedmodifier 0.25 and plays the deployed idle as its walk. Over it the turretArc key shows the aim file's WALK
+  speedmodifier 0.1667 (1.25 of 7.5) and plays the deployed idle as its walk. Over it the turretArc key shows the aim file's WALK
   section: the camel rises rump-high as in its turn, walks in big steps by diagonal pairs (a stride of 1.0 every
   0.8 s, each hoof lifted 22 cm), the artillerist at its left flank leaning in, his left palm and shoulder on it and
   the linstock low in his right hand, and it kneels again when it stops. The steps follow the way it has gone, so a

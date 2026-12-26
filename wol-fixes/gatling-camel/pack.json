@@ -38,8 +38,8 @@
   }
  ],
  "hashes": {
-  "apply_fix.py": "02c467cb72d13e9d5dadb96ca8b0f42e1d6426d7f2c4dcf2673ea3ccbf994a73",
-  "README.txt": "068d6dfe4b9446aaa9cc90a11e4649935edb52fdcdc4d731d1d0f731098d481c",
+  "apply_fix.py": "5b46868a879a2ab4c5179a189ccd6b51ffe66bcc7b5832327bdaa5cba227fe06",
+  "README.txt": "b6a631363845f85f0b5fe474404e476df9e74f4332ff30be4feb1f68057a7444",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/flash_gun_0_flame.particle": "80c319090c2cfe95ead5c8d1c7ad71e6b27373cebe4437dad56429634eebb41b",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/flash_gun_0_glow.particle": "dae92b86a21eae516ed75a81333091b6eb6784bcd85860ccd8d297c3649e6a56",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/flash_gun_0_smoke.particle": "e2b16d895e06e8055283abd1f91fddcecf712e6a09d9456389dad0ea71b94cee",
@@ -169,10 +169,10 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_run.gr2": "2b5af82f8756e16120fe2661c3237a7bfefbbbc47a6394164b8b8f947ea0f7d3",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_undeploy.gr2": "ade0a161d2afa6d9552007727a6c83d6da6a4004ded6175a3a3d245cb612ed8b",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_walk.gr2": "69ef3c2386b702538ead32331fb00007d47ca96af3e182b1aa26c2c7af9b3510",
-  "files/data/tactics/GatlingCamelDeployed.tactics": "e5e6089c5ffa6f13f709fc052b05a3263ef9294092dd9eb81e20b932c5d14228",
+  "files/data/tactics/GatlingCamelDeployed.tactics": "d73512ec8f4dc18f028d55d1dc0e63e859014a0771b4e3c610e8766a4bfb95df",
   "files/data/tactics/GatlingCamelSaddle.tactics": "efe2deaff34208a9bf9443d6a3f8f82bddcba3f5494aa0c051271c2c8ed86cb5"
  },
- "size": 8857318,
+ "size": 8857948,
  "edits": [
   "data/protoy.xml",
   "data/stringtabley.xml"

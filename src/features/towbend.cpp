@@ -50,6 +50,9 @@ constexpr float kNearer = .97f;
 // goes turns it. The front wheels of a wagon do not turn further than this.
 constexpr float kAxle = 1.7f, kMostRolling = 1.134f;  // metres; 65 degrees
 constexpr float kJump = 1.5f;                         // metres in one tick: it was placed there, not driven
+// Where it stops it comes round behind the team, no faster than the team turns, so that nobody ends beside their piece.
+constexpr float kSettleTime = 220.f, kSettleSpeed = .0011f;  // ms; radians a ms, 63 degrees a second
+constexpr float kStands = .0006f;                            // metres a ms: slower than this it begins to
 
 void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, int ms, bool changing = false) {
   auto* visual = Field<char*>(unit, 0x60);
@@ -65,8 +68,12 @@ void Bend(uhc::towbend::State& t, const char* unit, float heading, float turn, i
     t.bend -= std::copysign(back, t.bend);
   } else if (t.rolls) {
     t.bend += turn;
-    const float piece = heading + t.stand.off - t.bend;
-    if (std::hypot(dx, dz) < kJump) t.bend -= (dx*std::cos(piece) - dz*std::sin(piece))/kAxle;
+    const float piece = heading + t.stand.off - t.bend, way = std::hypot(dx, dz);
+    if (way < kJump) t.bend -= (dx*std::cos(piece) - dz*std::sin(piece))/kAxle;
+    const float stands = ms > 0 ? std::max(0.f, 1.f - way/(kStands*float(ms))) : 0.f;
+    t.bendRate += (stands-t.bendRate)*(1.f-std::exp(-float(ms)/120.f));
+    const float back = std::min(std::abs(t.bend)*(1.f-std::exp(-float(ms)/kSettleTime)), kSettleSpeed*float(ms));
+    t.bend -= std::copysign(back*t.bendRate, t.bend);
   } else {
     // From one pace to the other over some 100 ms, so that the piece does not jerk as the turn ends.
     const float want = std::abs(turn) < .0005f*float(ms) ? 1.f/kStraightTime : 1.f/kBendTime;

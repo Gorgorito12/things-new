@@ -59,7 +59,7 @@
 	</action>
 	<tactic>
 		Limber
-		<speedmodifier>0.8333</speedmodifier>
+		<speedmodifier>1.0</speedmodifier>
 		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
 		<autoattacktype>LogicalTypeRangedUnitsAutoAttack</autoattacktype>
 		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>

@@ -5816,7 +5816,17 @@ suffer most, since their places are far apart. With the key, for a group made on
 - a unit that is ahead waits at 0.7 of the pace instead of 0.6;
 - when two of them cross, one waits 0.1 s at a time until the way is free. The game holds it for half a second each time.
 
+A unit that is behind its place runs to catch up, as in every group of the game: at up to one and a half times its pace, so it
+depends on its `MaxVelocity`. The key also evens out what is shown of a listed unit, in any group: near a limit between the walk,
+the jog and the run the game changes from one to the other many times a second, and starts the clip again each time.
+
 A group with any other unit in it moves as before, and so does every other group. `MaxVelocity` does not change.
+
+**A group with a horse-drawn piece goes in echelon.** This is for a unit that is also in [`towTurn`](#towturn) with its team more
+than 1 m ahead of it, such as the Armoured Cannon. The game puts the units of a group about 3.2 m apart, but such a piece with its
+horse is 6.5 m long, so each horse walked through the piece in front of it. With both keys the places are a third farther apart
+(4.3 m), and each piece goes 1.9 m to the side of the one before it, so the horse has its way between two of them. After a right
+angle the places are the same ones again, and nobody has to move to another. Other units in the same group take such places too.
 
 The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
 [`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) and [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt) turn it
@@ -5826,9 +5836,13 @@ on for their units.
   - `GatlingCamelDeployed`: 0.3 to 2.2 s after a turn of 90°, 3.2 to 3.3 s without the key;
   - `MEZamburak`: 0.4 to 1.5 s, 1.8 to 2.1 s without it;
   - `Jamal` without the key, for comparison: 1.7 to 2.5 s, or not before the next order;
-  - `Cohete` (12, turns of 90°): all of them face the new way after 1.4 to 1.6 s, and 11.8 m on after 4 s; without the key they do not
-    before the next order comes, 8 s later, and are 9.4 m on. `Mussak`: 0.3 to 0.8 s and 12 m, 0.3 to 2.6 s and 11 m without it.
-    WoL's own files give the same as the pack's without the key;
+  - `Cohete` and `Mussak` (12 of each, turns of 90°, the pack's speed of 4 m/s): all of them face the new way after 0.2 to 0.3 s
+    and are 14.8 to 16 m on after 4 s. `AbusGun` without the key, at the same speed beside them: 0.2 to 0.8 s and 13.9 to 14.9 m;
+  - the clip of the walk changes 0.3 times a second for each of them, 0.9 times for the `AbusGun`. Before the key evened it
+    out, `Cohete` changed 1.8 times a second;
+  - `Fahrpanzer` in echelon (12 round corners, and four far orders): how much of the time a horse is inside another cannon of its group.
+    On the march 7 to 11 %, 67 to 74 % without the echelon; in the first 3 s of a turn 36 to 43 %, 59 to 64 % without it; standing 0
+    to 5 %, 73 to 83 % without it. `Falconet` beside them, the game's own: 44 to 49 %, 52 to 56 % and 50 %;
   - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
 - **Performance:** in WoL (`perfprobe.py`, 25 s a run, 100 riders walking without a stop, 40 of them camels of both kinds; two runs with
@@ -14391,10 +14405,12 @@ the unit's position, that swings the horse several metres sideways in half a sec
 
 - the unit goes where it looks, so the horse walks a curve and the piece follows it;
 - it slows down by up to a quarter in the turn, and more only when the end of its way is too near for the curve;
-- after a turn it comes back to the line of its group, which slows down for it: almost to a stop when all of the group are
-  listed units, and to 60 % of its speed when there are others in it, so an army does not stand still for its cannons;
-- behind its place it goes a tenth faster at most. The game lets such a unit run at one and a half times its speed;
+- after a turn it comes back to the line of its group. Behind its place it runs to catch up, at up to one and a half times its
+  speed, as every unit of the game does, and the others do not slow down for it;
+- the places of a group go on by themselves. When all of a group are listed units and all of them are behind, as after half a
+  turn, the places wait. With one of them in its place, or with other units in the group, they never do;
 - ahead of its place it goes slower, so that it arrives with the others;
+- at the end of the way it stands as the others do, facing the way they came;
 - hitched up again, it starts from where its carriage points.
 
 At 70 degrees a second a turn of 90 degrees takes about 1.6 s, and one of 180 about 3 s. The unit is in tow in its tactic
@@ -14408,9 +14424,11 @@ To make the piece bend at the hitch, add [`towBend`](#towbend). For groups, [`gr
 formation from going round itself after each order. The pack
 [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) turns on the three of them, `hitchToMove` and `keepModeChange`.
 
-- **Tested in WoL (2026-12-25, single player):** one Armoured Cannon round right angles and back the way it came; five of them
-  ordered together round three corners, at 3.2 m/s on average, never nearer than 2 m to each other; two of them in one group
-  with six Hussars, all in one line at the end; a new order in the middle of a turn, and one killed in a turn.
+- **Tested in WoL (2026-12-25, single player):** one Armoured Cannon round right angles and back the way it came; twelve of them
+  ordered together round three corners, beside twelve falconets, both at 4 m/s: after 4 s the cannons were 12.4 to 15.2 m on
+  and the falconets 13.3 to 14.4 m, the hindmost ran at up to 5.6 m/s (5.7), and all were in their places again after 3 to 4 s
+  (5 to 7 s). Also a new order in the middle of a turn, and one killed in a turn. How often a horse is inside another cannon of its
+  group: see [`groupKeepsPace`](#groupkeepspace).
 - **In narrow places** the units of a group still stop for a moment when they get in each other's way. Five cannons through a
   gap between houses, there and back: 8 stops, 1.8 s in all, with the key; 13 stops, 7.0 s, without it.
 - **Simulation:** changes where units walk: every player needs the same line.
@@ -14436,8 +14454,9 @@ it goes on turning, so the horse glides round with its legs still. With the key:
 - the piece rolls behind the hitch as a real trailer does: its wheels only go where they point, so it swings in behind
   the horse over the next few metres, at any frame rate;
 - it bends by up to 65 degrees, as the front wheels of a wagon do; in a sharper turn it is dragged round with the horse;
-- a unit that stops or dies in the middle of a turn stays bent. It goes straight as it moves on, or in a third of a
-  second when it leaves its tactic `Limber` (a unit with no tactic of that name, such as a cart, is always in tow);
+- a unit that stops in a turn comes to stand straight: the piece swings in behind the horse in about a second, so nobody
+  ends beside their piece. One that dies stays bent. When a unit leaves its tactic `Limber` the piece is straight in a third of
+  a second (a unit with no tactic of that name, such as a cart, is always in tow);
 - the unit keeps its walk animation until its turn ends, and does not go back and forth between the walk and the jog, which
   started the clips of the horse again many times a second in a group;
 - ready to fire, a carriage with a turret stays as it stopped and only the turret turns to aim. Back in tow, the turret
@@ -15680,7 +15699,7 @@ English and Spanish) delivers it:
 - **Round 9** (JTMaston, 2026-11-27: "A slow moving animation is needed for deploy mode. Maybe the gunner pushing
   against the camel and barely moving it" and "The shooting animation seems to be missing the tracer effect of other
   gatling gun units"):
-  - **the walk:** `GatlingCamelDeployed`'s Bombard tactic gets `<speedmodifier>0.25</speedmodifier>` (1.25 a second)
+  - **the walk:** `GatlingCamelDeployed`'s Bombard tactic gets `<speedmodifier>0.1667</speedmodifier>` (1.25 a second)
     and its deployed idle as its walk anims, and the aim file a `WALK` section (`tools/camel_walk.py`): the camel rises
     and walks as the zamburak's (round 4 of the zamburak cannon), the gunner at its left flank with both palms on its
     side. The spare magazine of the gun, which hangs by his hip at the gun, rides on his hip as he walks (left where
@@ -15868,8 +15887,8 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   - **Deployed, it moves, round 4** (JTMaston, 2026-11-27: "A slow moving animation is needed for deploy mode. Maybe
     the gunner pushing against the camel and barely moving it", and "the gun seems to be emitting the smoke rotated
     by 90 degrees"):
-    - **the walk:** a move order no longer leaves it still. The Bombard tactic gets `<speedmodifier>0.25</speedmodifier>`
-      (1.25 a second, a quarter of its limbered 5.0; the deployed falconet's is 1.6) and its deployed idle as its walk,
+    - **the walk:** a move order no longer leaves it still. The Bombard tactic gets `<speedmodifier>0.1667</speedmodifier>`
+      (1.25 a second, a sixth of its limbered 7.5; the deployed falconet's is 1.6) and its deployed idle as its walk,
       jog and run anims. Over it the `turretArc` key shows the walk of the aim file's new `WALK` section
       (aoe3-blender-tools' `tools/camel_walk.py`): the camel rises rump-high as in its turn (0.45 s) and walks in big
       unhurried steps by diagonal pairs, a stride of 1.0 every 0.8 s, each hoof lifted 22 cm, its neck nodding; the
@@ -16002,9 +16021,10 @@ looked at the clips on 2026-12-25 and asked for the changes marked with that dat
 **[`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), for `Cohete` and `Mussak`.** With the key
 [`groupKeepsPace`](#groupkeepspace).
 
-- **One mode (2026-12-25).** No Limber and no Bombard, as WoL's next patch has it: they walk at 2.5 all the time (3 and 1.2
-  before) and fire as soon as they stop. The pack's `coheteHowitzer.tactics`, which only these two units use, has the
+- **One mode (2026-12-25).** No Limber and no Bombard, as WoL's next patch has it, and they fire as soon as they stop. The pack's `coheteHowitzer.tactics`, which only these two units use, has the
   tactic `Limber` alone, and `protoy.xml` loses the two buttons of the modes in both units.
+- **They walk as the `AbusGun` does (2026-12-25):** `MaxVelocity` 4 and `MaxRunVelocity` 6 (3 and 5 before). The `Cohete` also gets
+  its `TurnRate`, 18 (3 before, a cannon's), and its obstruction radius, 0.49 (0.99 before), which the `Mussak` had already.
 - **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun.
 - **Ready to fire** the two front legs stand on the ground, the tube rests on the shoulder and points up 20 degrees. After
   the shot he lowers the tube, takes a rocket from behind his hip, pushes it into the muzzle and lifts the tube again.
@@ -16049,9 +16069,11 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
   the turret rolls behind them. Without our DLL it bends less and is straight again at once, as the stock falconet.
   When the horse falls, the shafts drop with it.
 - **On a long straight march** the carriage no longer jerks. It used the clip of a cannon pushed by men, which surged 7 cm
-  every 2 seconds, out of step with the horse. Its new clip lasts three of the horse's trots.
+  every 2 seconds, out of step with the horse. Its new clips are in step with the horse's trot, and with its canter when it
+  catches up with its group.
+- **It goes as fast as the `Falconet` (2026-12-25):** `MaxVelocity` 4 and `MaxRunVelocity` 6 (3 and 5 before).
 - **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and the 2
-  seconds, because some 30 cannons share WoL's, and names it in `protoy.xml`.
+  seconds, because some 30 cannons share WoL's, and names it in `protoy.xml`, where the two speeds are too.
 
 ![The Armoured Cannon fires and its barrel recoils](media/armouredCannon-wol.gif)
 

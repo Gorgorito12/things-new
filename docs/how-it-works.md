@@ -7325,9 +7325,18 @@ more time to reach them. Orders that come closer together than that never let th
    placed and for the same one a quarter turn round, the members change slots two by two while that shortens their ways (the
    sum of the squares, so nobody is left with a long one; only between slots for the same kind of unit). The quarter turn is
    taken when its sum is under 0.7 of the other's. Nothing is kept between updates: the members' own places decide, and since
-   they walk toward the choice it does not flip back.
+   they walk toward the choice it does not flip back. With a team in the group that stands more than 1 m ahead of its unit
+   (`towturn::Reach`, the third value of [`towTurn`](#towturn)), both formations are first turned by atan(1/2) about the group's
+   spot and made 1.33 times as wide (`InEchelon`): 3.2 m become 3.8 m to the front and 1.9 m to the side. A square of
+   places turned this way is the same after a quarter turn. This part also runs for a group with unlisted units in it, which
+   otherwise keeps the game's own hand-out.
 4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
    not free, so the unit goes on as soon as it is.
+
+A member behind its place needs no hook: stock lets it run at up to 1.5 times its pace (0x4FA2F8 to 0x4FA32F: 1 + 0.5 × the lesser
+of 1 and 0.5 + 0.05 for each metre). The listed units also go through the shared `AddEvenPace` ([the pace of a
+walk](#turretarc)), in any group. A unit whose speed is near a limit between the walk and the jog changed clip 1.8 times a second
+(12 `Cohete`), and 0.3 times with it.
 
 Measured in game, 12 units ordered round three corners, the seconds until all walk in step again (three runs with the first three hooks only):
 
@@ -7645,7 +7654,8 @@ What `blend` does in tow, described above, for any proto, with one difference: t
 unit has moved and not by the clock. The piece is a trailer with its axle 1.7 m behind the hitch, which is at the unit's
 position. The axle cannot slide sideways, so at each update the piece turns by the hitch's movement across it divided by
 that length, and the unit's own turn adds to the angle, up to 65 degrees. A step of 1.5 m or more is a unit placed
-somewhere else and turns nothing. A unit with another component for the model that
+somewhere else and turns nothing. A unit that stands (under 0.6 m/s, weighed in over 120 ms) has no such movement, so there the
+piece comes round behind it by the clock, at up to 63 degrees a second and slower at the end. A unit with another component for the model that
 unhitches needs the same mesh names behind the hitch in it, to start as bent as the towed one was. Out of the tactic `Limber`, and while it changes mode, the angle goes to zero by the clock,
 in a third of a second, and turns add nothing to it. A unit that dies falls as bent as it was. The walk animation until
 the turn ends is the same; the turn has ended when the unit has turned slower than 17 degrees a second for 120 ms,
@@ -7685,43 +7695,44 @@ it goes 4 m sideways in half a second while the piece slides across its wheels.
 
 **The step** (`UhcTowTurnStep`, called at 0x4FA335, and at 0x6A9DC5 for a member ahead of its place). It has the unit vector
 the member is about to step along and its pace, and changes both:
-- *Where it aims:* not at its place but at the line that place goes along (the group's direction, 0x480FC2), 7 m farther on
-  or at the end of the way (0x4FA8F8). A unit that chases a place that moves never comes parallel to it.
+- *Where it aims:* not at its place but at the line that place goes along (the group's direction, 0x480FC2), 4.5 m farther on
+  (or as far as it is from that line, when that is more), or at the end of the way (0x4FA8F8). A unit that chases a place that moves never comes parallel to it.
 - *How it turns:* from its own heading toward that point, by no more than the key's rate. The rate builds up in 180 ms and
-  falls in the last 150 ms. With more than 137 degrees to go it keeps the side it began, since both are as good.
-- *How fast it goes:* its own pace in the group (0x4F9BCB), a tenth of it more for each metre it is behind its place, up to
-  one tenth, and less when it is ahead, down to 0.7. One that is far ahead goes slower still, down to 0.4, by its own way
-  left over its place's, so that both arrive together. Stock lets one that is behind run at up to 1.5 times its pace. In the
-  turn it goes up to a quarter slower, and slower still when it could not reach the end of the way in such a curve.
-- The last metre is the stock step.
+  falls in the last 150 ms. With more than 137 degrees to go it keeps the side it began, since both are as good; it takes the shorter one when it begins.
+- *How fast it goes:* its own pace in the group (0x4F9BCB), 15 % of it more for each metre it is behind its place, up to one
+  half, which is also stock's limit; not while it has more than 20 degrees to turn. Ahead of its place it goes slower, by a tenth
+  for each metre, down to 0.7. One that is far ahead goes slower still, down to 0.4, by its own way left over its place's, so that
+  both arrive together. In the turn it goes up to a quarter slower, and slower still when it could not reach the end of the way
+  in such a curve.
+- The last metre is the stock step, straight to its place. Left alone the unit would then turn, standing, toward where the last few
+  centimetres of that way went, by up to 65 degrees. It turns to the group's way instead, and stays so until its next step.
 
 **The heading.** After the step the mover turns the unit on its own (`TurnRate`) and takes back most of it. The step
 keeps the heading it chose, and the world tick, at the end of the same update, puts it back (`[unit+20h]`, `+38h`). A heading
 read from outside in the middle of an update is therefore up to 13 degrees off; what is drawn is not.
 
 **The group waits** (`UhcTowTurnHold`, 0x4FAAB5, in FUN_004FAA5D). The places go on by themselves while a member turns: they
-were 10 m ahead after half a turn. When a member is over 0.5 m behind along the way, the pace the group eases toward
-(`[group+80h]`) goes down, to 0.15 of it at 3.5 m: never to 0, so one that is stuck does not stop the others. A group with
-a unit of another proto in it keeps 0.6 of its pace at least, so an army does not stand still for its cannons.
+were 10 m ahead after half a turn. When the first of the members is over 0.5 m behind along the way, and so all of them, the pace
+the group eases toward (`[group+80h]`) goes down, to 0.15 of it at 3.5 m. One that is left behind alone stops nobody: it runs. In a
+group with a unit of another proto the pace stays as it is, since those are in their places.
 
 **Standing and hitching up.** A turn on the spot goes by the same rate, in the tick. A unit that is hitched up again takes the
 heading it had when it was unhitched, which is where its carriage points, and turns from there.
 
 **The walk.** The team goes round the unit's position, so it is faster than the unit. The rate of its clip (`[unit+0B0h]`)
-is raised to its own pace, by 1.4 at most.
+is raised to its own pace, by 1.4 at most, from the speed of the walk, the jog or the run that is shown.
 
 **The clips of a turn.** With two clip names in the line, each piece the unit carries (`[visual+24h]`, count `+28h`) that shows
 the unit's walk takes one of them while the shafts swing it sideways by more than 0.32 of its forward pace, and goes back
-under 0.21; both are evened over 60 ms. The clip is shown on that piece alone (0x4264C3, a crossfade of a quarter of a
+under 0.21; both are evened over 60 ms. It does not while the unit jogs or runs, whose clips have other beats. The clip is shown on that piece alone (0x4264C3, a crossfade of a quarter of a
 second), with the clock of the walk (`[visual+8]`) and its flag to repeat (`[visual+10h]`), so a clip with the same beats takes over in the middle of a stride. The
 clip's number comes from the piece's own anim file: 0x49DCD4 takes a unit and reads only its visual, so it gets a block with
 the piece's visual at `+60h`. When the unit's own animation changes, the game sets the new one on its pieces, and that ends the turn's clip.
 
 The simulation part reads the unit, its group and the world's clock, nothing of what is drawn.
 
-Measured in game (2026-12-25), one `Fahrpanzer` at 3.45 m/s: 90 degrees in 1.6 s, 180 in 3 s, one clip from the first step to
-the last. Five of them ordered together round three corners: 3.4 m/s on average, one change of clip each (the first step), and
-never nearer than 2.07 m to each other.
+Measured in game (2026-12-25): one `Fahrpanzer` turns 90 degrees in 1.6 s and 180 in 3 s. Twelve of them ordered together round
+three corners at 4 m/s: the hindmost ran at 4.1 to 5.6 m/s and all were in their places again 2.7 to 4.1 s after the order.
 
 ### autoScout
 

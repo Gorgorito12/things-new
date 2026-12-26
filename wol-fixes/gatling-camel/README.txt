@@ -24,9 +24,9 @@ What it is
   face his way, walks round beside it and takes the crank again. 0.45 s up, 90 degrees a second, 0.45 s down: 1.9 s
   for 90 degrees, 2.9 s for 180. It does not fire until it has knelt again. An older DLL turns it at once, lying.
 - Two units:
-  - GatlingCamel (the existing unit): fires from the saddle and moves like the zamburak, no deploying. Its
-    stats, cost, cards (HCVickersPurchase, HCGatlingCamels1, SaloonGatlingCamel), name and description do not
-    change; only its anim file and its tactics do.
+  - GatlingCamel (the existing unit): fires from the saddle and moves like the zamburak, no deploying. Since
+    2026-12-25 it is also as fast as the game's own Zamburak: 7.5, and 9.5 running (5 and 7 before). Its other stats, cost, cards (HCVickersPurchase, HCGatlingCamels1, SaloonGatlingCamel), name and description do not
+    change; only its anim file, its tactics and its speed do.
   - GatlingCamelDeployed (new): the camel lies down (turning its neck aside), the gunner gets off on its left,
     takes the gun's own crank and its casing (no added handles: round 11) and swings the gun out over the camel's
     right side. The gun turns 100 degrees a second, from +30 to +150, and he steps round the post with it on the
@@ -159,7 +159,7 @@ Tested (2026-11-23, test copy of Wars of Liberty 1.0.15c, single player)
 - Round 9 (2026-11-27, JTMaston: "A slow moving animation is needed for deploy mode. Maybe the gunner pushing against
   the camel and barely moving it", and the tracer of the other gatling guns; approved by the user as a preview;
   check_anim.py 0 failures of 176 checks): deployed, GatlingCamelDeployed moves slowly (its Bombard tactic's
-  speedmodifier 0.25: 1.25 a second; its walk plays the deployed idle). Over it the turretArc key shows the aim file
+  speedmodifier 0.1667 of 7.5: 1.25 a second; its walk plays the deployed idle). Over it the turretArc key shows the aim file
   B55's new WALK section: the camel rises rump-high, walks in big steps by diagonal pairs with the gunner at its left
   flank pushing with both palms, his spare magazine at his hip, and kneels again when it stops; its steps follow the
   way it has gone, so no hoof slides. Both tactics now fire Machinegun, the projectile of WoL's other gatling guns:
@@ -220,9 +220,9 @@ Qué es
   0,45 s para echarse: 1,9 s para 90 grados, 2,9 s para 180. No dispara hasta haberse echado. Una DLL anterior lo
   gira de golpe, echado.
 - Dos unidades:
-  - GatlingCamel (la unidad existente): dispara desde la silla y se mueve como el zamburak, sin desplegarse. Sus
-    estadísticas, coste, cartas (HCVickersPurchase, HCGatlingCamels1, SaloonGatlingCamel), nombre y descripción
-    no cambian; solo su anim file y sus tácticas.
+  - GatlingCamel (la unidad existente): dispara desde la silla y se mueve como el zamburak, sin desplegarse. Desde
+    el 2026-12-25 es también tan rápido como el Zamburak del juego: 7,5, y 9,5 al correr (5 y 7 antes). Sus otras estadísticas, coste, cartas (HCVickersPurchase, HCGatlingCamels1, SaloonGatlingCamel), nombre y descripción
+    no cambian; solo su anim file, sus tácticas y su velocidad.
   - GatlingCamelDeployed (nueva): el camello se tumba (girando el cuello a un lado), el artillero baja por su
     izquierda, toma la manivela y la caja del arma (sin mangos añadidos: ronda 11) y gira el arma hacia el costado
     derecho del camello. El arma gira 100 grados por segundo, de +30 a +150, y él rodea el poste dando pasos con ella
@@ -322,7 +322,7 @@ Probado (2026-11-23, copia de prueba de Wars of Liberty 1.0.15c, un jugador)
   cañones.
 - Ronda 9 (2026-11-27, JTMaston: una animación de movimiento lento desplegado, el artillero empujando al camello, y la
   trazadora de las otras ametralladoras gatling; aprobada por el usuario como vista previa; check_anim.py 0 fallos en
-  176 comprobaciones): desplegado, GatlingCamelDeployed se mueve despacio (speedmodifier 0.25 de su táctica Bombard:
+  176 comprobaciones): desplegado, GatlingCamelDeployed se mueve despacio (speedmodifier 0.1667 de 7,5 en su táctica Bombard:
   1,25 por segundo; su marcha usa el reposo desplegado). Encima, la clave turretArc muestra la nueva sección WALK del
   archivo de puntería B55: el camello se incorpora con la grupa alta, camina a pasos grandes por pares diagonales con
   el artillero en su flanco izquierdo empujando con las dos palmas, el cargador de repuesto en su cadera, y se

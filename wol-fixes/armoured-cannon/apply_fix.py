@@ -21,7 +21,7 @@ _spec.loader.exec_module(zipfix)
 
 UNIT = "Fahrpanzer"
 OLD_TACTICS, NEW_TACTICS = "cannon.tactics", "fahrpanzer.tactics"
-OLD_SPEED, NEW_SPEED = 3.0, "3.4500"
+SPEEDS = {"MaxVelocity": (3.0, "4.0000"), "MaxRunVelocity": (5.0, "6.0000")}     # WoL's and the Falconet's
 TECHS = ("GuardFahrpanzer", "GuardFahrpanzerRo", "GuardFahrpanzerBu", "ImperialFahrpanzerGr", "ImperialFahrpanzerSe",
          "ImperialFahrpanzerRo", "ImperialFahrpanzerBu")
 
@@ -36,13 +36,8 @@ def own_unit(text):
         return text
     if now != OLD_TACTICS:
         raise ValueError(f"{UNIT} has the tactics {now}, not {OLD_TACTICS}")
-    speed = zipfix.one(r"<MaxVelocity>([^<]*)</MaxVelocity>", unit.group(), f"the speed of {UNIT}")
-    if float(speed.group(1)) != OLD_SPEED:
-        raise ValueError(f"{UNIT} goes at {speed.group(1)}, not {OLD_SPEED}")
-    for found, new in sorted(((line, NEW_TACTICS), (speed, NEW_SPEED)), key=lambda e: -e[0].start(1)):
-        start, end = (unit.start() + n for n in found.span(1))
-        text = text[:start] + new + text[end:]
-    return text
+    block = unit.group()[:line.start(1)] + NEW_TACTICS + unit.group()[line.end(1):]
+    return text[:unit.start()] + zipfix.set_values(block, UNIT, SPEEDS) + text[unit.end():]
 
 
 def new_looks(text):

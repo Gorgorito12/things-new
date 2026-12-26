@@ -20,14 +20,14 @@
   <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Jog
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march</file>
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_jog</file>
   </assetreference>
   <component>unit</component>
   <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
   <attach a="crew" frombone="" tobone="Bone_crew" syncanims="1"/>
  </anim>
  <anim>Run
-  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march</file>
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_run</file>
   </assetreference>
   <component>unit</component>
   <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>

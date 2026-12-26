@@ -2,16 +2,16 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "aa6a04961faf890d23cac6703f92117516dd14e64f36665c47fe9766638c4a33"
+  "sha256": "19b5fef99859be51f44d010a30005fd590b3b79769b3883233fe4c3249d1b037"
  },
  "packs": {
   "_common": {
    "path": "wol-fixes/_common/pack.json",
-   "sha256": "67d73528a16bd75c4480a49d988dc0a1bf46804bb77f8a792c730330a3155287"
+   "sha256": "2e29d4394cc414894e255876c2d2e5a3b42f7b96cbe624f3a43f669db56b6bbe"
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "8f6a246752803f99a7fbebcdc5e11daec7a8a84220ffa63c5df7b36ba5199ef3"
+   "sha256": "7d0940ba36af7e120897f31c89fbb4d9adcfbbc6e396487aa0fafb9c14e022c8"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
@@ -71,7 +71,7 @@
   },
   "gatling-camel": {
    "path": "wol-fixes/gatling-camel/pack.json",
-   "sha256": "4e1b62510e0c088c480e585310d939bfef43f8673c66cecad683d812dd5c8ef9"
+   "sha256": "0198505d90c66cd820dee78b996d014f0fec5df3f20a6e7f4e8fda13e8cbd581"
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
@@ -159,7 +159,7 @@
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "8a690275bd72c1f67e7090e01a05e7eb696264b23b165375bb575401efb05a47"
+   "sha256": "43bd6e311cf7bb3824e8b75de3ae7909e6a62de5a4bfc759138b201cd5f77b7f"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",
@@ -175,7 +175,7 @@
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "99f7466d1872e3bcb5dbb96ff95078ac92b910093961271a02feb8b343d44bcf"
+   "sha256": "1f8cb98fb29155be9a04f2cd44b7cc0b8a6c4163698823e1861e59cbc0d7a0a0"
   }
  }
 }

@@ -7,10 +7,9 @@
 // towTurn <proto> <degrees a second> <metres> [<left clip> <right clip>]: in tow, a member of a moving group steps along
 // its own heading, which turns toward the way no faster than that and takes a moment to get going; it slows down a little for it, and as much
 // as it must when it could not reach the end of the way in such a curve. It aims well ahead on the line its place in the
-// group goes along, so it comes back to that line without weaving, and the group waits for it: a group's places go on
-// by themselves, and would be 10 m ahead after half a turn. The game lets a member that is behind run at up to one and
-// a half times its pace: here it goes a tenth faster at most, so the team stays at its trot. The last metre is the
-// game's own step.
+// group goes along, so it comes back to that line without weaving. Behind its place it runs to catch up, at up to one
+// and a half times its pace as every unit of the game does, and nobody slows down for it: only when all of a group are
+// behind, as after half a turn, do its places wait, which go on by themselves. The last metre is the game's own step.
 // Standing, it turns no faster either. The walk is shown at the pace of the team, which goes round that many metres
 // ahead. Hitched up again, the unit takes the heading its carriage kept while it was deployed, and turns from there.
 // The two clips are of the pieces the unit carries (its team): one takes over from their walk, in the middle of a stride,
@@ -33,6 +32,7 @@
 #include "../patch.h"
 #include "../worldtick.h"
 #include "towbend.h"
+#include "towturn.h"
 
 extern "C" {
 void UhcTowTurnPaceHook();
@@ -47,12 +47,12 @@ constexpr float kStarts = 180.f, kEnds = 150.f;  // ms until a turn has its full
 constexpr float kSlows = .25f, kWide = .785f;    // so much slower with this far to turn, or more (45 degrees)
 constexpr float kBehind = 2.4f;                  // with this far to turn, or more, both sides are as good (137 degrees)
 constexpr float kLeast = .15f;                   // of its pace, that a unit never goes under: it would lose its way
-constexpr float kAhead = 7.f, kNear = 1.f;        // metres: how far on along the line it aims; the game's own last step
+constexpr float kAhead = 4.5f, kNear = 1.f;       // metres: how far on along the line it aims, or as far as the line is; the game's own last step
 constexpr float kLags = .5f, kStops = 3.5f;      // metres behind its place: the group begins to slow down, and stands
-constexpr float kWaits = .15f;                   // of its pace, that a group always keeps: one that is stuck does not stop the others
-constexpr float kMixed = .6f;                    // of its pace, that a group with other units in it always keeps: an army does not stop
-constexpr float kCatches = .1f, kLets = .3f;     // of its pace: so much faster at most behind its place, and slower ahead of it
-constexpr float kPerMetre = .1f;                 // and the change for each metre
+constexpr float kWaits = .15f;                   // of its pace, that a group always keeps
+constexpr float kCatches = .5f, kLets = .3f;     // of its pace: so much faster at most behind its place, and slower ahead of it
+constexpr float kPerMetre = .15f, kEases = .1f;  // and the change for each metre behind, and ahead
+constexpr float kRuns = .35f;                    // with this far to turn, or more, it does not run (20 degrees)
 constexpr float kLeastAhead = .4f;               // of its pace, when it is far ahead with little way left
 constexpr std::uintptr_t kGame = 0x00C66234;     // game; +13Ch world, whose +104h is the update's time in s
 constexpr std::uint8_t kChangesMode = 42;
@@ -72,6 +72,8 @@ struct State {
   float side = 0;       // and which way it goes
   bool steered = false; // the step of this update chose where it looks
   float looks = 0;      // there
+  bool rests = false;   // it is on its last metre, or stands at the end of its way
+  float faces = 0;      // the way its group went there
   float x = 0, z = 0;
   float swing = 0, pace = 0;  // the team's own way, sideways and forward, metres a ms, evened
   int shown = 0;        // the clip of a turn: -1 to the left, 1 to the right
@@ -82,6 +84,7 @@ struct State {
 
 using GroupWayFn = const float*(__thiscall*)(const char* group);
 using WayLeftFn = float(__thiscall*)(const char* group);
+using WalkAnimFn = std::int32_t(__thiscall*)(const char* unit);
 using MemberPaceFn = float(__thiscall*)(const char* group, const char* unit);
 using ResolveFn = std::int32_t(__thiscall*)(const void* unit, void* const* name);
 using ShowPartFn = bool(__thiscall*)(char* visual, int animation, int variant, int repeats);
@@ -93,10 +96,11 @@ const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFrom
 const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
 const auto kGroupWay = reinterpret_cast<GroupWayFn>(uhc::sites::kTowTurnGroupWay.va);
 const auto kMemberPace = reinterpret_cast<MemberPaceFn>(uhc::sites::kTowTurnMemberPace.va);
+const auto kWalkAnim = reinterpret_cast<WalkAnimFn>(uhc::sites::kMoveStartWalkAnim.va);
 const auto kWayLeft = reinterpret_cast<WayLeftFn>(uhc::sites::kTowTurnWayLeft.va);
 
 std::vector<Team> g_teams;
-const char* g_held = nullptr;  // the group whose members are stepping, and how far behind the last of them is
+const char* g_held = nullptr;  // the group whose members are stepping, and how far behind the first of them is
 float g_lag = 0;
 std::map<int, State> g_units;
 
@@ -174,7 +178,22 @@ void ChooseTurn(State& s, Team& team, char* unit, float side, float on, float ms
   const float size = std::abs(s.swing), most = (s.shown != 0 ? .21f : .32f)*s.pace;
   const int to = s.swing > 0 ? 1 : -1;
   s.shown = size > most && size > .0003f && (s.shown == 0 || s.shown == to) ? to : 0;
+  const auto* visual = Field<const char*>(unit, 0x60);
+  const auto* now = visual ? Field<const char*>(visual, 0) : nullptr;
+  if (now && Field<int>(now, 0x14) != kWalkAnim(unit)) s.shown = 0;  // it runs: that has other beats
   ShowTurn(s, team, unit);
+}
+
+// How far it turns in this update, from h toward another heading: the turn takes a moment to begin and to end.
+float Toward(State& s, const Team& team, float h, float to, float ms) {
+  float turn = std::remainder(to-h, kTwoPi);
+  // In the middle of such a turn it goes on to the side it began. A small turn of before says nothing about the side.
+  if (std::abs(turn) > kBehind && std::abs(s.side) > kBehind && turn*s.side < 0) turn += std::copysign(kTwoPi, s.side);
+  const float size = std::abs(turn);
+  if (turn*s.side < 0) s.rate = 0;
+  s.side = turn;
+  s.rate = std::min({s.rate + team.rate*ms/kStarts, team.rate, size/kEnds});
+  return std::copysign(std::min(s.rate*ms, size), turn);
 }
 
 void Follow(State& s, Team& team, char* unit, const char* mgr, int now) {
@@ -199,29 +218,39 @@ void Follow(State& s, Team& team, char* unit, const char* mgr, int now) {
     }
     s.placed = false;
     s.rate = 0;
+    s.rests = false;
   } else {
+    const float ms = float(now-s.last);
+    if (!s.steered && std::hypot(x-s.x, z-s.z) > .02f) s.rests = false;  // it goes somewhere, by another step than a group's
     if (s.steered) {  // the game's own turn comes after the step, and would take back most of it
       Turn(unit, std::remainder(s.looks-h, kTwoPi));
       h = s.looks;
+    } else if (s.rests) {  // left alone it would turn to where the last few centimetres of its way went
+      const float to = s.heading + Toward(s, team, s.heading, s.faces, ms);
+      Turn(unit, std::remainder(to-h, kTwoPi));
+      h = std::remainder(to, kTwoPi);
     }
-    const float ms = float(now-s.last), turn = std::remainder(h-s.heading, kTwoPi);
-    if (std::abs(turn) < 1e-5f*ms && !s.steered) {
+    const bool ours = s.steered || s.rests;
+    const float turn = std::remainder(h-s.heading, kTwoPi);
+    if (std::abs(turn) < 1e-5f*ms && !ours) {
       s.rate = std::max(0.f, s.rate - team.rate*ms/kStarts);
     } else {
-      if (!s.steered) s.rate = std::min(team.rate, s.rate + team.rate*ms/kStarts);
+      if (!ours) s.rate = std::min(team.rate, s.rate + team.rate*ms/kStarts);
       const float most = s.rate*ms;
-      if (!s.steered && std::abs(turn) > most) {
+      if (!ours && std::abs(turn) > most) {
         const float by = std::copysign(most, turn);
         Turn(unit, by-turn);
         h = std::remainder(s.heading+by, kTwoPi);
       }
-      // The walk's pace: the way the team goes, forward with the unit and sideways round it.
+      // The walk's pace: the way the team goes, forward with the unit and sideways round it. The step has set it for the
+      // way forward and for the walk, jog or run it is shown in.
       const float side = team.reach*std::remainder(h-s.heading, kTwoPi)/ms, on = std::hypot(x-s.x, z-s.z)/ms;
       swings = side;
       goes = on;
       const float walk = Field<float>(Field<const char*>(unit, 0x5C), 0x80)/1000.f;
       auto& shown = *reinterpret_cast<float*>(unit + 0xB0);
-      if (walk > 0) shown = std::max(shown, std::min(1.4f, std::hypot(side, on)/walk));
+      const float goesAt = shown > 0 && on > 0 ? on/shown : walk;  // of the clip that is shown
+      if (goesAt > 0) shown = std::max(shown, std::min(1.4f, std::hypot(side, on)/std::max(goesAt, walk)));
     }
   }
   if (next && tow && s.tow) {
@@ -289,29 +318,29 @@ extern "C" void __stdcall UhcTowTurnStep(const char* group, char* unit, float* w
   const float toX = Field<float>(place, 0x18)-Field<float>(unit, 0x14), toZ = Field<float>(place, 0x20)-Field<float>(unit, 0x1C);
   const float away = std::hypot(toX, toZ), along = toX*on[0] + toZ*on[2], rest = std::max(0.f, along + left);
   const float sideX = toX - on[0]*along, sideZ = toZ - on[2]*along;
-  const float ahead = std::min(kAhead, rest), x = sideX + on[0]*ahead, z = sideZ + on[2]*ahead;
-  if (ms <= 0 || std::hypot(x, z) < .05f || (left < kNear && away < kNear)) return;
-  if (g_held != group) g_lag = 0;
+  const float ahead = std::min(std::max(kAhead, std::hypot(sideX, sideZ)), rest), x = sideX + on[0]*ahead, z = sideZ + on[2]*ahead;
+  if (ms <= 0) return;
+  g_lag = g_held == group ? std::min(g_lag, along) : along;
   g_held = group;
-  g_lag = std::max(g_lag, along);
   State& s = g_units[Field<int>(unit, 0x10)];
   const float h = Heading(unit);
-  float turn = std::remainder(std::atan2(x, z)-h, kTwoPi);
-  if (std::abs(turn) > kBehind && turn*s.side < 0) turn += std::copysign(kTwoPi, s.side);  // on the side it began
-  const float size = std::abs(turn);
-  if (turn*s.side < 0) s.rate = 0;
-  s.side = turn;
-  s.rate = std::min({s.rate + team->rate*ms/kStarts, team->rate, size/kEnds});
-  const float by = std::copysign(std::min(s.rate*ms, size), turn), more = size-std::abs(by);
   s.steered = true;
+  s.rests = std::hypot(x, z) < .05f || (left < kNear && away < kNear);
+  if (s.rests) {  // the last metre is the game's step, to its very place; it only looks where the others look
+    s.faces = std::atan2(on[0], on[2]);
+    s.looks = std::remainder(h + Toward(s, *team, h, s.faces, ms), kTwoPi);
+    return;
+  }
+  const float by = Toward(s, *team, h, std::atan2(x, z), ms), more = std::abs(s.side)-std::abs(by);
   s.looks = std::remainder(h+by, kTwoPi);
   way[0] = std::sin(h+by);
   way[1] = 0;
   way[2] = std::cos(h+by);
   const float wide = std::min(1.f, more/kWide), across = more < kTwoPi/4 ? std::sin(more) : 1.f;
   // Ahead of its place it slows down so as to come to the end of the way with it, and not to stand there and wait.
-  const float early = along < 0 && left > 0 ? std::max(rest/left, kLeastAhead) : 1.f;
-  const float own = kMemberPace(group, unit)*std::min(early, 1.f + std::clamp(along*kPerMetre, -kLets, kCatches));
+  const float hurry = 1.f + std::min(along*kPerMetre, kCatches)*std::max(0.f, 1.f - more/kRuns);
+  const float early = std::min(left > 0 ? std::max(rest/left, kLeastAhead) : 1.f, 1.f + std::max(along*kEases, -kLets));
+  const float own = kMemberPace(group, unit)*(along > 0 ? hurry : early);
   if (own <= 0) return;
   float share = 1.f - kSlows*wide*wide*(3.f-2.f*wide);
   if (across > .05f) share = std::min(share, team->rate*1000.f*.45f*std::hypot(sideX, sideZ, rest)/across / own);
@@ -324,17 +353,22 @@ extern "C" void __stdcall UhcTowTurnHold(char* group) {
     const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
     const auto* units = Field<const char* const*>(world, 0x0C);
     const auto* members = Field<const int*>(group, 0x98);
-    float least = kWaits;
-    for (int i = 0; i < Field<int>(group, 0x9C) && least == kWaits; ++i) {
+    bool all = true;  // with other units in it, those are in their places
+    for (int i = 0; i < Field<int>(group, 0x9C) && all; ++i) {
       const int slot = members[i] & 0x3FFFF;
-      if (slot < Field<int>(world, 0x10) && units[slot] && !TeamOf(units[slot])) least = kMixed;
+      all = slot >= Field<int>(world, 0x10) || !units[slot] || TeamOf(units[slot]);
     }
-    *reinterpret_cast<float*>(group + 0x80) *= std::clamp((kStops-g_lag)/(kStops-kLags), least, 1.f);
+    if (all) *reinterpret_cast<float*>(group + 0x80) *= std::clamp((kStops-g_lag)/(kStops-kLags), kWaits, 1.f);
   }
   g_held = nullptr;
 }
 
 namespace uhc {
+
+float towturn::Reach(const char* unit) {
+  const Team* team = TeamOf(unit);
+  return team ? team->reach : 0.f;
+}
 
 Outcome ApplyTowTurn(const Config& config) {
   const auto* entries = config.All("towTurn");
@@ -355,7 +389,7 @@ Outcome ApplyTowTurn(const Config& config) {
   }
   if (!VerifyAll("towTurn", {&sites::kTowTurnPace, &sites::kTowTurnAheadPace, &sites::kTowTurnGroupWay,
                              &sites::kTowTurnWayLeft, &sites::kTowTurnHold, &sites::kTowTurnMemberPace, &sites::kTowTurnShowPart,
-                             &sites::kMoveStartResolveAnim, &sites::kBStringFromWide,
+                             &sites::kMoveStartResolveAnim, &sites::kMoveStartWalkAnim, &sites::kBStringFromWide,
                              &sites::kBStringFree}) || !AddWorldTick(&Tick) ||
       !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcTowTurnPaceHook), 6) ||
       !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcTowTurnAheadPaceHook), 6) ||
