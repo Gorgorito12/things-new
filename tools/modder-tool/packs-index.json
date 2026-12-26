@@ -99,7 +99,7 @@
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
-   "sha256": "3764385e3a757a0f637d5a9e54b5f5bda97fd89cc79830c423e1a2a17d57fbe1"
+   "sha256": "a4e26eb4efc616c01c4c827da86f03da587bd8e1b7c9302dc3f2b3d2feab9421"
   },
   "lobby-decks": {
    "path": "wol-fixes/lobby-decks/pack.json",

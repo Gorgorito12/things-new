@@ -5854,9 +5854,10 @@ on for their units.
   - `Fahrpanzer` with its rows apart (12 round corners): 13.2 to 14.7 m on after 4 s, 13.4 to 13.9 m for the `Falconet` beside them;
     none stood still. How much of the time a horse is inside another cannon of its group: 8 % on the march and 40 % in the first
     3 s of a turn, 47 % and 50 % for the `Falconet`;
-  - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, both at 4 m/s, three turns of 90°), until every one is
-    within 1 m of its place in the group: 0.3 to 3.1 s and 1.1 to 3.1 s, 6.9 to 7.3 s for the `Falconet` beside them. The groups go at
-    4.0 m/s and the hindmost at up to 5.3. Without the key, when the pack's Plasencia still went at 3 m/s: 5.8 to 7.4 s and 4.8 to 7.2 s;
+  - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, at 4 and 2.5 m/s, three turns of 90°), until every one
+    is within 1 m of its place in the group: 0.3 to 3.1 s and 1.9 to 6.7 s. The `Falconet` beside them takes 7.3 s after one turn, and is
+    not in place before the next order after the other two. The groups go at 4.0 and 2.5 m/s and the hindmost at up to 5.5 and 3.2.
+    Without the key, when the two still went at 3 and 4 m/s: 5.8 to 7.4 s and 4.8 to 7.2 s;
   - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns, 4 m/s): a mule is inside another gun of its group 7 % of the time on the
     march and 20 % in the first 3 s of a turn, 46 % and 62 % for the `Falconet`. Without the key, at 3 m/s: 45 % and 38 %. The rows are
     farther apart, so they take as long to form as before: 4.7 s after one turn, and not before the next order after the other two;

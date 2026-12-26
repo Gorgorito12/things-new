@@ -34,7 +34,6 @@
 	</action>
 	<tactic>
 		Bombard
-		<speedmodifier>0.4</speedmodifier>
 		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
 		<autoattacktype>LogicalTypeRangedUnitsAutoAttack</autoattacktype>
 		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>

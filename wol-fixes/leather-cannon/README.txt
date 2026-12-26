@@ -7,7 +7,7 @@ the receiving mod.
 
 The pack installs the cannon, projectile, icons, animations and the Bombard
 tactic. The gunner sets down his rammer in half a second, pushes at a jog with
-both hands, at the unit's own 4 metres a second, and retrieves it on arrival. The regular death plays 99% of the time
+both hands, at the unit's own 2.5 metres a second, and retrieves it on arrival. The regular death plays 99% of the time
 without flames or an explosion. The alternate death plays 1% of the time
 and includes an explosion effect.
 Both uniforms use the same 48-triangle cream hat with a fixed black band.
