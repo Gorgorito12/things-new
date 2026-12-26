@@ -28,16 +28,16 @@
    "mode": "multi"
   },
   {
-   "line": "groupKeepsPace IMPlasenciaCannon",
+   "line": "groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1",
    "mode": "multi"
   }
  ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "551d830d002a54d7f8e8b71c577f31f43e656a080f93a5bac566a0c9e8b9835a",
-  "README.txt": "707d1be7b73613b38262bf81d8ec5e83200c5615259a8e71be5af148900de50f",
-  "MANUAL.md": "99061ebc12e816778633daf559b07a18593a3b4367e6e265981555d440da9eb6",
+  "apply_fix.py": "aa33a52686051168eff6ba5c7f57587669ebcfcf26671b13a52403951893a9d5",
+  "README.txt": "abccdab0ec627e2eaa8e778bb5908632d69c502f31247124437904b0be531cb8",
+  "MANUAL.md": "1bd25b85a799c336af9f854a75c274c4945c0eeab352bf70515ea28747febb45",
   "files/art/WoL/units/immigrants/plasencia/cannon.xml": "ea1955a2c9344a35969131b4b83387d230769efa4fd62fddaa78974d0258c870",
   "files/art/WoL/units/immigrants/plasencia/p500_harness.ddt": "6cf3789437ce0a9f6b5f52a4c86ea40484352cd764996d07350bd20976dbacef",
   "files/art/WoL/units/immigrants/plasencia/p500_harness_b.ddt": "d45571617a203f47b37f9f0422278d26f1937eb189c9ec33c7617072a8765605",
@@ -73,5 +73,5 @@
   "files/data/tactics/plasencia500.tactics": "35625ba99ac1e295b9bee473ba12706e2b235eb4e9106d2ed76c3b8b1f7a549d"
  },
  "manual": "MANUAL.md",
- "size": 4106650
+ "size": 4106759
 }

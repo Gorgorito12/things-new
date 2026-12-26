@@ -38,7 +38,7 @@
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "84a55f265e3fcf050adfb4c75b4814d7cca03c920b53296f527fe0e68f5be554",
-  "README.txt": "bf88e8c91b96220f0c553dd6495cce882b8aef05e38fa292e020d208b0862f4a",
+  "README.txt": "27f941b0673d56cd73119691bc9c024e31b0c09d5f02452553850a22fce04f19",
   "MANUAL.md": "78ac42bb2a79c91721d59ac97ab756c0a5892545afbd0e36d4d925eba7a8b27f",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2": "201ea82d073e34d8fd373b95ce2e59a2edf1e22ab3671ff032254df10f4426fc",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2.precomp": "57dff1267353e65db2bd4479f91b6d04fdf74ce46fb267229797294f433c6d7a",
@@ -94,6 +94,6 @@
   "files/data/merge/leather-cannon-strings-en.xml": "976ece71c9751f63867f436532ede645c116e531ebc5077946be541b7507d4d2",
   "files/data/tactics/leather_cannon.tactics": "3583f6d3f4fdc8ff233698591cbcab3f820047930d90dd2110ca23f2811a28e2"
  },
- "size": 3307284,
+ "size": 3307267,
  "manual": "MANUAL.md"
 }

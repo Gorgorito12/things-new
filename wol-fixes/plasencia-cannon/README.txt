@@ -46,8 +46,9 @@ the unit still works: he is behind the trail at once when the gun moves.
 
 It also turns on groupKeepsPace for it: several guns chosen together walk on
 after an order without going round each other first, and one that is left behind
-hurries to its place while the others keep their pace. It changes how the unit
-moves, so in multiplayer every player needs it.
+hurries to its place while the others keep their pace. In tow their rows are
+farther apart, so that no mule walks in the gun before it. It changes how the
+unit moves, so in multiplayer every player needs it.
 
 Remove in Engine Ext Manager restores the previous files and its managed
 configuration. Any superseded XMB caches are backed up with the original XML.

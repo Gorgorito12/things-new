@@ -5833,11 +5833,14 @@ A group with any other unit in it moves as before, and so does every other group
 **Horse-drawn pieces get rows farther apart.** This is for a unit that is also in [`towTurn`](#towturn) with its team more than
 1 m ahead of it, such as the Armoured Cannon. The game puts the rows of a group about 3.2 m apart, but such a piece with its horse
 is 6.5 m long, so each horse walked through the piece in front of it. With both keys a row behind such pieces starts where their
-horses end (6.8 m). The rows are straight and as wide as the game's, and they stay side by side after a turn: a group of four is
+horses end (6.8 m). A team that is one model with its piece has no `towTurn`: give its length after the units of a line, as in
+`groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1`. The model reaches 2.5 m ahead of the unit's spot and 2.1 m behind it while the
+unit is in its tactic `Limber`, so its rows are 5 m apart; in any other tactic it walks as an ordinary unit. The rows are straight and as wide as the game's, and they stay side by side after a turn: a group of four is
 one row before and after. Other units in the same group keep their rows too.
 
 The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
-[`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) and [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt) turn it
+[`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt),
+[`plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) and [`leather-cannon`](../wol-fixes/leather-cannon/README.txt) turn it
 on for their units.
 
 - **What it gains, measured in WoL** (12 units round three corners, three runs with the key), until all walk in step again:
@@ -5851,6 +5854,12 @@ on for their units.
   - `Fahrpanzer` with its rows apart (12 round corners): 13.2 to 14.7 m on after 4 s, 13.4 to 13.9 m for the `Falconet` beside them;
     none stood still. How much of the time a horse is inside another cannon of its group: 8 % on the march and 40 % in the first
     3 s of a turn, 47 % and 50 % for the `Falconet`;
+  - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, three turns of 90°), until every one is within 1 m of
+    its place in the group: 2.8 to 4.6 s and 1.0 to 3.4 s, 5.8 to 7.4 s and 4.8 to 7.2 s without the key, 6.4 to 7.6 s for the
+    `Falconet` beside them. The groups go at 3.0 and 4.0 m/s, 2.8 and 3.5 m/s without it, and the hindmost at up to 4.1 and 5.4 m/s;
+  - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns): a mule is inside another gun of its group 11 % of the time on the march
+    and 23 % in the first 3 s of a turn, 45 % and 38 % without the key, 42 % and 59 % for the `Falconet`. The rows are farther apart, so
+    they take as long to form as before (5 to 7 s); the group goes at 3.1 m/s instead of 2.8;
   - four `Fahrpanzer` stay side by side after turns of 45° to more than 90°. After one of 45° the row is uneven by 6.5 m, by 1.5 m
     3 s later and by 0.8 m after 5 s; the one left behind runs at up to 6 m/s;
   - four `GatlingCamelDeployed` led on foot stay side by side too: 10 m uneven after a sharp turn, 1.9 to 2.6 m after 7 s;

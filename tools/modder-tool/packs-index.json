@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "271b6d08d1f0ba4221d939bf483ed03ee174ec110c30deb1bdaf4b781da37b5d"
+  "sha256": "e9c9e19726bc714e90307e18cd34012c0d7e68f9297ecdb3e79e31c52199cef2"
  },
  "packs": {
   "_common": {
@@ -99,7 +99,7 @@
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
-   "sha256": "bdfc48f94bbf31a12f0151ae4c067de84974a6c834c9dfc733d79d1a390bdf43"
+   "sha256": "6f5f6daee322707c8286c39c7052327d5575f37483517754b0c92b34d925a789"
   },
   "lobby-decks": {
    "path": "wol-fixes/lobby-decks/pack.json",
@@ -147,7 +147,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "cefa813705a7ca7fab31e3298ba778d4258800ec184e447b2528cd61a4cc97e4"
+   "sha256": "5986b99156cc37b7ce242c8b3694609a240b5c5d7b43ff425ff68b69e0f22b43"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",

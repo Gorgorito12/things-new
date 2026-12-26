@@ -964,6 +964,8 @@ Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`
   placed ones. It returns when both arrays do not hold the same IDs yet.
 - **With `towTurn`:** when a member's team stands more than 1 m ahead of it, the function also runs for a group that is not all listed,
   and only moves its rows apart there, along the group's way `[group+20h]`, `[group+28h]` (`SpreadRows`).
+- **`inTow <ahead> <behind>`** at the end of a line does the same for its units while the current tactic (`[manager+0A8h]`) is named
+  `Limber`: `towbend::InTow` in `src/features/towbend.cpp`.
 - **The step of a slow group** (`Hurry`): it needs the shared member step, `src/memberstep.cpp` and its hooks at `0x4FA335` and
   `0x6A9DC5` (see [towTurn](#towturn)). Leave it out when no listed unit walks at 2 m/s or less.
 - **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none

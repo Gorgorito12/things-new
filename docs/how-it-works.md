@@ -7330,7 +7330,8 @@ more time to reach them. Orders that come closer together than that never let th
    unit (`towturn::Reach`, the third value of [`towTurn`](#towturn)) there is no quarter turn either, and the rows are moved
    apart first (`SpreadRows`): places within 0.8 m of each other along the group's way are one row, and the row behind a team
    starts its reach + 1.5 m (the horse) + 0.4 m + 2.6 m (the piece behind its unit) back, 6.8 m for the `Fahrpanzer` where stock
-   has 3.2. Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
+   has 3.2. A listed unit whose team is one model with its piece gives those lengths itself: `inTow` and the metres ahead of the unit
+   and behind it, used while its tactic is `Limber` (`towbend::InTow`). Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
    game's own hand-out.
 4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
    not free, so the unit goes on as soon as it is.

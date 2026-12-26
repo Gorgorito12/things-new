@@ -17,7 +17,7 @@ EXT_CFG = "engine-ext/engine-ext.cfg"
 UNIT = "IMPlasenciaCannon"
 KEY = ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop "
        "combat Bombard_push_hurry blend")
-GROUP = "groupKeepsPace IMPlasenciaCannon"
+GROUP = "groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1"
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/plasencia500.tactics"
 OLD_ROF, NEW_ROF = 5.0, 6.0          # the culverin's; the shot and the reload are made for it

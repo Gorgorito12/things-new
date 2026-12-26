@@ -15,7 +15,7 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
 
    ```cfg
    moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
-   groupKeepsPace IMPlasenciaCannon
+   groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1
    ```
 
 Keep the Windows line endings of `cannon.xml`: saved with Unix line endings, the game shows no unit at all (seen

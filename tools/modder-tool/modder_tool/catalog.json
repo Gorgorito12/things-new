@@ -2120,9 +2120,10 @@
    "key": "groupKeepsPace",
    "group": "Combat",
    "summary": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp...",
-   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. The listed units are also shown at an even pace: the game goes back and forth between the walk and the run and starts the clip again. A group with a unit of towTurn whose horse stands ahead of it keeps its rows farther apart, so that no horse walks through the piece before it. A slow group (2 m/s or less) keeps its line side by side, and whoever is behind goes up to twice as fast. Changes the simulation: every player needs the same line.",
+   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. The listed units are also shown at an even pace: the game goes back and forth between the walk and the run and starts the clip again. A group with a unit of towTurn whose horse stands ahead of it keeps its rows farther apart, so that no horse walks through the piece before it; for a team that is one model with its piece, inTow and two numbers at the end of the line do the same: how many metres the model reaches ahead of the unit and behind it in its tactic Limber. A slow group (2 m/s or less) keeps its line side by side, and whoever is behind goes up to twice as fast. Changes the simulation: every player needs the same line.",
    "example": [
-    "GatlingCamel GatlingCamelDeployed MEZamburak"
+    "GatlingCamel GatlingCamelDeployed MEZamburak",
+    "IMPlasenciaCannon inTow 2.5 2.1"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -3707,6 +3708,7 @@
   ],
   "repeated": [
    "dodgeChance",
+   "groupKeepsPace",
    "moveStartAnimation"
   ],
   "titles": [
