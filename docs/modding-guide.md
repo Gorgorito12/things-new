@@ -5854,12 +5854,12 @@ on for their units.
   - `Fahrpanzer` with its rows apart (12 round corners): 13.2 to 14.7 m on after 4 s, 13.4 to 13.9 m for the `Falconet` beside them;
     none stood still. How much of the time a horse is inside another cannon of its group: 8 % on the march and 40 % in the first
     3 s of a turn, 47 % and 50 % for the `Falconet`;
-  - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, three turns of 90°), until every one is within 1 m of
-    its place in the group: 2.8 to 4.6 s and 1.0 to 3.4 s, 5.8 to 7.4 s and 4.8 to 7.2 s without the key, 6.4 to 7.6 s for the
-    `Falconet` beside them. The groups go at 3.0 and 4.0 m/s, 2.8 and 3.5 m/s without it, and the hindmost at up to 4.1 and 5.4 m/s;
-  - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns): a mule is inside another gun of its group 11 % of the time on the march
-    and 23 % in the first 3 s of a turn, 45 % and 38 % without the key, 42 % and 59 % for the `Falconet`. The rows are farther apart, so
-    they take as long to form as before (5 to 7 s); the group goes at 3.1 m/s instead of 2.8;
+  - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, both at 4 m/s, three turns of 90°), until every one is
+    within 1 m of its place in the group: 0.3 to 3.1 s and 1.1 to 3.1 s, 6.9 to 7.3 s for the `Falconet` beside them. The groups go at
+    4.0 m/s and the hindmost at up to 5.3. Without the key, when the pack's Plasencia still went at 3 m/s: 5.8 to 7.4 s and 4.8 to 7.2 s;
+  - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns, 4 m/s): a mule is inside another gun of its group 7 % of the time on the
+    march and 20 % in the first 3 s of a turn, 46 % and 62 % for the `Falconet`. Without the key, at 3 m/s: 45 % and 38 %. The rows are
+    farther apart, so they take as long to form as before: 4.7 s after one turn, and not before the next order after the other two;
   - four `Fahrpanzer` stay side by side after turns of 45° to more than 90°. After one of 45° the row is uneven by 6.5 m, by 1.5 m
     3 s later and by 0.8 m after 5 s; the one left behind runs at up to 6 m/s;
   - four `GatlingCamelDeployed` led on foot stay side by side too: 10 m uneven after a sharp turn, 1.9 to 2.6 m after 7 s;

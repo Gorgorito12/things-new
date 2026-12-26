@@ -2,10 +2,12 @@ Plasencia Mountain Gun for Wars of Liberty
 
 In Engine Ext Manager, install the latest Engine Extensions DLL, then open
 Packs, select Plasencia Mountain Gun and press Apply. The unit is the mod's
-own IMPlasenciaCannon: the pack gives it its own art and tactics and the
-culverin's times, and leaves its other statistics, cost and roster as the mod
-has them. It fires every 6 s (it was 5), goes into Bombard in 2 s and back into
-Limber in 4 (it was 2). A rate of fire the team has changed since is kept.
+own IMPlasenciaCannon: the pack gives it its own art and tactics, the
+culverin's times and the falconet's speed, and leaves its other statistics,
+cost and roster as the mod has them. It goes at 4 (it was 3) and runs at 6 (it
+was 5), pushed by hand too. It fires every 6 s (it was 5), goes into Bombard in 2 s and back into
+Limber in 4 (it was 2). A speed or a rate of fire the team has changed since
+is kept.
 
 The pack installs a 500-triangle gun with one gunner and a pack mule. The
 gunner stands at the gun's left, between the wheel and the end of the trail,
@@ -17,13 +19,13 @@ until its wheel is at his foot, its trail lifts and falls; he takes the wheel
 and pushes the gun home with his body. To reload he opens the breech by its
 handle, takes a charge out of the pouch on his belt, rams it and shuts the
 breech. To move he goes round to the trail's end, lifts it and pushes the gun
-with both hands on the trail, which rises and falls with his steps; when he
+at a jog, both hands on the trail, which rises and falls with his steps; when he
 stops he sets it down and goes back to his place. Told to move in the middle
 of a fight, he drops what he is at and runs to the trail. In Limber mode the mule tows the
 gun: it walks in to be hitched and walks out again, at its full size. It is
 the game's own Missionary's mule, with its blanket in the player's colour and
-its textures read from the game. On the move the gunner marches at its side
-with a hand on the harness. Standing still they breathe, the mule moves its
+its textures read from the game. On the move the mule trots and the gunner jogs
+at its side with a hand on the harness. Standing still they breathe, the mule moves its
 tail, and now and then he pats it on the back. In a turn the gun bends at the hitch, up to 90
 degrees when the mule turns back on itself, and follows it. The gun
 has a death for each mode (the gun tips over; in tow the mule rears and

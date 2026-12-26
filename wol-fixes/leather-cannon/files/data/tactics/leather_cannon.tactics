@@ -44,8 +44,8 @@
 		<idleanim>Bombard_ranged_idle</idleanim>
 		<boredanim>Bombard_ranged_idle</boredanim>
 		<walkanim>Bombard_Walk</walkanim>
-		<joganim>Bombard_Jog</joganim>
-		<runanim>Bombard_Run</runanim>
+		<joganim>Bombard_Walk</joganim>
+		<runanim>Bombard_Walk</runanim>
 		<deathanim>Bombard_Death</deathanim>
 	</tactic>
 </tactics>

@@ -6,7 +6,9 @@ Work on a copy of Wars of Liberty with the game closed. Before editing, back up 
    [`plasencia500.tactics`](files/data/tactics/plasencia500.tactics) to `data/tactics/`.
 2. In `data/protoy.xml`, in the unit `IMPlasenciaCannon`, change `<Tactics>dynamitecannon.tactics</Tactics>` to
    `<Tactics>plasencia500.tactics</Tactics>`, and in its `CannonAttack` change `<ROF>5.000000</ROF>` to
-   `<ROF>6.000000</ROF>`: the shot and the reload are made for 6 s. Nothing else of the unit changes: its `AnimFile` already names
+   `<ROF>6.000000</ROF>`: the shot and the reload are made for 6 s. Change `<MaxVelocity>3.0000</MaxVelocity>` to
+   `<MaxVelocity>4.0000</MaxVelocity>` and `<MaxRunVelocity>5.0000</MaxRunVelocity>` to
+   `<MaxRunVelocity>6.0000</MaxRunVelocity>`, the falconet's speed: the steps are made for it. Nothing else of the unit changes: its `AnimFile` already names
    `WoL\units\immigrants\plasencia\cannon.xml`.
 3. Rebuild any compiled `.xmb` file of `protoy.xml` and of the tactics, or move the stale copies out of the game
    folder so the game reads the loose data. Keep them with your backup for removal.

@@ -76,8 +76,8 @@
 		<idleanim>Bombard_ranged_idle</idleanim>
 		<boredanim>Bombard_bored</boredanim>
 		<walkanim>Bombard_Walk</walkanim>
-		<joganim>Bombard_Jog</joganim>
-		<runanim>Bombard_Run</runanim>
+		<joganim>Bombard_Walk</joganim>
+		<runanim>Bombard_Walk</runanim>
 		<deathanim>Bombard_Death</deathanim>
 	</tactic>
 	<tactic>
@@ -97,8 +97,8 @@
 		<idleanim>Limber_idle</idleanim>
 		<boredanim>Limber_bored</boredanim>
 		<walkanim>Limber_walk</walkanim>
-		<joganim>Limber_jog</joganim>
-		<runanim>Limber_run</runanim>
+		<joganim>Limber_walk</joganim>
+		<runanim>Limber_walk</runanim>
 		<deathanim>Limber_death</deathanim>
 	</tactic>
 </tactics>

@@ -79,7 +79,7 @@
   },
   "gatling-camel": {
    "path": "wol-fixes/gatling-camel/pack.json",
-   "sha256": "0198505d90c66cd820dee78b996d014f0fec5df3f20a6e7f4e8fda13e8cbd581"
+   "sha256": "cfbfc7c7e2b9fbba77953bf2bfa05e83c4e3e8b13223dc3e58042f251b4dfbdf"
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
@@ -99,7 +99,7 @@
   },
   "leather-cannon": {
    "path": "wol-fixes/leather-cannon/pack.json",
-   "sha256": "6f5f6daee322707c8286c39c7052327d5575f37483517754b0c92b34d925a789"
+   "sha256": "3764385e3a757a0f637d5a9e54b5f5bda97fd89cc79830c423e1a2a17d57fbe1"
   },
   "lobby-decks": {
    "path": "wol-fixes/lobby-decks/pack.json",
@@ -147,7 +147,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "5986b99156cc37b7ce242c8b3694609a240b5c5d7b43ff425ff68b69e0f22b43"
+   "sha256": "3e778bb06b77643f25f4fa760762101c1ed781fc59a466098b263d8327cca0f9"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
@@ -183,7 +183,7 @@
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "1f8cb98fb29155be9a04f2cd44b7cc0b8a6c4163698823e1861e59cbc0d7a0a0"
+   "sha256": "5fdd3449f54abe725cabe488e4e6a7181b5ec64a22420af698e249c1f74d3d5d"
   }
  }
 }
