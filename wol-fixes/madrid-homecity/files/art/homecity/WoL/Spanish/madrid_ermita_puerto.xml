@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<animfile>
+  <component>madrid_ermita
+    <assetreference type="GrannyModel">
+      <file>homecity\WoL\Spanish\madrid_ermita_puerto</file>
+    </assetreference>
+  </component>
+  <anim>Idle
+    <component>madrid_ermita</component>
+  </anim>
+</animfile>
