@@ -469,6 +469,8 @@ hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is h
 keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it
                               again
 hideInactiveMode Proto [Proto ...]   no button for a mode that is not active, not even in use
+fadeAttached Proto Animation Bone From To Starts Ends   a model hung on a unit fades in or out
+                              during one of its clips
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
 auraStacking [log]            <ForbidUnitType> on any aura

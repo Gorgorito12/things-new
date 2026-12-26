@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Saturday 2026-12-26 08:17 | [`fadeAttached`](#fadeattached) | Added. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
 | Friday 2026-12-25 21:30 | [`hideInactiveMode`](#hideinactivemode) | Added. A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | `<active>0</active>` in the tactic. |
 | Friday 2026-12-25 18:00 | [`keepModeChange`](#keepmodechange) | Added. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Friday 2026-12-25 16:06 | [`hitchToMove`](#hitchtomove) | Added. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
@@ -3740,6 +3741,7 @@ Attacks, armor, and what a hit does.
 | [`groupKeepsPace`](#groupkeepspace) | A group of only the listed units walks on at its own pace after an order instead of forming up again first. | **new** | Nothing. | confirmed (single player) |
 | [`hitchToMove`](#hitchtomove) | A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | **new** | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. | confirmed (single player) |
 | [`keepModeChange`](#keepmodechange) | A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | **new** | Nothing. | confirmed (single player) |
+| [`fadeAttached`](#fadeattached) | A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | **new** | The clip with its `<attach>`. | confirmed (single player) |
 | [`hideInactiveMode`](#hideinactivemode) | A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | **new** | `<active>0</active>` in the tactic. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
 | [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
@@ -5922,7 +5924,8 @@ again sees the animation jump back at every click, and the unit only leaves some
 `<length>` in a `<transition>` takes whole seconds: the game drops the decimals, so 2.5 lasts 2 seconds.
 
 - **Tested in WoL (2026-12-25, single player):** eight right clicks on one far target, and four on two targets by turns, with the
-  Armoured Cannon, the gatling camel and the zamburak: 2, 4 and 5 seconds in all, as with one click, and the clip never goes back.
+  Armoured Cannon, the gatling camel and the zamburak: 4, 4 and 5 seconds in all (the cannon again on 2026-12-26, with its longer
+  clips), as with one click, and the clip never goes back.
   Five clicks on the target while they deploy at it: they finish and fire. A cannon killed in the middle of the change dies as
   usual, and a game saved there goes on from the same point.
 - **Simulation:** changes when a unit is ready: every player needs the same line.
@@ -5963,6 +5966,40 @@ Add `<active>0</active>` to the tactic, after its name:
   keeps `Bombard` and `Limber`.
 - **Simulation:** display only.
 - **Log:** `hideInactiveMode: applied`, one line per proto, `hook reached: hideInactiveMode (0x996A2D)` and `(0x996C0F)`.
+
+#### fadeAttached
+
+*Something a unit carries, like the horse of a cannon, fades in or out little by little instead of appearing or vanishing at once.*
+
+**Added:** Saturday 2026-12-26 08:17
+
+```cfg
+fadeAttached Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85
+fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55
+```
+
+One line for each clip: `fadeAttached <proto> <animation> <bone> <from> <to> <starts> <ends>`.
+
+| Value | What it is |
+|---|---|
+| `<proto>` | The unit's name in `protoy.xml`. |
+| `<animation>` | The `<anim>` of the unit's animation file during which it fades. |
+| `<bone>` | The `tobone` of the `<attach>`, in that `<anim>`: what hangs there is what fades. |
+| `<from>`, `<to>` | How much of it is seen before and after, from 0 (nothing) to 1 (all). |
+| `<starts>`, `<ends>` | The seconds of the clip between which it goes from the one to the other. |
+
+A clip can hang other models on the unit, and the game cuts them in and out in one frame: the Falconet's horse vanishes beside the gun
+in the middle of a stride. With the key it can go off and fade. When the clip is shown faster or slower, the times go with it.
+
+- The animation must have the `<attach>`; a clip without it does not show the model, so end the fade at 0 with the clip.
+- Its shadow does not fade: it goes when half of the model is seen.
+- **Tested in WoL (2026-12-26, single player, minimized UI):** one `Fahrpanzer` and twelve in two rows deploy, hitch up and deploy again:
+  each horse fades on its own at its own time, the cannon, the gunner and the other units stay whole, and the clips without a
+  line are drawn as before. Saved 1.9 s into a change and loaded, it goes on from there.
+- A unit killed in the middle of the clip shows its death clip at once, as in the stock game, and what the key was fading is there
+  or not as that clip says.
+- **Simulation:** display only.
+- **Log:** `fadeAttached: applied`, one line for each clip and `hook reached: fadeAttached (0x40E52D)`.
 
 #### turretArc
 
@@ -16091,16 +16128,17 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
 [Full video (MP4)](media/shoulderRockets-wol-control.mp4).
 
 **[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), for `Fahrpanzer`.** With the keys
-[`towBend`](#towbend), [`towTurn`](#towturn), [`hitchToMove`](#hitchtomove), [`keepModeChange`](#keepmodechange) and
-[`groupKeepsPace`](#groupkeepspace).
+[`towBend`](#towbend), [`towTurn`](#towturn), [`hitchToMove`](#hitchtomove), [`keepModeChange`](#keepmodechange),
+[`groupKeepsPace`](#groupkeepspace) and [`fadeAttached`](#fadeattached).
 
 - **The shot:** the barrel goes back into the turret by almost half of what shows of it, in 0.1 s, and comes out again on
   its own in 1.3 s, slowing down at the end. The turret does not move. The muzzle has a flash and smoke
   (`smallCannonMuzzle`), which it did not have.
-- **To fire (2026-12-25)** the gunner goes in by the doors and shuts them, and the horse walks off a few steps and is gone,
-  in the 2 seconds the change takes. In `Bombard` the cannon stays in its place and only the turret goes round. Back to
-  `Limber` takes 2 seconds, 4 before: the horse steps back into the shafts and the gunner comes out and sits down.
-  Without our DLL the carriage turns with the turret.
+- **To fire (2026-12-26)** the gunner goes in by the doors and shuts them, and the horse leaves the shafts, turns to its left
+  between two rows of cannons, trots off and fades, all in 4 seconds (WoL's own: 2). In `Bombard` the cannon stays in its
+  place and only the turret goes round. Back to `Limber`, 4 seconds as in WoL, the horse comes from behind at a trot, through
+  the gap beside the wheels, stands before the carriage and backs it, while the gunner comes out and sits down.
+  Without our DLL the carriage turns with the turret, and the horse vanishes and appears at once.
 - **The gunner (2026-12-25)** is WoL's own recruit, with his hat: `recruit_age2`, `recruit_age3` with the cannon's Guard
   improvement and `recruit_age4` with its Imperial one. The seven improvements get an `UpdateVisual` effect, so that the
   cannons already built change too.
@@ -16113,8 +16151,8 @@ a barracks, get two move orders, fire again and are killed by a trigger.*
   every 2 seconds, out of step with the horse. Its new clips are in step with the horse's trot, and with its canter when it
   catches up with its group.
 - **It goes as fast as the `Falconet` (2026-12-25):** `MaxVelocity` 4 and `MaxRunVelocity` 6 (3 and 5 before).
-- **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and the 2
-  seconds, because some 30 cannons share WoL's, and names it in `protoy.xml`, where the two speeds are too.
+- **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and 4
+  seconds to deploy, because some 30 cannons share WoL's, and names it in `protoy.xml`, where the two speeds are too.
 
 ![The Armoured Cannon fires and its barrel recoils](media/armouredCannon-wol.gif)
 

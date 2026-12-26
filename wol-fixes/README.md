@@ -25,8 +25,8 @@ at their game paths; a `--variant` choice; a list of old copies to take out) and
   and returns it edited. The rest of the file stays as it is, so other packs' edits are kept. An edit that does not find
   its place stops the apply before anything is written. List those files, and their `.xmb`, as `"edits"` in `pack.json`.
 - `--check` prints `fixed: N of M` (and `edited: N of M`) and exits with 0 only when every file is the pack's.
-- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing). The key of `armoured-cannon`, `towBend`, is in
-  its `pack.json` for Engine Ext Manager; from the console, add it by hand.
+- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing). The keys of `armoured-cannon` and `shoulder-rockets` are in
+  their `pack.json` for Engine Ext Manager; from the console, add them by hand.
 - A new file pack: write its `SPEC` in a copy of another one's `apply_fix.py`, generate `originals.json` with
   `zipfix.make_originals(SPEC, <pack folder>, <a WoL folder with its own files>)`, then the usual `pack.json`,
   `.gitattributes` line and `make_catalog.py`.

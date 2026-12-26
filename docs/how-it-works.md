@@ -7438,6 +7438,20 @@ finds each one's tactic in the unit's set (`[proto+44h]`), and leaves it out whe
 For the mode in use it skips that test (0x996C11). Two hooks, both only for the listed protos: 0x996C0F (6 bytes) makes the test for
 the mode in use too, and 0x996A2D (10 bytes), before the title, leaves the function when no tactic of the unit is active.
 
+### fadeAttached
+
+A model is drawn by 0x40D12F (`thiscall(visual, matrix, bool)`, `ret 8`): first its own meshes, then, one after another, the models
+hung on it by the `<attach>` of the clip it shows (the loop at 0x40E34F: visuals `[visual+24h]`, count `[visual+28h]`, their
+definitions `[[visual+0A8h]+10h]`, whose `+14h` and `+1Ch` are `frombone` and `tobone`, numbers of the table of bone names 0xD6F478).
+Every model is drawn in the renderer's current mode, `[[0C66044h]+7514h]`: 2 is the pass of the shadows, 9 draws with the share of the
+colour that 0x44ED02 sets (0 to 255). The game uses mode 9 only for whole units: a building being placed, a body that goes.
+
+The key replaces the call at 0x40E52D that draws one hung model. When the visual it hangs on is of a listed unit and shows the
+listed clip, and the definition's `tobone` is the listed bone, the share comes from the clip's own time (`[visual+8]`), with a soft
+start and end: the hook sets mode 9 and the colour, draws, and puts the mode back, as the game does after a unit that fades.
+At 0 it does not draw. In the pass of the shadows, and when the unit itself is fading, the model is whole or absent, at one half.
+The world tick keeps the visuals of the listed units; with none of them in the game the hook is one comparison.
+
 ### attackOrderApproach
 
 **Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,

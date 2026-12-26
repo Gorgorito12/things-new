@@ -1208,6 +1208,11 @@ SITES = [
     ("ModeButtonActive", 0x996C0F, 0x19),
     ("ModeRowUnit", 0x996A2D, 0x17),  # the head of the row: `cmp [ebp+58h],0 / je 996FEDh`, EBP = the unit
     ("TacticFlag", 0x48D1AA, 0x34),
+    # fadeAttached: the end of the loop that draws the models hung on a model, `mov eax,[esp+210h] / push 0 / push eax /
+    # mov ecx,edi / call 40D12Fh / mov edx,[esp+3Ch]`; verify only, the heads of what draws a model and of what sets its colour
+    ("AttachedDraw", 0x40E521, 0x15),
+    ("AttachedDrawModel", 0x40D12F, 0x10),
+    ("DrawColour", 0x44ED02, 0x28),
     ("MoveStartWalkAnim", 0x4888D2, 0x0C),
     # towBend: the same on a visual, an attached one too, thiscall(visual, anim, variant, bool), ret 0Ch
     ("MoveStartQueueCall", 0x83366B, 5),

@@ -102,6 +102,7 @@ set(UHC_SOURCES
   src/features/hitchtomove.cpp
   src/features/keepmodechange.cpp
   src/features/hideinactivemode.cpp
+  src/features/fadeattached.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -349,6 +350,7 @@ set(UHC_SOURCES
   src/hooks/hitchtomove_hooks.asm
   src/hooks/keepmodechange_hooks.asm
   src/hooks/hideinactivemode_hooks.asm
+  src/hooks/fadeattached_hooks.asm
   src/hooks/towturn_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm

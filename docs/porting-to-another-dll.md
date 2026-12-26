@@ -995,7 +995,7 @@ Code: [combat](porting-code/combat.md#keepmodechange).
 - **Show hook** at `0x4F7D0E` (10 bytes, `8B 4E 10 56 50 E8 ...`: `mov ecx,[esi+10h] / push esi / push eax / call 48713Ch`), in its first
   update; ESI = the action, EAX = its animation. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
   and the flags are dead at both.
-- **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 2 s after the first one.
+- **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 4 s after the first one.
 
 ### hideInactiveMode
 
@@ -1007,6 +1007,15 @@ Code: [combat](porting-code/combat.md#hideinactivemode).
   its tactic or 0, EBP = the unit. To `0x996C17` (another mode, with a tactic), `0x996C28` (shown) or `0x996F9C` (left out). ECX and EDX
   are dead at the three, EAX at the last two.
 - **Test in game:** choose a `Falconet`, then a `Cohete` whose tactic `Limber` has `<active>0</active>`: the row `Tactics` goes.
+
+### fadeAttached
+
+Code: [combat](porting-code/combat.md#fadeattached). It needs `AddWorldTick`.
+
+- **Hook** at `0x40E52D` (5 bytes, `E8 FD EB FF FF`: `call 40D12Fh`), in the loop that draws the models hung on a model; ECX = EDI = the hung
+  model's visual, EBX = its place in the list, EBP = the visual it hangs on, and two arguments on the stack, which the call takes
+  off. It continues at `0x40E532`. EAX, ECX and EDX are dead there; EBX, EBP and EDI are not.
+- **Test in game:** a `Fahrpanzer` goes to Bombard near the camera: its horse fades as it goes off, and nothing else does.
 
 ### turretArc
 

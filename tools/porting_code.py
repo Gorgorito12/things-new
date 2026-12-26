@@ -129,6 +129,7 @@ PAGES = {
                            "src/memberstep.cpp", "src/memberstep.h", "src/hooks/memberstep_hooks.asm"],
         "hitchToMove": ["src/features/hitchtomove.cpp", "src/hooks/hitchtomove_hooks.asm"],
         "keepModeChange": ["src/features/keepmodechange.cpp", "src/hooks/keepmodechange_hooks.asm"],
+        "fadeAttached": ["src/features/fadeattached.cpp", "src/hooks/fadeattached_hooks.asm"],
         "hideInactiveMode": ["src/features/hideinactivemode.cpp", "src/hooks/hideinactivemode_hooks.asm"],
         "accuracyTechs": ["src/features/accuracy.cpp"],
         "broadsideMuzzleLimit": ["src/features/broadside.cpp", "src/hooks/broadside_hooks.asm"],

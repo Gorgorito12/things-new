@@ -100,6 +100,7 @@ Outcome ApplyTowTurn(const Config& config);
 Outcome ApplyHitchToMove(const Config& config);
 Outcome ApplyKeepModeChange(const Config& config);
 Outcome ApplyHideInactiveMode(const Config& config);
+Outcome ApplyFadeAttached(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
@@ -547,6 +548,8 @@ inline constexpr Feature kFeatures[] = {
     {"towBend", ApplyTowBend},
     // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
     {"hideInactiveMode", ApplyHideInactiveMode},
+    // No order constraint: its own site, the call that draws a hung model.
+    {"fadeAttached", ApplyFadeAttached},
     // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
     {"groupKeepsPace", ApplyGroupKeepsPace},
     // No order constraint: its own site in the group update's member loop.
