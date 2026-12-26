@@ -58,42 +58,15 @@
 		<active>0</active>
 	</action>
 	<tactic>
-		Bombard
-		<speedmodifier>0.4</speedmodifier>
-		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
-		<autoattacktype>LogicalTypeRangedUnitsAutoAttack</autoattacktype>
-		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>
-		<exclusive>1</exclusive>
-		<action priority="100">SiegeAttack</action>
-		<action priority="99">GroundAttack</action>
-		<throw>1</throw>
-		<transition>
-			<tactic>Limber</tactic>
-			<action>Limber</action>
-			<exit>1</exit>
-		</transition>
-		<idleanim>Bombard_ranged_idle</idleanim>
-		<boredanim>Bombard_bored</boredanim>
-		<walkanim>Bombard_Walk</walkanim>
-		<joganim>Bombard_Jog</joganim>
-		<runanim>Bombard_Run</runanim>
-		<deathanim>Bombard_Death</deathanim>
-	</tactic>
-	<tactic>
 		Limber
+		<active>0</active>
 		<speedmodifier>1.0</speedmodifier>
 		<attacktype>LogicalTypeRangedUnitsAttack</attacktype>
 		<autoattacktype>LogicalTypeRangedUnitsAutoAttack</autoattacktype>
 		<attackresponsetype>LogicalTypeRangedUnitsAttack</attackresponsetype>
-		<action>CannonAttack</action>
+		<action priority="100">SiegeAttack</action>
+		<action priority="99">GroundAttack</action>
 		<throw>1</throw>
-		<transition>
-			<tactic>Bombard</tactic>
-			<action>Limber</action>
-			<exit>1</exit>
-			<commandautomatic>1</commandautomatic>
-			<automatic>1</automatic>
-		</transition>
 		<idleanim>Idle</idleanim>
 		<boredanim>Bored</boredanim>
 		<walkanim>Walk</walkanim>

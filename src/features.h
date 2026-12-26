@@ -96,6 +96,13 @@ Outcome ApplyStealthTargeting(const Config& config);
 Outcome ApplyAutoScout(const Config& config);
 Outcome ApplyMoveStart(const Config& config);
 Outcome ApplyTowBend(const Config& config);
+Outcome ApplyTowTurn(const Config& config);
+Outcome ApplyHitchToMove(const Config& config);
+Outcome ApplyKeepModeChange(const Config& config);
+Outcome ApplyModeCheer(const Config& config);
+Outcome ApplyHitchBehind(const Config& config);
+Outcome ApplyHideInactiveMode(const Config& config);
+Outcome ApplyFadeAttached(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
@@ -539,10 +546,26 @@ inline constexpr Feature kFeatures[] = {
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
     {"nurseryFactor", ApplyNurseryFactor},
     {"moveStartAnimation", ApplyMoveStart},
-    // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
+    // Before towBend: it sets the heading that key draws from, in the same tick.
+    {"towTurn", ApplyTowTurn},
+    // No order constraint with moveStartAnimation: its `blend` option leaves a unit that this key lists to it.
     {"towBend", ApplyTowBend},
+    // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
+    {"hideInactiveMode", ApplyHideInactiveMode},
+    // No order constraint: its own site, the call that draws a hung model.
+    {"fadeAttached", ApplyFadeAttached},
     // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
     {"groupKeepsPace", ApplyGroupKeepsPace},
+    // No order constraint: its own site in the group update's member loop.
+    {"hitchToMove", ApplyHitchToMove},
+    // keepModeChange: 0x4F6D1D is its own, 0x4F7D0E the shared hook of modechange.h; turretArc's hook 0x4F6CDB lies between them and
+    // is not touched.
+    {"keepModeChange", ApplyKeepModeChange},
+    // No order constraint: its own site, the call that ends a change of mode, and the shared hook where one starts, which picks
+    // the clip before keepModeChange goes on with it, whatever their order here.
+    {"hitchBehind", ApplyHitchBehind},
+    // No order constraint: its own site, a call that only a celebrating unit makes.
+    {"modeCheer", ApplyModeCheer},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.

@@ -224,6 +224,7 @@ randomMapPick [<recent>]      default 5, from 0 to 50
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
 | [`handChargeRetarget`](#handchargeretarget) | Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | **new** | Nothing. | experimental (single player); no clear measured gain |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
+| [`modeCheer`](#modecheer) | A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | **new** | The pack of each unit that needs a new animation. | confirmed (single player) |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
 
 #### civlessPlayerGuard
@@ -598,6 +599,45 @@ each takes another wagon (the middle cannon, hemmed in, steps on and fires late)
     Limber) and fires there while wagons remain. Moving the back row on in Limber was tried: limbered, the cannons found
     no target on the way, and 13 never fired.
   - In the mixed order: one Falconet never fired in one of the two runs with the key, against none without it.
+
+#### modeCheer
+
+*A unit that celebrates while it is deployed uses the celebration made for that mode, instead of the one made for the march.*
+
+**Added:** Saturday 2026-12-26 16:21 · **Filmed in WoL:** Saturday 2026-12-26 17:15
+
+![modeCheer in WoL](media/modeCheer-wol.gif)
+
+*In WoL (2026-12-26), two `GatlingCamelDeployed` lie in Bombard, selected, and have just won a fight against `Halberdier` beside a group of
+Skirmishers. They celebrate where they are: the gunner stands beside his gun and the camel stays down. The text shows the mode and
+the animation of each copy (B and C).*
+[Full video (MP4)](media/modeCheer-wol.mp4).
+
+![modeCheer in WoL, key off](media/modeCheer-wol-control.gif)
+
+*Control: the same map and orders with the key off. The game plays `Cheer`: for the length of the clip the camels are on their feet
+with the gunner in the saddle, and then they lie down again in one frame.*
+[Full video (MP4)](media/modeCheer-wol-control.mp4).
+
+```
+modeCheer
+```
+
+- **The bug:** a unit takes its idle, bored, walk, attack and death from the mode it is in, but its celebration is always the
+  animation `Cheer`. So a cannon that celebrates in Bombard shows its crew on the march, and a gunner who stood beside his gun
+  is back in the saddle for the length of the clip. 63 anim files of WoL have a `Bombard_cheer`, the `Falconet`'s among them, that
+  the game never plays.
+- **What the key does:** in a mode named X the unit plays `X_cheer` when its model has it (`Bombard_cheer` in Bombard). Any other
+  unit celebrates as before: foot in `Volley` or `Melee` have no such animation and keep `Cheer`.
+- **For a unit of your own:** add `<anim>Bombard_cheer` to its anim file, and to the file of every model hung on it. When it
+  should not celebrate in that mode, give `Bombard_cheer` the clip of its rest, as `Fahrpanzer` does. Which animations a unit
+  needs, and when each one plays: [unit-animations.md](unit-animations.md).
+- **When units celebrate:** see [the celebration](unit-animations.md#the-celebration).
+- **Log:** `modeCheer: applied`; the first time, `hook reached: modeCheer (0x6AAD29), Bombard_cheer`.
+- **Simulation:** a celebration ends with its clip, so every player needs the same line and the same anim files.
+- **Tested in WoL** (2026-12-26, single player): `Falconet`, `IMPlasenciaCannon`, `Fahrpanzer` and both camels in Bombard against 36
+  Halberdiers. Without the key the Falconet asks for `Cheer` (animation 61); with it, for `Bombard_cheer` (158). Skirmishers in
+  Volley ask for `Cheer` both ways.
 
 #### impactBoneFix
 

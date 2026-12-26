@@ -467,8 +467,19 @@ returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that p
                               to the thrower when its projectile lands, with no damage
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
-groupKeepsPace Proto [Proto ...]   a group of only these units walks on at its pace after an order
-                              instead of forming up again first
+groupKeepsPace Proto [Proto ...] [inTow <m ahead> <m behind>]   a group of only these units
+                              walks on at its pace after an order instead of forming up again first
+hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is hitched up by any
+                              order that sends it away
+keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it
+                              again
+modeCheer                     a unit celebrates with its mode's own animation, <Mode>_cheer, when it
+                              has one
+hideInactiveMode Proto [Proto ...]   no button for a mode that is not active, not even in use
+fadeAttached Proto Animation Bone From To Starts Ends   a model hung on a unit fades in or out
+                              during one of its clips
+hitchBehind Proto metres [Animation]   a gun is hitched up where it stands, and the unit then looks to the
+                              rear; with an animation, the mode button lays it down where it stands
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
 auraStacking [log]            <ForbidUnitType> on any aura
@@ -538,6 +549,7 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
                               (options: a stop clip, side clips, a start for a fight, blend)
+towTurn Proto degrees metres [Left Right]   a team in tow turns in a curve, by at most so many degrees a second
 towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees;
                               ready to fire, a carriage with a turret stays still while the turret aims
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's

@@ -40,6 +40,7 @@ BACKUP = "zamburak-backup"
 UNIT = "MEZamburak"
 ANIM = r"WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon.xml"
 TACTICS = "zamburakCannon.tactics"
+SPEEDS = {"MaxVelocity": ("5.0", "7.5000"), "MaxRunVelocity": ("7.0", "9.5000")}    # WoL's, and the game's own Zamburak's
 ROF = "5.000000"          # its fire (2.0 s) and its reload (3.0 s): a proposal for WoL's team
 FOLDER = "art/WoL/units/cavalry_ranged/zamburak_cannon"
 
@@ -84,6 +85,10 @@ def edit_protos(text):
     for tag in ("AnimFile", "Tactics"):
         if f"<{tag}>" not in old:
             sys.exit(f"apply_fix: unit {UNIT} has no <{tag}>")
+    for tag, (was, now) in SPEEDS.items():
+        old, times = re.subn(rf"<{tag}>{was}0*</{tag}>", f"<{tag}>{now}</{tag}>", old)
+        if times != 1:
+            sys.exit(f"apply_fix: unit {UNIT} has no <{tag}> of {was}")
     new = re.sub(r"<AnimFile>[^<]*</AnimFile>", lambda _m: f"<AnimFile>{ANIM}</AnimFile>", old, count=1)
     new = re.sub(r"<Tactics>[^<]*</Tactics>", f"<Tactics>{TACTICS}</Tactics>", new, count=1)
     m = re.search(r"(<ProtoAction>\s*<Name>CannonAttack</Name>.*?<ROF>)([^<]*)(</ROF>)", new, re.S)

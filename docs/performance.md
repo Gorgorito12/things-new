@@ -2126,6 +2126,24 @@ Per round, overlapping minus apart: median +0.04 ms, higher in 6 of the 12. The 
 each per frame, counted with breakpoints), the same with and without overlap. Ctrl+n with 75 units: 5.04 ms on, 5.16 ms
 off. A first pass of 5 rounds of 8 s had one round at 9.2 ms for the overlapping case; it did not come back in the 12.
 
+## The keys of the cannons and the camels (2026-12-26)
+
+`towBend`, `towTurn`, `hitchToMove`, `keepModeChange`, `groupKeepsPace`, `turretArc`, `fadeAttached`, `hideInactiveMode` and
+`moveStartAnimation` for the leather cannon, all on for the units that use them, against none of them. Copy of WoL, `perfprobe.py`,
+200 units that never stop marching over five still cameras (25 each of `Fahrpanzer`, `Cohete`, `GatlingCamel`, `MEZamburak`,
+`IMPlasenciaCannon`, `LeatherCannon`, `Falconet` and `Hussar`), 22 s a run, two runs of each case by turns.
+
+| | fps | Update | Render | Frames over 50 ms | Over 100 ms |
+|---|---|---|---|---|---|
+| Off, run 1 | 151.5 | 0.76 ms | 6.25 ms | 0 | 0 |
+| On, run 1 | 139.0 | 1.14 ms | 6.40 ms | 3 | 0 |
+| Off, run 2 | 148.8 | 0.81 ms | 6.42 ms | 0 | 0 |
+| On, run 2 | 139.4 | 1.14 ms | 6.81 ms | 1 | 0 |
+
+About 7 % fewer fps, most of it in the update (0.35 ms a frame), with 150 of the 200 units on the lines of these keys: far more
+than a match has. `modeCheer`, made after these runs, is reached only by a unit that celebrates, and
+`hitchBehind` only as a change of mode starts and ends; for the 0.6 s after it, each pose drawn is looked up in a small set.
+
 ## Unit abilities in a full match (2026-12-19)
 
 `legacybench.py` on a saved scenario of 8 players in two teams, 200 units each, every group 20 m from an enemy one: 45 s from the

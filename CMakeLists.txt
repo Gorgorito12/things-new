@@ -23,6 +23,9 @@ set(UHC_SOURCES
   src/unittypes.cpp
   src/xmllist.cpp
   src/worldtick.cpp
+  src/modechange.cpp
+  src/evenpace.cpp
+  src/memberstep.cpp
   src/takedamage.cpp
   src/autogatherrate.cpp
   src/panelbuttons.cpp
@@ -96,6 +99,13 @@ set(UHC_SOURCES
   src/features/towbend.cpp
   src/features/groupkeepspace.cpp
   src/features/towstand.cpp
+  src/features/towturn.cpp
+  src/features/hitchtomove.cpp
+  src/features/keepmodechange.cpp
+  src/features/modecheer.cpp
+  src/features/hitchbehind.cpp
+  src/features/hideinactivemode.cpp
+  src/features/fadeattached.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -342,6 +352,14 @@ set(UHC_SOURCES
   src/hooks/targetlock_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/grouppace_hooks.asm
+  src/hooks/evenpace_hooks.asm
+  src/hooks/memberstep_hooks.asm
+  src/hooks/hitchtomove_hooks.asm
+  src/hooks/keepmodechange_hooks.asm
+  src/hooks/modechange_hooks.asm
+  src/hooks/hideinactivemode_hooks.asm
+  src/hooks/fadeattached_hooks.asm
+  src/hooks/towturn_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm
   src/hooks/multilaunchpoint_hooks.asm

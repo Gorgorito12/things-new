@@ -16,19 +16,27 @@
 // three corners, until all walk in step again after a turn of 90 degrees): 3.2 to 3.3 s before for the gatling camels,
 // 0.3 to 2.6 s now; MEZamburak 1.8 to 2.1 s before, 0.4 to 1.5 s now; Jamal, for comparison, 1.7 to 2.8 s or not before
 // the next order.
+// A group with a team in it that stands ahead of its unit (towTurn, or `inTow` for a team that is one model with its piece)
+// keeps its rows farther apart, also beside other units: SpreadRows.
 // Hooks: hooks/grouppace_hooks.asm.
+#include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../memberstep.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "towbend.h"
+#include "towturn.h"
 
 extern "C" {
 void UhcGroupWaitPaceHook();
@@ -48,9 +56,26 @@ constexpr int kMaxPasses = 16;
 constexpr float kInPlace = 0.25f;                  // square metres a member: nearer than this, nobody changes slots
 constexpr float kSwapGain = 0.25f;                 // square metres two members must gain by changing slots
 constexpr float kTurnedShare = 0.7f;               // the quarter turn must be this much better
+constexpr float kLongTeam = 1.0f;                  // metres ahead of its unit: a team that reaches the row before it
+constexpr float kNose = 1.5f, kTail = 2.6f;        // metres: the horse ahead of that point, and the piece behind its unit
+constexpr float kBody = 0.7f, kRoom = 0.4f;        // the same for any other unit, and the air between two rows
+constexpr float kRow = 0.8f;                       // metres: places nearer to each other than this are in one row
+constexpr float kSlow = 2.0f;                      // metres a second: under this pace the game's half more is too little
+constexpr float kHurry = 1.0f;                     // of its pace more for each metre from its place, up to twice as fast
+constexpr float kAhead = 0.3f, kWaits = 0.4f;      // metres ahead of its place, and the share of its pace it goes at then
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
 
+// How far a unit's model goes from the unit's spot: ahead of it and behind it. ahead 0: any unit without a team.
+struct Length {
+  float ahead, behind;
+};
+struct Tow {
+  std::string proto;
+  Length length;
+};
+
 std::vector<std::string> g_protos;
+std::vector<Tow> g_tows;                          // the units with inTow
 std::unordered_map<std::int32_t, bool> g_listed;  // proto ID -> in the list
 
 template <typename T>
@@ -99,6 +124,90 @@ bool AllListed(const std::int32_t* ids, std::int32_t count) {
   return any;
 }
 
+// The model of a unit with a team, 0 ahead for any other: towTurn's, or that of inTow while the unit is in tow.
+Length TeamLength(const char* unit) {
+  const float reach = uhc::towturn::Reach(unit);
+  if (reach > kLongTeam) {
+    return {reach + kNose, kTail};
+  }
+  const char* proto = g_tows.empty() ? nullptr : Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  const char* manager = Field<const char*>(unit, 0x58);
+  for (const Tow& tow : g_tows) {
+    if (name != nullptr && manager != nullptr && _stricmp(tow.proto.c_str(), name) == 0) {
+      return uhc::towbend::InTow(unit, manager) ? tow.length : Length{0.0f, kBody};
+    }
+  }
+  return {0.0f, kBody};
+}
+
+struct Place {
+  float x, z;
+};
+
+using MemberPaceFn = float(__thiscall*)(const char* group, const char* unit);
+using GroupWayFn = const float*(__thiscall*)(const char* group);
+const auto kMemberPace = reinterpret_cast<MemberPaceFn>(uhc::sites::kTowTurnMemberPace.va);
+const auto kGroupWay = reinterpret_cast<GroupWayFn>(uhc::sites::kTowTurnGroupWay.va);
+
+// A unit behind its place goes a quarter to a half faster in the game. At the pace of a camel that is led to its new
+// post, 1.25 m/s, that is half a metre a second, and a group that turned walks askew for 10 s: here it may go twice as fast, and the one
+// ahead of the row waits for it more.
+void Hurry(const char* group, char* unit, float*, float* pace, const char* place) {
+  if (*pace <= 0.0f || !Listed(unit) || uhc::towturn::Reach(unit) > 0.0f) {
+    return;
+  }
+  const float own = kMemberPace(group, unit);
+  if (own > kSlow) {
+    return;
+  }
+  const float x = Field<float>(place, 0x18) - Field<float>(unit, 0x14), z = Field<float>(place, 0x20) - Field<float>(unit, 0x1C);
+  const float* way = kGroupWay(group);
+  const float behind = x * way[0] + z * way[2];
+  if (behind < -kAhead) {  // the game: six tenths
+    *pace = *pace < kWaits * own ? *pace : kWaits * own;
+  } else if (behind > 0.0f) {
+    const float more = kHurry * std::hypot(x, z);
+    const float hurried = own * (1.0f + (more < 1.0f ? more : 1.0f));
+    *pace = hurried > *pace ? hurried : *pace;
+  }
+}
+
+// The rows of a group with teams in it, far enough apart: the game puts them some 3.2 m from each other, a piece with its
+// horse is 6.5 m long, and the horse would walk in the piece before it. `deep` is each place along the group's way and
+// `length` the model of the unit in it; the answer is how far each place goes forward.
+void SpreadRows(const float* deep, const Length* length, std::int32_t count, float* forward) {
+  std::int32_t order[kMaxSlots];
+  for (std::int32_t i = 0; i < count; ++i) {
+    std::int32_t at = i;
+    for (; at > 0 && deep[order[at - 1]] > deep[i]; --at) {
+      order[at] = order[at - 1];
+    }
+    order[at] = i;
+  }
+  float more = 0.0f, sum = 0.0f, ahead = 0.0f;  // of the row that is being read: its longest team
+  for (std::int32_t begin = 0, end; begin < count; begin = end) {
+    float longest = 0.0f, behind = kBody;
+    for (end = begin; end < count && deep[order[end]] - deep[order[begin]] < kRow; ++end) {
+      const Length& its = length[order[end]];
+      longest = its.ahead > longest ? its.ahead : longest;
+      behind = its.behind > behind ? its.behind : behind;
+    }
+    if (begin > 0 && ahead > 0.0f) {
+      const float gap = deep[order[begin]] - deep[order[begin - 1]], need = ahead + kRoom + behind;
+      more += need > gap ? need - gap : 0.0f;
+    }
+    for (std::int32_t i = begin; i < end; ++i) {
+      forward[order[i]] = more;
+      sum += more;
+    }
+    ahead = longest;
+  }
+  for (std::int32_t i = 0; i < count; ++i) {
+    forward[i] -= sum / static_cast<float>(count);  // about the same spot
+  }
+}
+
 }  // namespace
 
 // 1: every member of the group is listed.
@@ -112,9 +221,7 @@ extern "C" int __stdcall UhcGroupKeepsPace(const char* group) {
 // shortens their ways (the sum of the squares, so nobody is left with a long one): after such a turn they all just walk
 // on. Nothing is kept from one update to the next: the members' own places decide, and they come nearer to the choice.
 extern "C" void __stdcall UhcGroupNearSlots(char* group) {
-  if (!UhcGroupKeepsPace(group)) {
-    return;
-  }
+  const bool listed = UhcGroupKeepsPace(group) != 0;
   char* plan = Field<char*>(group, 0xB4);
   char* placed = Field<char*>(group, 0xC0);
   const std::int32_t count = Field<std::int32_t>(group, 0xB8);
@@ -122,13 +229,14 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
     return;
   }
   const char* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGameGlobal), 0x13C);
-  struct Place {
-    float x, z;
-  };
   Place at[kMaxSlots];         // the member that holds the slot at entry
   Place slots[2][kMaxSlots];   // as placed, and a quarter turn round the group's spot
   std::int32_t holds[2][kMaxSlots];
   const Place centre = {Field<float>(group, 0x14), Field<float>(group, 0x1C)};
+  const Place ahead = {Field<float>(group, 0x20), Field<float>(group, 0x28)};  // the group's way
+  float deep[kMaxSlots];
+  Length length[kMaxSlots];
+  bool teams = false, slow = true;
   for (std::int32_t i = 0; i < count; ++i) {
     const std::int32_t id = Field<std::int32_t>(placed, i * kSlotSize);
     const char* unit = id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)
@@ -141,6 +249,21 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
     slots[0][i] = {Field<float>(placed, i * kSlotSize + 0x18), Field<float>(placed, i * kSlotSize + 0x20)};
     slots[1][i] = {centre.x + (slots[0][i].z - centre.z), centre.z - (slots[0][i].x - centre.x)};
     holds[0][i] = holds[1][i] = i;
+    deep[i] = (slots[0][i].x - centre.x) * ahead.x + (slots[0][i].z - centre.z) * ahead.z;
+    length[i] = TeamLength(unit);
+    teams = teams || length[i].ahead > 0.0f;
+    slow = slow && kMemberPace(group, unit) <= kSlow;
+  }
+  if (!listed && !teams) {
+    return;
+  }
+  if (teams) {  // always in rows that face the way, never as a column
+    float forward[kMaxSlots];
+    SpreadRows(deep, length, count, forward);
+    for (std::int32_t i = 0; i < count; ++i) {
+      slots[0][i].x += ahead.x * forward[i];
+      slots[0][i].z += ahead.z * forward[i];
+    }
   }
   const auto way = [&](int turned, std::int32_t slot, std::int32_t member) {
     const float dx = slots[turned][slot].x - at[member].x;
@@ -156,7 +279,7 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
   };
   total(0);
   total(1);
-  if ((sum[0] < sum[1] ? sum[0] : sum[1]) > kInPlace * static_cast<float>(count)) {
+  if (listed && (sum[0] < sum[1] ? sum[0] : sum[1]) > kInPlace * static_cast<float>(count)) {
     for (int turned = 0; turned < 2; ++turned) {
       std::int32_t* held = holds[turned];
       bool changed = true;
@@ -177,7 +300,8 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
       total(turned);
     }
   }
-  const int turned = sum[1] < kTurnedShare * sum[0] ? 1 : 0;
+  // A slow group has time to be looked at: a row side by side stays one, as a team's does, and is no file after a turn.
+  const int turned = listed && !teams && !slow && sum[1] < kTurnedShare * sum[0] ? 1 : 0;
   std::int32_t ids[kMaxSlots];
   for (std::int32_t i = 0; i < count; ++i) {
     ids[i] = Field<std::int32_t>(placed, holds[turned][i] * kSlotSize);
@@ -198,15 +322,33 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
     return Outcome::kNotConfigured;
   }
   for (const auto& line : *entries) {
-    g_protos.insert(g_protos.end(), line.begin(), line.end());
+    std::size_t protos = 0;
+    while (protos < line.size() && _stricmp(line[protos].c_str(), "inTow") != 0) {
+      ++protos;
+    }
+    if (protos < line.size()) {
+      const bool whole = line.size() == protos + 3;
+      const Length length = {whole ? std::strtof(line[protos + 1].c_str(), nullptr) : 0.0f,
+                             whole ? std::strtof(line[protos + 2].c_str(), nullptr) : 0.0f};
+      if (!(length.ahead > 0.0f && length.ahead <= 20.0f) || !(length.behind > 0.0f && length.behind <= 20.0f)) {
+        Log(L"groupKeepsPace: expected inTow <metres ahead of the unit> <metres behind it>, above 0 and up to 20");
+        return Outcome::kFailed;
+      }
+      for (std::size_t i = 0; i < protos; ++i) {
+        g_tows.push_back({line[i], length});
+      }
+    }
+    g_protos.insert(g_protos.end(), line.begin(), line.begin() + protos);
   }
   if (g_protos.empty()) {
-    Log(L"groupKeepsPace: expected <proto> [<proto> ...]");
+    Log(L"groupKeepsPace: expected <proto> [<proto> ...] [inTow <metres ahead> <metres behind>]");
     return Outcome::kFailed;
   }
   if (!VerifyAll("groupKeepsPace", {&sites::kGroupWaitPace, &sites::kGroupAheadPace, &sites::kGroupAssignSlots,
-                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember}) ||
-      !OnDatabaseLoad(&ResetForDataLoad) ||
+                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember, &sites::kTowTurnMemberPace,
+                                   &sites::kTowTurnGroupWay}) ||
+      !OnDatabaseLoad(&ResetForDataLoad) || !AddEvenPace("groupKeepsPace", &Listed) ||
+      !AddMemberStep("groupKeepsPace", &Hurry) ||
       !WriteJmp(0x004FAAA5, reinterpret_cast<const void*>(&UhcGroupWaitPaceHook), 0x10) ||
       !WriteJmp(0x006A9DAF, reinterpret_cast<const void*>(&UhcGroupAheadPaceHook), 6) ||
       !WriteCall(0x004FB50F, reinterpret_cast<const void*>(&UhcGroupAssignHook)) ||
@@ -216,6 +358,10 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
   }
   for (const std::string& proto : g_protos) {
     Log(L"groupKeepsPace: %hs", proto.c_str());
+  }
+  for (const Tow& tow : g_tows) {
+    Log(L"groupKeepsPace: %hs in tow is %.1f m ahead of its spot and %.1f m behind it", tow.proto.c_str(), tow.length.ahead,
+        tow.length.behind);
   }
   return Outcome::kApplied;
 }

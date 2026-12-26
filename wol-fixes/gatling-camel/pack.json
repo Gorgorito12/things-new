@@ -3,6 +3,26 @@
  "name": "gatling-camel",
  "title": "Gatling camel",
  "description": "A new gatling camel that fires from the saddle, and a deployed version that fires from the ground.",
+ "animations": [
+  {
+   "unit": "GatlingCamel",
+   "animfile": "art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel.xml",
+   "tactics": "data/tactics/GatlingCamelSaddle.tactics",
+   "not_needed": {
+    "Bombard death": "the gun rides on the saddle: it goes down with the camel",
+    "Limber death": "the gun rides on the saddle: it goes down with the camel"
+   }
+  },
+  {
+   "unit": "GatlingCamelDeployed",
+   "animfile": "art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed.xml",
+   "tactics": "data/tactics/GatlingCamelDeployed.tactics",
+   "not_needed": {
+    "Limber death": "the gun rides on the saddle: it goes down with the camel",
+    "Bombard death": "the gun rides on the saddle: it goes down with the camel"
+   }
+  }
+ ],
  "version": "0.13.3",
  "files": [
   "apply_fix.py",
@@ -31,11 +51,18 @@
   {
    "line": "groupKeepsPace GatlingCamel GatlingCamelDeployed",
    "mode": "multi"
+  },
+  {
+   "line": "keepModeChange GatlingCamelDeployed",
+   "mode": "multi"
+  },
+  {
+   "line": "modeCheer"
   }
  ],
  "hashes": {
-  "apply_fix.py": "02c467cb72d13e9d5dadb96ca8b0f42e1d6426d7f2c4dcf2673ea3ccbf994a73",
-  "README.txt": "b2336abf69a234b14de61202edc097338ec735683f15b2c12a0e160e3d85f796",
+  "apply_fix.py": "5b46868a879a2ab4c5179a189ccd6b51ffe66bcc7b5832327bdaa5cba227fe06",
+  "README.txt": "163faa9eca9ce4248870782243cc740bed7ede611371f79871dec06282d86e4f",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/flash_gun_0_flame.particle": "80c319090c2cfe95ead5c8d1c7ad71e6b27373cebe4437dad56429634eebb41b",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/flash_gun_0_glow.particle": "dae92b86a21eae516ed75a81333091b6eb6784bcd85860ccd8d297c3649e6a56",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/flash_gun_0_smoke.particle": "e2b16d895e06e8055283abd1f91fddcecf712e6a09d9456389dad0ea71b94cee",
@@ -64,13 +91,13 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_A55.aim": "ff3087c2849e6315e1a14042ff475e8b67b33f64db1150b2a3b0d79667f16e28",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_B55.aim": "773e7587c74e22e060cecdb011d5d6860a33f2f4dc9051e116472c2ff03605ab",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_bored.gr2": "66df2080a59a01f69af85ef694f587242c3493a0454a857183ffcf693f1fb168",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_bored.gr2.precomp": "1ca6d720bc8149322e5e996b30ebe94046bb4228325145a4d0e4c54b8fa2a33c",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_bored.gr2.precomp": "f9ef43bd05b561f58829f97aa0e53caa5351bb857045ffa8a0d760768c3dae70",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_cheer.gr2": "261ab9ca1f4271fc7747d7b93046bdc483cc72832f69b594d886076297f45641",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_cheer.gr2.precomp": "d99f5758a108350a5a3e80c3beabdadca99af945f92724aa269a73a088c7e383",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_fire.gr2": "4ea33ba172e653f04c9b0fb3bd174bc0fd4ed23c6df2d14b99c4eca4f9932fdd",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_fire.gr2.precomp": "1b0b421965e977ce884cb2e1a0e01b1a0e30daae27a92af4c337bded998e7230",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_idle.gr2": "fac43be093866b28f3893fe81d79a6c1e985dbd8a799cbfa2322c999e59eff5b",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_idle.gr2.precomp": "1ca6d720bc8149322e5e996b30ebe94046bb4228325145a4d0e4c54b8fa2a33c",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_idle.gr2.precomp": "f9ef43bd05b561f58829f97aa0e53caa5351bb857045ffa8a0d760768c3dae70",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_jog.gr2": "25be8656788ae84810290408a1f69ada6a1741d03d7f3f5831115da16bc010e7",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_jog.gr2.precomp": "00371bfeddb873c1c8f00121ffad9111d6fe6b040a06ea06d4bdfa21228660ee",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_reload.gr2": "7d960a156bb98042c5c372e70df5afb67532cdcd3f5eda17ed74e7b689389675",
@@ -78,9 +105,9 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_run.gr2": "df46422980004e7022ead72336fc3916fb31b3c3efd4c8247e9904ca8c436435",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_run.gr2.precomp": "fb7c66472826e4397a676cd1b06db4db92303e7ea73904ef570186099ee57fa3",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_walk.gr2": "93d10dcbbfa890239909a4c7fedff03a988510631af02c610efc6ebc19f79a4a",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_walk.gr2.precomp": "a2986903ae584694cb1ce7f10366bad5dfabb0b7164b769b09ba6e7ad86b279e",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_A_walk.gr2.precomp": "52250110114b7715daa9d80fd4b83b4e5c1145d38b3ec4c1b96e5586c967b79d",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_bored.gr2": "2ddeaf9a7811dfb57b58ca5a5a5e829c0ccbcbf25c194e07d04266bab3141af0",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_bored.gr2.precomp": "96290bb372e5a074c44d7d88d649d4bf8d0ec477df062aeaea5c8573eea803dd",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_bored.gr2.precomp": "21e71346bf0212dae997e545fc14fa43a70cf642f16f6a618b8c71d36397b646",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_cheer.gr2": "fccdd040b8b0ac02b57f11cf79daf8e376df85f1a43b09496d4218e42f97deab",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_cheer.gr2.precomp": "4e136d6d12c41459f50907c3428a066de13f2f73c215397ec71f0eeb0a0663ae",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_death.gr2": "ac435fd8dd7c4f5650a9eb4b56c078decd9f8e088764847614b173ffb23be7a6",
@@ -95,10 +122,12 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_deployed_bored_b.gr2.precomp": "796bb28bdd57b2239713b66481c2ef6ad5d8b4fbd5d42a2d62cbac0c7ba167d8",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_deployed_bored_c.gr2": "4d3f20dd24591d16e324de6ba8b0fd5ebb7e2cb4dc65f91c70b6ddf6e4f7752d",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_deployed_bored_c.gr2.precomp": "57fe797ce82bc71a1f3137586633f744e1a5cf764ae958e55847ed9cae960332",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_deployed_cheer.gr2": "4e7e5d25ae29a27b4eb389e647e164b36f1c6b67c3099565e1a890b9462f2b01",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_deployed_cheer.gr2.precomp": "c56a04d60bb41d67b06396ca4306e17f663151a0072c490db578bef1623b91f2",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_fire.gr2": "48ed45973ee02744ca5761e3e6ba38cc5e3dc89de297587834ae6a014eea4dc6",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_fire.gr2.precomp": "28a9d496e32ba9765b52635b0ac42b40857ad121bdcefc26e695d753e0e9a692",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_idle.gr2": "743a748f80094defdf88f4cf923f272b2639f481fbe97ddd80ab62687da8d9d8",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_idle.gr2.precomp": "96290bb372e5a074c44d7d88d649d4bf8d0ec477df062aeaea5c8573eea803dd",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_idle.gr2.precomp": "21e71346bf0212dae997e545fc14fa43a70cf642f16f6a618b8c71d36397b646",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_jog.gr2": "e64dbfad560ae0272c36fbb0a28ecb4de508df7da2938448e43c2543660986d0",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_jog.gr2.precomp": "00371bfeddb873c1c8f00121ffad9111d6fe6b040a06ea06d4bdfa21228660ee",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_reload.gr2": "ce2cdc8b24c0934f1a0c1c8ebb923feebf0882ae168e019528a27a04c40a876b",
@@ -108,13 +137,13 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_undeploy.gr2": "fbdc91c3fedc55407f431caedb66b2ad0644bc78003a7d597dacfa7cf8207939",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_undeploy.gr2.precomp": "7e090f8f0cdfdb1ee97a9649c0dba4543448f0a01a5d73ee8335410f7746557e",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_walk.gr2": "077f05a237aed8a775c2df4d36b9403df8d9d6a7bea887ff657e651e65362489",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_walk.gr2.precomp": "a2986903ae584694cb1ce7f10366bad5dfabb0b7164b769b09ba6e7ad86b279e",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_B_walk.gr2.precomp": "52250110114b7715daa9d80fd4b83b4e5c1145d38b3ec4c1b96e5586c967b79d",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_dead_A55.gr2": "9412cddf368a6d9c152ab0200ef741fc0b0d6e258f64ab1cdd876993e22b118e",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_dead_B55.gr2": "e058ac9978b247f567fc4a0494e438a3a9262756013dd630752f74f3e2ef7e2e",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_camel_nogun.gr2": "abb242fe1ecf56af7276289e47324a484d7328c8b763ac0b8bf76aba63204d5c",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed.xml": "fe7c76f69642f2e5442c42c96b741fe857a108f4eb3aba489ffee59698edb70a",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed_gun.xml": "b666b77c5d49a1583a2bedf5ec655adb460157638e7186212c0ccb89d15e52f1",
-  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed_rider.xml": "5170cb2fde6c46bb01bb80ce23db22fa0082ba932600bb3dccd331825567c014",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed.xml": "27e7b7fb0a8171089ec244490d30f8fb0cfb03323555bcacfd82b36c180e1cf7",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed_gun.xml": "936b8e22f81a720351dcc36450496b179b1728984d46e362390e7a8c2110cca3",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_deployed_rider.xml": "bf2b02a6c74d88c1ff43af3d5f2d92c8691d9ca42df63c758db65fb1e4195ee4",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun.xml": "e9084fdfda03cbad74eb1bd19ef66f16dd26496bb982cd3838b0d99855e86e15",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_A55.gr2": "fa3f55ae3ddccaabe5919aaba500d89e2a26f9e4b5d14b0dda8ab8b34cc150dd",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_A55_bored.gr2": "8252e6e76367dad6995641e246d09f8684795de2e988db56c5486f6e99c6b4bc",
@@ -134,6 +163,7 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_deployed_bored_a.gr2": "8e50925a28029b8923df24bf79c0b0fd63126ac9b4ece30975d72718fb829e96",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_deployed_bored_b.gr2": "08cec8557110f7d1d14463bb804a41c055637aff8ccf397be788e4219a482ce9",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_deployed_bored_c.gr2": "b566d197a15308b20e897844f339e05181dda17a93a6d1a3a776ebfcc4f42fa6",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_deployed_cheer.gr2": "e270964e0fad67d66e25a79e33ea6345fb0d2a027200a17115afa3cac4665ffe",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_fire.gr2": "e58315f698e379e05278cc499961008ced9cb4a65a171d75a8067744b6b14a66",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_idle.gr2": "993b12b9143653bfec5e93a0b3046f0582f7d05a4c7cb44e8a9cb1c07e7edd33",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_gun_B55_jog.gr2": "af4daa31931e526136a84372dd153f61a5746c25a5d81ecf59fa6fddce251554",
@@ -158,6 +188,7 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_deployed_bored_a.gr2": "9dba960d252feef62d15a706953b093e46574636266261cdafa9880d42140bd0",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_deployed_bored_b.gr2": "d05083dca4d070fd9445e64b4c5d9ca7719cffb7255fdfb0f441829cf5d4f05c",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_deployed_bored_c.gr2": "6e173abff2a3e975084ef2643adb76cca82dae4a48e44b0eba6577c3c0df75d2",
+  "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_deployed_cheer.gr2": "1cf0e1f15c9b0ed7de9727fb5534dbf57b25c622b8b9d5285072bd9dae498670",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_fire.gr2": "09564cd1d92ff7ab0c6bfdfbe3f08b10251d92ac6286cf0bc0338e70369595f3",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_idle.gr2": "e4eaec54b64429424002ebc9635e5e278f8fed2ffa5fbc73f8bcd255ae05709a",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_jog.gr2": "0d5c0f828c5fbe7773053c7670f86a8687e8b0ec33b63a149507ae9adc505d88",
@@ -165,10 +196,10 @@
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_run.gr2": "2b5af82f8756e16120fe2661c3237a7bfefbbbc47a6394164b8b8f947ea0f7d3",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_undeploy.gr2": "ade0a161d2afa6d9552007727a6c83d6da6a4004ded6175a3a3d245cb612ed8b",
   "files/art/WoL/units/cavalry_ranged/gatling_camel/gatling_camel_rider_B55_walk.gr2": "69ef3c2386b702538ead32331fb00007d47ca96af3e182b1aa26c2c7af9b3510",
-  "files/data/tactics/GatlingCamelDeployed.tactics": "e5e6089c5ffa6f13f709fc052b05a3263ef9294092dd9eb81e20b932c5d14228",
+  "files/data/tactics/GatlingCamelDeployed.tactics": "7c3c6b0e871af8c64601d36e370c3d64ac3ec33439550ec117633ee9254e21ad",
   "files/data/tactics/GatlingCamelSaddle.tactics": "efe2deaff34208a9bf9443d6a3f8f82bddcba3f5494aa0c051271c2c8ed86cb5"
  },
- "size": 8857068,
+ "size": 8981904,
  "edits": [
   "data/protoy.xml",
   "data/stringtabley.xml"

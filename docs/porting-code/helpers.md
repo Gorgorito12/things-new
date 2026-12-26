@@ -14,6 +14,7 @@ Contents:
 - [Results](#results)
 - [Extra abstract unit types](#extra-abstract-unit-types)
 - [World tick](#world-tick)
+- [Even pace](#even-pace)
 - [Action tags](#action-tags)
 - [Transform calls](#transform-calls)
 - [Proto tags](#proto-tags)
@@ -881,6 +882,54 @@ inline constexpr Site kGroupWaitPace{"GroupWaitPace", 0x004FAAA5, kGroupWaitPace
 inline constexpr std::uint8_t kGroupAheadPaceBytes[] = {0xE8, 0xE2, 0x1A, 0xDE, 0xFF, 0xD8, 0x0D, 0x30, 0x9E, 0xC2, 0x00, 0x8B, 0x1D, 0x34, 0x62, 0xC6, 0x00, 0x81, 0xC3, 0x3C, 0x01, 0x00, 0x00};
 inline constexpr Site kGroupAheadPace{"GroupAheadPace", 0x006A9DAA, kGroupAheadPaceBytes, sizeof(kGroupAheadPaceBytes)};
 
+inline constexpr std::uint8_t kTowTurnPaceBytes[] = {0x8B, 0x1D, 0x34, 0x62, 0xC6, 0x00, 0xD9, 0x44, 0x24, 0x14};
+inline constexpr Site kTowTurnPace{"TowTurnPace", 0x004FA335, kTowTurnPaceBytes, sizeof(kTowTurnPaceBytes)};
+
+inline constexpr std::uint8_t kTowTurnAheadPaceBytes[] = {0x8B, 0x13, 0xD9, 0x44, 0x24, 0x14, 0xD8, 0x8A, 0x04, 0x01, 0x00, 0x00};
+inline constexpr Site kTowTurnAheadPace{"TowTurnAheadPace", 0x006A9DC5, kTowTurnAheadPaceBytes, sizeof(kTowTurnAheadPaceBytes)};
+
+inline constexpr std::uint8_t kTowTurnGroupWayBytes[] = {0x8B, 0x41, 0x4C, 0x85, 0xC0, 0x74, 0x0A, 0x80, 0x78, 0x24, 0x00, 0x0F, 0x85, 0x50, 0xEB, 0x00, 0x00, 0x8B, 0x41, 0x48, 0x85, 0xC0, 0x0F, 0x84, 0x29, 0x10, 0x09, 0x00, 0x83, 0xC0, 0x0C, 0xC3};
+inline constexpr Site kTowTurnGroupWay{"TowTurnGroupWay", 0x00480FC2, kTowTurnGroupWayBytes, sizeof(kTowTurnGroupWayBytes)};
+
+inline constexpr std::uint8_t kTowTurnWayLeftBytes[] = {0x83, 0xEC, 0x10, 0x57, 0x8B, 0x79, 0x50, 0x85, 0xFF, 0x0F, 0x85, 0xC6, 0x1A, 0x16, 0x00, 0xD9, 0x05, 0xE4, 0x4B, 0xB8, 0x00, 0x5F, 0x83, 0xC4, 0x10, 0xC3};
+inline constexpr Site kTowTurnWayLeft{"TowTurnWayLeft", 0x004FA8F8, kTowTurnWayLeftBytes, sizeof(kTowTurnWayLeftBytes)};
+
+inline constexpr std::uint8_t kTowTurnHoldBytes[] = {0x8B, 0xCE, 0xE8, 0x23, 0x00, 0x00, 0x00};
+inline constexpr Site kTowTurnHold{"TowTurnHold", 0x004FAAB5, kTowTurnHoldBytes, sizeof(kTowTurnHoldBytes)};
+
+inline constexpr std::uint8_t kTowTurnMemberPaceBytes[] = {0x56, 0x8B, 0x74, 0x24, 0x08, 0x85, 0xF6, 0x57, 0x8B, 0xF9, 0x0F, 0x84};
+inline constexpr Site kTowTurnMemberPace{"TowTurnMemberPace", 0x004F9BCB, kTowTurnMemberPaceBytes, sizeof(kTowTurnMemberPaceBytes)};
+
+inline constexpr std::uint8_t kTowTurnShowPartBytes[] = {0x83, 0xEC, 0x10, 0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xA8, 0x00, 0x00, 0x00};
+inline constexpr Site kTowTurnShowPart{"TowTurnShowPart", 0x004264C3, kTowTurnShowPartBytes, sizeof(kTowTurnShowPartBytes)};
+
+inline constexpr std::uint8_t kHitchToMoveLimitBytes[] = {0xD9, 0x05, 0xFC, 0x1B, 0xC0, 0x00, 0x8B, 0x46, 0x44, 0x85, 0xC0, 0x74, 0x11, 0x80, 0xB8, 0xFC, 0x04, 0x00, 0x00, 0x01, 0x75, 0x08, 0xDD, 0xD8, 0xD9, 0x05, 0xC0, 0x0B, 0xBA, 0x00, 0xD9, 0xC9, 0xDE, 0xD9, 0xDF, 0xE0, 0xF6, 0xC4, 0x41, 0x0F, 0x85, 0x48, 0xFB, 0xE4, 0xFF};
+inline constexpr Site kHitchToMoveLimit{"HitchToMoveLimit", 0x006AA3AA, kHitchToMoveLimitBytes, sizeof(kHitchToMoveLimitBytes)};
+
+inline constexpr std::uint8_t kHitchAttackAskBytes[] = {0x8B, 0x4C, 0x24, 0x30, 0x8B, 0x57, 0x04, 0x68, 0x00, 0x00, 0x80, 0xBF, 0x6A, 0x01, 0x55, 0x6A, 0x01, 0x51, 0x56, 0x52, 0x8B, 0xC8, 0xE8, 0x6A, 0x2C, 0xF9, 0xFF, 0x83, 0xF8, 0xFF, 0x0F, 0x8E, 0x9B};
+inline constexpr Site kHitchAttackAsk{"HitchAttackAsk", 0x004F7247, kHitchAttackAskBytes, sizeof(kHitchAttackAskBytes)};
+
+inline constexpr std::uint8_t kPointerAskBytes[] = {0x8B, 0x4C, 0x24, 0x28, 0x8B, 0x49, 0x58, 0x6A, 0x00, 0x6A, 0x00, 0x6A, 0x01, 0x52, 0x55, 0x57, 0x53, 0xE8, 0xA9, 0x60, 0xEE, 0xFF, 0x85, 0xC0};
+inline constexpr Site kPointerAsk{"PointerAsk", 0x005967C5, kPointerAskBytes, sizeof(kPointerAskBytes)};
+
+inline constexpr std::uint8_t kModeChangeTimeBytes[] = {0x01, 0x46, 0x68, 0x8B, 0x46, 0x68, 0x3B, 0x46, 0x6C, 0xD9, 0x6C, 0x24, 0x06, 0x0F, 0x83, 0xD9, 0x07, 0x00, 0x00};
+inline constexpr Site kModeChangeTime{"ModeChangeTime", 0x004F6D1D, kModeChangeTimeBytes, sizeof(kModeChangeTimeBytes)};
+
+inline constexpr std::uint8_t kModeChangeShowBytes[] = {0x8B, 0x4E, 0x10, 0x56, 0x50, 0xE8, 0x24, 0xF4, 0xF8, 0xFF, 0x83, 0x7E, 0x70, 0x02, 0x74, 0x1C, 0x8B, 0x4E, 0x10, 0x6A, 0x00, 0xE8, 0x02, 0x00, 0x00, 0x00, 0xEB, 0x10};
+inline constexpr Site kModeChangeShow{"ModeChangeShow", 0x004F7D0E, kModeChangeShowBytes, sizeof(kModeChangeShowBytes)};
+
+inline constexpr std::uint8_t kModeChangeClipBytes[] = {0x8B, 0x4E, 0x10, 0xE8, 0x7B, 0xBC, 0xF9, 0xFF, 0xD8, 0x0D, 0xB8, 0x57, 0xB8, 0x00};
+inline constexpr Site kModeChangeClip{"ModeChangeClip", 0x004F7D3A, kModeChangeClipBytes, sizeof(kModeChangeClipBytes)};
+
+inline constexpr std::uint8_t kModeChangeEndBytes[] = {0x8B, 0x4E, 0x64, 0x8B, 0x56, 0x10, 0x51, 0x8B, 0x4A, 0x58, 0xE8, 0x71, 0xFE, 0xFF, 0xFF};
+inline constexpr Site kModeChangeEnd{"ModeChangeEnd", 0x004F7509, kModeChangeEndBytes, sizeof(kModeChangeEndBytes)};
+
+inline constexpr std::uint8_t kUnitSetPlaceBytes[] = {0x56, 0x8B, 0xF1, 0xE8, 0x94, 0x5E, 0xFF, 0xFF, 0x84, 0xC0, 0x74, 0x1D, 0x8B, 0x4E, 0x48, 0x8B, 0x44, 0x24, 0x08, 0x8B, 0x10, 0x89, 0x11, 0x8B, 0x50, 0x04, 0x89, 0x51, 0x04, 0x8B, 0x40, 0x08, 0x89, 0x41, 0x08, 0x8B, 0x46, 0x04, 0x80, 0x08, 0x01, 0x5E, 0xC2, 0x04, 0x00};
+inline constexpr Site kUnitSetPlace{"UnitSetPlace", 0x0048CE2D, kUnitSetPlaceBytes, sizeof(kUnitSetPlaceBytes)};
+
+inline constexpr std::uint8_t kCheerLookupBytes[] = {0x68, 0xB0, 0x73, 0xC3, 0x00, 0x8D, 0x4C, 0x24, 0x14, 0xE8, 0xF1, 0x6C, 0xD5, 0xFF, 0x8B, 0x4E, 0x10, 0x8D, 0x54, 0x24, 0x10, 0x52, 0xE8, 0xA6, 0x2F, 0xDF, 0xFF};
+inline constexpr Site kCheerLookup{"CheerLookup", 0x006AAD13, kCheerLookupBytes, sizeof(kCheerLookupBytes)};
+
 inline constexpr std::uint8_t kGroupAssignSlotsBytes[] = {0x8B, 0xCE, 0xE8, 0x20, 0x01, 0x00, 0x00};
 inline constexpr Site kGroupAssignSlots{"GroupAssignSlots", 0x004FB50D, kGroupAssignSlotsBytes, sizeof(kGroupAssignSlotsBytes)};
 
@@ -1517,11 +1566,26 @@ inline constexpr Site kMoveStartSendAnim{"MoveStartSendAnim", 0x0082F689, kMoveS
 inline constexpr std::uint8_t kMoveStartShowAnimBytes[] = {0x51, 0x55, 0x8B, 0xE9, 0x8B, 0x4D, 0x60, 0x85, 0xC9, 0x0F, 0x84, 0xFB, 0xA7};
 inline constexpr Site kMoveStartShowAnim{"MoveStartShowAnim", 0x00486E40, kMoveStartShowAnimBytes, sizeof(kMoveStartShowAnimBytes)};
 
+inline constexpr std::uint8_t kModeButtonActiveBytes[] = {0x85, 0xDB, 0x74, 0x15, 0x85, 0xC0, 0x74, 0x11, 0x6A, 0x00, 0x8B, 0xC8, 0xE8, 0x8A, 0x65, 0xAF, 0xFF, 0x84, 0xC0, 0x0F, 0x84, 0x74, 0x03, 0x00, 0x00};
+inline constexpr Site kModeButtonActive{"ModeButtonActive", 0x00996C0F, kModeButtonActiveBytes, sizeof(kModeButtonActiveBytes)};
+
+inline constexpr std::uint8_t kModeRowUnitBytes[] = {0x83, 0x7D, 0x58, 0x00, 0x0F, 0x84, 0xB6, 0x05, 0x00, 0x00, 0x8B, 0x45, 0x5C, 0x83, 0x78, 0x44, 0x00, 0x0F, 0x84, 0xA9, 0x05, 0x00, 0x00};
+inline constexpr Site kModeRowUnit{"ModeRowUnit", 0x00996A2D, kModeRowUnitBytes, sizeof(kModeRowUnitBytes)};
+
+inline constexpr std::uint8_t kTacticFlagBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x8B, 0xD1, 0x3B, 0x42, 0x18, 0x73, 0x24, 0x56, 0x8B, 0xC8, 0x83, 0xE1, 0x07, 0xBE, 0x01, 0x00, 0x00, 0x00, 0xD3, 0xE6, 0x8B, 0x4A, 0x14, 0xC1, 0xE8, 0x03, 0x0F, 0xB6, 0x14, 0x08, 0x23, 0xF2, 0x89, 0x74, 0x24, 0x08, 0x5E, 0x0F, 0x87, 0xD9, 0xD1, 0x00, 0x00, 0x32, 0xC0, 0xC2, 0x04, 0x00};
+inline constexpr Site kTacticFlag{"TacticFlag", 0x0048D1AA, kTacticFlagBytes, sizeof(kTacticFlagBytes)};
+
+inline constexpr std::uint8_t kAttachedDrawBytes[] = {0x8B, 0x84, 0x24, 0x10, 0x02, 0x00, 0x00, 0x6A, 0x00, 0x50, 0x8B, 0xCF, 0xE8, 0xFD, 0xEB, 0xFF, 0xFF, 0x8B, 0x54, 0x24, 0x3C};
+inline constexpr Site kAttachedDraw{"AttachedDraw", 0x0040E521, kAttachedDrawBytes, sizeof(kAttachedDrawBytes)};
+
+inline constexpr std::uint8_t kAttachedDrawModelBytes[] = {0xA1, 0x40, 0x62, 0xC6, 0x00, 0x81, 0xEC, 0xFC, 0x01, 0x00, 0x00, 0x85, 0xC0, 0x55, 0x8B, 0xE9};
+inline constexpr Site kAttachedDrawModel{"AttachedDrawModel", 0x0040D12F, kAttachedDrawModelBytes, sizeof(kAttachedDrawModelBytes)};
+
+inline constexpr std::uint8_t kDrawColourBytes[] = {0x80, 0x7C, 0x24, 0x08, 0x00, 0xB8, 0xFF, 0xFF, 0xFF, 0x00, 0x0F, 0x85, 0x7E, 0xD7, 0x00, 0x00, 0x8B, 0x4C, 0x24, 0x04, 0xC1, 0xE1, 0x18, 0x0B, 0xC8, 0x51, 0x8B, 0x0D, 0x44, 0x60, 0xC6, 0x00, 0xE8, 0x63, 0xFE, 0xFF, 0xFF, 0xC2, 0x08, 0x00};
+inline constexpr Site kDrawColour{"DrawColour", 0x0044ED02, kDrawColourBytes, sizeof(kDrawColourBytes)};
+
 inline constexpr std::uint8_t kMoveStartWalkAnimBytes[] = {0x51, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x47, 0x58, 0x85, 0xC0, 0x74, 0x14};
 inline constexpr Site kMoveStartWalkAnim{"MoveStartWalkAnim", 0x004888D2, kMoveStartWalkAnimBytes, sizeof(kMoveStartWalkAnimBytes)};
-
-inline constexpr std::uint8_t kVisualSetAnimBytes[] = {0x83, 0xEC, 0x10, 0x56, 0x8B, 0xF1, 0x8B, 0x86, 0xA8, 0x00, 0x00, 0x00, 0x8B, 0x00};
-inline constexpr Site kVisualSetAnim{"VisualSetAnim", 0x004264C3, kVisualSetAnimBytes, sizeof(kVisualSetAnimBytes)};
 
 inline constexpr std::uint8_t kMoveStartQueueCallBytes[] = {0xE8, 0xAA, 0x53, 0xD3, 0xFF};
 inline constexpr Site kMoveStartQueueCall{"MoveStartQueueCall", 0x0083366B, kMoveStartQueueCallBytes, sizeof(kMoveStartQueueCallBytes)};
@@ -4500,6 +4564,13 @@ Outcome ApplyStealthTargeting(const Config& config);
 Outcome ApplyAutoScout(const Config& config);
 Outcome ApplyMoveStart(const Config& config);
 Outcome ApplyTowBend(const Config& config);
+Outcome ApplyTowTurn(const Config& config);
+Outcome ApplyHitchToMove(const Config& config);
+Outcome ApplyKeepModeChange(const Config& config);
+Outcome ApplyModeCheer(const Config& config);
+Outcome ApplyHitchBehind(const Config& config);
+Outcome ApplyHideInactiveMode(const Config& config);
+Outcome ApplyFadeAttached(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
@@ -4943,10 +5014,26 @@ inline constexpr Feature kFeatures[] = {
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
     {"nurseryFactor", ApplyNurseryFactor},
     {"moveStartAnimation", ApplyMoveStart},
-    // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
+    // Before towBend: it sets the heading that key draws from, in the same tick.
+    {"towTurn", ApplyTowTurn},
+    // No order constraint with moveStartAnimation: its `blend` option leaves a unit that this key lists to it.
     {"towBend", ApplyTowBend},
+    // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
+    {"hideInactiveMode", ApplyHideInactiveMode},
+    // No order constraint: its own site, the call that draws a hung model.
+    {"fadeAttached", ApplyFadeAttached},
     // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
     {"groupKeepsPace", ApplyGroupKeepsPace},
+    // No order constraint: its own site in the group update's member loop.
+    {"hitchToMove", ApplyHitchToMove},
+    // keepModeChange: 0x4F6D1D is its own, 0x4F7D0E the shared hook of modechange.h; turretArc's hook 0x4F6CDB lies between them and
+    // is not touched.
+    {"keepModeChange", ApplyKeepModeChange},
+    // No order constraint: its own site, the call that ends a change of mode, and the shared hook where one starts, which picks
+    // the clip before keepModeChange goes on with it, whatever their order here.
+    {"hitchBehind", ApplyHitchBehind},
+    // No order constraint: its own site, a call that only a celebrating unit makes.
+    {"modeCheer", ApplyModeCheer},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.
@@ -5314,6 +5401,195 @@ UhcWorldUpdateStock PROC
     push ebp
     jmp worldUpdateBody
 UhcWorldUpdateStock ENDP
+
+END
+```
+
+## Even pace
+
+### src/evenpace.h
+
+```cpp
+// One pace for a walking unit: the head of FUN_0048BA26 (0x48BA26), which picks the walk, jog or run animation from the
+// speed of the unit's last step. In a group that speed changes at every update, and with it the animation, many times a
+// second (with steps of 1 or 2 ms the rounding of the position alone moves it by a fifth); everything hung on the model
+// starts again at each change. Here the speed is evened out and a pace is kept a
+// moment. Display only.
+#pragma once
+
+namespace uhc {
+
+// Whether the key keeps this unit's pace even.
+using PaceFilter = bool (*)(const char* unit);
+
+// Writes the hook the first time (after checking the site's stock bytes) and adds the key's units.
+bool AddEvenPace(const char* feature, PaceFilter serves);
+
+}  // namespace uhc
+```
+
+### src/evenpace.cpp
+
+```cpp
+#include "evenpace.h"
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <unordered_map>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+extern "C" void UhcEvenPaceHook();  // hooks/evenpace_hooks.asm
+
+namespace {
+
+constexpr std::size_t kMaxFilters = 8;
+constexpr std::uintptr_t kGame = 0x00C66234;  // game; +13Ch world, whose +108h is the game's time in ms
+constexpr float kEven = 0.12f;                // s: the speed's time constant
+constexpr float kBand = 0.06f;                // of the way between walk and run: past a limit by this, to change
+constexpr std::int32_t kHold = 250;           // ms a pace is kept
+constexpr std::int32_t kGap = 300;            // ms without a call: a new walk
+
+struct Pace {
+  std::int32_t last = -1;      // game ms of the last call
+  std::int32_t since = -1;     // game ms of the last change
+  float speed = 0.0f;          // the speed, evened out
+  int tier = 0;
+  int stock = 0;               // for the log: the game's pick at the last step, its changes and ours in this stretch
+  int stockChanges = 0, changes = 0, steps = 0;
+  std::int32_t logged = -1;
+};
+
+uhc::PaceFilter g_filters[kMaxFilters] = {};
+std::size_t g_count = 0;
+bool g_installed = false;
+std::unordered_map<std::int32_t, Pace> g_paces;  // unit ID -> its pace
+std::int32_t g_latest = -1;
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+bool Served(const char* unit) {
+  for (std::size_t i = 0; i < g_count; ++i) {
+    if (g_filters[i](unit)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+// The speed of the step is replaced by the proto's own speed for the pace the unit keeps, so the game picks that one.
+extern "C" void __stdcall UhcEvenPace(const char* unit, float* speed) {
+  if (unit == nullptr || Field<const char*>(unit, 0x5C) == nullptr || !Served(unit)) {
+    return;
+  }
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const float walk = Field<float>(proto, 0x80), run = Field<float>(proto, 0x84), way = run - walk;
+  if (way < 0.2f) {
+    return;
+  }
+  const char* game = *reinterpret_cast<const char* const*>(kGame);
+  const std::int32_t now = Field<std::int32_t>(Field<const char*>(game, 0x13C), 0x108);
+  if (now < g_latest) {  // another game
+    g_paces.clear();
+  }
+  g_latest = now;
+  Pace& p = g_paces[Field<std::int32_t>(unit, 0x10)];
+  const float low = walk + 0.25f * way, high = walk + 0.75f * way, band = kBand * way;
+  const int stock = *speed >= high ? 2 : *speed >= low ? 1 : 0;
+  if (p.last < 0 || now < p.last || now - p.last > kGap) {
+    p = Pace{};
+    p.speed = *speed;
+    p.tier = p.stock = stock;
+    p.since = p.logged = now;
+  } else if (now > p.last) {
+    p.speed += (*speed - p.speed) * (1.0f - std::exp(-static_cast<float>(now - p.last) / (kEven * 1000.0f)));
+    const float up = p.tier == 0 ? low + band : high + band, down = p.tier == 2 ? high - band : low - band;
+    const int next = p.tier < 2 && p.speed > up ? (p.speed > high + band ? 2 : 1)
+                     : p.tier > 0 && p.speed < down ? (p.speed < low - band ? 0 : 1) : p.tier;
+    if (next != p.tier && now - p.since >= kHold) {
+      p.tier = next;
+      p.since = now;
+      ++p.changes;
+    }
+  }
+  p.last = now;
+  ++p.steps;
+  p.stockChanges += stock != p.stock ? 1 : 0;
+  p.stock = stock;
+  if (now - p.logged >= 2000) {
+    static unsigned lines = 0;
+    if (p.stockChanges >= 10 && lines < 60) {
+      ++lines;
+      uhc::Log(L"even pace: %d ms, unit %d in %d steps of its walk: the game picks another pace %d times, shown %d", now,
+               Field<std::int32_t>(unit, 0x10), p.steps, p.stockChanges, p.changes);
+    }
+    p.logged = now;
+    p.steps = p.stockChanges = p.changes = 0;
+  }
+  *speed = p.tier == 0 ? walk : p.tier == 1 ? walk + 0.5f * way : run;
+}
+
+namespace uhc {
+
+bool AddEvenPace(const char* feature, PaceFilter serves) {
+  if (g_count == kMaxFilters) {
+    return false;
+  }
+  if (!g_installed) {
+    if (!VerifyAll(feature, {&sites::kTurretGait}) ||
+        !WriteJmp(sites::kTurretGait.va, reinterpret_cast<const void*>(&UhcEvenPaceHook), 5)) {
+      return false;
+    }
+    g_installed = true;
+  }
+  g_filters[g_count++] = serves;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/evenpace_hooks.asm
+
+```asm
+; Hook of the moving animation's pick (evenpace.h), shared by the keys that keep a unit's pace even.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcEvenPace PROTO STDCALL :DWORD, :DWORD
+
+.data
+paceContinue dd 0048BA2Bh   ; mov esi,ecx
+
+.code
+
+; Replaces sub esp,0Ch / push ebx / push esi (5 bytes) at 0x48BA26, the head of FUN_0048BA26, int thiscall(unit, float
+; speed, float* paceSpeed), ret 8: the walk, jog or run animation for a speed. UhcEvenPace puts the speed of the pace
+; the unit keeps in the argument's slot (the caller's, dead after the call); then the stock function runs.
+UhcEvenPaceHook PROC
+    TRACE_ONCE "even pace (0x48BA26)"
+    push ecx
+    lea eax, [esp+8]                    ; the speed (above the return address and the push)
+    push eax
+    push ecx
+    call UhcEvenPace
+    pop ecx
+    sub esp, 0Ch
+    push ebx
+    push esi
+    jmp paceContinue
+UhcEvenPaceHook ENDP
 
 END
 ```
