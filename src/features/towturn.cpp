@@ -29,14 +29,13 @@
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../memberstep.h"
 #include "../patch.h"
 #include "../worldtick.h"
 #include "towbend.h"
 #include "towturn.h"
 
 extern "C" {
-void UhcTowTurnPaceHook();
-void UhcTowTurnAheadPaceHook();
 void UhcTowTurnHoldHook();
 }
 
@@ -51,7 +50,7 @@ constexpr float kAhead = 4.5f, kNear = 1.f;       // metres: how far on along th
 constexpr float kLags = .5f, kStops = 3.5f;      // metres behind its place: the group begins to slow down, and stands
 constexpr float kWaits = .15f;                   // of its pace, that a group always keeps
 constexpr float kCatches = .5f, kLets = .3f;     // of its pace: so much faster at most behind its place, and slower ahead of it
-constexpr float kPerMetre = .15f, kEases = .1f;  // and the change for each metre behind, and ahead
+constexpr float kPerMetre = .3f, kEases = .1f;  // and the change for each metre behind, and ahead
 constexpr float kRuns = .35f;                    // with this far to turn, or more, it does not run (20 degrees)
 constexpr float kLeastAhead = .4f;               // of its pace, when it is far ahead with little way left
 constexpr std::uintptr_t kGame = 0x00C66234;     // game; +13Ch world, whose +104h is the update's time in s
@@ -308,7 +307,7 @@ void Tick(char* world, std::int32_t) {
 }  // namespace
 
 // The step of a member of a moving group: the unit vector it goes along, its pace, and its entry in the group.
-extern "C" void __stdcall UhcTowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
+void TowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
   const Team* team = *pace > 0 ? TeamOf(unit) : nullptr;
   if (!team) return;
   const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
@@ -387,12 +386,11 @@ Outcome ApplyTowTurn(const Config& config) {
     for (std::size_t i = 3; i < line.size(); ++i) team.clips[i-3].assign(line[i].begin(), line[i].end());
     g_teams.push_back(std::move(team));
   }
-  if (!VerifyAll("towTurn", {&sites::kTowTurnPace, &sites::kTowTurnAheadPace, &sites::kTowTurnGroupWay,
+  if (!VerifyAll("towTurn", {&sites::kTowTurnGroupWay,
                              &sites::kTowTurnWayLeft, &sites::kTowTurnHold, &sites::kTowTurnMemberPace, &sites::kTowTurnShowPart,
                              &sites::kMoveStartResolveAnim, &sites::kMoveStartWalkAnim, &sites::kBStringFromWide,
                              &sites::kBStringFree}) || !AddWorldTick(&Tick) ||
-      !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcTowTurnPaceHook), 6) ||
-      !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcTowTurnAheadPaceHook), 6) ||
+      !AddMemberStep("towTurn", &TowTurnStep) ||
       !WriteJmp(sites::kTowTurnHold.va, reinterpret_cast<const void*>(&UhcTowTurnHoldHook), 7)) {
     return Outcome::kFailed;
   }

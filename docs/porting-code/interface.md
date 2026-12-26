@@ -13986,14 +13986,13 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `To
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../memberstep.h"
 #include "../patch.h"
 #include "../worldtick.h"
 #include "towbend.h"
 #include "towturn.h"
 
 extern "C" {
-void UhcTowTurnPaceHook();
-void UhcTowTurnAheadPaceHook();
 void UhcTowTurnHoldHook();
 }
 
@@ -14008,7 +14007,7 @@ constexpr float kAhead = 4.5f, kNear = 1.f;       // metres: how far on along th
 constexpr float kLags = .5f, kStops = 3.5f;      // metres behind its place: the group begins to slow down, and stands
 constexpr float kWaits = .15f;                   // of its pace, that a group always keeps
 constexpr float kCatches = .5f, kLets = .3f;     // of its pace: so much faster at most behind its place, and slower ahead of it
-constexpr float kPerMetre = .15f, kEases = .1f;  // and the change for each metre behind, and ahead
+constexpr float kPerMetre = .3f, kEases = .1f;  // and the change for each metre behind, and ahead
 constexpr float kRuns = .35f;                    // with this far to turn, or more, it does not run (20 degrees)
 constexpr float kLeastAhead = .4f;               // of its pace, when it is far ahead with little way left
 constexpr std::uintptr_t kGame = 0x00C66234;     // game; +13Ch world, whose +104h is the update's time in s
@@ -14265,7 +14264,7 @@ void Tick(char* world, std::int32_t) {
 }  // namespace
 
 // The step of a member of a moving group: the unit vector it goes along, its pace, and its entry in the group.
-extern "C" void __stdcall UhcTowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
+void TowTurnStep(const char* group, char* unit, float* way, float* pace, const char* place) {
   const Team* team = *pace > 0 ? TeamOf(unit) : nullptr;
   if (!team) return;
   const auto* world = Field<const char*>(*reinterpret_cast<const char* const*>(kGame), 0x13C);
@@ -14344,12 +14343,11 @@ Outcome ApplyTowTurn(const Config& config) {
     for (std::size_t i = 3; i < line.size(); ++i) team.clips[i-3].assign(line[i].begin(), line[i].end());
     g_teams.push_back(std::move(team));
   }
-  if (!VerifyAll("towTurn", {&sites::kTowTurnPace, &sites::kTowTurnAheadPace, &sites::kTowTurnGroupWay,
+  if (!VerifyAll("towTurn", {&sites::kTowTurnGroupWay,
                              &sites::kTowTurnWayLeft, &sites::kTowTurnHold, &sites::kTowTurnMemberPace, &sites::kTowTurnShowPart,
                              &sites::kMoveStartResolveAnim, &sites::kMoveStartWalkAnim, &sites::kBStringFromWide,
                              &sites::kBStringFree}) || !AddWorldTick(&Tick) ||
-      !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcTowTurnPaceHook), 6) ||
-      !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcTowTurnAheadPaceHook), 6) ||
+      !AddMemberStep("towTurn", &TowTurnStep) ||
       !WriteJmp(sites::kTowTurnHold.va, reinterpret_cast<const void*>(&UhcTowTurnHoldHook), 7)) {
     return Outcome::kFailed;
   }
@@ -14366,57 +14364,21 @@ Outcome ApplyTowTurn(const Config& config) {
 ### src/hooks/towturn_hooks.asm
 
 ```asm
-; Hooks for towTurn, in the step of a group's member (FUN_004FA03B). Each is entered through a jmp written over the stock
-; code and leaves through an explicit jmp to a verified continuation.
+; The hook of towTurn in a group's update. Its step of a member goes through memberstep_hooks.asm. It is entered through a jmp written
+; over the stock code and leaves through an explicit jmp to a verified continuation.
 .686
 .model flat, c
 option casemap :none
 
 include common.inc
 
-UhcTowTurnStep PROTO STDCALL grp:DWORD, unit:DWORD, way:DWORD, pace:DWORD, place:DWORD
 UhcTowTurnHold PROTO STDCALL grp:DWORD
 
 .data
-paceNext    dd 004FA33Bh    ; fld [esp+14h]
-aheadNext   dd 006A9DCBh    ; fmul [edx+104h]
 holdNext    dd 004FAABCh    ; mov edx,[esi]
 easePace    dd 004FAADFh    ; void thiscall(group): its pace [+84h] eases toward [+80h]
 
 .code
-
-; Replaces mov ebx,[0C66234h] (6 bytes) at 0x4FA335: ESI = the group, EBP = the member, [esp+14h] its pace,
-; [esp+34h] its entry in the group (its place at +18h), [esp+38h] the unit vector it steps along. The x87 stack is empty; EAX, ECX, EDX and the flags are dead at 0x4FA33B.
-UhcTowTurnPaceHook PROC
-    TRACE_ONCE "towTurn (0x4FA335)"
-    lea eax, [esp+14h]
-    lea ecx, [esp+38h]
-    push dword ptr [esp+34h]            ; its place in the group
-    push eax
-    push ecx
-    push ebp
-    push esi
-    call UhcTowTurnStep
-    mov ebx, dword ptr ds:[0C66234h]    ; stolen
-    jmp paceNext
-UhcTowTurnPaceHook ENDP
-
-; Replaces mov edx,[ebx] / fld [esp+14h] (6 bytes) at 0x6A9DC5, the same for a member ahead of its slot, which
-; steps along the group's way and not toward its place. EBX is kept by
-; the call; EAX, ECX and the flags are dead at 0x6A9DCB.
-UhcTowTurnAheadPaceHook PROC
-    lea eax, [esp+14h]
-    lea ecx, [esp+38h]
-    push dword ptr [esp+34h]            ; its place in the group
-    push eax
-    push ecx
-    push ebp
-    push esi
-    call UhcTowTurnStep
-    mov edx, dword ptr [ebx]            ; stolen
-    fld dword ptr [esp+14h]             ; stolen
-    jmp aheadNext
-UhcTowTurnAheadPaceHook ENDP
 
 ; Replaces mov ecx,esi / call 4FAADFh (7 bytes) at 0x4FAAB5 in FUN_004FAA5D, the group's update: ESI = the group, whose
 ; members have stepped (0x4FAA73) and whose [+80h] holds the pace it is to have. EAX, ECX, EDX and the flags are dead.
@@ -14427,6 +14389,128 @@ UhcTowTurnHoldHook PROC
     call easePace                       ; stolen
     jmp holdNext
 UhcTowTurnHoldHook ENDP
+
+END
+```
+
+### src/memberstep.cpp
+
+```cpp
+// The shared hook on the step of a group's member: see memberstep.h. The hooks: hooks/memberstep_hooks.asm.
+#include "memberstep.h"
+
+#include "generated/sites.h"
+#include "patch.h"
+
+extern "C" {
+void UhcMemberStepHook();
+void UhcMemberStepAheadHook();
+}
+
+namespace {
+
+constexpr int kMost = 4;
+uhc::MemberStep g_steps[kMost];
+int g_count = 0;
+
+}  // namespace
+
+extern "C" void __stdcall UhcMemberStep(const char* group, char* unit, float* way, float* pace, const char* place) {
+  for (int i = 0; i < g_count; ++i) {
+    g_steps[i](group, unit, way, pace, place);
+  }
+}
+
+namespace uhc {
+
+bool AddMemberStep(const char* feature, MemberStep step) {
+  if (g_count == kMost) {
+    return false;
+  }
+  if (g_count == 0 &&
+      (!VerifyAll(feature, {&sites::kTowTurnPace, &sites::kTowTurnAheadPace}) ||
+       !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcMemberStepHook), 6) ||
+       !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcMemberStepAheadHook), 6))) {
+    return false;
+  }
+  g_steps[g_count++] = step;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/memberstep.h
+
+```cpp
+// The step of a member of a moving group, in FUN_004FA03B: at 0x4FA335, and at 0x6A9DC5 for a member ahead of its place.
+// The game has chosen the way it goes and its pace; a key may change both. This is the simulation: decide from the
+// state of the world alone, never from what is drawn.
+#pragma once
+
+namespace uhc {
+
+// `way` is the unit vector it steps along (toward its place, or along the group's way when it is ahead of it), `pace` its
+// speed in metres a second, `place` its entry in the group: the place is at +18h, +1Ch, +20h.
+using MemberStep = void (*)(const char* group, char* unit, float* way, float* pace, const char* place);
+
+// Writes both hooks the first time (after checking the stock bytes) and adds the key's step. They run in the order added.
+bool AddMemberStep(const char* feature, MemberStep step);
+
+}  // namespace uhc
+```
+
+### src/hooks/memberstep_hooks.asm
+
+```asm
+; The shared hooks on the step of a group's member (FUN_004FA03B): see memberstep.h. Each is entered through a jmp written
+; over the stock code and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcMemberStep PROTO STDCALL grp:DWORD, unit:DWORD, way:DWORD, pace:DWORD, place:DWORD
+
+.data
+paceNext    dd 004FA33Bh    ; fld [esp+14h]
+aheadNext   dd 006A9DCBh    ; fmul [edx+104h]
+
+.code
+
+; Replaces mov ebx,[0C66234h] (6 bytes) at 0x4FA335: ESI = the group, EBP = the member, [esp+14h] its pace,
+; [esp+34h] its entry in the group (its place at +18h), [esp+38h] the unit vector it steps along. The x87 stack is empty; EAX, ECX, EDX and the flags are dead at 0x4FA33B.
+UhcMemberStepHook PROC
+    TRACE_ONCE "member step (0x4FA335)"
+    lea eax, [esp+14h]
+    lea ecx, [esp+38h]
+    push dword ptr [esp+34h]            ; its place in the group
+    push eax
+    push ecx
+    push ebp
+    push esi
+    call UhcMemberStep
+    mov ebx, dword ptr ds:[0C66234h]    ; stolen
+    jmp paceNext
+UhcMemberStepHook ENDP
+
+; Replaces mov edx,[ebx] / fld [esp+14h] (6 bytes) at 0x6A9DC5, the same for a member ahead of its slot, which
+; steps along the group's way and not toward its place. EBX is kept by
+; the call; EAX, ECX and the flags are dead at 0x6A9DCB.
+UhcMemberStepAheadHook PROC
+    lea eax, [esp+14h]
+    lea ecx, [esp+38h]
+    push dword ptr [esp+34h]            ; its place in the group
+    push eax
+    push ecx
+    push ebp
+    push esi
+    call UhcMemberStep
+    mov edx, dword ptr [ebx]            ; stolen
+    fld dword ptr [esp+14h]             ; stolen
+    jmp aheadNext
+UhcMemberStepAheadHook ENDP
 
 END
 ```

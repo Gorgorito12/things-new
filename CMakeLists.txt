@@ -24,6 +24,7 @@ set(UHC_SOURCES
   src/xmllist.cpp
   src/worldtick.cpp
   src/evenpace.cpp
+  src/memberstep.cpp
   src/takedamage.cpp
   src/autogatherrate.cpp
   src/panelbuttons.cpp
@@ -100,6 +101,9 @@ set(UHC_SOURCES
   src/features/towturn.cpp
   src/features/hitchtomove.cpp
   src/features/keepmodechange.cpp
+  src/features/betweenanimation.cpp
+  src/features/aimaftermoving.cpp
+  src/features/hideinactivemode.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -343,8 +347,11 @@ set(UHC_SOURCES
   src/hooks/turretarc_hooks.asm
   src/hooks/grouppace_hooks.asm
   src/hooks/evenpace_hooks.asm
+  src/hooks/memberstep_hooks.asm
   src/hooks/hitchtomove_hooks.asm
   src/hooks/keepmodechange_hooks.asm
+  src/hooks/betweenanimation_hooks.asm
+  src/hooks/hideinactivemode_hooks.asm
   src/hooks/towturn_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm

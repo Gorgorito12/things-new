@@ -963,7 +963,9 @@ Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`
   `[group+0C0h]` (counts `[+0B8h]` and `[+0C4h]`, 3Ch bytes a slot, `+0` the ID), and the places `+18h` and `+20h` of the
   placed ones. It returns when both arrays do not hold the same IDs yet.
 - **With `towTurn`:** when a member's team stands more than 1 m ahead of it, the function also runs for a group that is not all listed,
-  and only moves the places there: `x' = 1.19x + 0.595z`, `z' = 1.19z - 0.595x` about the group's spot `[group+14h]`, `[group+1Ch]`.
+  and only moves its rows apart there, along the group's way `[group+20h]`, `[group+28h]` (`SpreadRows`).
+- **The step of a slow group** (`Hurry`): it needs the shared member step, `src/memberstep.cpp` and its hooks at `0x4FA335` and
+  `0x6A9DC5` (see [towTurn](#towturn)). Leave it out when no listed unit walks at 2 m/s or less.
 - **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none
   walks round the others, and the group stays at its full pace.
 
@@ -994,6 +996,38 @@ Code: [combat](porting-code/combat.md#keepmodechange).
   update; ESI = the action, EAX = its animation. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
   and the flags are dead at both.
 - **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 2 s after the first one.
+
+### betweenAnimation
+
+Code: [combat](porting-code/combat.md#betweenanimation). It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick)).
+
+- **Hook** at `0x486E40` (7 bytes, `51 55 8B E9 8B 4D 60`: `push ecx / push ebp / mov ebp,ecx / mov ecx,[ebp+60h]`), the head of the
+  function that shows a clip; ECX = the unit, `[esp+4]` the clip, `[esp+8]` its variant, both changed in place. The four are
+  re-executed, continuing at `0x486E47`. When the clip between is on show and its time is not over, leave with `al` = 1 and `ret 0Ch`:
+  the function would start it again.
+- `moveStartAnimation` and `towBend` check the bytes of that head: apply this one after them.
+- A clip's length: `0x48F702`, `float thiscall(unit, clip, variant)`, seconds in ST0.
+- **Test in game:** a `Cohete` that stops in the open puts its launcher down in 1.5 s; watch it, since the animation number alone looks
+  right also when the clip starts again in every update.
+
+### aimAfterMoving
+
+Code: [combat](porting-code/combat.md#aimaftermoving). It needs `AddWorldTick` and no hook of its own; `0x4A85D6` (the test of the
+attack's wait) is only verified.
+
+- **Test in game:** a `Cohete` sent at a House out of its range fires 1.5 s after it stops (1.2 s, and 0.3 s into the clip of the shot),
+  then every 3 s.
+
+### hideInactiveMode
+
+Code: [combat](porting-code/combat.md#hideinactivemode).
+
+- **Row hook** at `0x996A2D` (10 bytes, `83 7D 58 00 0F 84 ...`: `cmp [ebp+58h],0 / je 996FEDh`); EBP = the unit. Re-executed; to `0x996A37`,
+  or to the function's end at `0x996FED` when no tactic of the unit is active. EAX, ECX and EDX are dead at both.
+- **Button hook** at `0x996C0F` (6 bytes, `85 DB 74 15 85 C0`: `test ebx,ebx / je 996C28h / test eax,eax`); EBX = 0 for the mode in use, EAX =
+  its tactic or 0, EBP = the unit. To `0x996C17` (another mode, with a tactic), `0x996C28` (shown) or `0x996F9C` (left out). ECX and EDX
+  are dead at the three, EAX at the last two.
+- **Test in game:** choose a `Falconet`, then a `Cohete` whose tactic `Limber` has `<active>0</active>`: the row `Tactics` goes.
 
 ### turretArc
 
@@ -1747,7 +1781,7 @@ by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animatio
 Code: [interface](porting-code/interface.md#towturn). It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick))
 and `InTow` of `towbend.cpp`.
 
-- **Step hook** at `0x4FA335` (6 bytes, `mov ebx,[0C66234h]`), continuing at `0x4FA33B`, and at `0x6A9DC5` (6 bytes,
+- **Step hook** (shared with `groupKeepsPace`, `src/memberstep.cpp`) at `0x4FA335` (6 bytes, `mov ebx,[0C66234h]`), continuing at `0x4FA33B`, and at `0x6A9DC5` (6 bytes,
   `mov edx,[ebx] / fld [esp+14h]`), continuing at `0x6A9DCB`: ESI = the group, EBP = the member, its pace `[esp+14h]`, its
   entry in the group `[esp+34h]` (its place at `+18h`), the unit vector it steps along `[esp+38h]`: toward its place at the
   first, along the group's way at the second. The x87 stack is empty at both.

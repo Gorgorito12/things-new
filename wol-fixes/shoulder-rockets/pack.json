@@ -29,42 +29,74 @@
   {
    "line": "groupKeepsPace Cohete Mussak",
    "mode": "multi"
+  },
+  {
+   "line": "betweenAnimation Cohete Walk,Jog,Run Idle Idle_set_down",
+   "mode": "multi"
+  },
+  {
+   "line": "betweenAnimation Cohete Walk,Jog,Run Bombard_ranged_idle Bombard_set_up",
+   "mode": "multi"
+  },
+  {
+   "line": "aimAfterMoving Cohete 1.2",
+   "mode": "multi"
+  },
+  {
+   "line": "betweenAnimation Mussak Walk,Jog,Run Idle Idle_set_down",
+   "mode": "multi"
+  },
+  {
+   "line": "betweenAnimation Mussak Walk,Jog,Run Bombard_ranged_idle Bombard_set_up",
+   "mode": "multi"
+  },
+  {
+   "line": "aimAfterMoving Mussak 1.2",
+   "mode": "multi"
+  },
+  {
+   "line": "hideInactiveMode Cohete Mussak",
+   "mode": "multi"
   }
  ],
  "version": "0.13.3",
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "da3299653e1c5aee498879d6bc89c6329e0cc3eb16a205eb8fba10e9da69427f",
-  "originals.json": "c8002729ced0b52299694d94dea98d2b4929898786f8115471355f10328e1519",
-  "README.txt": "845c4ed0cfc8cab953a98962797f9bf0a5ce58f58859c91a97a2a3b581e10eb8",
-  "MANUAL.md": "8d93cc898f5df7379f4fa969a6c7b4b73f85b0a4ff7f266e283602ebc5a208eb",
-  "files/art/WoL/units/artillery/cohete/cohete.xml": "a5dd8e4f549dcef9994e51c98bcedbb3e2b13dd0439c0ae4c4bef0ff9ee752a5",
+  "originals.json": "188f287346443c7e63f26a5de0216c50a710d634cb6d5cb93fffb6f361b7a031",
+  "README.txt": "8061da75c8efc5978f2bbcc90c061b75cecfcd86b1c9cb82b01d9163d4fd990e",
+  "MANUAL.md": "8b3ab6ceea14de174a751cf7c28b43508bae1b67ea99cdc44eb8072f41ff0f41",
+  "files/art/WoL/units/artillery/cohete/cohete.xml": "628738755e44ea50c90e420241f14f2d73d0b20e327f3311e19483ad994d12fc",
   "files/art/WoL/units/artillery/cohete/shoulder_bored.gr2": "a7877d4a45c8ccf0a70c00e8fc8736e7dc963051237bf9fb2601385e3f8bca5c",
   "files/art/WoL/units/artillery/cohete/shoulder_cheer.gr2": "22853ba2d24c914d6fe32e0ccd0b6625e9fb4ad11c77a8e79f7156ba45eb0db6",
   "files/art/WoL/units/artillery/cohete/shoulder_death.gr2": "3558a19cb5ebe75d6415402a25be971fc2cd897aae200e4250855998d308f1d9",
+  "files/art/WoL/units/artillery/cohete/shoulder_down.gr2": "570f8db22be4688f5ee66207e654e6b64f9bcf9af45bddf6c9d3783388e91f50",
   "files/art/WoL/units/artillery/cohete/shoulder_idle.gr2": "98a2db929b9871316d8dcfb6284468c9ae7db7a5eb6786bf1342f2863b6aada5",
   "files/art/WoL/units/artillery/cohete/shoulder_jog.gr2": "5e1fab0aedde84ddc5d740b941027ed165b48f141d2915637f6e916d5ff1efa5",
   "files/art/WoL/units/artillery/cohete/shoulder_launcher.ddt": "0ae8d12328c13b386fc5d9e2ec382b101a50ff7a8d3bc962a9a82ba95fa0f988",
+  "files/art/WoL/units/artillery/cohete/shoulder_plant.gr2": "c4eda09ceb30f73c5d53705d739954da12dc7a718eb6da81f60d2d9df49ce6c2",
   "files/art/WoL/units/artillery/cohete/shoulder_ready.gr2": "9d35040835192aedc4717e67797eda4a21b45b90aa59b5bda9b5700b826e5c8c",
   "files/art/WoL/units/artillery/cohete/shoulder_reload.gr2": "315e9521c3a4f75d61d973e361f0376ad9fc13e4d301259a716fc7984f236dba",
   "files/art/WoL/units/artillery/cohete/shoulder_run.gr2": "e3667fa11d6f3b2d9969a299d3fe9455ee9696393db2d889f3cc17ee52b5b192",
   "files/art/WoL/units/artillery/cohete/shoulder_shot.gr2": "01fd17a4bc8f40e5eed317c3db79082340b4545743065bf987c843022e5b1a60",
   "files/art/WoL/units/artillery/cohete/shoulder_unit.gr2": "4cc735235c5d8a442e998bdef8d450fdc7a7800e9490e919136b7b198bc8711a",
   "files/art/WoL/units/artillery/cohete/shoulder_walk.gr2": "0482d0f2321238a64b758bb7114e81273ba1c5d1233191e4b43a36d879551ec7",
-  "files/art/WoL/units/artillery/Mussak/mussak.xml": "eb7ffcd07f01586740522bbe419f57b0420fb307cf40e255e1755a3d2a60bf66",
+  "files/art/WoL/units/artillery/Mussak/mussak.xml": "adf2b4a0a1e6d04f064f94b5248c9117e578214b288a2bcf4b8168e08a5e7fc2",
   "files/art/WoL/units/artillery/Mussak/shoulder_bored.gr2": "5e51a81b8a89c65d1699d04e3d7a4060286c84964ba73af072e49d4f0c0c97ba",
   "files/art/WoL/units/artillery/Mussak/shoulder_cheer.gr2": "cdcc21d5362030a500b6d15e97fe4df1ff522d9259462c046cced666d46500c0",
   "files/art/WoL/units/artillery/Mussak/shoulder_death.gr2": "102909d946f3fa864590b53ddb95da80b3ac832641c544865c78fb37160bebd4",
+  "files/art/WoL/units/artillery/Mussak/shoulder_down.gr2": "542e1c7c82cab6fb88aca4bb5545e4b7278a71704d28071f8bdf022eed499d54",
   "files/art/WoL/units/artillery/Mussak/shoulder_idle.gr2": "7c10d34d578f235defab870a5a25a4f1cac3563087cda5e0c92dfef663ec9524",
   "files/art/WoL/units/artillery/Mussak/shoulder_jog.gr2": "ff6f3c86347a7754217df5912621588f55a085d5c75423bccabe505b47bd9edb",
+  "files/art/WoL/units/artillery/Mussak/shoulder_plant.gr2": "0000205940a8aa89e3b2e76b3f8769466d748e630f36bd95ab6aa08a243788e3",
   "files/art/WoL/units/artillery/Mussak/shoulder_ready.gr2": "1ab133e46cf416cbeee65d4d6b37d9acb14dd35edb7c7f5a61e54b09b33c16a6",
   "files/art/WoL/units/artillery/Mussak/shoulder_reload.gr2": "4523a1871592f12c8e98fa8d1590cc8fc164b4bdb14534984cc4b29f2e11b0c9",
   "files/art/WoL/units/artillery/Mussak/shoulder_run.gr2": "c47c6af8262ca7b2973c7255f5d94bfd08ccee84de23fa1ac4a9b3384690a48a",
   "files/art/WoL/units/artillery/Mussak/shoulder_shot.gr2": "8c7bb89d85c937e0d00b9c12536f6daff8ab6805eb1418cc84224e00c7cbbc4c",
   "files/art/WoL/units/artillery/Mussak/shoulder_unit.gr2": "54f39866a7a7575fb24f9890cff23dba8eaad6ab10131e96e9f9182b75c9aa54",
   "files/art/WoL/units/artillery/Mussak/shoulder_walk.gr2": "905ffe9aae80c568b69616ed6778239976e7076d4620ea2e8a6e1835976fd88c",
-  "files/data/tactics/coheteHowitzer.tactics": "797f30a14e7ebd396cc1e64fe3a2d521b81de614179e08b539a8180b98c596da"
+  "files/data/tactics/coheteHowitzer.tactics": "c015fd14cdac37c20e8e6317f6c38b24b37776b23df4e35050062c218a038b61"
  },
- "size": 1405989,
+ "size": 1583956,
  "manual": "MANUAL.md"
 }

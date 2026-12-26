@@ -99,4 +99,14 @@
   </assetreference>
   <component>gunner</component>
  </anim>
+ <anim>Idle_set_down
+  <assetreference type="GrannyAnim"><file>WoL\units\artillery\cohete\shoulder_down</file>
+  </assetreference>
+  <component>gunner</component>
+ </anim>
+ <anim>Bombard_set_up
+  <assetreference type="GrannyAnim"><file>WoL\units\artillery\cohete\shoulder_plant</file>
+  </assetreference>
+  <component>gunner</component>
+ </anim>
 </animfile>

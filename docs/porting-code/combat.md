@@ -25,6 +25,9 @@ Contents:
 - [groupKeepsPace](#groupkeepspace)
 - [hitchToMove](#hitchtomove)
 - [keepModeChange](#keepmodechange)
+- [betweenAnimation](#betweenanimation)
+- [aimAfterMoving](#aimaftermoving)
+- [hideInactiveMode](#hideinactivemode)
 - [accuracyTechs](#accuracytechs)
 - [broadsideMuzzleLimit](#broadsidemuzzlelimit)
 - [broadsideSoundSet](#broadsidesoundset)
@@ -12551,7 +12554,7 @@ Contract: [groupKeepsPace](../porting-to-another-dll.md#groupkeepspace).
 
 Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `GroupPlaceSlots` `0x4FBBE5` (13 B), `GroupAheadPace` `0x6A9DAA` (23 B), `GroupHoldMember` `0x9DF2FD` (24 B).
+Sites: `TowTurnGroupWay` `0x480FC2` (32 B), `TowTurnMemberPace` `0x4F9BCB` (12 B), `TowTurnPace` `0x4FA335` (10 B), `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `GroupPlaceSlots` `0x4FBBE5` (13 B), `GroupAheadPace` `0x6A9DAA` (23 B), `TowTurnAheadPace` `0x6A9DC5` (12 B), `GroupHoldMember` `0x9DF2FD` (24 B).
 
 ### src/features/groupkeepspace.cpp
 
@@ -12574,8 +12577,9 @@ Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `
 // three corners, until all walk in step again after a turn of 90 degrees): 3.2 to 3.3 s before for the gatling camels,
 // 0.3 to 2.6 s now; MEZamburak 1.8 to 2.1 s before, 0.4 to 1.5 s now; Jamal, for comparison, 1.7 to 2.8 s or not before
 // the next order.
-// A group with a team in it that stands ahead of its unit (towTurn) goes in echelon, also beside other units: InEchelon.
+// A group with a team in it that stands ahead of its unit (towTurn) keeps its rows farther apart, also beside other units: SpreadRows.
 // Hooks: hooks/grouppace_hooks.asm.
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -12587,6 +12591,7 @@ Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../memberstep.h"
 #include "../patch.h"
 #include "../unittypes.h"
 #include "towturn.h"
@@ -12610,8 +12615,12 @@ constexpr float kInPlace = 0.25f;                  // square metres a member: ne
 constexpr float kSwapGain = 0.25f;                 // square metres two members must gain by changing slots
 constexpr float kTurnedShare = 0.7f;               // the quarter turn must be this much better
 constexpr float kLongTeam = 1.0f;                  // metres ahead of its unit: a team that reaches the row before it
-constexpr float kEchelonAhead = 1.19f;             // 1.33 cos and 1.33 sin of atan(1/2): from 3.2 m between two to 4.26 m,
-constexpr float kEchelonAside = 0.595f;            // of which 3.8 m are to the front and 1.9 m to the side
+constexpr float kNose = 1.5f, kTail = 2.6f;        // metres: the horse ahead of that point, and the piece behind its unit
+constexpr float kBody = 0.7f, kRoom = 0.4f;        // the same for any other unit, and the air between two rows
+constexpr float kRow = 0.8f;                       // metres: places nearer to each other than this are in one row
+constexpr float kSlow = 2.0f;                      // metres a second: under this pace the game's half more is too little
+constexpr float kHurry = 1.0f;                     // of its pace more for each metre from its place, up to twice as fast
+constexpr float kAhead = 0.3f, kWaits = 0.4f;      // metres ahead of its place, and the share of its pace it goes at then
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
 
 std::vector<std::string> g_protos;
@@ -12667,13 +12676,67 @@ struct Place {
   float x, z;
 };
 
-// A group with teams in it goes in echelon: a piece with its team is 6.5 m long and the rows are 3.2 m apart, so the horse
-// would walk through the piece in the row before it. The same square of places, turned by atan(1/2) and a third wider,
-// has every piece 1.9 m to the side of the one before it, which leaves the horse its way between two of them. A quarter
-// turn round it is the same places again, so a group that turns at a right angle has nothing to rearrange.
-Place InEchelon(Place slot, Place centre) {
-  const float x = slot.x - centre.x, z = slot.z - centre.z;
-  return {centre.x + kEchelonAhead * x + kEchelonAside * z, centre.z + kEchelonAhead * z - kEchelonAside * x};
+using MemberPaceFn = float(__thiscall*)(const char* group, const char* unit);
+using GroupWayFn = const float*(__thiscall*)(const char* group);
+const auto kMemberPace = reinterpret_cast<MemberPaceFn>(uhc::sites::kTowTurnMemberPace.va);
+const auto kGroupWay = reinterpret_cast<GroupWayFn>(uhc::sites::kTowTurnGroupWay.va);
+
+// A unit behind its place goes a quarter to a half faster in the game. At the pace of a camel that is led to its new
+// post, 1.25 m/s, that is half a metre a second, and a group that turned walks askew for 10 s: here it may go twice as fast, and the one
+// ahead of the row waits for it more.
+void Hurry(const char* group, char* unit, float*, float* pace, const char* place) {
+  if (*pace <= 0.0f || !Listed(unit) || uhc::towturn::Reach(unit) > 0.0f) {
+    return;
+  }
+  const float own = kMemberPace(group, unit);
+  if (own > kSlow) {
+    return;
+  }
+  const float x = Field<float>(place, 0x18) - Field<float>(unit, 0x14), z = Field<float>(place, 0x20) - Field<float>(unit, 0x1C);
+  const float* way = kGroupWay(group);
+  const float behind = x * way[0] + z * way[2];
+  if (behind < -kAhead) {  // the game: six tenths
+    *pace = *pace < kWaits * own ? *pace : kWaits * own;
+  } else if (behind > 0.0f) {
+    const float more = kHurry * std::hypot(x, z);
+    const float hurried = own * (1.0f + (more < 1.0f ? more : 1.0f));
+    *pace = hurried > *pace ? hurried : *pace;
+  }
+}
+
+// The rows of a group with teams in it, far enough apart: the game puts them some 3.2 m from each other, a piece with its
+// horse is 6.5 m long, and the horse would walk in the piece before it. `deep` is each place along the group's way and
+// `reach` how far ahead of its unit its team stands; the answer is how far each place goes forward.
+void SpreadRows(const float* deep, const float* reach, std::int32_t count, float* forward) {
+  std::int32_t order[kMaxSlots];
+  for (std::int32_t i = 0; i < count; ++i) {
+    std::int32_t at = i;
+    for (; at > 0 && deep[order[at - 1]] > deep[i]; --at) {
+      order[at] = order[at - 1];
+    }
+    order[at] = i;
+  }
+  float more = 0.0f, sum = 0.0f, ahead = 0.0f;  // of the row that is being read: its longest team
+  for (std::int32_t begin = 0, end; begin < count; begin = end) {
+    float longest = 0.0f, behind = kBody;
+    for (end = begin; end < count && deep[order[end]] - deep[order[begin]] < kRow; ++end) {
+      const float its = reach[order[end]];
+      longest = its > longest ? its : longest;
+      behind = its > kLongTeam ? kTail : behind;
+    }
+    if (begin > 0 && ahead > kLongTeam) {
+      const float gap = deep[order[begin]] - deep[order[begin - 1]], need = ahead + kNose + kRoom + behind;
+      more += need > gap ? need - gap : 0.0f;
+    }
+    for (std::int32_t i = begin; i < end; ++i) {
+      forward[order[i]] = more;
+      sum += more;
+    }
+    ahead = longest;
+  }
+  for (std::int32_t i = 0; i < count; ++i) {
+    forward[i] -= sum / static_cast<float>(count);  // about the same spot
+  }
 }
 
 }  // namespace
@@ -12701,7 +12764,9 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
   Place slots[2][kMaxSlots];   // as placed, and a quarter turn round the group's spot
   std::int32_t holds[2][kMaxSlots];
   const Place centre = {Field<float>(group, 0x14), Field<float>(group, 0x1C)};
-  bool teams = false;
+  const Place ahead = {Field<float>(group, 0x20), Field<float>(group, 0x28)};  // the group's way
+  float deep[kMaxSlots], reach[kMaxSlots];
+  bool teams = false, slow = true;
   for (std::int32_t i = 0; i < count; ++i) {
     const std::int32_t id = Field<std::int32_t>(placed, i * kSlotSize);
     const char* unit = id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)
@@ -12714,14 +12779,21 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
     slots[0][i] = {Field<float>(placed, i * kSlotSize + 0x18), Field<float>(placed, i * kSlotSize + 0x20)};
     slots[1][i] = {centre.x + (slots[0][i].z - centre.z), centre.z - (slots[0][i].x - centre.x)};
     holds[0][i] = holds[1][i] = i;
-    teams = teams || uhc::towturn::Reach(unit) > kLongTeam;
+    deep[i] = (slots[0][i].x - centre.x) * ahead.x + (slots[0][i].z - centre.z) * ahead.z;
+    reach[i] = uhc::towturn::Reach(unit);
+    teams = teams || reach[i] > kLongTeam;
+    slow = slow && kMemberPace(group, unit) <= kSlow;
   }
   if (!listed && !teams) {
     return;
   }
-  for (std::int32_t i = 0; teams && i < count; ++i) {
-    slots[0][i] = InEchelon(slots[0][i], centre);
-    slots[1][i] = InEchelon(slots[1][i], centre);
+  if (teams) {  // always in rows that face the way, never as a column
+    float forward[kMaxSlots];
+    SpreadRows(deep, reach, count, forward);
+    for (std::int32_t i = 0; i < count; ++i) {
+      slots[0][i].x += ahead.x * forward[i];
+      slots[0][i].z += ahead.z * forward[i];
+    }
   }
   const auto way = [&](int turned, std::int32_t slot, std::int32_t member) {
     const float dx = slots[turned][slot].x - at[member].x;
@@ -12758,7 +12830,8 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
       total(turned);
     }
   }
-  const int turned = listed && sum[1] < kTurnedShare * sum[0] ? 1 : 0;
+  // A slow group has time to be looked at: a row side by side stays one, as a team's does, and is no file after a turn.
+  const int turned = listed && !teams && !slow && sum[1] < kTurnedShare * sum[0] ? 1 : 0;
   std::int32_t ids[kMaxSlots];
   for (std::int32_t i = 0; i < count; ++i) {
     ids[i] = Field<std::int32_t>(placed, holds[turned][i] * kSlotSize);
@@ -12786,8 +12859,10 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("groupKeepsPace", {&sites::kGroupWaitPace, &sites::kGroupAheadPace, &sites::kGroupAssignSlots,
-                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember}) ||
+                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember, &sites::kTowTurnMemberPace,
+                                   &sites::kTowTurnGroupWay}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddEvenPace("groupKeepsPace", &Listed) ||
+      !AddMemberStep("groupKeepsPace", &Hurry) ||
       !WriteJmp(0x004FAAA5, reinterpret_cast<const void*>(&UhcGroupWaitPaceHook), 0x10) ||
       !WriteJmp(0x006A9DAF, reinterpret_cast<const void*>(&UhcGroupAheadPaceHook), 6) ||
       !WriteCall(0x004FB50F, reinterpret_cast<const void*>(&UhcGroupAssignHook)) ||
@@ -12911,6 +12986,128 @@ namespace uhc::towturn {
 float Reach(const char* unit);
 
 }  // namespace uhc::towturn
+```
+
+### src/memberstep.cpp
+
+```cpp
+// The shared hook on the step of a group's member: see memberstep.h. The hooks: hooks/memberstep_hooks.asm.
+#include "memberstep.h"
+
+#include "generated/sites.h"
+#include "patch.h"
+
+extern "C" {
+void UhcMemberStepHook();
+void UhcMemberStepAheadHook();
+}
+
+namespace {
+
+constexpr int kMost = 4;
+uhc::MemberStep g_steps[kMost];
+int g_count = 0;
+
+}  // namespace
+
+extern "C" void __stdcall UhcMemberStep(const char* group, char* unit, float* way, float* pace, const char* place) {
+  for (int i = 0; i < g_count; ++i) {
+    g_steps[i](group, unit, way, pace, place);
+  }
+}
+
+namespace uhc {
+
+bool AddMemberStep(const char* feature, MemberStep step) {
+  if (g_count == kMost) {
+    return false;
+  }
+  if (g_count == 0 &&
+      (!VerifyAll(feature, {&sites::kTowTurnPace, &sites::kTowTurnAheadPace}) ||
+       !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcMemberStepHook), 6) ||
+       !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcMemberStepAheadHook), 6))) {
+    return false;
+  }
+  g_steps[g_count++] = step;
+  return true;
+}
+
+}  // namespace uhc
+```
+
+### src/memberstep.h
+
+```cpp
+// The step of a member of a moving group, in FUN_004FA03B: at 0x4FA335, and at 0x6A9DC5 for a member ahead of its place.
+// The game has chosen the way it goes and its pace; a key may change both. This is the simulation: decide from the
+// state of the world alone, never from what is drawn.
+#pragma once
+
+namespace uhc {
+
+// `way` is the unit vector it steps along (toward its place, or along the group's way when it is ahead of it), `pace` its
+// speed in metres a second, `place` its entry in the group: the place is at +18h, +1Ch, +20h.
+using MemberStep = void (*)(const char* group, char* unit, float* way, float* pace, const char* place);
+
+// Writes both hooks the first time (after checking the stock bytes) and adds the key's step. They run in the order added.
+bool AddMemberStep(const char* feature, MemberStep step);
+
+}  // namespace uhc
+```
+
+### src/hooks/memberstep_hooks.asm
+
+```asm
+; The shared hooks on the step of a group's member (FUN_004FA03B): see memberstep.h. Each is entered through a jmp written
+; over the stock code and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcMemberStep PROTO STDCALL grp:DWORD, unit:DWORD, way:DWORD, pace:DWORD, place:DWORD
+
+.data
+paceNext    dd 004FA33Bh    ; fld [esp+14h]
+aheadNext   dd 006A9DCBh    ; fmul [edx+104h]
+
+.code
+
+; Replaces mov ebx,[0C66234h] (6 bytes) at 0x4FA335: ESI = the group, EBP = the member, [esp+14h] its pace,
+; [esp+34h] its entry in the group (its place at +18h), [esp+38h] the unit vector it steps along. The x87 stack is empty; EAX, ECX, EDX and the flags are dead at 0x4FA33B.
+UhcMemberStepHook PROC
+    TRACE_ONCE "member step (0x4FA335)"
+    lea eax, [esp+14h]
+    lea ecx, [esp+38h]
+    push dword ptr [esp+34h]            ; its place in the group
+    push eax
+    push ecx
+    push ebp
+    push esi
+    call UhcMemberStep
+    mov ebx, dword ptr ds:[0C66234h]    ; stolen
+    jmp paceNext
+UhcMemberStepHook ENDP
+
+; Replaces mov edx,[ebx] / fld [esp+14h] (6 bytes) at 0x6A9DC5, the same for a member ahead of its slot, which
+; steps along the group's way and not toward its place. EBX is kept by
+; the call; EAX, ECX and the flags are dead at 0x6A9DCB.
+UhcMemberStepAheadHook PROC
+    lea eax, [esp+14h]
+    lea ecx, [esp+38h]
+    push dword ptr [esp+34h]            ; its place in the group
+    push eax
+    push ecx
+    push ebp
+    push esi
+    call UhcMemberStep
+    mov edx, dword ptr [ebx]            ; stolen
+    fld dword ptr [esp+14h]             ; stolen
+    jmp aheadNext
+UhcMemberStepAheadHook ENDP
+
+END
 ```
 
 ## hitchToMove
@@ -13383,6 +13580,642 @@ shown:
 goes_on:
     jmp showDone
 UhcModeShowHook ENDP
+
+END
+```
+
+## betweenAnimation
+
+Contract: [betweenAnimation](../porting-to-another-dll.md#betweenanimation).
+
+Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `BetweenClipLength` `0x48F702` (29 B), `MoveStartResolveAnim` `0x49DCD4` (19 B).
+
+### src/features/betweenanimation.cpp
+
+```cpp
+// betweenAnimation: a clip of its own between two others.
+//
+// Stock: a unit goes from the clip it shows to the next one in a quarter of a second, a crossfade (0x4264C3). For a man who
+// walks with a rocket launcher on his shoulder and stands it on the ground when he stops, that is a launcher that falls to
+// its place in a blink.
+//
+// betweenAnimation Proto From To Clip: when the unit shows `From` and the game asks for `To` (0x486E40), it is shown `Clip`
+// once, and `To` when that ends. Any other clip the game asks for meanwhile, as a walk or a shot, comes at once. What a unit
+// does never waits for it: display only. `From` is a name or several joined by a comma.
+// Every order makes a unit walk for one update, also one that repeats what it does already. A `From` shorter than the
+// crossfade changes nothing on the screen, so it does not count: a clip under way goes on from where it was, or in the clip
+// of another rule from the same part of it, and a unit that had ended it goes straight to `To`.
+// Hook: hooks/betweenanimation_hooks.asm.
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../worldtick.h"
+
+extern "C" void UhcBetweenAnimationHook();
+
+namespace {
+
+using UnitByIdFn = char*(__thiscall*)(char* world, std::int32_t id);
+using ResolveFn = std::int32_t(__thiscall*)(const char* unit, void* const* name);
+using StringFromFn = void(__thiscall*)(void** string, const wchar_t* text);
+using StringFreeFn = void(__thiscall*)(void** string);
+using ShowAnimFn = bool(__thiscall*)(char* unit, std::int32_t anim, std::int32_t variant, void* unitAction);
+using ClipLengthFn = float(__thiscall*)(const char* unit, std::int32_t anim, std::int32_t variant);
+const auto kUnitById = reinterpret_cast<UnitByIdFn>(uhc::sites::kUnitById.va);
+const auto kResolve = reinterpret_cast<ResolveFn>(uhc::sites::kMoveStartResolveAnim.va);
+const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFromWide.va);
+const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
+const auto kShowAnim = reinterpret_cast<ShowAnimFn>(uhc::sites::kMoveStartShowAnim.va);
+const auto kClipLength = reinterpret_cast<ClipLengthFn>(uhc::sites::kBetweenClipLength.va);
+constexpr std::uint32_t kGameGlobal = 0x00C66234;
+
+struct Name {
+  std::wstring text;
+  std::int32_t id = -1;  // asked once a unit of the rule is seen
+};
+
+struct Rule {
+  std::string proto;
+  std::vector<Name> from;
+  Name to, clip;
+  bool known = false;
+};
+std::vector<Rule> g_rules;
+
+struct State {
+  std::int32_t since = 0;       // the world's clock when it began to show a From
+  const Rule* rule = nullptr;   // the last one whose clip it was shown, over or not
+  std::int32_t variant = 0;     // of the clip the game asked for
+  std::int32_t length = 0;      // of the clip, ms
+  std::int32_t start = 0;       // when it would have begun, without the parts left out
+  std::int32_t shownAt = 0;     // when it was shown
+  bool seek = false;            // its clock is still to be set
+};
+std::map<std::int32_t, State> g_states;  // by unit
+constexpr std::int32_t kBriefMs = 250;   // the crossfade
+const char* g_world = nullptr;
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+std::int32_t Shown(const char* unit) {
+  const char* visual = Field<const char*>(unit, 0x60);
+  const char* model = visual == nullptr ? nullptr : Field<const char*>(visual, 0);
+  return model == nullptr ? -1 : Field<std::int32_t>(model, 0x14);
+}
+
+void Resolve(const char* unit, Name& name) {
+  void* text = nullptr;
+  kStringFrom(&text, name.text.c_str());
+  name.id = kResolve(unit, &text);
+  kStringFree(&text);
+}
+
+void Learn(const char* unit, Rule& rule) {
+  if (!rule.known) {
+    rule.known = true;
+    for (Name& name : rule.from) {
+      Resolve(unit, name);
+    }
+    Resolve(unit, rule.to);
+    Resolve(unit, rule.clip);
+  }
+}
+
+const char* World() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
+}
+
+// The clip that was between is over: the one the game asked for. Asked again by the game for some states, and not for all.
+void Tick(char* world, std::int32_t) {
+  if (world != g_world) {
+    g_world = world;
+    g_states.clear();
+  }
+  const auto now = Field<std::int32_t>(world, 0x108);
+  for (auto it = g_states.begin(); it != g_states.end();) {
+    char* unit = kUnitById(world, it->first);
+    if (unit == nullptr) {
+      it = g_states.erase(it);
+      continue;
+    }
+    State& state = it->second;
+    ++it;
+    if (state.rule == nullptr || Shown(unit) != state.rule->clip.id) {
+      continue;
+    }
+    if (state.seek) {
+      state.seek = false;
+      *reinterpret_cast<float*>(Field<char*>(unit, 0x60) + 0x08) = 0.001f * static_cast<float>(now - state.start);
+    }
+    if (now < state.start + state.length) {
+      *reinterpret_cast<float*>(unit + 0xB0) = 1.0f;  // its own speed, whatever the action would play it at
+      continue;
+    }
+    const Rule* rule = state.rule;
+    state.rule = nullptr;
+    kShowAnim(unit, rule->to.id, state.variant, nullptr);
+  }
+}
+
+bool IsFrom(const Rule& rule, std::int32_t anim) {
+  for (const Name& from : rule.from) {
+    if (from.id >= 0 && from.id == anim) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+// asked: the clip and its variant, as the game asks for them; changed for the one between. 1: leave what is shown alone. A
+// unit at rest asks for its clip in every update, and each time the function shows one, it starts from the beginning.
+extern "C" int __stdcall UhcBetweenAnimation(char* unit, std::int32_t* asked) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  const char* world = World();
+  if (name == nullptr || world == nullptr) {
+    return 0;
+  }
+  const std::int32_t shown = Shown(unit), now = Field<std::int32_t>(world, 0x108);
+  for (Rule& rule : g_rules) {
+    if (_stricmp(name, rule.proto.c_str()) != 0) {
+      continue;
+    }
+    Learn(unit, rule);
+    const bool walks = IsFrom(rule, asked[0]);
+    if (rule.clip.id < 0 || (!walks && asked[0] != rule.to.id)) {
+      continue;
+    }
+    State& state = g_states[Field<std::int32_t>(unit, 0x10)];
+    const Rule* under = state.rule != nullptr && now < state.start + state.length ? state.rule : nullptr;
+    const bool between = under != nullptr && shown == under->clip.id;
+    if (walks) {
+      // A clip left before the crossfade into it had ended never showed: the unit has been walking all the time.
+      if (!IsFrom(rule, shown) && !(between && now - state.shownAt < kBriefMs)) {
+        state.since = now;
+      }
+      return 0;
+    }
+    if (between && under == &rule) {
+      return 1;
+    }
+    const bool walked = IsFrom(rule, shown), brief = walked && now - state.since < kBriefMs;
+    if (!walked && !between) {
+      return 0;
+    }
+    if ((brief || between) && under == nullptr) {
+      return 0;
+    }
+    const auto length = static_cast<std::int32_t>(1000.0f * kClipLength(unit, rule.clip.id, 0));
+    if (length <= 0) {
+      return 0;
+    }
+    std::int32_t gone = 0;
+    if (brief || between) {
+      gone = static_cast<std::int32_t>(static_cast<std::int64_t>(now - state.start) * length / state.length);
+    }
+    state.rule = &rule;
+    state.variant = asked[1];
+    state.length = length;
+    state.start = now - gone;
+    state.shownAt = now;
+    state.seek = gone > 0;
+    asked[0] = rule.clip.id;
+    asked[1] = 0;
+    return 0;
+  }
+  return 0;
+}
+
+namespace uhc {
+
+Outcome ApplyBetweenAnimation(const Config& config) {
+  const auto* entries = config.All("betweenAnimation");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& args : *entries) {
+    if (args.size() != 4) {
+      Log(L"betweenAnimation: expected <proto> <from>[,<from>...] <to> <clip>");
+      return Outcome::kFailed;
+    }
+    const auto wide = [](const std::string& s) { return std::wstring(s.begin(), s.end()); };
+    Rule rule{args[0], {}, {wide(args[2])}, {wide(args[3])}};
+    for (std::size_t at = 0; at <= args[1].size();) {
+      const std::size_t end = args[1].find(',', at) == std::string::npos ? args[1].size() : args[1].find(',', at);
+      if (end > at) {
+        rule.from.push_back({wide(args[1].substr(at, end - at))});
+      }
+      at = end + 1;
+    }
+    g_rules.push_back(rule);
+  }
+  if (!VerifyAll("betweenAnimation", {&sites::kUnitById, &sites::kMoveStartResolveAnim, &sites::kBStringFromWide,
+                                      &sites::kBStringFree, &sites::kMoveStartShowAnim, &sites::kBetweenClipLength}) ||
+      !AddWorldTick(&Tick) ||
+      !WriteJmp(sites::kMoveStartShowAnim.va, reinterpret_cast<const void*>(&UhcBetweenAnimationHook), 7)) {
+    return Outcome::kFailed;
+  }
+  for (const Rule& rule : g_rules) {
+    Log(L"betweenAnimation: %hs shows %ls before %ls", rule.proto.c_str(), rule.clip.text.c_str(), rule.to.text.c_str());
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/betweenanimation_hooks.asm
+
+```asm
+; The hook of betweenAnimation, at the head of the function that shows a clip on a unit (FUN_00486E40). It is entered through a
+; jmp written over the stock code and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcBetweenAnimation PROTO STDCALL unit:DWORD, asked:DWORD
+
+.data
+showNext    dd 00486E47h    ; test ecx,ecx
+
+.code
+
+; Replaces push ecx / push ebp / mov ebp,ecx / mov ecx,[ebp+60h] (7 bytes) at 0x486E40: ECX = the unit, [esp+4] the clip,
+; [esp+8] its variant, both changed in place. EAX, EDX and the flags are dead at a function's head.
+UhcBetweenAnimationHook PROC
+    TRACE_ONCE "betweenAnimation (0x486E40)"
+    lea eax, [esp+4]
+    push ecx
+    push eax
+    push ecx
+    call UhcBetweenAnimation
+    pop ecx
+    test eax, eax
+    jne leaveIt
+    push ecx                            ; stolen
+    push ebp                            ; stolen
+    mov ebp, ecx                        ; stolen
+    mov ecx, dword ptr [ebp+60h]        ; stolen
+    jmp showNext
+leaveIt:                                ; bool thiscall(unit, clip, variant, unit action), ret 0Ch: it is shown already
+    mov al, 1
+    ret 0Ch
+UhcBetweenAnimationHook ENDP
+
+END
+```
+
+## aimAfterMoving
+
+Contract: [aimAfterMoving](../porting-to-another-dll.md#aimaftermoving).
+
+Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+
+Sites: `AimAttackReady` `0x4A85D6` (46 B).
+
+### src/features/aimaftermoving.cpp
+
+```cpp
+// aimAfterMoving: the first shot after a walk waits until the weapon is set up.
+//
+// Stock: a unit may fire in the same update in which it stops. Its action manager holds the time of the last launch ([+0B8h])
+// and a wait ([+0BCh], 0x48FA69); an attack starts once their sum has passed (0x4A85CB), and a unit that walked for longer
+// than its rate of fire has nothing left to wait for.
+//
+// aimAfterMoving Proto Seconds: a listed unit that has walked is not ready before that many seconds after its last step. The
+// time runs inside the rate of fire, not on top of it: a unit still reloading waits for the later of the two, and the shots
+// that follow keep their rate. Every order makes a unit step for one update, also one that repeats what it does already, so a
+// walk counts from a quarter of a second on. What decides is where the unit stands from one update to the next and the world's clock, the
+// same on every machine.
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../worldtick.h"
+
+namespace {
+
+constexpr std::int32_t kSearchMs = 500;  // game time between two looks for new units
+constexpr std::int32_t kBriefMs = 250;   // a shorter walk does not count, nor a shorter stop within one
+constexpr float kStill = 0.3f;           // m/s; under it a unit is only pushed aside by another
+
+struct Rule {
+  std::string proto;
+  std::int32_t wait;  // ms
+};
+std::vector<Rule> g_rules;
+
+struct Unit {
+  std::int32_t wait;
+  float x, z;
+  std::int32_t began, stepped, until;
+};
+std::map<std::int32_t, Unit> g_units;  // by ID
+const char* g_world = nullptr;
+std::int32_t g_last = 0, g_searched = 0;
+
+template <typename T>
+T Field(const void* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(static_cast<const char*>(base) + offset);
+}
+
+char* UnitById(const char* world, std::int32_t id) {
+  auto* const* units = Field<char* const*>(world, 0x0C);
+  if (units == nullptr || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)) {
+    return nullptr;
+  }
+  char* unit = units[id & 0x3FFFF];
+  return unit != nullptr && Field<std::int32_t>(unit, 0x10) == id ? unit : nullptr;
+}
+
+void Search(const char* world) {
+  const auto* units = Field<const char* const*>(world, 0x0C);
+  const auto count = units == nullptr ? 0 : Field<std::int32_t>(world, 0x10);
+  for (std::int32_t i = 0; i < count; ++i) {
+    const char* proto = units[i] == nullptr ? nullptr : Field<const char*>(units[i], 0x5C);
+    const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+    for (const Rule& rule : g_rules) {
+      if (name != nullptr && _stricmp(name, rule.proto.c_str()) == 0) {
+        g_units.insert({Field<std::int32_t>(units[i], 0x10),
+                        {rule.wait, Field<float>(units[i], 0x14), Field<float>(units[i], 0x1C), -kBriefMs, -kBriefMs, 0}});
+        break;
+      }
+    }
+  }
+}
+
+void Tick(char* world, std::int32_t) {
+  const auto now = Field<std::int32_t>(world, 0x108);
+  if (world != g_world || now < g_last) {
+    g_world = world;
+    g_units.clear();
+    g_last = now;
+    g_searched = now - kSearchMs;
+  }
+  const float still = kStill * 0.001f * static_cast<float>(now - g_last);
+  if (now - g_searched >= kSearchMs) {
+    g_searched = now;
+    Search(world);
+  }
+  if (now == g_last) {
+    return;
+  }
+  g_last = now;
+  for (auto it = g_units.begin(); it != g_units.end();) {
+    const char* unit = UnitById(world, it->first);
+    if (unit == nullptr) {
+      it = g_units.erase(it);
+      continue;
+    }
+    Unit& u = it->second;
+    ++it;
+    const float x = Field<float>(unit, 0x14), z = Field<float>(unit, 0x1C), dx = x - u.x, dz = z - u.z;
+    u.x = x;
+    u.z = z;
+    if (dx * dx + dz * dz > still * still) {
+      if (now - u.stepped > kBriefMs) {
+        u.began = now;
+      }
+      u.stepped = now;
+      if (now - u.began >= kBriefMs) {
+        u.until = now + u.wait;
+      }
+    }
+    char* manager = Field<char*>(unit, 0x58);
+    if (manager == nullptr || now >= u.until) {
+      continue;
+    }
+    // Looked at in every update: a new order clears the time of the last launch, which makes the unit ready at once.
+    auto& launched = *reinterpret_cast<std::int32_t*>(manager + 0xB8);
+    auto& wait = *reinterpret_cast<std::int32_t*>(manager + 0xBC);
+    if (launched == 0 || wait == 0 || launched + wait < u.until) {
+      static bool told = false;
+      if (!told) {
+        told = true;
+        uhc::Log(L"hook reached: aimAfterMoving (world tick)");
+      }
+      launched = now;
+      wait = u.until - now;
+    }
+  }
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyAimAfterMoving(const Config& config) {
+  const auto* entries = config.All("aimAfterMoving");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& args : *entries) {
+    const float seconds = args.size() == 2 ? std::strtof(args[1].c_str(), nullptr) : 0.0f;
+    if (seconds <= 0.0f || seconds > 60.0f) {
+      Log(L"aimAfterMoving: expected <proto> <seconds>, up to 60");
+      return Outcome::kFailed;
+    }
+    g_rules.push_back({args[0], static_cast<std::int32_t>(seconds * 1000.0f + 0.5f)});
+  }
+  if (!VerifyAll("aimAfterMoving", {&sites::kAimAttackReady}) || !AddWorldTick(&Tick)) {
+    return Outcome::kFailed;
+  }
+  for (const Rule& rule : g_rules) {
+    Log(L"aimAfterMoving: %hs, %d ms", rule.proto.c_str(), rule.wait);
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+## hideInactiveMode
+
+Contract: [hideInactiveMode](../porting-to-another-dll.md#hideinactivemode).
+
+Sites: `TacticFlag` `0x48D1AA` (52 B), `ModeRowUnit` `0x996A2D` (23 B), `ModeButtonActive` `0x996C0F` (25 B).
+
+### src/features/hideinactivemode.cpp
+
+```cpp
+// hideInactiveMode: a mode that is not active has no button, not even while a unit is in it.
+//
+// Stock: the command panel's row of modes (FUN_00996A04, battle.xml) leaves out a mode whose tactic has <active>0</active>,
+// but not the one in use: that is shown with its tick whatever its tactic says (0x996C11). So a cannon with one mode and
+// nothing to choose has a button that does nothing.
+//
+// hideInactiveMode Proto [Proto ...]: for the listed units the mode in use is left out too when its tactic is not active, and
+// a unit with no active tactic has no row, title included. Display only. Hooks: hooks/hideinactivemode_hooks.asm.
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+extern "C" {
+void UhcHideInactiveModeHook();
+void UhcHideModeRowHook();
+}
+
+namespace {
+
+std::vector<std::string> g_protos;
+using TacticFlagFn = bool(__thiscall*)(const char* tactic, int bit);
+const auto kTacticFlag = reinterpret_cast<TacticFlagFn>(uhc::sites::kTacticFlag.va);
+constexpr int kActive = 0;
+
+bool Listed(const char* proto) {
+  const char* name = proto == nullptr ? nullptr : *reinterpret_cast<const char* const*>(proto + 0x10);
+  for (const std::string& p : g_protos) {
+    if (name != nullptr && _stricmp(p.c_str(), name) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+// 1: no button for the mode in use.
+extern "C" int __stdcall UhcHidesModeInUse(const char* unit, const char* tactic) {
+  return tactic != nullptr && Listed(*reinterpret_cast<const char* const*>(unit + 0x5C)) && !kTacticFlag(tactic, kActive);
+}
+
+// 1: none of the unit's tactics is active.
+extern "C" int __stdcall UhcHidesModeRow(const char* unit) {
+  const char* proto = *reinterpret_cast<const char* const*>(unit + 0x5C);
+  const char* set = Listed(proto) ? *reinterpret_cast<const char* const*>(proto + 0x44) : nullptr;
+  if (set == nullptr) {
+    return 0;
+  }
+  const auto* tactics = *reinterpret_cast<const char* const* const*>(set + 0x10);
+  const auto count = *reinterpret_cast<const std::int32_t*>(set + 0x14);
+  for (std::int32_t i = 0; tactics != nullptr && i < count; ++i) {
+    if (tactics[i] != nullptr && kTacticFlag(tactics[i], kActive)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+namespace uhc {
+
+Outcome ApplyHideInactiveMode(const Config& config) {
+  const auto* entries = config.All("hideInactiveMode");
+  if (entries == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const auto& line : *entries) {
+    if (line.empty() || line.front().empty()) {
+      Log(L"hideInactiveMode: expected <proto> [<proto> ...]");
+      return Outcome::kFailed;
+    }
+    g_protos.insert(g_protos.end(), line.begin(), line.end());
+  }
+  if (!VerifyAll("hideInactiveMode", {&sites::kModeButtonActive, &sites::kModeRowUnit, &sites::kTacticFlag}) ||
+      !WriteJmp(sites::kModeButtonActive.va, reinterpret_cast<const void*>(&UhcHideInactiveModeHook), 6) ||
+      !WriteJmp(sites::kModeRowUnit.va, reinterpret_cast<const void*>(&UhcHideModeRowHook), 10)) {
+    return Outcome::kFailed;
+  }
+  for (const std::string& proto : g_protos) {
+    Log(L"hideInactiveMode: %hs", proto.c_str());
+  }
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/hideinactivemode_hooks.asm
+
+```asm
+; The hooks of hideInactiveMode, in the command panel's row of modes of the selected unit (FUN_00996A04). Each is entered
+; through a jmp written over the stock code and leaves through an explicit jmp to a verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcHidesModeInUse PROTO STDCALL unit:DWORD, tactic:DWORD
+UhcHidesModeRow PROTO STDCALL unit:DWORD
+
+.data
+modeOther   dd 00996C17h    ; push 0: is the mode's tactic active?
+modeShown   dd 00996C28h    ; cmp ebx,2
+modeNext    dd 00996F9Ch    ; the next mode of the list
+rowGoes     dd 00996A37h    ; mov eax,[ebp+5Ch]
+rowNone     dd 00996FEDh    ; the function's end, with EDI and EBP on the stack
+
+.code
+
+; Replaces test ebx,ebx / je 996C28h / test eax,eax (6 bytes) at 0x996C0F, and the je 996C28h after them: EBX = 0 for the mode
+; in use, EAX = the mode's tactic or 0, EBP = the unit. EAX is read at 0x996C17 only; ECX and EDX are written there and at
+; 0x996C28 before any read.
+UhcHideInactiveModeHook PROC
+    TRACE_ONCE "hideInactiveMode (0x996C0F)"
+    test ebx, ebx
+    jne notInUse
+    push eax
+    push ebp
+    call UhcHidesModeInUse
+    test eax, eax
+    jne hidden
+    jmp modeShown
+notInUse:
+    test eax, eax
+    jne tested
+    jmp modeShown
+tested:
+    jmp modeOther
+hidden:
+    jmp modeNext
+UhcHideInactiveModeHook ENDP
+
+; Replaces cmp dword ptr [ebp+58h],0 / je 996FEDh (10 bytes) at 0x996A2D, before the row's title is written: EBP = the unit,
+; EDI = the panel. EAX, ECX and EDX are written at 0x996A37..0x996A8D before any read, and 0x996FED reads none.
+UhcHideModeRowHook PROC
+    TRACE_ONCE "hideInactiveMode (0x996A2D)"
+    cmp dword ptr [ebp+58h], 0          ; stolen
+    je noRow
+    push ebp
+    call UhcHidesModeRow
+    test eax, eax
+    jne noRow
+    jmp rowGoes
+noRow:
+    jmp rowNone
+UhcHideModeRowHook ENDP
 
 END
 ```

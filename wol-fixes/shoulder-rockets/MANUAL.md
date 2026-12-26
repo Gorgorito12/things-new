@@ -8,7 +8,7 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/WoL/units/a
    [`mussak.xml`](files/art/WoL/units/artillery/Mussak/mussak.xml) with the pack's. Every animation of the two files
    changes, so if yours have other changes, add yours to the pack's files.
 3. Replace `data/tactics/coheteHowitzer.tactics` with [the pack's](files/data/tactics/coheteHowitzer.tactics). It has one tactic,
-   `Limber`, in place of `Limber` and `Bombard`; the action `CannonAttack` is as it was. Keep that name: the game asks artillery
+   `Limber`, not active, in place of `Limber` and `Bombard`; the action `CannonAttack` is as it was. Keep that name: the game asks artillery
    for a tactic called `Limber` when it is sent more than 50 m away, and a unit without one stands still.
 4. In `data/protoy.xml`, take these two lines out of the units `Cohete` and `Mussak`:
 
@@ -22,14 +22,26 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/WoL/units/a
 Keep the Windows line endings of the files. With Unix line endings the game shows no unit, and a tactics file can
 stop the AI from compiling. Rebuild any compiled `.xmb` file beside them, or move the stale copies out of the game folder.
 
-To make a group of them turn without forming up again first, and to keep their walk steady, install Engine Extensions beside WoL's DLL and add this line to
-`engine-ext/engine-ext.cfg`:
+For the rest, install Engine Extensions beside WoL's DLL and add these lines to `engine-ext/engine-ext.cfg`:
 
 ```cfg
 groupKeepsPace Cohete Mussak
+betweenAnimation Cohete Walk,Jog,Run Idle Idle_set_down
+betweenAnimation Cohete Walk,Jog,Run Bombard_ranged_idle Bombard_set_up
+aimAfterMoving Cohete 1.2
+betweenAnimation Mussak Walk,Jog,Run Idle Idle_set_down
+betweenAnimation Mussak Walk,Jog,Run Bombard_ranged_idle Bombard_set_up
+aimAfterMoving Mussak 1.2
+hideInactiveMode Cohete Mussak
 ```
 
-It changes where the units go, so in multiplayer every player needs the same line. The models and clips work without it.
+- `groupKeepsPace`: a group of them turns without forming up again first, and their walk is steady.
+- `betweenAnimation`: they put the launcher down when they stop, instead of dropping it.
+- `aimAfterMoving`: the first shot after a walk waits until it stands.
+- `hideInactiveMode`: no `Limber` button.
+
+The first and the third change where the units go and when they fire, so in multiplayer every player needs the same lines. The models
+and clips work without any of them.
 
 Place a `Cohete` and a `Mussak` from the Scenario Editor to try it.
 

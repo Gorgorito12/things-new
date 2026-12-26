@@ -7325,16 +7325,20 @@ more time to reach them. Orders that come closer together than that never let th
    placed and for the same one a quarter turn round, the members change slots two by two while that shortens their ways (the
    sum of the squares, so nobody is left with a long one; only between slots for the same kind of unit). The quarter turn is
    taken when its sum is under 0.7 of the other's. Nothing is kept between updates: the members' own places decide, and since
-   they walk toward the choice it does not flip back. With a team in the group that stands more than 1 m ahead of its unit
-   (`towturn::Reach`, the third value of [`towTurn`](#towturn)), both formations are first turned by atan(1/2) about the group's
-   spot and made 1.33 times as wide (`InEchelon`): 3.2 m become 3.8 m to the front and 1.9 m to the side. A square of
-   places turned this way is the same after a quarter turn. This part also runs for a group with unlisted units in it, which
-   otherwise keeps the game's own hand-out.
+   they walk toward the choice it does not flip back. A group whose members all go at 2 m/s or less never takes the quarter
+   turn: four camels led on foot side by side became a file. With a team in the group that stands more than 1 m ahead of its
+   unit (`towturn::Reach`, the third value of [`towTurn`](#towturn)) there is no quarter turn either, and the rows are moved
+   apart first (`SpreadRows`): places within 0.8 m of each other along the group's way are one row, and the row behind a team
+   starts its reach + 1.5 m (the horse) + 0.4 m + 2.6 m (the piece behind its unit) back, 6.8 m for the `Fahrpanzer` where stock
+   has 3.2. Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
+   game's own hand-out.
 4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
    not free, so the unit goes on as soon as it is.
 
-A member behind its place needs no hook: stock lets it run at up to 1.5 times its pace (0x4FA2F8 to 0x4FA32F: 1 + 0.5 × the lesser
-of 1 and 0.5 + 0.05 for each metre). The listed units also go through the shared `AddEvenPace` ([the pace of a
+A member behind its place runs at up to 1.5 times its pace in stock (0x4FA2F8 to 0x4FA32F: 1 + 0.5 × the lesser of 1 and 0.5 +
+0.05 for each metre). In a group that goes at 1.25 m/s that is 0.6 m/s more, and four camels took 10 s to stand side by side
+again. So a listed member whose own pace is 2 m/s or less goes up to twice as fast (its pace × 1 more for each metre), and one
+ahead of its place by more than 0.3 m at 0.4 of it (`Hurry`, through the shared step of a member, [`AddMemberStep`](#towturn)). The listed units also go through the shared `AddEvenPace` ([the pace of a
 walk](#turretarc)), in any group. A unit whose speed is near a limit between the walk and the jog changed clip 1.8 times a second
 (12 `Cohete`), and 0.3 times with it.
 
@@ -7426,6 +7430,38 @@ deploys at its target does not drop the action (it has no group then).
 on has more, so the unit does not turn again. What decides is the unit, the tactic and the game's clock, never what is drawn.
 
 `<length>` is read as a whole number of seconds: `2.5` gives 2000 ms, and the clip's pace is set to fit.
+
+### betweenAnimation
+
+**Where a clip starts.** Every clip of a unit's own visual goes through FUN_00486E40 (`bool thiscall(unit, clip, variant, unit
+action)`, `ret 0Ch`), which hands it to 0x4264C3 for the crossfade of 0.25 s. The clip on show is `[[[unit+60h]]+14h]`, its time
+`[[unit+60h]+8]`. Asked for the clip that is on show, the function starts it from the beginning.
+
+**The hook** (`UhcBetweenAnimationHook`, 7 bytes at the head, continue 0x486E47) looks at the pair of what is shown and what is asked.
+When a rule fits, it changes the two arguments to the rule's clip and notes the unit with the end of the clip, by the world's
+clock and its length (0x48F702, `float thiscall(unit, clip, variant)`). The idle action asks for its clip in every update while
+another one is shown, so until that end the hook answers "shown" (`al` = 1) and does nothing. The world tick then asks for the
+second animation, since an attack asks for its pose only once. During the clip it keeps `[unit+0B0h]`, the pace, at 1.
+
+**Orders.** A right click on what a unit does already makes it walk for one update. A first animation shorter than the crossfade
+therefore does not count: the clip under way goes on at its time, a clip of another rule starts at the same share of its length,
+and a unit that had ended its clip goes straight to the second animation. A clip left before its own crossfade ended does not
+end the walk before it.
+
+### aimAfterMoving
+
+An attack starts when the action manager's last launch `[[unit+58h]+0B8h]` plus its wait `[+0BCh]` is at most now + 10 ms
+(0x4A85CB), or when either is 0. An order clears the first one. The key has no hook of its own: on every world tick it compares
+each listed unit's place with the last one. After a walk of 250 ms or more (stops shorter than that are part of it; under 0.3 m/s
+it is only pushed) the unit is due at its last step plus the seconds of the line, and until then the tick raises the sum to that
+time when it is lower. New units are looked for twice a second. All of it is simulation state and the world's clock.
+
+### hideInactiveMode
+
+FUN_00996A04 fills the row of modes: it writes the title (string 24283), then goes over the modes of `battle.xml` (`[world+580h]`),
+finds each one's tactic in the unit's set (`[proto+44h]`), and leaves it out when bit 0 of the tactic, `<active>`, is 0 (0x48D1AA).
+For the mode in use it skips that test (0x996C11). Two hooks, both only for the listed protos: 0x996C0F (6 bytes) makes the test for
+the mode in use too, and 0x996A2D (10 bytes), before the title, leaves the function when no tactic of the unit is active.
 
 ### attackOrderApproach
 
@@ -7693,13 +7729,13 @@ place in the formation, at once and at full pace, whatever way it looks. Its hea
 radians a second for the `Fahrpanzer`. The horse is drawn 2.33 m ahead of the unit's position, so in a turn of 90 degrees
 it goes 4 m sideways in half a second while the piece slides across its wheels.
 
-**The step** (`UhcTowTurnStep`, called at 0x4FA335, and at 0x6A9DC5 for a member ahead of its place). It has the unit vector
+**The step** (`TowTurnStep`, through the shared `AddMemberStep`: 0x4FA335, and 0x6A9DC5 for a member ahead of its place). It has the unit vector
 the member is about to step along and its pace, and changes both:
 - *Where it aims:* not at its place but at the line that place goes along (the group's direction, 0x480FC2), 4.5 m farther on
   (or as far as it is from that line, when that is more), or at the end of the way (0x4FA8F8). A unit that chases a place that moves never comes parallel to it.
 - *How it turns:* from its own heading toward that point, by no more than the key's rate. The rate builds up in 180 ms and
   falls in the last 150 ms. With more than 137 degrees to go it keeps the side it began, since both are as good; it takes the shorter one when it begins.
-- *How fast it goes:* its own pace in the group (0x4F9BCB), 15 % of it more for each metre it is behind its place, up to one
+- *How fast it goes:* its own pace in the group (0x4F9BCB), 30 % of it more for each metre it is behind its place, up to one
   half, which is also stock's limit; not while it has more than 20 degrees to turn. Ahead of its place it goes slower, by a tenth
   for each metre, down to 0.7. One that is far ahead goes slower still, down to 0.4, by its own way left over its place's, so that
   both arrive together. In the turn it goes up to a quarter slower, and slower still when it could not reach the end of the way
