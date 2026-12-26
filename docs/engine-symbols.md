@@ -1699,6 +1699,33 @@ have no Ghidra function: capstone (`cs`). Read in game (WoLReal8): the vtable an
 | Selection add, capped | FUN_00930245, `bool thiscall(sel, handle*, bool force)`, `ret 8` | confirmed (REA) | Without the world: false. Count `[sel+8]` below the cap 0x4E0BEE (or force): not already in (0x44E641), `[sel+2Bh]` set: 0x717FB6, 0x92F8F3, `[sel+28h] = 1`, true. FUN_0093032B (`thiscall(sel, handle*)`, `ret 4`) is the same without force, plus a duplicate test 0x44CC3C. Site `SelectionAddCapped`. |
 | Camera | `[game+148h]`: `+4` position, `+10h` forward, `+1Ch` up, `+28h` right (floats) | in game | After `uiLookAtUnit(88)` (unit at 63, 43): position (31.7, 47.5, 11.7), forward (0.48, -0.73, 0.48): the line meets the ground at (62.9, 42.9). |
 
+### Selection circles (for `filledDecals`, WoL #155, 2026-12-25)
+
+Evidence: REA bundle `rea/evidence/age3y-b1a1dab7-filled-decals-20261225.json`; in game (WoL).
+
+| Name | Address | Status | Notes |
+|---|---|---|---|
+| Walk of the units in view | FUN_0045CF72, `thiscall(decals, int list*, unit list*)`, `ret 8`; caller 0x450E23; goes on at 0x45D1A8 | confirmed (REA `ev_ecac9706…`, `ev_e6f5da5c…`, in game) | Per frame. EBP = the unit, EDI = its decal, `[esp+10h]` = the decals' manager. Skips unit flag 33h and proto flag 31h. |
+| Decal brought up to date | FUN_0044F1CB, `decal* thiscall(unit)`; 7 callers | confirmed (REA `ev_6d938e49…`) | Definition `[[[unit+60h]+0A8h]+38h]` (null when the anim file has no `<Decal>` in use); selection picture `[def+18h]` at 0x4BD196, or −1 at 0x44F437, stored in `[[decal+84h]]` at 0x44F448. The owner's index for the list is `[[decal+84h]+14h]`. |
+| Is it selected | 0x44E641, `bool thiscall(selection, unit handle*)`, `ret 4` | confirmed (REA `ev_cd1cb671…`) | Asked at 0x45D272 (land, `[decal+1]` = 0) and 0x4BD225 (water). The lists: manager `+18h` and `+0E4h`, 0Ch per player; added only with `[selection+38h]`. |
+| Pointed unit | 0x44F4A7 | confirmed (REA `ev_6f3cb381…`) | The blink of the unit under the pointer: on and off every 300 ms. |
+| `NotSelectable` | string 0xBC9F10, read at 0x5F6620 → 0x5F85A0 | confirmed (REA `ev_59367484…`, `cs`) | Clears bit 0Ch of the proto's flags (`[proto+50h]`, count `[proto+54h]`; the test 0x45EE02). |
+
+### Control groups (for `overlappingGroups`, WoL #154, 2026-12-25)
+
+Evidence: REA bundle `rea/evidence/age3y-b1a1dab7-control-groups-decals-20261225.json`; in game (WoL), the lists read
+after each step.
+
+| Name | Address | Status | Notes |
+|---|---|---|---|
+| Group lists | `[selection+48h]`: ten pointers to `{ids*, count, room}` | confirmed (REA, in game) | Selection: 0x4051B6. Unit IDs of the local player's groups 0..9; the keys use 1..9. Saved with the game. |
+| Add to a group | FUN_0093197B, `thiscall(sel, handle*, int group)`, `ret 8`; callers 0x8EB6F8, 0x931AA7 | confirmed (REA `ev_eefed7b0…`) | Refuses: group outside 0..9, no such unit, not `[game+3C0h]`'s, a proto with neither flag 0 nor 2 (0x44CAC4). Then the take-out, `0x569647(player, &id, 1, army, 1)` (network command: join the group's army), the append 0x401F74, `[sel+28h] = [sel+2Ah] = 1`. The army record: 0x8D0126(player, group). |
+| Take out of every group | FUN_004716FC, `thiscall(sel, handle*)`, `ret 4` → FUN_00471766(player, handle*) | confirmed (REA `ev_a741a55f…`, `ev_8cc3b45f…`) | `0x569647(…, 0)` for the unit's army, then removes the ID from the ten lists (loop at 0x4B8D92: contains 0x447F3C, remove 0x4227F6). Also run for a dead or converted unit and by `uiRemoveFromAnyNumberGroup`. |
+| Group of a unit | FUN_0092FC1A, `bool thiscall(sel, handle*, int* group, bool byArmy)`, `ret 0Ch` | confirmed (REA `ev_baff6975…`) | By its army with `byArmy`. |
+| Unit replacement | FUN_008EB6F8, `thiscall(this, power*, unit*)`, `ret 8`; caller 0x8EBA64 | confirmed (REA `ev_b9cb33a0…`, in game) | The `swapunit` powers. With `[power+14Bh]` the unit changes proto and keeps its ID (0x9C754C); else the old one is removed (0x4726B2) and a new one created (0x498ACC), which takes the old one's place in its group (0x8EB846, 0x8EB8E7) and its container. |
+| Group buttons | loop 0x458574..0x4585D1, 0x46631B (a group with units), 0x466420 (a button's update) | confirmed (`cs`, breakpoints in game) | Every frame, one update per group with units. |
+| Console | `uiCreateNumberGroup(n)`, `uiSelectNumberGroup(n)`, `uiAddSelectNumberGroup(n)`, `uiLookAtNumberGroup(n)`, `uiRemoveFromAnyNumberGroup()` | in game | `uiClearNumberGroup(n)` did nothing from the console. |
+
 ### Auto scout: move orders, the explored grid, tactics and the leash (for `autoScout`, WoL #68, 2026-11-19)
 
 Evidence: REA `ev_3bf8e27c…` (string `trUnitMoveToPoint`), `ev_ff146c71…` (0x833532), `ev_d2636748…` (0x568A1A),

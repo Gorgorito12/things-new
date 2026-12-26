@@ -8717,7 +8717,8 @@ With the key, two interleaved 150 s A/B pairs on the mod's save went from 12 and
 [rendererOption](#rendereroption), "The virtual options"). The keys that may be named are a table in `menuoptions.cpp`
 (`kMenuSwitches`: the key, its field's `<name>` and whether it is live), today `bufferedFileReads`
 (`OptionBufferedReads`), `fastVertexFill` (`OptionFastVertexFill`), `fastLastInLine` (`OptionFastLastInLine`) and the
-live `displayedRange` (`OptionDisplayedRange`); another key that changes nothing of the simulation takes one line there.
+live `displayedRange` (`OptionDisplayedRange`), `overlappingGroups` (`OptionOverlappingGroups`) and `filledDecals`
+(`OptionFilledDecals`); another key that changes nothing of the simulation takes one line there.
 
 It runs in `ApplyFeatures` after the cfg is read and before the first key of `kFeatures`, and edits the cfg those keys
 then see:
@@ -9421,6 +9422,83 @@ registered at 0x530D50):
   each). Measured over 249 units: 18 to 19 µs per count on average, 257 µs at most: about 0.2 ms per second of game
   time.
 
+### filledDecals
+
+**Why it exists.** Many units have no player colour in their textures, and then nothing on screen says whose they are:
+the stock game shows the circle in the owner's colour only under selected units. <!-- private -->WoL request #155.
+
+**How the stock draws the circles** (REA, 2026-12-25). Each unit has a ground decal with two pictures from its anim file: the shadow
+(`<Texture>`) and the selection (`<SelectedTexture>`). Every frame FUN_0045CF72 walks the units in view and for each one:
+- `0x44F1CB` brings the decal up to date and stores in it (`[[decal+84h]]`, a texture handle) the picture of the
+  selection when the unit is selected, else −1;
+- `0x44E641` asks again whether the unit is selected, at `0x45D272` for a decal on land and at `0x4BD225` for one on
+  water. With a yes, and the selection being shown (`[selection+38h]`), the decal goes into its owner's list;
+- the lists are drawn later, one per player, the picture multiplied by the player's colour and blended by its alpha.
+
+**What it does.** Both calls go to one hook (`WriteCall`). It asks the stock question, and for a unit that has a circle
+it stores the picture itself and answers yes:
+- selected: the picture's filled version, the file `art\<picture>_filled.ddt`;
+- not selected: the unit's own picture, read from the decal's definition (`[def+18h]`).
+
+A unit has a circle when it belongs to a player (not Gaia), has hit points left, its proto can be selected (flag 0Ch,
+which `NotSelectable` clears) and is a `UnitClass`, an `AbstractWagon` or a `Herdable`, and not a `Building`. The answer
+is kept per proto until the next database load. Every other unit gets the stock answer.
+
+**The filled picture.** The stock handle gives the picture's name (the texture manager's entry, `[entry+4]`), the name
+gives the file, and `0x58E3EB` its handle; the pair is kept by handle. That function makes an entry for a file that does
+not exist, so the file is looked for first: without it the plain filled circle is used, and without that one the empty
+picture. The pictures are new files beside the stock ones, so no anim file changes.
+
+**What it cannot give away.** The walk only has the units the local player sees: under the fog, or in stealth for an
+enemy, a unit is not in it. A dead unit has no hit points left and loses its circle as it falls.
+
+**A unit with no picture.** When the part of the anim file in use has no `<Decal>` the definition is null. The decal then
+has no size either, so nothing can be drawn: the unit shows no circle, as when it is selected in the stock game. `log`
+names each one.
+
+**The switch.** `filledDecals` is a live name of [menuOptions](#menuoptions) (`OptionFilledDecals`): the hook is always
+written and jumps straight to the stock function while it is off.
+
+**Why it is safe.** Drawing only: nothing of the simulation is written, and what is drawn is decided on each PC. The
+picture is stored anew for every unit in every frame by the stock code just before, so nothing is left behind when the
+option goes off.
+
+### overlappingGroups
+
+**Why it exists.** The stock game keeps a unit in one control group: adding it to another takes it out of the first.
+<!-- private -->WoL request #154.
+
+**How the stock keeps the groups** (REA, 2026-12-25: `ev_eefed7b0…` 0x93197B, `ev_a741a55f…` 0x4716FC, `ev_8cc3b45f…`
+0x471766, `ev_b9cb33a0…` 0x8EB6F8, `ev_baff6975…` 0x92FC1A). The local selection object has ten int lists of unit IDs,
+`[selection+48h]`, one per group; they are the local player's own and only on that machine. The keys, the buttons on
+screen, the "look at" and the save read one list each, so none of them needs a unit to be in only one.
+- The add, `0x93197B(selection, handle*, group)`, checks the unit (it exists, it is the local player's, and its proto
+  has flag 0 or 2), calls the take-out `0x4716FC` and appends the ID to the group's list. It also sends one network
+  command (`0x569647`): the unit joins the army that stands for the group in the simulation.
+- The take-out `0x4716FC` (→ `0x471766`) sends the command that takes the unit out of its army and then removes its ID
+  from all ten lists. That second half is what keeps a unit to one group.
+- The replacement of a unit by one of another type, `0x8EB6F8`, asks for the old unit's group (`0x92FC1A`, by its
+  army), takes it out, creates the new one and adds it to that group.
+
+**What it does.** Three calls are redirected (`WriteCall`), nothing else:
+- `0x931A50`, the take-out inside the add. With the switch on, `[selection+48h]` points for the length of the call at an
+  array whose lists are empty but for the group being joined, so the stock code finds the unit in none of the others.
+  The commands it sends are the stock ones: the unit's army is that of its last group, as in the stock game, and the
+  simulation cannot tell whether the option is on.
+- `0x8EB846`, the question for the old unit's group: every list that has the unit is noted. When the army's own group
+  was made again without the unit and it is still in another, that one is the answer.
+- `0x8EB8E7`, the add of the new unit: after the stock add, the ID goes into the other lists noted. If the stock add
+  refuses the unit (a proto that cannot be grouped), it joins none.
+
+A dead unit, a unit that changes owner and "remove from any group" go through the take-out from other places, which stay
+stock: all ten lists.
+
+**The switch.** `overlappingGroups` is a live name of [menuOptions](#menuoptions) (`OptionOverlappingGroups`): the hooks
+are always written, and `g_enabled` picks the stock take-out or the one above.
+
+**Why it is safe.** Interface only: the lists are not part of the simulation, and the commands are the stock ones in the
+stock order. Nothing runs per frame. The three calls are cold: a key press or a replacement.
+
 ### cultureUI
 
 **Why it exists.** The stock game has one in-game interface for every civ, but for the resource panel, which has
@@ -9713,7 +9791,7 @@ Films: [with the pie](media/progressPie-wol.gif), [control, key absent](media/pr
 - **The same result, fewer steps** (`fastLastInLine`): computes the bits the stock loop writes, with the stock tests,
   skipping only tests that cannot pass; the tests write nothing. `verify` compares every bit with the stock loop.
 - **Interface only** (`abilitySlots`, `wonderPanelSkipAuras`, `customHotkeyContexts`,
-  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`): change only what the local player sees or which keys
+  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`, `overlappingGroups`, `filledDecals`): change only what the local player sees or which keys
   work; every button or key sends the same command as stock. `showGatherRate`'s record hook runs in
   the gather code on every machine, but only copies values into the DLL's own memory.
 - **Logs never feed back:** every `log` option only writes `UHC.log`; its dedupe tables decide

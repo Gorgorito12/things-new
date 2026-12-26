@@ -1092,11 +1092,44 @@ Code: [game-files](porting-code/game-files.md#menuoptions).
   `uhc-options.cfg`), else the key's own line (present: on, absent: off), removes the key's lines (off) or adds an empty
   one (on without a line). The keys then apply as usual. In a DLL whose keys read the cfg each on their own, do the same
   before they run.
-- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox): never removed from the cfg; the key
+- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox; `overlappingGroups` and `filledDecals` are others): never removed from the cfg; the key
   applies and reads the choice, and the setter hook calls it on each new one, so the rings come or go at once. In
   `displayedRange`, a flag read first by the world tick and the ghost observer: off, they take down what they hung and
   draw nothing.
 - **Why it can differ between players:** only keys that change nothing of the simulation can be named.
+
+### filledDecals
+
+Code: [interface](porting-code/interface.md#filleddecals).
+
+- **What it adds:** the selection circle of every player's unit is always drawn, and a selected unit shows it filled. A
+  live switch of `menuOptions` (field `OptionFilledDecals`, a CheckBox); without it, always on when the key is in the cfg.
+- **Two calls redirected** to one hook, `0x45D272` and `0x4BD225` (`call 44E641h`, ECX = the selection, one stack
+  argument, `ret 4`, the answer in AL). There EBP is the unit and EDI its decal. With the switch off, jump to `0x44E641`.
+  Else call it, and for a unit that has a circle write a texture handle to `[[EDI+84h]]` and answer 1:
+  - not selected: `[def+18h]`, with def = `[[[unit+60h]+0A8h]+38h]`; def null or a handle below 0: the stock answer;
+  - selected: the handle of `<name>_filled`, with the name at `[[[0C66044h]+6A8h+4]+4*handle]+4` and the handle from
+    `0x58E3EB(manager, name, 0, 0, -1)`. Look for `art\<name>_filled.ddt` first: the function never fails.
+- **Who has a circle:** owner `[unit+44h]` with ID over 0, hit points `[unit+64h]` over 0, a proto (`[unit+5Ch]`) with flag
+  0Ch, of type `UnitClass`, `AbstractWagon` or `Herdable` and not `Building` (`0x44D7FA(proto, type)`). Keep the answer per
+  proto: the hook runs for every unit in view in every frame.
+- **The pictures** are new files (`wol-fixes/filled-decals`, made by a tool from the stock ones).
+
+### overlappingGroups
+
+Code: [interface](porting-code/interface.md#overlappinggroups).
+
+- **What it adds:** a unit can be in several control groups. A live switch of `menuOptions` (field
+  `OptionOverlappingGroups`, a CheckBox); without it, always on when the key is in the cfg.
+- **Three calls redirected**, each hook with the arguments and the return of the function it stands for:
+  - `0x931A50` (`call 4716FCh`, ECX = the selection, one stack argument, `ret 4`): the group is the caller's second
+    argument, `[esp+24h]` at the hook's entry. Point `[selection+48h]` at an array of ten lists of which only the
+    group's own is real and the rest are empty (`{0, 0, 0}`), call `0x4716FC`, put the pointer back.
+  - `0x8EB846` (`call 92FC1Ah`, `ret 0Ch`): call it, and remember which of the ten lists have the unit's ID.
+  - `0x8EB8E7` (`call 93197Bh`, `ret 8`): call it; if the group's list now has the new unit, append its ID to the other
+    lists remembered (`0x401F74(list, &id)`).
+- **Why it can differ between players:** the lists are local, and the network commands of the three functions are sent as
+  in the stock game.
 
 ### rendererOption
 

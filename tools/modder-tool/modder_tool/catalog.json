@@ -19,10 +19,10 @@
   {
    "key": "menuOptions",
    "group": "Performance",
-   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange.",
-   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine or OptionDisplayedRange: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but displayedRange's: its rings come or go at once, also during a match (that key is applied either way, with its own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
+   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals.",
+   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange, OptionOverlappingGroups or OptionFilledDecals: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange, overlappingGroups and filledDecals: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
    "example": [
-    "bufferedFileReads fastVertexFill fastLastInLine displayedRange"
+    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups filledDecals"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -40,6 +40,18 @@
      "pack": "options-menu",
      "optional": true,
      "why": "the Show Range Rings box, for displayedRange"
+    },
+    {
+     "kind": "pack",
+     "pack": "control-groups",
+     "optional": true,
+     "why": "the Overlapping Control Groups box, for overlappingGroups"
+    },
+    {
+     "kind": "pack",
+     "pack": "filled-decals",
+     "optional": true,
+     "why": "the Player Color Circles box, for filledDecals"
     }
    ],
    "aliases": []
@@ -3497,6 +3509,49 @@
    "aliases": []
   },
   {
+   "key": "overlappingGroups",
+   "group": "Interface",
+   "summary": "A unit added to a control group (Ctrl + 1 to 9) also stays in the other groups it is in; the stock game takes it out of them.",
+   "description": "A unit added to a control group (Ctrl + 1 to 9) also stays in the other groups it is in; the stock game takes it out of them. Each player's own groups only: what goes over the network is what the stock game sends. With \"menuOptions overlappingGroups\" the player switches it in the options menu, where it starts off without this line (the check box and that line come from a separate pack). Add \"log\" to log each unit kept in several groups.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#overlappinggroups",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "control-groups",
+     "optional": true,
+     "why": "its switch in the options menu, off at the start"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "filledDecals",
+   "group": "Interface",
+   "summary": "The selection circle of every player's unit is always drawn, in its owner's colour, and a selected unit shows the same circle filled: who owns a unit can be told without...",
+   "description": "The selection circle of every player's unit is always drawn, in its owner's colour, and a selected unit shows the same circle filled: who owns a unit can be told without player colour in its texture. Soldiers, villagers, ships, heroes, wagons and livestock, alive and in sight; buildings, resources and Gaia's stay as they are. The filled picture of art\\<picture>.ddt (the anim file's <SelectedTexture>) is the file art\\<picture>_filled.ddt; without one, the plain circle's is used (shadows_selections\\selection_circle_64x64_filled.ddt), and without that one the empty picture stays. With \"menuOptions filledDecals\" the player switches it in the options menu, where it starts off without this line (the pictures, the check box and that line come from a separate pack). Each player's own screen only. Add \"log\" to log the pictures used and the units whose anim file gives no circle.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#filleddecals",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "filled-decals",
+     "why": "the filled pictures of the circles, and its switch in the options menu"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "moveStartAnimation",
    "group": "Interface",
    "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
@@ -3629,8 +3684,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 217,
-  "in_catalog": 211,
+  "handled_keys": 219,
+  "in_catalog": 213,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

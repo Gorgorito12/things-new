@@ -2613,6 +2613,35 @@ SITES = [
     ("FindAllOfTypeLoop", 0x7E7B63, 0x72),
     ("SelectionAdd", 0x79F534, 0x0D),
     ("SelectionAddCapped", 0x930245, 0x1D),
+    # overlappingGroups: the control groups. The local selection 0x4051B6(game) holds them at [sel+48h], ten pointers
+    # (count [sel+4Ch]) to int lists {ids, count, room}: each player's own, on this PC only. Add a unit 0x93197B
+    # (thiscall(selection, handle*, int group), ret 8; push ecx / mov eax,[esp+0Ch]): its call 0x931A50 of the
+    # take-out 0x4716FC (thiscall(selection, handle*), ret 4) removes the unit from every list, then it sends the army
+    # command and appends the unit's ID. At that call the group is at [esp+20h] (mov eax,[esp+1Ch] at 0x931A30, before
+    # push ebx). The unit replacement FUN_008EB6F8 asks the old unit's one group (0x92FC1A, thiscall(selection,
+    # handle*, int* out, bool byArmy), ret 0Ch) at 0x8EB846, before the take-out, and adds the new unit to it at
+    # 0x8EB8E7. The take-out's loop over the ten lists is 0x4B8D92.
+    ("GroupAddHead", 0x93197B, 0x0C),
+    ("GroupAddGroupArg", 0x931A30, 0x0B),
+    ("GroupAddTakeOut", 0x931A4D, 0x08),
+    ("GroupTakeOut", 0x4716FC, 0x09),
+    ("GroupTakeOutLists", 0x4B8D92, 0x2F),
+    ("GroupOfUnit", 0x92FC1A, 0x0E),
+    ("GroupReplaceFind", 0x8EB82D, 0x1E),
+    ("GroupReplaceAdd", 0x8EB8D0, 0x1C),
+    # filledDecals: each frame the walk of the units in view, FUN_0045CF72 (thiscall(decals, int list*, unit list*),
+    # ret 8), brings each unit's ground decal up to date with 0x44F1CB (decal* thiscall(unit)), which puts in
+    # [[decal+84h]] the selection picture [def+18h] when the unit is selected (0x4BD18C) or -1 (0x44F437), stored at
+    # 0x44F439; def is [[[unit+60h]+0A8h]+38h] (0x44F23E). Then it asks 0x44E641 (bool thiscall(selection, unit
+    # handle*), ret 4) again: at 0x45D272 on land (a yes and [selection+38h] go to 0x4BD258, the owner's list) and at
+    # 0x4BD225 for a decal on water ([decal+1], to 0x65B422). At both EBP is the unit and EDI the decal.
+    ("DecalUpdateHead", 0x44F1CB, 0x13),
+    ("DecalDefinition", 0x44F23E, 0x0B),
+    ("DecalPicture", 0x4BD18C, 0x13),
+    ("DecalPictureStore", 0x44F437, 0x16),
+    ("DecalLandSelected", 0x45D270, 0x0F),
+    ("DecalWaterSelected", 0x4BD223, 0x0F),
+    ("IsSelected", 0x44E641, 0x10),
     # editorSearch: the Objects palette fill FUN_007F501E (the fill callback [palette+17Ch] that 0x7F5C51 gives
     # EditorProtoPalette) adds each proto with lea edx,[esp+58h] / push edx / lea eax,[esp+14h] / push eax /
     # mov ecx,edi / call 0AD0056h (0x7F537D, ESI = the player's proto), the add thiscall(palette, entry*,

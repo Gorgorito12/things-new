@@ -1,0 +1,30 @@
+{
+ "contract": 1,
+ "name": "control-groups",
+ "title": "Overlapping control groups option",
+ "description": "An \"Overlapping Control Groups\" check box in the options menu, off at the start: a unit can be in several control groups.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "control-groups-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "menuOptions overlappingGroups",
+   "mode": "multi"
+  }
+ ],
+ "edits": [
+  "data/options.xml"
+ ],
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "75141621f2dd9b0552cf01e49019aac0ae5d29374a0dbce02a5aaf131823b15f",
+  "README.txt": "d385193c0d4b74496536661c430d00b3bedcb7687ae3b1cb9505c6de753384e4"
+ },
+ "size": 14573
+}
