@@ -53,7 +53,8 @@ COPY_FILES = ["AI4/aiWoLMain.xs", "FONTS/fonts3.xml",
               "art/War of the Triple Alliance/Units/Delta/Zulu/villager/villager.xml",
               "art/War of the Triple Alliance/Units/Delta/Italians/Villagers/merchant.xml",
               "art/War of the Triple Alliance/units/african slave/africanslave.xml",
-              "art/War of the Triple Alliance/Units/convict_labourer.xml"]
+              "art/War of the Triple Alliance/Units/convict_labourer.xml",
+              "art/WoL/units/infantry/boomerang/boomerang.xml"]
 COPY_XML_TREES = ["art/WoL/units/explorers/europeans", "art/WoL/units/villagers",
                   "art/WoL/units/cavalry/chasseur_a_cheval", "art/WoL/units/cavalry_ranged"]
 

@@ -1,0 +1,51 @@
+{
+ "contract": 1,
+ "name": "carreta-blindada",
+ "title": "Armoured cart (Carreta blindada)",
+ "description": "The war wagon turns its side to the enemy and fires musket shots from the loopholes on both sides, each side at its own target.",
+ "version": "0.13.3",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "files/"
+ ],
+ "backup": "carreta-blindada-backup",
+ "no_cfg_flag": true,
+ "check_exit": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "landBroadside"
+  },
+  {
+   "line": "broadsideBothSides"
+  },
+  {
+   "line": "broadsideSoundSet"
+  },
+  {
+   "line": "broadsideMuzzleEffect"
+  }
+ ],
+ "edits": [
+  "data/protoy.xml"
+ ],
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "0788d66cdc53a498938a3c892e7c19219c16e00e22dff6fef53b802897e212cd",
+  "README.txt": "0ae701e2f3cf911fadc8d3a59dcc0307c82b0d689f39bf8afc104f7ed18b2487",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada.xml": "0fe570777e7d4138323219de0563d4a5410e128ce82cfe3659ab269b4f32a4df",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_age1.gr2": "d25c2787b873bad6826399a0325832ecc883a07f8561ebd602be837c4f7a78ab",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_age2.gr2": "62e45cdca20bc468d85b34570574e1768fea769a2b8dfbb37b0e45e56c21935e",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_attackL.gr2": "b18b84eda754591ba774fa0db83bfe6ed9a67784e58685965a0bbc032f3ea75c",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_attackR.gr2": "e46e318c9ca215293213d55da5d0ba9a5e70eca5a21a0d1d1a3813bb98c5a399",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_death.gr2": "590a14ad3db14d10195f17278fac2a2eb934c301dfd70310a547e34e4e77499d",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_idle_110.gr2": "b361b643bb394ce7d46b44657f1e7c37fbc26090c27d4600bb5774485c87ed70",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_idle_120.gr2": "8a97f6b9859346e75466c43c1f410933dce5c63f171b8b625ac6d69b5911625e",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_idle_130.gr2": "38227f9df9ce7c4a26bdaf63fc3d2c63082cdcf242bd33dea645e54c53f64f15",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_walk.gr2": "809b46f359ece4ec5bef8e8ecf76e28a800e9c323932f7edfe031a0a357306bc",
+  "files/data/tactics/carretablindada.tactics": "12a9ed2a98f1be5d7423269527daf2bef13c920a710eb89e1aa594a4c7f0043e"
+ },
+ "size": 305865
+}

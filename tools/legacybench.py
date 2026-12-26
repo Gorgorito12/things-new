@@ -306,6 +306,8 @@ def main():
         game.kill()  # no tracer is attached, so killing it is safe
         game.wait(30)
     print(f"[{args.label}] done, exit code {game.returncode}", flush=True)
+    if any(probe.returncode for probe in probes):
+        sys.exit(f"[{args.label}] a probe failed: nothing usable was recorded")
 
 
 if __name__ == "__main__":

@@ -1359,6 +1359,22 @@ records live on the stack for the length of the call. Evidence (`rea/evidence/ag
 and capstone over the exe's bytes for the callers and the out-of-line blocks 0x4DD628 and 0x64A32F): `ev_ca755380…` (FUN_004CB11C), `ev_204bff62…`
 (FUN_0049C1E5), `ev_eaca0080…` (FUN_005FE922, the entry's two particle sets), `ev_6061959a…` (FUN_0058F017).
 
+**A tech that detonates its building (2026-12-19).** `<DetonateBuilding>` is read through `AddTechTagHandler`; the names are kept
+and looked up as IDs (0x600BE1) at the first research that ends after a data load, because a save loaded from inside a match
+reads the protos again but not the techtree. The shared research end (`researchend.cpp`, the call 0x9E637B) gives the tech and
+the building. It runs inside the update of that building's own action, so the key does not remove the unit there: it asks the
+kill queue 0x4B4DC2 with the combat flags, as the threshold does, and the death observer fires the blast in the same drain as
+any other death. The building is left alone when its blast could not fire (no tag, no such action, an action not active).
+
+**The distance and the owners (2026-12-19).** The stock area damage works both out, so the key adds nothing to them. The share
+of each victim is `1 - d / (DamageArea * sqrt 2)`, with `d` from the point to the victim by vtable slot B8h (to the edge of a
+building's footprint); with the action's `<OuterDamageAreaDistance>` `[action+8Ch]` and `<OuterDamageAreaFactor>`
+`[action+90h]` it is two straight lines, 1 to the factor at that distance and the factor to 0 at `DamageArea`
+(0x4CDCEF..0x4CDD2B). The attacker's proto flag 3Fh, `AreaDamageConstant` (parser 0x5F69D1, 0x6B094F), gives 1. The share goes
+to TakeDamage once, as its multiplier; a key that deals the hit itself ([shieldAuras](#shieldauras)) scales that same
+multiplier, so it is never applied twice. The owners are the test 0x49AEE0 of `DamageFlags`. With `log`, a TakeDamage observer that
+only looks while a blast is dealing its damage writes each victim's distance, share and damage.
+
 A unit killed by the blast only joins the queue, and the drain reads the count again on each turn, so a chain runs in order
 and does not recurse. A proto's action is found by comparing the names of the database's list `[db+1FD8h]` for the IDs its action set
 has, and the ID is kept. The action is the one in the player's copy of the proto.
@@ -1397,6 +1413,31 @@ with the multiplier (or the damage) and the cap scaled, so its armor, the kill a
 part is `dealt × share / (1 − share)`, given as damage, so without armor; with `armor` it is the scaled hit instead. Both with
 p8 = 1 (no second alert or sound), p11 = 0 (no flinch) and p12 = −2 (no impact). The sum is returned. A flag keeps a hit set off
 inside a share (a blast at the unit's death) from being shared again.
+
+**Damage types.** `<ShieldDamageType>` goes through the shared action tag hook (`actiontags.h`) and is kept by {proto ID,
+action name}. The names become bits of the database's damage type list (`[db+44h]`, count `[db+48h]`) at the first hit. A
+hit's type is the byte `[[action+24h]+5]`; a hit with no action has none, so an aura limited to types leaves it alone.
+Carriers are filtered by type before the largest share is chosen.
+
+**Techs.** The share of a hit is read from the carrier's action, `[tactics+ACh]` (the player's copy), not from the modifier: the
+aura update writes the value into a modifier only when it makes it (a dancer's apart), so a tech would miss the units already
+covered. `ShieldShare` (`techsubtypes.h`) changes that field through `0x7F892A`. `MaximumRange` is stock, on the range array
+`[action+18h]`, but a unit's action copies its range to `[action+24h]` when it is set up (`0x4B3190`): the `call` of the scan in
+the aura update (`0x9D0443`) goes to a wrapper that, for a Shield aura, copies it again (`0x4946D6`) and then runs the scan
+`0x9CFF9A`. Nothing is saved: the techs' effects run again after a load.
+
+**Reflect.** After the shares, with the same flag on, `sum × <ShieldReflect>` goes to the attacker through the stock function below
+the handlers, so it is never shared or reflected again. Its arguments are the carrier's player, proto and unit ID, no action,
+the damage as given (no armor), p8 = p9 = 1, p11 = 0, p12 = −2 and p13 = 1. The attacker is looked up by the hit's unit ID: one that is
+gone, dead, contained (`[unit+6Ch]`), a projectile (proto flag 0Ah) or no longer an enemy of the carrier's player is left
+alone. Its death goes through the game's kill queue, after the update, so the attack in progress still has its unit. The tag's
+value is kept with the damage types; the `ShieldReflect` subtype's, per player's copy of the action.
+
+**Allies.** The scan returns the units of every player; it is the filter `0x9D0238` that keeps only the owner's (`0x9D0291`). Its one
+call, `0x9D0633`, is a shared hook (`aurafilter.h`, with `auraStacking`): when the stock filter refuses a unit and the aura covers
+allies, the key asks for an ally (`0x4707EC` with the other player's ID, not player 0) and runs the filter's other tests again:
+alive (vtable `+A4h`, `0x4802C6`), built (`0x44DDB4`), and the proto ID or abstract type of the action (`[tactics+9Eh]`,
+`[tactics+9Ch]`). From there the target is as any other for the game. The alliance and the switch are asked again at each hit.
 
 ### damagePropagation
 
@@ -2662,6 +2703,61 @@ or when the game time goes back). The power counter `[ua+64h]` is not touched.
 **Why it is safe.** Both hooks replace whole instructions and leave through explicit jumps to the stock targets; no x87 value
 is live at either site, and the callees are stdcall and keep EBX, ESI, EDI, EBP. The calls the second key makes are the fire
 step's own, with the same arguments. Everything is read from game state; every machine needs the same cfg and data.
+
+### landBroadside
+
+**Stock.** A `BroadsideAttack` unit action (protoaction type 29h) gets its firing slots in its set-up FUN_0050339A, the
+action's vtable slot 1 (0xB962EC). After testing the owner unit `[edi+10h]` and its proto non-null, it asks whether the proto
+is a Ship (0x5033C0: `push 1 / call 44CAC4h`, the raw abstract-bit test, `cmp al,1 / jne 50353Ch`). Only a ship goes on to
+0x5033CF, which counts the MuzzleR and MuzzleL points of the unit's visual (0x484304 with the attach type IDs `[[0xD6F6A8]]` and
+`[[0xD6F6B0]]`, through the visual's model asset 0x45F01C and its attach map, a sorted table of 12-byte entries searched by
+0x40722F) and sizes the two slot arrays. Any other owner leaves with no slot, so its action never fires: the fire step walks
+empty arrays. Neither the turn (0x4C1020) nor the fire step (FUN_004C1290) tests the unit type.
+
+**The hook** (`hooks/landbroadside_hooks.asm`) replaces the 15 bytes at 0x5033C0 with a jmp. It re-executes the ship test and,
+for a ship, goes straight on at 0x5033CF; for any other owner it calls the C++ logger inside `pushad` / `popad` and goes on at
+0x5033CF too. EAX and EDX are written after the continuation before they are read, and 0x5033CF reloads ECX.
+
+**What a land unit needs, seen in game (2026-12-21, a war wagon):**
+- **The muzzle points come from its clips.** The attach map the count reads is the one of the asset the unit plays. A clip
+  with a `.gr2.precomp` file has its tags from that file; the stock land clips' precomp files have no MuzzleR / MuzzleL tags,
+  so the count was 0 with the muzzle bones on the model. Copies of the clips under new names without a precomp file make the
+  game compute the tags from the model's bones (`bone_muzzler01..`, `bone_muzzlel01..`, declared with `<definebone>`): 2 and
+  2 for a model with two bones a side. A model precomp with the tags works too, but is not needed.
+- **The anim file needs CRLF line ends:** with LF ends the unit had no model and no slot.
+- **The turn needs `RotateInPlace`.** 0x4C1020 turns the unit only when its vtable `+8Ch` (0x487E74, "can take a move") or
+  `+94h` (0x4946A6) says yes; 0x4946A6 reads proto flag 129, `RotateInPlace` (`[[proto+50h]+10h] & 2`, with `[proto+54h]` >
+  81h; the flag's name is matched in the proto parser's strcmp chain, its handler at 0x5FCCC7 does `or byte [[proto+50h]+10h],
+  2`). A ship moves; a land unit in its attack does not, so without the flag the turn never starts and the target stays where
+  it was. The turn itself is the ships': toward the nearer beam (0x4C0FF8): a snap when `[[unit+54h]+4] == 1`, a direct set
+  of the facing under 2 degrees, else the turn controller `[unit+4Ch]` (made by 0x482CC9 and the ctor 0x4A22A0, goal set by
+  0x48BFFF(unit, 1), which raises `[tc+24h]`). The update after the turn (0x4C0EBB) skips the fire step while `[[unit+4Ch]+24h]
+  == 1`, so the unit fires once it faces.
+- **Timing.** The schedule FUN_004CEE48 gives each slot of a side `t += rand(0.25, 1.75) x ROF` from the sync RNG,
+  cumulative, so a side of N muzzles fires one shot about every ROF and a volley takes about N ROF. A side with two muzzles at
+  ROF 1 fired 18 shots in 17 s of game time.
+
+**Why it is safe.** No branch lands in 0x5033C1..0x5033CE (scan). The hook keeps the ship path byte for byte; for another
+owner it runs the code a ship runs, which reads only the visual and the action. A unit whose model has no muzzle point gets
+0 slots, as a ship without them does, and never fires. The slot arrays are saved and loaded with their counts, as a ship's.
+
+### broadsideMuzzleEffect
+
+**Stock.** FUN_004CEB37 (see `broadsideSoundSet`) builds a `BString` of `L"NavelCannon"` for each broadside shot: at
+0x4CEBA1 `push 0BA1D6Ch` (the only push of that address, an `imm32` scan), `lea ecx,[esp+10h]`, `call 401A12` (the `BString`
+from a wide string, `thiscall`, `ret 4`). It places that particle set at the muzzle through 0x4828E6 (5 arguments, `ret 14h`)
+on the effect manager `[[0C66240h]+0C1A0h]`, frees the string (0x4CEBCC / 0x4CEBD0) and goes on at 0x4CEBD5 (`fld [esi]`)
+with the shot's sound.
+
+**The hook** (`hooks/broadsidemuzzle_hooks.asm`) replaces the 5-byte push at 0x4CEBA1 with a jmp. It saves ECX and EDX, calls
+`UhcBroadsideMuzzleEffectName(EDI)` and restores them. A name is pushed and the stock code goes on at 0x4CEBA6 (the `lea`),
+which builds the string, places and frees it as before. For `none` the C++ side returns 0 and the hook jumps to 0x4CEBD5,
+past the string, the placement and the free. The name comes from the action's `<BroadsideMuzzleEffect>` (the shared action tag
+hook, keyed by `{[[ua+10h]+5Ch]+4, [[ua+4]+4]}`), or the stock pointer when the action has no tag.
+
+**Why it is safe.** No branch lands in 0x4CEBA2..0x4CEBA5 (scan). EAX is dead at 0x4CEBA1, ECX and EDX are restored, and the
+skipped range builds and frees only its own local string. A name no particle set has places nothing (seen in game). The
+effect is only drawn: nothing in the simulation reads it.
 
 ### abilitySlots
 
@@ -4574,6 +4670,66 @@ and `random-civ-a1-20261201.json` in `rea/evidence/age3y-b1a1dab7/`), then in ga
 - The bool setter's hook returns at once for any setting but a Ready of the local slot.
 - The verified bytes: every site above and the functions the helpers call (sites `RandomCiv*`).
 
+### lobbyDecks
+
+**Stock: where decks are built.** Read with REA (2026-12-21; bundle `lobby-decks-r1-20261221.json` in
+`rea/evidence/age3y-b1a1dab7/`), then in game. <!-- private -->
+- The deck builder is a mode of `HomeCityUI` (factory 0x86834C, 0x214 bytes, ctor 0x8669DD, vtable 0xB8C730): `[ui+1A8h]`
+  the home city, `[ui+1ACh]` inited, `[ui+1B0h]` the owner (2 skirmish, 3 online, 4 special), `[ui+1B4h]` the mode
+  (0 none, 1 upgrade, 2 deck builder, 3 customize), `[ui+210h]` a listener told when an online save ends. Only the
+  home city screens make one: the online page (handles at +154h..+17Ch, vtable 0xB89DB8, its mode switch 0x778F62)
+  and the skirmish home city screen.
+- `setHomeCity` 0x867F80 sets `[ui+1A8h]` and the home city's back link `[hc+514h]`, and runs the init (vtable +4,
+  0x866BB0) once. The init places its panels at the UI's z − 1 and z − 2 (z is `[gadget+60h]`, set by 0x593954): a
+  UI left at z 0 sits under every gadget of its parent.
+- The deck builder reads its home city through FUN_0040319F: in a match the player's, else the top mode's, from
+  0x40750F, a switch on the mode type `[mode+0Ch]` (36h and 34h: `[mode+2Ch]`; 1: `[mode+30h]`; 2Fh and 1Ch: calls).
+  Any other type, the LAN lobby's 5 among them, falls to `xor eax,eax / ret 4` at 0x407547.
+- Close and OK (0x868860 with 1) save through 0x868559: outside the online service the save is local and at once
+  (0x85676C, then the home city's save 0x859B8E). 0x868860 with 0 puts the decks back from the snapshot 0x8681E2. Both
+  then set the mode to 0 and lay the panels out again (0x867525), which hides them.
+- The lobby holds no home city: the slot setting `HCFilename` names a file in the player's home city folder, and the
+  game start (FUN_0070904B) reads that file on every machine, the lobby sending it to the others then. A deck saved
+  in the lobby before the start is therefore the one played, with nothing re-sent. (Read with REA; the other
+  machines' side is not seen in game.)
+
+**What the key does.**
+- **The button:** a hidden `mpsetup-player<slot>-Decks` per slot in the lobby's layout. At each slot refresh
+  (0x77539F, run whenever a slot's settings change) the helper shows the local slot's button (`[page+544h]`), hides
+  the others, and enables it only while the slot's Ready (setting 61h + 18h·slot) is off (0xAB5B91), so the stock
+  disabled look shows while Ready.
+- **The click:** the head of the lobby page's message handler 0x8B9846 sees a click (type 2) on that button. The
+  helper refuses when Ready is on, when the slot's civ is the random civ (`[db+5D74h]`) or its file is empty, and
+  else loads the file as the online page's loader (0x778FB8) does: the civ context `[[0xC66240]+0C1A0h]+28h`, a new
+  home city (0x401398 for 0x594 bytes, ctor 0x632E10, `[hc+4C8h]` = civ), the load 0x62D844 from the home city folder
+  `[0xD6FD50]` and its finish 0x633C91, then the context back to −1. It makes one `HomeCityUI` on the lobby page (owner
+  2, no listener, z 40: above the lobby's gadgets, z 11 and 25, under the launch countdown, 51), gives it the home city,
+  takes the snapshot, sets mode 2 and calls show (vtable +54h), as the online page's mode switch does. The lobby's
+  panel `mpsetup-page-gamesetup`, when the layout has it, is hidden while the builder is open: the builder's top bar
+  lets it show through.
+- **The home city:** while the builder is open, the hook at 0x407547 returns that home city for a mode of type 5;
+  any other type still gets 0.
+- **Closing:** the head of the panel layout 0x867525 sees the mode back at 0 on our UI: the helper hides the UI and
+  shows the lobby's panel again. The home city object is kept until the next open, as the builder's panels still
+  point at it.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x8B9846 | `mov eax,[esp+4] / sub esp,38h` | `jmp UhcLobbyDecksMessageHook`: the helper; when it opened the builder `mov eax,1 / ret 0Ch`, else the stolen bytes | 0x8B984D |
+| 0x77539F | `push ecx / push esi / mov esi,ecx / mov ecx,[esi+0Ch]` | `jmp UhcLobbyDecksSlotHook`: the helper, then the stolen bytes | 0x7753A6 |
+| 0x407547 | `xor eax,eax / ret 4` | `jmp UhcLobbyDecksModeHook`: the helper's home city or 0, `ret 4` | (returns) |
+| 0x867525 | `mov eax,[0C66244h] / sub esp,1Ch` | `jmp UhcLobbyDecksLayoutHook`: the helper, then the stolen bytes | 0x86752D |
+
+**Why it is safe.**
+- Lobby only: what reaches a match is the player's home city file, which the home city screen writes the same way.
+- The builder covers the lobby and the lobby's panel is hidden, so Ready cannot be ticked while it is open; the
+  button is disabled while Ready.
+- The mode hook changes only the default case, and only for type 5 while the builder is open: every other mode, and
+  the lobby with the builder closed, get the stock 0.
+- Each head hook re-runs the bytes it took and leaves by an explicit jump; the helpers keep EBX, ESI, EDI and EBP.
+- The verified bytes: the sites above and every function the helper calls (sites `LobbyDecks*`, and the shared
+  setting, string and gadget helpers).
+
 ### randomMapPick
 
 **Stock.** Read with capstone, then traced in game (2026-12-18).
@@ -4940,6 +5096,11 @@ The read at an attack's start (0x4A1189) also sets the rate of its animation, so
 The filter's gate is open only while some proto has the tag or a tech gave the ability to one; a unit without it costs
 one look at a table by proto ID.
 
+**A ship's broadside** is another action, with its own copy of the ROF (`[ua+84h]`) and no reads in common with the five.
+FUN_004CEE48 draws each cannon's delay from 0.25 to 1.75 times it. A hook on its read (0x4CEE84, 12 bytes, in `rofreads.*`)
+gives it the filtered value, so the sync random stream has the same number of draws. Only a filter added with
+`AddBroadsideRofFilter` is asked there: `containedUnitsROF` never reached broadsides, and still does not.
+
 **The factor.** At each read: hit points `[unit+64h]` over the 100 % of the unit (the max of 0x480408, or
 `overhealHitpointBars`' reference for a unit it marks). The steps are kept sorted, lowest threshold first, and the first
 one above the unit's share decides. Nothing is stored on the unit, so a save, a transform or a conversion need nothing,
@@ -4948,7 +5109,12 @@ and every machine reads the same hit points at the same step.
 **The tech switch** (`protoswitch.h`, shared with the other passive abilities). The Data subtype runs on the player's copy
 of the proto, and the new state is kept by that copy's address, with its proto ID as a guard, as `dodgeAnyUnit` does. The
 table is cleared when the data loads, which every match start and every load of a saved game do, and the game then runs
-the techs' effects again.
+the techs' effects again. `ProtoValues`, beside it, does the same for the ability's numbers, one value per copy and per
+index of the key's own: `DesperateFightFactor` and `DesperateFightBelow` use two indices per step. As a tech can put one
+threshold past another, the lowest one above the unit's share is looked for at each read instead of trusting the order.
+
+**The panel.** `unitinfo::AttackSpeed` works the factor out again for the unit on show; `minUIStats` divides the ROF of its
+`rof` item and of its attack rows by it, and the item `desperateFight` writes it.
 
 ### numberOfShots
 
@@ -5296,6 +5462,58 @@ tactics `<action>` (the later one wins), kept by `{proto ID, action name index}`
 - Cost: a compare of a global per attack update and, for a target out of range or another attack only, a map lookup and
   one range question.
 
+### returningProjectile
+
+**The launch (2026-12-19, REA and capstone on the stock exe).** A shot's projectile unit is made by one call, 0x49969B
+in FUN_004995C7: `FUN_00498ACC(world, proto, player, &start, &direction, 0, -1, 0, -1)`, with the unit action in EBX and
+the shooter in EDI. The hook calls the function itself, hands the new unit to `UhcReturnProjectileCreated` and leaves
+through 0x4996A0, the stock continuation. An action is tagged by its proto ID and its action name index, read through
+`AddActionTagHandler`.
+
+**The way out.** The key keeps one record a tagged shot: the projectile unit, the thrower's ID and player, the tactics
+action and the game time. A world tick (`AddWorldTick`) looks at each record: the projectile object is
+`[[unit+B4h]+CCh]`, and it flies while bit 1 of `[+30h]` is set. The last position seen while it flew is where it
+landed.
+
+**The oval (`curve`, 2026-12-23).** A stock flight is a straight line with a height, so a curve is flown by steering:
+after each world update the key calls the flight setter FUN_004A5725 again, towards the point of a planned curve 1.2 m
+ahead of the projectile. The aim it passes is 20 m off in that direction, so the engine never ends the flight at such a
+point, however long the update.
+- **The way out** is a parabola that leaves the straight line by 7 % of its length, on the side the way back does not
+  take. The launch sets the flight with one call of the setter, 0x4999B9 (`call 4A5725h`; the instant path joins after
+  it, at 0x4999BE). The second hook replaces that call: `UhcReturnProjectileLaunchFlight` plans the curve and starts the
+  flight for the projectile the creation hook has just noted, or returns 0 and the hook makes the stock call (no tag, no
+  `curve`, or an aim nearer than 5 m).
+- **The target** is taken off the projectile (`[+8]` = −1) while it is steered: seen in game, the engine turns a sure hit
+  (mode `[+20h]` = 1) to its target at every update, which made the way out a straight line. For the last 3 m the
+  projectile gets its target back and a plain flight to it, so the hit, the miss and the damage are the stock ones. The
+  curve leans to where the target has moved by then, more the nearer its end.
+- **The way back** is the same parabola to the other side, 16 % of its length off the straight line, so it reaches the
+  thrower some 30 degrees off the throw's line, on the side `curve` names. Its last 1.2 m are a straight line through its
+  end and past it, so that the key ends the flight there and not the engine.
+
+**The catch (`catch`, 2026-12-23).** An attack with a reload animation shows the attack animation, then the reload one,
+and its next cycle begins when that one ends; all at the rate `[unit+B0h]`, which takes effect as soon as it is written.
+At every update the key works out when the weapon arrives and when the thrower's hand will be ready (the rest of the attack
+animation, plus `catch`), and sets the rate so that both fall together, between 0.4 and 2 times the engine's own. From the
+catch on it sets the rate that ends the reload when the next attack is due (`[actions+B8h]` + `[+BCh]`), which is what the
+engine had planned: throws stay 3.000 s apart. The key leaves the rate alone as soon as the unit shows another animation or
+begins another cycle. In game, at 10 m: thrown at 0.57 s of the attack animation, caught 941 ms later at 0.49 s of the
+reload.
+
+**The way back.** A unit of the return proto is created with the same function, for the thrower's player, and set up
+as the launch does it: the unit's virtual 110h (0x4999E5) with the thrower as its shooter, no target and no action ID,
+then mode `[+20h]` = 2, the engine's miss, and the flight setter FUN_004A5725 with the aim point (`hand` along the
+thrower's right `[unit+38h]` and forward `[unit+20h]`, or `height` above its position), the speed (the length over the
+time it takes, or −1 for the proto's own) and the arc height. Mode 2 never
+reaches the attack applier FUN_0049BE95. The engine would end such a shot on the ground with its terrain effect; the key
+removes the unit first (0x4726B2), when the next tick would bring it to its aim (0.3 m sooner without `curve`), so
+nothing is played.
+
+**What it does not do.** It does not follow a thrower that moves, it does not hide the weapon in the hand (the pack's
+attachment clips do), and it keeps no flight across a save or a data load: the records are dropped when the world's
+step count jumps or its time goes back.
+
 ### turretArc
 
 **What the engine has (2026-11-24, REA on the stock exe, capstone sweeps, read breakpoints and the key's own log in
@@ -5364,13 +5582,46 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   as the switch's frame, verified as a site), as the stock update does for a slow turner. The turn is game state (the
   unit ID, game time and the facing's numbers, cleared by the world tick when it ends or the unit is gone), the same on
   every machine; a saved game does not keep a turn under way. In game (two camels, Houses created and destroyed round
-  them every 20 s): 0 shots in 12 turns of 90 and 180 degrees, the first shot 0.4 to 1.3 s after each.
+  them every 20 s): 0 shots in 12 turns of 90 and 180 degrees, the first shot 0.4 to 1.3 s after each. That test
+  missed the turn an order begins (2026-12-25): state 0 sent the attack back to state 1 on the next update, so it went
+  0, 1, 0, 1 for the whole turn with the fire clip running underneath, and the shot left halfway round. The gate below
+  ends that.
+- **The gate of an attack cycle** (2026-12-25, `UhcTurretGateHook`, the head of FUN_004A1087, 6 bytes `sub esp,8 / push
+  esi / mov esi,ecx` re-executed; continues at 0x4A108D). `setState(1)` (0x48D272) asks this function, its only caller,
+  which state to enter: 1 begins a cycle, 15h plays the reload clip and 0Ch stands idle while the wait `[manager+B8h] +
+  [manager+BCh]` is not over, 9 when the animations are not known yet. For a listed unit's turret attack
+  `UhcTurretGate` answers first:
+  - **still loading:** 15h, the wait set to what is left of the loading. The stock game ties the reload clip to the
+    attack action, and an order on another target makes a new action: the unit stood idle for the rest of the wait and
+    fired with no loading seen. `g_loads` keeps, per unit, when its gun is loaded: the launch hook marks a shot, the next
+    world tick (`TickLoads`) reads the wait the game wrote. The time stands still while a deployed unit walks, and the
+    entry goes when the tactic changes. While state 15h shows it, the tick puts the clip's clock back where it was cut
+    and sets the unit's animation rate so that it ends with the loading. In state 0 the stock wait would keep the
+    attack from reaching its gate, so the state hook drops that wait while a loading is pending (`UhcTurretStateZero`).
+    Until it is loaded the facing hook also keeps the body still for a target beyond the arc: it loads, turns, fires.
+  - **a turn beyond the arc under way,** or a target beyond it with no turn begun: 0Ch until the turn's end, so no fire
+    clip starts before it.
+  - otherwise 0, and the stock function answers.
+- **The pace of a walk** (2026-12-25, `UhcTurretGaitHook`, the head of FUN_0048BA26, 5 bytes `sub esp,0Ch / push ebx /
+  push esi` re-executed; continues at 0x48BA2B). The game picks the walk, the jog or the run at every step from the
+  speed of that one step: the jog from a quarter of the way between the proto's `MaxVelocity` and `MaxRunVelocity`, the
+  run from three quarters. With steps of 1 or 2 ms (no frame limit) the rounding of the position makes that speed jump
+  from 3.4 to 5.6 for a unit that goes at 5.0, and each change starts the other clip: up to 72 times a second in a
+  group, legs trembling in place. Any cavalry does it, not only the listed units. For these `UhcTurretGait` evens the
+  speed out (0.12 s), changes pace only 6 % past a limit and keeps it 250 ms, and hands the stock code the proto's own
+  speed for that pace.
+- **The course of a walk** (2026-12-25, `TickCourses`). The game faces a moving unit along its last step, and the step
+  that ends a walk can be shorter than a millimetre in any direction: a camel that came along +90 degrees lay down facing
+  -14. A heading that jumps over 25 degrees in one update, and farther than twice the proto's `TurnRate` allows, within
+  400 ms of the unit's last 15 cm of way is put back on that way's course (`[unit+20h]`, `+38h` and the mover's wanted
+  forward `[[unit+4Ch]+18h]`). On screen, a type with a `WALK` section also turns no faster than 360 degrees a second
+  while mounted.
 - **Launch hook** (`UhcTurretLaunchHook`, 0x4995D5, 9 bytes `fld [esp+28h] / push 40A00000h` re-executed; continues at
   0x4995DE): for a listed unit whose current attack is the tagged one, the start becomes the aim file's pivot plus its
   muzzle (given at the rest yaw) turned by the angle to the aim point clamped to the arc, less the rest yaw, in the
   unit's axes (`[unit+14h]` position, `+20h` forward, `+2Ch` up, `+38h` right; the model's +x is the unit's right).
-- Both use only the unit, its action list, its tactics and the aim point: game state, the same on every machine. The
-  key keeps no game state between updates.
+- All of these use only the unit, its action list, its tactics, the aim point, its places and game time: the same on
+  every machine. What the key keeps between updates (a turn, a loading, a pace, a course) is not in a saved game.
 - **Display** (`grannyhooks.*`, the shared owner of the import slot 0xB847AC: `AddGrannySampleObserver`; the slot is
   checked against `GetProcAddress("_GrannySampleModelAnimations@16")` before it is written). After the stock sample,
   for the instances the key mapped (each world tick, `AddWorldTick`, from the units that aimed, through their visual and
@@ -5438,6 +5689,26 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   pivot and the muzzle from the aim files, which the tools write again from the moved post and the lowered, levelled
   lying body, so the gun turns about the new post and the shots leave its turned muzzle with no DLL change. The humped
   camel's mesh is in the plain skinned vertex layout: the game drew nothing of the packed stream edited in place.
+- **The camels' second look (2026-12-24).** Art and anim files only, no DLL change. The lying gestures are named
+  `deployed_bored_a/b/c`: `IsHomeClip` finds `deploy` in the name and keeps the gun at its rest while one plays, since the
+  clip's gunner stands at his rest station. The aim files are written again from the new clips; the mounted unit's is
+  smaller because its spine bone no longer moves in the shot. An anim file keeps only the last of several `<anim>`
+  blocks with one name, so every clip of one animation is an `<assetreference>` of a single block (`engine-symbols.md`,
+  0x426C50).
+- **The turn on its feet before it deploys (2026-12-25).** `STND`, the aim file's last section, has the layout of `TURN` (pace
+  in degrees a second, degrees a cycle of steps, points a cycle, body bones), with no gunner: he is still in the saddle.
+  - A limbered unit's change of tactic is a unit action of type 2Ah that knows the target it goes on to (`+14h`). Its update
+    0x4F6CA5 shows the clip and then adds the time gone; the hook sits between the two (0x4F6CDB), at time 0.
+  - When the new tactic's attack has the turret and the target, seen from the unit's heading, lies outside its arc, the unit's
+    heading is set at once to where the target is at the gun's rest, rounded to whole steps so every hoof is down at the end,
+    and the shown heading follows at the section's pace. Until it is there the update leaves without counting time, and the
+    deploy clip is held at its first pose.
+  - The walk's last step, later in the same update, faces the unit along its way again, so the heading is put back on every
+    update of the hold.
+  - That step can also be of no length and leave the unit facing anywhere *before* the hook runs; the course kept for such
+    jumps (`Course`) is then put back first. Judged by the false heading, one of six camels took its target to be at its side,
+    lay down and turned 161° lying.
+  - The start heading is the one *shown* (the walk smooths it), so the model never jumps.
 <!-- private:end -->
 
 ### unitResourceAuras
@@ -5742,8 +6013,8 @@ Stock has no time limit for a tech, and a building's population room is always i
 looked at again. A `PopulationCapAddition` effect changes the proto, so every unit of it.
 
 - **0x9E637B** (the call of the activation 0x94CF27 at the end of a Research action, 5 bytes): the only place that has both
-  the tech and the building, `[action+10h]`. The wrapper runs the stock activation, then, for a tech with
-  `<BuildingPopulation>`, adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
+  the tech and the building, `[action+10h]`. The call is shared (`researchend.cpp`,
+  `AddResearchEndObserver`): it runs the stock activation, then, for a tech with `<BuildingPopulation>`, the key adds that room through 0x506A5F and writes a marker on the unit (stat 73h: the tech, the end in
   game time, the room).
 - **After each world update**, for each marker: the room is taken back when the time is over, when the unit is gone or
   when a transform in place ended its markers; a unit with a new owner takes its room to them. The raw room is saved by
@@ -6026,6 +6297,12 @@ in `/s` (a rate) and a `(32)` icon in the label (a resource held); the first row
 last attack are special attacks. `auto` skips what the minimized block wrote itself: the owner, hit points, resists,
 the resource, the rate, the special attacks and its first attack rows (three, two with a resource row).
 
+**The names in their strip** (`<unitName strip under>`). After the rows, the unit's name and its owner go to the middle of
+the gadget `strip`, or right above the line under them while there is one: the row `under` for the name; the name aside or
+the amounts for the owner, whose square and its frame go with it. Each is moved by the difference between where it is and
+where it belongs, with the gadget's own move (vtable `+3Ch`, `0x44B7D0`), so nothing has to be put back when the layout
+loads again.
+
 **More items (batch 2).** All are reads:
 - the attacks are listed as the stat panel lists them (0x4D7892..0x4D79A1): the unit's current tactic,
   `[[[proto+44h]+10h] + [[unit+58h]+0A8h]*4]`, fills the fill's own list 0xCF05B0 through 0x487EEE (`thiscall(tactic,
@@ -6218,7 +6495,9 @@ it). The `armor` item is the stock armor as a percent stuck to the value, to a t
 type's icon, or with `multiarmor` every armor above 0 by damage type (`unitinfo::Armors`, multiarmor's own records);
 the original resists value (the exe's `%.2f %s`, 0x698C41..) is rewritten the same way at each fill. Both answer
 nothing when another DLL changed the block's armor test
-(0x698BFC..): that DLL's own resists row then shows. `<stockLabel>` (an original label's text written over the game's
+(0x698BFC..): that DLL's own resists row then shows. A `<statColumn>` has no such row, so there `OtherArmor` reads the
+number and the icon from the text that DLL wrote (`[gadget+168h]`, a wide BString that a formatText's setter, vtable
++80h = 0x449EBD, fills) while the gadget shows. `<stockLabel>` (an original label's text written over the game's
 while it shows) stays for layouts that want it. `[icon:path]` in the data file is the icon markup at the panel's size.
 `[string:ID]` in a text, label or tip is that string of the string table (0x58EA52), resolved when the row is shown,
 since the tables load after the DLL starts, and kept once read: the version 4 hit points row is
@@ -7075,6 +7354,66 @@ poison read it on the unit that attached it. It was retired: an attack that shou
 that still lists `<UnitType>CannotSnare</UnitType>` loads as with any unknown type: the line is dropped (or, with
 `customAbstractTypes` naming it, it is a plain type that nothing reads).
 
+### groupKeepsPace
+
+**How a group walks in the stock exe.** After every order the group takes its formation again (its update 0x4F925A, the pace
+FUN_004FAA5D, FUN_004FA03B for each member). Five things slow it:
+- the formation turns with the group, so after a turn of 90° a line of units walks round itself to be a line again;
+- the slots are handed out (FUN_004FB634, once per turn of more than 45°) so that every member walks about as far as the
+  others: it takes the least spread of the distances, not the least distance, so the members cross each other;
+- while any member is more than 2.0 from its slot, the group's pace is 0.8333 of the normal one (0x4FAAA5);
+- a member whose slot lies behind it walks at 0.6 of that (0x6A9DAF) until the slot reaches it;
+- a member that would run into another one walks round it on a way of its own (state 1 of its slot entry), and there, when
+  two ways cross, one of the two is held for 0.5 s (FUN_009DF2FD(ID, seconds): state 5, the time left at `[entry+2Ch]`; its
+  three callers 0x489271, 0x48928E and 0x4892AB all pass 0.5). It stands all that time, also when the way is free at once.
+  This is what one sees as jerks in a group that turns often: a unit stood still 9 to 10 % of the time.
+
+A slot is as wide as the largest member's radius (`[formation+14h]`, FUN_004FC30F), so wide units have far slots and need
+more time to reach them. Orders that come closer together than that never let them settle.
+
+**The hooks**, each only when every live member of the group is of a listed proto (`UhcGroupKeepsPace`: the IDs at
+`[group+98h]`, count `[group+9Ch]`, looked up in the world's table):
+1. **Pace, `0x4FAAA5`** (10h bytes): the full pace, already in `[group+80h]`, is left as it is. Otherwise the stock multiply.
+2. **A member ahead, `0x6A9DAF`** (6 bytes): × 0.7 instead of × 0.6, so it does not nearly stop.
+3. **The slots** (`UhcGroupNearSlots`), after they were handed out (`0x4FB50F`, the only call of FUN_004FB634) and after each
+   time they were put in place for the group's new spot (`0x4FBBED`, every update of a group that walks). For the formation as
+   placed and for the same one a quarter turn round, the members change slots two by two while that shortens their ways (the
+   sum of the squares, so nobody is left with a long one; only between slots for the same kind of unit). The quarter turn is
+   taken when its sum is under 0.7 of the other's. Nothing is kept between updates: the members' own places decide, and since
+   they walk toward the choice it does not flip back.
+4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
+   not free, so the unit goes on as soon as it is.
+
+Measured in game, 12 units ordered round three corners, the seconds until all walk in step again (three runs with the first three hooks only):
+
+| | first order | turns of 90° |
+|---|---|---|
+| `GatlingCamelDeployed` without the key | 2.8 to 3.0 | 3.2 to 3.3 |
+| `GatlingCamelDeployed` with it | 1.7 to 2.0 | 0.3 to 2.2 |
+| `MEZamburak` without the key | 1.7 to 1.9 | 1.8 to 2.1 |
+| `MEZamburak` with it | 1.0 to 1.3 | 0.4 to 1.5 |
+| `Jamal` (not listed), for comparison | 2.1 to 2.8 | 1.7 to 2.5, or not before the next order |
+
+With a new order every 3 s, all in turns of 90° (18 units each; mean speed from 22 to 34 s, m/s, and in brackets that of the
+slowest unit), the hold matters most:
+
+| | without the key | hooks 1 to 3 | with the hold (two runs) |
+|---|---|---|---|
+| `GatlingCamel` | 4.43 (3.99) | 4.30 (3.70) | 4.62 (4.18), 4.65 (4.33) |
+| `GatlingCamelDeployed` | 4.37 (3.54) | 4.50 (4.10) | 4.75 (4.45), 4.65 (4.39) |
+| `MEZamburak` | 4.41 (3.76) | 4.51 (4.01) | 4.64 (4.21), 4.72 (4.33) |
+
+That is 93 to 95 % of their own 5.0; `Jamal`, not listed, keeps 90 % of its 6.75. The time a unit stands still went from 9 to
+10 % down to 2 to 3 %. The distance to the nearest neighbour did not change (5 % of the time under 1.8 m for the gatling
+camels, 0.9 m for `MEZamburak`), so nobody walks through anybody. A member ahead at 0.85 instead of 0.7 changed nothing
+measurable.
+
+Tried and dropped: a slot at most 0.75 wide. The camels walked closer together, settled no sooner than with the slots above,
+and stood in each other's way more often when they stopped to attack.
+
+The straggler bit is still set, and `snareOnlyHitUnit` keeps its own sites (0x4FA17D, 0x6AA514, 0x6AA56A, 0x4FD3FD). A
+group with one unit that is not listed takes the stock path at all of them.
+
 ### attackOrderApproach
 
 **Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
@@ -7124,6 +7463,25 @@ configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtiller
     attack on the first enemy that comes into its line of sight, an attack-move. The move starts on the watch's first
     look, one update later: a move started in the plan update was cancelled when the ended plan let its group go later in
     the same update (measured: it lasted 40 ms).
+- **A unit that turns on its feet before it deploys** (a `turretArc` unit whose aim file has a `STND` section;
+  `src/turretunits.h`):
+  - *limbered, target alive:* left to the stock update. It deploys the moment its work starts, so started at its line of
+    sight (26 m, range 22) it lay down there and crawled the last 4 m;
+  - *target dead, deployed:* a candidate out of its range counts 100 m farther and one it must turn for 8 m farther, so it
+    first takes what it can hit without turning, then what it can hit, and crawls toward what it only sees. With no enemy
+    in sight it stays where it lies;
+  - *where it looks:* its line of sight, or 4 m past its range when that is more (the zamburak sees 17 m and fires 18), at what
+    its player sees;
+  - *the enemy it takes is out of range:* it walks straight to a metre inside its range, limbered or lying, then attacks. Lying,
+    its attack's own approach once picked a stand point behind its neighbours: 9 s round them to gain 1.4 m;
+  - *its order over before its target died:* the plan is done as soon as its members work, so for a unit already in range at
+    the order the "target dead" step above never came: the unit sat out the rest of its reload (3 s) and the stock search
+    then took any enemy in range, a turn of 153° included, and none it only saw. So each member of such a unit's order
+    (states 0, 0Bh and 0FFh) is noted with its target, and the world tick looks at it every update until that target dies.
+    A plan not updated for 100 ms counts as over; then the unit makes the choice above at once, and again after each kill.
+    One that does something else in the meantime (an order of its player) is dropped;
+  - *its stance* (`[manager+0C9h]`: 0 aggressive, 1 defensive, 2 passive, 3 stand ground; the leash's switch 0x48CA54): in
+    Stand Ground only what is in its range counts, in Passive nothing does.
 - **An approach that gives up.** The watch also follows the units that attack. Measured on the middle cannon of a line,
   hemmed in by its neighbours: the stand point its approach picked lay sideways, it drove 5 m away from the target for
   3.4 s, then the attack ended with the target alive (and the leash walked it back).
@@ -7133,6 +7491,18 @@ configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtiller
     an enemy already in range, so it does not take the same sideways stand point again.
   - The watch drops a unit when its target dies after it fought, when it arrives with nothing in sight, when its player
     gives it an order, after 8 starts, or 40 s after the death. A new world empties the list.
+
+- **A camel that stops half way** (the same `turretArc` units, limbered, in state 0). Stock leaves a member in state 0 when its
+  group move ends early, against a neighbour that stands or lies in its way: it then waits there, out of range, until the
+  target dies. Measured with 25 groups of three, one order each: 3 of 75 camels without any key, 8 of 75 in tighter groups.
+  A member that stands idle for 100 ms joins the group move again (the plan's setter with state 0), and every second time
+  walks straight to its range. One that has not moved 0.2 m in 700 ms although its move goes on walks straight too (seen once
+  in a film: 13 s behind two camels that lay in its way). `ResumeHalted`, at most 12 times for one target. With it, all 75
+  fired, in three runs.
+- **What a limbered camel can attack.** The game's question 0x489ECC is always "no" for a limbered `turretArc` unit
+  (measured), also for its Bombard tactic. So for one that still walked when its target died, `NearestEnemy` asks what that
+  function asks, on the attack of the order: the target's abstract type 0Eh (0x44CAC4), the attack's `<rate>` for it (0x487C45) and a
+  tactic's `<attacktype>` (0x488945, `[tactic+170h]`). Before that it saw no enemy and walked to the rubble of its target.
 
 **Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
 member setter, the completion path, the work order and the move are the stock functions, with the arguments the stock code
@@ -7212,6 +7582,40 @@ tactic. An action other than Move, MoveByGroup or Idle ends the watch.
 The optional directional start pair uses the cross and dot products of the horizontal
 forward vector and the first waypoint. A 30 degree cone keeps the straight start.
 With this pair the arrival watcher tolerates a 100 ms idle gap between waypoints.
+With `blend` no arrival clip is sent to a unit that is still turning (3 degrees within the last 40 ms or so). An order to
+a place close behind ends after one step and the game goes on turning the unit, and the clip's feet would glide round.
+
+With `combat <anim>` an order is held during action 15 (attack) too, with that clip. The cinematic command replaces the
+attack, a reload included, so nothing else is needed to cut it.
+
+`blend` draws the gunner's way between his two places on the gun, with the same sample observer as `pmSteps` below. The
+game does not cut from one clip to the next inside a model: it fades between them in about 250 ms, so his hips slide
+0.75 along the gun. The observer sees that slide (his hips faster than in any of his clips, during Idle, Move,
+MoveByGroup or Attack) and from there on draws its own way in 500 ms: the hips go round the trail's end, each bone turns
+on its parent, each foot stays on its mark on the ground until its step, and the trail rises late or falls early. A jump
+within one frame, as when the reload's own model comes or goes, starts a shorter blend from the pose last drawn. During
+other actions (a start or stop clip, a change of tactic) the clip itself takes him over and nothing is drawn over it.
+
+The same option draws a turn in place. In Idle and Attack the game turns the whole model at about 170 degrees a second,
+so the figure would glide round the gun. The world tick adds up the heading changes; the observer turns each foot's mark
+back by them, which keeps it on its place on the ground, and when a foot is left behind it steps to a point
+ahead of its place in the clip, in 175 ms or, behind the trail, where he goes faster, in as little as 95. A foot
+is never left farther behind than a stride. The hips face the way he goes, the chest and head less, the arms swing against the legs,
+and the hips drop as far as the longer leg needs. The wheels roll against each other and settle on the nearest spoke. When
+the gun stands, he closes his feet onto the clip's own marks; a blend that starts meanwhile takes the pose over. The
+clock for all this is the world's time carried on between two updates, since the game draws more often than it updates.
+
+In any other tactic (in tow) `blend` does two things, both from the world tick. A unit reaches its point before it has
+turned all the way, and the game gives it its idle animation while it goes on turning it for up to 0.7 s. When the
+unit's action is Idle and it is more than 3 degrees behind its turn, the key shows the tactic's walk animation (0x4888D2,
+through 0x486E40) with the rate `[unit+0B0h]` at 1. The idle action's update puts its own animation back at once
+whenever it finds another, so the key also names the walk in `[action+78h]`, the animation that update shows instead of
+its own while the field is not −1; when the heading stops changing the field goes back to −1 and the game returns to its
+idle. The second is the angle at the hitch. The game keeps the direction the towed piece had (`[visual+6Ch]`, a vector) and brings it 3 %
+nearer to the unit's at every update, so it bends less the faster the game draws. The tick keeps the angle itself, with a
+time constant of 650 ms and at most 90 degrees while the unit turns and of 140 ms once it has turned (at most 260
+degrees a second, so a right angle is straight in about half a second), and writes the direction that the game's 3 % turns into it.
+Both are in `src/features/towbend.cpp`, shared with [`towBend`](#towbend).
 
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
@@ -7230,6 +7634,47 @@ resets on a tactic change. It sends no commands. The selection ellipse is drawn 
 the unit's heading and so leads the figure during a turn; the code that draws it is
 not located (the decal effects are loaded at `0x7F0CE3`). The transport rig uses authored
 transition clips from the tactic file. See `grannyhooks.cpp` for the shared callback.
+
+### towBend
+
+What `blend` does in tow, described above, for any proto, with one difference: the angle at the hitch goes by the way the
+unit has moved and not by the clock. The piece is a trailer with its axle 1.7 m behind the hitch, which is at the unit's
+position. The axle cannot slide sideways, so at each update the piece turns by the hitch's movement across it divided by
+that length, and the unit's own turn adds to the angle, up to 65 degrees. A step of 1.5 m or more is a unit placed
+somewhere else and turns nothing. A unit with another component for the model that
+unhitches needs the same mesh names behind the hitch in it, to start as bent as the towed one was. Out of the tactic `Limber`, and while it changes mode, the angle goes to zero by the clock,
+in a third of a second, and turns add nothing to it. A unit that dies falls as bent as it was. The walk animation until
+the turn ends is the same; the turn has ended when the unit has turned slower than 17 degrees a second for 120 ms,
+because the game does not turn it at every update. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its own unit
+from its own tick, and `Claim` takes its proto out of this key's list.
+
+**A carriage with a turret** (`src/features/towstand.cpp`). The game turns a deployed unit to its target at about 170
+degrees a second, and the whole model with it. When the model has the bones `bone_hold`, `bone_dome` and `bone_fore`, the
+key undoes that turn for the carriage. The tick keeps the angle between the carriage and the unit: each turn of the unit
+is taken off it, so the carriage stays where it points. A Granny sample observer (`grannyhooks.cpp`) writes the angle
+into `bone_hold` of the sampled pose and takes it off `bone_dome`, before the game draws the model or asks for a bone.
+So the attached team follows the carriage, and the shot leaves from the turret. How much of the angle is taken off goes
+by the turn the turret has in the clip, from 180 degrees (ready to fire) to 0 (in tow); on the way back the turret takes
+the shorter way round.
+
+- The angle eases to zero at 60 degrees a second when the unit moves, and 0.9 s into its change of mode back into tow
+  (the action of type 42, 2Ah, during which the tactic index keeps the old mode). What is left once it is in tow turns
+  the piece as any other turn does.
+- When the turret has stood for 0.2 s and looks between 12 and 52 degrees to the side the team stands on, the carriage
+  turns away at the same pace to the nearer edge.
+- The front axle follows its clip, but no faster than 60 degrees a second: an order in the middle of a clip would make
+  it jump.
+- While the key turns the carriage or the axle and the unit stands, the team's own model is shown walking: `0x4264C3`
+  sets an animation on one visual, here the first attached one (`[visual+24h][0]`), and then the unit's own again.
+
+The key writes no code. Its world tick goes through the world's unit list (`[world+0Ch]`, count at `+10h`) twice a second
+to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are not
+inside another unit. It keeps the last heading, the angle and the walk of each one by unit ID, and starts again
+when the world changes or its clock goes back.
+
+It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the
+sampled poses, the team's animation, the animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
+and the same on every machine.
 
 ### autoScout
 
@@ -8189,7 +8634,7 @@ With the key, two interleaved 150 s A/B pairs on the mod's save went from 12 and
 [rendererOption](#rendereroption), "The virtual options"). The keys that may be named are a table in `menuoptions.cpp`
 (`kMenuSwitches`: the key, its field's `<name>` and whether it is live), today `bufferedFileReads`
 (`OptionBufferedReads`), `fastVertexFill` (`OptionFastVertexFill`), `fastLastInLine` (`OptionFastLastInLine`) and the
-live `displayedRange` (`OptionDisplayedRange`); another key that changes nothing of the simulation takes one line there.
+live `displayedRange` (`OptionDisplayedRange`) and `overlappingGroups` (`OptionOverlappingGroups`); another key that changes nothing of the simulation takes one line there.
 
 It runs in `ApplyFeatures` after the cfg is read and before the first key of `kFeatures`, and edits the cfg those keys
 then see:
@@ -8698,6 +9143,61 @@ The recent scenarios list was not checked in game; the code path (0x8338F4) is o
 key does not call. Not tested: a real keyboard and mouse (posted messages only; the input watch was checked only in
 that it skipped a round when there was none), a save that fails (a read-only file, a full disk).
 
+### minUILayout
+
+**Why it exists.** The stock minimized interface is one strip along the bottom: the map view ends above it, and the
+panels stay when nothing is selected. A layout with its panels in the corners needs the opposite, and no layout
+attribute does it: the engine sets both in code. The next shipment and the age have bars whose picture and shape are
+fixed too, and the chat's text stands where a column of the queue goes.
+
+**What it does.** All of it only while the interface has a gadget named `uhcMinUILayout` (found by name in any panel,
+`0x433A2C`, the handle kept).
+- **Map view.** The match screen's inset function `0x415920` writes how many pixels the command panel takes from the
+  view: screen height minus the panel root's top, stored at `0x44FC12`. The hook leaves the 0 already there.
+- **Nothing selected.** From Direct3D's Present, as `techGadgets`: with no unit in the selection (`[0x4051B6(game)+8]`)
+  the named gadgets that show are hidden, and shown again with the next selection. The command panel needs a selected
+  unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. The
+  screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
+  skips a gadget the key hides.
+- **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
+  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
+  `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
+  top: half the top, the right, the bottom, the left, the other half. A strip with nothing to show stands off the screen. In
+  the layout the six are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
+  no shipment to send, and hides it in a scenario without one. Not inside the flag: a button draws its picture over what is
+  in it.
+- **The notice.** `NotifyTextDisplay`, the text that asks for a place on the map, is kept above two gadgets: `0x8C1B13`
+  stores the tops of the flag's button (`[screen+328h]`) and of `[screen+60h]`, less 1.5 borders, at `[notice+34h]` and
+  `[notice+38h]`. With a gadget named `uhcNoticeBottom` the hook at `0x8C1BF0` writes that gadget's top in both.
+- **A change of the option in a match.** The game's switch (`0x760547`) deletes the minimap's layout by the handle of its first
+  gadget (`[screen+328h]`, stored at `0x760764`) and by the handles it keeps of its own gadgets. A gadget that a layout adds
+  beside them stays under the normal interface. So everything new is inside one of the game's, and `minimapPanel` is the
+  first gadget of its file; the key itself has nothing to clean.
+- **The filter button.** The game gives the minimap's filter button the pictures of the button sets
+  `MinimapFilter{Normal,Military,Economic}Min` whenever the filter changes (`0x5BE665`), whatever the layout says. With a gadget named
+  `uhcMapButtons`, the key then puts `ui\ingame\uhc_map_{all,military,econ}_{normal,depressed,active}` in the four states of
+  the button (`[button+1A0h]`), read from `[screen+234h]` and the filter `[screen+42Ch]`.
+- **The chat beside the queue.** The queue of what trains (`uiunittrainingpanel`) is a column at the left, where the chat's
+  text is. While its first button shows, the chat's two places (`[chat+0Ch]`, `[chat+10h]`), its input box, the history's
+  frame and the lines on the screen move to the column's right, and back when it empties.
+- **The wonders' powers.** The game fills `WonderPowerPanel-Button0` to `4` from the left. With a gadget named
+  `uhcPowersMiddle`, every 100 ms the panel `uiwonderpowerpanel` moves with its buttons (vtable `+3Ch`, `0x44B7D0`) so
+  that the ones that show are centred on that gadget.
+- **The age bar.** With a gadget named `uhcAgeBar`, the age bar `uimain-AgeAdvFG` gets the picture `ui\uhc\age_1` to
+  `age_5` of the shown player's age (`[player+50h]`). The stock update (`0x465CEF`) cuts the bar to its share through the
+  texture coordinates: it takes the left and right of `uimain-AgeAdvBG` and keeps the bar's own top and bottom, which the
+  key sets to 0 and 1. So the pictures have the bar at the stock texture's left and right (0.609375 to 0.939453). With a
+  gadget named `uhcAgeBoard` the bar's container `uimain-Score` has no picture, as the layout draws its own. Both belong to the
+  main interface file, which the normal interface shares: a switch to it gives them their own pictures back.
+- **Populations.** Every 500 ms of game time, the units of the shown player's list (`[player+0F8h]`, count `+0FCh`)
+  whose state byte `[unit+88h]` is 8 or more add their proto's population `[proto+0D8h]` to the villagers
+  (`AbstractVillager`) or else to the military (`Military`). `{uhcVillagerPop}` and `{uhcMilitaryPop}` give the sums,
+  divided by the scale of `decimalPopulation`.
+
+**Why it is safe.** Interface only: it reads the selection, the unit list and the player, and calls the game's own show,
+hide and drawing functions. Nothing reaches the simulation. Without the marker gadget each hook does what the stock code
+does.
+
 ### techGadgets
 
 **Why it exists.** Nothing in the stock interface depends on a tech: a layout can only show what its gadgets always
@@ -8838,6 +9338,42 @@ registered at 0x530D50):
   each). Measured over 249 units: 18 to 19 µs per count on average, 257 µs at most: about 0.2 ms per second of game
   time.
 
+### overlappingGroups
+
+**Why it exists.** The stock game keeps a unit in one control group: adding it to another takes it out of the first.
+<!-- private -->WoL request #154.
+
+**How the stock keeps the groups** (REA, 2026-12-25: `ev_eefed7b0…` 0x93197B, `ev_a741a55f…` 0x4716FC, `ev_8cc3b45f…`
+0x471766, `ev_b9cb33a0…` 0x8EB6F8, `ev_baff6975…` 0x92FC1A). The local selection object has ten int lists of unit IDs,
+`[selection+48h]`, one per group; they are the local player's own and only on that machine. The keys, the buttons on
+screen, the "look at" and the save read one list each, so none of them needs a unit to be in only one.
+- The add, `0x93197B(selection, handle*, group)`, checks the unit (it exists, it is the local player's, and its proto
+  has flag 0 or 2), calls the take-out `0x4716FC` and appends the ID to the group's list. It also sends one network
+  command (`0x569647`): the unit joins the army that stands for the group in the simulation.
+- The take-out `0x4716FC` (→ `0x471766`) sends the command that takes the unit out of its army and then removes its ID
+  from all ten lists. That second half is what keeps a unit to one group.
+- The replacement of a unit by one of another type, `0x8EB6F8`, asks for the old unit's group (`0x92FC1A`, by its
+  army), takes it out, creates the new one and adds it to that group.
+
+**What it does.** Three calls are redirected (`WriteCall`), nothing else:
+- `0x931A50`, the take-out inside the add. With the switch on, `[selection+48h]` points for the length of the call at an
+  array whose lists are empty but for the group being joined, so the stock code finds the unit in none of the others.
+  The commands it sends are the stock ones: the unit's army is that of its last group, as in the stock game, and the
+  simulation cannot tell whether the option is on.
+- `0x8EB846`, the question for the old unit's group: every list that has the unit is noted. When the army's own group
+  was made again without the unit and it is still in another, that one is the answer.
+- `0x8EB8E7`, the add of the new unit: after the stock add, the ID goes into the other lists noted. If the stock add
+  refuses the unit (a proto that cannot be grouped), it joins none.
+
+A dead unit, a unit that changes owner and "remove from any group" go through the take-out from other places, which stay
+stock: all ten lists.
+
+**The switch.** `overlappingGroups` is a live name of [menuOptions](#menuoptions) (`OptionOverlappingGroups`): the hooks
+are always written, and `g_enabled` picks the stock take-out or the one above.
+
+**Why it is safe.** Interface only: the lists are not part of the simulation, and the commands are the stock ones in the
+stock order. Nothing runs per frame. The three calls are cold: a key press or a replacement.
+
 ### cultureUI
 
 **Why it exists.** The stock game has one in-game interface for every civ, but for the resource panel, which has
@@ -8905,7 +9441,76 @@ game saves and loads. It is the only copy. When another game is running (another
 count jumping) or a tech turned the ability on, one walk over the units notes those that have it, so a unit that was
 already under its threshold is seen without a new loss.
 
-**The tech switch** is `desperateFight`'s (`protoswitch.h`).
+**The tech switch** and the techs' numbers are `desperateFight`'s (`protoswitch.h`).
+
+**The options.** The other three words of the marker hold them: word 2 the number of heals (low byte) and the tenths of a
+second that kills took off the wait, word 3 the hit points a spread heal (`over`) gives in all, 0 when there is none.
+- `over`: each step gives the part that belongs to the whole quarters of a second that passed since the heal began, so the
+  amount does not depend on the length of the steps, and a load goes on where it was.
+- `survive`: `AddTakeDamageLimit` (`takedamage.h`) puts the unit's hit points less 1 in the stock cap argument while the
+  heal is ready. TakeDamage works the damage out first, with its random rolls, then caps it, and only then tests for a
+  kill (0x4D4837): the random stream is the same, and no experience, kill observer or death follows. A second hit of the
+  same step finds the unit at 1 and the heal still ready, so it is capped too (to 0.00001). A death that is no damage (the
+  trigger Kill, the Delete key) does not pass here.
+- `killReduces`: a killing-blow observer (`killobservers.h`) adds to word 2 of the attacker's marker.
+
+**A transform in place** releases the action manager, and the marker with it. An observer (`transformcalls.h`) keeps the
+three words on a stack before the transform and writes them back after it, whatever the new proto is, so a unit that
+turns back into its first proto still waits.
+
+### passiveAbilities
+
+**The tags** are read per proto ID. A tech effect gives the player's copy of the proto its own list, made from the tags the
+first time (`g_copies`, keyed by the copy and checked by its ID, as `garrisonConvert`). The effect's own attributes
+(`ability`, `field`) come from its XML (`AddTechProtoSubtype`).
+
+**A factor is a stat modifier of the game** (0x4DD22D, operation 2, no time limit), so it multiplies with auras and powers,
+the panel reads it, and the game saves it. Changing a modifier's value in place does not make the game recompute the
+unit's stat record unless its state bit 37 is set, so a new factor ends the old modifier (0x9C05B8, by ID) and creates
+another. A marker of stat 74h per ability keeps the modifier's ID and the factor given; nothing is created while the factor
+stays the same, and the 5 % steps of `ramp` keep that rare.
+
+**Three stats are modifiers of ours,** numbers no stock code reads:
+- `Armor` (4Bh) and `DamageTaken` (4Ah). The stock Armor modifier multiplies only the armor that the unit's tactic gives
+  (0x69FECC), not the proto's. Both are applied to what the armor getter 0x49B323 returns, at its only call, 0x49B146, in the
+  damage of an action on a unit. `multiarmor` hooks the inside of the getter, so they work together.
+- `ROF` (4Ch). The stock one multiplies only the wait after an attack (0x48FA69); the animation hides it: in game, a
+  Skirmisher with 0.5 fired every 3 s as before. Through the five shared ROF reads (`rofreads.h`) it fires every 1.5 s.
+
+**Who is looked at.** A fifth of the unit table each 50 ms of game time, in table order, so each unit four times a second; a
+unit without abilities costs one lookup. A carrier of a `radius` ability queries the units near it (0x4A1C55) and renews
+their factor for 600 ms; the ones nobody renewed lose it.
+
+**Events** are noted where they happen and handled after the step, in ID order: the loss of hit points (`hploss.h`), the
+killing blow (`killobservers.h`), the death in the kill queue (`deathobservers.h`). What an effect causes, a blast that
+kills for example, waits for the next step. The blast is the stock area damage 0x4C9D89, as in `detonationDeath`. The wait is
+the game time of the last trigger, in the marker.
+
+**A transform** in place (0x9C754C) drops modifiers and markers. The waits are carried over by the transform observer; the
+factors come back at the next look.
+
+### movingAttack
+
+**Why a unit that walks does not fire.** An attack is an action of the unit, as a move is, and the unit carries out one at a
+time. Actions that run beside the move exist (TruckAttack, auras), but a ranged attack's states, its aim and its animation
+belong to the main action. So the key leaves the move alone and calls the projectile launch 0x499422 itself after the
+world update, as TruckAttack does (0x9EC6B6).
+
+**The unit action** that the launch wants is a zeroed block of ours with the five fields it reads: the tactics action, the
+unit, the target, and two empty IDs. The projectile, its accuracy, the damage, the bonuses and the kill are the game's.
+
+**The target** is the nearest enemy that the unit's player sees, of the type its tactic attacks on its own
+(`AutoAttackType`), in range of the attack that 0x489ECC picks for it, the stock choice; equal distances go to the lowest ID.
+
+**The wait is the game's own** (`[mgr+0B8h]`, `[mgr+0BCh]`, written by 0x48FA69). Before it was shared, nothing kept a unit
+from firing on the move and again as it stopped. The game saves it, so the key saves nothing. The interval goes through
+the shared ROF filters (`rofreads.h`), so `containedUnitsROF`, `numberOfShots` and the abilities count here too.
+
+**Cost.** A fourth of the unit table each 50 ms of game time; a unit that is not moving costs two reads, and only one
+whose wait is over looks for a target.
+
+**Smoke and sound** are tags of the attack's animation, which does not play. The tag names them instead, and only a player who
+sees the unit gets them, so they stay out of the simulation.
 
 ### impactBoneFix
 
@@ -9061,7 +9666,7 @@ Films: [with the pie](media/progressPie-wol.gif), [control, key absent](media/pr
 - **The same result, fewer steps** (`fastLastInLine`): computes the bits the stock loop writes, with the stock tests,
   skipping only tests that cannot pass; the tests write nothing. `verify` compares every bit with the stock loop.
 - **Interface only** (`abilitySlots`, `wonderPanelSkipAuras`, `customHotkeyContexts`,
-  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`): change only what the local player sees or which keys
+  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`, `overlappingGroups`): change only what the local player sees or which keys
   work; every button or key sends the same command as stock. `showGatherRate`'s record hook runs in
   the gather code on every machine, but only copies values into the DLL's own memory.
 - **Logs never feed back:** every `log` option only writes `UHC.log`; its dedupe tables decide

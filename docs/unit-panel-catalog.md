@@ -151,6 +151,7 @@ All of them keep their state in the DLL, so a row reads it without touching the 
 | Overheal (HP above max), its decay | `overhealHitpointBars`, `overhealSources`, `overhealDecay` | HP text and bar / HP text | U, B | yes | |
 | Lifespan left | `lifespanAfterConstruction` | no / no | U, B | yes | |
 | Poison and damage over time on the unit | `damageOverTime` | no / no | U | yes | Damage per second and time left. |
+| Passive abilities at work, and their waits | `passiveAbilities` | no / no | U | yes | Built (2026-12-19): `passives`. |
 | Auras acting on the unit | `auraStacking`, `unitResourceAuras`, `resourceGatherAuras`, `buildingWorkRateAuras` | ring only / ring only | U, B | yes | Built: `auras`, our keys' stats only; the game's own auras are already in the values. |
 | Random cost range | `randomCost` | no / no | U | yes | |
 | Inventory | `inventoryBars`, `transformInventory` | bar / bar | U, B | yes | |
@@ -188,7 +189,7 @@ The `{uhc...}` refs built: `uhcHitpoints`, `uhcSpeed`, `uhcBaseSpeed`, `uhcLOS`,
 `buildProgress`, `buildRate`, `regen` and `auras` (30 in all), from the engine's own build tick, the per-player
 regeneration records and our aura keys' state; the analysis of what else touches those places is in
 how-it-works.md, minUIStats, "Coexistence". Not built: a separate bonus list (in the attack rows already) and the
-Regeneration dance. The design as written before the build follows.
+Regeneration dance. The design as written before the build follows. **On 2026-12-19:** `desperateFight` and `lowHitpointHeal`.
 
 ### Mechanism
 

@@ -10,8 +10,8 @@ The other folders hold notes for the WoL team. The replies to it and the final c
 
 ## The file packs (`_common/zipfix.py`)
 
-Eight packs only put files into the WoL folder: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
-`homecity-models`, `paraguayan-works`, `campaign` and `campaign-historical`. They share one applier,
+Ten packs only put files into the WoL folder: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
+`homecity-models`, `paraguayan-works`, `campaign`, `campaign-historical`, `shoulder-rockets` and `armoured-cannon`. They share one applier,
 `_common/zipfix.py`; each one's `apply_fix.py` holds only a `SPEC` (its sources: a fix zip, or a folder of loose files
 at their game paths; a `--variant` choice; a list of old copies to take out) and loads it.
 
@@ -22,7 +22,8 @@ at their game paths; a `--variant` choice; a list of old copies to take out) and
 - The backup (`<name>-backup\` with `manifest.json`: `changed`, `added`, `removed`, `folders`, `variant`) is written
   before the first file; `--restore` puts everything back byte for byte and removes the folders it made.
 - `--check` prints `fixed: N of M` and exits with 0 only when every file is the pack's.
-- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing).
+- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing). The key of `armoured-cannon`, `towBend`, is in
+  its `pack.json` for Engine Ext Manager; from the console, add it by hand.
 - A new file pack: write its `SPEC` in a copy of another one's `apply_fix.py`, generate `originals.json` with
   `zipfix.make_originals(SPEC, <pack folder>, <a WoL folder with its own files>)`, then the usual `pack.json`,
   `.gitattributes` line and `make_catalog.py`.

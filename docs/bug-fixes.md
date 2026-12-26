@@ -464,7 +464,7 @@ stealthTargeting [log]
 
 *Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on.*
 
-**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 13:54
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Friday 2026-12-25 14:06
 
 ![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
 
@@ -476,6 +476,18 @@ their range):* each cannon rolls up to its range and fires; when the wagon dies,
 
 *In WoL, key off (the same scene):* the cannons that are out of range slide sideways into a clump, turn back, and drive
 to where the wagon stood, well past their range, before they fire. [Full video (MP4)](media/attackOrderApproach-wol-control.mp4).
+
+![attackOrderApproach with camels that lie down](media/attackOrderApproach-camels-wol.gif)
+
+*In WoL (filmed on 2026-12-25, the zamburak pack), three `MEZamburak` ordered on a House; a trigger destroys it after some 20 s of
+the game's clock, and the one behind it 8 s later:* they walk to their own range, turn on their feet and lie down facing it. When it
+is gone, the one that can hit the second House fires at it, and then all three fire at the third.
+[Full video (MP4)](media/attackOrderApproach-camels-wol.mp4).
+
+![attackOrderApproach with camels, key off](media/attackOrderApproach-camels-wol-control.gif)
+
+*In WoL, key off (the same scene, filmed on 2026-12-25): once the first two Houses are gone they lie there and leave the third one
+alone, though it is within their range.* [Full video (MP4)](media/attackOrderApproach-camels-wol-control.mp4).
 
 ```
 attackOrderApproach [Type ...] [log]
@@ -511,6 +523,12 @@ attackOrderApproach [Type ...] [log]
     attacks the first enemy that comes into its line of sight.
   - A unit whose approach gives up (a cannon hemmed in by its neighbours) steps straight toward its target and attacks again;
     if that fails too, it goes on toward that spot and attacks the first enemy in range.
+  - **The gatling camel that lies down and the zamburak** (2026-12-25; units whose [`turretArc`](modding-guide.md#turretarc) aim file has
+    a turn on their feet): they walk to their own range before they lie down, not only to where they see the target. When the
+    target dies, one that lies takes first an enemy it can hit without turning, then any it can hit, then the nearest it
+    sees; with none in sight it stays where it lies. It does so at once, without waiting for the end of its reload, and goes
+    on from one enemy to the next. In Stand Ground it takes only what is in its range; in Passive it takes nothing. One that
+    a neighbour stops half way walks on; without the key 3 of 75 stood there until the target died.
 - **Unchanged:**
   - move orders and attack-move;
   - orders on Gaia units (treasure guardians, hunts), allies, or one's own units;
@@ -1862,7 +1880,7 @@ and `perfFileLog` are for measuring, not for players: they are in [performance.m
 | [`fastVertexFill`](#fastvertexfill) | Builds the waving flags' vertices without reading back from video memory, for more frames per second when flags are on screen. | **new** | Nothing. | confirmed (single player) |
 | [`fastLastInLine`](#fastlastinline) | Removes the freeze of a third of a second after each home city shipment of any player: the game's check of which tech of each line is the last one runs through a list instead of testing every tech against every other. | **new** | Nothing. | confirmed (single player) |
 | [`rendererOption`](#rendereroption) | Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | **new** | The field in `data\options.xml` and the `dxvk` folder. | confirmed (single player) |
-| [`menuOptions`](#menuoptions) | Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` at once, also during a match. | **new** | A field per key in `data\options.xml` (the pack `wol-fixes/options-menu` adds the rings' one). | confirmed (single player) |
+| [`menuOptions`](#menuoptions) | Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` and the control groups of `overlappingGroups` at once, also during a match. | **new** | A field per key in `data\options.xml` (the packs `wol-fixes/options-menu` and `wol-fixes/control-groups` add those of the last two). | confirmed (single player) |
 
 #### bufferedFileReads
 
@@ -2272,7 +2290,8 @@ Options with the three entries switched (Vulkan, buffered reads Off, flag drawin
 switch itself is the same dropdown as the Renderer's, filmed in [`rendererOption`](#rendereroption).
 
 ```
-menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange
+menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange,
+                                     overlappingGroups
 ```
 
 - **In WoL today:** `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` are on or off for every player as
@@ -2283,6 +2302,8 @@ menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill
   the drawing on or off: on OK the rings of the selected units and of a building being placed come or go, in the main
   menu or during a match, with no restart. The cfg line's arguments (`noPlacement`, `log`) still hold. Until the player
   chooses, the cfg line decides as for the other keys: with the pack's `displayedRange` line, the rings start on.
+- **The control groups, at once** (2026-12-25): [`overlappingGroups`](modding-guide.md#overlappinggroups) is a live
+  switch too. Its pack writes no `overlappingGroups` line, so it starts off until the player ticks it.
 - **Effect:** each key named on the line gets an Off / On entry in the options menu (Options → Graphics, next to
   [`rendererOption`](#rendereroption)'s Renderer). The choice is used from the next start and kept in
   `uhc-options.cfg` next to `UHC.log`, as the renderer's; the profile is not touched.
@@ -2295,7 +2316,7 @@ menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill
   So the mod keeps control: it decides which keys players may switch, what each starts as, and the arguments a key
   applies with. A key switched on in the menu with no line in the cfg applies with its defaults.
 - **WoL needs:** a field per key in `data\options.xml`. The name is fixed per key (`OptionBufferedReads`,
-  `OptionFastVertexFill`, `OptionFastLastInLine`, `OptionDisplayedRange`); the label and tooltip are free text. A field
+  `OptionFastVertexFill`, `OptionFastLastInLine`, `OptionDisplayedRange`, `OptionOverlappingGroups`); the label and tooltip are free text. A field
   may be a `CheckBox` (ticked = on) or a `DropDown` whose first `<value>` is Off and second On. Keep the file's Windows
   line ends: a field written with Unix line ends into WoL's `options.xml` is left off the screen with no error (seen
   2026-11-25).

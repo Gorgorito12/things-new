@@ -135,9 +135,9 @@ def plan_cfg(root, managed):
     text = old.decode("latin-1")
     for line in text.splitlines():
         words = line.split("//", 1)[0].replace("=", " ", 1).lower().split()
-        if words[:1] == ["movestartanimation"]:
+        if words[:2] == ["movestartanimation", "leathercannon"]:
             if words != KEY.lower().split():
-                raise ValueError(f"{rel} already sets moveStartAnimation with different arguments")
+                raise ValueError(f"{rel} already sets moveStartAnimation for LeatherCannon with different arguments")
             return rel, old
     newline = "\r\n" if "\r\n" in text or not text else "\n"
     return rel, (text.rstrip("\r\n") + (newline if text else "") + KEY + newline).encode("latin-1")

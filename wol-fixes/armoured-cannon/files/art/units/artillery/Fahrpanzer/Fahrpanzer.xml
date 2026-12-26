@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animfile>
+ <definebone>Bone_launchpoint</definebone>
+ <definebone>Bone_horse</definebone>
+ <attachment>horse<include>units\artillery\Fahrpanzer\armoured_horse.xml</include></attachment>
+ <component>unit
+  <linksection><linkoffset>0.1</linkoffset><linkcomponent>towed_front_wheels</linkcomponent><linkcomponent>towed_fore</linkcomponent><linkcomponent>towed_shafts</linkcomponent><linkconstraint>0</linkconstraint></linksection>
+  <linksection><linkoffset>-1.74</linkoffset><linkcomponent>towed_bed</linkcomponent><linkcomponent>towed_dome</linkcomponent><linkcomponent>towed_gun</linkcomponent><linkcomponent>towed_wheels</linkcomponent><linkconstraint>1</linkconstraint></linksection>
+  <assetreference type="GrannyModel"><file>units\artillery\Fahrpanzer\armoured_unit</file></assetreference>
+  <decal><effecttype>default</effecttype><texture isfakeshadow="1">shadows_selections\shadow_circle_128x128</texture><selectedtexture>shadows_selections\selection_square_128x128</selectedtexture><width>4.00</width><height>6.00</height></decal>
+  <watersplash><texture>units\artillery\cannon\wheel_B</texture><width>1.75</width><height>2.00</height></watersplash>
+ </component>
+ <anim>Walk
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Jog
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Run
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Idle
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_waits</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bored
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_waits</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Cheer
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_waits</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Death_by_melee
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march_death</file>
+   <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.03</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.15</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.15</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.42</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.5</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="AmbienceHorse">0.09</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.41</tag>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Death_by_range
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_march_death</file>
+   <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.03</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.15</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.15</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.42</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.5</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="AmbienceHorse">0.09</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.41</tag>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Limber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_hitch</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Unlimber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_deploy</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_ranged_idle
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_ranged_attack
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_shot</file>
+   <tag type="Attack">0.2</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CannonShoot">0.17</tag>
+   <tag type="Particles" particlename="smallcannonmuzzle">0.17</tag>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_reload
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_load</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_aim
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_ranged_bored
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_melee_idle
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_melee_attack
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_shot</file>
+   <tag type="Attack">0.2</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CannonShoot">0.17</tag>
+   <tag type="Particles" particlename="smallcannonmuzzle">0.17</tag>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_walk
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_draw</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_jog
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_draw</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_run
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_draw</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_limber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_hitch</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_unlimber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_deploy</file>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+ <anim>Bombard_death
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_ready_death</file>
+   <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.03</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="BuildingPartImpact">0.15</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="Thud">0.15</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.42</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.5</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="AmbienceHorse">0.09</tag>
+   <tag type="SpecificSoundSet" checkvisible="1" set="CartBreak">0.41</tag>
+  </assetreference>
+  <component>unit</component>
+  <attach a="horse" frombone="" tobone="Bone_horse" syncanims="1"/>
+ </anim>
+</animfile>

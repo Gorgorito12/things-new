@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<layout>
+  <gadget name="armyBanner" type="armyBanner" size1024="0 0 1 1" transparent="" background="">
+
+    <gadget name="idleVillagerBanner" type="stateButton" mouseovertext="$$41608$$Idle Villagers: {numIdle(AbstractVillager)}" size1024="0 24 22 97" z="51" statebuttonuseinternalstates="" activateondown="" hidden="" foreground="ui\banners\idle_villager" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\idle_villager"/>
+      <stateentry background="ui\banners\idle_villager_clicked"/>
+      <stateentry background="ui\banners\idle_villager_rollover"/>
+      <command>uiFindIdleType("ValidIdleVillager")</command>
+    </gadget>
+
+    <gadget name="armyBanner-unfurled0" type="stateButton" size1024="31 24 53 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled1" type="stateButton" size1024="62 24 84 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled2" type="stateButton" size1024="93 24 115 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled3" type="stateButton" size1024="124 24 146 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled4" type="stateButton" size1024="155 24 177 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled5" type="stateButton" size1024="186 24 208 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled6" type="stateButton" size1024="217 24 239 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled7" type="stateButton" size1024="248 24 270 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+    <gadget name="armyBanner-unfurled8" type="stateButton" size1024="279 24 301 97" z="51" statebuttonuseinternalstates="" activateondown="" foreground="ui\banners\banner_nongather" texturecoords="0 0 1 0.625">
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+      <stateentry background="ui\banners\banner_nongather"/>
+    </gadget>
+  </gadget>
+</layout>

@@ -1,0 +1,60 @@
+{
+ "contract": 1,
+ "name": "shoulder-rockets",
+ "title": "Cohete and Mussak on the shoulder",
+ "description": "The gunner of the Cohete and the Mussak carries the launcher on his shoulder and fires it from there, as the Abus gunner does, pointed up 20 degrees.",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "README.txt",
+  "MANUAL.md",
+  "files/"
+ ],
+ "backup": "shoulder-rockets-backup",
+ "depends": [
+  "_common"
+ ],
+ "check_exit": true,
+ "no_cfg_flag": false,
+ "options": [],
+ "replaces_whole_files": [
+  "data/tactics/coheteHowitzer.tactics"
+ ],
+ "keys": [],
+ "version": "0.13.3",
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "2c8bc28bb9c49ff61889d42f9334ca29991245d22322c9323e354e0a01aee1bb",
+  "originals.json": "2f983470c46983f661c93fdb26daaa8e48ae23fb96aca0fef42cd135ce694286",
+  "README.txt": "b052e9fa099673702a33af8e36f32a4d884fc84d7cd26302ee2ec04a88a307fb",
+  "MANUAL.md": "cf96d5f8fa96f812328020302fba868a3413f2f209803a596c985b1be5f198c3",
+  "files/art/WoL/units/artillery/cohete/cohete.xml": "333e900d5e7a4b423b339128d9f7ecae0c1efdbd38c9861feaad70fee2a276ca",
+  "files/art/WoL/units/artillery/cohete/shoulder_bored.gr2": "423af0b867bb355aac46e62691f6b3126b1901c96f30f0fb7d8e4e18d09010b6",
+  "files/art/WoL/units/artillery/cohete/shoulder_cheer.gr2": "d8f7e74b465bee4d81fad31eba500c128bd09af4bf9fb6df72e62029a42c88bf",
+  "files/art/WoL/units/artillery/cohete/shoulder_death.gr2": "c065ac7d8d2fe07fd576f320772903487e3b4145ca4df16e8498005290e98aef",
+  "files/art/WoL/units/artillery/cohete/shoulder_idle.gr2": "dae779214cee4d83ca2ba280a42a0101a5bbdaa83017ad8b216be7524786da22",
+  "files/art/WoL/units/artillery/cohete/shoulder_jog.gr2": "37830202eef2c50f1279e2a8ed61a4d531a581348b25050784f43646c5a5e8ea",
+  "files/art/WoL/units/artillery/cohete/shoulder_ready.gr2": "ca2ffb6a25e844de25f26c1e9bd02bdb0a67a0f1eaff43f15f61e83cc2ad2fb7",
+  "files/art/WoL/units/artillery/cohete/shoulder_reload.gr2": "72a182342104fe24a2832deaafeb669c420f46a846e764b1e9b8af2a0dfc9faa",
+  "files/art/WoL/units/artillery/cohete/shoulder_run.gr2": "bdee4e25b7aaa4fd2692306de60e8d086b86bfab9b1dba7d14ada0fa34d20d31",
+  "files/art/WoL/units/artillery/cohete/shoulder_shot.gr2": "84b85f6ca3d837990b5baefeb4547aeed3d58265e141b73596bf2ea0ff7c3218",
+  "files/art/WoL/units/artillery/cohete/shoulder_unit.gr2": "36a0ce80c27f332613ef2c1bd463546fbf04c57e9e52a9d09827eb995d18bb74",
+  "files/art/WoL/units/artillery/cohete/shoulder_walk.gr2": "5ccecbea2fbda920e6f056d1f1a07b5ad611fd01e320ef218dba5d248acfb967",
+  "files/art/WoL/units/artillery/Mussak/mussak.xml": "ce3114a8a41cf4c6b1138ae805849c4b001ac3ff263098ef6c06b4446c6e1cdd",
+  "files/art/WoL/units/artillery/Mussak/shoulder_bored.gr2": "68d1fea3767b8ace11087b67caafd00b80ea8031034749b9d3cff55bd1ecafff",
+  "files/art/WoL/units/artillery/Mussak/shoulder_cheer.gr2": "6309458800ee0ac3c7737cb5121d7df452c8356a399284b476bf7437c9a040d4",
+  "files/art/WoL/units/artillery/Mussak/shoulder_death.gr2": "a942b77c4ba959b1acbf1e6376edf9be1449a77d9ecc31be415a5302c82f17d2",
+  "files/art/WoL/units/artillery/Mussak/shoulder_idle.gr2": "333a9f4aff243793791cf15b2a0c4c8aaaffbeeb4a09dfb4e14d680ac6a6ba00",
+  "files/art/WoL/units/artillery/Mussak/shoulder_jog.gr2": "83b5f647c937e664fe43b78d766f4eb8d4674463fa2c94ec2729885404f25ab7",
+  "files/art/WoL/units/artillery/Mussak/shoulder_ready.gr2": "fa7385c944797469eebf0817dfcaa3870d5cd89e5cdf13c10862c58b87634563",
+  "files/art/WoL/units/artillery/Mussak/shoulder_reload.gr2": "d03600b8c708daabdab97a76cfa78827701a4a0958afbeda30d08a1e9502d440",
+  "files/art/WoL/units/artillery/Mussak/shoulder_run.gr2": "975d33759732c7597421480f74b1bc1637bc5b5f758e44022acaf7b5bc5a7118",
+  "files/art/WoL/units/artillery/Mussak/shoulder_shot.gr2": "12c2e0843f2ba91898bf0538c35df29799c19fb6bc8e5e3ed74bfd45d4bacd61",
+  "files/art/WoL/units/artillery/Mussak/shoulder_unit.gr2": "7a179f62a7a9084c854b728a089f3a938119dd5c05390792503bcf543bf3e288",
+  "files/art/WoL/units/artillery/Mussak/shoulder_walk.gr2": "3d34c05ea06210739bc58cdb07d9920ef6b4621e8e922cc261d8cdb528c22a4e",
+  "files/data/tactics/coheteHowitzer.tactics": "58a7b52f2c0f4727360d4d137ee68e6fd54249e825d21e4558a9a3f56ce67996"
+ },
+ "size": 555975,
+ "manual": "MANUAL.md"
+}

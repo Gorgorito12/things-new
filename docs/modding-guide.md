@@ -33,14 +33,27 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 |---|---|---|---|
 | Saturday 2026-12-26 11:00 | [`popCapBuildMessage`](#popcapbuildmessage) | Added. A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | A string with one `%s`, the building's name. |
 | Friday 2026-12-25 19:54 | [`healHitpointBars`](#healhitpointbars) | Added. A unit shows its floating HP bar while a healer or a healing building heals it, as it does for a moment when it is hit. | Nothing. |
+| Friday 2026-12-25 15:35 | [`overlappingGroups`](#overlappinggroups) | Filmed in WoL, with a control. A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. | The check box: `wol-fixes/control-groups`. |
+| Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Friday 2026-12-25 14:06 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
+| Friday 2026-12-25 14:06 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
+| Thursday 2026-12-24 18:59 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
+| Wednesday 2026-12-23 16:31 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
+| Tuesday 2026-12-22 12:40 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
+| Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
+| Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
+| Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
 | Saturday 2026-12-19 18:31 | [`trainTimeIncrease`](#traintimeincrease) | Added. `<TrainTimeIncrease>N</TrainTimeIncrease>` in a proto makes the unit take N % longer to train, or to spawn from a citadel's Maintain, for each one of it the player already has. | The tag on the protos that want it. |
-| Friday 2026-12-18 22:50 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
+| Saturday 2026-12-19 10:19 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
+| Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
+| Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
+| Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
+| Saturday 2026-12-19 08:30 | [`passiveAbilities`](#passiveabilities) | Added. Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. |
+| Saturday 2026-12-19 07:58 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Friday 2026-12-18 19:55 | [`trimDecks`](#trimdecks) | Added. A deck saved with more cards than its home city's limit loses the cards past it, from its end or its start: `trimDecks end` cuts a 25-card deck of a 22-card civ to its first 22 cards. | Nothing. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
-| Friday 2026-12-18 19:02 | [`lowHitpointHeal`](#lowhitpointheal) | Added. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | The tag on the protos, or a `Data` tech. |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
-| Friday 2026-12-18 18:53 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | The tag on the protos, or a `Data` tech. |
-| Friday 2026-12-18 18:48 | [`shieldAuras`](#shieldauras) | Added. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
 | Friday 2026-12-18 15:43 | [`wheelScrollsText`](#wheelscrollstext) | Added. The mouse wheel scrolls the text under the cursor, when it has a scroll bar. | Nothing. |
 | Friday 2026-12-18 15:25 | [`kothBaseProtection`](#kothbaseprotection) | Added. In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | Nothing. |
@@ -55,7 +68,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Wednesday 2026-12-16 11:36 | [`ifTechObtainableOverLimit`](#iftechobtainableoverlimit) | Added. A card with `YPIgnorePopCostBuildLimitFreeHCUnitIfTechObtainable` delivers its `FreeHomeCityUnitIfTechObtainable` units even over their build limit, as the other edition does. | The flag and the effects on the cards; the gate techs in the cfg line. |
 | Thursday 2026-12-10 19:49 | [`researchLimit`](#researchlimit) | Added. A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. |
 | Wednesday 2026-12-09 12:04 | [`broadsideArc`](#broadsidearc) | Added. A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). |
-| Wednesday 2026-12-09 12:04 | [`broadsideBothSides`](#broadsidebothsides) | Added. A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | The tag on the ships' broadside actions that want it. |
+| Wednesday 2026-12-09 12:04 | [`broadsideBothSides`](#broadsidebothsides) | Added. A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | The tag on the broadside actions that want it (the carreta pack's). |
 | Friday 2026-12-04 23:48 | [`loadingScreenCount`](#loadingscreencount) | Added. The loading screen picks one of N pictures instead of the stock 3. | Its pictures, `loading1024y0` to `loading1024y<N-1>` (WoL has 28). |
 | Tuesday 2026-12-01 14:44 | [`randomCivLobby`](#randomcivlobby) | Added. A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | Nothing; civs added later are included on their own. |
 | Tuesday 2026-12-01 14:44 | [`civlessPlayerGuard`](bug-fixes.md#civlessplayerguard) | Added. At the start of a game, a player whose civ the game cannot set (a Random Personality AI whose civs the other players hold) gets a civ drawn with the game's synced random numbers, instead of the game closing. | Nothing. |
@@ -71,8 +84,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-11-29 21:49 | [`civDeckSize`](#civdecksize) | Added. A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | Nothing. |
 | Sunday 2026-11-29 17:32 | [`rendererOption`](bug-fixes.md#rendereroption) | Filmed in WoL, with a control. Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | The field in `data\options.xml` and the `dxvk` folder. |
 | Saturday 2026-11-28 16:44 | [`techAgeRequirement`](#techagerequirement) | Added. A tech effect changes which age another tech requires, for the players it reaches: the `Data` subtype `AgeRequirement` (or `AllowedAge`) on a `Tech` target, `Absolute` to shift the age, `Assign` to set it. | The effects in techs or cards; `HCFerroCarril`'s `AllowedAge` works as written. |
-| Saturday 2026-11-28 13:54 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
-| Saturday 2026-11-28 11:51 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Saturday 2026-11-28 10:23 | [`handReachCharge`](#handreachcharge) | Filmed in WoL, with a control. A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | Nothing: it works on the reach the data already gives. |
 | Saturday 2026-11-28 10:23 | [`handChargeRetarget`](bug-fixes.md#handchargeretarget) | Filmed in WoL, with a control. Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | Nothing. |
 | Saturday 2026-11-28 10:20 | [`damagePropagation`](#damagepropagation) | Added. A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | `<DamagePropagation>` on the buildings in `protoy.xml`. |
@@ -105,7 +116,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-11-22 11:56 | [`scenarioCivs`](#scenariocivs) | Added. Reads a second civ file, `data\scenariocivs.xml`, after `civs.xml`: its civs come after the others (no ID moves), show in the scenario editor's list and not in the skirmish and lobby lists. | The file, with `<civ>` elements in `civs.xml`'s format. |
 | Saturday 2026-11-21 15:50 | [`autoScout`](#autoscout) | Filmed in WoL, with a control. A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. |
 | Saturday 2026-11-21 15:25 | [`overhealDecay`](#overhealdecay) | Filmed in WoL, with a control. The HP of those units above `InitialHitpoints` goes back down to it over time, at each proto's `<OverhealDecay>` rate (2 % a second by default), except while an own unit of a chosen type is near. | `overhealHitpointBars`; `<OverhealDecay>` where the default does not fit. |
-| Saturday 2026-11-21 15:25 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
 | Saturday 2026-11-21 15:06 | [`veterancyBonus`](#veterancybonus) | Filmed in WoL, with a control. `<VeterancyBonus>` rows make a proto stronger with its kills, a row with `tech=` only while the player has that tech; defaults by unit type, by civilization, added rows and rank names in `veterancy.xml`. | The rows on the protos that want them. |
 | Saturday 2026-11-21 12:11 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Filmed in WoL, with a control. Lets a ship's broadside fire from up to N muzzles per side instead of 6. | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. |
 | Saturday 2026-11-21 12:00 | [`overhealSources`](#overhealsources) | Filmed in WoL, with a control. Only heal actions with `<CanOverheal>1</CanOverheal>` heal those units above `InitialHitpoints`, up to their `<OverhealCap>`, and techs can turn it on or off; every other heal stops there. | `overhealHitpointBars`, and the tags on the `Heal` actions that may overheal. |
@@ -138,7 +148,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Thursday 2026-11-12 15:52 | [`stealthTargeting`](bug-fixes.md#stealthtargeting) | Filmed in WoL, with a control. A unit in stealth stays hidden from enemies, large units such as ships too, and no enemy attacks it while its player cannot see it. | Nothing. |
 | Thursday 2026-11-12 15:40 | [`researchGrants`](#researchgrants) | Filmed in WoL, with a control. A building with `<ResearchGrantInterval>` gathers grant points over game time, and each point makes one of its player's researches cheaper or free. | The tags on the buildings that grant; optional `Data` effects in `techtreey.xml`. |
 | Thursday 2026-11-12 13:25 | [`overhealHitpointBars`](#overhealhitpointbars) | Filmed in WoL, with a control. The HP bars and HP texts of marked units take `InitialHitpoints` as 100 %, not `MaxHitpoints`. | `MaxHitpoints` above `InitialHitpoints` on those units (no unit has it today), and the unit type on them, or an existing type such as `AbstractCavalryInfantry`. With `segment`, `art\ui\uhc\health_overheal.ddt` for the orange portrait end. |
-| Thursday 2026-11-12 11:40 | [`menuOptions`](bug-fixes.md#menuoptions) | Added. Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` at once, also during a match. | A field per key in `data\options.xml` (the pack `wol-fixes/options-menu` adds the rings' one). |
+| Thursday 2026-11-12 11:40 | [`menuOptions`](bug-fixes.md#menuoptions) | Added. Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` and the control groups of `overlappingGroups` at once, also during a match. | A field per key in `data\options.xml` (the packs `wol-fixes/options-menu` and `wol-fixes/control-groups` add those of the last two). |
 | Thursday 2026-11-12 08:17 | [`fastLastInLine`](bug-fixes.md#fastlastinline) | Added. Removes the freeze of a third of a second after each home city shipment of any player: the game's check of which tech of each line is the last one runs through a list instead of testing every tech against every other. | Nothing. |
 | Wednesday 2026-11-11 15:50 | [`smartHealTargets`](#smarthealtargets) | Filmed in WoL, with a control. A healer's automatic search heals the best candidate, not the first: listed unit types, then the lowest HP ratio, the nearest, the lowest unit ID; with `switch`, a running heal moves to a much worse unit. | Nothing (unit types or proto names are optional). |
 | Wednesday 2026-11-11 15:49 | [`healNonIdle`](#healnonidle) | Filmed in WoL, with a control. Lets healers marked with a unit type heal units that are busy (moving, fighting or doing something else); options pick the states and a lower rate on busy units. | That unit type on the healers in `protoy.xml`, or the name of an existing type (`xpMedicineMan`, `AbstractMonk`). |
@@ -2038,7 +2048,7 @@ kbUnitSyscalls
 
 *A unit protects the allies around it: part of every hit an enemy lands on them is taken by the protector instead.*
 
-**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Friday 2026-12-18 18:48
+**Added:** Friday 2026-12-18 18:48 · **Filmed in WoL:** Saturday 2026-12-19 08:36
 
 ![shieldAuras in WoL](media/shieldAuras-wol.gif)
 
@@ -2052,6 +2062,46 @@ has 69.0 of 132 left and the Envoy 199.0 of 220. [Full video (MP4)](media/shield
 *In WoL, key off (the same data and map):* the game does not know `Shield`, so the Skirmisher loses the whole 21 at each shot and
 the Envoy nothing. At 34 s the one aimed at has 48.0 left and the Envoy its 220; at 41 s it is down to 6.0. The ring shows here too: it comes from the aura, not from the key.
 [Full video (MP4)](media/shieldAuras-wol-control.mp4).
+
+![Team allies in WoL](media/shieldAuras-allies-wol.gif)
+
+*In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
+interface, player 1 Ethiopians; the Skirmishers are player 3's, its ally; a test tech with `ShieldAllies` is on):* the ally's
+Skirmishers wear the ring of player 1's Envoy, whose panel counts them. Each shot of the enemy Outpost costs the one it aims at 15.75
+and the Envoy 5.25. At 44 s the second one under fire has 53.2 of 132 left and the Envoy 149.8 of 220.
+[Full video (MP4)](media/shieldAuras-allies-wol.mp4).
+
+![Team allies in WoL, without it](media/shieldAuras-allies-wol-control.gif)
+
+*In WoL, the same scene and key without the tech:* the aura leaves the ally's units alone: no rings and no line in the panel. Each shot
+costs 21, the Envoy keeps its 220, and at 48 s the second Skirmisher is dead.
+[Full video (MP4)](media/shieldAuras-allies-wol-control.mp4).
+
+![The reflect in WoL](media/shieldAuras-reflect-wol.gif)
+
+*In WoL, with `shieldAuras log` (a scenario of a test map without AI, the minimised interface, player 1 Ethiopians; a test tech with
+`ShieldReflect` at 0.5 is on):* each shot of the Outpost, 21 after armor, costs the Skirmisher 15.75 and the Envoy 5.25, and the next log
+line gives the 10.50 that go back to the Outpost. The Skirmishers shoot at it too, so its HP falls by more than that: 1659.8 of
+2000 at 23 s, 1274.4 at 53 s. [Full video (MP4)](media/shieldAuras-reflect-wol.mp4).
+
+![The reflect in WoL, without it](media/shieldAuras-reflect-wol-control.gif)
+
+*In WoL, the same scene and key without the tech:* the shots are shared as before and nothing goes back; the Outpost loses only what the
+Skirmishers do to it, 1630.4 left at 32 s and 1498.4 at 48 s.
+[Full video (MP4)](media/shieldAuras-reflect-wol-control.mp4).
+
+![A tech that changes the share, in WoL](media/shieldAuras-techs-wol.gif)
+
+*In WoL, with `shieldAuras log` and the rows of [`minUIStats`](#minuistats) (a scenario of a test map without AI, the minimised
+interface, player 1 Ethiopians):* at 18 s a test tech with `ShieldShare` doubles the Envoy's share. The log lines go from 15.75 and
+5.25 of each shot of 21 to 10.50 and 10.50, and the Envoy's panel says `Aura protecting 3 units`, then 2 when one dies. At
+46 s the Skirmisher under fire has 90.0 of 132 and the Envoy 119.5 of 220. [Full video (MP4)](media/shieldAuras-techs-wol.mp4).
+
+![The same tech in WoL, key off](media/shieldAuras-techs-wol-control.gif)
+
+*In WoL, key off (the same data, map and tech):* the game knows neither the aura's type nor the tech's subtype: each shot costs the
+Skirmisher the whole 21, the Envoy keeps its 220, and its panel has no aura line. At 45 s the second Skirmisher dies. The
+rings come from the aura, not from the key. [Full video (MP4)](media/shieldAuras-techs-wol-control.mp4).
 
 ```
 shieldAuras [stack] [armor] [log]
@@ -2074,6 +2124,46 @@ shieldAuras [stack] [armor] [log]
 
 and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 
+- **Which hits (optional):** `<ShieldDamageType>Ranged, Siege</ShieldDamageType>` in the same action, after its `<Name>`,
+  shares only the hits of those damage types (the names of `damagetypes.xml`; the tag can also be repeated). Without it, all.
+  With several carriers, only those that share the hit's type are compared.
+- **Techs:** `ShieldShare` is a new `Data` subtype for the share, and the game's own `MaximumRange` changes the radius. Both
+  reach the units already on the map at once, with this key on:
+
+  ```xml
+  <!-- 0.25 becomes 0.50, and the radius 12 m becomes 24 m -->
+  <Effect type="Data" amount="2.00" subtype="ShieldShare" action="ShieldAura" relativity="BasePercent">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  <Effect type="Data" amount="12.00" subtype="MaximumRange" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  Without the key, the game gives a live aura its radius only once, when the unit appears. An aura with `<Active>0</Active>`
+  starts with a tech's `ActionEnable`.
+- **Reflect (optional, off by default):** `<ShieldReflect>0.5</ShieldReflect>` in the action deals that part of each shared hit, the
+  unit's and the carrier's parts together, back to the attacker. A tech turns it on or changes it with the new `Data` subtype
+  `ShieldReflect`:
+
+  ```xml
+  <Effect type="Data" amount="0.50" subtype="ShieldReflect" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  - The attacker takes it as dealt, without its armor, at any distance: a Falconet or an Outpost too.
+  - It is the carrier's damage: a kill counts for the carrier and its player.
+  - It is never shared or reflected again, so two carriers facing each other do not loop.
+  - Of several carriers that pay, the largest reflect counts, once. A hit that the aura does not share is not reflected.
+  - An attacker that died, is inside a building or is no longer an enemy when its shot lands takes nothing.
+- **Team allies (optional, off by default):** `<ShieldAllies>1</ShieldAllies>` in the action, or a tech with the new `Data` subtype
+  `ShieldAllies`, makes the aura protect the units of allied players as well, of the same types and within the same radius:
+
+  ```xml
+  <Effect type="Data" amount="1.00" subtype="ShieldAllies" action="ShieldAura" relativity="Absolute">
+      <Target type="ProtoUnit">Envoy</Target></Effect>
+  ```
+
+  The alliance is checked at every hit, so it ends with the alliance. Player 0's units are never protected.
+  [`auraStacking`](#aurastacking)'s `<ForbidUnitType>` leaves out allied units too.
 - **It does not turn shots away.** DE's passive "Deflection" is this aura: its guide says `Shield` "redirects damage received by
   targeted units by the rate defined in ModifyMultiplier". DE gives it 0.25 within 12 m on most carriers, 0.20 and 0.30 on
   the mercenary wagon, and 32 m on its battleship.
@@ -2089,10 +2179,11 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
 - **What is shared:** the hits of enemies and of treasure guardians, area attacks included (each unit hit shares its own). Not
   shared: the ticks of [`damageOverTime`](#damageovertime), hits from the owner or an ally, and a hit on a building that
   [`damagePropagation`](#damagepropagation) already shares.
-- **Whom it protects:** the carrier's own player's units, not those of a team ally: the game's auras reach the same player, or
-  enemies with `<TargetEnemy>`, and an enemy is never paid for.
+- **Whom it protects:** the carrier's own player's units, and with `<ShieldAllies>` those of its allies; the game's auras reach only
+  the same player, or enemies with `<TargetEnemy>`, and an enemy is never paid for.
 - **The rest is the game's own aura:** `<Active>0</Active>` until a tech turns it on, the model on the protected units. [`auraStacking`](#aurastacking) adds `<ForbidUnitType>` to leave units out, as DE does with its Guardians.
-- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras.
+- **In the panel,** [`minUIStats`](#minuistats) writes `25% shielded` on a protected unit, beside our other auras, and
+  `protecting 5 units` on the carrier.
 - **What DE does not say:** its code for this is not readable, so the armor of the carrier, several carriers and the minimum of 5 %
   are our choice, not DE's; the two options cover the other readings.
 - **Changes the simulation:** every player needs the same setting and data.
@@ -2104,9 +2195,21 @@ and `<action>ShieldAura</action>` in each `<tactic>` in which the unit protects.
   (132 and 44 of a hit of 176) and an Outpost; a cavalry unit, not of the aura's type, and an infantryman 30 m away took
   whole hits; a carrier with 2 HP left took 2.00, died, and the next hits were whole; a game saved and loaded went on sharing; the same in
   `dinput8.dll` beside WoL's own DLL (`engine-ext.cfg`).
-  Not tested: multiplayer, recorded games, a converted unit, treasure guardians, and an aura a tech turns on.
+  2026-12-19, on test maps: an aura of `Ranged` shared a Crossbowman's hits and not an Uhlan's, one of `Hand, Siege` a
+  Falconet's shell (132 and 88 of 220) and not a Crossbowman's arrows; `ShieldShare` turned 15.75 and 5.25 into 10.50 and 10.50
+  from the next shot, `MaximumRange` took the aura of an Envoy already there from 12 to 24 m; `ActionEnable` turned
+  one on; three Outlaws of player 0 (21.00 and 7.00 of 28); a carrier converted by the enemy stopped paying at once, and a unit converted by the enemy took its old side's whole
+  hits; a save and a load kept the techs' share and radius.
+  The reflect: Crossbowmen took 6.30 for hits of 12.60 and an Outpost 10.50 for 21; a Falconet with 10 HP left died of its own
+  shell and the kill was the carrier's; two groups with a reflecting carrier each, 18 units a side, fought without a loop or a
+  crash; a Falconet that died with a shell in the air took nothing.
+  Allies, three players: a Skirmisher of the ally beside a carrier with the tag, or with the tech, lost 15.75 of 21 and the
+  carrier 5.25; beside a carrier without either, the whole 21. With `auraStacking` on and `<ForbidUnitType>Skirmisher</ForbidUnitType>`,
+  the aura left out the Skirmishers of both players and protected the ally's Crossbowman.
+  Not tested: multiplayer, recorded games, and an attacker that enters a building while its shot is in the air.
 - **Performance** (2026-12-18, `legacybench.py`, a saved fight with three kinds of carrier, three 30 s runs each, in turns): median
-  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both.
+  751 fps with the key (696 to 764) and 752 without (712 to 757); the update 0.34 ms in both. Measured before the additions of
+  2026-12-19 (types, techs, reflect, allies), not after.
 
 #### auraStacking
 
@@ -3730,17 +3833,22 @@ Attacks, armor, and what a hit does.
 | [`spreadAnyAccuracy`](#spreadanyaccuracy) | Reads `<maxspread>` and `<spreadfactor>`, which 317 of WoL's tactics files have and the exe ignores, for every miss, and makes every shot of marked units, `InstantBallistics` included, scatter like that whatever their accuracy and hit what it lands on. | **new** | The tags are there; the unit type or proto name of the units that should always scatter, in the cfg. | confirmed (single player) |
 | [`accuracyTechs`](#accuracytechs) | A tech can change an action's `<Accuracy>`, with a `Data` effect of subtype `Accuracy`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`containedUnitsROF`](#containedunitsrof) | An attack with `<ScaleByContainedUnits target="ROF">` fires faster with the units inside: its ROF is divided by their number, at most `<DamageFactorCap>`. | **new** | The attribute on the attacks that want it (none has it today). | confirmed |
-| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`desperateFight`](#desperatefight) | A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. The unit panel shows it. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
 | [`numberOfShots`](#numberofshots) | An attack with `<NumberOfShots>` fires that many shots, `<ShotInterval>` seconds apart, keeping its firing pose between them (`<BurstPose>`), before its reload; with `projectiles`, `<NumberProjectiles>` launches that many projectiles per shot. | **new** | The tags on the attacks that want them; `projectiles` reads the `numberprojectiles` WoL's tactics already have. | confirmed (single player) |
 | [`multiLaunchpoint`](#multilaunchpoint) | A building with several launch points fires from each one on its own, each at the building's ROF, staggered, at the best target inside its own cone, so a fort surrounded on all sides fires all its cannons. | **new** | `<MultiLaunchpoint>1</MultiLaunchpoint>` in the building's attack action, or a card with the `Data` subtype `MultiLaunchpoint`; for the panel row's icon, the release's `art\ui\uhc\stat_icon_launchpoints.ddt`. | confirmed (single player) |
 | [`retargetInAction`](#retargetinaction) | An attack with `<RetargetInAction>1</RetargetInAction>` whose target dies before the last shot of its attack animation (a machine gun's Attack tags, a burst's quick shot) fires the rest at a new target in range, instead of losing them. | **new** | The tag on the attacks that want it (the machine guns' `CannonAttack` in `organGun.tactics`). | confirmed (single player) |
 | [`handReachCharge`](#handreachcharge) | A hand attack with more reach than 2.5 m (the Nowkar's 4 m lance, the Jamal after `HCAzzagayah`) walks in to its minimum range in a charge instead of stopping at its full reach, so the riders behind it find room to strike over it; a rider blocked inside its reach strikes from where it stands. | **new** | Nothing: it works on the reach the data already gives. | confirmed (single player) |
 | [`powerShots`](#powershots) | An ability's attack (an explorer's "Hammer Fanning") with `<PowerShots>N</PowerShots>` fires a shot at each Attack tag of its animation, up to N a use, instead of only the first. | **new** | The tag on the abilities' attacks (the Explorer's `SharpshooterAttack` and `CrackshotAttack`): the `wol-fixes/hammer-fanning` pack. | confirmed (single player) |
+| [`movingAttack`](#movingattack) | A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | **new** | The tag on the protos, or a `Data` tech (a card). | confirmed (single player) |
 | [`attackTargetLock`](#attacktargetlock) | An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | **new** | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). | confirmed (single player) |
+| [`returningProjectile`](#returningprojectile) | An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | **new** | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. | confirmed (single player) |
+| [`groupKeepsPace`](#groupkeepspace) | A group of only the listed units walks on at its own pace after an order instead of forming up again first. | **new** | Nothing. | confirmed (single player) |
 | [`turretArc`](#turretarc) | An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | **new** | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). | confirmed (single player) |
-| [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | not yet tested in game |
-| [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the ships' broadside actions that want it. | not yet tested in game |
+| [`landBroadside`](#landbroadside) | A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | **new** | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. | confirmed (single player) |
+| [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | partly confirmed (on land only; see its section) |
+| [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the broadside actions that want it (the carreta pack's). | confirmed (single player, on land) |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
+| [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | **new** | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). | confirmed (single player) |
 | [`broadsideSoundSet`](#broadsidesoundset) | A `BroadsideAttack` action plays the sound set of its `<BroadsideSoundSet>` at each shot instead of `ShipCannonShoot`. | **new** | The tag on the rocket ships' actions in `frigate.tactics` (`RangedAttackRocket`, `BroadsideAttackRocket`). | confirmed (single player) |
 | [`cantBeSlowed`](#cantbeslowed) | A unit with the type `CantBeSlowed` ignores `TargetSpeedBoost`; the attacker's type `CannotSnare` was retired on 2026-11-21 (take the snare out of the attack in its tactics). | **new** | The type on the protos that want it. | confirmed |
 | [`killBountyTechs`, `resourceBounty` and `teamKillBounty`](#killbountytechs-resourcebounty-and-teamkillbounty) | Techs change a proto's `<Bounty>`, `<Bounty resourcetype>` pays a resource, and the type `TeamKillBounty` pays the killer's whole team. | **new** | The effects and tags. Turning on `killBountyTechs` turns on WoL's 10 `subtype='Bounty'` effects. | confirmed |
@@ -3750,7 +3858,8 @@ Attacks, armor, and what a hit does.
 | [`partisans`](#partisans) | The guerrilla of a destroyed building per civ: `<CivPartisan civ>` on the building gives each civ its own unit and count, `Data` techs change them, and `<PartisanNearby>` on a civ makes each of its nearby buildings with a guerrilla give its own, which walks to that building's gather point, the destroyed one giving none, and its `cooldown` attribute makes each of them wait that many seconds before it gives again, which a tech can change. | **new** | `<CivPartisan>` on the building in `protoy.xml`; `<PartisanNearby cooldown>` on the civ in `civs.xml`; the techs in `techtreey.xml`. | confirmed (single player) |
 | [`damagePropagation`](#damagepropagation) | A hit on a building of a chain of touching buildings with `<DamagePropagation>` (walls, or buildings placed side by side) is shared by the whole chain: split equally by default, or copied to every piece with `mode="copy"`, per civ. | **new** | `<DamagePropagation>` on the buildings in `protoy.xml`. | confirmed (single player) |
 | [`shieldAuras`](#shieldauras) | An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | **new** | The aura on the units that want it, in their tactics. | confirmed (single player) |
-| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`lowHitpointHeal`](#lowhitpointheal) | A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. Options: a heal bit by bit, a limit of uses, surviving a deadly hit, kills that shorten the wait. The unit panel shows it. | **new** | The tag on the protos, or a `Data` tech. | confirmed (single player) |
+| [`passiveAbilities`](#passiveabilities) | Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | **new** | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. | confirmed (single player) |
 | [`removeConversionRestriction`](#removeconversionrestriction) | Lets `ConvertGuardian` convert any unit, not only treasure guardians. | **in `wol.cfg`** | Nothing. | not confirmed |
 | [`customImpactTypes`](#customimpacttypes) | New impact type names, after the game's 15, for `impacttype` in a `.dmg`, `<ImpactType>` and the elements of an `.impacteffect`. | **new** | The names in the cfg, their elements in the `.impacteffect` files (compiled to `.xmb`), and `impacttype` in the `.dmg`. | confirmed (single player, picture; sound not filmed) |
 
@@ -3758,7 +3867,32 @@ Attacks, armor, and what a hit does.
 
 *A unit can deal area damage around itself when it dies, and the blast shows on the unit that dies, over the whole of a building.*
 
-**Added:** Thursday 2026-11-05 10:21 · **Filmed in WoL:** Saturday 2026-11-21 15:25
+**Added:** Thursday 2026-11-05 10:21 · **Filmed in WoL:** Saturday 2026-12-19 07:58
+
+![detonationDeath falloff in WoL](media/detonationDeath-falloff-wol.gif)
+
+*In WoL, with `detonationDeath log` (2026-12-19, Canadians; a `FrenchHouse` whose blast is 300 Siege, `DamageArea` 12,
+`GAIASelfAllyEnemy`, the dynamite effect):* a trigger destroys the house in the middle. Everything around it is hurt, own,
+enemy and Gaia's alike, and the closer it stands the more it loses: own house at 4.5 m, 74 % of the blast (220.9 HP); Gaia
+wagon at 4.6 m, 73 % (174.9, its siege armor counted); own wagon at 6.8 m, 60 % (143.2); Gaia wagon at 8.6 m, 49 % (118.4); own
+wagon at 10.6 m, 38 % (90.1); enemy house at 11.3 m, 33 % (100.0). [Full video (MP4)](media/detonationDeath-falloff-wol.mp4).
+
+![detonationDeath falloff in WoL, key off](media/detonationDeath-falloff-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the house falls, nothing explodes and nobody loses HP.
+[Full video (MP4)](media/detonationDeath-falloff-wol-control.mp4).
+
+![detonationDeath with a tech button in WoL](media/detonationDeath-tech-wol.gif)
+
+*In WoL, with `detonationDeath log` (2026-12-19, Canadians; the Scorched Earth example below, on a `FrenchHouse`):* a click on
+the button, 100 gold, 5 seconds in the queue, and the house blows up (`a tech of its own`). The own wagon at 4.9 m loses 170.4
+HP, the own house at 10.0 m 123.2 and the enemy house at 12.0 m 87.9; the two enemy halberdiers had walked out of reach.
+[Full video (MP4)](media/detonationDeath-tech-wol.mp4).
+
+![detonationDeath with a tech button in WoL, key off](media/detonationDeath-tech-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the research ends and the house stays.
+[Full video (MP4)](media/detonationDeath-tech-wol-control.mp4).
 
 ![detonationDeath on a building in WoL](media/detonationDeath-building-wol.gif)
 
@@ -3889,7 +4023,39 @@ detonationDeath [log]
   (since 2026-11-13; before, a trigger `Kill` counted as a delete): it detonates like a death, without
   `<DetonationCommand>`, and the log line ends in `(a trigger's Kill)`.
 - **Chains:** a unit that dies from a blast fires too, later in the same pass of the game's kill queue, not inside the blast.
-- **Friendly fire:** `DamageFlags` decides it, as on any attack. {FF}
+- **The closer, the more damage (2026-12-19):** the game's area damage already does this, so there is no tag of ours for it.
+  With nothing else written, a victim takes 100 % at the centre of the unit that dies, down in a straight line to 0 at
+  `DamageArea` × 1.41 (29 % at `DamageArea` itself, so units a bit past it are hit too). Two stock tags of the action in the
+  tactics file choose another shape, and a stock proto flag turns it off:
+
+  | What you want | What to write | Share of the damage at 3 / 6 / 9 / 12 / 15 m, `DamageArea` 12 |
+  |---|---|---|
+  | The game's own falloff | nothing | 82 / 65 / 47 / 29 / 12 % |
+  | Half the damage at 6 m, nothing from 12 m on | `<OuterDamageAreaDistance>6</OuterDamageAreaDistance>` `<OuterDamageAreaFactor>0.5</OuterDamageAreaFactor>` | 75 / 50 / 25 / 0 / 0 % |
+  | A share of 30 % at the edge, and nothing past it | `<DamageArea>` 12.1, `<OuterDamageAreaDistance>12</OuterDamageAreaDistance>` `<OuterDamageAreaFactor>0.3</OuterDamageAreaFactor>` | 83 / 65 / 48 / 30 / 0 % |
+  | The same damage everywhere | `<Flag>AreaDamageConstant</Flag>` in the proto of the unit that dies | 100 % up to `DamageArea` × 1.41 |
+
+  From the centre to `OuterDamageAreaDistance` the share goes in a straight line from 100 % to `OuterDamageAreaFactor`; from
+  there to `DamageArea`, in another line, to 0. With `OuterDamageAreaDistance` nothing past `DamageArea` is hit.
+- **From where it is measured:** from the **centre** of the unit that dies to the **edge** of the victim (for a building, its wall).
+  So a wide building uses up part of the way: the wall of a `Barracks` is 4 m from its centre, so a unit that touches it is
+  already at 4 m. Add the building's `ObstructionRadiusX` to the distances you have in mind.
+- **Friend and foe:** `<DamageFlags>` decides who is hurt, as on any attack. To hurt everybody:
+
+  ```xml
+  <DamageFlags>GAIASelfAllyEnemy</DamageFlags>
+  ```
+
+  Leaving `<DamageFlags>` out does the same. The words add up, and **your own units need both `Self` and `Ally`**: with `Self`
+  alone they take nothing. Units and buildings follow the same rule, and the unit that dies never counts.
+
+  | `<DamageFlags>` | Own | Allied | Enemy | Gaia |
+  |---|---|---|---|---|
+  | `GAIASelfAllyEnemy`, or no tag | yes | yes | yes | yes |
+  | `SelfAllyEnemy` | yes | yes | yes | no |
+  | `GAIAEnemy` (most attacks) | no | no | yes | yes |
+  | `AllyEnemy` | no | yes | yes | no |
+  | `SelfEnemy` | **no** | no | yes | no |
 - **On screen (2026-11-13):** the blast plays the action's own `<impacteffect>` (the one in its tactics file) where the
   unit stood, as when a shot lands on the ground there: a mortar's impact effect, or the dynamite of WoL's miners and engineers, gives a mortar explosion
   with its sound, on grass, dirt, snow or water as the ground is. An action without `<impacteffect>` (`Build`) shows
@@ -3933,12 +4099,76 @@ detonationDeath [log]
   Only `<DetonationProtoAction>` is needed for any of them: a threshold or a command without it does nothing.
   `<DetonationImpactEffect>` (above, "On screen") and `<DetonationOnKnockout>` (above, `KnockoutDeath`) are the fifth
   and sixth; they too need `<DetonationProtoAction>`.
-  at an HP ratio) and `DetonationHitpointDecay`. Without the threshold, one tag is the whole of it: there is no flag to set.
+- **A tech that blows up its building (2026-12-19):** `<DetonateBuilding>1</DetonateBuilding>` in a `<Tech>`. When its research
+  ends, the building that researched it dies and fires its `<DetonationProtoAction>`. The cost, the icon, the rollover and the
+  time of the button are the tech's. Full example below.
+  - **Every building can use it** with the stock `<Flag>YPInfiniteTech</Flag>`: without it, the button is gone for the whole
+    civ after the first one. With `<Flag>ResearchInAllSelected</Flag>` (the key
+    [`researchInAllSelected`](#researchinallselected)) one click starts it in every building selected, each paying its cost.
+  - **Cancelling** the research in the queue refunds it, as for any tech.
+  - **Put the button only on protos with `<DetonationProtoAction>`.** In a building that has none, or whose action is not active
+    for its player, the research ends, the cost is spent, the building stays and the log says why.
+  - **Only a research in a building counts.** The same tech given by a shipment, a trigger or another tech's `TechStatus` detonates
+    nothing. Nor does a levy-style command of `protounitcommands.xml` with an `<associatedtech>`: the game never activates that
+    tech, it only charges it. The `<Tech>` row in the proto does the levy's job here.
 - **Multiplayer:** it changes the simulation: every player needs the same setting and data.
-- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout are on`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, and with `log`: `detonationDeath: proto 294 fires Build` and
+
+**Scorched Earth, the whole of it.** A button in the `House` that blows it up after 5 seconds, for 100 gold, and hurts friend and
+foe. Four places to edit; no new art (the dynamite icon and effect are WoL's):
+
+```xml
+<!-- 1. tactics\house.tactics: the blast. A new action, in no <tactic>, so the house never attacks with it -->
+<action>
+    <name stringid="38118">ScorchedEarth</name>
+    <type>Attack</type>
+    <rate type="All">1.0</rate>
+    <impacteffect>effects\impacts\dynamite</impacteffect>
+    <!-- optional, another falloff: <outerdamageareadistance>6.0</outerdamageareadistance> <outerdamageareafactor>0.5</outerdamageareafactor> -->
+</action>
+
+<!-- 2. protoy.xml, in <Unit name="House">: which action is its blast, its damage, and the button -->
+<DetonationProtoAction>ScorchedEarth</DetonationProtoAction>
+<Tech row="0" page="1" column="0">ScorchedEarth</Tech>
+<ProtoAction>
+    <Name>ScorchedEarth</Name>
+    <Damage>300.000000</Damage>
+    <DamageType>Siege</DamageType>
+    <DamageArea>12.000000</DamageArea>
+    <DamageFlags>GAIASelfAllyEnemy</DamageFlags>
+</ProtoAction>
+
+<!-- 3. techtreey.xml: the button itself (give it a DBID and string IDs of yours) -->
+<Tech name='ScorchedEarth' type='Normal'>
+    <DBID>57576401</DBID>
+    <DisplayNameID>957601</DisplayNameID>
+    <Cost resourcetype='Gold'>100.0000</Cost>
+    <ResearchPoints>5.0000</ResearchPoints>
+    <Status>OBTAINABLE</Status>
+    <Icon>WoL\ui\techs\euros\dynamite</Icon>
+    <RolloverTextID>957602</RolloverTextID>
+    <Flag>YPInfiniteTech</Flag>
+    <Flag>ResearchInAllSelected</Flag>
+    <DetonateBuilding>1</DetonateBuilding>
+</Tech>
+
+<!-- 4. stringtabley.xml -->
+<String _locID='957601'>Scorched Earth</String>
+<String _locID='957602'>Blows this building up. It damages every unit and building nearby, yours included: the closer, the more damage.</String>
+```
+
+- **It also fires when the enemy destroys the house:** that is what `<DetonationProtoAction>` does. The tag on the proto is needed
+  for the button too.
+- **For one civ only:** give the tech `<Status>UNOBTAINABLE</Status>` and make it obtainable in that civ's start tech; and, so the
+  other civs' houses do not blow up when they fall, add `<active>0</active>` to the action and turn it on with
+  `ActionEnable` in the same start tech ("One civ only" above).
+- **A proto with no `<Tactics>`** (`HouseMed`) needs one first: an action that its tactics file does not list does nothing.
+- **A free button that acts at once** needs no tech: `<DetonationCommand>` below, on a command that deletes the unit.
+
+- **Log:** `detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout and the tech tag DetonateBuilding are on`, at the first research that ends in a building `detonationDeath: tech 10542 (ScorchedEarth) detonates the building that researches it`, with `log` `unit 65, proto 3084 researched tech 10542: kill queued` and a blast line ending in `(a tech of its own)`, and without `log` `… but its proto has no <DetonationProtoAction> it can fire: it stays` / `but its blast's action is not active for its player: it stays`, in game `knocked out (KnockoutDeath), no blast` and a blast line ending in `(a trigger's Kill)`, with `log` `detonationDeath: proto 298 detonates when knocked out`, with `log` `detonationDeath: proto 714: its blast plays the impact effect effects\impacts\mortar (11)` / `its blast plays no impact effect`, and without `log` `<DetonationImpactEffect> X is not an impact effect, ignored`; with `log` `detonationDeath: proto 296 detonates on its command Detonate (a delete)` / `detonates at 25 % of its hit points` / `loses 100.00 hit points a second under its threshold`, and in game `detonationDeath: unit 0, proto 323: HP 79.5 of 165.0 (48 %) under the threshold 50 %: kill queued`, `… loses 100.00 HP a second from here`, `unit 0 decayed to 0: kill queued`, a blast line ending in `(a delete)`, or `deleted without a DetonationCommand, no blast`, with `log` `detonationDeath: proto 294 fires Build`, and for each blast
+  `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 4 points over its footprint`; kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen), followed by one line per victim:
+  `detonationDeath:   unit 7 (CoveredWagon) of player 2 at 2.6 m: 85 % of the blast, 67.7 damage` (up to 400 in a match).
 - **Performance:** every loss of hit points asks the tag table once (a map lookup by proto ID), and the decay walks only
   the decaying units each world update. Measured with `perfprobe.py` (60 s, 30 Pikemen against 30, no tag on them): key on 1467 fps, main thread 79 %, longest frame 2.5 s (the load) and no frame over 50 ms after it; key off 1444 fps, 81 %, 3.7 s. With 30 Musketeers of 4000 HP against 30 that carry a threshold and a decay of 100 HP/s the game ran at 640 fps against 1461 and the render time tripled: that is the decaying units themselves (the HP setter's damage visuals on 30 units every update), not the hook, which runs on untagged units at no measurable cost.
-  `detonationDeath: unit 8, proto 294, at 195.0, 45.0, kill flags 0 0 0; blast drawn at 1 point` (a building: `blast drawn at 9 points over its footprint`). Kill flags 1 0 0: a trigger's kill; 0 0 0 anything else seen.
 ![detonationDeath threshold and decay in WoL](media/detonationDeath-threshold-wol.gif)
 
 *In WoL, with `detonationDeath log` (2026-11-21, a scenario; a Musketeer of 4000 HP, threshold 0.25, decay 100,
@@ -3964,6 +4194,23 @@ blast drawn at 1 point`. [Full video (MP4)](media/detonationDeath-command-wol.mp
 with no line.
 [Full video (MP4)](media/detonationDeath-command-wol-control.mp4).
 
+- **Tested in WoL (2026-12-19, the tech button, the falloff and `DamageFlags`; Canadians against the French):** the videos above, and with
+  the log of every victim:
+  - three houses selected and one click: the three blow up 5 seconds later;
+  - a game saved with the research running and loaded from inside the match: the house blows up when it ends, and so does another
+    house that starts it after the load;
+  - the same tech set active by a trigger: nothing. In a house with no `<DetonationProtoAction>`, and in one whose action has
+    `<active>0</active>`: the house stays and the log says why;
+  - the falloff with no tag, with `OuterDamageAreaDistance` 6 and factor 0.5, and with `AreaDamageConstant`: the shares of the table;
+  - `DamageFlags`: own, enemy and Gaia units and houses for every row of the table, and allied ones (a `Diplomacy` trigger) with
+    `GAIASelfAllyEnemy`; the other cells of the Allied column follow from the code;
+  - with `shieldAuras`: a Halberdier beside a 25 % carrier takes 181.2 and the carrier 60.4, together the 241.5 of its distance;
+  - with [`timedTechs`](#timedtechs), which now shares the hook: a house with 10 room for a while that blows up gives the room back at
+    once, and another one keeps it until its time is over;
+  - beside WoL's own `uhc.dll` (our `dinput8.dll`): the button works the same;
+  - a match against an AI on ESOC Arkansas, saved and loaded, with the test data on: no XS error.
+
+  Not tested: multiplayer, and `damagePropagation` together with a blast.
 - **Tested in WoL (2026-11-21, the blast on the unit that dies, JTMaston's #86):** the two videos above. The damage is
   the same as before the change: with the build of 2026-11-20 and the same data and scene, the eleven wagons ended at the
   same HP to the tenth (217.6 to 243.2). The area damage was read in REA: it draws nothing on the units it hits (they
@@ -4133,7 +4380,7 @@ criticalSoundSet <UnitType> <SoundSet>   one line per unit type; the first match
   the tags at 50 % under four Musketeers rolled 197 times and dodged 106.
 - **Their tech subtypes (2026-11-05):** `subtype='EnableDodge'` (`Assign` 0 off, else on; base: the tag) and
   `subtype='DodgeChance'` (the percent; base: the tag's, or 15) as `Data` effects on a proto change that for one
-  player's copy. The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. The log calls those rolls `CanDodgeAttacks, by tech`. In WoL
+  player's copy. The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. The log calls those rolls `CanDodgeAttacks, by tech`. In WoL
   (2026-11-05) `DodgeChance` 90 (`Assign`) on player 1: its Pikemen rolled 78 times at 90.0 %, player 2's 116 times
   at the tag's 50.0 %.
 - **WoL needs:** a type or proto name in the cfg (`dodgeAnyUnit Settler`, `dodgeAnyUnit AbstractInfantry`)
@@ -4779,21 +5026,29 @@ containedUnitsROF [log]
 
 *A unit close to death fights harder: it attacks faster under half of its hit points, and faster still under 30 %.*
 
-**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Friday 2026-12-18 18:53
+**Added:** Friday 2026-12-18 18:49 · **Filmed in WoL:** Saturday 2026-12-19 09:22
 
 ![desperateFight in WoL](media/desperateFight-wol.gif)
 
 *In WoL, with `desperateFight log` and `<DesperateFight/>` on the `Halberdier` (a skirmish on a test map, the minimised
-interface, British against a German AI):* three pairs of British Halberdiers, selected, throw torches at a German House
-each. The pair at the top left has 20 % of its hit points (a throw every 2 s), the middle one 40 % (2.4 s) and the one at
-the bottom right 100 % (3 s). The House of the first pair falls at about 37 s of game time and the next one about five seconds later;
-the third still stands with 120 hit points when the video ends. At two and a half times the speed.
-[Full video (MP4)](media/desperateFight-wol.mp4).
+interface, Chinese against a German AI):* three pairs of Halberdiers throw torches at an enemy House each. The pair at the
+top left, selected, has 20 % of its hit points (a throw every 2 s; the panel says `Attack speed x1.5` and 2 beside the
+siege attack), the middle one 40 % (2.4 s) and the one at the bottom right 100 % (3 s). The House of the first pair falls
+at about 36 s of game time and the next one at about 41 s; the third still has 48 hit points at 46 s. At two and a half
+times the speed. [Full video (MP4)](media/desperateFight-wol.mp4).
 
 ![desperateFight in WoL, key off](media/desperateFight-wol-control.gif)
 
-*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, and the three Houses go down
-together: at 48 s of game time each has 120 hit points left. The same speed. [Full video (MP4)](media/desperateFight-wol-control.mp4).
+*In WoL, key off (the same scene, the same hit points):* every pair throws every 3 s, the panel says 3, and the three
+Houses lose the same: at 42.4 s of game time they have 228, 228 and 192 hit points left. The same speed.
+[Full video (MP4)](media/desperateFight-wol-control.mp4).
+
+![desperateFight in WoL: a tech changes the factor](media/desperateFight-tech-wol.gif)
+
+*In WoL, a tech with `DesperateFightFactor` (Chinese against a German AI):* a `Dragoon` at 45 % of its hit points fires at
+a House every 2.4 s, `Attack speed x1.25` in the panel. At 20 s of game time a tech sets the factor of the step of 50 % to
+2: the panel changes to `x2` and 1.50, and the Dragoon fires every 1.5 s. At twice the speed.
+[Full video (MP4)](media/desperateFight-tech-wol.mp4).
 
 ```
 desperateFight [log]
@@ -4813,6 +5068,12 @@ desperateFight [log]
 <!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
 <Effect type='Data' amount='1.00' subtype='DesperateFight' relativity='Absolute'>
   <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+<!-- changes its numbers: here the step of 30 % goes from x1.5 to x1.75, and the step of 50 % starts at 60 % -->
+<Effect type='Data' amount='0.25' subtype='DesperateFightFactor' relativity='Absolute' step='0.3'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.60' subtype='DesperateFightBelow' relativity='Assign' step='0.5'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
 ```
 
 - **The values:** `below` is a share of the unit's hit points, above 0 and up to 1. The text is how many times as often it
@@ -4820,14 +5081,23 @@ desperateFight [log]
   is under decides, so the factors do not multiply. The request names the thresholds but no amounts: 1.25 and 1.5 are
   ours, so change them as you need.
 - **What gets faster:** every attack with a ROF, melee and ranged, and its animation. The damage of each hit stays the same.
+  A ship's broadside too (2026-12-19): the game fires its cannons at random moments, on average one ROF apart, and the
+  factor shortens those gaps. Before that date a ship with the tag kept its normal rate.
 - **It follows the hit points:** a healed unit goes back to its normal rate at its next attack.
-- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
-  no tag it uses the default ones.
+- **By tech:** `DesperateFight` turns the ability on or off for a player's units. On a proto with no tag it uses the default
+  values. `DesperateFightFactor` and `DesperateFightBelow` (2026-12-19) change its factors and thresholds, with the
+  relativities of any `Data` effect (`Absolute` adds, `Percent` multiplies, `BasePercent` adds a share of the tag's value,
+  `Assign` sets). `step` names the threshold as the data writes it, also after a tech moved it; without `step` the effect
+  changes every threshold. A `step` the unit does not have changes nothing and is named in the log. They do not turn the
+  ability on.
+- **In the panel** (2026-12-19), [`minUIStats`](#minuistats) writes `Attack speed x1.5` under the unit's name while the ability
+  acts, and the ROF beside each attack is the real one at that moment. The [`min-ui`](../wol-fixes/min-ui/README.txt) pack
+  has the row; in your own `minuirows.xml` the item is `{desperateFight}`.
 - **With other keys:** [`containedUnitsROF`](#containedunitsrof) and [`numberOfShots`](#numberofshots) change the interval
   first, then this factor divides it. Rate of fire techs and auras still multiply the result. For a unit marked by
   [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without the overheal.
-- **Not covered:** the panel still shows the data's ROF, and nothing on the unit tells that the ability is active. An attack
-  whose ROF comes from something other than its action (an ability's own) is not changed.
+- **Not covered:** nothing on the unit itself tells that the ability is active. An attack whose ROF comes from something other
+  than its action (an ability's own) is not changed.
 - **Saved games:** nothing to save; a tech's effect is applied again by the game when it loads.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `desperateFight: applied`. With `log`, the tags read and each change of a unit's rate (up to 400): `unit 16
@@ -4845,12 +5115,21 @@ desperateFight [log]
   - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`) and with `containedUnitsROF` and
     `numberOfShots` on: 14 shots in 29 s at 20 % of the hit points;
   - a wrong tag (`below="2"`) is named in the log and the unit has no ability.
-- **Not tested:** multiplayer, ships, and a unit with bursts (`numberOfShots`) under its threshold.
+- **Also confirmed** (2026-12-19, single player, WoL copy, an AI of a random civ):
+  - techs on a `Dragoon`: the step of 50 % moved to 80 % and the one of 30 % raised to x2; at half its hit points it then
+    fired every 2.4 s and at 20 % every 1.5 s, instead of 3 s. An effect with a `step` it does not have changed nothing;
+  - bursts: a `Skirmisher` with three shots 0.4 s apart, at 20 % of its hit points, waits 266 ms between them;
+  - ships: a `Galley`'s broadside at 25 % of its hit points fires on average every 1333 ms, not 2000;
+  - the panel: `Attack speed x1.25`, with 2.40 beside an attack of 3 s, and `x1.5`, with 2;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`), and after loading a save: the same.
 - **Performance** (2026-12-18, `legacybench.py`, 120 Hussars against 120 Uhlans with both abilities, `desperateFight` and
   `lowHitpointHeal` on and off, three 30 s runs each, in turns): while both armies are whole (seconds 2 to 8) 590 to 615 fps
   with the keys and 596 to 621 without, the update 0.57 to 0.61 ms and 0.56 to 0.59. Later the runs with the keys are slower
   (median 631 and 692 fps), as the healed units live on and fight; one frame of 65 to 95 ms falls at the same second in two runs
   with the keys and in one without.
+  Measured again on 2026-12-19, with the techs' numbers, the panel's text and the options in the DLL (the same fight, three runs
+  each in turns; games of other sessions were open from the fourth run on): 596 to 609 fps with the keys and 605 to 635 without in
+  seconds 2 to 8, about 3 % less, the update 0.54 to 0.55 ms and 0.51 to 0.55; later, median 712 to 764 and 702 to 716 fps.
 
 #### numberOfShots
 
@@ -5356,6 +5635,83 @@ powerShots [log]
     `musket_fire_A.particle`; inferred).
   - Not tested: multiplayer, beside WoL's DLL.
 
+#### movingAttack
+
+*A unit that shoots while it walks or rides, without stopping.*
+
+**Added:** Saturday 2026-12-19 09:20 · **Filmed in WoL:** Saturday 2026-12-19 10:19
+
+![movingAttack in WoL](media/movingAttack-wol.gif)
+
+*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-19, a scene with no AI, the minimised
+interface):* four Dragoons, selected, are ordered to a point far behind three pairs of Pikemen. They never stop: each fires
+at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. Five of the six
+Pikemen are hurt by the time they are past. There is no firing gesture. At normal speed.
+[Full video (MP4)](media/movingAttack-wol.mp4).
+
+![movingAttack in WoL, key off](media/movingAttack-wol-control.gif)
+
+*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Pikeman loses a hit point.
+[Full video (MP4)](media/movingAttack-wol-control.mp4).
+
+```
+movingAttack [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit> -->
+<MovingAttack effect="pistolshot_right" sound="PistolShot"/>      <!-- its normal ranged attack, with smoke and sound -->
+<MovingAttack damage="0.5" rate="0.5"/>                            <!-- on the move: half the damage, half as often -->
+<MovingAttack tactic="Volley">VolleyAttack</MovingAttack>          <!-- only that attack, only in that tactic -->
+<MovingAttack active="0"/>                                         <!-- off until a tech (a card) turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: a card that gives it to a player's Dragoons, and another that raises its damage on the move -->
+<Effect type='Data' amount='1.00' subtype='MovingAttack' relativity='Absolute'>
+  <Target type='ProtoUnit'>Dragoon</Target></Effect>
+<Effect type='Data' amount='1.25' subtype='MovingAttack' field='damage' relativity='Percent'>
+  <Target type='ProtoUnit'>Dragoon</Target></Effect>
+```
+
+- **When it fires:** while the unit carries out a move order, alone or in a group. Standing, it fights as always. It does not
+  aim at the unit you order it to attack: that is a normal attack order, and it stops for it.
+- **At whom:** the nearest enemy its player sees, in range, of the types its tactic attacks on its own (`<AutoAttackType>`).
+- **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
+- **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
+- **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
+- **How it looks:** the unit goes on with its walk animation: there is **no firing gesture**. `effect` names a particle
+  and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
+  attack animation, in its anim file.
+- **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
+  It works on a proto with no tag too, with the defaults and no smoke.
+- **For a while only (an active ability):** put the effect in a tech with `<EffectDuration>` ([`timedTechs`](#timedtechs)), with
+  `relativity='Absolute'`: the game never undoes an `Assign`. Or give the unit a tactic for it and name it in `tactic`.
+- **With other keys:** what changes the rate of fire counts here too ([`containedUnitsROF`](#containedunitsrof),
+  [`desperateFight`](#desperatefight), [`passiveAbilities`](#passiveabilities)).
+- **Saved games:** it goes on after a load, with its techs. A shot fired on the move that is still in the air when the game is
+  saved does no damage after the load (seen with Grenadiers).
+- **Performance:** measured together with [`passiveAbilities`](#passiveabilities), in a full match of 8 players: no difference
+  above that between runs.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `movingAttack: applied`. With `log`, the tags read, the techs, and each shot (up to 400): `10.65 s: unit 13 (Dragoon) of
+  player 1 fires StaggerRangedAttack at unit 15, 10.1 m away; next in 3000 ms`.
+- **Status:** confirmed (2026-12-19, single player, WoL copy):
+  - damage on a Crossbowman: 17.6 a shot standing, 8.8 on the move with `damage="0.5"`, 35.2 after a tech set it to 2;
+  - the shared wait: a Dragoon that fired on the move and then stopped in range fired its next shot 3.4 s later;
+  - `rate="0.5"`: a Ruyter fired every 6 s instead of 3;
+  - a `CavalryArcher` with `active="0"` and a `Crossbowman` with no tag fired on the move only after a tech turned it on; a
+    Skirmisher whose tag names an attack it does not have never did;
+  - `tactic="Defend"`: a Ruyter fired on the move in that tactic, and passed 6 m from three Settlers in another one without
+    a shot;
+  - with `desperateFight` (x1.5) and `passiveAbilities` (ROF x2) at work: a shot every second on the move;
+  - saved and loaded: it went on firing, with the tech's damage;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and `wol.cfg`): the same 8.8 and 35.2;
+  - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
+  - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
+    met an enemy in it, so none fired.
+- **Not tested:** multiplayer and ships.
+
 #### attackTargetLock
 
 *A grenadier that has begun to prepare its grenade throws it, even if the enemy steps out of range or runs up to it.*
@@ -5426,34 +5782,183 @@ attackTargetLock [log]
 - **Performance** (2026-12-18, `legacybench.py`, a saved fight of 220 tagged throwers, three 30 s runs each, in turns): median 621
   fps with the key (596 to 644) and 626 without (613 to 643); the update 0.49 and 0.48 ms.
 
+#### returningProjectile
+
+*A thrown weapon flies back to the unit that threw it: the boomerang thrower gets its boomerang back in the hand.*
+
+**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Wednesday 2026-12-23 15:56
+
+![returningProjectile in WoL](media/returningProjectile-wol.gif)
+
+*In WoL, with `returningProjectile log` and the pack `wol-fixes/boomerang`, in a scenario: one Boomerang thrower,
+selected, and an enemy Covered Wagon 10 m away; filmed on 2026-12-23:* the boomerang leaves the hand, hits the wagon and
+comes back on the thrower's left, one narrow oval at one pace. The thrower watches it come, steps half a pace towards it
+with the arm stretched out, catches it 0.94 s after the throw, lets it swing on past the hip and comes round into the next
+throw; the hand is empty in between. The wagon loses 10 hit points a throw and nothing when the way back starts on it. [Full video (MP4)](media/returningProjectile-wol.mp4).
+
+![returningProjectile in WoL, key off](media/returningProjectile-wol-control.gif)
+
+*The same scene and data without the key:* the boomerang flies out and does not come back; the thrower still makes the
+catch, and the boomerang shows in the hand by itself. [Full video (MP4)](media/returningProjectile-wol-control.mp4).
+
+```
+returningProjectile [log]
+```
+
+- **In WoL today:** the Boomerang thrower (`WOLBoomerang`) throws a knife (`<Projectile>Knife</Projectile>`), and the
+  boomerang, an attachment of its hand, never leaves the hand.
+- **The tag:** `<ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">Proto</ReturnProjectile>` in the
+  attack's tactics `<action>` or its `<ProtoAction>`, after its `<Name>` (the last one read wins). When the attack's own
+  projectile lands, hit or miss, a projectile of that proto is thrown from that point to where the thrower stands at that
+  moment. How long it takes is set by one of these:
+  - `catch`: the second of the thrower's **reload** animation when the hand is ready, 0 to 30. The way back keeps the
+    speed of the way out, and the key paces the thrower's animation, between 0.4 and 2 times its own speed, so that the
+    hand is ready when the weapon arrives. After the catch the rest of the reload is paced to end when the next attack is
+    due: the rate of fire does not change. A target so near that the hand could not be ready gets a slower way back;
+  - `time`: seconds from the throw to the catch, 0.1 to 30, not together with `catch`. The way back takes what is left of
+    it, at least 0.15 s, so it arrives at the same moment at every range, and the animation is left alone;
+  - without either, the way back flies at the proto's own `<MaxVelocity>`.
+- **Its path:**
+  - `curve`: `left` or `right`, seen by the thrower; it needs `catch` or `time`. Both ways together make a narrow oval:
+    the weapon goes out with a slight bend, hits its target and comes back on that side, about 2 m wide for a target 13 m
+    away. Without it, the way back is the straight line. A target nearer than 5 m gets a straight way out;
+  - `arc`: the height of the way back as a share of its length (with `curve`, of half its length), 0 to 1; 0.15 when
+    left out;
+  - `hand`: where it ends, metres to the thrower's right, up and forward: three numbers from -10 to 10. Give it the
+    middle of the weapon as the hand holds it at the catch, so that the flying one ends where the held one appears;
+  - `height`: instead of `hand`, metres straight above the thrower's feet, 0 to 10; 1.0 when left out.
+
+  ```xml
+  <action>
+      <name stringid="38127">VolleyAttack</name>
+      <projectile>WOLBoomerangProjectile</projectile>
+      <ReturnProjectile catch="0.5" curve="left" arc="0.15" hand="0.06 1.93 1.16">WOLBoomerangProjectile</ReturnProjectile>
+      ...
+  </action>
+  ```
+
+- **No damage:** the way back is a shot the game treats as a miss with nobody to hit: it never reaches the function that
+  applies an attack, and the DLL removes it when it arrives, so it leaves no dust on the ground either. In game, a wagon
+  lost exactly 10 hit points a throw in six throws, with the way back starting on it each time.
+- **Which `time`:** use `catch` when the unit has a reload animation. With `time`, the catch should fall on the frame
+  where the reload shows the weapon again: `ROF - reload length + catch second - release second` after the throw, since
+  the game plays the reload so that it ends when the next shot is due. A tech that changes the rate of fire moves it.
+- **The catch:** the mod's own reload for this unit is the tomahawk warriors', who bend down for another axe. The pack
+  gives the thrower a reload of its own, `boomerang_reload.gr2`, made by `tools/boomerang_catch.py` of the Blender tools,
+  which also prints the three numbers of `hand`.
+- **The hand:** the DLL does not hide the weapon in the hand. The pack does it with two clips of the attachment (below);
+  a unit without them keeps its weapon in the hand while the projectile flies.
+- **When there is no way back:** the thrower is dead, gone or has another owner when the projectile lands; the return
+  proto does not exist (logged once); the landing point is less than 0.5 m from the thrower. A thrower that walks off is
+  not followed: the way back goes to where it stood.
+- **The projectile's art:** a clip that moves the root bone of a projectile's model makes the game draw nothing. A weapon
+  whose mesh is not centred on its model's origin needs its own projectile model with the mesh centred, and a clip that
+  only turns it, as the stock knife's: `tools/boomerang_unit.py` of the Blender tools writes both.
+- **Log:** `returningProjectile: applied`, `hook reached: returningProjectile launch creation (0x49969B)`, and one line a
+  tag read. With `log`, 60 flight lines a data load: `unit 0 (WOLBoomerang) threw unit 1835019`, `way back to unit 0: …
+  8.2 m at 19.0 m/s, 487 ms after the throw, 8.7 m of curve`, `unit 0 caught its projectile 941 ms after the throw, 0.02 m
+  from the hand …; its animation is 0.49 s into the reload (catch 0.50)`.
+- **Simulation:** each way back is one more unit and uses the synchronized random numbers: every player needs the same
+  line and data. Not for the Recommended preset.
+- **Saved games:** the flights are not saved. A game saved with a weapon in the air loads with that projectile ending
+  as the game ends it, and no way back; with `curve`, one saved on its way out can miss its target (**inferred** from the
+  code: not tested).
+- **Performance:** nothing runs while no tagged attack is firing: the hook is on the creation of a projectile, and the
+  list of flights is empty. Forty throwers against forty Pikemen (2026-12-23, `perfprobe.py`, 13 s, one run each): median
+  784 frames a second with the key and 795 without it, the update 0.17 and 0.16 ms, and no frame longer than 4 ms once
+  the fight was under way.
+- **Tested in WoL (2026-12-23, single player, `C:\AoE3-UHC-WoLReal`, the game in the background):**
+  - one thrower against a wagon at about 7, 10 and 13 m, a whole cycle of each range reviewed frame by frame: the arm is
+    stretched out before the boomerang arrives, the held one appears where the flying one ends, and the health bar keeps
+    still;
+  - four throwers against wagons that walk from side to side, 44 s: every throw came back, 61 hits (57 of 10 hit points
+    and 4 of 5, the game's own share), and 3.000 s between throws while the target stays in range;
+  - ninety throwers against ninety Pikemen, throwers and targets dying with weapons in the air: 14 battles of 26 s, about
+    11,000 flights out or back followed in the game's memory, the longest shots taking 1.1 s each way; no `FAILED`, no
+    `Error 0003`. **Open:** one of them stayed 2 s, the whole `<Lifespan>` of its proto, with its thrower alive; it did not
+    happen again, nor in five more battles with a log of every way back that stops by itself, so its cause is unknown;
+  - twenty-four throwers against wagons 3 m away, 22 s: 317 flights, none longer than 0.95 s;
+  - `time="1.2" curve="right" height="1.6"` instead: caught 1.194 s after the throw, on the other side;
+  - beside WoL's own `uhc.dll`, with our `dinput8.dll` (`C:\AoE3-UHC-Release013`): caught 959 to 964 ms after the throw,
+    0.02 m from the hand (with the pack's first catch, whose hand was 0.3 m nearer to the body);
+  - the key off with the pack's data: the control above; `dataLint` names the tag as read by a key that is off.
+- **Not tested:** a building as the target (the unit's building attack is another action, with a torch); an enemy
+  standing between the landing point and the thrower (the engine can end a missed shot on an enemy unit it passes; in
+  the tests the way back, which starts on an enemy, was never ended that way); saved games; multiplayer.
+
+#### groupKeepsPace
+
+*A group of the listed units walks on at its own pace after an order, instead of forming up again first.*
+
+**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Friday 2026-12-25 14:06
+
+![groupKeepsPace in WoL](media/groupKeepsPace-wol.gif)
+
+*In WoL (filmed on 2026-12-25, the gatling camel pack, 9 `GatlingCamelDeployed`, selected): five move orders, one every 3 s, round
+the corners of a square. The camels turn and walk on together at each corner.*
+[Full video (MP4)](media/groupKeepsPace-wol.mp4).
+
+![groupKeepsPace in WoL, key off](media/groupKeepsPace-wol-control.gif)
+
+*The same orders with the key off (filmed on 2026-12-25): at each corner the camels walk round one another to form up again, and some
+stand and wait.* [Full video (MP4)](media/groupKeepsPace-wol-control.mp4).
+
+```cfg
+groupKeepsPace GatlingCamel GatlingCamelDeployed MEZamburak
+```
+
+List the protos, on one line or on several.
+
+After every order a group takes its formation again, turned to the new direction: after a turn of 90° a line of units walks
+round itself to be a line again, and the units cross each other on the way. Meanwhile the whole group walks at five sixths of
+its pace, and a unit that is ahead of its place almost stops until the place reaches it. Units with a large obstruction radius
+suffer most, since their places are far apart. With the key, for a group made only of listed units:
+
+- each unit takes the place near it;
+- after a sharp turn the formation may lie the other way (a line walks on as a column), so nobody walks round the others;
+- the group keeps its full pace;
+- a unit that is ahead waits at 0.7 of the pace instead of 0.6;
+- when two of them cross, one waits 0.1 s at a time until the way is free. The game holds it for half a second each time.
+
+A group with any other unit in it moves as before, and so does every other group. `MaxVelocity` does not change.
+
+- **What it gains, measured in WoL** (12 units round three corners, three runs with the key), until all walk in step again:
+  - `GatlingCamelDeployed`: 0.3 to 2.2 s after a turn of 90°, 3.2 to 3.3 s without the key;
+  - `MEZamburak`: 0.4 to 1.5 s, 1.8 to 2.1 s without it;
+  - `Jamal` without the key, for comparison: 1.7 to 2.5 s, or not before the next order;
+  - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
+    to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
+- **Performance:** in WoL (`perfprobe.py`, 25 s a run, 100 riders walking without a stop, 40 of them camels of both kinds; two runs with
+  this version of the DLL and two with the one before it, which has neither this key nor the new parts of `turretArc`): the game's
+  update 0.69 ms a frame against 0.64 ms, and no frame over 50 ms in any.
+- **Simulation:** changes where units walk: every player needs the same line.
+- **With other keys:** [`snareOnlyHitUnit`](bug-fixes.md#snareonlyhitunit) works on other instructions of the same functions.
+- **Log:** `groupKeepsPace: applied`, one line per proto, `hook reached: groupKeepsPace (0x4FAAA5)`, `(0x6A9DAF)`, `(0x4FB50F)`, `(0x4FBBED)` and `(0x9DF2FD)`.
+
 #### turretArc
 
 *A gun on a mount turns toward its target by itself, inside its arc, instead of the whole unit turning.*
 
-**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Saturday 2026-11-28 11:51
+**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Friday 2026-12-25 14:12
 
 ![turretArc in WoL](media/gatlingCamel-wol.gif)
 
-*In WoL, with the gatling camel pack (round 7: the post centred, the hump) and `turretArc GatlingCamel ... log` (one
-`GatlingCamel`, selected, eight Houses all round brought to 50 HP; filmed on 2026-11-26):* the camel keeps still while its gun turns
-on its post to each House within 90 degrees of either side, the gunner's hands on the crank and the breech, the
-tracers leaving the turned muzzle; a House behind turns the camel round until it is inside the arc, then the gun
-takes over. [Full video (MP4)](media/gatlingCamel-wol.mp4).
+*In WoL (filmed on 2026-12-24, the gatling camel pack and the key): one `GatlingCamel`, selected. Houses appear to its right, to its
+left and ahead: the camel keeps still while its gun turns on its post to each one, the gunner's hands on the crank and
+the breech, the tracers leaving the turned muzzle. For the last House, behind it, the camel turns round.*
+[Full video (MP4)](media/gatlingCamel-wol.mp4).
 
 ![turretArc in WoL, the gunner on foot](media/gatlingCamelDeployed-wol.gif)
 
-*The same Houses with a `GatlingCamelDeployed` (round 6: its gun rests at +90, square to the camel's spine, and
-turns from +30 to +150; 100 degrees a second; round 7: the camel kneels in the kush; filmed on 2026-11-26):* it
-deploys (the camel lies down and turns its
-neck aside, the gunner gets off, takes the two handles and swings the gun out over the camel's right side), a
-House behind turns the camel until the House sits at +90, the gun turns to the Houses inside its arc while he steps
-round the post, and he walks in to the breech to reload and back. In the full video he then gets back on (the gun
-swung back ahead) and the camel rises. [Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
+*A `GatlingCamelDeployed`, whose gun rests at +90, square to the camel's spine, and turns from +30 to +150 (filmed on 2026-12-25):
+the camel lies down, the gunner gets off, takes the gun's crank and swings the gun out over the camel's right side. He
+fires at a House there, reloads, and turns the gun toward the next House, stepping round the post with it.*
+[Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
 
 ![turretArc in WoL, key off](media/turretArc-wol-control.gif)
 
-*The `GatlingCamel` scene with the key off (the same pack, models and tactics; filmed on 2026-11-25):* the camel
-turns its whole body to each House it fires at, the gun fixed ahead. [Full video (MP4)](media/turretArc-wol-control.mp4).
+*The first scene with the key off (the same pack, models and tactics; filmed on 2026-12-25): the camel turns its whole
+body to each House it fires at, the gun fixed ahead.* [Full video (MP4)](media/turretArc-wol-control.mp4).
 
 ```
 turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
@@ -5500,6 +6005,22 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
     not fire until it has settled, and the gun rests meanwhile. An aim file with a `TURN` section gives its own pace
     and the poses that lift the body and step its feet and the gunner's; without one the model turns at that pace in
     its lying pose. `TurnRate` itself is not changed, so a limbered unit still steers as before.
+  - **It turns on its feet before it deploys** (an aim file with a `STND` section, the last of the file; 2026-12-25): a
+    limbered unit that is about to deploy against a target outside the arc its gun will have turns first, standing, in
+    quick short steps, until the target will sit at the gun's rest. The turn is rounded to whole steps of 45 degrees: 0.6 s
+    for 90, 0.8 s for 135, 1.0 s for 180. Then it deploys, already facing the right way, and fires as soon as it is ready.
+    Before, it lay down the way it had come and turned lying (1.9 s for 90 degrees). A target that needs no turn costs no
+    time. Without the section it works as before.
+  - **An order on another target while it loads** (2026-12-25): it goes on loading from where it was, then it turns if
+    the target is beyond the arc, then it fires. Before, it stood idle for the rest of the wait and fired with no loading
+    seen. A deployed unit that has to walk to the new target loads when it stops, so that shot comes later by what was
+    left of the loading (up to 3 s); an order on a target beyond the arc also waits for it before the turn. The rate of
+    fire on one target is the same.
+  - **The walk, limbered** (2026-12-25): the units on this line keep one pace (walk, jog or run) while the speed stays
+    near a limit. At hundreds of frames a second the game changed the clip up to 72 times a second in a group, and the
+    legs trembled in place. It is the game's own fault and any cavalry shows it; this key corrects it only for its
+    units. They also stand or lie down facing the way they came, where the game could leave them facing anywhere, and
+    a unit with a `WALK` section turns no faster than 360 degrees a second on screen.
   - **A deployed walk** (an aim file with a `WALK` section, after `TURN` and `RISE`): a deployed unit whose tactic
     lets it move (its Bombard tactic's `<speedmodifier>`, with its deployed idle as its walk anim) is shown walking.
     While it moves, the body rises through the `RISE` poses in the section's time and steps by the way it has gone,
@@ -5522,23 +6043,36 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
     rest, the corpse shows the gun at rest, and a deploy clip swings the gun itself between ahead and its rest).
   - A gun that rests off ahead needs the key: without it the game turns the unit to face its target, the gun pointing
     to the side.
-- **Simulation:** changes where shots start, and holds the attack of a unit while it turns beyond its arc: every
+- **Simulation:** changes where shots start, holds the attack of a unit while it turns beyond its arc or still loads,
+  and sets where it faces when a walk ends: every
   player needs the same line and data. What a unit faces, where its shots start and how long a turn holds its attack
   come from game state only (the unit, its target, its tactics, the aim file's pace, game time); the turning on
   screen is display only.
 - **Beside WoL's own `uhc.dll` (fixed 2026-11-30):** that DLL gives the attack actions a vtable of its own, and the key looked for the attack by the stock one: beside it the gun never aimed (3 aims and 1 shot in 60 s, against 34 and 61 now) and the unit turned whole. It now recognises the attack by its type ([`wol-uhc-map.md`](wol-uhc-map.md#running-beside-wols-dll-dinput8dll-2026-11-05)).
 - **Saved games:** nothing to keep: after a load, the next aim turns the gun again. A turn under way when the game
-  was saved is not resumed: the unit fires at once after the load.
+  was saved is not resumed: the unit fires at once after the load. A loading an order cut is not either: it waits idle.
 - **Log:** `turretArc: applied`, one line per aim file (its bones, pivot, clips, yaws and rest), `hook reached:
-  turretArc facing (0x48AA9F)`, `turretArc launch (0x4995D5)` and `turretArc attack state (0x48A65A)`; with a `WALK`
+  turretArc facing (0x48AA9F)`, `turretArc launch (0x4995D5)`, `turretArc attack state (0x48A65A)`, `turretArc attack
+  gate (0x4A1087)` and `turretArc pace (0x48BA26)`; with a `WALK`
   section, `MEZamburak: deployed, it walks: rises in 0.45 s, steps 1.00 a cycle (48 points; 26 body, 19 gunner, 1 gun
   bones), its heading follows 120 degrees a second, settles in 0.45 s, on 9 clips`. With `log`:
   each new aim, at most 400 (`unit 0 aims at 131.8 degrees (arc +30..+150, rest +90): the gun turns`, `the unit turns
   until it sits at the rest yaw`, or `the unit turns`), each turn beyond the arc (`unit 1 turns its body -180.0
   degrees (from 180.0, 6 steps): shown in 2600 ms, its attack held until 22719 ms` and `its attack waits for its
-  turn`), the first 400 shots with their game time, the models found for each unit, each deployed walk's start
+  turn`), each loading taken up again (`unit 13 goes on loading (the clip at 0.19 s, 2807 ms left)`), the paces the game
+  would have shown (`the game picks another pace 556 times, shown 0`), each heading put back (`back to its course`), the
+  first 400 shots with their game time, the models found for each unit, each deployed walk's start
   (`unit 0 walks deployed`) and 120 lines of its progress (`unit 0 walking: 0.001 this tick along 93.0, heading 91.6
   (shown 91.6), lift 1.00, phase 0.52`).
+- **Tested in WoL (2026-12-25, single player, `C:\AoE3-UHC-WoLReal`, both camel packs), every step sampled:**
+  - 12 mounted `GatlingCamelDeployed` ordered as a group, as a player does, on a House: 0 to 14 changes of pace each on
+    the way, against up to 639 before; none lies down facing off its way (before, up to 142 degrees off);
+  - `MEZamburak` and `GatlingCamelDeployed`, deployed, given another target in mid reload, inside the arc and behind them:
+    each time the reload clip goes on and ends when the gun is loaded, then the turn, then the shot; no shot in a turn.
+    Given a target out of range they walk to it deployed, load what was left, turn and fire;
+  - 200 s of a skirmish against three European AIs: no script error;
+  - performance (`perfprobe.py`, 25 s, 60 `Hussar` and 40 camels walking to and fro, new and old DLL in turn, twice each):
+    the update takes 0.64 to 0.66 ms with this change and 0.61 to 0.62 ms without it, at over 900 frames a second.
 - **Tested in WoL (2026-11-27, single player, `C:\AoE3-UHC-WoLReal4`, both camel packs):** the shown turn and the held
   attack: Houses created and destroyed round a deployed `MEZamburak` and a `GatlingCamelDeployed` every 20 s, 12 turns
   of 90 and 180 degrees each way: no shot between a turn's start and its end (logged with game time), the first shot
@@ -5564,32 +6098,32 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
 
 ![turretArc: the zamburak's smoke down the turned barrel](media/turretArc-smoke-zamburak-wol.gif)
 
-*In WoL (filmed on 2026-11-28, `MEZamburak` deployed, the pack and the key): it fires at a House at its rest, the smoke
-going toward it; then a House appears 40 to 56 degrees off, the gun turns and fires, the smoke leaving down the turned
-barrel.* [Full video (MP4)](media/turretArc-smoke-zamburak-wol.mp4).
+*In WoL (filmed on 2026-12-25, `MEZamburak` deployed, the pack and the key): a House appears off the gun's rest. The gun turns to it and
+fires; the flash and the smoke leave down the turned barrel. After each shot he swings the gun round to load it.*
+[Full video (MP4)](media/turretArc-smoke-zamburak-wol.mp4).
 
 ![turretArc: the deployed gatling camel walks](media/turretArc-walk-gatling-wol.gif)
 
-*In WoL (filmed on 2026-11-28, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it fires at a
-House, the tracers streaking from the muzzle, is ordered 5 m and 4 m, rises and walks with the gunner pushing at its
-flank, kneels and fires at a second House.* [Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The control, the
-key off: the kneeling camel slides ([zamburak cannon, round 4](#the-zamburak-cannon)).
+*In WoL (filmed on 2026-12-25, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it gets two move orders. Each time the
+camel rises and walks with the gunner pushing at its flank, and lies down again; then it fires at a new House.*
+[Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The control, the key off: the lying camel slides
+([zamburak cannon](#the-zamburak-cannon)).
 
 ![turretArc: the deployed gatling camel turns beyond its arc](media/turretArc-turn-gatling-wol.gif)
 
-*In WoL (filmed on 2026-11-27, `GatlingCamelDeployed`, the pack's new aim file): a House is destroyed and another
-appears behind it; the camel rises with its rump high, turns 180 degrees in big steps while the gunner lets go of the
-handles and walks round, kneels again, and only then fires.* [Full video (MP4)](media/turretArc-turn-gatling-wol.mp4).
+*In WoL (filmed on 2026-12-25, `GatlingCamelDeployed`): a House is destroyed and another appears behind it. The camel gets up on its
+four feet and turns 180 degrees in steps while the gunner lets go of the crank and walks round; it lies down again, and
+only then he fires.* [Full video (MP4)](media/turretArc-turn-gatling-wol.mp4).
 
 ![turretArc: the zamburak cannon turns beyond its arc](media/turretArc-turn-zamburak-wol.gif)
 
-*The same with the zamburak cannon (`MEZamburak`): the artillerist walks round with his hands on his hips.*
+*The same with the zamburak cannon (`MEZamburak`, filmed on 2026-12-25): the artillerist walks round with the camel.*
 [Full video (MP4)](media/turretArc-turn-zamburak-wol.mp4).
 
 ![turretArc: the turn as it was](media/turretArc-turn-wol-control.gif)
 
-*The control, the same scene with the DLL of 2026-11-26: the lying camel snaps round in a tenth of a second and fires
-at once.* [Full video (MP4)](media/turretArc-turn-wol-control.mp4).
+*The control, a scene like it with the DLL of 2026-11-26 and that day's art: the lying camel snaps round in a tenth of a
+second and fires at once.* [Full video (MP4)](media/turretArc-turn-wol-control.mp4).
 - **Tested in WoL (2026-11-24, single player, `C:\AoE3-UHC-WoLReal7`, the gatling camel pack):**
   - `GatlingCamel` and `GatlingCamelDeployed` against Houses and covered wagons placed all round them: aims logged
     from -90 to +90 degrees with the body still, the gun, the muzzle flash and the gunner's hands following; targets
@@ -5616,6 +6150,69 @@ at once.* [Full video (MP4)](media/turretArc-turn-wol-control.mp4).
     backward away from it, the corpse fades with nothing floating) and the mounted death (the gun falls with the
     camel). `GatlingCamel` with the same DLL: `yaws -90..90, rest 0`, aims and turns as before, its death unchanged.
   - Not tested: multiplayer.
+
+#### landBroadside
+
+*A land unit can fire broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model.*
+
+**Added:** Monday 2026-12-21 10:18 · **Filmed in WoL:** Monday 2026-12-21 10:18
+
+![landBroadside in WoL](media/landBroadside-wol.gif)
+
+*In WoL, with the pack [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) and the lines `landBroadside log`,
+`broadsideBothSides log`, `broadsideSoundSet log` and `broadsideMuzzleEffect log` (player 1's `WoLWarWagon`, selected, against a
+Musketeer of player 2 and, at 25 s of game time, two more on each side):* the cart turns its side to its target and fires from
+the two loopholes of that side, with a musket's flash and sound; the other side fires at its own target (the yellow lines at the
+bottom: `right side -> target 3 (Musketeer): 1 fired`). It dies at about 54 s of game time, two Musketeers left with 15 hit
+points each. [Full video (MP4)](media/landBroadside-wol.mp4).
+
+![landBroadside in WoL, without the pack](media/landBroadside-wol-control.gif)
+
+*In WoL, without the pack (the same scene and cfg, WoL's own `WoLWarWagon`):* the cart fires its stock ranged attack at one target,
+whatever is beside it, and dies at about 42 s with three Musketeers left (106, 150 and 150 hit points). The keys change nothing
+here: no unit of this data has a land broadside. [Full video (MP4)](media/landBroadside-wol-control.mp4).
+
+```
+landBroadside [log]
+```
+
+- **Stock:** a `BroadsideAttack` action (protoaction type 29h, the ships' broadside) gets its firing slots, one per `MuzzleR` /
+  `MuzzleL` attach point of the unit's model, in its set-up (FUN_0050339A), and only when the unit's proto is a `Ship`. Any other
+  unit gets no slot, so its action never fires: a land unit with that attack walks up to its target and stands there.
+- **What it does:** the set-up gives the slots to every unit; a ship's is unchanged. The rest of the broadside works on land as at
+  sea, unchanged: the unit turns to put its target on the nearer beam, and the side facing it fires its loaded slots, one after
+  another.
+- **What the unit needs** (each one seen in game while the pack was made):
+  - a `BroadsideAttack` action: `<type>BroadsideAttack</type>` in its tactics, as the ships have;
+  - muzzle points on its model: bones named `bone_muzzler01`, `bone_muzzler02`, ... on the right and `bone_muzzlel01`, ... on the
+    left, each declared in the anim file with `<definebone>`. aoe3-blender-tools' `tools/add_attachpoints.py` adds such bones to
+    a model;
+  - **clips without a `.gr2.precomp`.** The game takes the attach points of a clip from its precomp file when it has one, and
+    the stock land clips have precomp files without muzzle points, so a unit that plays them gets no slot. A copy of each clip
+    under a new name, with no precomp file, makes the game take the points from the model's bones (the pack copies the war
+    wagon's seven clips);
+  - **the flag `RotateInPlace`** on the proto (`<Flag>RotateInPlace</Flag>`, flag 129): the broadside's turn (0x4C1020) turns a
+    unit whose action does not let it move only when it has the flag, as the artillery does. Without it the unit never turns
+    its side to its target;
+  - an anim file with CRLF line ends: with LF ends the wagon had no model and no slot.
+- **Timing:** a side fires its slots one after another, each 0.25 to 1.75 ROF after the last (FUN_004CEE48), so a volley of N
+  muzzles lasts about N ROF. The pack gives the wagon ROF 1 and 15 damage a shot: about one shot a second a side, against the
+  stock wagon's 44 every 3 s.
+- **Log:** `landBroadside: applied`, `hook reached: landBroadside (0x5033C0)` at the first broadside set-up of the game (a
+  ship's too). With `log`: each land unit's set-up (at most 200): `landBroadside: unit 0 (WoLWarWagon), not a ship, gets the
+  firing slots of its broadside`. [`broadsideMuzzleLimit`](#broadsidemuzzlelimit)'s `log` gives the slots found:
+  `unit 0 (WoLWarWagon) has 2 right and 2 left muzzle slots`.
+- **With other keys:** [`broadsideBothSides`](#broadsidebothsides), [`broadsideSoundSet`](#broadsidesoundset) and
+  [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) work on a land unit's action as on a ship's (the pack uses all three).
+  [`broadsideArc`](#broadsidearc) measures from each muzzle: on a unit as short as a wagon, a rear muzzle may never bear on a
+  close target, and a cannon that holds keeps its whole side from firing again, so the pack does not use it.
+- **Simulation:** changes which units fire; every machine needs the same cfg and data.
+- **Saved games:** nothing to keep. A game saved before the fight and loaded in a new process: the wagon turned and fired as
+  before.
+- **Tested in WoL (2026-12-21, single player, minimized interface):** the videos above, in a copy with our `UHC.dll`, and the
+  same fight in a copy with WoL's own `uhc.dll` and our `dinput8.dll` (`C:\AoE3-UHC-Release013`): there too every key of the
+  pack applied and its hook was reached. A skirmish with the pack and three AI players: the AI scripts compile and play. Not
+  tested: multiplayer.
 
 #### broadsideArc
 
@@ -5657,7 +6254,12 @@ broadsideArc [log]
 - **Saved games:** nothing to keep: the tags are read again when the data loads.
 - **With other keys:** [`broadsideBothSides`](#broadsidebothsides) (the other side's cannons are held by the same arc),
   [`broadsideMuzzleLimit`](#broadsidemuzzlelimit), [`broadsideSoundSet`](#broadsidesoundset).
-- **Not tested in game yet** (2026-12-09: built, no test bed on the machine that wrote it).
+- **Seen in game only on land (2026-12-21,** with [`landBroadside`](#landbroadside) on the carreta pack's war wagon, an early
+  version with three muzzles a side and `<BroadsideArc>`): applied, hook reached, and each cannon's decision logged. The
+  wagon's muzzles sit behind its centre, so against a close Musketeer the rear one stayed about 74 degrees off its beam
+  after the turn and held; as written above, a held cannon keeps its side's next volley from being timed, so that side
+  never fired again. On a ship the cannons are spread along the hull and the turn brings them to bear; on a short unit,
+  leave the tag out (the pack does). Not tested: a ship, multiplayer.
 
 #### broadsideBothSides
 
@@ -5688,7 +6290,10 @@ broadsideBothSides [log]
 - **Simulation:** adds shots and target searches; every machine needs the same cfg and data. Read from game state only (the
   250 ms wait is kept per unit ID and game time, and starts again after a load).
 - **Saved games:** nothing to keep.
-- **Not tested in game yet** (2026-12-09).
+- **Tested in WoL (2026-12-21, single player, on land):** with [`landBroadside`](#landbroadside) on the carreta pack's war wagon
+  (its video): with Musketeers on both sides, the other side fired at its own target, about one shot a second
+  (`right side -> target 3 (Musketeer): 1 fired`), and the side with no target in reach stayed silent. Also beside WoL's own
+  `uhc.dll` with our `dinput8.dll`. Not tested: a ship, multiplayer.
 
 #### broadsideMuzzleLimit
 
@@ -5799,6 +6404,61 @@ cannons, one after another, and the log shows the 15 slots per side. [Full video
   log`: the Tekkousen got `10 right and 10 left muzzle slots` and fired from all of them. WoL's ironclad long-range
   attack has `SingleUsePlayer`, so it keeps 1. The projectile count of the data (`numberprojectiles`) was added on
   2026-11-21 (above).
+
+#### broadsideMuzzleEffect
+
+*A broadside shot can show another effect at its muzzle, such as a musket's flash, or none, instead of the big cannon smoke every ship shows.*
+
+**Added:** Monday 2026-12-21 10:18 · **Filmed in WoL:** Monday 2026-12-21 10:18
+
+![broadsideMuzzleEffect in WoL](media/broadsideMuzzleEffect-wol.gif)
+
+*In WoL, with the pack [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) (its attacks tagged
+`<BroadsideMuzzleEffect>building_rifle_shot</BroadsideMuzzleEffect>`) and `broadsideMuzzleEffect log`, closer than in
+[`landBroadside`](#landbroadside)'s video:* each shot of the cart shows the small flash and puff of smoke of a musket.
+[Full video (MP4)](media/broadsideMuzzleEffect-wol.mp4).
+
+![broadsideMuzzleEffect in WoL, key off](media/broadsideMuzzleEffect-wol-control.gif)
+
+*In WoL, key off (the same scene, pack and tags):* each shot shows `NavelCannon`, a ship cannon's smoke ring, flash and two big
+puffs, which cover the cart. [Full video (MP4)](media/broadsideMuzzleEffect-wol-control.mp4). The fights of the two videos end
+differently, as two runs of the same scene do: the effect is only drawn.
+
+```
+broadsideMuzzleEffect [log]
+```
+
+- **Stock:** every shot of a `BroadsideAttack` action places the particle set `NavelCannon` (`art\effects\particlesets.xml`) at
+  its muzzle: the exe pushes that name at one place, 0x4CEBA1, in the function that also plays the shot's sound
+  ([`broadsideSoundSet`](#broadsidesoundset)), whatever the unit or its projectile.
+- **The tag:** in a tactics `<action>` of type `BroadsideAttack` (after its `<name>`), or in a `<ProtoAction>` of `protoy.xml`
+  (the last one read wins), the name of a particle set, or `none` for no effect:
+
+  ```xml
+  <action>
+      <name stringid="38129">StaggerRangedAttack</name>
+      <type>BroadsideAttack</type>
+      ...
+      <BroadsideMuzzleEffect>building_rifle_shot</BroadsideMuzzleEffect>
+  </action>
+  ```
+
+  `building_rifle_shot` is the stock musket flash of the buildings that shoot (fire, a spark, a flare and a little smoke).
+  Actions without the tag keep `NavelCannon`.
+- **A bad name:** a name with spaces or longer than 63 characters is logged when the data loads and ignored
+  (`broadsideMuzzleEffect: WoLWarWagon/DefendRangedAttack (tactics): <BroadsideMuzzleEffect>two words</BroadsideMuzzleEffect> is
+  not a particle set name (1 to 63 characters, no spaces) or none; ignored`). A name no particle set has shows nothing, as
+  `none` does (seen in game with `NoSuchEffect`: the shots fired, no effect, no error).
+- **Log:** `broadsideMuzzleEffect: applied`, `hook reached: broadsideMuzzleEffect (0x4CEBA1)` at the first broadside shot of the
+  game. With `log`: each tag read (at most 100) and the first 3 shots of each tagged action (at most 12):
+  `broadsideMuzzleEffect: unit 0 (WoLWarWagon/StaggerRangedAttack) fires: building_rifle_shot` (`fires: no effect` for `none`).
+- **Simulation:** none: the effect is only drawn. Each player may have their own setting.
+- **Saved games:** nothing to keep: the tags are read again when the data loads.
+- **With other keys:** [`landBroadside`](#landbroadside), [`broadsideSoundSet`](#broadsidesoundset) (the sound of the same
+  shots).
+- **Tested in WoL (2026-12-21, single player, minimized interface):** the videos above, with our `UHC.dll`; the bad names above
+  and `none` (the shots fire with no effect); beside WoL's own `uhc.dll` with our `dinput8.dll` (`C:\AoE3-UHC-Release013`):
+  applied, hook reached. Not tested: multiplayer, a ship.
 
 #### broadsideSoundSet
 
@@ -6107,7 +6767,7 @@ log my.xml`), optional, holds rows by unit type and the names of the ranks:
 - **Techs (2026-11-05):** two `Data` effects on a proto act on one player's copy: `subtype='VeterancyEnable'`
   (`relativity='Assign'` and amount 0 turns the rows off for that player, anything else on; base 1) and
   `subtype='VeterancyBonus'` (a factor on what every row adds: a row of 1.5 with amount 2 gives ×2.0, with 0.5 gives
-  ×1.25; base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. Ranks already granted are game modifiers and stay as they were; the
+  ×1.25; base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. Ranks already granted are game modifiers and stay as they were; the
   factor shows in the log as `, x2`. In WoL (2026-11-05) the Pikeman with a row of 1.5 at 1 kill and the tech of
   amount 2 (`Assign`) on player 1: player 1's Pikemen logged `rank 1, x2` and player 2's `rank 1, x1.5`; with
   `VeterancyEnable` 0 player 1's logged no rank. A tech cannot add or change the rows themselves. A tech that
@@ -6616,21 +7276,42 @@ damagePropagation [log]
 
 *A unit about to die heals completely, once every few minutes.*
 
-**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Friday 2026-12-18 19:02
+**Added:** Friday 2026-12-18 19:02 · **Filmed in WoL:** Saturday 2026-12-19 09:22
 
 ![lowHitpointHeal in WoL](media/lowHitpointHeal-wol.gif)
 
 *In WoL, with `lowHitpointHeal log` and `<LowHitpointHeal/>` on the `Hussar` (a skirmish on a test map, the minimised
-interface, British against a German AI):* a British Hussar, selected, fights six German Crossbowmen. At 19.2 s of game time
-it is left with 23.6 of its 320 hit points and is back at 320 at once (the line at the bottom). It goes on and kills five
-of them; the next time it falls under 10 % the cooldown still has 280 s to go, and it dies. At two and a half times the
-speed.
-[Full video (MP4)](media/lowHitpointHeal-wol.mp4).
+interface, Chinese against a German AI):* a Hussar, selected, fights six enemy Crossbowmen, with `Heal ready` under its
+name. At 15 s of game time it is left with 30.2 of its 352 hit points and is back at 352 at once (the line at the bottom);
+the panel then counts down `Heal in 299s`. It goes on, kills the last of them and ends with 162. At two and a half times
+the speed. [Full video (MP4)](media/lowHitpointHeal-wol.mp4).
 
 ![lowHitpointHeal in WoL, key off](media/lowHitpointHeal-wol-control.gif)
 
-*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It falls at about 23 s of game
-time, after killing two of them. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+*In WoL, key off (the same Hussar against the same six Crossbowmen):* nothing heals it. It is down to 32.4 hit points at
+20 s of game time and dies at about 29 s, with four of them alive. At twice the speed.
+[Full video (MP4)](media/lowHitpointHeal-wol-control.mp4).
+
+![lowHitpointHeal in WoL: survive](media/lowHitpointHeal-survive-wol.gif)
+
+*In WoL, `survive="1"` (Chinese against a German AI):* two enemy forts (`FortFrontier`) fire 150 of damage every 3 s at a
+`Lancer`, selected, and a `Hussar`. Both have the heal ready, with `below="0.04"`; only the Lancer has `survive`. The third
+ball, at 8.7 s of game time, would kill each: the Lancer is left at 1 and heals to 315, the Hussar dies. With its wait
+running, the Lancer dies of the next deadly ball, at about 15 s. [Full video (MP4)](media/lowHitpointHeal-survive-wol.mp4).
+
+![lowHitpointHeal in WoL: over and uses](media/lowHitpointHeal-over-wol.gif)
+
+*In WoL, `over` and `uses` (Chinese against a German AI):* at 9 s of game time a trigger takes 95 % of three units' hit
+points. The `Skirmisher` (no options) and the `Musketeer` (`uses="1" cooldown="3"`) are full at once; the `Pikeman`
+(`over="10"`), selected, gets there in 10 s, with `Healing` in the panel. At 16 s the Musketeer is hurt again: its only use
+is spent, and it stays at 7.5. At twice the speed. [Full video (MP4)](media/lowHitpointHeal-over-wol.mp4).
+
+![lowHitpointHeal in WoL: killReduces](media/lowHitpointHeal-kills-wol.gif)
+
+*In WoL, `cooldown="60" killReduces="10"` (Chinese against a German AI):* a `Cuirassier` that has just healed destroys
+enemy Houses, left at 10 % by a trigger. Each one that falls takes 10 s off its wait: the panel goes from `Heal in 50s` to
+39 at 13 s of game time, and from 29 to 18 at 25 s. At two and a half times the speed.
+[Full video (MP4)](media/lowHitpointHeal-kills-wol.mp4).
 
 ```
 lowHitpointHeal [log]
@@ -6642,11 +7323,23 @@ lowHitpointHeal [log]
 <LowHitpointHeal below="0.1" cooldown="300">1</LowHitpointHeal>    <!-- the same, written out -->
 <LowHitpointHeal below="0.2" cooldown="600">0.5</LowHitpointHeal>  <!-- below 20 %: heals to 50 %, every 10 minutes -->
 <LowHitpointHeal active="0"/>                                  <!-- off until a tech turns it on -->
+
+<!-- options, all off when left out (2026-12-19); any of them can go together -->
+<LowHitpointHeal over="10"/>                                   <!-- the heal takes 10 seconds -->
+<LowHitpointHeal uses="1"/>                                    <!-- once in the unit's life -->
+<LowHitpointHeal survive="1"/>                                 <!-- a deadly hit leaves 1 hit point, and it heals -->
+<LowHitpointHeal killReduces="20"/>                            <!-- each kill takes 20 s off the wait -->
 ```
 
 ```xml
 <!-- techtreey.xml: gives it to a player's units (amount 1; 0 takes it away) -->
 <Effect type='Data' amount='1.00' subtype='LowHitpointHeal' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+
+<!-- changes its numbers: the cooldown to 60 % of the tag's, the threshold 10 points higher -->
+<Effect type='Data' amount='0.60' subtype='LowHitpointHealCooldown' relativity='BasePercent'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.10' subtype='LowHitpointHealBelow' relativity='Absolute'>
   <Target type='ProtoUnit'>Halberdier</Target></Effect>
 ```
 
@@ -6656,17 +7349,34 @@ lowHitpointHeal [log]
 - **When it heals:** at the end of the step in which the unit loses the hit points, whatever took them: melee, shots, area
   damage, poison ([`damageOverTime`](#damageovertime)), a trigger. Several hits in the same step count together.
 - **A hit that kills still kills:** the unit must be left with hit points. Units with few hit points, or against strong
-  attacks, can go from above the threshold to dead in one hit: raise `below` for them.
+  attacks, can go from above the threshold to dead in one hit: raise `below` for them, or use `survive`.
+- **The options** (2026-12-19):
+  - `over` (seconds, up to 3600): the hit points come bit by bit, four times a second. The amount is fixed when the heal
+    begins, and the unit takes damage meanwhile, so it can end lower, or die. The cooldown counts from the start.
+  - `uses` (up to 255): how many times a unit can heal in its life. The cooldown still counts between them.
+  - `survive`: while the heal is ready, a hit that would kill the unit leaves it with 1 hit point and it heals at the end of
+    the step. For the game nothing died: the attacker gets no experience, and no key counts a kill. It works for hits, area
+    damage and the triggers that damage a unit; the trigger Kill and the Delete key still kill. An explorer or hero with it
+    is not knocked out while the heal is ready. With `cooldown="0"` too, no hit ever kills the unit.
+  - `killReduces` (seconds): each unit of another player that it kills takes that much off its current wait. Kills made
+    before its first heal do not count.
 - **During the cooldown** the unit takes damage as any other. If it is still alive and under the threshold when the cooldown
   ends, it heals then, with no new hit.
 - **Not healed:** a knocked out explorer or hero, and a building that is not finished.
-- **By tech:** the subtype only turns the ability on or off for a player's units; the values stay the tag's. On a proto with
-  no tag it uses the default ones. A unit already under the threshold heals as soon as the tech is in.
+- **By tech:** `LowHitpointHeal` turns the ability on or off for a player's units. On a proto with no tag it uses the default
+  values. A unit already under the threshold heals as soon as the tech is in. `LowHitpointHealBelow`, `LowHitpointHealTo` (the
+  share it heals to) and `LowHitpointHealCooldown` (seconds) change the numbers (2026-12-19), with the relativities of any
+  `Data` effect; a new cooldown counts for a unit that is already waiting. They do not turn the ability on, and the options
+  above stay the tag's.
+- **In the panel** (2026-12-19), [`minUIStats`](#minuistats) writes under the unit's name `Heal ready`, `Heal in 142s`,
+  `Healing` (with `over`) or `Heal used` (with `uses`). The [`min-ui`](../wol-fixes/min-ui/README.txt) pack has the row; in
+  your own `minuirows.xml` the item is `{lowHitpointHeal}`.
 - **With other keys:** for a unit marked by [`overhealHitpointBars`](#overhealhitpointbars), 100 % is its reference, without
   the overheal. With [`desperateFight`](#desperatefight), the healed unit goes back to its normal rate.
-- **A transform** into another proto (`TransformUnit`) ends the cooldown: the game drops what the unit carries.
-- **Not covered:** nothing on the unit shows the heal or its cooldown.
-- **Saved games:** the cooldown goes on after a load.
+- **A transform** into another proto (`TransformUnit`, a revolution) keeps the wait, the uses and a heal under way
+  (2026-12-19), also when the new proto has no ability and the unit turns back later.
+- **Not covered:** nothing on the unit itself shows the heal or its cooldown.
+- **Saved games:** the cooldown, the uses and a heal under way go on after a load.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `lowHitpointHeal: applied`. With `log`, the tags read, each heal and each wait (up to 400): `20.0 s: unit 22
   (Halberdier) of player 1 heals from 10.0 to 200.0 of 200.0; not again for 300 s`. A wrong tag is named in the log and
@@ -6691,8 +7401,180 @@ lowHitpointHeal [log]
   - with `overhealHitpointBars AbstractCavalry`, a Hussar with 640 maximum and 320 starting hit points went from 25.6 to
     320, not to 640;
   - the AI plays on (no XS error).
-- **Not tested:** multiplayer, ships, a transform during the cooldown, and a unit with `DetonationHitpointThreshold` too.
-- **Performance:** measured together with [`desperateFight`](#desperatefight): no cost while the armies are equal.
+- **Also confirmed** (2026-12-19, single player, WoL copy, an AI of a random civ):
+  - `survive`, with a `FortFrontier` firing: a Hussar at 52 of 352 and an Explorer at 100 of 400 took a deadly shot, were
+    left at 1 and went to full in the same step. The next deadly shot, 9 s later and with the wait running, killed the
+    Hussar and knocked out the Explorer. A trigger's 100 % damage also left a Hussar at 1; the trigger Kill and the Delete
+    key killed it with the heal ready;
+  - `over="10"`: a Halberdier went from 10 to 200 in 10 s, 4.75 every quarter of a second. Saved at 4.4 s of it and loaded,
+    in the same game and after starting it again, it ended at full at the same moment;
+  - `uses="1"`: an Uhlan healed once, and at 10 % with its cooldown over it stayed there;
+  - `killReduces="10"`: a Hussar that killed a Settler had 10 s less to wait;
+  - techs on a `Dragoon` (cooldown 40 to 10 s, below 0.1 to 0.3, heals to half): it healed at 25 % to half, and again
+    exactly 10 s later;
+  - a transform during the cooldown: a Pikeman that healed at 8 s became a Musketeer at 14 s, a Longbowman (no ability) at
+    20 s and a Pikeman again at 24 s, under the threshold from 16 s on. It healed at 38 s, when its 30 s ended;
+  - with `DetonationHitpointThreshold` 0.2 and `below="0.4"`: a Dopplesoldner left at 35 % healed; one left at 15 % by one hit
+    detonated and was not healed;
+  - ships: a Galley and a Caravel healed, the second one with `over="4"`, under fire;
+  - beside WoL's DLL, with save and load: the same.
+- **Not tested:** `survive` against poison.
+- **Performance:** measured together with [`desperateFight`](#desperatefight): about 3 % of the frame rate at most, with 240 units
+  that have both abilities. `survive` and `killReduces` were not in that fight.
+
+#### passiveAbilities
+
+*Passive abilities you write yourself, such as a unit that hits harder when it is nearly dead, or a hero with a second life.*
+
+**Added:** Saturday 2026-12-19 08:30 · **Filmed in WoL:** Saturday 2026-12-19 08:27
+
+![passiveAbilities, thresholds, in WoL](media/passiveAbilities-stats-wol.gif)
+
+*In WoL, with `passiveAbilities log` (2026-12-19, a skirmish on a test map, the minimised interface, Maori; the `Spearman` has
+the two abilities of the example below):* three Spearmen, each on a House of 1200 hit points. The one at 100 % of its hit points
+has Fresh Troops and hits for 52.5. The one at 80 % has nothing and hits for the normal 35. The one at 20 %, selected, shows
+`Last Stand x1.65`: it hits for 35 too, but more often. After 27 s the Houses are at 780, 920 and 745. The two icons of the
+Abilities row are the game's and WoL's own. At twice the speed.
+[Full video (MP4)](media/passiveAbilities-stats-wol.mp4).
+
+![passiveAbilities, thresholds, in WoL, key off](media/passiveAbilities-stats-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* all three hit for 35 at the same rate, and the three Houses end at 920. The icons
+stay, because they are data, but do nothing. [Full video (MP4)](media/passiveAbilities-stats-wol-control.mp4).
+
+![passiveAbilities, a rally, in WoL](media/passiveAbilities-rally-wol.gif)
+
+*In WoL, with `passiveAbilities log` (the same match):* three Marksmen burn a House beside a Rangatira, 8 hit points a torch. At
+90 s a trigger takes the Rangatira to 160 of its 400 hit points, under the 50 % of its Rally: the Marksmen within 14 m show
+`Rally x2` and each torch takes 16. At one and a half times the speed.
+[Full video (MP4)](media/passiveAbilities-rally-wol.mp4).
+
+![passiveAbilities, a rally, in WoL, key off](media/passiveAbilities-rally-wol-control.gif)
+
+*In WoL, key off (the same data and scene, with the Rangatira hurt at 28 s):* it falls to 160 hit points and nothing changes: the
+Marksmen's torches go on taking 8 each. [Full video (MP4)](media/passiveAbilities-rally-wol-control.mp4).
+
+![passiveAbilities, events, in WoL](media/passiveAbilities-events-wol.gif)
+
+*In WoL, with `passiveAbilities log` (the same match):* a Rangatira against five Halberdiers at half their hit points. At 15.3 s
+it is left with 92 of 400: Second Phase heals it to 332 and a blast with the mortar's effect hurts everyone around, and the
+Halberdier it kills gives it Bloodlust (40 hit points more, and double damage for 10 s). A second kill at 20.3 s heals 40
+again. The panel counts down `Second Phase` from 300 s. It is knocked out in the end, with two Halberdiers dead and the other
+three under 60 of 200. At twice the speed.
+[Full video (MP4)](media/passiveAbilities-events-wol.mp4).
+
+![passiveAbilities, events, in WoL, key off](media/passiveAbilities-events-wol-control.gif)
+
+*In WoL, key off (the same data and scene):* the Rangatira is knocked out in seconds and the five Halberdiers live. [Full video (MP4)](media/passiveAbilities-events-wol-control.mp4).
+
+```
+passiveAbilities [log]
+```
+
+```xml
+<!-- protoy.xml, inside the unit's <Unit>; as many as you want (up to 16) -->
+<PassiveAbility name="Berserker" stat="Damage" below="0.5">1.25</PassiveAbility>          <!-- +25 % damage under 50 % -->
+<PassiveAbility name="FreshTroops" stat="Damage" above="0.95">1.2</PassiveAbility>        <!-- +20 % damage at 95 % or more -->
+<PassiveAbility name="LastStand" stat="Armor" below="0.5" ramp="1">1.5</PassiveAbility>   <!-- from x1 at 50 % to x1.5 at 0 % -->
+<PassiveAbility name="Rally" stat="ROF" below="0.3" radius="12" unittype="AbstractInfantry">1.25</PassiveAbility>
+                                                  <!-- under 30 %, your infantry within 12 m attacks 25 % faster -->
+<PassiveAbility name="SecondPhase" on="low" below="0.1" cooldown="300" heal="1" blast="BlastAction"/>
+                                                  <!-- under 10 %: heals, and damages what is around it; every 5 minutes -->
+<PassiveAbility name="Bloodlust" on="kill" stat="Damage" duration="8" heal="0.1">1.5</PassiveAbility>
+                                                  <!-- each kill: 10 % of its hit points, and +50 % damage for 8 s -->
+<PassiveAbility name="Vengeance" on="allyDeath" radius="15" unittype="AbstractInfantry" stat="ROF" duration="5" cooldown="20">1.5</PassiveAbility>
+<PassiveAbility name="Elite" stat="Damage" above="0" active="0">1.1</PassiveAbility>       <!-- off until a tech turns it on -->
+```
+
+```xml
+<!-- techtreey.xml: field is what the tech changes; the rest is a normal Data effect -->
+<Effect type='Data' amount='1.00' subtype='PassiveAbility' ability='Elite' field='active' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>
+<Effect type='Data' amount='0.10' subtype='PassiveAbility' ability='Berserker' field='value' relativity='Absolute'>
+  <Target type='ProtoUnit'>Halberdier</Target></Effect>                                    <!-- 1.25 becomes 1.35 -->
+```
+
+**A name and an icon of its own**, with the game's own data and nothing new in the DLL (the spearman of the first video):
+
+```xml
+<!-- stringtabley.xml -->
+<String _locID ='995001'>Fresh Troops</String>
+<String _locID ='995002'>+50 % damage at 95 % of the hit points or more.</String>
+<!-- data\abilities\powers.xml -->
+<power name='FreshTroops' type='UnitAction'><displaynameid>995001</displaynameid><rolloverid>995002</rolloverid>
+  <icon>War of the Triple Alliance\Icons\Natives\maori_wharenui\haka_aura</icon></power>
+<!-- data\abilities\abilities.xml: the proto's name in lower case -->
+<polyspearman><ability>FreshTroops<alwaysdisabledingrid>true</alwaysdisabledingrid></ability></polyspearman>
+<!-- protoy.xml: the row of abilities, and the name for the panel -->
+<Command column='1' page='11' row='1'>Abilities</Command>
+<PassiveAbility name="FreshTroops" nameid="995001" stat="Damage" above="0.95">1.5</PassiveAbility>
+```
+
+**Abilities that last while a condition holds** (no `on`):
+
+| Attribute | What it is |
+|---|---|
+| `name` | Required. The log, the techs and the panel use it. |
+| `stat`, and the text | The stat and its factor: 1.25 is +25 %. `Damage`, `MaxHP`, `ROF` (attacks that many times as often), `Armor`, `DamageTaken` (0.8: takes 20 % less), and any other `<ModifyType>` name, such as `Speed` or `LOS`. |
+| `below`, `above` | The threshold, a share from 0 to 1: under it, or at it and over. Both together make a band. |
+| `ramp="1"` | The factor grows with the distance to the threshold instead of coming all at once, in steps of 5 %. |
+| `trigger="lifespan"` | The share of its `<Lifespan>` that is left, instead of its hit points. |
+| `radius`, `unittype` | With both, the units of that type around it, of the same player, get the factor, and the unit itself does not. It ends about half a second after they leave or the carrier dies. Two carriers do not add up. |
+
+**Abilities that happen** (`on`):
+
+| Attribute | What it is |
+|---|---|
+| `on="low"` | It falls under `below`. With `trigger="lifespan"`, its lifespan does. |
+| `on="kill"` | It deals a killing blow. |
+| `on="allyDeath"` | A unit of `unittype` (any, without it) of its player dies within `radius`. |
+| `cooldown`, `uses` | Seconds of game time before the next time, and how many times at most. Without them, every time. |
+| `heal` | That share of its hit points, at once, up to 100 %. |
+| `stat` with `duration` | The factor in the text, for that many seconds. |
+| `blast`, `impacteffect` | One of the unit's own actions, with a `DamageArea`, hits around it: its damage, area and `DamageFlags`. It shows that action's impact effect, or the one named here (`effects\impacts\mortar`). Both work alone. |
+| `lifespan` | Seconds added to its life, for a unit with a `<Lifespan>`. |
+| `transform` | It becomes that proto. The wait goes on if the new one has an ability of the same name. |
+
+- **Both kinds:** `active="0"` starts without it, until a tech turns it on. `nameid` is a string for the panel.
+- **Armor:** `Armor` multiplies the armor the unit has against that damage, up to 95 %. A unit with none against it gets
+  nothing, so `DamageTaken` is the one that always works.
+- **Techs:** `field` is `active`, `value` (the text), `below`, `above`, `radius`, `cooldown`, `duration`, `heal`, `lifespan` or
+  `uses`; without it, `active`. Only for that player. The tag must be on the proto, with `active="0"` if it starts off.
+- **Performance** (2026-12-19, `legacybench.py`, a saved match of 8 players with 200 units each, all fighting and nearly all
+  with abilities): with this key, `shieldAuras`, `desperateFight`, `lowHitpointHeal`, `detonationDeath` and `movingAttack`
+  on, 403, 414 and 417 fps; with the six off, 419, 426 and 408. That is 1.5 % less on average, inside the 4 % between the
+  runs without them. One of the runs with them had a single frame of 81 ms; no other frame passed 50 ms.
+- **On the panel:** with [`minUIStats`](#minuistats), `{passives}` is the abilities at work and the waits: `Last Stand x1.65`,
+  `Second Phase 287s`. The pack `wol-fixes/min-ui` shows it. The panel's damage has the factor already,
+  and so has the rate of fire beside each attack.
+- **Ships:** `stat="ROF"` reaches a ship's broadside too. A Galley whose ability a tech turned on (x2) went from 48 to 92
+  damage a second; the enemy's, without it, stayed at 45 to 47 (2026-12-19).
+- **With `desperateFight`**, the two factors multiply: a Dragoon with x1.5 and x2 fires every second, not every 3.
+- **When it looks:** a unit's share is read four times a second of game time, and the events at the end of the step.
+- **A hit that kills still kills.** For one that survives it, see [`lowHitpointHeal`](#lowhitpointheal).
+- **Not at work:** on a knocked out hero, and on a building that is not finished.
+- **Saved games:** factors, waits and uses go on after a load.
+- **Simulation:** yes. Every player needs the same line and data.
+- **Log:** `passiveAbilities: applied`. With `log`, the tags read and each change (up to 600 lines). A wrong tag is named in
+  the log, with the reason, and ignored.
+- **Status:** confirmed (2026-12-19, single player, WoL copy, its own AI):
+  - hits on a House: 54 in place of 36 (`Damage` 1.5 under 50 %), 45.6 in place of 30.4 (at 95 % or more), and back to 30.4
+    when the unit was hurt; `ROF` 2, a shot every 1.5 s in place of 3;
+  - `Armor` 3 with `ramp` under 80 %, at 50 % and 47 % of its hit points: 34 % and 36 % armor in place of 20 %; `DamageTaken`
+    0.5: 22 in place of 44; `MaxHP` 1.5: 76 hit points became 114;
+  - a rally: 30 in place of 20 while the hurt carrier lived, 20 again after its death;
+  - `low` at 8.0, 23.2 and 38.2 s with a cooldown of 15 s, each with its blast; `kill`; `allyDeath` with `uses="2"`, twice of
+    three deaths;
+  - a lifespan of 50 s: `Damage` 2 in its second half, and 20 s more once, at a fifth of it;
+  - a transform during the cooldown: the new unit, with an ability of the same name, waited;
+  - techs at 25 s: one turned on, a value changed from 1.5 to 2.5, and a name that does not exist told in the log;
+  - saved and loaded with a factor, a rally and a wait at work: the same hits after it, none doubled;
+  - an Outpost at 40 % as the carrier of a rally: the Musketeer beside it took 40 in place of 20 from a House;
+  - `below` and `above` together (30 % to 60 %): x3 at 50 %, x1 at 25 %; `Speed` and `LOS` at 40 %;
+  - techs that turn an ability on at 12 s and off at 30 s: 54 in place of 36, and 36 again;
+  - an Explorer knocked out by 5000 damage: nothing happened. A `blast` that names no action of the unit: the log says so;
+  - a Pikeman and a Halberdier with factors at work, converted: they kept them with their new owner;
+  - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and whole `wol.cfg`): the same numbers.
 
 #### killBountyTechs, resourceBounty and teamKillBounty
 
@@ -9190,7 +10072,7 @@ sharedBuildLimit [log]
   not exist in the stock data: `customAbstractTypes` is not needed, the key registers it.
 - **`subtype='EnableSharedBuildLimit'`** (a `Data` tech effect on a proto, 2026-11-05): `relativity='Assign'` with
   amount 0 turns the share off for that player's copy of the proto, which then keeps its own limit; anything else
-  turns it on again (base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. The other edition's `SharedBuildLimitUnit` and
+  turns it on again (base 1). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. The other edition's `SharedBuildLimitUnit` and
   `AddSharedBuildLimitUnitType` subtypes carry a name, which a `Data` effect's amount cannot: not built. In WoL
   (2026-11-05) a tech with amount 0 on the villager of the settler test above logged `1 -> 0` and the same order
   trained all 3 (8 villagers), with no `room` line.
@@ -9888,7 +10770,7 @@ trainBatchSize [log]
 - **Above the default:** with 8, eight clicks share one action. A Shift+click still asks for 5.
 - **A tech changes it per player (2026-11-05):** the effect `<Effect type='Data' subtype='TrainBatchSize' amount='3'
   relativity='Absolute'><Target type='ProtoUnit'>X</Target></Effect>` changes the size for that player's copy of the
-  proto, from the tag's size (or the stock 5 without a tag). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it. Another
+  proto, from the tag's size (or the stock 5 without a tag). The relativity is the stock one of every `Data` effect: `Absolute` adds the amount, `Percent` and `BasePercent` multiply, `Assign` sets it; the removal of the tech undoes it, except an `Assign`, which the game never undoes. Another
   player's units keep the tag. With `log`: `trainBatchSize: proto 1842, tech subtype TrainBatchSize, relativity 1,
   amount 3: 1 -> 4`. In WoL (2026-11-05) that tech on the villager with `DontTrainInBatches` gave
   `queues up to 4 per action (stock 5)` and an order for 3 was one action.
@@ -10696,7 +11578,8 @@ timedTechs [notext] [log]
   [`researchInAllSelected`](#researchinallselected) and its flag, one click starts it in all the selected houses.
 - **Without it, the tech is the player's:** one house at a time, and nobody can research it again until the time ends.
   Its `<Effects>` end too, undone as the game undoes a tech's, so this works for any effect the game can undo:
-  `<EffectDuration>` alone makes a temporary bonus for the whole army. It also runs when another effect activates the
+  `<EffectDuration>` alone makes a temporary bonus for the whole army. Write such effects with `Absolute`, `Percent` or
+  `BasePercent`: the game never undoes `relativity ='Assign'`, so its value would stay for good. It also runs when another effect activates the
   tech (`<Effect type ='TechStatus' status ='active'>X</Effect>` in a card, say).
 - **The `<Effects>` of a tech with `YPInfiniteTech` are not undone:** they pile up at each research, so only the room ends.
   A home city card's own tech (`HomeCity`) never ends either: let it activate a timed one.
@@ -11725,15 +12608,19 @@ What the panels and the fog of war show.
 | [`inventoryBars`](#inventorybars) | While Alt is held, a unit, mine, bush or carcass with resources shows a bar under its HP bar: how much of its resources is left, in the colour of the resource. | **new** | Nothing. | confirmed (single player, UI) |
 | [`attackTypeIcons`](#attacktypeicons) | A bonus multiplier against an abstract type the attack rows have no icon for (WoL's Maneuver, Assault, Standing units...) shows in both panels, with the icon and name the line gives it. | **in `wol.cfg`** | Nothing: the line of `wol.cfg`. | confirmed (single player, UI) |
 | [`minUIStats`](#minuistats) | The minimized interface shows what the big one shows, and more: building armor, live speed, LOS, garrison, every attack, in rows a data file lists, and `{uhc...}` texts. | **new** | A `uiunitselectionmin.xml` with the rows: `wol-fixes/min-ui` has one from the stock panel. | confirmed (single player, UI) |
+| [`minUILayout`](#minuilayout) | For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | **new** | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). | in test (single player, UI) |
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
+| [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
+| [`towBend`](#towbend) | A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. With a turret, the carriage stays still while it aims. | **new** | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. | confirmed (single player) |
 | [`editorSearch`](#editorsearch) | The scenario editor's Objects palette, its Forbidden Units/Techs dialog and its trigger editor (the Type list and the unit, unit type and tech lists, and the list of triggers) get a search field: typing part of a name keeps only the entries that match. | **new** | The search fields in `uieditorpalettes.xml`, `uiforbiddenunitstechs.xml` and `uitriggereditor.xml`: `wol-fixes/editor` has the three. | confirmed (editor, UI) |
 | [`editorAutosave`](#editorautosave) | The scenario editor saves the open scenario every few minutes to `autosave-1` ... `autosave-3`, the oldest overwritten, and the scenario keeps its own name. | **new** | Nothing. | confirmed (editor) |
 | [`techGadgets`](#techgadgets) | Shows one interface gadget once a tech is active for the player, and another before it: WoL's resource panel without the oil row before the Great War, with it after. | **new** | Two named children per panel variant in `uimainnew.xml` (the oil panel pack, `wol-fixes/oil-panel/`), and one line per variant. | confirmed (single player, UI) |
 | [`incomeRates`](#incomerates) | A text for the resource panel, `{uhcIncome(food)}`: what the player's gatherers, AutoGather units and trickles bring in per second, as DE's panel shows its gather rates. | **new** | The text in the panel's layout (the oil panel pack, `wol-fixes/oil-panel/` with `--rates`, has it under each amount and in the tooltips). | confirmed (single player, UI) |
 | [`selectFattened`](#selectfattened) | A button and a hotkey select the player's livestock that has reached its maximum food, on the whole map; the button shows how many there are and hides at none. | **new** | The button and the hotkey: `wol-fixes/select-fattened`. | confirmed (single player, UI); hotkey not tested in game |
+| [`overlappingGroups`](#overlappinggroups) | A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. A check box of the options menu, off until the player ticks it; it takes effect at once. | **new** | The check box: `wol-fixes/control-groups`. | confirmed (single player, UI) |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
@@ -12670,12 +13557,14 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     ones the minimized panel already shows: the 4th attack on, `Gatherers`, `Group Health`. Each row is one line,
     label and value, with the label's colour and the big panel's tooltip;
   - building armor: the stock `Resists` gadgets show any proto with an armor above 0, not only type `Unit`;
-  - 31 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
+  - 34 data refs for any `formatText`, one per item (below), for the data refs' current unit, as
     `{currentUnitLOS}`: `{uhcHitpoints}`, `{uhcSpeed}` (live), `{uhcBaseSpeed}`, `{uhcLOS}`, `{uhcArmor}` (with its
     icon), `{uhcArmorValue}`, `{uhcGarrison}`, `{uhcTrainPoints}`, `{uhcBuildPoints}`, `{uhcROF}`, `{uhcRange}`,
     `{uhcMinRange}`, `{uhcArea}`, `{uhcProjectiles}`, `{uhcCost}`, `{uhcPopulation}`, `{uhcBounty}`, `{uhcBuildLimit}`, `{uhcInventory}`,
     `{uhcLifespan}`, `{uhcOverheal}`, `{uhcVeterancy}`, `{uhcPoison}`, `{uhcRandomCost}`, `{uhcShipments}`,
-    `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`.
+    `{uhcGatherRate}`, `{uhcBuildTime}`, `{uhcBuildProgress}`, `{uhcBuildRate}`, `{uhcRegen}`, `{uhcAuras}`,
+    `{uhcDesperateFight}`, `{uhcLowHitpointHeal}` (these two since 2026-12-19, with the items `desperateFight` and
+    `lowHitpointHeal`).
   - **Batch 2 (2026-11-17):** the items `rof`, `range`, `minRange`, `area` (per attack: the distinct values, each with
     the damage type's icon; `range` leaves out hand attacks), `cost` (the player's proto, with techs), `population`,
     `bounty` (the XP a kill gives), `buildLimit`, `inventory` (what a mine, bush or animal holds), `lifespan` (seconds
@@ -12698,7 +13587,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     <row gadget="unitselectionpanel-uhcPop" text="[icon:ui\ingame\stat_icon_building]{population}" tip="Population"/>
     <row gadget="unitselectionpanel-uhcSight" text="[icon:ui\ingame\stat_icon_los]{los}|[icon:ui\ingame\stat_icon_speed]{speed}" tip="Line of sight, speed"/>
     <row gadget="unitselectionpanel-uhcTrainGarrison" text="[icon:ui\ingame\stat_icon_traintime]{trainPoints}|[icon:ui\cursors\cursor_garrison]{garrison}" tip="Train time (seconds), garrison"/>
-    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}"/>
+    <row gadget="unitselectionpanel-uhcRow2" text="Done in {buildTime}|Builds {buildRate}/s|Regen {regen}/s|Overheal {overheal}|Poison {poison}|Aura {auras}|{desperateFight}|{lowHitpointHeal}|{passives}"/>
     <row gadget="unitselectionpanel-uhcHitpoints" text="&lt;color=1, 1, 0&gt;[string:68852]:&lt;/color&gt;  {hitpoints}" tipId="68852"/>
     <row gadget="unitselectionpanel-uhcResists" text="[icon:ui\ingame\stat_icon_armor] {armor}" tipId="35758"/>
     <replace row="unitselectionpanel-uhcHitpoints" stock="unitselectionpanel-unitHitPointsLabel,unitselectionpanel-unitHitPointsValue"/>
@@ -12861,7 +13750,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
     `<stockLabel gadget="..." text="..."/>`: an original label's text, written over the game's while it shows.
   - `hitpoints` follows `overhealHitpointBars` (its 100 % value, its colour above it when the gadget has
     `textmarkup`); `armor` lists every armor of `multiarmor`, and answers nothing when another DLL changed the armor
-    test of the minimized block (that DLL's own resists row then shows).
+    test of the minimized block (that DLL's own resists row then shows; a `<statColumn>` shows that DLL's armor as its own).
   - `<bigPanelRows>` also takes (2026-11-17) `stockRows="take"` (the three original attack rows are written by the DLL
     too, from the same list), `rofIcon="path"` (each attack row gets its ROF and that icon right after its damage) and
     `abilities="all"` (by default an attack only a power uses, such as Crack Shot, shows only while one of the unit's
@@ -12907,7 +13796,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
   Escopetero's attack row showed its 4 projectiles (with the first rule, the tags as written; since the second rule
   that is `projectiles="data"`).
 - **Log:** `minUIStats: 7 rows and the normal interface's stat rows from ...\minuirows.xml; building armor shown in the
-  minimized panel's resists; 31 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
+  minimized panel's resists; 34 data refs {uhc...} (UI only); rows give way to the stack portraits and 2 avoid
   gadgets; 0 stock labels; attack rows: the original ones written by the key, ROF after the damage, ability attacks
   only when enabled`, `data refs: 30 added after the game's 116`, then `hook reached: data refs registration (0x5D3229)`,
   `unit panel tail (0x4C8281)`, `minUIStats stat fill gate (0x4D725C)`, once per panel `minUIStats: panel ...: 5 of 5
@@ -13090,6 +13979,110 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
   reach the game's hotkeys), 6 to 8 types, a unit with the AutoGather rate row and 6 attacks (`uhcRow5` should stay
   empty, as the avoid test above suggests).
 
+#### minUILayout
+
+*A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
+
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Wednesday 2026-12-23 16:31
+
+![minUILayout in WoL](media/minUILayout-wol.gif)
+
+*In WoL, Canadians, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
+bar, the left side and the unit panel:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the
+next age and trains. The green bar round the flag is the next shipment, the one at its left the age; the chat stands beside
+the training queue. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
+
+![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
+
+*The same selections without the pack and the keys, and the same parts of the screen:* WoL's minimized interface, whose panels
+take the whole width.
+[Full video (MP4)](media/minUILayout-wol-control.mp4).
+
+```
+minUILayout [selection <gadget>]... [log]
+```
+
+- **What it needs:** a layout with a gadget named `uhcMinUILayout` (any type; it may be off the screen). Without it nothing
+  changes: the normal interface and WoL's current minimized one stay as they are with the key on.
+- **The map view fills the screen.** The game ends it at the top of the command panel, so a panel narrower than the
+  screen leaves a black strip beside it.
+- **The next shipment round the flag:** a gadget named `uhcShipsRing` is a dark edge for the flag, and five more,
+  `uhcShipsBar0` to `4`, the green strips that go round it clockwise from the top as the next shipment comes near. Their
+  pictures are `ui\uhc\ring` and `ui\uhc\ring_bar`. Put the six inside `shipsTimerBG`, at the flag's place, and leave the game's own
+  bar without a picture: the game hides them in a scenario without a home city, and deletes them with the interface.
+- **What a layout adds goes inside one of the game's gadgets**, and `minimapPanel` must be the first gadget of
+  `uiminimappanelnewmin.xml`: when the option changes in a match, the game deletes only its own, and the rest would stay
+  under the normal interface.
+- **A colour per age:** with a gadget named `uhcAgeBar` in the layout (it may be off the screen), the age bar
+  `uimain-AgeAdvFG` has the picture `ui\uhc\age_1` to `ui\uhc\age_5` of the player's age. The game cuts the bar from the
+  picture: the bar goes from 0.609375 to 0.939453 of its width and over its whole height (in a 1024 x 64 one, x 624 to 962).
+  With a gadget named `uhcAgeBoard` the wood behind the bar (`uimain-Score`) goes too, and the layout draws its own.
+- **The minimap's filter button:** with a gadget named `uhcMapButtons` its pictures are
+  `ui\ingame\uhc_map_{all,military,econ}_{normal,depressed,active}`. The game takes them from `buttonsets.xml`, not from the
+  layout. The other buttons of the minimap take theirs from the layout as usual.
+- **The chat and the queue:** while the column of the queue (`uiunittrainingpanel`) shows something, the chat's text and its
+  input box stand at its right.
+- **The game's notice** in the middle of the screen ("Left-click in the world or Mini Map to send flare") goes right over the
+  home city's flag, so with the flag at the top it is out of the screen. With a gadget named `uhcNoticeBottom` it ends at
+  that gadget's top.
+- **The powers of the wonders** (`WonderPowerPanel-Button0` to `4`) fill from the left: with a gadget named
+  `uhcPowersMiddle` the ones that show stay centred on its middle. Give each button its own place: in WoL's
+  `uiwonderpowerpanelmin.xml` the first two share one, so with two wonders or more one power is hidden under the other.
+- **With nothing selected** the gadgets of `selection` are hidden (default `unitselectionpanel` and `commandpanel2`), also
+  while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons. The key shows again only what it hid itself.
+- **`{uhcVillagerPop}` and `{uhcMilitaryPop}`:** the population (not the number) of the shown player's units of type
+  `AbstractVillager`, which in WoL also has the fishing boats, and `Military`. Garrisoned units count, units in training
+  do not. They follow `decimalPopulation`.
+- **The pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt)** is JTMaston's design (request #150): the
+  resources in a bar at the top, the population in its own box, no box around the minimap, the training queue in a column, and
+  the attacks in four columns, which [`minUIStats`](#minuistats) fills from its `minuirows.xml`:
+
+  | Element | What it does |
+  |---|---|
+  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. |
+  | `<statColumn gadget="...%d" count="7" side="...%d">` | A column of cells filled from the lowest one up with the `<stat>` lines that have a value. `side`: a second cell in some of the rows. |
+  | `<stat item icon without drop tip tipId>` | An item and its picture; `item="cost"` makes a cell per resource (`%s` in the icon is the resource: `food`, `wood`, `gold`, `trade`, `fame`, `shipment`; `order="shipment,fame"`: these first, from the bottom up); `item="armor"` makes one per damage type, with the type's icon; `beside="population"`: with more values than cells, it goes to the second cell of that row; `without`: only when that item is empty; `drop`: with more values than cells, the lowest number goes first. |
+  | `<unitName big small aside asideSmall types bigSize smallSize strip under>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. `strip`: a gadget whose middle the name and its owner stand in; the name goes up while the row `under` has text, the owner while there is something under it (what the unit holds, or the name aside). |
+  | `<ownerColour gadget board>` | A square filled with the owner's colour; the owner's name is then white. `board`: its frame, which moves with it. |
+  | `<amountLine icon>` | What the unit holds and what it gathers or trickles, every resource, in one line in `unitResourceRateValue`. |
+  | `fit="drop"` on a `text=` row | The last parts that do not fit the line are left out; the help text has them all. |
+
+  Without those elements the rows file works as before.
+- **Simulation:** none. Display only: players may set it differently.
+- **Log:** `minUILayout: with a gadget uhcMinUILayout in the layout: ...`, then `hook reached:` for the map view inset
+  (0x44FC12), the command panel show (0x4543A1) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
+
+Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
+
+| Test | Result |
+|---|---|
+| Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
+| A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
+| A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
+| Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
+| A mine, a trading post site, a native settlement, a treasure | pass: the amount in white; the site's or the treasure's panel in the grid's place |
+| A Church, which gives experience | pass: "0.5/s" with the medal (the game gives experience the picture of population: the pack's is `cost_population`) |
+| A Town Center with a queue and garrisoned units, with a big button (Mapuche) | pass: two rows over the grid |
+| The powers of four wonders and, with one destroyed, of three (Chinese) | pass: centred over the unit panel; a used one recharges in red |
+| The minimap's four buttons, the notice of the flare and of moving the army | pass: the notice over the powers |
+| A saved game, loaded again | pass |
+| 1024x768, 1366x768 and 2560x1440 | pass |
+| Beside WoL's own `uhc.dll` (6f4b606f), our `dinput8.dll` | pass: 6 keys applied, 0 failed; the same panels |
+| The option of the minimized interface changed twice each way in a match (2026-12-23) | pass: nothing of the layout is left under the normal interface |
+| A click on each panel, its corners and the bars with a soldier selected (15 places, 2026-12-23) | pass: none reaches the map (the control, on the map, does) |
+| The three filters of the minimap (2026-12-23) | pass: the picture of each, also after the option changed |
+| The population with 188 / 200, 100 and 188 at 1024x768 (2026-12-23) | pass: nothing cut |
+| A Trading Post at a tribe and one on a trade route: the empty site, under construction, finished (2026-12-23) | pass |
+| WoL's Spanish texts, all five ages | pass: "Cuerpo a cuerpo" in the small title. The help texts of the unit's column (population, speed, train time) are English in any language |
+| Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
+| The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
+| The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
+| Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
+| The next shipment's bar (2026-12-23) | pass: from the top, clockwise, round the flag and again from the start with the next one, with 0 to 6 shipments to send; no edge, ship or number in a scenario without a home city |
+| The age bar | pass in the five ages, a colour each |
+| The home city and back, the menu, the flag's help text | pass |
+| The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass: "+60 % (6)", the dance and its dancers; with nobody at the fire only "(0)", as the game leaves the first part empty |
+
 #### playerIcon
 
 *In a LAN lobby, your slot shows an icon you choose instead of your civ's portrait, and keeps it when you change civ.*
@@ -13257,11 +14250,69 @@ randomCivLobby [log]
 - **Not tested:** a game between two people (two copies cannot join each other on one PC); the steps for it are in
   the reply to the WoL team.
 
+#### lobbyDecks
+
+*In a LAN lobby, a Decks button in your own slot opens the deck builder of your chosen home city, so you can make and change decks without leaving the lobby.*
+
+**Added:** Monday 2026-12-21 11:41 · **Filmed in WoL:** Monday 2026-12-21 11:41
+
+![lobbyDecks in WoL](media/lobbyDecks-wol.gif)
+
+*In WoL, with our `UHC.dll` and the pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt) (a LAN game
+hosted alone, Parihaka chosen):* the Decks button under Ready opens the deck builder; a deck "Lobby Rush" is created,
+four cards go in, Close saves it and brings the lobby back; with Ready ticked the button greys and does nothing. The
+line at the bottom is the log. [Full video (MP4)](media/lobbyDecks-wol.mp4).
+
+![lobbyDecks in WoL, key off](media/lobbyDecks-wol-control.gif)
+
+*Key off and pack removed (the same lobby):* the stock slot, no button; a deck can only be changed outside the
+lobby. [Full video (MP4)](media/lobbyDecks-wol-control.mp4).
+
+```
+lobbyDecks
+```
+
+- **In WoL today:** decks are built only on the Home City screen of the main menu. A player in a LAN lobby who wants
+  another deck must leave the lobby, change it, and come back.
+- **Effect:**
+  - the local player's slot shows a **Decks** button under its Ready box (the other slots show none: each player
+    edits only their own home city);
+  - a click opens the game's own deck builder, the one of the Home City screen, for the home city chosen in the slot:
+    Create, Copy, Delete, cards added and removed, all as on that screen;
+  - **Close** saves the home city file at once and brings the lobby back;
+  - while **Ready** is ticked the button is grey and does nothing: untick Ready to change a deck. While the builder is
+    open it covers the lobby, so Ready cannot be ticked then.
+- **Reaching the match:** the lobby does not hold your home city; when the game starts, every machine reads your home
+  city file, as for any home city, so the decks saved in the lobby are the ones offered by the match's deck choice.
+  Nothing is re-sent when you close the builder.
+- **The pack:** the lobby's layout has no such button; [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt)
+  adds a hidden `mpsetup-player<slot>-Decks` button per slot to `data\uiMPGameSetupPage.xml` (its README has the
+  gadget to add by hand: the place, size, label and tooltip are free, the name is fixed). The DLL shows the local
+  one. Without the pack the key logs once that the layout has no button, and the lobby is the stock one.
+- **Not offered:** with the random civ in the slot ([`randomCivLobby`](#randomcivlobby)'s Random), or with no home
+  city file: the log says why and the builder stays closed.
+- **Log:** `lobbyDecks: player 1 opened the deck builder for "sp_Parihaka_homecity.xml" (civ 50)` and `lobbyDecks: the
+  deck builder closed`. Hooks: `lobbyDecks lobby page message (0x8B9846)`, `... slot refresh (0x77539F)`, `... mode
+  home city (0x407547)`, `... home city layout (0x867525)`.
+- **Tested in WoL** (2026-12-21, `C:\AoE3-UHC-WoLPas5` with our `UHC.dll`, a LAN game hosted alone, minimized
+  interface):
+  - a new deck created, cards added, Close: the file has the deck; after a restart of the game it is still there; a
+    card added to it, a second deck created and deleted (the game's own confirmation);
+  - Ready ticked: the button greys and a click does nothing; Ready unticked: it works again;
+  - a game started from that lobby with an AI player: the match's deck choice offers the new deck, with its four
+    cards; the AI scripts compile;
+  - **beside WoL's own `uhc.dll`** with our `dinput8.dll` (`C:\AoE3-UHC-Release013`): `lobbyDecks: applied` and its
+    hooks written, but the lobby itself was not reached there (that copy's profile has no home city the game
+    accepts);
+  - the home city file and the copies were put back afterwards.
+- **Not tested:** a game between two people (the other machines' side and the file transfer at launch: read with REA
+  only).
+
 #### moveStartAnimation
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Friday 2026-12-18 22:50
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Tuesday 2026-12-22 12:40
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -13270,7 +14321,7 @@ moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
 Use the proto name, the tactic name and the name of a one-shot clip in the unit's anim file. Keep
 the tactics' walk, jog and run entries. The key holds the original ground move order while the
 unit plays the clip, then submits that order through the game's usual path. Every selected unit
-must match the proto and tactic and be idle. Multiplayer is unverified.
+must match the proto and tactic and be idle (or attacking, with `combat`, below). Multiplayer is unverified.
 
 Add a fourth argument to play an arrival clip when a unit finishes moving and returns to idle.
 If it switches straight from movement to another action, that action takes precedence.
@@ -13290,6 +14341,25 @@ Each unit chooses its clip from its facing and the first destination. A destinat
 replaces the destination and keeps the current clip. During the walk the game steers normally.
 With directional starts, the arrival clip waits for 100 ms of idle time so closely spaced
 moves can continue without another start. These clips do not play on stationary turns.
+
+Two options go at the end of the line, in any order.
+
+- `combat <anim>`: a start clip for a move order given while the unit attacks. The unit drops its shot or its reload,
+  plays the clip and goes. Without it such an order goes at once, with no clip. Keep this clip short: the order waits
+  for it, and it may be a retreat.
+- `blend`: only for the Plasencia model's flat `pm_` skeleton, and not together with `pmSteps`. Where no clip takes the
+  gunner over (a mixed selection, an attack order during the march, a gun that arrives and fires), the game slides him
+  from the wheel to the trail, or back, in a quarter of a second. With this option he walks there in half a second while
+  the gun is already on its way, and the trail goes up or down with him. When the gun turns where it stands to aim at
+  something else, he walks round with it, one planted foot at a time, instead of gliding, and the wheels roll against
+  each other. In tow (any tactic but the line's), a unit that arrives before it has turned all the way keeps its walk
+  until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
+  the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
+  It changes only what is drawn: no order waits, and the turn takes the time it took.
+
+```cfg
+moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend
+```
 
 For the Plasencia model with the flat `pm_00` through `pm_23` skeleton, append `pmSteps`
 to the six arguments to animate turns in place.
@@ -13313,39 +14383,80 @@ Use the option only on this rig and leave it off for units with another root rot
 
 In Engine Ext Manager, apply the [Cuban Leather Cannon pack](../wol-fixes/leather-cannon/README.txt)
 from Packs to install the model, animations, data and this configuration together.
+The [Plasencia Mountain Gun pack](../wol-fixes/plasencia-cannon/README.txt) does the same for
+`IMPlasenciaCannon`, with its start, stop, `combat` and `blend`; both packs can be applied together, one line each. Until
+2026-12-21 it had the left and right clips and `pmSteps` too. WoL's team asked for no pivot when the gun turns,
+so it turns with its march.
 
 ![Cuban leather cannon starting a ground move in WoL](media/moveStartAnimation-wol.gif)
 
 *Earlier wheel-push test, filmed on 2026-12-03. It shows the three-argument setting with the old walk.
 The pack uses the later rammer stow, two-handed walk and pickup.* [Full video (MP4)](media/moveStartAnimation-wol.mp4).
 
-![Plasencia cannon starting to the left and to the right in WoL](media/moveStartAnimation-plasencia-wol.gif)
+![Plasencia cannon with its start and stop clips in WoL](media/moveStartAnimation-plasencia-wol.gif)
 
-*In WoL (2026-12-18), the seven-argument line above on one `IMPlasenciaCannon` in Bombard, alone on
-a test map. Each ground order is a posted `uiWorkAtPointer`. The gunner turns the trail to the side of the
-destination (`Bombard_push_left` or `Bombard_push_right`, 0.35 s of game time), walks, and sets the trail down on
-arrival (`Bombard_push_stop`). The lines on the left are the key's log. The game clock of this copy runs about 1.7
-times faster than the recording, so the short clips pass quickly.*
-[Full video (MP4)](media/moveStartAnimation-plasencia-wol.mp4).
+*In WoL (2026-12-22), the pack's line (`Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend`)
+on one `IMPlasenciaCannon` in Bombard, alone on a test map whose
+triggers give two ground moves. The gunner goes round to the trail's end, stoops and lifts it
+(`Bombard_push_start`, 0.9 s of game time, which the order waits), pushes the gun, and on arrival sets the trail
+down and goes back to his place (`Bombard_push_stop`, 0.85 s). After the second move the gun still turns, so `blend`
+walks him back with it instead. The game clock runs about 1.5 times faster than the recording.* [Full video (MP4)](media/moveStartAnimation-plasencia-wol.mp4).
 
 ![The same orders without the key](media/moveStartAnimation-plasencia-wol-control.gif)
 
-*Control: the same copy, map and orders with the `IMPlasenciaCannon` line taken out of the cfg. The cannon
-turns on the spot and leaves at once, with no start or arrival clip.*
+*Control: the same copy, map and orders with the line taken out of the cfg. The gun leaves at once and the gunner is
+behind the trail, already lifted, from one frame to the next.*
 [Full video (MP4)](media/moveStartAnimation-plasencia-wol-control.mp4).
 
-![Plasencia cannon turning in place with pmSteps in WoL](media/moveStartAnimation-pmSteps-wol.gif)
+![A move order in the middle of a fight, with combat and blend](media/moveStartAnimation-combat-wol.gif)
 
-*`pmSteps` (2026-12-18): the map's triggers set the heading of the idle cannon every 2 s of game time, by 15 to 135 degrees. The gunner bends, takes the trail with both hands and steps around the
-wheels, which roll in opposite directions; the position never changes. The selection ellipse jumps to the new
-heading first and the figure follows.* [Full video (MP4)](media/moveStartAnimation-pmSteps-wol.mp4).
+*`combat` and `blend` in WoL (2026-12-22): one `IMPlasenciaCannon` fires at barracks and gets two move orders in the
+middle of it. The gunner leaves what he is at, runs to the trail's end and lifts it (`Bombard_push_hurry`, 0.55 s of
+game time), and the gun goes.* [Full video (MP4)](media/moveStartAnimation-combat-wol.mp4).
 
-![The same turns without the key](media/moveStartAnimation-pmSteps-wol-control.gif)
+![The same orders without the two options](media/moveStartAnimation-combat-wol-control.gif)
 
-*Control: the same map without the line. The whole model snaps to each heading in one frame.*
-[Full video (MP4)](media/moveStartAnimation-pmSteps-wol-control.mp4).
+*Control: the same map and orders with the line without the two options. The gun goes at once and the gunner slides from
+the wheel to the trail.* [Full video (MP4)](media/moveStartAnimation-combat-wol-control.mp4).
 
-- **Tested in WoL (2026-12-18, single player, our `UHC.dll`):** `applied`, `hook reached: moveStartAnimation
+![The gun turns to aim at another building, with blend](media/moveStartAnimation-turn-wol.gif)
+
+*`blend` on a turn in place in WoL (2026-12-22): one `IMPlasenciaCannon` between four barracks is ordered to attack one
+after the other. The gun turns at the game's own speed (about 170 degrees a second) and the gunner walks round with it.*
+[Full video (MP4)](media/moveStartAnimation-turn-wol.mp4).
+
+![The same orders without blend](media/moveStartAnimation-turn-wol-control.gif)
+
+*Control: the same map and orders with the line without `blend`. He swings round with the gun, his feet still.*
+[Full video (MP4)](media/moveStartAnimation-turn-wol-control.mp4).
+
+![The mule tows the gun and turns back, with blend](media/moveStartAnimation-tow-wol.gif)
+
+*`blend` in tow in WoL (2026-12-22): one `IMPlasenciaCannon` is hitched and gets three move orders, each back the way
+it came. The mule and the man step until the turn ends, the gun bends at the hitch to nearly 90 degrees, and it is
+straight again in under half a second.* [Full video (MP4)](media/moveStartAnimation-tow-wol.mp4).
+
+![The same orders in tow without blend](media/moveStartAnimation-tow-wol-control.gif)
+
+*Control: the same map and orders with the line without `blend`. The mule and the man glide round for the end of each
+turn, and the gun bends as far as the frame rate lets it.*
+[Full video (MP4)](media/moveStartAnimation-tow-wol-control.mp4).
+
+- **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` in tow:** `applied`, no `FAILED`, no XS error. Turns of
+  about 180 degrees, one after the other, and orders given in the middle of a turn: one walk per turn with no break, the
+  idle back within 10 ms of its end, 88 to 91 degrees at the hitch, and from there to 5 degrees in 0.42 s of game time.
+  Not tested: multiplayer.
+- **Tested in WoL (2026-12-22, single player, our `UHC.dll`), `blend` on a turn in place:** `applied`, no `FAILED`, no XS
+  error. Six attack orders around the gun, turns to both sides of about 90 and 180 degrees, during the shot, the reload
+  and at rest, each with its `blend (round)` lines; and an attack order after a march. Not tested: multiplayer.
+- **Tested in WoL (2026-12-21, single player, our `UHC.dll`), `combat` and `blend`:** `applied`, no `FAILED`, no XS
+  error. Orders in the middle of a shot and of a reload; with no start clip at all, six changes between the wheel and
+  the trail (attack to march, march to rest, an attack order during the march), each with its `blend (slide)` line;
+  limber, unlimber and death in the middle of a fight. The seven-argument line with `pmSteps` is still accepted
+  (`applied`; its turns were not filmed again). Not tested: multiplayer; the cost of `blend` was not measured.
+- **Tested in WoL (2026-12-21, single player, our `UHC.dll`), the four-argument line:** `applied`; six moves in
+  different directions, each with its start and arrival clip in the log; no `FAILED`, no XS error.
+- **Tested in WoL (2026-12-18, single player, our `UHC.dll`), the seven-argument line with `pmSteps`:** `applied`, `hook reached: moveStartAnimation
   command queue`, `33 applied, 0 failed`, no XS error.
   - Starts to the left, to the right and straight ahead, and the arrival clip.
   - Twelve turns in place at rest, from 15 to 135 degrees, with the position fixed.
@@ -13367,6 +14478,81 @@ heading first and the figure follows.* [Full video (MP4)](media/moveStartAnimati
   About 0.07 ms of render time per frame for ten cannons (the observer checks each sampled model and saves its 24
   transforms), which shows only because the scene runs at 600 fps; at 60 fps it is under half a percent of a frame.
   Measured before the 3 degree rule, which adds no work.
+
+#### towBend
+
+*Make a towed cannon or cart bend at the hitch when the animal in front turns.*
+
+**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Thursday 2026-12-24 18:59
+
+```cfg
+towBend Fahrpanzer
+```
+
+List the protos, on one line or on several. WoL's Armoured Cannon is `Fahrpanzer`.
+
+The game can already bend a towed piece: its falconet does. But it brings the piece back into line a little at every
+frame it draws, so on a fast PC the bend is hardly seen. It also gives a unit that has arrived its idle animation while
+it goes on turning, so the horse glides round with its legs still. With the key:
+
+- the piece rolls behind the hitch as a real trailer does: its wheels only go where they point, so it swings in behind
+  the horse over the next few metres, at any frame rate;
+- it bends by up to 65 degrees, as the front wheels of a wagon do; in a sharper turn it is dragged round with the horse;
+- a unit that stops or dies in the middle of a turn stays bent. It goes straight as it moves on, or in a third of a
+  second when it leaves its tactic `Limber` (a unit with no tactic of that name, such as a cart, is always in tow);
+- the unit keeps its walk animation until its turn ends;
+- ready to fire, a carriage with a turret stays as it stopped and only the turret turns to aim. When the barrel would
+  come over the team, the team walks out of its way, and the front of the carriage with it. Back in tow, the turret goes
+  back to the rear by the shorter way.
+
+The last one is for a model with three bones of these names, as the Armoured Cannon's: `bone_hold`, the whole carriage;
+`bone_dome`, the turret, inside it; and `bone_fore`, the front axle with the team's attachment. They have no rotation at
+rest and turn about their own vertical axis. The turret's bone is half round in the clips of a unit that is ready to
+fire and at zero in those in tow, which is how the key tells how much of the carriage's heading the turret must not
+follow. A model without them turns whole.
+
+The wheels of the piece are taken to be 1.7 metres behind the hitch, as those of the falconet and the Armoured Cannon.
+It changes only what is drawn. No order waits, and the turn takes the time it took.
+
+The unit's anim file needs the `<linksection>` entries that tell the game where the model bends and which meshes are
+behind the hitch, as the stock falconet's has. A model of one single mesh cannot bend. The pack
+[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon and turns the
+key on. The Plasencia Mountain Gun does not need this key: the `blend` option of its
+[`moveStartAnimation`](#movestartanimation) line bends it in a way of its own, and a proto with that option is left to it.
+
+![The Armoured Cannon turns in tow and bends at the hitch](media/towBend-wol.gif)
+
+*In WoL (2026-12-24), with the pack: one `Fahrpanzer` in tow, on a test map whose triggers send it round a square,
+back the way it came and to a last stop. The horse, the shafts and the front wheels turn together, and the rest rolls in
+behind them. The game clock runs about 1.6 times faster than the recording.* [Full video (MP4)](media/towBend-wol.mp4).
+
+![The same orders without the key](media/towBend-wol-control.gif)
+
+*Control: the same copy, pack, map and orders with the `towBend` line taken out of the cfg. The carriage turns almost in
+one piece with the horse.* [Full video (MP4)](media/towBend-wol-control.mp4).
+
+![The turret aims while the carriage stays still](media/towBend-aim-wol.gif)
+
+*In WoL (2026-12-24), with the pack: a `Fahrpanzer` unhitches and gets three targets in turn, on three sides of it. The
+carriage stays as it stopped and the horse steps aside. In the video it is hitched up again at the end.*
+[Full video (MP4)](media/towBend-aim-wol.mp4).
+
+![The same targets without the key](media/towBend-aim-wol-control.gif)
+
+*Control: the same copy, pack, map and orders without the `towBend` line. The carriage and the horse turn round with the
+turret at every new target.* [Full video (MP4)](media/towBend-aim-wol-control.mp4).
+
+- **Tested in WoL (2026-12-24, single player, our `UHC.dll`):** `applied`, no `FAILED`, no XS error. Turns of about 90
+  and 180 degrees, unhitching while bent, hitching, and death in tow while bent and deployed. The Plasencia Mountain Gun,
+  whose code is shared with this key, bends in tow as before. Five and a half minutes of a skirmish against three European
+  AIs, with no error.
+- **The turret and the team (2026-12-24, the same copy):** targets ahead, to both sides, behind and where the team
+  stands, two of them in a row with no pause; back into tow in the middle of a fight with the turret at some 115
+  degrees from the carriage; a slow move while deployed; a march of 90 metres with a steady speed and no restart of a clip;
+  deaths in both modes; and the Plasencia Mountain Gun in tow.
+- **Not tested:** multiplayer, and many units at once. The cost was not measured: every half second the key goes through
+  the units of the map once, as `moveStartAnimation` with `blend` does, and it reads a pose more for each piece with a
+  turret.
 
 #### autoScout
 
@@ -13892,6 +15078,84 @@ fit): the count took 18.9 µs on average and 72 µs at most (600 counts), 18.2 �
 0.2 ms per second of game time. `perfprobe.py`, 60 s each, the same scenario, key on, off, on: 257 / 286 / 268 fps,
 update 0.36 / 0.31 / 0.34 ms per frame; render time moved as much (3.53 / 3.19 / 3.41 ms) with games of other tests
 running on the machine, and the count is not in the render: no difference that the count explains.
+
+#### overlappingGroups
+
+*A unit can be in several control groups at once: put it in group 3 and it stays in group 2 too. The player switches it on in the options menu; it starts off.*
+
+**Added:** Friday 2026-12-25 15:22 · **Filmed in WoL:** Friday 2026-12-25 15:35
+
+```
+menuOptions overlappingGroups
+overlappingGroups [log]
+```
+
+- **The request (WoL #154, JTMaston, 2026-12-25, "Control groups qol"):** a unit may be in more than one control group,
+  as an option of the gameplay options, off by default, with its cost measured first.
+- **Today:** adding a unit to a group (Ctrl+3) takes it out of its other one.
+- **Effect, with the option on:** the unit is added and stays where it was. Everything else is as today:
+
+  | What the player does | Off (stock) | On |
+  |---|---|---|
+  | Ctrl+3 with units of group 2 | they leave 2 | they are in 2 and 3 |
+  | Ctrl+2 with other units | group 2 is made anew | the same; the units that leave 2 stay in their other groups |
+  | Key 2, twice to centre, the button on screen | selects group 2 | the same |
+  | "Remove from any group" | leaves its group | leaves all of them |
+  | A unit dies or changes owner | leaves its group | leaves all of them |
+  | A unit is replaced by a power (Pongos into K'ellu Runas) | the new one takes its place in its group | the new one takes its place in every group |
+  | A unit changes type (a transform) or goes into a building | keeps its group | keeps all of them |
+  | Save and load | the group comes back | all of them come back |
+
+- **Who decides:** the player, with the check box "Overlapping Control Groups" (Options → Game Options → In-Game, under
+  "Enable Easy Drag Military"). It takes effect on OK, also during a match, and is kept in `uhc-options.cfg` for the
+  next start. Until the player ticks it, it is off. An `overlappingGroups` line of its own in the cfg makes it start on.
+- **Switched off again:** the groups already made stay; a unit goes back to one group the next time it is grouped.
+- **What it needs:** the check box: the pack `wol-fixes/control-groups`
+  (`python wol-fixes/control-groups/apply_fix.py "<WoL folder>"`), which adds the field to `data\options.xml` and the
+  line `menuOptions overlappingGroups` to the cfg. `--check` and `--restore` as in the other packs. It works with
+  `wol-fixes/options-menu` in either order.
+- **Multiplayer:** the groups are each player's own and the game sends the same orders with the option on or off, so
+  players may set it differently. Not tested over a network.
+- **Log:** `overlappingGroups: a unit added to a control group stays in its other groups; off in the options menu (one
+  group per unit until it is on)`, then `on from the options menu` / `off from the options menu`. With `log`: `unit 14
+  added to group 3, still in 0, 2` and `replacement unit 262144 in group 6 and in 2, 3`.
+
+Tests (2026-12-25, copy of WoL, single player, minimized interface; the groups read from the game's memory after each
+step):
+
+| Test | Result |
+|---|---|
+| The table above, option on and option off | pass: 0 differences from the expected in both; the orders sent to the game (a unit's army) the same |
+| A Pongo in groups 2, 3 and 6 turned into a K'ellu Runa by *Sarnas* (test data: the ability needs no tech and is cast on its owner) | pass: on, the K'ellu Runa is in 2, 3 and 6; off, one in a single group stays in that one |
+| The Egyptian wagon turned into a town center caravan | the caravan joins no group: the stock game does not let that unit be grouped, not even by hand |
+| A unit of four groups goes into an Outpost and comes out | pass: in its four groups all the time |
+| Save with units in several groups, load with the option on, and with it off | pass: every group as saved, both times |
+| The check box during a match, and after closing the game | pass: takes effect on OK; the choice is still there at the next start |
+| The group buttons on screen | pass: each selects its group |
+| Beside WoL's own `uhc.dll` (our `dinput8.dll`, build of 2026-12-25) | pass: the key applied, the same table of behaviours with 0 differences; the videos below were filmed so |
+| 7 minutes against three European AIs (Germans, British, French), units grouped at random in two groups more every 9 s | pass: 45 rounds, no unit twice in a group and no dead unit in any; the AIs grew and no script error in the log |
+
+![overlappingGroups in WoL](media/overlappingGroups-wol.gif)
+
+*In WoL, Ethiopians, the option on, minimized interface:* infantry and cannons go to group 2, the cannons to group 3, the
+cannons and the cavalry to group 4. Then the keys 2, 3 and 4: each selects all it was given, the cannons in the three.
+The groups' buttons are at the top left; the numbers at the bottom are the units selected.
+[Full video (MP4)](media/overlappingGroups-wol.mp4).
+
+![overlappingGroups in WoL, option off](media/overlappingGroups-wol-control.gif)
+
+*The same orders with the option switched off in the menu, during the same match:* the cannons leave group 2 for group 3
+and then group 3 for group 4: key 2 selects only the infantry, and group 3 is empty and its button gone.
+[Full video (MP4)](media/overlappingGroups-wol-control.mp4).
+
+![The check box in the options menu](media/overlappingGroups-wol.png)
+
+*Options → Game Options, with the pack `wol-fixes/control-groups`:* the check box and its tooltip.
+
+**Performance** (473 units of the player, `perfStats`, 12 rounds of 4 s of each, alternated): nine groups of the same 75
+units 7.51 ms a frame, nine groups of 22 with no unit in two of them 7.52 ms, no group at all 7.42 ms. The option adds
+nothing measurable per frame: it works only when a group is made. Ctrl+3 with 75 units takes 5.0 ms with it and 5.2 ms
+without.
 
 #### cultureUI
 
@@ -14509,15 +15773,13 @@ English and Spanish) delivers it:
   2: +30..+150 every 2 degrees, resting at +90, with the gunner's steps and his settled feet), which also sets each
   unit's arc.
 - **`GatlingCamelDeployed`** (new, a copy of `GatlingCamel`, strings 690950 to 690952): keeps the deploy tactics
-  (`GatlingCamelDeployed.tactics`, the deploy 5.33 s and the undeploy 4.17 s, as long as their animations). The camel
-  lies down (the game's lying-down clips of its skeleton, the ones today's unit uses, turned upright and laid on the
-  ground), the gunner gets off, side-steps back along its flank and works the gun on foot from behind the turret
-  (rounds 4 and 5, approved by the user on 2026-11-25): both hands in front of his chest on two long handles, a drop
-  crank for his left hand (a slanted shaft turns the gun's crank) and a traverse bar for his right. The gun turns 100
+  (`GatlingCamelDeployed.tactics`, the deploy 4.0 s, 5.33 s before 2026-12-25, and the undeploy 4.17 s, as long as their animations). The camel
+  lies down, the gunner gets off, side-steps back along its flank and works the gun on foot from behind the turret: his
+  right hand on the gun's own crank, his left on its casing (since round 11; rounds 4 to 10 had two long handles added
+  to the gun, a drop crank and a traverse bar). The gun turns 100
   degrees a second, and he steps round the post with it, one foot at a time; when it stops, the step under way
-  finishes (the settled table of the aim file), so no foot is left in the air. To reload he walks in to the breech
-  (0.5 s), does the same reload as from the saddle and walks back. Every clip passed aoe3-blender-tools'
-  `check_anim.py` (0 failures, with the rule that keeps his palms in front of his chest). Nothing trains it yet (see
+  finishes (the settled table of the aim file), so no foot is left in the air. He reloads from where he stands, as from
+  the saddle. Nothing trains it yet (see
   the questions in [`reply-to-maston-20261124-gcamel.txt`](https://github.com/Gorgorito12/things-new/blob/004004db9fd569046fd24b4dfe0a562a33179d96/wol-fixes/reply-to-maston-20261124-gcamel.txt)).
 - **Round 6** (JTMaston, 2026-11-25: "the arc's bisector perpendicular to the camel's spine"; the user chose 120
   degrees, approved as a script with stills and as a preview on 2026-11-26): the deployed gun rests pointing out over
@@ -14555,13 +15817,6 @@ English and Spanish) delivers it:
   single player, filmed on 2026-11-26 and checked frame by frame): the tail swings up at each burst and sways, the head
   turns toward the gunner in the reload, the bursts every 4 s as before, and the muzzle flash at the barrels' end.
 
-![The gatling camel lying down, alive](media/gatlingCamelAlive-wol.gif)
-
-*Round 8 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-26), the `GatlingCamelDeployed` selected:
-it fires bursts at a House and reloads. The kneeling camel breathes and sways its tail; at each burst it pins its ears
-and flicks its tail, and in the reload it chews and turns its head toward the gunner.* [Full video
-(MP4)](media/gatlingCamelAlive-wol.mp4): Houses at 90, 45 and 143 degrees. The control is the round-7 video above.
-
 - **Round 9** (JTMaston, 2026-11-27: "A slow moving animation is needed for deploy mode. Maybe the gunner pushing
   against the camel and barely moving it" and "The shooting animation seems to be missing the tracer effect of other
   gatling gun units"):
@@ -14586,35 +15841,60 @@ and flicks its tail, and in the reload it chews and turns its head toward the gu
     once and draws none). A moving target can now dodge a round, as with the other gatling guns (the user's choice).
   - Seen in game beside an `xpGatlingGun`: the flame and the yellow streak in each burst, mounted and deployed, the
     gun at rest and turned 35 to 60 degrees.
+- **Round 11** (the user, 2026-12-24: a second look at the animations of both camels, made before the later
+  improvements; approved as sketches, as a [beat list](animation-script-guide.md) and as previews). Every clip of both
+  units is rebuilt; no number of the game changes:
+  - **lying:** the borrowed lying-down clips left the camel's rump and thighs in the air and slid its hooves. Now it goes
+    down as a camel does, on its front knees first and then its rump, and gets up the other way round; its rump and
+    thighs lie on the ground. Its tail, a stiff board fixed to the hips before, hangs and sways;
+  - **alive:** the lying idle lasts 8.0 s (it was 2.0): it chews, breathes and looks about. Left alone, it plays one of
+    three gestures every half minute or so: it turns its neck round to the gunner, who looks at it; it lays its chin on
+    the ground and dozes; it shakes off flies. At each burst it starts;
+  - **mounted:** both units have a bored clip and a cheer of their own (they had none);
+  - **the gun:** the drop crank, the slanted shaft and the traverse bar are gone (the user: the gun as it was). The gunner
+    turns the Gatling's own crank at every angle of the arc, his left hand on the casing; the gun of
+    `GatlingCamelDeployed` stands 13 cm farther back on its post, so his bent arm reaches the whole turn of the crank;
+  - **no sliding steps:** he reloads where he stands (he walked in to the breech and back), and climbs off and on without
+    his feet sliding;
+  - **killed lying down,** the camel shakes its head and rolls onto its side, away from him, with the gun.
+  - `check_anim.py`: one known failure, the seams of the two walks' loops, over the limit by 15 % (mounted) and 7 %
+    (deployed), as in the clips before.
+  - **Tested in game** on 2026-12-24 (`C:\AoE3-UHC-WoLReal`, both camel packs, single player): deploying, firing at three
+    angles, the reload, the turn beyond the arc, the deployed walk, the idle, the three gestures, the start at the shot and
+    the death, seen frame by frame; mounted, getting up, the walk, the bored clip, the cheer and the death; `GatlingCamel` fires from
+    the saddle all round. Then 200 s of a skirmish against three European AIs, with no script error.
 
-![The gatling camel, round 10: deployed, it walks and fires](media/turretArc-walk-gatling-wol.gif)
+![The gatling camel lying down, alive](media/gatlingCamelAlive-wol.gif)
 
-*Round 10 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-28), the `GatlingCamelDeployed` selected:
-bursts at a House with the flame and the tracers along the barrels, then ordered 5 m and 4 m: the camel rises and walks
-with the gunner pushing at its flank, kneels, and fires at a second House.* [Full video
-(MP4)](media/turretArc-walk-gatling-wol.mp4). The zamburak cannon's round-4 control shows the same walk with the key
-off.
+*Round 11 (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-24), a `GatlingCamelDeployed` selected. The camel turns to the
+gunner, lays its chin on the ground, shakes off flies; he fires at a House and the camel ducks at each burst; then it
+is killed: it rolls onto its side with the gun, and he falls back. A map trigger plays the three gestures one after the
+other here; in a game one comes every half minute or so.* [Full video (MP4)](media/gatlingCamelAlive-wol.mp4). The control, the lying
+camel as it was: [the first round's film](https://github.com/Gorgorito12/things-new/blob/a823d8ae/docs/media/gatlingCamelAlive-wol.mp4).
+
+![The two camels in the saddle: bored, cheer, death](media/camelsMounted-wol.gif)
+
+*A `GatlingCamelDeployed` (left) and a `MEZamburak` (right), both selected, filmed on 2026-12-24. They play their bored
+clips and their cheers, one after the other by a map trigger (the gatling has one of each), and are killed.*
+[Full video (MP4)](media/camelsMounted-wol.mp4).
+
+![Both camels: walking, lying down, getting up](media/camelsWalk-wol.gif)
+
+*The same two, filmed on 2026-12-25: they walk to and fro, turn to the camera, lie down by their tactic, and get up again:
+the rump first, the rider back in the saddle.* [Full video (MP4)](media/camelsWalk-wol.mp4).
 
 ![The new gatling camel, from the saddle](media/gatlingCamel-wol.gif)
 
-*One `GatlingCamel` (selected, with `turretArc`; filmed on 2026-11-26 with the round-7 art: the hump, the post centred)
-fires at eight Houses
-all round: the gun turns on its post toward each one while the camel keeps still, and for a House behind it the
-camel turns round.* [Full video (MP4)](media/gatlingCamel-wol.mp4). With the key off: [`turretArc`](#turretarc).
-
-![The two gatling camels walking](media/gatlingCamel-move-wol.gif)
-
-*A `GatlingCamel` and a `GatlingCamelDeployed` (both mounted) walk out and back, the camera still (filmed on
-2026-11-26 with the round-7 art): the legs on the ground, the gun on its post, the rider's hands at the reins and the
-gun.* [Full video (MP4)](media/gatlingCamel-move-wol.mp4).
+*One `GatlingCamel`, selected, with `turretArc` (filmed on 2026-12-24): it fires at Houses to its right, to its left, ahead and behind. The
+gun turns on its post while the camel keeps still; for the House behind, the camel turns round.*
+[Full video (MP4)](media/gatlingCamel-wol.mp4). With the key off: [`turretArc`](#turretarc).
 
 ![The new gatling camel, deployed](media/gatlingCamelDeployed-wol.gif)
 
-*One `GatlingCamelDeployed` (selected, with `turretArc`; filmed on 2026-11-26 with the round-7 art) deployed by its
-tactic button among eight Houses: the camel kneels with its belly on the ground, the gunner gets off and swings the gun out over the camel's
-right side, a House behind turns the camel until it sits at +90, the gun turns to the Houses inside +30..+150 while he
-steps round the post (100 degrees a second); on reload he walks in to the breech and back. In the full video he then
-gets back on and the camel rises.* [Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
+*One `GatlingCamelDeployed`, selected, with `turretArc` (filmed on 2026-12-25), deployed by its tactic: the camel lies down, on its front
+knees first; the gunner gets off and swings the gun out over the camel's right side, cranks it, reloads where he stands
+(the empty magazine falls) and turns it to the next House, stepping round the post.*
+[Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
 
 ![Today's gatling camel (the control)](media/gatlingCamel-wol-control.gif)
 
@@ -14683,11 +15963,11 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
     hump under the saddle cloth, the same vertices, triangles, bones and texture (the mesh is written in the plain
     skinned layout: the game did not draw the packed one edited in place). The rider sits 0.19 higher, on it;
   - lying down it kneels in the kush (2026-11-26, the user: "the camel isn't properly lying on the ground"): its belly
-    on the ground, its legs folded under it, its body level, so the cannon is level at every yaw. The borrowed lying-down
-    clips of the game left it propped 0.32 up on its legs.
+    on the ground, its legs folded under it, its body level, so the cannon is level at every yaw. Since round 6 it
+    goes down and gets up with clips of the tool.
 - **One unit, two modes** (`zamburakCannon.tactics`):
   - **Limber, as trained:** it walks and runs, the gun angled down beside the camel's neck, and cannot fire.
-  - **Unlimber (6.67 s):** an attack order, or the new unlimber button, makes the camel lie down. He swings the
+  - **Unlimber (4.0 s; 6.67 s before 2026-12-25):** an attack order, or the new unlimber button, makes the camel lie down. He swings the
     gun out to +90 and stands at his station behind the breech.
   - **Bombard:** the shot takes 2.0 s; he touches the vent. The reload takes 3.0 s: he pushes the gun round
     through its back to 270, loads the charge and the ball by hand, and pushes it back.
@@ -14754,7 +16034,20 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
     - **the shot:** `Cannonball`, the falconet's (JTMaston: "it should use the falconet's"), instead of
       `OneThirdCannonball`; the damage and the impact as before.
   - **Limber again (5.5 s):** the limber button (a move order now moves it deployed).
-  - **Deaths:** unlimbered, the camel slumps and he falls back. Limbered, three of today's camel deaths play; the
+  - **Round 6** (the user, 2026-12-24: a second look at the animations of both camels; approved as sketches, as a [beat
+    list](animation-script-guide.md) and as previews). Every clip is rebuilt; no number of the game changes. What the
+    gatling camel's round 11 changes on the lying camel changes here too: how it lies down and gets up, its rump on the
+    ground, the hanging tail, the 8.0 s idle, the three gestures, the start at the shot, the roll onto its side at death,
+    no sliding steps in the reload or the climb. And:
+    - **three bored clips and four cheers, limbered:** the pack had them, but the game showed one of each. Its anim files
+      repeated the `<anim>` block once per clip, and of several blocks with one name the game keeps the last. Now one
+      block lists all its clips, and the game picks one at random. In the bored clips the rider moves too;
+    - **killed limbered,** his linstock lies on the ground (it hung in the air);
+    - **Tested in game** on 2026-12-24 (`C:\AoE3-UHC-WoLReal`, both camel packs, single player): unlimbering, the fuse, the
+      shots with the gun turned, the reload, the turn beyond the arc, the walk, the idle, the three gestures and the death,
+      seen frame by frame; limbered, getting up, the walk, the three bored clips, the four cheers and the death. Then 200 s of a skirmish
+      against three European AIs, with no script error.
+  - **Deaths:** unlimbered, the camel rolls onto its side and he falls back. Limbered, three of today's camel deaths play; the
     other five drove the cannon into the ground.
 - **The turning gun** (`turretArc`): the line below turns it on its swivel from +30 to +150. A target outside the
   arc turns the camel until it sits at +90.
@@ -14776,48 +16069,43 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
 
 ![The zamburak cannon in WoL](media/zamburakCannon-wol.gif)
 
-*In WoL (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-26 with the hump and the kush): the unlimber
-button pressed, the camel kneels with its belly on the ground, and he swings the gun out and takes his station. He
-fires at three Houses, the gun turning on its swivel; he plants his stick, swings the gun round to load it and back,
-and dies unlimbered (the camel slumps, he falls back, the stick lies beside him, and all three fade together).*
-[Full video (MP4)](media/zamburakCannon-wol.mp4).
+*In WoL (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-25): unlimbered by its tactic, the camel lies down, on its front
+knees first, and he swings the gun out and takes his station. He fires at a House, plants his stick, swings the gun round
+to load it and back, and turns it to the next House on its swivel.* [Full video (MP4)](media/zamburakCannon-wol.mp4).
 
 ![The zamburak cannon, key off](media/zamburakCannon-wol-control.gif)
 
-*The same scene with the key off (filmed on 2026-11-26): the camel turns its whole body to each House and the gun
-stays at +90.* [Full video (MP4)](media/zamburakCannon-wol-control.mp4).
+*The same scene with the key off (filmed on 2026-12-25): at each House the lying camel turns its whole body at once, and the gun stays at
++90.* [Full video (MP4)](media/zamburakCannon-wol-control.mp4).
 
-![The zamburak cannon, limbered](media/zamburakCannon-wol-limbered.gif)
+![The zamburak cannon: the fuse, the recoil, the ball](media/zamburakFuse-wol.gif)
 
-*Two zamburaks (filmed on 2026-11-26 with the hump): the limber button pressed, the camels rise from the kush with the
-cannon angled down beside the neck, and the limbered death on the dead model, the cannon on the fallen camel's back.*
-[Full video (MP4)](media/zamburakCannon-wol-limbered.mp4).
+*The shot up close (filmed on 2026-12-25): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
+kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round, holds the grey ball
+over the muzzle and pushes it in, while the camel chews and turns its head to watch.*
+[Full video (MP4)](media/zamburakFuse-wol.mp4).
 
-![The zamburak cannon, round 3: the fuse, the recoil, the ball](media/zamburakFuse-wol.gif)
+![The zamburak cannon lying down, alive](media/zamburakAlive-wol.gif)
 
-*Round 3 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-26), the zamburak selected. At each
-shot he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle kicks up, the
-camel rocks onto its far knees, pins its ears back and flicks its tail. The smoke bursts at the muzzle, whichever
-way the gun is turned. He swings the gun round, loads it and holds the grey ball over the muzzle before he pushes
-it in, while the camel chews and turns its head to watch.* [Full video (MP4)](media/zamburakFuse-wol.mp4): Houses
-at 90, 45 and 143 degrees.
-The video before round 3 above is the control: touch and shot 0.10 s apart, no sparks, the smoke beside the
-camel's head.
+*Round 6 (filmed on 2026-12-24), the zamburak selected: the camel turns to the artillerist, lays its chin on the ground, shakes off flies;
+he fires at a House and the camel ducks; then it is killed: it rolls onto its side with the cannon, he falls back, and
+his stick lies beside him. A map trigger plays the three gestures one after the other here.*
+[Full video (MP4)](media/zamburakAlive-wol.mp4). The control, the lying camel as it was:
+[round 3's film](https://github.com/Gorgorito12/things-new/blob/a823d8ae/docs/media/zamburakFuse-wol.mp4).
 
-![The zamburak cannon, round 4: deployed, it walks](media/turretArc-walk-zamburak-wol.gif)
+In the saddle, beside the gatling camel (the walk, the bored clips, the cheers, the death):
+[the gatling camel's video](#the-gatling-camel).
 
-*Round 4 (`C:\AoE3-UHC-WoLReal8`, the pack and the key, filmed on 2026-11-27), the zamburak selected. Deployed, it is
-ordered 3 m one way and 3 m the other: the camel rises rump-high, turns to its course and walks in big steps with the
-artillerist pushing at its left flank, then kneels again. A House appears 40 degrees off the gun's rest: the gun turns
-and fires (filmed again on 2026-11-28 with round 5: the falconet's ball, the smoke down the turned barrel; here the
-barrel points toward the camera).* [Full video (MP4)](media/turretArc-walk-zamburak-wol.mp4): the first shots at a House
-ahead, the walk, the shots at the second House. The smoke seen from the side: [turretArc's
-video](#turretarc).
+![The zamburak cannon: deployed, it walks](media/turretArc-walk-zamburak-wol.gif)
 
-![The zamburak cannon, round 4: the walk, key off](media/turretArc-walk-wol-control.gif)
+*Deployed, it gets two move orders (filmed on 2026-12-25): the camel rises, turns to its course and walks in big steps with the artillerist
+pushing at its left flank, then lies down again. A House appears off the gun's rest: the gun turns and fires.*
+[Full video (MP4)](media/turretArc-walk-zamburak-wol.mp4). The smoke down the turned barrel: [turretArc's video](#turretarc).
 
-*The control, the same orders with the key off (filmed on 2026-11-27): the kneeling camel slides along at the new
-speed and snaps to each new course.* [Full video (MP4)](media/turretArc-walk-wol-control.mp4).
+![The zamburak cannon: the walk, key off](media/turretArc-walk-wol-control.gif)
+
+*The control, the same orders with the key off (filmed on 2026-12-25): the lying camel slides along and snaps to each new course.*
+[Full video (MP4)](media/turretArc-walk-wol-control.mp4).
 
 - **Tested in WoL** (2026-11-26, single player, `C:\AoE3-UHC-WoLReal8`, the round branch's DLL), checked frame by
   frame in close films:
@@ -14840,6 +16128,73 @@ speed and snaps to each new course.* [Full video (MP4)](media/turretArc-walk-wol
     - the cannon stood in the air while an unlimbered corpse faded (now a dead model of its own);
     - the tactics file needs CRLF, which `apply_fix.py` now writes whatever the checkout gave.
   - Not seen: multiplayer; the AI with the pack.
+
+### The Cohete, the Mussak and the Armoured Cannon
+
+*The gunners of the Cohete and the Mussak carry the launcher on the shoulder and fire it from there. The Armoured
+Cannon's barrel recoils into its turret, and its carriage bends behind the horse.*
+
+Request (JTMaston, 2026-12-24, "Cohete and mussak animation improvements" and "Armoured Cannon animations"). Two packs,
+each with `apply_fix.py <WoL folder>`, `--check` and `--restore`. Neither changes damage, rate of fire, speed or cost.
+
+**[`wol-fixes/shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), for `Cohete` and `Mussak`.** No key.
+
+- **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun. The
+  change is instant, as the Abus's is: no order waits.
+- **Ready to fire** the two front legs stand on the ground, the tube rests on the shoulder and points up 20 degrees. After
+  the shot he lowers the tube, takes a rocket from behind his hip, pushes it into the muzzle and lifts the tube again.
+- The shot and the reload last what they lasted (3 s for the Cohete, 5 s for the Mussak) and the rocket leaves at the same
+  moment.
+- **What is gone:** the torch in his hand and the stick of dynamite, since both hands hold the tube, and the third leg
+  of the stand, which stays folded, since the shoulder holds that end.
+- The dark blotch under the unit is gone too: its fake shadow is now marked as one (`isfakeshadow="1"`), as the Abus's.
+- The tactic `Limber` of `coheteHowitzer.tactics`, which only these two units use, names its own animations now. It used
+  the ones of `Bombard`.
+
+![The Cohete and the Mussak fire, march and die with the pack](media/shoulderRockets-wol.gif)
+
+*In WoL (2026-12-24): a `Cohete` (blue) and a `Mussak` (red) with an `AbusGun` behind them for comparison. They fire at
+a barracks, get two move orders, fire again and are killed by a trigger.*
+[Full video (MP4)](media/shoulderRockets-wol.mp4).
+
+![The same orders with WoL's own animations](media/shoulderRockets-wol-control.gif)
+
+*Control: the same copy, map and orders without the pack. The stand walks beside the gunner, unfolded.*
+[Full video (MP4)](media/shoulderRockets-wol-control.mp4).
+
+**[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), for `Fahrpanzer`.** With the key
+[`towBend`](#towbend).
+
+- **The shot:** the barrel goes back into the turret by almost half of what shows of it, in 0.1 s, and comes out again on
+  its own in 1.3 s, slowing down at the end. The turret does not move. The muzzle has a flash and smoke
+  (`smallCannonMuzzle`), which it did not have.
+- **The horse never leaves it.** WoL's disappeared as the cannon deployed and came back as it limbered. Now it steps
+  aside with the front wheels in the 2 seconds the change takes, its hooves planted, while the turret goes half round.
+  With the key the carriage then stays as it stopped and only the turret aims. In the 4 seconds back into tow the turret
+  looks to the rear again and the horse walks to the front. Without our DLL the carriage and the horse turn with the
+  turret.
+- **In tow** the bed, the front axle and two shafts, which WoL's model did not have, turn with the horse. With the key
+  the turret rolls behind them. Without our DLL it bends less and is straight again at once, as the stock falconet.
+  When the horse falls, the shafts drop with it.
+- **On a long straight march** the carriage no longer jerks. It used the clip of a cannon pushed by men, which surged 7 cm
+  every 2 seconds, out of step with the horse. Its new clip lasts three of the horse's trots.
+- Deployed and on the move, the horse draws it at a slow walk and its wheels turn. In WoL it slid on still wheels.
+
+![The Armoured Cannon fires and its barrel recoils](media/armouredCannon-wol.gif)
+
+*In WoL (2026-12-24), with the pack and the key: one `Fahrpanzer` unhitches, fires at a building and is hitched up again.*
+[Full video (MP4)](media/armouredCannon-wol.mp4).
+
+![The same orders with WoL's own animations](media/armouredCannon-wol-control.gif)
+
+*Control: the same copy, map and orders without the pack, filmed from the first shot on. The horse is gone, nothing moves
+when it fires, and to be hitched up the whole cannon turns on its wheels and the horse appears in front of it.* [Full video (MP4)](media/armouredCannon-wol-control.mp4).
+
+- **Tested in WoL (2026-12-24, single player):** march, both modes, several shots in a row, an order in the middle of a
+  reload, hitching and unhitching, deaths in both modes, and six minutes of a skirmish against three European AIs with
+  both packs, with no error. Not tested: multiplayer.
+- The models and clips are made by aoe3-blender-tools' `tools/shoulder_launcher_unit.py` and
+  `tools/armoured_cannon_unit.py` from the mod's and the game's own files.
 
 ### Aura rings
 

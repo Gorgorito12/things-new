@@ -10,7 +10,9 @@
 - guide_dates.py: the dates of each feature in docs/modding-guide.md and docs/bug-fixes.md;
 - modder-tool/make_catalog.py: the key catalog, the pack hashes and packs-index.json.
 
-The checks are those three with --check, export_public.py --check and modder-tool/check.py --quick. They read the files
+The checks are those three with --check, export_public.py --check, modder-tool/check.py --quick, and that no tracked file
+keeps the conflict markers of a merge (README.md did, on 2026-12-19, and nothing saw it) and every picture and video the
+.md files link is in the repo (two MP4s were not, the same day). They read the files
 in the working folder, not what is staged. tools/githooks runs this at every commit and merge
 (git config core.hooksPath tools/githooks, once per clone) and .github/workflows/checks.yml at every pull request.
 """
@@ -18,6 +20,8 @@ import argparse
 import concurrent.futures
 import os
 import pathlib
+import posixpath
+import re
 import subprocess
 import sys
 import time
@@ -33,6 +37,26 @@ def run(command):
     done = subprocess.run([sys.executable, "-I", *command], cwd=ROOT, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     return done.returncode, done.stdout.strip()
+
+
+def conflict_markers():
+    done = subprocess.run(["git", "grep", "-nIE", r"^(<{7}|>{7}) "], cwd=ROOT, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    return (0 if done.returncode == 1 else 1), done.stdout.strip()  # git grep gives 1 when nothing matches
+
+
+def missing_media():
+    listed = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files", "--cached", "--others", "--exclude-standard"],
+                            cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
+    files = {f for f in listed.stdout.splitlines() if (ROOT / f).is_file()}
+    missing = []
+    for name in sorted(f for f in files if f.endswith(".md")):
+        lines = (ROOT / name).read_text(encoding="utf-8", errors="replace").splitlines()
+        for number, line in enumerate(lines, 1):
+            for link in re.findall(r"\]\(([^()\s:#]+\.(?:gif|mp4|png|jpg))\)", line):
+                if posixpath.normpath(posixpath.join(posixpath.dirname(name), link)) not in files:
+                    missing.append(f"{name}:{number}: {link} is not in the repo")
+    return (1 if missing else 0), "\n".join(missing)
 
 
 def main(argv):
@@ -52,6 +76,10 @@ def main(argv):
     checks = [[g, "--check"] for g in generators] + OTHERS
     with concurrent.futures.ThreadPoolExecutor(len(checks)) as pool:
         results = list(pool.map(run, checks))
+    checks.append(["conflict markers of a merge"])
+    results.append(conflict_markers())
+    checks.append(["pictures and videos the docs link"])
+    results.append(missing_media())
     failed = stale = 0
     for command, (code, text) in zip(checks, results):
         if code:

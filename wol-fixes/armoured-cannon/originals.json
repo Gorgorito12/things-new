@@ -1,0 +1,23 @@
+{
+ "targets": {
+  "art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "021aee78a6fc785faffb046be13279c5170c31dc2a8a3fd0f5f3622dc9ae6a9b",
+  "art/units/artillery/Fahrpanzer/armoured_deploy.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_draw.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_hitch.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_horse.xml": null,
+  "art/units/artillery/Fahrpanzer/armoured_horse_amble.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_horse_deploy.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_horse_hitch.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_horse_load.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_horse_shot.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_load.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_march.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_march_death.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_ready.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_ready_death.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_shot.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_unit.gr2": null,
+  "art/units/artillery/Fahrpanzer/armoured_waits.gr2": null
+ },
+ "removes": {}
+}

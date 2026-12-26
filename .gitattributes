@@ -29,6 +29,13 @@
 /wol-fixes/oil-panel/** -text
 /wol-fixes/options-menu/** -text
 /wol-fixes/changelog-box/** -text
+/wol-fixes/plasencia-cannon/** -text
+/wol-fixes/shoulder-rockets/** -text
+/wol-fixes/armoured-cannon/** -text
+/wol-fixes/boomerang/** -text
+/wol-fixes/carreta-blindada/** -text
+/wol-fixes/control-groups/** -text
+/wol-fixes/lobby-decks/** -text
 /wol-fixes/politician-ui/** -text
 /wol-fixes/immigrant-shipments/** -text
 /wol-fixes/research-on-the-move/** -text
@@ -46,3 +53,4 @@
 /wol-fixes/paraguayan-works/** -text
 /wol-fixes/campaign/** -text
 /wol-fixes/campaign-historical/** -text
+/wol-fixes/min-ui-revamp/** -text

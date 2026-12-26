@@ -8,7 +8,7 @@
 
 namespace {
 
-constexpr std::size_t kMaxObservers = 4;
+constexpr std::size_t kMaxObservers = 8;
 constexpr std::size_t kMaxReaders = 4;
 constexpr std::uint32_t kEffectCall = 0x007FBC79;  // the TransformUnit effect's apply
 constexpr std::uint32_t kOtherCalls[] = {0x007FBEF2, 0x008C2D08, 0x008EB78A, 0x008F05F5, 0x009BB6D5, 0x009C7C16};

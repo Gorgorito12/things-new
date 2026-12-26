@@ -17,6 +17,7 @@ waitB           dd 0048A99Fh    ; jbe 4B33D5h
 waitC           dd 0048EA11h    ; jbe 4A857Fh
 shotNext        dd 0048F8BAh    ; jbe 48F8BEh
 animNext        dd 004A118Fh    ; test eax,eax (the override ROF [[esi+6Ch]+28h])
+broadsideNext   dd 004CEE90h    ; test ecx,ecx
 
 .code
 
@@ -119,5 +120,27 @@ done:
     mov eax, dword ptr [esi+6Ch]        ; stolen 0x4A118C
     jmp animNext
 UhcRofAnimHook ENDP
+
+; Replaces mov ecx,[esi+84h] / fild dword ptr [esi+84h] (12 bytes) at 0x4CEE84, where a ship's broadside gets the
+; times of its next volley: ESI = the unit action, [esi+84h] its ROF in ms, EBX = now. The stock code reads ECX's sign,
+; then draws each cannon's delay from the value on the FPU stack; the number of draws does not depend on it.
+UhcRofBroadsideHook PROC
+    TRACE_ONCE "ROF read: broadside (0x4CEE84)"
+    mov ecx, dword ptr [esi+84h]        ; stolen 0x4CEE84
+    cmp g_uhcRofGate, 0
+    je done
+    pushad
+    push 5                              ; RofRead::kBroadside
+    push ecx
+    push esi
+    call UhcRofRead
+    mov dword ptr [esp+18h], eax        ; popad's ECX
+    popad
+done:
+    push ecx
+    fild dword ptr [esp]                ; stolen 0x4CEE8A, of the value to use
+    pop ecx
+    jmp broadsideNext
+UhcRofBroadsideHook ENDP
 
 END

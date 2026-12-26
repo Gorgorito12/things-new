@@ -106,17 +106,9 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_bored_a</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Bored
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_bored_b</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Bored
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_bored_c</file>
 		</assetreference>
@@ -127,24 +119,12 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_cheer_a</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_cheer_b</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_cheer_c</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_cheer_d</file>
 		</assetreference>
@@ -174,7 +154,13 @@
 	<anim>
 		Bombard_bored
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_deployed</file>
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_deployed_bored_a</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_deployed_bored_b</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_camel_deployed_bored_c</file>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>
@@ -214,10 +200,6 @@
 			<file>units\asians\indians\sowar\sowarCamel_death00</file>
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.62</tag>
 		</assetreference>
-		<component>DeadComp</component>
-	</anim>
-	<anim>
-		Death_by_melee
 		<assetreference type="GrannyAnim">
 			<file>units\asians\indians\sowar\sowarCamel_death01</file>
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.62</tag>
@@ -230,10 +212,6 @@
 			<file>units\asians\indians\sowar\sowarCamel_death00</file>
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.62</tag>
 		</assetreference>
-		<component>DeadComp</component>
-	</anim>
-	<anim>
-		Death_by_range
 		<assetreference type="GrannyAnim">
 			<file>units\asians\indians\sowar\sowarCamel_death01</file>
 			<tag type="SpecificSoundSet" checkvisible="1" set="RagdollImpact">0.62</tag>

@@ -33,6 +33,7 @@ set(UHC_SOURCES
   src/deathobservers.cpp
   src/ghostobservers.cpp
   src/killobservers.cpp
+  src/researchend.cpp
   src/garrisonobservers.cpp
   src/unitpanel.cpp
   src/statpanelrows.cpp
@@ -66,12 +67,17 @@ set(UHC_SOURCES
   src/features/bounty.cpp
   src/features/broadside.cpp
   src/features/broadsidesound.cpp
+  src/features/broadsidemuzzle.cpp
   src/features/broadsidearc.cpp
+  src/features/landbroadside.cpp
+  src/features/lobbydecks.cpp
   src/features/bwrauras.cpp
   src/features/costescalation.cpp
   src/features/unittypetechs.cpp
   src/features/detonation.cpp
   src/features/lowhitpointheal.cpp
+  src/features/passiveabilities.cpp
+  src/features/movingattack.cpp
   src/features/annexfacing.cpp
   src/features/hctargets.cpp
   src/features/percivfx.cpp
@@ -87,6 +93,9 @@ set(UHC_SOURCES
   src/features/stealthtarget.cpp
   src/features/autoscout.cpp
   src/features/movestart.cpp
+  src/features/towbend.cpp
+  src/features/groupkeepspace.cpp
+  src/features/towstand.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -101,6 +110,7 @@ set(UHC_SOURCES
   src/features/displayrange.cpp
   src/features/linkedresource.cpp
   src/features/minuistats.cpp
+  src/features/minuilayout.cpp
   src/features/multiplierdecimals.cpp
   src/features/attacktypeicons.cpp
   src/features/xslog.cpp
@@ -153,6 +163,7 @@ set(UHC_SOURCES
   src/features/selection.cpp
   src/features/loadingscreens.cpp
   src/features/selectfattened.cpp
+  src/features/controlgroups.cpp
   src/features/modelcache.cpp
   src/features/dmgpartbone.cpp
   src/features/faith.cpp
@@ -188,6 +199,7 @@ set(UHC_SOURCES
   src/features/techicon.cpp
   src/features/pillage.cpp
   src/features/randomcost.cpp
+  src/aurafilter.cpp
   src/features/aurastacking.cpp
   src/features/trainbatch.cpp
   src/features/roundrobintrain.cpp
@@ -214,6 +226,7 @@ set(UHC_SOURCES
   src/features/truckattack.cpp
   src/features/impactbones.cpp
   src/features/impacttypes.cpp
+  src/features/returnprojectile.cpp
   src/features/unitlists.cpp
   src/features/wonderpanel.cpp
   src/features/veterancy.cpp
@@ -247,6 +260,7 @@ set(UHC_SOURCES
   src/hooks/foundation_hooks.asm
   src/hooks/truckattack_hooks.asm
   src/hooks/impactbone_hooks.asm
+  src/hooks/returnprojectile_hooks.asm
   src/hooks/dmgpartbone_hooks.asm
   src/hooks/faith_hooks.asm
   src/hooks/incomerates_hooks.asm
@@ -257,11 +271,15 @@ set(UHC_SOURCES
   src/hooks/unitlist_hooks.asm
   src/hooks/broadside_hooks.asm
   src/hooks/broadsidesound_hooks.asm
+  src/hooks/broadsidemuzzle_hooks.asm
   src/hooks/broadsidearc_hooks.asm
+  src/hooks/landbroadside_hooks.asm
+  src/hooks/lobbydecks_hooks.asm
   src/hooks/cheat_hooks.asm
   src/hooks/clothfill_hooks.asm
   src/hooks/lastinline_hooks.asm
   src/hooks/menuoptions_hooks.asm
+  src/hooks/controlgroups_hooks.asm
   src/hooks/bwraura_hooks.asm
   src/hooks/civfirsttc_hooks.asm
   src/hooks/scenariocivs_hooks.asm
@@ -325,6 +343,7 @@ set(UHC_SOURCES
   src/hooks/powershots_hooks.asm
   src/hooks/targetlock_hooks.asm
   src/hooks/turretarc_hooks.asm
+  src/hooks/grouppace_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm
   src/hooks/multilaunchpoint_hooks.asm
@@ -365,7 +384,8 @@ set(UHC_SOURCES
   src/hooks/randomcost_hooks.asm
   src/hooks/sharedlimit_hooks.asm
   src/hooks/pillage_hooks.asm
-  src/hooks/aurastacking_hooks.asm
+  src/hooks/aurafilter_hooks.asm
+  src/hooks/shieldauras_hooks.asm
   src/hooks/displayrange_hooks.asm
   src/hooks/trainbatch_hooks.asm
   src/hooks/roundrobintrain_hooks.asm
@@ -392,6 +412,7 @@ set(UHC_SOURCES
   src/hooks/datarefs_hooks.asm
   src/hooks/editorsearch_hooks.asm
   src/hooks/minuistats_hooks.asm
+  src/hooks/minuilayout_hooks.asm
   src/hooks/attacktypeicons_hooks.asm
   src/version.rc
 )

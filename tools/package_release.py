@@ -325,10 +325,14 @@ broadsideMuzzleLimit N [UnitType] [log]   broadsides fire from up to N muzzles p
                               <NumberProjectiles> P: P shots per side over the muzzles
 broadsideSoundSet [log]       a BroadsideAttack action's <BroadsideSoundSet> sound set at each
                               shot instead of ShipCannonShoot (rocket ships)
+broadsideMuzzleEffect [log]   a BroadsideAttack action's <BroadsideMuzzleEffect> particle set at
+                              each muzzle instead of the cannon smoke (none: no effect)
 broadsideArc [log]            a BroadsideAttack action's <BroadsideArc> D: each cannon fires only
                               within D degrees of its beam
 broadsideBothSides [log]      a BroadsideAttack action's <BroadsideBothSides>1: the other side fires
                               too, at a target of its own on that side
+landBroadside [log]           a land unit with a BroadsideAttack action fires it from its model's
+                              muzzle points, as a ship does (stock: ships only)
 abilitySlots N [log]          command panel shows up to N abilities per unit (stock 6)
 displayedRange [noPlacement] [log]   a selected unit shows a ring per ranged attack while Alt is
                               held (<AlwaysDisplayRange>: without Alt); a building being placed
@@ -346,6 +350,8 @@ randomMapPick [N]             a random map set does not repeat its last N maps (
                               restart; in a lobby, the host's
 randomCivLobby                LAN lobby: "Random" in the Home Cities dialog; the civ is drawn
                               when you are Ready and goes out as a normal pick
+lobbyDecks                    LAN lobby: a Decks button in your slot opens the deck builder of
+                              your home city; greyed while Ready
 civlessPlayerGuard            game start: a player whose civ cannot be set gets one from the
                               synced RNG instead of a crash (every player needs it)
 wonderPanelSkipAuras [log]    wonder power panel: a power listed after an aura gets a button
@@ -401,6 +407,10 @@ multiplierDecimals [N]        the attack rows' bonus multipliers with N decimals
                               1.25x instead of 1.3x, in both panels and their tooltips
 attackTypeIcons T S P ...     a bonus multiplier against these unit types shows in the attack
                               rows, with that icon (P) and name (string S)
+minUILayout [log]             for a minimized layout that has a gadget uhcMinUILayout: the map
+                              fills the screen, the unit panel and the grid hide with nothing
+                              selected, a bar round the flag for the next shipment, a
+                              colour per age
 techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the interface
                               shows once the tech is active, the other one before it
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
@@ -425,6 +435,8 @@ incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in
 selectFattened [gadget <name>] [log]   the command uhcSelectFattened selects the player's
                               fattened livestock; {{uhcFattened}} counts it; the gadget shows
                               while there is some
+overlappingGroups [log]       a unit can be in several control groups at once; with menuOptions
+                              overlappingGroups the player switches it in the options menu
 workRateByAbstractType [UnitType ...] [log | log=Proto]   WorkRate effects on an abstract
                               type also reach the rates units have for its protos
 autoGatherScaleByContained    ScaleByContainedUnits also works on AutoGather actions
@@ -434,7 +446,7 @@ nurseryFactor [log]           NurseryFactor* units keep a factor that grows with
 containedUnitsROF [log]       ScaleByContainedUnits target="ROF": an attack fires faster with
                               the units inside (ROF / count, at most DamageFactorCap)
 desperateFight [log]          <DesperateFight below="0.5">1.25: attacks come faster under a share of the hit
-                              points, by proto tag or tech
+                              points, by proto tag or tech; a tech may change both numbers
 numberOfShots [projectiles] [log]   <NumberOfShots> shots <ShotInterval> s apart before the
                               reload, the firing pose kept between them (<BurstPose>);
                               projectiles: <NumberProjectiles> per shot
@@ -452,8 +464,12 @@ powerShots [log]              an ability's attack with <PowerShots>N fires at ea
                               its animation, up to N shots a use, instead of one
 attackTargetLock [log]        an attack with <TargetLock>M holds its target up to M metres past
                               its range while it waits for its shot and prepares it
+returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that proto thrown back
+                              to the thrower when its projectile lands, with no damage
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
+groupKeepsPace Proto [Proto ...]   a group of only these units walks on at its pace after an order
+                              instead of forming up again first
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
 auraStacking [log]            <ForbidUnitType> and <OnePerTarget> on any aura
@@ -486,9 +502,15 @@ pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gol
 transformSpan [log]           transformspan on a TransformUnit effect turns the units back
 hcTargetTechs [log]           tech flags HCTargetEnemy and HCTargetAll
 perCivEffects [log]           onlyciv on a tech <Effect>: it works (and shows) only for that civ
-detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies
+detonationDeath [log]         <DetonationProtoAction> fires an action when a unit dies;
+                              <DetonateBuilding> in a tech: its building detonates when the research ends
 lowHitpointHeal [log]         <LowHitpointHeal below="0.1" cooldown="300">1: a unit left under that share of its
                               hit points heals, once per cooldown, by proto tag or tech
+                              (over, uses, survive and killReduces are optional)
+passiveAbilities [log]        <PassiveAbility name="..." stat="Damage" below="0.5">1.25: passive abilities by
+                              proto tag: stats by hit points, for units around, on a kill or a death
+movingAttack [log]            <MovingAttack damage="1" rate="1">: a unit fires its ranged attack while it walks, by
+                              proto tag or tech
 accuracyTechs [log]           a Data tech effect may change an action's Accuracy
 cratePriority <Civ|all> <Res> <Res> <Res>   a civ's order of gathering crates (repeatable;
                               a line "cratePriority log" logs)
@@ -518,6 +540,9 @@ attackOrderApproach [Type ...] [log]  artillery (AbstractArtillery, or the types
 autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explore the map on their own,
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
+                              (options: a stop clip, side clips, a start for a fight, blend)
+towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees;
+                              ready to fire, a carriage with a turret stays still while the turret aims
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range
@@ -553,7 +578,8 @@ rendererOption [vulkan|dx9] [folder=D] [log] [conf=...]   a Renderer entry in th
                               menu: Vulkan (DXVK, from dxvk\\) at the next start, more fps
 menuOptions <key> ...         players switch bufferedFileReads / fastVertexFill / fastLastInLine
                               on or off in the options menu, from the next start, and the
-                              range rings of displayedRange at once, also during a match
+                              range rings of displayedRange and the control groups of
+                              overlappingGroups at once, also during a match
 
 What each key needs from your mod, and how well it is tested: see the guide.
 Single player only: no feature has been tested in multiplayer. License: MIT, see LICENSE.txt.

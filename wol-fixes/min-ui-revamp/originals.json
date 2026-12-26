@@ -1,0 +1,16 @@
+{
+ "targets": {
+  "data/uiarmybanners.xml": null,
+  "data/uicommandpanelnewmin.xml": "b0b35979a372ada935f42222802dd61c1288dc58f8b326d32af288656bfbc1bc",
+  "data/uihomecitytransportpanelheader.xml": null,
+  "data/uimainnew.xml": "e3367ea71ab54f3a1c351cd65b9c62845d1242d753bb12bfb169d529cd90e431",
+  "data/uiminimappanelnewmin.xml": "ad456f954d27cde743c690b6a5093a8d9032a06da01b0a47668797fbca19ac06",
+  "data/uinativecommandpanel2min.xml": null,
+  "data/uitraderoutepanel2min.xml": null,
+  "data/uitrainsandcontainsmin.xml": null,
+  "data/uiunitselectionmin.xml": "ad645d10eda16b4246a47ce9a0513ba1cc06ada230195c96790bdb39ca6dca6f",
+  "data/uiunitstatpanel3min.xml": null,
+  "data/uiunittrainingpanelmin.xml": null,
+  "data/uiwonderpowerpanelmin.xml": "aef591bef05e8f39dddf54a9503317880429dcd4530f7a6dfa0fd2277cb91ac0"
+ }
+}

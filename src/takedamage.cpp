@@ -21,6 +21,8 @@ uhc::TakeDamageObserver g_observers[kMax] = {};
 std::size_t g_observerCount = 0;
 uhc::TakeDamageGuard g_guards[kMax] = {};
 std::size_t g_guardCount = 0;
+uhc::TakeDamageLimit g_limits[kMax] = {};
+std::size_t g_limitCount = 0;
 bool g_installed = false;
 
 }  // namespace
@@ -78,8 +80,15 @@ float TakeDamageStock(char* unit, const TakeDamageArgs& a) {
       return 0.0f;
     }
   }
+  float cap = a.cap;
+  for (std::size_t i = 0; i < g_limitCount; ++i) {
+    const float limit = g_limits[i](unit, a);
+    if (limit > 0.0f && (!(cap > 1e-6f) || limit < cap)) {
+      cap = limit;
+    }
+  }
   return reinterpret_cast<StockFn>(&UhcTakeDamageStock)(unit, nullptr, a.player, a.proto, a.action, a.attacker,
-                                                         a.multiplier, a.damage, a.cap, a.p8, a.p9, a.p10, a.p11,
+                                                         a.multiplier, a.damage, cap, a.p8, a.p9, a.p10, a.p11,
                                                          a.p12, a.p13);
 }
 
@@ -104,6 +113,18 @@ bool AddTakeDamageObserver(TakeDamageObserver observer) {
     return false;
   }
   g_observers[g_observerCount++] = observer;
+  return true;
+}
+
+bool AddTakeDamageLimit(TakeDamageLimit limit) {
+  if (g_limitCount == kMax) {
+    Log(L"TakeDamage: more than %u limits", static_cast<unsigned>(kMax));
+    return false;
+  }
+  if (!Install()) {
+    return false;
+  }
+  g_limits[g_limitCount++] = limit;
   return true;
 }
 

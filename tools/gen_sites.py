@@ -484,6 +484,9 @@ SITES = [
     # (mov edi,ecx: EDI = the action) through the owner and proto null tests and the Ship test
     # push 1 / call 44CAC4h / jne 50353Ch, which the hook relies on
     ("BroadsideInitHead", 0x50339A, 0x35),
+    # landBroadside: the Ship test of the same set-up, push 1 / call 44CAC4h (the raw bit test, ECX = the owner's
+    # proto) / cmp al,1 / jne 50353Ch (no slot for an owner that is not a ship); the hook continues at 0x5033CF
+    ("BroadsideShipTest", 0x5033C0, 0x0F),
     # broadsideMuzzleLimit: mov ecx,[edi+4] / test ecx,ecx / push esi, the mov esi,6 the hook
     # replaces (the stock 6 muzzles per side), and mov [esp+0Ch],esi / je 503424h after it
     ("BroadsideMuzzleCap", 0x5033CF, 0x11),
@@ -629,6 +632,16 @@ SITES = [
     # pointer is replaced by its ID) through mov eax,[eax+4] / or byte [eax],80h and the
     # jmp 4F9F99h it continues at
     ("SnarePathCheck", 0x6AA537, 0x3E),
+    # groupKeepsPace: fld [esp+4] / fmul 0.8333 / fstp [group+80h], the pace of a group with a member behind
+    ("GroupWaitPace", 0x4FAAA5, 0x10),
+    # fmul 0.6 on the pace of a member that waits ahead of its slot (after call 48B891h), and what follows it
+    ("GroupAheadPace", 0x6A9DAA, 0x17),
+    # the group's update (0x4F925A): it hands out the slots (call 0x4FB634), and it puts them in place (call 0x4FBC12)
+    ("GroupAssignSlots", 0x4FB50D, 0x07),
+    ("GroupPlaceSlots", 0x4FBBE5, 0x0D),
+    # the same key: the head of FUN_009DF2FD, void thiscall(group, member ID, float seconds), ret 8, which holds a member
+    # (state 5, [entry+2Ch] the time left): push ebx / push edi / mov edi,[esp+0Ch] / mov ebx,ecx (the hook, 8 B)
+    ("GroupHoldMember", 0x9DF2FD, 0x18),
     # snareOnlyHitUnit, code the helpers mirror: the TargetSpeedBoost call 0x4DD22D(target, 0,
     # 0.65f, -1f, -1f, 0, 2, 3000, -1, -1, 1), the snare signature
     ("SnareCreate", 0x4DD201, 0x2C),
@@ -1177,6 +1190,12 @@ SITES = [
     # Move start animation: resolved on the unit's current visual and sent through the stock cinematic command.
     ("MoveStartResolveAnim", 0x49DCD4, 0x13),
     ("MoveStartSendAnim", 0x82F689, 0x18),
+    # blend, the turn that goes on after the unit has arrived: shows an animation on the unit, thiscall(unit, anim,
+    # variant, unit action or 0), ret 0Ch; the current tactic's walk animation, thiscall(unit)
+    ("MoveStartShowAnim", 0x486E40, 0x0D),
+    ("MoveStartWalkAnim", 0x4888D2, 0x0C),
+    # towBend: the same on a visual, an attached one too, thiscall(visual, anim, variant, bool), ret 0Ch
+    ("VisualSetAnim", 0x4264C3, 0x0E),
     ("MoveStartQueueCall", 0x83366B, 5),
     ("MoveStartUiQueueCall", 0x8461B7, 5),  # the world view's right-click path to the same queue
     # killSpawn: the head of the placement test PLACE FUN_0050703D (world vtable +14h, thiscall, 11 arguments,
@@ -1532,6 +1551,12 @@ SITES = [
     # proto, BL = the damage type: cmp [eax+1D3h],bl / mov [esp+8],0 / jne / mov eax,[eax+0C4h]
     # (22 B), then mov [esp+8],eax at 0x49B345
     ("ArmorGetter", 0x49B32F, 0x16),
+    # passiveAbilities: the getter's head, verify only (multiarmor writes after it), and its only call, in the damage
+    # of an action on a unit (replaced)
+    ("ArmorGetterHead", 0x49B323, 0x0C),
+    ("ArmorGetterCall", 0x49B146, 5),
+    # passiveAbilities, verify only: ends a unit's stat modifier, thiscall(unit, modifier ID), ret 4
+    ("RemoveModifier", 0x9C05B8, 0x10),
     # multiarmor: BProtoUnit destructor 0x58633D (push esi / mov esi,ecx / mov [esi],0B9F404h) and
     # the proto copy 0x67E011 (thiscall(dst, src, bool), ret 8: sub esp,0Ch / push ebp /
     # mov ebp,[esp+14h]), which clones a proto for a player
@@ -1589,6 +1614,10 @@ SITES = [
     ("RofShot", 0x48F8AE, 0x40),
     ("RofAnim", 0x4A1185, 0x1A),
     ("RofDelay", 0x48FA69, 0x2A),
+    # desperateFight, ships: the schedule of a broadside's volley FUN_004CEE48, mov ecx,[esi+84h] / fild [esi+84h]
+    # (the action's copy of the ROF, replaced, 12 B at 0x4CEE84; its two branches land on the first byte) / test
+    # ecx,ecx / jl 6A83A1h / fld 0.25 / xor edi,edi
+    ("RofBroadside", 0x4CEE84, 0x1C),
     # numberOfShots projectiles: the attack step's ranged shot, mov edx,[ebp+6Ch] / push edx (the launch's fifth
     # argument) / the inlined test of tactics flag 18h / mov edx,[ebp+10h] / push eax / mov eax,[esp+2CCh] / mov
     # ecx,[eax+28h] / push ecx / push edi / push edx / mov ecx,ebp / call 499422h (replaced, 5 B at 0x48F88D) / mov
@@ -1596,6 +1625,12 @@ SITES = [
     # ...) and one of its returns, add esp,0D4h / ret 14h (five arguments)
     ("ShotsLaunchCall", 0x48F838, 0x5D),
     ("ShotsLaunch", 0x499422, 0x1D),
+    # movingAttack: a shot fired while the unit walks, through ShotsLaunch. Verify only: the unit's launch offset
+    # 0x484564(unit, float[3]), the effect by name 0x4828E6(manager, name, matrix, 0, 1, 0) and the sound set by name
+    # 0x4AA24C(game, position, name, extra).
+    ("MovingAttackLaunchOffset", 0x484564, 0x11),
+    ("MovingAttackPlayEffect", 0x4828E6, 0x0F),
+    ("MovingAttackPlaySound", 0x4AA24C, 0x0E),
     ("ShotsLaunchRet", 0x4999DA, 9),
     # numberOfShots, no reload between a burst's shots: the head of the reload animation's start FUN_004976CB,
     # sub esp,8 / push esi / mov esi,ecx (replaced, 6 B) / mov eax,[esi+10h], its continuation (no branch lands
@@ -1644,6 +1679,20 @@ SITES = [
     # 0x48BFC7, the same frame: vtable+34h(0), pop edi / pop esi / pop ebx / add esp,8 / ret; verified, not written).
     ("TurretAttackState", 0x48A65A, 0x0D),
     ("TurretAttackWait", 0x48BFC7, 0x15),
+    # turretArc: the head of FUN_004A1087, the gate of an attack cycle, byte thiscall(attack unit action), one caller
+    # (0x48D300 in setState(1)): sub esp,8 / push esi / mov esi,ecx (6 B, replaced; no branch lands inside) / cmp
+    # dword ptr [esi+4],0 (the continuation 0x4A108D). It answers the state to enter: 1 a new cycle, 15h the reload
+    # clip or 0Ch a standing wait while [manager+B8h] + [manager+BCh] is not over, 9 with no animations known yet.
+    ("TurretCycleGate", 0x4A1087, 0x0A),
+    # turretArc: the head of FUN_0048BA26, int thiscall(unit, float speed, float* paceSpeed), ret 8: the moving
+    # animation (walk, jog, run) for a speed. Callers 0x4F9C67 (group move) and 0x48B7C9 (the approach). sub esp,0Ch /
+    # push ebx / push esi (5 B, replaced; no branch lands inside) / mov esi,ecx (the continuation 0x48BA2B).
+    ("TurretGait", 0x48BA26, 0x07),
+    # turretArc: in the update of a tactic change (unit action 2Ah, 0x4F6CA5): mov ecx,[0C66234h] (6 B, replaced; four
+    # branches lead to its first byte, none inside), then the elapsed time [action+68h] grows by the update's ms
+    ("TurretDeploy", 0x4F6CDB, 0x12),
+    # turretArc: the length (s) of the animation shown on a unit, float thiscall(unit); called, not written.
+    ("TurretAnimLength", 0x4939BD, 0x11),
     # handReachCharge: the attack unit action's setState(0) (case 0x4B2B07) loads the tolerance of the approach Move it
     # creates (0x4B7474 / 0x4B3770) from the attack's max range: mov edx,[esi+24h] / mov [esp+0Ch],edx (replaced, 7 B;
     # nothing branches inside) / jle 4B7602h (the continuation, on the flags of cmp [esi+50h],0 at 0x4B2B85).
@@ -1659,6 +1708,10 @@ SITES = [
     # / add edx,14h (the continuation; no branch lands inside), and the name it pushes, "ShipCannonShoot" with its NUL
     ("BroadsideSound", 0x4CECBD, 8),
     ("BroadsideSoundName", 0xBA1D5C, 0x10),
+    # broadsideMuzzleEffect: in the same function, push 0BA1D6Ch (replaced, 5 B) / lea ecx,[esp+10h] (the continuation;
+    # no branch lands inside), the particle set placed at the muzzle, and the name it pushes, L"NavelCannon" with its NUL
+    ("BroadsideMuzzleEffect", 0x4CEBA1, 9),
+    ("BroadsideMuzzleEffectName", 0xBA1D6C, 0x18),
     # broadsideArc: in FUN_004C1290 (the broadside fire step), test al,al / je 4C138Dh after the muzzle lookup
     # 0x4A98C2 of a slot (replaced, 8 B)
     ("BroadsideArcTest", 0x4CE9E3, 8),
@@ -1675,6 +1728,9 @@ SITES = [
     # unit ID and modifier ID into [action+68h]
     ("ShieldAuraVtable", 0x9CFF87, 6),
     ("ShieldAuraTargets", 0x9D069F, 0x0A),
+    # shieldAuras: the update's read of <ModifyMultiplier> ([tactics+0ACh]; verify only) and its call of the scan
+    ("ShieldAuraShare", 0x9D0381, 9),
+    ("AuraScanCall", 0x9D0443, 5),
     # unitResourceAuras: the stock update's reading of <ModelAttachment> ([protoAction+A4h], the bone at
     # +A8h) and the functions it calls: model by ID, has it (thiscall(unit, model), ret 4), hang it
     # (thiscall(unit, object, bone, byte), ret 0Ch), take it off (thiscall(unit, model), ret 4)
@@ -2002,6 +2058,10 @@ SITES = [
     ("PoliticianPortraitFill", 0x81A487, 0x72),
     ("PoliticianDescriptionRead", 0x81A590, 0x39),
     ("GadgetSetTexture", 0x638823, 0x10),
+    # minUIStats, verify only: the background drawable goes to [gadget+58h] (0x593B58), and a drawable's set by path
+    # (vtable +7Ch, 0x638883) ends in its set by texture number, vtable +78h(texture, -1)
+    ("GadgetSetBackground", 0x593B58, 0x3C),
+    ("DrawableSetPath", 0x6388D6, 0x36),
     ("TechStatusList", 0x4C5394, 0x18),
     ("TechStatusAt", 0x4804B3, 0x15),
     # playerIcon: the two calls of the lobby slot's civ portrait FUN_00774D56 (ECX = the slot), after a civ change
@@ -2135,6 +2195,41 @@ SITES = [
     ("RandomCivSettingGetInt", 0xA2639F, 0x14),
     ("RandomCivRandomId", 0x52B4C1, 0x0A),
     ("RandomCivRandomFlag", 0x52B528, 6),
+    # lobbyDecks: the head of the LAN lobby page's message handler 0x8B9846 (thiscall(page, type, gadget, arg),
+    # ret 0Ch: mov eax,[esp+4] / sub esp,38h, then cmp eax,0Fh), where a click (type 2) on a gadget of the page
+    # arrives; the head of the slot refresh 0x77539F (thiscall(slot, bool), ret 4: push ecx / push esi /
+    # mov esi,ecx / mov ecx,[esi+0Ch], the slot's settings; [slot+18h] its index), run when a slot's settings change
+    ("LobbyDecksPageMessage", 0x8B9846, 7),
+    ("LobbyDecksSlotRefresh", 0x77539F, 7),
+    # lobbyDecks: the home city of a mode, 0x40750F (thiscall(app, mode), ret 4): a switch on the mode's type
+    # [mode+0Ch] (36h SkirmHomeCity and 34h: [mode+2Ch]; 1: [mode+30h]; 2Fh and 1Ch: a call); any other type, the
+    # LAN lobby's (5) among them, ends at xor eax,eax / ret 4 (0x407547), which the hook replaces. What the deck
+    # builder's handler 0x9A42BA and its save 0x868559 ask through FUN_0040319F
+    ("LobbyDecksModeHc", 0x40750F, 0x3D),
+    # lobbyDecks: the head of HomeCityUI's panel layout 0x867525 (thiscall(ui), plain ret: mov eax,[0C66244h] /
+    # sub esp,1Ch), which the deck builder's OK and Cancel 0x868860 run with the mode [ui+1B4h] back at 0
+    ("LobbyDecksLayout", 0x867525, 8),
+    # lobbyDecks: what opens the deck builder. AMPHCPage's loadHomeCity 0x778FB8: the current civ
+    # [[0C66240h]+0C1A0h]+28h set for the load, the 594h-byte BHomeCity (alloc 0x401398, ctor 0x632E10), its civ
+    # [hc+4C8h], the load 0x62D844 (thiscall(hc, [0D6FD50h] the directory, const BString& file), ret 8) and its
+    # finish 0x633C91 (thiscall(hc, 1), ret 4); AMPHCPage's mode switch 0x778F62: the snapshot 0x8681E2
+    # (thiscall(ui)), the listener [ui+210h], the mode [ui+1B4h] (2: the deck builder) and the show, vtable +54h.
+    # The HomeCityUI factory 0x86834C (cdecl(int* out, name, parent handle, file, line)), setHomeCity 0x867F80
+    # (thiscall(ui, hc), ret 4: [ui+1A8h], the back-link [hc+514h], init through vtable +4 if [ui+1ACh] is 0); a
+    # gadget's enable 0xAB5B91 (thiscall(gadget, bool), ret 4); the lobby's bool getter 0xA263B3
+    ("LobbyDecksHcLoad", 0x778FDC, 0x19),
+    ("LobbyDecksHcLoadCall", 0x779038, 0x2A),
+    ("LobbyDecksModeOpen", 0x778F62, 0x50),
+    ("LobbyDecksUiFactory", 0x86834C, 0x1C),
+    ("LobbyDecksSetHomeCity", 0x867F80, 0x0F),
+    ("LobbyDecksSnapshot", 0x8681E2, 0x0F),
+    ("LobbyDecksAlloc", 0x401398, 8),
+    ("LobbyDecksHcCtor", 0x632E10, 3),
+    ("LobbyDecksGadgetEnable", 0xAB5B91, 0x0D),
+    ("LobbyDecksSettingGetBool", 0xA263B3, 0x0F),
+    # lobbyDecks: a gadget's z, 0x593954 (thiscall(gadget, z), ret 4: [gadget+60h]), which AMPHCPage gives its
+    # HomeCityUI (0x778B43, the z of its container) before the init lays the panels out at z - 1 and z - 2
+    ("LobbyDecksSetZ", 0x593954, 0x0F),
     # civlessPlayerGuard: the head of the player civ setter FUN_008D53EE (bool thiscall(player, civ), ret 4:
     # sub esp,0Ch / mov eax,[0C66234h]); its two calls in the game start's player setup, 0x7092DC (FUN_0070904B)
     # and 0x70A63B (FUN_0070A488), whose return addresses the hook tests; the synced RNG's getRandRange 0x4228DF
@@ -2179,6 +2274,37 @@ SITES = [
     # 0x4D725C)
     ("StatFillHead", 0x4D70ED, 0x18),
     ("StatFillMinGate", 0x4D721B, 0x4C),
+    # minUILayout: the match screen's bottom inset of the map view (0x415920): the command panel's scale test, then
+    # screen height [[0C66044h]+608h] - the root gadget's top [edi+34h], stored at 0x44FC12 (mov [ebp],eax / jmp
+    # 4159E8h, the 8 bytes replaced)
+    ("MapViewInset", 0x44FBEA, 0x30),
+    # minUILayout: where the notice NotifyTextDisplay ends (FUN_008C1B13, thiscall(notice)): the tops of the flag's
+    # button uimain-homeCityToggle [screen+328h] and of [screen+60h], less 1.5 borders, kept at [notice+34h] and
+    # [notice+38h]. Then mov esi,[edi+4] / push esi / call 44900Ah, the 9 bytes replaced at 0x8C1BF0
+    ("NoticePlace", 0x8C1BB8, 0x41),
+    # minUILayout: a gadget's move with all its children, thiscall(gadget, const point*), ret 4 (vtable +3Ch, the
+    # plain gadget's): adds the point's pixels [point+8] / [point+0Ch] to both corners of the rectangle [gadget+28h]
+    ("GadgetMove", 0x44B7D0, 0x2F),
+    # minUILayout (verify only): a gadget's rectangle, thiscall(gadget, const rect*), ret 4 (vtable +40h, the plain
+    # gadget's): two points {fx, fy, x, y}; the pixels are taken and the fractions worked out again (0x4482F5)
+    ("GadgetSetRect", 0x4481BC, 0x2E),
+    # minUILayout (verify only): a drawable's texture by handle, thiscall(drawable, int handle, int), ret 8 (vtable
+    # +78h of 0xB988B0): kept at [drawable+0A8h] and [+0ACh]
+    ("DrawableSetTexture", 0x445060, 0x2F),
+    # minUILayout (verify only): a button gets a button set's pictures, thiscall(button, BString* set), ret 4: the set's
+    # four names from +18h (normal, depressed, highlight, disabled) become the button's states 0 to 3
+    ("ButtonSetStates", 0x5BE665, 0x57),
+    # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
+    # 0x4543A1, redirected)
+    ("CommandPanelShow", 0x454394, 0x12),
+    # minUIStats: a unit's action of a type, thiscall(action manager, int type), ret 4 (its trickle: 1Dh, AutoGather)
+    ("UnitActionOfType", 0x485CAC, 0x10),
+    # minUILayout: how near the next shipment is, float thiscall(player) 0..1, which fills the stock bar (its only
+    # caller, 0x465B3F): the experience since the last one [player+480h] - [player+484h]...
+    ("ShipmentShare", 0x465A33, 0x61),
+    # minUILayout: the age-up bar's cut (0x465DEE..0x465E68): the bar's texture coordinates read (vtable +0DCh), then
+    # the background's, and the bar's written (+0D8h) with the background's left and right and its own top and bottom
+    ("AgeBarCut", 0x465DEE, 0x7A),
     # minUIStats: the minimized block's resists gate, mov ecx,[ebx+5Ch] / test / je, push 0 / call 44CAC4h (abstract
     # type 0, Unit) / cmp al,1 / jne 698E7Ah (the 6 bytes NOPed at 0x698BF6), then the armor > 0 test
     ("MinResistsUnitGate", 0x698BE2, 0x1A),
@@ -2475,6 +2601,22 @@ SITES = [
     ("FindAllOfTypeLoop", 0x7E7B63, 0x72),
     ("SelectionAdd", 0x79F534, 0x0D),
     ("SelectionAddCapped", 0x930245, 0x1D),
+    # overlappingGroups: the control groups. The local selection 0x4051B6(game) holds them at [sel+48h], ten pointers
+    # (count [sel+4Ch]) to int lists {ids, count, room}: each player's own, on this PC only. Add a unit 0x93197B
+    # (thiscall(selection, handle*, int group), ret 8; push ecx / mov eax,[esp+0Ch]): its call 0x931A50 of the
+    # take-out 0x4716FC (thiscall(selection, handle*), ret 4) removes the unit from every list, then it sends the army
+    # command and appends the unit's ID. At that call the group is at [esp+20h] (mov eax,[esp+1Ch] at 0x931A30, before
+    # push ebx). The unit replacement FUN_008EB6F8 asks the old unit's one group (0x92FC1A, thiscall(selection,
+    # handle*, int* out, bool byArmy), ret 0Ch) at 0x8EB846, before the take-out, and adds the new unit to it at
+    # 0x8EB8E7. The take-out's loop over the ten lists is 0x4B8D92.
+    ("GroupAddHead", 0x93197B, 0x0C),
+    ("GroupAddGroupArg", 0x931A30, 0x0B),
+    ("GroupAddTakeOut", 0x931A4D, 0x08),
+    ("GroupTakeOut", 0x4716FC, 0x09),
+    ("GroupTakeOutLists", 0x4B8D92, 0x2F),
+    ("GroupOfUnit", 0x92FC1A, 0x0E),
+    ("GroupReplaceFind", 0x8EB82D, 0x1E),
+    ("GroupReplaceAdd", 0x8EB8D0, 0x1C),
     # editorSearch: the Objects palette fill FUN_007F501E (the fill callback [palette+17Ch] that 0x7F5C51 gives
     # EditorProtoPalette) adds each proto with lea edx,[esp+58h] / push edx / lea eax,[esp+14h] / push eax /
     # mov ecx,edi / call 0AD0056h (0x7F537D, ESI = the player's proto), the add thiscall(palette, entry*,
@@ -2675,6 +2817,8 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # the same key: a tactic's <attacktype> covers a target, bool thiscall(tactic, target), ret 4 (called at 0x489FA6)
+    ("AttackTypeCovers", 0x488945, 0x18),
     # showButtonHotkeys: each panel sets a button's click command, then its shift-click (EDI the button). The hook is
     # the shift-click's lea at +0Fh (7 B); the range before it ties the click buffer to the frame: the command panel
     # FUN_0046188E (lea ecx,[esp+1C0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+3C0h]), the native panel
@@ -2862,9 +3006,10 @@ SITES = [
     # (mov eax,[esi] / mov cl,[esi+21h] / cmp cl,[eax+32h] / jae 94D216h): the count byte against the definition's limit.
     ("ResearchLimitCheck", 0x68FDD4, 0x0E),
     ("ResearchLimitActivate", 0x94CF80, 0x0E),
-    # timedTechs: the call 0x9E637B of the activation 0x94CF27 where a Research action ends (mov ecx,esi /
-    # mov byte [esp+23h],1 / call 94CF27h, the call redirected), with EDI the player and [action+10h] the unit. Verify
-    # only: the head of the population room adder 0x506A5F, thiscall(player, delta), and its read of the encoded room
+    # The shared research end (researchend.cpp: timedTechs, detonationDeath): the call 0x9E637B of the activation
+    # 0x94CF27 where a Research action ends (mov ecx,esi /
+    # mov byte [esp+23h],1 / call 94CF27h, the call redirected), with EDI the player and [action+10h] the unit. timedTechs,
+    # verify only: the head of the population room adder 0x506A5F, thiscall(player, delta), and its read of the encoded room
     # [player+74h]; and removeEffects' call 0x94DDC8 of the effect removal with its arguments.
     ("TimedTechActivateCall", 0x9E6374, 0x0C),
     ("TimedTechAddRoom", 0x506A5F, 0x0C),
@@ -2898,6 +3043,16 @@ SITES = [
     ("AgeBarDraw", 0x465D67, 0x0C),
     ("AgeBarTcQuery", 0x465D29, 0x06),
     ("AgeBarQueueCall", 0x465FA1, 0x05),
+    # returningProjectile: in the projectile launch FUN_004995C7, the call of the unit creation 0x498ACC that makes the
+    # projectile unit (call 498ACCh, 5 B, replaced; EBX = the unit action, EDI = the shooter) and the mov ebp,eax it
+    # continues at (0x4996A0). Verify only: the projectile object setup 0x4999E5, the virtual 110h of every stock unit
+    # (thiscall(unit, shooter ID, action ID, tactics action, target ID), ret 10h), and the flight setter 0x4A5725
+    # (thiscall(projectile, vec3* aim, speed, arc height, int, int), ret 14h).
+    ("ReturnProjectileCreate", 0x49969B, 0x07),
+    # The launch's call of the flight setter (call 4A5725h, 5 B; the instant path joins after it, at 0x4999BE).
+    ("ReturnProjectileLaunchFlight", 0x4999B9, 0x05),
+    ("ProjectileSetup", 0x4999E5, 0x17),
+    ("ProjectileFlight", 0x4A5725, 0x14),
 ]
 
 def main():

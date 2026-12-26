@@ -138,17 +138,9 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_bored_a</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Bored
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_bored_b</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Bored
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_bored_c</file>
 		</assetreference>
@@ -159,24 +151,12 @@
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_cheer_a</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_cheer_b</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_cheer_c</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Cheer
 		<assetreference type="GrannyAnim">
 			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_cheer_d</file>
 		</assetreference>
@@ -206,7 +186,13 @@
 	<anim>
 		Bombard_bored
 		<assetreference type="GrannyAnim">
-			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_deployed</file>
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_deployed_bored_a</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_deployed_bored_b</file>
+		</assetreference>
+		<assetreference type="GrannyAnim">
+			<file>WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon_rider_deployed_bored_c</file>
 		</assetreference>
 		<component>ModelComp</component>
 	</anim>
@@ -243,10 +229,6 @@
 		<assetreference type="GrannyAnim">
 			<file>animation_library\cavalry\sword_deathA</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Death_by_melee
 		<assetreference type="GrannyAnim">
 			<file>animation_library\cavalry\sword_deathB</file>
 		</assetreference>
@@ -257,10 +239,6 @@
 		<assetreference type="GrannyAnim">
 			<file>animation_library\cavalry\sword_deathA</file>
 		</assetreference>
-		<component>ModelComp</component>
-	</anim>
-	<anim>
-		Death_by_range
 		<assetreference type="GrannyAnim">
 			<file>animation_library\cavalry\sword_deathB</file>
 		</assetreference>
