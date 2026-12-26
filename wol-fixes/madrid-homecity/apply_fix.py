@@ -51,13 +51,13 @@ DROP = ("Spanish_AcadProp", "Church_RiderStatueProp", "Spanish_CathProp", "Spani
         "Spanish_CathedralTexture", "Spanish_DockTexture")
 # (prop, building, model, name string, icon, home city level)
 NEW_PROPS = (
-    ("Madrid_NWTCProp01", "Market", "madrid_palacio_banderas", 690970, "bunting", 5),
-    ("Madrid_AcadProp01", "Academy", "madrid_cuartel_banderas", 690970, "bunting", 5),
-    ("Madrid_CathProp01", "Cathedral", "madrid_ermitas_banderas", 690970, "bunting", 5),
-    ("Madrid_FactProp01", "ManufacturingPlant", "madrid_estacion_banderas", 690970, "bunting", 5),
-    ("Madrid_DockProp01", "Dock", "madrid_puerta_banderas", 690970, "bunting", 5),
-    ("Madrid_ErmitaPuerto", "Cathedral", "madrid_ermita_puerto", 690972, "MedCathedral3", 0),
-    ("Madrid_ErmitaIsidro", "Cathedral", "madrid_ermita_isidro", 690974, "MedCathedral1", 0),
+    ("Madrid_NWTCProp01", "Market", "madrid_palacio_banderas", 690970, "homecity\\home_city_props\\icons\\bunting", 5),
+    ("Madrid_AcadProp01", "Academy", "madrid_cuartel_banderas", 690970, "homecity\\home_city_props\\icons\\bunting", 5),
+    ("Madrid_CathProp01", "Cathedral", "madrid_ermitas_banderas", 690970, "homecity\\home_city_props\\icons\\bunting", 5),
+    ("Madrid_FactProp01", "ManufacturingPlant", "madrid_estacion_banderas", 690970, "homecity\\home_city_props\\icons\\bunting", 5),
+    ("Madrid_DockProp01", "Dock", "madrid_puerta_banderas", 690970, "homecity\\home_city_props\\icons\\bunting", 5),
+    ("Madrid_ErmitaPuerto", "Cathedral", "madrid_ermita_puerto", 690972, "homecity\\WoL\\Spanish\\madrid_icono_puerto", 0),
+    ("Madrid_ErmitaIsidro", "Cathedral", "madrid_ermita_isidro", 690974, "homecity\\WoL\\Spanish\\madrid_icono_isidro", 0),
 )
 
 
@@ -133,7 +133,7 @@ def edit_props(text):
                 f"\t\t<descriptionstringid>{string + 1}</descriptionstringid>",
                 f"\t\t<levelprereq>{level}</levelprereq>", f"\t\t<visual>homecity\\{ART}{model}.xml</visual>",
                 "\t\t<position>", "\t\t\t<bone>bone_prop</bone>", f"\t\t\t<building>{building}</building>",
-                "\t\t</position>", f"\t\t<icon>homecity\\home_city_props\\icons\\{icon}</icon>", "\t</prop>"]
+                "\t\t</position>", f"\t\t<icon>{icon}</icon>", "\t</prop>"]
     i = text.find("\t<exclusiveprops>")                            # the props come first, then the exclusive groups
     if i < 0:
         sys.exit(f"apply_fix: {PROPS} has no <exclusiveprops>; nothing changed")

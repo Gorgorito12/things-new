@@ -13,8 +13,8 @@ The Spanish home city goes from Seville to Madrid (request #156). No DLL key is 
 
 The Estate has no tab in the game, so it stays as WoL has it. The galleon and the harbour are gone: a steam aviso
 lies at a new pier and floats. Units of a shipment muster at the Cuartel and march past the gate to the aviso.
-Each of the five buildings has its own camera, 4:3 and widescreen, with the building in the part of the screen that
-the cards leave free.
+Each of the five buildings has its own camera, 4:3 and widescreen, with the whole building in the part of the screen
+that the cards and the Customize panel leave free.
 
 What the player can unlock: a red and yellow bunting for each building, and two looks of the hermitages:
   - Ermita de la Virgen del Puerto: the left one, exposed brick and a dark slate roof;
@@ -31,7 +31,7 @@ Installing
 A Spanish home city that already exists shows Madrid too, and keeps the name its player gave it.
 
 Files it adds or changes:
-  art\homecity\WoL\Spanish\     86 new files: the models, their textures, the scene files and the cameras. No model
+  art\homecity\WoL\Spanish\     90 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are
   data\homecityspanish.xml      the city's scene, its walkable mesh, the five buildings with their cameras, and the
                                 list of what can be unlocked
@@ -45,7 +45,7 @@ cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-59,992 triangles, against 60,133 of Seville. Each model has at most 10,700 vertices, and the sizes are spread, because
+60,440 triangles, against 60,133 of Seville. Each model has at most 10,700 vertices, and the sizes are spread, because
 the game keeps the vertices of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB):
 a larger model is not drawn, and more models of one size than drawers make the game copy them again every frame.
 
