@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Sunday 2026-12-27 17:15 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Added. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
 | Sunday 2026-12-27 11:39 | [`homeCityRename`](#homecityrename) | Filmed in WoL, with a control. On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. |
 | Saturday 2026-12-26 17:15 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
@@ -11668,6 +11669,7 @@ What happens when a tech activates or a unit changes proto.
 | [`kothTimer`](#kothtimer) | The King of the Hill time comes from a table by the number of players, or of teams. | **new** | Nothing. | confirmed (single player) |
 | [`kothBaseProtection`](#kothbaseprotection) | In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | **new** | Nothing. | confirmed (single player) |
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
+| [`inventoryByHitpoints`](#inventorybyhitpoints) | A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | **new** | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
 | [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
 | [`researchInAllSelected`](#researchinallselected) | A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | **new** | The flag on the techs that want it. | confirmed (single player) |
@@ -12764,6 +12766,40 @@ transformChecks [log]
   the kraal rule, `2 / 3` for a group, "Not enough resources" alone, the placement reason over the cost); picture 8
   (beside WoL's DLL) was removed, as it showed the old wording and the run beside WoL's DLL was not repeated (the text
   is the pack's data, the same with either DLL).
+
+#### inventoryByHitpoints
+
+*A building dismantled into a crate leaves less the more damaged it is.*
+
+**Added:** Sunday 2026-12-27 17:15
+
+```
+inventoryByHitpoints [log]
+```
+
+```xml
+<Unit id="..." name="BlocaoCrateofWood">
+    <InitialResource resourcetype="Wood">200.0000</InitialResource>
+    <InventoryByHitpoints/>
+    <Flag>NonCollideable</Flag>
+```
+
+- **What it is for:** a button whose `<command>` is `uiTransformSelectedUnit("<proto>")` and whose target holds
+  resources, such as the Dismantle button of WoL's Blocao. Without the key the crate is always full, so a building about
+  to fall pays as much as a new one, and dismantling and building again is a cheap repair.
+- **Effect:** the new unit holds its `<InitialResource>` times the share of hit points the old one had: 200 wood at full
+  hit points, 50 at a quarter. A building still under construction has few hit points and leaves little. More hit points
+  than the maximum count as all.
+- **The data:** the tag goes on the target, not on the building. The target needs `<Flag>NonCollideable</Flag>`, as every
+  transform target ([`transformChecks`](#transformchecks)). A `TransformUnit` tech effect does not go through this command:
+  for that one see [`transformInventory`](bug-fixes.md#transforminventory).
+- **Simulation:** every player needs the same line and data.
+- **Log:** `inventoryByHitpoints: a unit of a proto with the tag ...`, `hook reached: inventoryByHitpoints transform command
+  (0x7D66D6)` at the first transform, and with `log`: `inventoryByHitpoints: unit 41 of proto 2210 holds 0.25 of its
+  resources`.
+- **Tested in WoL (2026-12-27, scenario, `BlocaoCrateofWood` with 200 wood):** Blocaos at 2700, 2585 and 675 of 2700 hit
+  points left crates holding 1, 0.9574 and 0.25 of it; the last showed 50 wood in its panel. Not filmed. Not checked: gathering
+  from a crate, a saved game, multiplayer.
 
 #### garrisonConvert
 

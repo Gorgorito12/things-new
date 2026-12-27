@@ -536,6 +536,7 @@ ifTechObtainableOverLimit [GateTech ...] [log]   flagged cards deliver FreeHomeC
 annexFacing [log]             <AnnexOf> annexes face their parent building and fall with it
 customWalls [log]             <WallPiece> tags: a wallBuild proto lays its own posts and pieces
 doNotQueue [log]              <DoNotQueue/> trains a proto outside the queue; a card with that tech flag ships first
+inventoryByHitpoints [log]    <InventoryByHitpoints/>: a transform button leaves resources by the hit points left
 researchOnTheMove [log]       units of type ResearchOnTheMove take orders and walk while they research
 nextResearchFree [log]        a Data tech effect makes a building's next research free
 nextBuildFree [noicon] [log]  a Data tech effect makes a player's next building of a type free

@@ -3188,6 +3188,12 @@ inline constexpr Site kXformPlaceTest{"XformPlaceTest", 0x007D65E3, kXformPlaceT
 inline constexpr std::uint8_t kXformRefuseBytes[] = {0x8D, 0x4C, 0x24, 0x18, 0xE8, 0xAC, 0x60, 0xC7, 0xFF};
 inline constexpr Site kXformRefuse{"XformRefuse", 0x007D6762, kXformRefuseBytes, sizeof(kXformRefuseBytes)};
 
+inline constexpr std::uint8_t kXformHpShareReadBytes[] = {0x8B, 0xCD, 0xE8, 0xCA, 0x8B, 0xC8, 0xFF, 0xD9, 0x5C, 0x24, 0x30, 0x8B, 0x4C, 0x24, 0x30, 0x51, 0x8B, 0xCE};
+inline constexpr Site kXformHpShareRead{"XformHpShareRead", 0x007D66C4, kXformHpShareReadBytes, sizeof(kXformHpShareReadBytes)};
+
+inline constexpr std::uint8_t kXformHpShareCallBytes[] = {0xE8, 0xB0, 0x0C, 0x1F, 0x00};
+inline constexpr Site kXformHpShareCall{"XformHpShareCall", 0x007D66D6, kXformHpShareCallBytes, sizeof(kXformHpShareCallBytes)};
+
 inline constexpr std::uint8_t kCostListCtorBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x00, 0x00, 0x00, 0x00};
 inline constexpr Site kCostListCtor{"CostListCtor", 0x0044717F, kCostListCtorBytes, sizeof(kCostListCtorBytes)};
 

@@ -203,6 +203,7 @@ PAGES = {
         "sharedBuildLimit": ["src/features/sharedlimit.cpp", "src/hooks/sharedlimit_hooks.asm"],
         "ifTechObtainableOverLimit": ["src/features/overlimitshipment.cpp", "src/hooks/overlimit_hooks.asm"],
         "doNotQueue": ["src/features/donotqueue.cpp"],
+        "inventoryByHitpoints": ["src/features/inventorybyhp.cpp"],
         "researchOnTheMove": ["src/features/researchmove.cpp"],
         "nextResearchFree": ["src/features/freeresearch.cpp"],
         "nextBuildFree": ["src/features/nextbuildfree.cpp", "src/hooks/nextbuildfree_hooks.asm"],

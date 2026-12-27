@@ -3267,6 +3267,12 @@ inline constexpr Site kXformPlaceTest{"XformPlaceTest", 0x007D65E3, kXformPlaceT
 inline constexpr std::uint8_t kXformRefuseBytes[] = {0x8D, 0x4C, 0x24, 0x18, 0xE8, 0xAC, 0x60, 0xC7, 0xFF};
 inline constexpr Site kXformRefuse{"XformRefuse", 0x007D6762, kXformRefuseBytes, sizeof(kXformRefuseBytes)};
 
+inline constexpr std::uint8_t kXformHpShareReadBytes[] = {0x8B, 0xCD, 0xE8, 0xCA, 0x8B, 0xC8, 0xFF, 0xD9, 0x5C, 0x24, 0x30, 0x8B, 0x4C, 0x24, 0x30, 0x51, 0x8B, 0xCE};
+inline constexpr Site kXformHpShareRead{"XformHpShareRead", 0x007D66C4, kXformHpShareReadBytes, sizeof(kXformHpShareReadBytes)};
+
+inline constexpr std::uint8_t kXformHpShareCallBytes[] = {0xE8, 0xB0, 0x0C, 0x1F, 0x00};
+inline constexpr Site kXformHpShareCall{"XformHpShareCall", 0x007D66D6, kXformHpShareCallBytes, sizeof(kXformHpShareCallBytes)};
+
 inline constexpr std::uint8_t kCostListCtorBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x00, 0x00, 0x00, 0x00};
 inline constexpr Site kCostListCtor{"CostListCtor", 0x0044717F, kCostListCtorBytes, sizeof(kCostListCtorBytes)};
 
@@ -4655,6 +4661,7 @@ Outcome ApplyBuildingGather(const Config& config);
 Outcome ApplyHerdWalkAwayFix(const Config& config);
 Outcome ApplyResearchOnTheMove(const Config& config);
 Outcome ApplyTransformChecks(const Config& config);
+Outcome ApplyInventoryByHitpoints(const Config& config);
 Outcome ApplyCustomWalls(const Config& config);
 Outcome ApplyDirectionalAttack(const Config& config);
 Outcome ApplySnareValues(const Config& config);
@@ -4972,6 +4979,8 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x487E1B or verifies 0x487D8B.
     {"researchOnTheMove", ApplyResearchOnTheMove},
     {"transformChecks", ApplyTransformChecks},
+    // No order constraint: the only key that writes 0x7D66D6, which no other key verifies.
+    {"inventoryByHitpoints", ApplyInventoryByHitpoints},
     {"customWalls", ApplyCustomWalls},
     // No order constraint: what it verifies of the launch call ends before 0x4999B9, which returningProjectile replaces.
     {"directionalAttack", ApplyDirectionalAttack},
@@ -5202,7 +5211,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "homecityrename", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
+    "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile", "inventorybyhitpoints",
 };
 
 }  // namespace uhc

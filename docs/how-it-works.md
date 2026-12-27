@@ -6842,6 +6842,19 @@ in the second list: a destroyed unit gave no blast before and gives none now.
 parent keeps its annexes only by the link of the session: its death does not reach them, since the annex's owner differs
 (the rule wants the same player).
 
+### inventoryByHitpoints
+
+`src/features/inventorybyhp.cpp`. The transform command's per-unit execute FUN_007D64F7 (type 17h, sent by
+`uiTransformSelectedUnit`) makes a new unit with 0x498ACC, which seeds its inventory from the proto, and removes the old one at
+the end with 0x4726B2. In between it reads the old unit's share of hit points, 0x45F295 at 0x7D66C6, and gives it to the new
+unit with 0x9C738B, `thiscall(unit, float share)`, `ret 4`, at 0x7D66D6.
+
+A `WriteCall` there runs the stock function and then, when the new unit's proto has the tag `<InventoryByHitpoints/>`
+(`AddProtoTagHandler`, by proto ID), scales the unit's own resource list `[[unit+B4h]+94h]+4` by the same share with the game's
+0x480B94. A share of 1 or more changes nothing. The amount is part of the unit's inventory, which saved games keep.
+
+**[I]/unknown.** Multiplayer: not played; the code runs inside the command, which every machine executes.
+
 ### doNotQueue
 
 A unit's action list `[manager+14h]` (`+0` count, `+8` pointers) holds all its actions: in a Barracks 16 fixed ones (idle,
