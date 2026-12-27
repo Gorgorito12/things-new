@@ -8228,6 +8228,9 @@ In the attack (a `.tactics` `<action>` or a `protoy.xml` `<ProtoAction>`), one o
   shot whose landing point is off the map ends at the map's edge.
 - **With other keys:** none shares its sites. A pass-through hit goes through the stock `TakeDamage`, so `damageOverTime`,
   `multiarmor`, `dodgeAnyUnit` and the rest apply to it as to any hit.
+- **With `returningProjectile`:** the two work together since 2026-12-26. Before (in no release), this key also checked the
+  call that one replaces, logged FAILED and did nothing. Tested in WoL with every key on: in one fight, three
+  Falconets' 12 shots passed through the rows and six boomerang throwers caught 14 of 15 throws, the last still in the air.
 - **Tested in WoL (2026-11-12, single player):** the scene above, a European Falconet against Crossbowmen and Pikemen
   of player 2: up to 9 units hit by one shot (its target, a pikeman 4 m away, then 3 crossbowmen and 5 pikemen up to 36 m away). Variant 2 with `<DirectionalFiringRange>14`
   on the Falconet's `MaxRange` 26: the log reads `MaxRange 26.00 is the landing distance; the unit fires at 14.00`, the

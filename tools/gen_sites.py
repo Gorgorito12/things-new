@@ -2055,12 +2055,13 @@ SITES = [
     ("PlayerProtoByName", 0x8D1998, 0x0A),
     # directionalAttack: in the projectile launch FUN_004995C7, where every launch path meets (the jcc at 0x4997B0
     # and 0x4997B8, the fall-through from 0x4998A0, the jmp at 0x4C4DF3; nothing lands inside): mov ecx,[esp+10h] /
-    # mov [esi+14h],ecx (replaced, 7 bytes), then mov ecx,[ebx+4]. Verify only: the ballistic launch call that
-    # reads the impact point (lea ecx,[esp+38h] after four pushes = [esp+28h], call 4A5725h); the terrain height
+    # mov [esi+14h],ecx (replaced, 7 bytes), then mov ecx,[ebx+4]. Verify only: the arguments of the ballistic launch
+    # call that reads the impact point (lea ecx,[esp+38h] after four pushes = [esp+28h]), up to the call 4A5725h at
+    # 0x4999B9, which returningProjectile replaces; the terrain height
     # query of the ground lead (the world's [+88h] object, vtable slot 18h, (point, &height, 0, 0)); and the
     # attack applier's TakeDamage call, whose arguments the key copies.
     ("DirectionalLaunch", 0x4998A7, 0x0A),
-    ("DirectionalLaunchCall", 0x49999E, 0x20),
+    ("DirectionalLaunchCall", 0x49999E, 0x1B),
     ("DirectionalTerrainHeight", 0x4C4E62, 0x38),
     ("DirectionalTakeDamage", 0x49C05A, 0x32),
     # directionalAttack, <DirectionalFiringRange>: the MaxRange handler of the action parser FUN_005F98A0:

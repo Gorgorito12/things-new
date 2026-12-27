@@ -41,7 +41,7 @@
    "tactics": "data/tactics/leather_cannon.tactics"
   }
  ],
- "version": "0.13.3",
+ "version": "0.14.0",
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "84a55f265e3fcf050adfb4c75b4814d7cca03c920b53296f527fe0e68f5be554",

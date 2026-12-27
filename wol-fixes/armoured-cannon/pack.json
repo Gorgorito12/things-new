@@ -64,7 +64,7 @@
    "tactics": "data/tactics/fahrpanzer.tactics"
   }
  ],
- "version": "0.13.3",
+ "version": "0.14.0",
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "31b0bf0ce3900dce4563c320bf2cc8a7d8efafdb5fcb0719b5619ca8021c411a",

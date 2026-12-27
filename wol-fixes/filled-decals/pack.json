@@ -3,7 +3,7 @@
  "name": "filled-decals",
  "title": "Player color circles option",
  "description": "A \"Player Color Circles\" check box in the options menu, off at the start: every unit shows its circle in its owner's color, filled when selected.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

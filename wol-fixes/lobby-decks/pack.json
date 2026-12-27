@@ -3,7 +3,7 @@
  "name": "lobby-decks",
  "title": "Decks in the LAN lobby",
  "description": "A Decks button in the player's own slot of the LAN lobby opens the deck builder of the chosen home city; grey while Ready.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

@@ -3,7 +3,7 @@
  "name": "changelog-box",
  "title": "Latest changes box",
  "description": "The home screen's latest changes in the panel, frame and fonts of the map descriptions, with a thin scroll bar for a long text.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",
