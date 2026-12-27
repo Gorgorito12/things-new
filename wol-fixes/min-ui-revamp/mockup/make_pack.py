@@ -93,7 +93,8 @@ def main():
             file = os.path.join(art, rel)
             os.makedirs(os.path.dirname(file), exist_ok=True)
             with open(file, "wb") as fh:
-                fh.write(ddt.write_bgra(rgba, mips=rgba.shape[0] == rgba.shape[1]))
+                # the panels' as WoL's own wood: one level, or the game shows a smaller, blurred one
+                fh.write(ddt.write_bgra(rgba, mips=rgba.shape[0] == rgba.shape[1] and not rel.endswith("uhc_panels.ddt")))
         print(len(pictures), "pictures")
     finally:
         shutil.rmtree(out, ignore_errors=True)

@@ -53,7 +53,9 @@ With other packs
 - Minimised unit panel (min-ui), Oil panel and Faith panel edit the same panels: use this pack or those. Engine Ext
   Manager takes them out first. This pack has no faith row and no income per second yet.
 - Select fattened livestock adds a button to uimainnew.xml: apply it after this pack.
-- Culture UI works on top: the layouts keep the names of WoL's own textures.
+- Culture UI works on top, but the panels' wood is this pack's own picture, ui\ingame\uhc_panels, lighter than WoL's:
+  a family's look needs its own uhc_panels_<suffix>.ddt (and uhc_corners_<suffix>.ddt, the round corners) beside its
+  ingame_ui_small_... ones, with the pieces in the same places.
 
 Files
 -----
@@ -62,4 +64,6 @@ Files
     originals.json   the SHA-256 of WoL's own copy of each (null: WoL has none, the game's own is used)
     minuirows.xml    what goes in the unit panel, for minUIStats
     art\             the pictures, made by mockup\make_pack.py: WoL's own small icons, each at the same size and centred,
-                     some new ones (train time, dancers, patrol, guard), the costs, the ages, the menu and the ring
+                     some new ones (train time, dancers, patrol, guard), the costs, the ages, the menu and the ring;
+                     and ui\ingame\uhc_panels, the wood of the panels: WoL's own, lighter where it is nearly black
+                     (the age bar keeps WoL's). WoL's textures stay as they are

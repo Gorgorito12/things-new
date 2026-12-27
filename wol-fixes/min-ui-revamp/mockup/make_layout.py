@@ -20,6 +20,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SMALL = "ui\\ingame\\ingame_ui_small_01_ypack"          # wood, ropes, the grid, the resource rows (1024 x 1024)
 PANEL = "ui\\ingame\\ingame_ui_small_02_ypack"          # the unit panel (512 x 512)
+SITE = "ui\\ingame\\ingame_ui_small_04x_ypack"          # a trading post site's and a treasure's board (512 x 256)
+PANELS = "ui\\ingame\\uhc_panels"                      # made here: the parts of those three that the layout shows, lighter
+# each one's size, the part of it that is in uhc_panels (pixels) and where it is there
+LIGHTER = {SMALL: ((1024, 1024), (0, 0, 700, 745), (0, 0)), PANEL: ((512, 512), (0, 50, 360, 142), (0, 760)), SITE: ((512, 256), (0, 0, 336, 80), (368, 760))}
 STAT = "ui\\ingame\\stat_icon_"
 PICTURE = {"food": "ui\\uhc\\cost_food", "wood": "ui\\uhc\\cost_wood", "gold": "ui\\uhc\\cost_gold", "oil": "ui\\uhc\\cost_fame",
            "export": "ui\\uhc\\cost_trade", "dance": "ui\\uhc\\dance"}
@@ -52,6 +56,13 @@ def uv(x1, y1, x2, y2, size=1024):
 
 def art(name, r, z, tex, crop, size=1024, inner="", solid=False):
     """solid: the mouse stops there (a panel's board); otherwise it goes through to what is under it."""
+    if tex in LIGHTER:
+        (w, h), part, at = LIGHTER[tex]
+        x1, y1, x2, y2 = (v * k / size for v, k in zip(crop, (w, h) * 2))
+        if not (part[0] <= x1 and part[1] <= y1 and x2 <= part[2] and y2 <= part[3]):
+            raise SystemExit(f"{name}: outside the part of {tex} that is in uhc_panels")
+        dx, dy = at[0] - part[0], at[1] - part[1]
+        tex, crop, size = PANELS, (x1 + dx, y1 + dy, x2 + dx, y2 + dy), 1024
     head = f'<gadget name="{name}" type="gadget"{"" if solid else TRANSPARENT} size1024="{rect(r)}" z="{z}" background="{tex}" texturecoords="{uv(*crop, size)}"'
     return head + (f">{inner}</gadget>" if inner else "/>")
 
@@ -134,9 +145,35 @@ CORNERS = "ui\\ingame\\uhc_corners"         # made here: every round corner, its
 BIG, LITTLE = (10, 13), (7, 9)              # a round corner in units: 18 and 13 px at 1920 x 1080 (JTMaston, 2026-12-23)
 
 
+def lighter(rgb, want=36., power=.6, most=2.8):
+    """WoL's dark woods lighter, the darkest parts most, and not foggy: each place is multiplied by one number, so its own
+    contrast and colour stay and black stays black. The number comes from how light the place is around (its neighbours
+    about 16 pixels away): up to 2.8 where that is under 6.5 of 255 (the outer cells of the grid), 1.9 at 12 (the planks of the bars), 1.3 at
+    22 (the unit panel) and 1 from 36 on. The jute's highlights, the copper and the pictures hardly change."""
+    import numpy as np
+    weigh = np.array([.2126, .7152, .0722], np.float32)
+
+    def around(q, r):
+        for _ in range(2):
+            for axis in (0, 1):
+                q = np.moveaxis(q, axis, 0)
+                c = np.cumsum(np.pad(q, ((r + 1, r),) + ((0, 0),) * (q.ndim - 1), "edge"), 0, np.float64)
+                q = np.moveaxis((c[2 * r + 1:] - c[:-2 * r - 1]) / (2 * r + 1), 0, axis)
+        return q
+    light = rgb @ weigh
+    k = np.clip((want / np.maximum(around(np.minimum(light, 60), 8), 1)) ** power, 1, most)
+    k = 1 + (k - 1) * np.clip(1 - (light - 60) / 120, 0, 1)
+    # the texture's compression leaves green and purple dots in what is nearly black, which would show now: there, the colour
+    # is the neighbours'
+    near = around(rgb, 4)
+    calm = near * (light / np.maximum(near @ weigh, .5))[..., None]
+    share = np.clip((22 - light) / 10, 0, 1)[..., None]
+    return np.clip((rgb * (1 - share) + calm * share) * k[..., None], 0, 255).astype(np.float32)
+
+
 class Corners:
     """The round corners of the panels. The game cannot cut a picture round, so a corner is a picture of its own: what the
-    panel shows there, WoL's rope bent around it and nothing outside. The rest of the panel stays WoL's texture."""
+    panel shows there, WoL's rope bent around it and nothing outside. The rest of the panel is uhc_panels, saved here too."""
     TILE, PAD, SIDE = 32, 4, 256
 
     def __init__(self, game):
@@ -145,7 +182,8 @@ class Corners:
     def pixels(self, tex):
         import numpy as np
         if tex not in self.pictures:
-            self.pictures[tex] = np.asarray(self.game.texture(tex)[0]).astype(np.float32)
+            a = np.asarray(self.game.texture(tex)[0]).astype(np.float32)
+            self.pictures[tex] = np.dstack([lighter(a[:, :, :3]), a[:, :, 3:]]) if tex in LIGHTER else a
         return self.pictures[tex]
 
     def look(self, tex, u, v):
@@ -243,10 +281,17 @@ class Corners:
         for k, q in enumerate(self.tiles):
             y, x = k // (self.SIDE // step) * step, k % (self.SIDE // step) * step
             out[y:y + step, x:x + step] = np.pad(q, ((self.PAD,) * 2, (self.PAD,) * 2, (0, 0)), "edge")
-        file = os.path.join(folder, *CORNERS.split("\\")) + ".png"
-        os.makedirs(os.path.dirname(file), exist_ok=True)
-        with open(file, "wb") as fh:
-            fh.write(encode_png(out))
+        panels = np.zeros((1024, 1024, 4), np.uint8)
+        for tex, (size, (x1, y1, x2, y2), (x, y)) in LIGHTER.items():
+            a = self.pixels(tex)
+            if a.shape[1::-1] != size:
+                raise SystemExit(f"{tex} is {a.shape[1]} x {a.shape[0]}, not {size}")
+            panels[y:y + y2 - y1, x:x + x2 - x1] = np.clip(a[y1:y2, x1:x2] + .5, 0, 255)
+        for name, picture in ((CORNERS, out), (PANELS, panels)):
+            file = os.path.join(folder, *name.split("\\")) + ".png"
+            os.makedirs(os.path.dirname(file), exist_ok=True)
+            with open(file, "wb") as fh:
+                fh.write(encode_png(picture))
 
 
 def without(r, crop, holes):
@@ -652,7 +697,7 @@ class Build:
         body = (cols[2], lines[0] + 20, g[2] - 7, g[3] - 5)
         for panel in ("SocketPanel2", "TreasurePanel"):
             holder = self.place(c, panel, g, z="7", background=None, texturecoords=None, backgroundcolor=None)
-            for x in self.panel(panel, g, 7, [(f"uhcFrame-{panel}", g, 7, "ui\\ingame\\ingame_ui_small_04x_ypack", (0, 0, 329, 135.68), 512, False)],
+            for x in self.panel(panel, g, 7, [(f"uhcFrame-{panel}", g, 7, SITE, (0, 0, 329, 135.68), 512, False)],
                                 BIG, own=True, thick=(3.7, 5.9)):
                 self.u.insert(holder, 0, x)
             self.place(c, f"{panel}-portrait", (cols[0], body[1], side, body[1] + round((side - cols[0]) / 0.75)))
@@ -963,7 +1008,7 @@ def menu_buttons(game, corners, folder):
     import numpy as np
     from core.airepaint import resize
     from core.pngio import encode_png
-    a = game.texture(SMALL)[0][:, :, :3].astype(np.float32)
+    a = corners.pixels(SMALL)[:, :, :3]
     w, h = 424, 88              # the part of a 512 x 128 picture that the layout shows (0.83 x 0.69); a button is 144 x 26 units
     out = np.zeros((128, 512, 4), np.float32)
 
