@@ -47,7 +47,7 @@
    "tactics": "data/tactics/coheteHowitzer.tactics"
   }
  ],
- "version": "0.13.3",
+ "version": "0.14.0",
  "readme": "README.txt",
  "hashes": {
   "apply_fix.py": "da3299653e1c5aee498879d6bc89c6329e0cc3eb16a205eb8fba10e9da69427f",

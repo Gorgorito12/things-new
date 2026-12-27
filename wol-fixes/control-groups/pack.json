@@ -3,7 +3,7 @@
  "name": "control-groups",
  "title": "Overlapping control groups option",
  "description": "An \"Overlapping Control Groups\" check box in the options menu, off at the start: a unit can be in several control groups.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

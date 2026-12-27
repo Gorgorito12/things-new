@@ -15,7 +15,7 @@
    "tactics": "data/tactics/wolenvoyautoscout.tactics"
   }
  ],
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

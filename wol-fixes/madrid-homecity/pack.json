@@ -3,7 +3,7 @@
  "name": "madrid-homecity",
  "title": "Madrid home city (test version)",
  "description": "The Spanish home city goes from Seville to Madrid: five new buildings with their cameras, and two looks of the hermitages to unlock.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

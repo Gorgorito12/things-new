@@ -36,7 +36,7 @@
    "tactics": "data/tactics/wolboomerang.tactics"
   }
  ],
- "version": "0.13.3",
+ "version": "0.14.0",
  "readme": "README.txt",
  "manual": "MANUAL.md",
  "hashes": {

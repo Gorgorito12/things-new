@@ -3,7 +3,7 @@
  "name": "min-ui-revamp",
  "title": "New minimised interface",
  "description": "The minimised interface laid out again: resources in a bar at the top, the attacks in four columns, and panels only while something is selected.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",
