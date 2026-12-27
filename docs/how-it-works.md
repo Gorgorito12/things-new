@@ -9770,7 +9770,17 @@ the shared ROF filters (`rofreads.h`), so `containedUnitsROF`, `numberOfShots` a
 whose wait is over looks for a target.
 
 **Smoke and sound** are tags of the attack's animation, which does not play. The tag names them instead, and only a player who
-sees the unit gets them, so they stay out of the simulation.
+sees the unit gets them, so they stay out of the simulation. They come at the shot's own height, 1 m toward the target, or,
+when its rider shows the attack, at the end of the weapon: 3.1 m up and 1.9 m along the unit's forward (`[unit+20h]`).
+
+**The rider's gesture.** A rider is a model attached to the horse's and follows its animation (`syncanims`). For a shot the
+key shows the attack's animation (`[action+58h]`) on that model alone, with 0x4264C3, and the walk again near its end, at the
+horse's place in the stride. A unit on foot is one model, whose legs would stop, so it keeps its walk.
+- The game begins every clip at its start and blends for 0.25 s; `[visual+8]`, its count for the tags, does not move the
+  pose. The control that Granny made for the clip does (`GrannySetControlRawLocalClock`).
+- So the rider begins up to 0.43 s before the shot, where the horse's file has the `Attack` tag: when the wait is about to end
+  with a target in range, or when a target is about 1.5 m out of it.
+- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot.
 
 ### impactBoneFix
 

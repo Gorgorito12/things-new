@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 13:33 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
@@ -53,7 +54,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
 | Saturday 2026-12-19 18:31 | [`trainTimeIncrease`](#traintimeincrease) | Added. `<TrainTimeIncrease>N</TrainTimeIncrease>` in a proto makes the unit take N % longer to train, or to spawn from a citadel's Maintain, for each one of it the player already has. | The tag on the protos that want it. |
-| Saturday 2026-12-19 10:19 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
@@ -5655,19 +5655,20 @@ powerShots [log]
 
 *A unit that shoots while it walks or rides, without stopping.*
 
-**Added:** Saturday 2026-12-19 09:20 · **Filmed in WoL:** Saturday 2026-12-19 10:19
+**Added:** Saturday 2026-12-19 09:20 · **Filmed in WoL:** Sunday 2026-12-27 14:13
 
 ![movingAttack in WoL](media/movingAttack-wol.gif)
 
-*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-19, a scene with no AI, the minimised
-interface):* four Dragoons, selected, are ordered to a point far behind three pairs of Pikemen. They never stop: each fires
-at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. Five of the six
-Pikemen are hurt by the time they are past. There is no firing gesture. At normal speed.
+*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-27, a scene with no AI, the minimised
+interface):* four Dragoons, selected, are ordered to a point far behind three pairs of enemy Settlers. They never stop: each
+fires at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. For each shot
+the rider aims and fires while the horse rides on, and the flash is at the end of the rifle. The Settlers fire back. At normal
+speed.
 [Full video (MP4)](media/movingAttack-wol.mp4).
 
 ![movingAttack in WoL, key off](media/movingAttack-wol-control.gif)
 
-*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Pikeman loses a hit point.
+*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Settler loses a hit point.
 [Full video (MP4)](media/movingAttack-wol-control.mp4).
 
 ```
@@ -5680,6 +5681,7 @@ movingAttack [log]
 <MovingAttack damage="0.5" rate="0.5"/>                            <!-- on the move: half the damage, half as often -->
 <MovingAttack tactic="Volley">VolleyAttack</MovingAttack>          <!-- only that attack, only in that tactic -->
 <MovingAttack active="0"/>                                         <!-- off until a tech (a card) turns it on -->
+<MovingAttack gesture="0"/>                                        <!-- the rider goes on holding the reins as it fires -->
 ```
 
 ```xml
@@ -5696,7 +5698,11 @@ movingAttack [log]
 - **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
 - **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
 - **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
-- **How it looks:** the unit goes on with its walk animation: there is **no firing gesture**. `effect` names a particle
+- **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. It works with
+  every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its own anim file;
+  the rider does not turn toward a target at its side, and the smoke leaves ahead of it, where its weapon points.
+  `gesture="0"` leaves it out: the smoke then leaves toward the target. A unit on foot, or one whose rider is
+  part of the horse's model, has no gesture. `effect` names a particle
   and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
   attack animation, in its anim file.
 - **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
@@ -5709,6 +5715,8 @@ movingAttack [log]
   saved does no damage after the load (seen with Grenadiers).
 - **Performance:** measured together with [`passiveAbilities`](#passiveabilities), in a full match of 8 players: no difference
   above that between runs.
+  The rider's gesture alone (2026-12-27, 60 Dragoons, four runs, with / without / without / with): 1019 / 1092 / 1061 / 1111 fps and
+  0.35 / 0.31 / 0.33 / 0.29 ms of update a frame, so no cost that can be measured.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `movingAttack: applied`. With `log`, the tags read, the techs, and each shot (up to 400): `10.65 s: unit 13 (Dragoon) of
   player 1 fires StaggerRangedAttack at unit 15, 10.1 m away; next in 3000 ms`.
@@ -5725,7 +5733,9 @@ movingAttack [log]
   - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and `wol.cfg`): the same 8.8 and 35.2;
   - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
   - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
-    met an enemy in it, so none fired.
+    met an enemy in it, so none fired;
+  - the rider's gesture (2026-12-27): the Dragoon and the `CavalryArcher`, frame by frame. The arm is up in the picture of the
+    flash, the horse never stops, and the smoke and the sound are not doubled. A `Crossbowman` fires with its walk, as before.
 - **Not tested:** multiplayer and ships.
 
 #### attackTargetLock
