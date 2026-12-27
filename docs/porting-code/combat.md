@@ -25899,7 +25899,7 @@ const wchar_t* TacticName(const char* tactic) {
 
 // The smoke and the sound: at the height the shot leaves from and toward the target, or, of a rider that shows its attack,
 // at the end of its weapon, which points where the horse goes. The shot itself leaves lower, from the horse's middle.
-constexpr float kRiderWeapon[2] = {2.0f, 1.5f};  // metres up and ahead
+constexpr float kRiderWeapon[2] = {3.1f, 1.9f};  // metres up and ahead
 void Show(char* unit, const char* target, const Ability& ability, bool gesture) {
   char* game = Game();
   if ((ability.effect.empty() && ability.sound.empty()) || !kIsSeeable(unit, Field<std::int32_t>(game, 0x3C0))) {
@@ -26170,10 +26170,10 @@ void Look(const char* world, char* unit, std::uint32_t now) {
     return;
   }
   kSetWait(manager, (std::max)(rof, 1));
-  Show(unit, best, ability, gesture);
   if (gesture) {
     StartGesture(unit, bestAction, now, kGestureLate);
   }
+  Show(unit, best, ability, InGesture(Field<std::int32_t>(unit, 0x10)));  // begun just now, or before the wait ended
   if (g_log && g_lines < kMaxLogLines) {
     ++g_lines;
     const wchar_t* name = ActionName(Field<std::int32_t>(bestAction, 4));

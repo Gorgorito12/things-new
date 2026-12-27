@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Sunday 2026-12-27 12:17 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 12:17 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -53,7 +54,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
 | Saturday 2026-12-19 18:31 | [`trainTimeIncrease`](#traintimeincrease) | Added. `<TrainTimeIncrease>N</TrainTimeIncrease>` in a proto makes the unit take N % longer to train, or to spawn from a citadel's Maintain, for each one of it the player already has. | The tag on the protos that want it. |
-| Saturday 2026-12-19 10:19 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
@@ -5655,19 +5655,20 @@ powerShots [log]
 
 *A unit that shoots while it walks or rides, without stopping.*
 
-**Added:** Saturday 2026-12-19 09:20 · **Filmed in WoL:** Saturday 2026-12-19 10:19
+**Added:** Saturday 2026-12-19 09:20 · **Filmed in WoL:** Sunday 2026-12-27 14:13
 
 ![movingAttack in WoL](media/movingAttack-wol.gif)
 
 *In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-27, a scene with no AI, the minimised
-interface):* four Dragoons, selected, are ordered to a point far behind three pairs of Pikemen. They never stop: each fires
-at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. For each shot the
-rider aims and fires while the horse rides on. At normal speed.
+interface):* four Dragoons, selected, are ordered to a point far behind three pairs of enemy Settlers. They never stop: each
+fires at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. For each shot
+the rider aims and fires while the horse rides on, and the flash is at the end of the rifle. The Settlers fire back. At normal
+speed.
 [Full video (MP4)](media/movingAttack-wol.mp4).
 
 ![movingAttack in WoL, key off](media/movingAttack-wol-control.gif)
 
-*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Pikeman loses a hit point.
+*In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Settler loses a hit point.
 [Full video (MP4)](media/movingAttack-wol-control.mp4).
 
 ```

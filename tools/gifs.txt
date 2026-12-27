@@ -517,8 +517,8 @@ passiveAbilities-stats-wol 0 22 2
 passiveAbilities-stats-wol-control 0 22 2
 passiveAbilities-rally-wol 8 14 1.5
 passiveAbilities-rally-wol-control 5 14 1.5
-movingAttack-wol 1.5 9 1 1000:620:200:120
-movingAttack-wol-control 1.5 9 1 1000:620:200:120
+movingAttack-wol 1.5 3.1 1 900:700:100:30
+movingAttack-wol-control 1.5 3.1 1 900:700:100:30
 landBroadside-wol 4 24 2
 landBroadside-wol-control 4 24 2
 broadsideMuzzleEffect-wol 9 12 1

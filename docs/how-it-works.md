@@ -9763,7 +9763,7 @@ whose wait is over looks for a target.
 
 **Smoke and sound** are tags of the attack's animation, which does not play. The tag names them instead, and only a player who
 sees the unit gets them, so they stay out of the simulation. They come at the shot's own height, 1 m toward the target, or,
-when its rider shows the attack, at the end of the weapon: 2 m up and 1.5 m along the unit's forward (`[unit+20h]`).
+when its rider shows the attack, at the end of the weapon: 3.1 m up and 1.9 m along the unit's forward (`[unit+20h]`).
 
 **The rider's gesture.** A rider is a model attached to the horse's and follows its animation (`syncanims`). For a shot the
 key shows the attack's animation (`[action+58h]`) on that model alone, with 0x4264C3, and the walk again near its end, at the
