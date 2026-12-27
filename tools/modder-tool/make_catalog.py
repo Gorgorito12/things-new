@@ -211,6 +211,7 @@ NEEDS = {
     "playerIcon": [{"kind": "manual", "link": "docs", "why": "data\\avatar_*.xml and the icons; "
                                                             "tools/make_avatar_table.py lists WoL's own"}],
     "lobbyDecks": [_pack("lobby-decks", refuse=True)],
+    "homeCityRename": [_pack("homecity-rename", refuse=True)],
 }
 # A guide row that names one of these needs something we ship.
 SHIPPED = re.compile(r"wol-fixes/|options\.xml|`art[\\/]|art\\ui\\uhc|art/effects|tools/rings|dxvk|"

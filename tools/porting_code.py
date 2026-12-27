@@ -259,6 +259,7 @@ PAGES = {
         "loadingScreenCount": ["src/features/loadingscreens.cpp"],
         "randomCivLobby": ["src/features/randomciv.cpp", "src/hooks/randomciv_hooks.asm"],
         "lobbyDecks": ["src/features/lobbydecks.cpp", "src/hooks/lobbydecks_hooks.asm"],
+        "homeCityRename": ["src/features/homecityrename.cpp", "src/hooks/homecityrename_hooks.asm"],
         "autoScout": ["src/features/autoscout.cpp", "src/hooks/autoscout_hooks.asm"],
         "moveStartAnimation": ["src/grannyhooks.h", "src/grannyhooks.cpp", "src/features/movestart.cpp",
                                "src/hooks/movestart_hooks.asm", "src/features/towbend.h", "src/features/towbend.cpp",
