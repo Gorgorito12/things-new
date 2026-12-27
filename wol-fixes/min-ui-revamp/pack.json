@@ -68,18 +68,18 @@
  "manual": "MANUAL.md",
  "hashes": {
   "apply_fix.py": "781e9766e5d13e26921e620299683d8ed0b460607bee33113cb3739ff2f12fc2",
-  "README.txt": "da68f0d431e8d5b800455f244407c6ed6a6f736be751274bea4acc8a679967c9",
+  "README.txt": "4ab7a7507f47bed7bd5b58b5b8aff234d6ef34ce6cd86c366cd5422546c55a68",
   "originals.json": "69eae24f0c5dc72dc66d9b64b015cc72ebd6ecadd9660b4c859f374edbe163fb",
-  "minuirows.xml": "36ef93e597b6a002b900ad2e325a001d36d54d3537fb924f1d85e83ab0630104",
+  "minuirows.xml": "b0b8a1c4d0b0f7ef6c3b23652086af6b70c49092be406abfb16178ce71b68da6",
   "data/uiarmybanners.xml": "8593c77f1f604d9608971e1530f142721127624057c41e03822417f60e0874ed",
   "data/uicommandpanelnewmin.xml": "8daa61844f73761729f005db4e0f29ee5c4d541e26b539d12cb14e09a710c63e",
   "data/uihomecitytransportpanelheader.xml": "4b69cf8cd9ff3af403bd47a2d84d2b1d82b755e5fc437f78fb61c16814afae01",
   "data/uimainnew.xml": "d5ca2966527552b9e9f67e57fca3eb27f06e12ca76c31359c8603151609d7ac9",
-  "data/uiminimappanelnewmin.xml": "1da7018a4f90582608d9b9c41e8b5aaadb14914ed73575cbf68b212c72005293",
+  "data/uiminimappanelnewmin.xml": "ef1d2672253b595562d6d408bf0f833741be6ab4f185ef41bcaa0af3cc996cf7",
   "data/uinativecommandpanel2min.xml": "08596bacadc43971db343c930510a276504bb1fe5b54fd4dbe82f0f4ddf5eca9",
   "data/uitraderoutepanel2min.xml": "f8822718add9d0ccb9eb6773a2be898baeafa1fd904ea05b065eddfab3401d1c",
   "data/uitrainsandcontainsmin.xml": "f025958c2b3149991ecbe51a5f7091de346791dfba6778429b68451e259ace04",
-  "data/uiunitselectionmin.xml": "cf557fc872c43a03e27a32051807e6858431512cf8bb09770b9fbc2fe9bbd5cd",
+  "data/uiunitselectionmin.xml": "a23002a3ee6eeca0fd6fd81ee19b170f35004d5364eadcc39917ef57b1694f5a",
   "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
   "data/uiunittrainingpanelmin.xml": "d37f3b4828a5300ce03ad1174753d186fa67f2f5155b1f360a9fbd18073732ae",
   "data/uiwonderpowerpanelmin.xml": "30b2808e15bec6ba3cf455d563e9d9afb4eb602cb3690ba2520f6838ffb44817",
@@ -154,5 +154,5 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "31793aef0f7cfcbbd7eda4ca57fe207f40551c7ad9df74c13b5ac844942f5d88",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "f0da35355f342811edb53e710497ce01df90b3cfd15cd551de223692c65cac42"
  },
- "size": 5523396
+ "size": 5533842
 }

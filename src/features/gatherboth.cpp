@@ -924,6 +924,12 @@ Outcome ApplyGatherBoth(const Config& config) {
 
 namespace uhc::unitinfo {
 
+bool GathersSeveral(const char* unit) {
+  const char* db = Database();
+  return g_applied && unit != nullptr && db != nullptr && Field<const char*>(unit, 0x5C) != nullptr &&
+         CountHeldResources(unit, db) >= 2;
+}
+
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out) {
   const char* db = Database();
   if (!g_applied || unit == nullptr || db == nullptr || out == nullptr) {

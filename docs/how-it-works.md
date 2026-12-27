@@ -6311,6 +6311,13 @@ in `/s` (a rate) and a `(32)` icon in the label (a resource held); the first row
 last attack are special attacks. `auto` skips what the minimized block wrote itself: the owner, hit points, resists,
 the resource, the rate, the special attacks and its first attack rows (three, two with a resource row).
 
+**The economy columns** (`<economyColumns>`). After the attacks, the columns they leave free take, in order, what the unit
+holds, a nursery's count and what it gathers by itself. The key shows only what the game's own fill has just shown of
+the unit (it reads the labels of `unitResource…` and `unitResourceRate…`), so an enemy's building tells no more than before.
+The amounts are those of the fill; the rate comes per resource from `0x49EBE4` on the unit's AutoGather action
+(`0x485CAC([unit+58h], 1Dh)`), and the title from that action's tactics name (`[[action+4]+4]`, its string at
+`[[db+1FE4h]+4*index]`), left out when it only says "Autogather ...". What went to a column is left out of `<amountLine>`.
+
 **The names in their strip** (`<unitName strip under>`). After the rows, the unit's name and its owner go to the middle of
 the gadget `strip`, or right above the line under them while there is one: the row `under` for the name; the name aside or
 the amounts for the owner, whose square and its frame go with it. Each is moved by the difference between where it is and
@@ -9369,7 +9376,8 @@ fixed too, and the chat's text stands where a column of the queue goes.
   unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. An
   empty native socket with `nativePreview` counts too: the key asks `UhcNpChooserPreview`, as the panel's chooser does. The
   screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
-  skips a gadget the key hides.
+  skips a gadget the key hides. When the key shows it again it also asks for the panel's own update (`0x460D60`): the
+  screen does that once a second and only while the panel shows, so the buttons used to come up to a second late.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
   (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
   `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the

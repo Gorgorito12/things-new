@@ -3066,6 +3066,9 @@ inline constexpr Site kButtonSetStates{"ButtonSetStates", 0x005BE665, kButtonSet
 inline constexpr std::uint8_t kCommandPanelShowBytes[] = {0x8B, 0x4D, 0x58, 0x8B, 0x15, 0x44, 0x62, 0xC6, 0x00, 0x51, 0x8B, 0x4A, 0x44, 0xE8, 0xD5, 0x3B, 0xFF, 0xFF};
 inline constexpr Site kCommandPanelShow{"CommandPanelShow", 0x00454394, kCommandPanelShowBytes, sizeof(kCommandPanelShowBytes)};
 
+inline constexpr std::uint8_t kGadgetUpdateBytes[] = {0x56, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x57, 0xE8, 0x2A, 0x35, 0xFA, 0xFF, 0x8B, 0xF0, 0x83, 0xC4, 0x04, 0x85, 0xF6, 0x74, 0x1E, 0x57, 0xE8, 0xA0, 0x35, 0xFA, 0xFF, 0x83, 0xC4, 0x04, 0xF6, 0x86, 0xA4, 0x00, 0x00, 0x00, 0x02, 0x74, 0x0C, 0x8B, 0x06, 0x8B, 0xCE, 0x8B, 0x40, 0x20, 0xE8, 0x05, 0x00, 0x00, 0x00, 0x5F, 0x5E, 0xC2, 0x04, 0x00};
+inline constexpr Site kGadgetUpdate{"GadgetUpdate", 0x00460D60, kGadgetUpdateBytes, sizeof(kGadgetUpdateBytes)};
+
 inline constexpr std::uint8_t kUnitActionOfTypeBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x0F, 0x8C, 0x98, 0xF0, 0x21, 0x00, 0x89, 0x44, 0x24, 0x04};
 inline constexpr Site kUnitActionOfType{"UnitActionOfType", 0x00485CAC, kUnitActionOfTypeBytes, sizeof(kUnitActionOfTypeBytes)};
 
@@ -8824,7 +8827,9 @@ float AttackSpeed(const char* unit);  // desperatefight.cpp: how many times as o
 float PassiveAttackRate(const char* unit);  // passiveabilities.cpp: the same, of its ROF abilities
 bool GatherRate(const char* unit, std::wstring* out);      // gatherrate.cpp: "Food 0.67/s"
 bool Passives(const char* unit, std::wstring* out);        // passiveabilities.cpp: "Berserker x1.25, Last Stand 42s"
+bool GathersSeveral(const char* unit);  // gatherboth.cpp: it holds two resources or more, and all are gathered
 bool GatherBothInventory(const char* unit, int iconSize, std::wstring* out);  // gatherboth.cpp: all held resources
+bool NurseryCount(const char* unit, std::wstring* out, std::wstring* tip);  // nurseryfactor.cpp: "3/10 minks", its help text
 bool OverhealOn(const char* proto);                         // overheal.cpp: the key is on and marks this proto
 // overheal.cpp: the minimized panel's hit points text as that key makes it ("%d/%d" with its max, coloured above
 // 100 %); false when the key is off.

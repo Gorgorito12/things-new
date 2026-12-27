@@ -99,6 +99,7 @@ using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t type);
 using BStringAssignFn = void(__thiscall*)(wchar_t** self, const void* source, std::int32_t, std::int32_t);
 using BStringFromWideFn = void*(__thiscall*)(wchar_t** self, const wchar_t* text);
 using BStringFreeFn = void(__thiscall*)(wchar_t** self);
+using UpdateGadgetFn = void(__thiscall*)(void* manager, std::int32_t handle);
 using ShipmentShareFn = float(__thiscall*)(const char* player);  // 0 to 1, the stock bar's own share
 const auto kSelectionOfGame = reinterpret_cast<SelectionOfGameFn>(0x004051B6);
 const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
@@ -107,6 +108,7 @@ const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
 const auto kBStringAssign = reinterpret_cast<BStringAssignFn>(0x00443BB8);
 const auto kBStringFromWide = reinterpret_cast<BStringFromWideFn>(0x00401A12);
 const auto kBStringFree = reinterpret_cast<BStringFreeFn>(0x004010CA);
+const auto kUpdateGadget = reinterpret_cast<UpdateGadgetFn>(uhc::sites::kGadgetUpdate.va);
 const auto kShipmentShare = reinterpret_cast<ShipmentShareFn>(0x00465A33);
 
 template <typename T>
@@ -227,6 +229,8 @@ void ApplySelection() {
       gadget.hiddenByKey = false;
       if (state == 0) {
         uhc::ui::Show(handle, true);
+        // Stock updates a panel once a second, and only while it shows: until then this one would have no buttons.
+        kUpdateGadget(uhc::ui::Manager(), handle);
       }
     } else {
       continue;
@@ -736,7 +740,7 @@ Outcome ApplyMinUiLayout(const Config& config) {
     gadget.ownOnly = _stricmp(gadget.name.c_str(), kCommandPanel) == 0;
   }
   if (!ui::VerifyUiGadgets("minUILayout") || !ui::VerifyUiShow("minUILayout") ||
-      !VerifyAll("minUILayout", {&sites::kMapViewInset, &sites::kCommandPanelShow, &sites::kUiFindAnywhere,
+      !VerifyAll("minUILayout", {&sites::kMapViewInset, &sites::kCommandPanelShow, &sites::kGadgetUpdate, &sites::kUiFindAnywhere,
                                  &sites::kSelectionOfGame, &sites::kUnitById, &sites::kPlayerById, &sites::kIsA,
                                  &sites::kBStringAssign})) {
     return Outcome::kFailed;
