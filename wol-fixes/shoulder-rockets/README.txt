@@ -29,7 +29,9 @@ groupKeepsPace: several of them chosen together turn and walk on at their pace
 after an order. Without the key they walk round each other to form up again
 first, as they did before the pack. It also keeps their walk steady: without
 it the game goes back and forth between the walk and the run and starts the
-clip again each time. It changes where the units go: in multiplayer every
+clip again each time. And it lets each of them fire at a far target: without
+it a few, sent to attack a building from far away, stop a step short of their
+range and stand there. It changes where the units go: in multiplayer every
 player needs it.
 
 hideInactiveMode takes away the Limber button, which has nothing to choose.

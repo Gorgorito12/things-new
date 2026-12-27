@@ -7412,6 +7412,16 @@ name). So a group with a deployed member goes through the stock code at every on
 4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
    not free, so the unit goes on as soon as it is.
 
+One more hook asks about a single unit, not about its group:
+
+5. **The start of an attack, `0x943E3A`** (0Eh bytes), in the update of an order on a target (FUN_00943ACD). A member that still walks with
+   the group (state 0) starts its attack (state 0Bh) once its distance is under a limit: its range + 2.0, and for the abstract
+   type 47h, `AbstractArtillery`, its range − 0.1 is written over that. The group's walk often ends between the two. A cannon with two
+   modes is started again by its change of mode. A unit with one tactic stands idle in state 0 for good: seen in game with its
+   actions read every 4 ms, the group move (type 9) ends at 36.86 m, range 36.7, and an idle one (7) follows, never an attack (0Fh).
+   For a listed unit whose proto has one tactic (`[[proto+44h]+14h]` = 1) the hook leaves the range + 2.0. The attack's own child
+   move then takes it to its exact range.
+
 A member behind its place runs at up to 1.5 times its pace in stock (0x4FA2F8 to 0x4FA32F: 1 + 0.5 × the lesser of 1 and 0.5 +
 0.05 for each metre), and the key leaves that as it is. The listed units also go through the shared `AddEvenPace` ([the pace of a
 walk](#turretarc)), in any group and any tactic: display only. A unit whose speed is near a limit between the walk and the jog changed clip 1.8 times a second

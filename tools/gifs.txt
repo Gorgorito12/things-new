@@ -554,3 +554,9 @@ groupKeepsPace-tow-wol 0.5 18 1.5
 groupKeepsPace-tow-wol-control 0.5 18 1.5
 madridHomeCity-wol 1 37 3
 madridHomeCity-wol-control 0 7 1
+cuetero-wol 5.5 18.5 1.9
+cuetero-wol-control 5.5 18.5 1.9
+fireLance-wol 5.5 18.5 1.9
+fireLance-wol-control 5.5 18.5 1.9
+groupKeepsPace-far-wol 0 15.5 1.5
+groupKeepsPace-far-wol-control 0 15.5 1.5
