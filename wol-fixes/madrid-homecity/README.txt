@@ -15,7 +15,8 @@ The Spanish home city goes from Seville to Madrid (request #156). No DLL key is 
 The Estate has no tab in the game, so it stays as WoL has it. The galleon and the harbour are gone: a steam aviso
 lies at a new pier and floats. Units of a shipment muster at the Cuartel and march past the gate to the aviso.
 Each of the five buildings has its own camera, 4:3 and widescreen, with the whole building in the part of the screen
-that the cards and the Customize panel leave free. Spanish flags fly on the station's domes, the Cuartel and the palace.
+that the cards and the Customize panel leave free. Spanish flags fly from the poles of the Cuartel and
+the palace, and smaller ones from the station's two domes.
 
 What the player can unlock:
   - a red and yellow bunting for each building;
