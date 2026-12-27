@@ -16799,7 +16799,7 @@ the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video
 
 - **Tested in WoL (2026-12-27, single player):** the five tabs in both formats; every look, lamp, guard and hermitage, and the
   hermitages' bunting, unlocked one by one; afternoon and morning light; a city saved with Seville's props on, with this version
-  and with the one before (where they float); a shipment's march to the aviso; about 500 frames a second on the
+  and with the one before (where they float); a shipment's march to the aviso; about 430 frames a second on the
   home city's page. The other civilizations' entries in the data are as they were. Not tested: multiplayer.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".

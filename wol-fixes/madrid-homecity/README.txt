@@ -55,7 +55,7 @@ cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-61,400 triangles (66,500 with the largest set of street lamps), against 60,133 of Seville; about 500 frames a second
+61,400 triangles (66,500 with the largest set of street lamps), against 60,133 of Seville; about 430 frames a second
 on the test PC. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
 and more models of one size than drawers make the game copy them again every frame.
