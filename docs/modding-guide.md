@@ -14304,13 +14304,14 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 bar, the left side and the unit panel:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the
 next age and trains. The green bar round the flag is the next shipment, the one at its left the age; the chat stands beside
 the training queue. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
-Filmed on 2026-12-23: since 2026-12-27 the pack's wood is lighter, as in the next picture; the rest is the same.
+Filmed on 2026-12-23: since 2026-12-27 the pack's wood is lighter and the pictures of the minimap's buttons have WoL's own
+colours (the flare is red, not orange), as in the next picture; the rest is the same.
 
 ![The pack's wood before and after 2026-12-27](media/minUILayout-brightness.png)
 
 *In WoL, Ethiopians, on snow, each part of the interface before (above) and after (below) the pack's wood was made lighter:* the
 bars, the menu, the queue, the grid, the minimap's buttons and the unit panel. The age bar, in the middle of the top row, is
-the same in both.
+the same in both. Below, the pictures of the minimap's buttons are in WoL's own colours too (a later shot of the same place).
 
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
@@ -14397,6 +14398,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
 | The lighter wood (2026-12-27, copy of WoL, Ethiopians, 1920x1080), a hero on snow, on grass and at night, and a Town Center with its queue on the first two, before and after | pass. Mean light of 255: an empty cell at the grid's edge 7 to 15, the unit's column of values 17 to 27, its body 25 to 34, the menu's plank 11 to 22; the age bar 15.5 in both. Not looked at in the game: the panels of a trading post and of a treasure, and the normal interface |
+| The minimap's buttons in WoL's own colours (2026-12-27, copy of WoL, Ethiopians, 1920x1080, on snow) | pass: the chat, the red flare, the swords and the picture of each of the three filters |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
 | The next shipment's bar (2026-12-23) | pass: from the top, clockwise, round the flag and again from the start with the next one, with 0 to 6 shipments to send; no edge, ship or number in a scenario without a home city |

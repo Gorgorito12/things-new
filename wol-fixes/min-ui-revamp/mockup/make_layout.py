@@ -1055,7 +1055,7 @@ MAP_JUTE = (20, 11, 9, 8, 9)      # how far from each corner it is jute, from th
 def map_buttons(game, corners, folder):
     """The buttons at the minimap's lower corners (chat and flare, filter and explorer) as the other panels: their red wood, WoL's
     rope around each pair and between its two buttons. The shape is WoL's own, and so are the pictures, from its big minimap,
-    where they are sharper; on a 16:9 screen none is stretched. They are lighter than WoL's, whose steel is lighter than the wood. The right pair mirrors the left one."""
+    where they are sharper; on a 16:9 screen none is stretched. They keep WoL's own colours. The right pair mirrors the left one."""
     import numpy as np
     from core.pngio import encode_png
     n, s, (kx, ky) = 128, 4, (1.875, 1.40625)
@@ -1131,7 +1131,7 @@ def map_buttons(game, corners, folder):
         if name == "chat":          # white on white: its outline says more than the steel around it
             solid = cover
         steel = np.median(a[(a[:, :, 3] > 250) & (gain > np.percentile(gain, 60))][:, :3], 0)
-        light = np.clip(a[:, :, :3] - steel * 1.05, 0, 255) * held[..., None]
+        light = np.clip((a[:, :, :3] - steel * 1.05) / (255 - steel * 1.05), 0, 1) * 255 * held[..., None]
         flat = np.clip(a[:, :, :3] - (1 - solid[..., None]) * steel, 0, 255) * (solid > 0)[..., None]        # by its opacity
         ys, xs = np.nonzero(held)
         mx, my = (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2
@@ -1152,19 +1152,13 @@ def map_buttons(game, corners, folder):
         put = lambda q, dx=0., dy=0.: seen(q, u - dx / scale, v - dy / scale)
         turns = [(math.cos(math.pi * k / 4), math.sin(math.pi * k / 4)) for k in range(8)]
         blur = lambda q, far, more: np.clip(np.mean([put(q, far * r * x, far * r * y) for x, y in turns for r in (.45, 1)], axis=0) * more, 0, 1)
-        # so that it stands out from the wood: the picture lighter, a thin black edge, and the wood darker behind it
-        if name == "flare":                 # an orange flame with its white heart: WoL's red glow is lost on red wood
+        # so that it stands out from the wood: a thin black edge, and the wood darker behind it
+        if name == "flare":                 # it is light: WoL's red glow with its white heart
             glow = np.clip(put(light), 0, 255) / 255
-            heat, white = glow.max(2, keepdims=True), glow.min(2, keepdims=True)
-            heat = np.clip((heat - .16) / .5, 0, 1)                 # less haze, more trail
-            glow = np.clip(np.concatenate([heat * 1.3, heat * .6 + white, white * 1.2 + heat ** 2 * .2], 2), 0, 1)
             behind = blur(light.max(2, keepdims=True) / 255, 4, 2.2)
         else:
             body = put(solid)
             colour = np.clip(put(flat) / np.maximum(body, .02) / 255, 0, 1)
-            if name != "chat":              # white already, and its three dots would fade
-                grey = colour.mean(2, keepdims=True)
-                colour = np.clip(np.clip(grey + (colour - grey) * 1.25, 0, 1) ** .72 * 1.12, 0, 1)
             behind = blur(solid, 7, 1.6)
             edge = np.max([put(solid, 1.4 * x, 1.4 * y) for x, y in turns] + [body], axis=0)
         window = np.ix_(rows, cols)
