@@ -260,6 +260,9 @@ class WindowBarTest(unittest.TestCase):
         self.env.start()
         from modder_tool import app as appmod
         self.appmod = appmod
+        dirs = mock.patch.object(appmod, "DEFAULT_ZIP_DIRS", [])  # a zip built in dist/ must not count here
+        dirs.start()
+        self.addCleanup(dirs.stop)
 
     def tearDown(self):
         self.root.destroy()
