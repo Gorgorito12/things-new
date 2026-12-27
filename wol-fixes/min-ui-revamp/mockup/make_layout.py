@@ -557,7 +557,8 @@ class Build:
             ("uhcFrame-names", names, 104, PANEL, (8, 62, 345, 100), 512, True),
             ("uhcFrame-body", (names[0], names[3], names[2], 768), 104, PANEL, (8, 62, 345, 138), 512, True),
             ("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729), 1024, True)], BIG) + [knot("Stats", st[2], st[1] + 4, 110), knot("Names", st[2], names[3], 110)]
-        four = cells((col[0] + 2, names[3], col[2] - 4, 768), 4, 2)
+        # its right end leaves room for a damage of four figures (WoL's explorers have 1050) on a 4:3 screen
+        four = cells((col[0] - 2, names[3], col[2] - 10, 768), 4, 2)
         for k, r in enumerate(four[1:]):
             deco.append(art(f"uhcFrame-column{k}", (r[0] - 3, names[3] + 2, r[0], 768), 106, SMALL, (204, 14, 209, 226)))
         # special stats, from the bottom up; an eighth value (three resources, or two armor types) goes beside the second,

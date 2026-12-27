@@ -31,11 +31,11 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Sunday 2026-12-27 13:33 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Sunday 2026-12-27 12:17 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 12:17 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
-| Sunday 2026-12-27 12:13 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
@@ -14317,7 +14317,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Sunday 2026-12-27 12:13
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Sunday 2026-12-27 13:33
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
@@ -14401,7 +14401,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid |
 | A trading post site, a native settlement, a treasure | pass: the site's or the treasure's panel in the grid's place |
 | The economy columns (2026-12-27): sheep, cow, deer, tree, mine, berries, crate; Mill, Plantation, Livestock Pen, village, rice paddy; Factory, Church, sawmill, wonder | pass: "Inventory" with "54 / 300 Food" or "Infinite Food" and "Gatherers 2 / 10"; the action's name with "0.5/s XP" or "1.75/s Wood". The rate is the one the game shows, for an enemy's too |
-| The same with `nurseryFactor`, `gatherBoth` and `showGatherRate` on, and off | pass: "6/10 Sheep" in a column of its own; the villager's rate under the owner |
+| The same with `nurseryFactor`, `gatherBoth` and `showGatherRate` on, and off | pass: "6/10 Sheep" in a column of its own; the villager's rate under the owner. A Mill and a crate given food and coin for `gatherBoth` show both, a line each |
 | A military unit that also gathers, a monk, an explorer, a priest (2026-12-27) | pass: by their tags, their attacks as before |
 | Something of another player, then an own building (2026-12-27) | pass: the grid's buttons in the first picture, 0.3 s later. Before, up to a second |
 | Idle villagers (2026-12-27) | pass: "17 (6)" beside the population, "17" with none idle |
@@ -14409,7 +14409,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | The powers of four wonders and, with one destroyed, of three (Chinese) | pass: centred over the unit panel; a used one recharges in red |
 | The minimap's four buttons, the notice of the flare and of moving the army | pass: the notice over the powers |
 | A saved game, loaded again | pass |
-| 1024x768, 1366x768 and 2560x1440 | pass; the economy columns at the first two (2026-12-27). At 1024x768 a fourth attack with a very long name loses its last letters ("Sharpshoo") |
+| 1024x768, 1366x768 and 2560x1440 | pass; the economy columns at the first two (2026-12-27). At 1024x768 a long name of an attack ends in a dot ("Sharpsh.") and a damage of four figures (an Explorer's 1050) fits |
 | Beside WoL's own `uhc.dll` (6f4b606f), our `dinput8.dll` | pass: 6 keys applied, 0 failed; the same panels |
 | The option of the minimized interface changed twice each way in a match (2026-12-23) | pass: nothing of the layout is left under the normal interface |
 | A click on each panel, its corners and the bars with a soldier selected (15 places, 2026-12-23) | pass: none reaches the map (the control, on the map, does) |

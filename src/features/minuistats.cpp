@@ -3363,6 +3363,7 @@ struct EconomyColumn {
   std::vector<std::pair<std::wstring, std::wstring>> lines;  // picture, text
   std::wstring tip;
   bool rate = false;  // it takes the rate of the corner's amounts; without it, what the unit holds
+  bool both = false;  // what the unit holds, and the corner's rate is more of it
 };
 
 std::vector<EconomyColumn> EconomyOf(const char* unit, const std::wstring& gatherers);
@@ -3441,6 +3442,7 @@ void FillColumns(const char* selection, const char* unit, bool mirrored) {
     if (shown[c] == nullptr) {
       if (next < economy.size() && !g_panel.columns[c].lines.empty()) {
         (economy[next].rate ? g_tookRate : g_tookHeld) = true;
+        g_tookRate |= economy[next].both;
         FillEconomy(&g_panel.columns[c], economy[next++]);
       } else {
         HideColumn(&g_panel.columns[c]);
@@ -3651,7 +3653,8 @@ void FillStats(const char* unit) {
 // How wide a text of the panel's name font is, in pixels: GDI measures it in the game's own typeface, which the game
 // has registered for its process, at a size whose ascent is known, and the width goes with the ascent the font has on
 // the screen: its size at 768 lines, more on a taller one.
-// The game has no such font at size 8 and draws it with the system's, 11 pixels high at 768 lines: that is size 0 here.
+// The game has no such font at size 8 and draws it with the system's, 11 pixels high at 768 lines: that is size 0 here,
+// measured one pixel higher, because the game breaks a line that just fits.
 int NameWidth(const std::wstring& text, int size) {
   struct Face {
     HDC dc = nullptr;
@@ -3678,7 +3681,7 @@ int NameWidth(const std::wstring& text, int size) {
   SIZE extent{};
   GetTextExtentPoint32W(face.dc, text.c_str(), static_cast<int>(text.size()), &extent);
   const float lines = static_cast<float>((std::max)(ScreenHeight(), 768)) / 768.0f;
-  const float height = static_cast<float>(small ? 11 : size);
+  const float height = static_cast<float>(small ? 12 : size);
   return face.ascent <= 0 ? 0 : static_cast<int>(static_cast<float>(extent.cx) * height * lines / face.ascent);
 }
 
@@ -3804,6 +3807,7 @@ struct Amounts {
   bool held = false;
   bool trickle = false;  // the rate is the building's own, "Food (<icon>):", not a villager's or an aura's
   bool other = false;    // it is something else: a nursery's count, or one of those
+  bool several = false;  // it is gatherBoth's row: the unit's other resources, which are held too
 };
 Amounts g_amounts;
 
@@ -3811,8 +3815,9 @@ void ReadAmounts(const char* unit) {
   const std::wstring label = ShownText(Field<std::int32_t>(g_panel.panel, kRateLabel));
   g_amounts.unitId = Field<std::int32_t>(unit, 0x10);
   g_amounts.held = !ShownText(Field<std::int32_t>(g_panel.panel, kResourceValue)).empty();
-  g_amounts.trickle = label.find(L"(<icon") != std::wstring::npos;
-  g_amounts.other = !label.empty() && !g_amounts.trickle;
+  g_amounts.several = uhc::unitinfo::IsGatherBothRow(unit, label);
+  g_amounts.trickle = !g_amounts.several && label.find(L"(<icon") != std::wstring::npos;
+  g_amounts.other = !label.empty() && !g_amounts.trickle && !g_amounts.several;
 }
 
 std::wstring ResourceDisplayName(const char* database, std::int32_t resource) {
@@ -3915,6 +3920,7 @@ std::vector<EconomyColumn> EconomyOf(const char* unit, const std::wstring& gathe
     }
   }
   EconomyColumn held;
+  held.both = g_amounts.several;
   if (g_amounts.held) {
     HeldLines(unit, &held);
   }
