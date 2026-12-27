@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<animfile>
+  <component>background
+    <notshadowcaster/>
+    <logic type="Variation">
+      <variationid0>
+        <assetreference type="GrannyModel">
+          <file>homecity\spanish\spanish_homecity_background</file>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_A</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_tarde_a</to>
+          </replacetexture>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_B</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_tarde_b</to>
+          </replacetexture>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_C</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_tarde_c</to>
+          </replacetexture>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_D</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_tarde_d</to>
+          </replacetexture>
+        </assetreference>
+      </variationid0>
+      <variationid1>
+        <assetreference type="GrannyModel">
+          <file>homecity\spanish\spanish_homecity_background2</file>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_morning_d</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_manana_d</to>
+          </replacetexture>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_morning_c</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_manana_c</to>
+          </replacetexture>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_morning_b</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_manana_b</to>
+          </replacetexture>
+          <replacetexture>
+            <from>homecity\spanish\spn_background_morning_a</from>
+            <to>homecity\WoL\Spanish\madrid_cielo_manana_a</to>
+          </replacetexture>
+        </assetreference>
+      </variationid1>
+    </logic>
+  </component>
+  <anim>Idle
+    <component>background</component>
+  </anim>
+</animfile>

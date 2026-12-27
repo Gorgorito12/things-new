@@ -1,5 +1,5 @@
 {
- "version": "0.13.3",
+ "version": "0.14.0",
  "groups": [
   "Performance",
   "Vulkan",
@@ -19,10 +19,10 @@
   {
    "key": "menuOptions",
    "group": "Performance",
-   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange.",
-   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine or OptionDisplayedRange: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but displayedRange's: its rings come or go at once, also during a match (that key is applied either way, with its own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
+   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals.",
+   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange, OptionOverlappingGroups or OptionFilledDecals: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange, overlappingGroups and filledDecals: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
    "example": [
-    "bufferedFileReads fastVertexFill fastLastInLine displayedRange"
+    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups filledDecals"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -40,6 +40,18 @@
      "pack": "options-menu",
      "optional": true,
      "why": "the Show Range Rings box, for displayedRange"
+    },
+    {
+     "kind": "pack",
+     "pack": "control-groups",
+     "optional": true,
+     "why": "the Overlapping Control Groups box, for overlappingGroups"
+    },
+    {
+     "kind": "pack",
+     "pack": "filled-decals",
+     "optional": true,
+     "why": "the Player Color Circles box, for filledDecals"
     }
    ],
    "aliases": []
@@ -788,6 +800,23 @@
    "aliases": []
   },
   {
+   "key": "trimDecks",
+   "group": "Population, decks and limits",
+   "summary": "A deck saved with more cards than its home city's limit (its level's, or civDeckSize's for its civ) loses the cards past it, each time the game builds the deck: end...",
+   "description": "A deck saved with more cards than its home city's limit (its level's, or civDeckSize's for its civ) loses the cards past it, each time the game builds the deck: end drops its last cards, start its first (the order of the deck's <card> lines in the profile, the order they were added). The profile is then saved with the cut decks.",
+   "example": [
+    "end"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#trimdecks",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "basePop",
    "group": "Population, decks and limits",
    "summary": "Population: buildings provide at most basePop (stock 200) and techs and cards add at most extraPop on top (stock 50).",
@@ -996,7 +1025,7 @@
    "key": "auraStacking",
    "group": "New data and scripting",
    "summary": "<ForbidUnitType>Type</ForbidUnitType> on an AutoRangedModify action (or ForbidAbstractType, more than once): the aura leaves units of that unit type or proto alone, on...",
-   "description": "<ForbidUnitType>Type</ForbidUnitType> on an AutoRangedModify action (or ForbidAbstractType, more than once): the aura leaves units of that unit type or proto alone, on any aura. That an aura does not stack with itself is the game's own <ModifyExclusive>1</ModifyExclusive>; the older <NoStack> is retired, logged and ignored. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the tags and each refusal.",
+   "description": "<ForbidUnitType>Type</ForbidUnitType> on an AutoRangedModify action (or ForbidAbstractType, more than once): the aura leaves units of that unit type or proto alone, on any aura. That an aura does not stack with itself is the game's own <ModifyExclusive>1</ModifyExclusive>. <OnePerTarget>1</OnePerTarget>: a unit gets the aura from one carrier only, but later modifiers still count (a weak outer ring around a strong one). The older <NoStack> is retired, logged and ignored. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the tags and each refusal.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -1409,6 +1438,21 @@
    "dinput8_only": false,
    "simulation": true,
    "guide": "modding-guide.md#overhealdecay",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
+   "key": "healHitpointBars",
+   "group": "Healing and hit points",
+   "summary": "A unit shows its floating HP bar while a healer or a healing building heals it, without being selected, and for 2 s after the last heal, as when it is hit.",
+   "description": "A unit shows its floating HP bar while a healer or a healing building heals it, without being selected, and for 2 s after the last heal, as when it is hit. Any action of type Heal counts; a unit's own regeneration, dances, powers and repairs do not. Display only. Add \"log\" to log the first heal of each proto.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#healhitpointbars",
    "perf": "",
    "needs": [],
    "aliases": []
@@ -2105,6 +2149,61 @@
    "aliases": []
   },
   {
+   "key": "groupKeepsPace",
+   "group": "Combat",
+   "summary": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp...",
+   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. The listed units are also shown at an even pace: the game goes back and forth between the walk and the run and starts the clip again. A group with a unit of towTurn whose horse stands ahead of it keeps its rows farther apart, so that no horse walks through the piece before it; for a team that is one model with its piece, inTow and two numbers at the end of the line do the same: how many metres the model reaches ahead of the unit and behind it in its tactic Limber. A slow group (2 m/s or less) keeps its line side by side, and whoever is behind goes up to twice as fast. Changes the simulation: every player needs the same line.",
+   "example": [
+    "GatlingCamel GatlingCamelDeployed MEZamburak",
+    "IMPlasenciaCannon inTow 2.5 2.1"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#groupkeepspace",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "gatling-camel",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "zamburak",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "shoulder-rockets",
+     "optional": true,
+     "why": "two units that use it"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "leather-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "returningProjectile",
    "group": "Combat",
    "summary": "A thrown weapon comes back: an attack with <ReturnProjectile catch=\"0.5\" curve=\"left\" arc=\"0.15\" hand=\"0.1 1.9 1.2\">Proto</ReturnProjectile> (in its tactics <action> or...",
@@ -2765,6 +2864,27 @@
      "kind": "manual",
      "link": "docs",
      "why": "the <IncreasingBlockTrain> tags in data\\civs.xml, and a BlockTrainCount effect for a reset"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "trainTimeIncrease",
+   "group": "Buildings and training",
+   "summary": "<TrainTimeIncrease>10</TrainTimeIncrease> in a proto: the unit takes 10 % longer to train, or to spawn from a Maintain action, for each living unit of it the player...",
+   "description": "<TrainTimeIncrease>10</TrainTimeIncrease> in a proto: the unit takes 10 % longer to train, or to spawn from a Maintain action, for each living unit of it the player already has (2 of them: +20 %). unittype=\"Type\" counts that abstract type or proto instead; max=\"100\" caps the whole increase at 100 %. Units queued or in training do not count. The time is fixed when the unit is queued or its Maintain cycle begins; with liveBuildingWorkRate it follows the count while the unit waits and trains. Changes the simulation: every player needs the same setting and data. Add \"log\" to log the tags and the queued units.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#traintimeincrease",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "the <TrainTimeIncrease> tags in data\\protoy.xml"
     }
    ],
    "aliases": []
@@ -3443,6 +3563,49 @@
    "aliases": []
   },
   {
+   "key": "overlappingGroups",
+   "group": "Interface",
+   "summary": "A unit added to a control group (Ctrl + 1 to 9) also stays in the other groups it is in; the stock game takes it out of them.",
+   "description": "A unit added to a control group (Ctrl + 1 to 9) also stays in the other groups it is in; the stock game takes it out of them. Each player's own groups only: what goes over the network is what the stock game sends. With \"menuOptions overlappingGroups\" the player switches it in the options menu, where it starts off without this line (the check box and that line come from a separate pack). Add \"log\" to log each unit kept in several groups.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#overlappinggroups",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "control-groups",
+     "optional": true,
+     "why": "its switch in the options menu, off at the start"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "filledDecals",
+   "group": "Interface",
+   "summary": "The selection circle of every player's unit is always drawn, in its owner's colour, and a selected unit shows the same circle filled: who owns a unit can be told without...",
+   "description": "The selection circle of every player's unit is always drawn, in its owner's colour, and a selected unit shows the same circle filled: who owns a unit can be told without player colour in its texture. Soldiers, villagers, ships, heroes, wagons and livestock, alive and in sight; buildings, resources and Gaia's stay as they are. The filled picture of art\\<picture>.ddt (the anim file's <SelectedTexture>) is the file art\\<picture>_filled.ddt; without one, the plain circle's is used (shadows_selections\\selection_circle_64x64_filled.ddt), and without that one the empty picture stays. With \"menuOptions filledDecals\" the player switches it in the options menu, where it starts off without this line (the pictures, the check box and that line come from a separate pack). Each player's own screen only. Add \"log\" to log the pictures used and the units whose anim file gives no circle.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#filleddecals",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "filled-decals",
+     "why": "the filled pictures of the circles, and its switch in the options menu"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "moveStartAnimation",
    "group": "Interface",
    "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
@@ -3475,6 +3638,41 @@
      "kind": "manual",
      "link": "docs",
      "why": "for other units, the one-shot clip and its entry in the unit's anim file"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "towBend",
+   "group": "Interface",
+   "summary": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the...",
+   "description": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the turn ends. List the protos (artillery in tow, carts). Their anim files need the <linksection> entries that split the model at the hitch, as the stock falconet's has. If the model also has the bones bone_hold and bone_dome, the carriage stays as it stopped while its turret aims. Changes only what is drawn. A unit whose moveStartAnimation line has \"blend\" bends without it; listed here, it bends in this way instead.",
+   "example": [
+    "Fahrpanzer"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#towbend",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "the Armoured Cannon, whose carriage bends"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "the Plasencia Mountain Gun, which bends"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, the <linksection> entries in the unit's anim file"
     }
    ],
    "aliases": []
@@ -3543,11 +3741,28 @@
    "perf": "",
    "needs": [],
    "aliases": []
+  },
+  {
+   "key": "popCapBuildMessage",
+   "group": "Interface",
+   "summary": "A building that takes population (PopulationCount) and does not fit under the cap is refused with \"You cannot build another <name>.\", the build limit's message.",
+   "description": "A building that takes population (PopulationCount) and does not fit under the cap is refused with \"You cannot build another <name>.\", the build limit's message. This key gives that case its own text: the ID of a string of your string table, with one %s for the building's name, in the box that says \"not enough resources\". Interface only.",
+   "example": [
+    "6057443"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#popcapbuildmessage",
+   "perf": "",
+   "needs": [],
+   "aliases": []
   }
  ],
  "stats": {
-  "handled_keys": 215,
-  "in_catalog": 209,
+  "handled_keys": 223,
+  "in_catalog": 217,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
@@ -3569,6 +3784,7 @@
   ],
   "repeated": [
    "dodgeChance",
+   "groupKeepsPace",
    "moveStartAnimation"
   ],
   "titles": [

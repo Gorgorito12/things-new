@@ -38,6 +38,9 @@ SITES = [
     ("CivDeckCall85E5ED", 0x85E5E3, 0x0F),
     ("CivDeckCall865D1A", 0x865D06, 0x19),
     ("CivDeckCall865E97", 0x865E83, 0x19),
+    # trimDecks: the head of the deck card builder FUN_006301DE, sub esp,30h / push ebx / push ebp (5 bytes,
+    # replaced) and the push esi / push edi / mov edi,ecx it continues at
+    ("DeckCardBuildHead", 0x6301DE, 9),
     # basePop / extraPop: the clamp sequence plus pop esi / add esp,8 it continues at
     ("PopLimit", 0x4581F3, 0x50),
     # noAILimit: the hard-coded personality table setup plus the xor eax,eax it continues at
@@ -231,6 +234,12 @@ SITES = [
     # overhealSources: the tick's heal, call 487C45h (rate) / fmul / push 1 / ... / push ecx /
     # mov ecx,edi / call 4823A3h (replaced, 5 bytes at 0x9E0CE9) / fld [esp+10h] / fadd [esi+68h]
     ("HealTickAdd", 0x9E0CCF, 0x26),
+    # healHitpointBars: the heal tick after that add, fld [esp+10h] / fadd [esi+68h] (replaced, 7 bytes at
+    # 0x9E0CEE) / pop edi / fstp [esi+68h] / pop esi / pop ecx / ret 4; the end of HealTickAdd overlaps it
+    ("HealTickTotal", 0x9E0CEE, 0x10),
+    # healHitpointBars, called: FUN_0049AEBF, thiscall(unit, float seconds), ret 4: the floating HP bar's flash
+    # [[unit+0B4h]+80h] = seconds, unless the byte [game+0B39h] is set
+    ("FlashHitpointBar", 0x49AEBF, 0x21),
     # overhealSources (the automatic heal search, ESI = candidate, healer at [ebp+4]): mov ecx,esi /
     # call 45F295h (replaced, 5 bytes at 0x9CD984) / fcomp 1.0 / fnstsw / test ah,1 / je 9CDA3Fh
     ("HealSearchRatio", 0x9CD982, 0x18),
@@ -368,6 +377,9 @@ SITES = [
     ("MaintainFrac", 0x9E27E4, 0x45),
     ("MaintainPointsProto", 0x9E28BD, 0x11),
     ("MaintainPointsSet", 0x9E2A05, 0x3D),
+    # trainTimeIncrease: where every path of the cycle start joins after [esi+6Ch] is set, xor edx,edx /
+    # mov [esi+70h],edx / mov [esi+74h],edx (the progress and the fraction zeroed); the hook replaces the first two
+    ("MaintainCycleStartTail", 0x9E2A42, 8),
     # techPrereqRecheck (FUN_004919CE, a player's tech tree update): cmp byte [edi+10h],0 /
     # jne 5096D4h, the dirty test the hook replaces and re-executes
     ("TechPrereqDirtyCheck", 0x491A18, 10),
@@ -620,6 +632,55 @@ SITES = [
     # pointer is replaced by its ID) through mov eax,[eax+4] / or byte [eax],80h and the
     # jmp 4F9F99h it continues at
     ("SnarePathCheck", 0x6AA537, 0x3E),
+    # groupKeepsPace: fld [esp+4] / fmul 0.8333 / fstp [group+80h], the pace of a group with a member behind
+    ("GroupWaitPace", 0x4FAAA5, 0x10),
+    # fmul 0.6 on the pace of a member that waits ahead of its slot (after call 48B891h), and what follows it
+    ("GroupAheadPace", 0x6A9DAA, 0x17),
+    # towTurn: a member's step (FUN_004FA03B), its pace [esp+14h] about to be multiplied by the update's time: mov
+    # ebx,[0C66234h] (6 B, replaced) / fld [esp+14h]; and the same for a member ahead of its slot: mov edx,[ebx] / fld
+    # [esp+14h] (6 B, replaced) / fmul [edx+104h]. EBP = the member, [esp+38h] = the unit vector it steps along.
+    ("TowTurnPace", 0x4FA335, 0x0A),
+    ("TowTurnAheadPace", 0x6A9DC5, 0x0C),
+    # called: the group's direction, const Vec3* thiscall(group) (callers 0x6A9D08 in that step, ...), and the metres of
+    # its path that are left, float thiscall(group) (callers 0x6AA3A5, 0x4FAA11, 0x4FAA63)
+    ("TowTurnGroupWay", 0x480FC2, 0x20),
+    ("TowTurnWayLeft", 0x4FA8F8, 0x1A),
+    # 0x4FAAB5: the group's update, after its members' steps: its pace [group+84h] eases toward [group+80h] (0x4FAADF)
+    ("TowTurnHold", 0x4FAAB5, 7),
+    # a member's own pace in its group, with its tactic and what slows it: float thiscall(group, unit), ret 4 (caller 0x4FA24B)
+    ("TowTurnMemberPace", 0x4F9BCB, 0x0C),
+    # shows an animation on one visual, an attached one too: bool thiscall(visual, anim, variant, bool repeats), ret 0Ch
+    ("TowTurnShowPart", 0x4264C3, 0x0C),
+    # hitchToMove: the group's member loop (FUN_004F9E05) gives artillery its tactic Limber when more than 50 m of the
+    # way are left: fld [0C01BFCh] (6 B, replaced), 30 m for [player+4FCh] = 1, then the comparison at 0x6AA3C8.
+    ("HitchToMoveLimit", 0x6AA3AA, 0x2D),
+    # the same key asks the game what its cannon can hit from where it stands, as FUN_0049E88E does here: the arguments and
+    # the call of 0x489ECC, int thiscall(tactic, unit, target, bool within range, 1, 0, 1, -1.0f); its head has another owner
+    ("HitchAttackAsk", 0x4F7247, 0x21),
+    # the same key: the pointer over a target asks 0x47C884, int thiscall(unit actions, id, proto, player, vector*, bool
+    # within range, 0, 0), ret 1Ch: the arguments and the call at 0x5967D6 (replaced)
+    ("PointerAsk", 0x5967C5, 0x18),
+    # keepModeChange: the update of a change of mode (FUN_004F6CA5): add [esi+68h],eax / mov eax,[esi+68h] / cmp
+    # eax,[esi+6Ch] (the hook, 9 B), and where it shows its clip: mov ecx,[esi+10h] / push esi / push eax / call 48713Ch
+    # (the hook, 10 B); the third is where it goes on when the clip is still showing
+    ("ModeChangeTime", 0x4F6D1D, 0x13),
+    ("ModeChangeShow", 0x4F7D0E, 0x1C),
+    ("ModeChangeClip", 0x4F7D3A, 0x0E),
+    # hitchBehind: a change of mode is over: mov ecx,[esi+64h] / mov edx,[esi+10h] / push ecx / mov ecx,[edx+58h] / call
+    # 0x4F7389 (at +0Ah, the call the key redirects), which sets the new tactic: void thiscall(unit actions, int), ret 4
+    ("ModeChangeEnd", 0x4F7509, 0x0F),
+    # the same key: where a unit is after this update, void thiscall(unit, const float place[3]), ret 4: [unit+48h] is the
+    # place, then the forward, the up and the right
+    ("UnitSetPlace", 0x48CE2D, 0x2D),
+    # modeCheer: the idle action's celebration looks up L"Cheer": push 0xC373B0 / lea ecx,[esp+14h] / call 0x401A12 /
+    # mov ecx,[esi+10h] / lea edx,[esp+10h] / push edx / call 0x49DCD4 (at +16h, the call the key redirects)
+    ("CheerLookup", 0x6AAD13, 0x1B),
+    # the group's update (0x4F925A): it hands out the slots (call 0x4FB634), and it puts them in place (call 0x4FBC12)
+    ("GroupAssignSlots", 0x4FB50D, 0x07),
+    ("GroupPlaceSlots", 0x4FBBE5, 0x0D),
+    # the same key: the head of FUN_009DF2FD, void thiscall(group, member ID, float seconds), ret 8, which holds a member
+    # (state 5, [entry+2Ch] the time left): push ebx / push edi / mov edi,[esp+0Ch] / mov ebx,ecx (the hook, 8 B)
+    ("GroupHoldMember", 0x9DF2FD, 0x18),
     # snareOnlyHitUnit, code the helpers mirror: the TargetSpeedBoost call 0x4DD22D(target, 0,
     # 0.65f, -1f, -1f, 0, 2, 3000, -1, -1, 1), the snare signature
     ("SnareCreate", 0x4DD201, 0x2C),
@@ -950,6 +1011,14 @@ SITES = [
     # fstp [ecx+98h], the proto fields the hooks read
     ("MaxHitpointsGetter", 0x480408, 0x26),
     ("HealthRatio", 0x45F295, 0x48),
+    # overhealHitpointBars, the Hitpoints case (Data subtype 0) of applyData and unapplyData: the new max through
+    # 0x7F892A, then (replaced, 7 bytes at 0x8F97CD and 0x8FB091) fld [max] / fsub [esp+48h or 44h] (the old max),
+    # its gain added to [proto+9Ch], and the rescale 0xA0036E of the standing units, up to the end of the case;
+    # verify only: the rescale's head and its built units' HP += arg 4 - arg 3
+    ("HitpointsApplyCase", 0x8F97A4, 0x6B),
+    ("HitpointsUnapplyCase", 0x8FB068, 0x6B),
+    ("HitpointsRescale", 0xA0036E, 0x20),
+    ("HitpointsRescaleBuilt", 0xA00416, 0x0D),
     ("InitialHitpointsTag", 0x5F5CE3, 6),
     ("MaxHitpointsTag", 0x5F5D39, 6),
     # showGatherRate (FUN_004ECD87, the gather tick BUnitGatherAction::collectStuff_2, thiscall
@@ -1163,7 +1232,18 @@ SITES = [
     # blend, the turn that goes on after the unit has arrived: shows an animation on the unit, thiscall(unit, anim,
     # variant, unit action or 0), ret 0Ch; the current tactic's walk animation, thiscall(unit)
     ("MoveStartShowAnim", 0x486E40, 0x0D),
+    # hideInactiveMode: the panel's row of modes, `test ebx,ebx / je 996C28h / test eax,eax / je 996C28h` and the call after
+    # them; verify only, bool thiscall(tactic, bit): bit 0 is <active>
+    ("ModeButtonActive", 0x996C0F, 0x19),
+    ("ModeRowUnit", 0x996A2D, 0x17),  # the head of the row: `cmp [ebp+58h],0 / je 996FEDh`, EBP = the unit
+    ("TacticFlag", 0x48D1AA, 0x34),
+    # fadeAttached: the end of the loop that draws the models hung on a model, `mov eax,[esp+210h] / push 0 / push eax /
+    # mov ecx,edi / call 40D12Fh / mov edx,[esp+3Ch]`; verify only, the heads of what draws a model and of what sets its colour
+    ("AttachedDraw", 0x40E521, 0x15),
+    ("AttachedDrawModel", 0x40D12F, 0x10),
+    ("DrawColour", 0x44ED02, 0x28),
     ("MoveStartWalkAnim", 0x4888D2, 0x0C),
+    # towBend: the same on a visual, an attached one too, thiscall(visual, anim, variant, bool), ret 0Ch
     ("MoveStartQueueCall", 0x83366B, 5),
     ("MoveStartUiQueueCall", 0x8461B7, 5),  # the world view's right-click path to the same queue
     # killSpawn: the head of the placement test PLACE FUN_0050703D (world vtable +14h, thiscall, 11 arguments,
@@ -1647,6 +1727,20 @@ SITES = [
     # 0x48BFC7, the same frame: vtable+34h(0), pop edi / pop esi / pop ebx / add esp,8 / ret; verified, not written).
     ("TurretAttackState", 0x48A65A, 0x0D),
     ("TurretAttackWait", 0x48BFC7, 0x15),
+    # turretArc: the head of FUN_004A1087, the gate of an attack cycle, byte thiscall(attack unit action), one caller
+    # (0x48D300 in setState(1)): sub esp,8 / push esi / mov esi,ecx (6 B, replaced; no branch lands inside) / cmp
+    # dword ptr [esi+4],0 (the continuation 0x4A108D). It answers the state to enter: 1 a new cycle, 15h the reload
+    # clip or 0Ch a standing wait while [manager+B8h] + [manager+BCh] is not over, 9 with no animations known yet.
+    ("TurretCycleGate", 0x4A1087, 0x0A),
+    # turretArc: the head of FUN_0048BA26, int thiscall(unit, float speed, float* paceSpeed), ret 8: the moving
+    # animation (walk, jog, run) for a speed. Callers 0x4F9C67 (group move) and 0x48B7C9 (the approach). sub esp,0Ch /
+    # push ebx / push esi (5 B, replaced; no branch lands inside) / mov esi,ecx (the continuation 0x48BA2B).
+    ("TurretGait", 0x48BA26, 0x07),
+    # turretArc: in the update of a tactic change (unit action 2Ah, 0x4F6CA5): mov ecx,[0C66234h] (6 B, replaced; four
+    # branches lead to its first byte, none inside), then the elapsed time [action+68h] grows by the update's ms
+    ("TurretDeploy", 0x4F6CDB, 0x12),
+    # turretArc: the length (s) of the animation shown on a unit, float thiscall(unit); called, not written.
+    ("TurretAnimLength", 0x4939BD, 0x11),
     # handReachCharge: the attack unit action's setState(0) (case 0x4B2B07) loads the tolerance of the approach Move it
     # creates (0x4B7474 / 0x4B3770) from the attack's max range: mov edx,[esi+24h] / mov [esp+0Ch],edx (replaced, 7 B;
     # nothing branches inside) / jle 4B7602h (the continuation, on the flags of cmp [esi+50h],0 at 0x4B2B85).
@@ -1812,6 +1906,13 @@ SITES = [
     # EBP = the player), lea eax,[edi+0A8h] / push eax before the right vector 0x423792 is computed from the
     # forward at [edi+0A8h]; the continuation is the push
     ("AnnexForwardSite", 0x7D7CF1, 7),
+    # popCapBuildMessage, the same executor: the refusal "You cannot build another %s." of the build limit and of the
+    # population test: the building's name / push 4642h (replaced, 5 bytes at 0x7D7D72) / call 447719h
+    # ... / mov ecx,[0C66234h] (replaced, 6 bytes at 0x7D7DB4) / the message, game vtable +64h
+    ("BuildRefusalText", 0x7D7D50, 0x72),
+    # popCapBuildMessage: the population test, mov eax,[ebx+0D8h] ... cmp esi,eax / jg 7D7D50h (replaced, 6 bytes at
+    # 0x7D7E89) / mov eax,[ebp]
+    ("BuildPopTest", 0x7D7E65, 0x2D),
     # annexFacing: the executor's call of the unit creation 0x498ACC(world, proto, player, position, forward,
     # 0, -1, 0, -1), thiscall, ret 20h; and the head of the creation, verify only
     ("AnnexCreateCall", 0x7D80CF, 5),
@@ -1954,12 +2055,13 @@ SITES = [
     ("PlayerProtoByName", 0x8D1998, 0x0A),
     # directionalAttack: in the projectile launch FUN_004995C7, where every launch path meets (the jcc at 0x4997B0
     # and 0x4997B8, the fall-through from 0x4998A0, the jmp at 0x4C4DF3; nothing lands inside): mov ecx,[esp+10h] /
-    # mov [esi+14h],ecx (replaced, 7 bytes), then mov ecx,[ebx+4]. Verify only: the ballistic launch call that
-    # reads the impact point (lea ecx,[esp+38h] after four pushes = [esp+28h], call 4A5725h); the terrain height
+    # mov [esi+14h],ecx (replaced, 7 bytes), then mov ecx,[ebx+4]. Verify only: the arguments of the ballistic launch
+    # call that reads the impact point (lea ecx,[esp+38h] after four pushes = [esp+28h]), up to the call 4A5725h at
+    # 0x4999B9, which returningProjectile replaces; the terrain height
     # query of the ground lead (the world's [+88h] object, vtable slot 18h, (point, &height, 0, 0)); and the
     # attack applier's TakeDamage call, whose arguments the key copies.
     ("DirectionalLaunch", 0x4998A7, 0x0A),
-    ("DirectionalLaunchCall", 0x49999E, 0x20),
+    ("DirectionalLaunchCall", 0x49999E, 0x1B),
     ("DirectionalTerrainHeight", 0x4C4E62, 0x38),
     ("DirectionalTakeDamage", 0x49C05A, 0x32),
     # directionalAttack, <DirectionalFiringRange>: the MaxRange handler of the action parser FUN_005F98A0:
@@ -2548,6 +2650,35 @@ SITES = [
     ("FindAllOfTypeLoop", 0x7E7B63, 0x72),
     ("SelectionAdd", 0x79F534, 0x0D),
     ("SelectionAddCapped", 0x930245, 0x1D),
+    # overlappingGroups: the control groups. The local selection 0x4051B6(game) holds them at [sel+48h], ten pointers
+    # (count [sel+4Ch]) to int lists {ids, count, room}: each player's own, on this PC only. Add a unit 0x93197B
+    # (thiscall(selection, handle*, int group), ret 8; push ecx / mov eax,[esp+0Ch]): its call 0x931A50 of the
+    # take-out 0x4716FC (thiscall(selection, handle*), ret 4) removes the unit from every list, then it sends the army
+    # command and appends the unit's ID. At that call the group is at [esp+20h] (mov eax,[esp+1Ch] at 0x931A30, before
+    # push ebx). The unit replacement FUN_008EB6F8 asks the old unit's one group (0x92FC1A, thiscall(selection,
+    # handle*, int* out, bool byArmy), ret 0Ch) at 0x8EB846, before the take-out, and adds the new unit to it at
+    # 0x8EB8E7. The take-out's loop over the ten lists is 0x4B8D92.
+    ("GroupAddHead", 0x93197B, 0x0C),
+    ("GroupAddGroupArg", 0x931A30, 0x0B),
+    ("GroupAddTakeOut", 0x931A4D, 0x08),
+    ("GroupTakeOut", 0x4716FC, 0x09),
+    ("GroupTakeOutLists", 0x4B8D92, 0x2F),
+    ("GroupOfUnit", 0x92FC1A, 0x0E),
+    ("GroupReplaceFind", 0x8EB82D, 0x1E),
+    ("GroupReplaceAdd", 0x8EB8D0, 0x1C),
+    # filledDecals: each frame the walk of the units in view, FUN_0045CF72 (thiscall(decals, int list*, unit list*),
+    # ret 8), brings each unit's ground decal up to date with 0x44F1CB (decal* thiscall(unit)), which puts in
+    # [[decal+84h]] the selection picture [def+18h] when the unit is selected (0x4BD18C) or -1 (0x44F437), stored at
+    # 0x44F439; def is [[[unit+60h]+0A8h]+38h] (0x44F23E). Then it asks 0x44E641 (bool thiscall(selection, unit
+    # handle*), ret 4) again: at 0x45D272 on land (a yes and [selection+38h] go to 0x4BD258, the owner's list) and at
+    # 0x4BD225 for a decal on water ([decal+1], to 0x65B422). At both EBP is the unit and EDI the decal.
+    ("DecalUpdateHead", 0x44F1CB, 0x13),
+    ("DecalDefinition", 0x44F23E, 0x0B),
+    ("DecalPicture", 0x4BD18C, 0x13),
+    ("DecalPictureStore", 0x44F437, 0x16),
+    ("DecalLandSelected", 0x45D270, 0x0F),
+    ("DecalWaterSelected", 0x4BD223, 0x0F),
+    ("IsSelected", 0x44E641, 0x10),
     # editorSearch: the Objects palette fill FUN_007F501E (the fill callback [palette+17Ch] that 0x7F5C51 gives
     # EditorProtoPalette) adds each proto with lea edx,[esp+58h] / push edx / lea eax,[esp+14h] / push eax /
     # mov ecx,edi / call 0AD0056h (0x7F537D, ESI = the player's proto), the add thiscall(palette, entry*,
@@ -2748,6 +2879,8 @@ SITES = [
     ("AttackUnitsNear", 0x4A1C55, 0x08),
     ("AttackUnitSeeable", 0x48A9EF, 0x08),
     ("AttackForTarget", 0x489ECC, 0x08),
+    # the same key: a tactic's <attacktype> covers a target, bool thiscall(tactic, target), ret 4 (called at 0x489FA6)
+    ("AttackTypeCovers", 0x488945, 0x18),
     # showButtonHotkeys: each panel sets a button's click command, then its shift-click (EDI the button). The hook is
     # the shift-click's lea at +0Fh (7 B); the range before it ties the click buffer to the frame: the command panel
     # FUN_0046188E (lea ecx,[esp+1C0h] / push ecx / mov ecx,edi / call 4C5143h / lea edx,[esp+3C0h]), the native panel

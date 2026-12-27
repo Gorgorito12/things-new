@@ -10,7 +10,8 @@
 - guide_dates.py: the dates of each feature in docs/modding-guide.md and docs/bug-fixes.md;
 - modder-tool/make_catalog.py: the key catalog, the pack hashes and packs-index.json.
 
-The checks are those three with --check, export_public.py --check, modder-tool/check.py --quick, and that no tracked file
+The checks are those three with --check, export_public.py --check, modder-tool/check.py --quick, anim_states.py (every unit of
+our packs has its animations in every mode), and that no tracked file
 keeps the conflict markers of a merge (README.md did, on 2026-12-19, and nothing saw it) and every picture and video the
 .md files link is in the repo (two MP4s were not, the same day). They read the files
 in the working folder, not what is staged. tools/githooks runs this at every commit and merge
@@ -29,7 +30,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATES = "tools/guide_dates.py"
 GENERATORS = ["tools/porting_code.py", DATES, "tools/modder-tool/make_catalog.py"]
-OTHERS = [["tools/export_public.py", "--check"], ["tools/modder-tool/check.py", "--quick"]]
+OTHERS = [["tools/export_public.py", "--check"], ["tools/modder-tool/check.py", "--quick"], ["tools/anim_states.py"]]
 
 
 def run(command):

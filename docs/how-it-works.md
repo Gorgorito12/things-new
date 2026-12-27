@@ -4223,6 +4223,10 @@ reference is coloured the same.
 - *Observed in game:* `Overheal 15/15` (orange) at 165/150, `0/15` when damaged, `16/16` under a
   MaxHP aura, `0/40` for a marked Explorer at its 100 % in a skirmish.
 
+`Hitpoints` techs of marked protos: hooks at 0x8F97CD (applyData) and 0x8FB091 (unapplyData), after the new max is written, apply
+the effect to `[proto+9Ch]` through 0x7F892A and call the rescale 0xA0036E with the old and new `[proto+9Ch]`; an unmarked proto runs
+the stolen instructions.
+
 `MaxHPOnly`: an `AddTechSubtype` handler writes `[proto+98h]` through 0x7F892A and skips the rescale 0xA0036E.
 
 ### overhealSources
@@ -4384,6 +4388,40 @@ healer alive, the decay started 3 s after each heal and the healer healed it bac
 Musketeer` decayed 3 HP/s (2 % of 150); `2% 1 Pikeman` left the Musketeer at 165. In a skirmish
 against the AI (home city world present), a marked Explorer stayed at its 100 % (180) while
 regenerating; without the key it reached 220.
+
+### healHitpointBars
+
+**The stock flash.** An unselected unit shows its floating HP bar while the float `[[unit+0B4h]+80h]` is above 0: the unit
+visual update tests it at 0x45160F and 0x452F29, and FUN_00482C25 (0x48C412) counts it down. TakeDamage sets it to 2.0
+(0x49B8E1, when the config `flashHitpointBarsOnDamage` is on); the two build and repair progress ticks set 1.0 through
+FUN_0049AEBF, `thiscall(unit, float seconds)`, right after their add-HP call (0x9E03CC, 0x8EDCD1). The heal tick sets
+nothing, so a healed unit shows no bar.
+
+**The hook** (`hooks/healbar_hooks.asm`):
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x9E0CEE | `fld [esp+10h] / fadd [esi+68h]` (7 B; EDI = target, ESI = the heal action, `[esp+10h]` = this tick's HP) | `UhcHealBar(target, action, amount)`: for an amount above 0, `FUN_0049AEBF(target, 2.0)`; then the stolen instructions | 0x9E0CF5 |
+
+**Which heals.** FUN_009E0B53 is the tick of every action of type `Heal`: healers and healing buildings (the Field
+Hospital, for one, has such an action in its tactics), one target at a time, automatic or ordered.
+The other callers of the add-HP function ("How HP is gained", above) are left alone: regeneration (0x490881), the
+Regeneration dance (0x67A03B), powers (0x7C378C, 0x8CCA6F), repairs and construction. The tick tests HP < max (or
+`overhealSources`' limit) before the add and ends the action otherwise, so a unit at its healing limit is not flashed
+and its bar goes 2 s after the last heal.
+
+**With the other keys.** `overhealSources` hooks the call just before (0x9E0CE9) and continues at 0x9E0CEE, so both run;
+its `HealTickAdd` check covers 0x9E0CCF..0x9E0CF4, so this key is applied after it in the same DLL. In
+`engine-ext.cfg` beside a `UHC.dll` that holds `overhealSources`, the order is right by itself, as `dinput8.dll` patches
+last. `healNonIdle` and `smartHealTargets` hook earlier in the tick; the bar itself is drawn by the stock code, so
+`steadyHitpointBars` and `overhealHitpointBars segment` act on it as on any other bar.
+
+**Why it is safe.**
+- 0x9E0CEE is where a call returns, so EAX, ECX, EDX and the flags are free; the x87 stack is empty; no branch of the
+  function lands inside the 7 bytes. The helper keeps EBX, ESI, EDI and EBP.
+- Display only: the only readers found of the flash are the bar tests and its countdown, and stock sets it from a local config
+  (`flashHitpointBarsOnDamage`), so it can already differ between the machines of a game.
+- Two calls and a store per heal tick; the proto name set is touched only with `log`.
 
 ### steadyHitpointBars
 
@@ -5544,13 +5582,46 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   as the switch's frame, verified as a site), as the stock update does for a slow turner. The turn is game state (the
   unit ID, game time and the facing's numbers, cleared by the world tick when it ends or the unit is gone), the same on
   every machine; a saved game does not keep a turn under way. In game (two camels, Houses created and destroyed round
-  them every 20 s): 0 shots in 12 turns of 90 and 180 degrees, the first shot 0.4 to 1.3 s after each.
+  them every 20 s): 0 shots in 12 turns of 90 and 180 degrees, the first shot 0.4 to 1.3 s after each. That test
+  missed the turn an order begins (2026-12-25): state 0 sent the attack back to state 1 on the next update, so it went
+  0, 1, 0, 1 for the whole turn with the fire clip running underneath, and the shot left halfway round. The gate below
+  ends that.
+- **The gate of an attack cycle** (2026-12-25, `UhcTurretGateHook`, the head of FUN_004A1087, 6 bytes `sub esp,8 / push
+  esi / mov esi,ecx` re-executed; continues at 0x4A108D). `setState(1)` (0x48D272) asks this function, its only caller,
+  which state to enter: 1 begins a cycle, 15h plays the reload clip and 0Ch stands idle while the wait `[manager+B8h] +
+  [manager+BCh]` is not over, 9 when the animations are not known yet. For a listed unit's turret attack
+  `UhcTurretGate` answers first:
+  - **still loading:** 15h, the wait set to what is left of the loading. The stock game ties the reload clip to the
+    attack action, and an order on another target makes a new action: the unit stood idle for the rest of the wait and
+    fired with no loading seen. `g_loads` keeps, per unit, when its gun is loaded: the launch hook marks a shot, the next
+    world tick (`TickLoads`) reads the wait the game wrote. The time stands still while a deployed unit walks, and the
+    entry goes when the tactic changes. While state 15h shows it, the tick puts the clip's clock back where it was cut
+    and sets the unit's animation rate so that it ends with the loading. In state 0 the stock wait would keep the
+    attack from reaching its gate, so the state hook drops that wait while a loading is pending (`UhcTurretStateZero`).
+    Until it is loaded the facing hook also keeps the body still for a target beyond the arc: it loads, turns, fires.
+  - **a turn beyond the arc under way,** or a target beyond it with no turn begun: 0Ch until the turn's end, so no fire
+    clip starts before it.
+  - otherwise 0, and the stock function answers.
+- **The pace of a walk** (2026-12-25, the shared `AddEvenPace` of `src/evenpace.cpp`, hook `UhcEvenPaceHook`, the head of
+  FUN_0048BA26, 5 bytes `sub esp,0Ch / push ebx / push esi` re-executed; continues at 0x48BA2B). The game picks the walk, the jog or the run at every step from the
+  speed of that one step: the jog from a quarter of the way between the proto's `MaxVelocity` and `MaxRunVelocity`, the
+  run from three quarters. With steps of 1 or 2 ms (no frame limit) the rounding of the position makes that speed jump
+  from 3.4 to 5.6 for a unit that goes at 5.0, and each change starts the other clip: up to 72 times a second in a
+  group, legs trembling in place. Any cavalry does it, not only the listed units. For these `UhcEvenPace` evens the
+  speed out (0.12 s), changes pace only 6 % past a limit and keeps it 250 ms, and hands the stock code the proto's own
+  speed for that pace.
+- **The course of a walk** (2026-12-25, `TickCourses`). The game faces a moving unit along its last step, and the step
+  that ends a walk can be shorter than a millimetre in any direction: a camel that came along +90 degrees lay down facing
+  -14. A heading that jumps over 25 degrees in one update, and farther than twice the proto's `TurnRate` allows, within
+  400 ms of the unit's last 15 cm of way is put back on that way's course (`[unit+20h]`, `+38h` and the mover's wanted
+  forward `[[unit+4Ch]+18h]`). On screen, a type with a `WALK` section also turns no faster than 360 degrees a second
+  while mounted.
 - **Launch hook** (`UhcTurretLaunchHook`, 0x4995D5, 9 bytes `fld [esp+28h] / push 40A00000h` re-executed; continues at
   0x4995DE): for a listed unit whose current attack is the tagged one, the start becomes the aim file's pivot plus its
   muzzle (given at the rest yaw) turned by the angle to the aim point clamped to the arc, less the rest yaw, in the
   unit's axes (`[unit+14h]` position, `+20h` forward, `+2Ch` up, `+38h` right; the model's +x is the unit's right).
-- Both use only the unit, its action list, its tactics and the aim point: game state, the same on every machine. The
-  key keeps no game state between updates.
+- All of these use only the unit, its action list, its tactics, the aim point, its places and game time: the same on
+  every machine. What the key keeps between updates (a turn, a loading, a pace, a course) is not in a saved game.
 - **Display** (`grannyhooks.*`, the shared owner of the import slot 0xB847AC: `AddGrannySampleObserver`; the slot is
   checked against `GetProcAddress("_GrannySampleModelAnimations@16")` before it is written). After the stock sample,
   for the instances the key mapped (each world tick, `AddWorldTick`, from the units that aimed, through their visual and
@@ -5618,6 +5689,26 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   pivot and the muzzle from the aim files, which the tools write again from the moved post and the lowered, levelled
   lying body, so the gun turns about the new post and the shots leave its turned muzzle with no DLL change. The humped
   camel's mesh is in the plain skinned vertex layout: the game drew nothing of the packed stream edited in place.
+- **The camels' second look (2026-12-24).** Art and anim files only, no DLL change. The lying gestures are named
+  `deployed_bored_a/b/c`: `IsHomeClip` finds `deploy` in the name and keeps the gun at its rest while one plays, since the
+  clip's gunner stands at his rest station. The aim files are written again from the new clips; the mounted unit's is
+  smaller because its spine bone no longer moves in the shot. An anim file keeps only the last of several `<anim>`
+  blocks with one name, so every clip of one animation is an `<assetreference>` of a single block (`engine-symbols.md`,
+  0x426C50).
+- **The turn on its feet before it deploys (2026-12-25).** `STND`, the aim file's last section, has the layout of `TURN` (pace
+  in degrees a second, degrees a cycle of steps, points a cycle, body bones), with no gunner: he is still in the saddle.
+  - A limbered unit's change of tactic is a unit action of type 2Ah that knows the target it goes on to (`+14h`). Its update
+    0x4F6CA5 shows the clip and then adds the time gone; the hook sits between the two (0x4F6CDB), at time 0.
+  - When the new tactic's attack has the turret and the target, seen from the unit's heading, lies outside its arc, the unit's
+    heading is set at once to where the target is at the gun's rest, rounded to whole steps so every hoof is down at the end,
+    and the shown heading follows at the section's pace. Until it is there the update leaves without counting time, and the
+    deploy clip is held at its first pose.
+  - The walk's last step, later in the same update, faces the unit along its way again, so the heading is put back on every
+    update of the hold.
+  - That step can also be of no length and leave the unit facing anywhere *before* the hook runs; the course kept for such
+    jumps (`Course`) is then put back first. Judged by the false heading, one of six camels took its target to be at its side,
+    lay down and turned 161° lying.
+  - The start heading is the one *shown* (the walk smooths it), so the model never jumps.
 <!-- private:end -->
 
 ### unitResourceAuras
@@ -5696,6 +5787,12 @@ visual of the unit, so nothing reaches the simulation, and no tick walks the who
 The aura update FUN_009D033E sends each unit it does not hold through the filter 0x9D0238, at one call, 0x9D0633, which the key wraps:
 `<ForbidUnitType>` (or `<ForbidAbstractType>`) refuses a target of that type. A refused target stays out of the action's list, so every
 update asks again.
+
+`<OnePerTarget>` refuses, in the same filter, a target whose modifiers (type 2Ch, the walk of `modifiers.h`) already hold one
+with this aura's stat `[tactics+0B8h]` and value `[tactics+0ACh]`, operation 2, whichever carrier gave it. It is for a weak
+outer ring around a strong exclusive one: a unit gets the outer modifier first, so an exclusive outer one stops the sum
+before the inner, and a plain one multiplies per carrier. No state is kept, so saves need nothing; when the giver releases
+the target, the next update of another carrier takes it.
 
 That several carriers of one aura do not multiply is stock: `<ModifyExclusive>` is action flag 21h, passed to the creator 0x4DD22D and
 kept as the modifier's state bit 16h, and the stat sum 0x4B3C7D stops after an exclusive modifier. Each carrier still gives each target
@@ -5852,6 +5949,17 @@ had a reader. Any other step goes on as in the stock game.
 
 **Why it is safe.** The only way in is the `je` at 0x43AAED. EBX, ESI, EDI and EBP are kept; EAX, ECX and EDX are written before
 they are read. It runs once per wheel step.
+
+### popCapBuildMessage
+
+The build command's executor FUN_007D79D6 tests the build limit at 0x7D7D48 and the population at 0x7D7E65..0x7D7E89
+(`[proto+D8h]` plus 0x45805C against 0x4581A1). Both failures end in the refusal at 0x7D7D50, which pushes 4642h
+(17986) at 0x7D7D72. The hook at 0x7D7E89 replaces the `jg`: with no room it stores the key's string ID and jumps to the
+refusal; the hook at 0x7D7D72 pushes the stored ID and puts 17986 back, so the build limit's refusal, which falls into
+0x7D7D50 without passing the first hook, keeps its text. Nothing between the two can run another build command.
+A third hook at 0x7D7DB4, before the stock message (`[game vtable+64h]`, a chat line), shows the population's text with
+`[game vtable+68h]` instead, the call of "not enough resources" and of the train's own population message: 2 s, for the
+local player only. It then puts the four arguments of the stock call back as stack space and goes on at 0x7D7DC2.
 
 ### levyMessages
 
@@ -7246,6 +7354,211 @@ poison read it on the unit that attached it. It was retired: an attack that shou
 that still lists `<UnitType>CannotSnare</UnitType>` loads as with any unknown type: the line is dropped (or, with
 `customAbstractTypes` naming it, it is a plain type that nothing reads).
 
+### groupKeepsPace
+
+**How a group walks in the stock exe.** After every order the group takes its formation again (its update 0x4F925A, the pace
+FUN_004FAA5D, FUN_004FA03B for each member). Five things slow it:
+- the formation turns with the group, so after a turn of 90° a line of units walks round itself to be a line again;
+- the slots are handed out (FUN_004FB634, once per turn of more than 45°) so that every member walks about as far as the
+  others: it takes the least spread of the distances, not the least distance, so the members cross each other;
+- while any member is more than 2.0 from its slot, the group's pace is 0.8333 of the normal one (0x4FAAA5);
+- a member whose slot lies behind it walks at 0.6 of that (0x6A9DAF) until the slot reaches it;
+- a member that would run into another one walks round it on a way of its own (state 1 of its slot entry), and there, when
+  two ways cross, one of the two is held for 0.5 s (FUN_009DF2FD(ID, seconds): state 5, the time left at `[entry+2Ch]`; its
+  three callers 0x489271, 0x48928E and 0x4892AB all pass 0.5). It stands all that time, also when the way is free at once.
+  This is what one sees as jerks in a group that turns often: a unit stood still 9 to 10 % of the time.
+
+A slot is as wide as the largest member's radius (`[formation+14h]`, FUN_004FC30F), so wide units have far slots and need
+more time to reach them. Orders that come closer together than that never let them settle.
+
+**The hooks**, each only when every live member of the group is of a listed proto (`UhcGroupKeepsPace`: the IDs at
+`[group+98h]`, count `[group+9Ch]`, looked up in the world's table):
+1. **Pace, `0x4FAAA5`** (10h bytes): the full pace, already in `[group+80h]`, is left as it is. Otherwise the stock multiply.
+2. **A member ahead, `0x6A9DAF`** (6 bytes): × 0.7 instead of × 0.6, so it does not nearly stop.
+3. **The slots** (`UhcGroupNearSlots`), after they were handed out (`0x4FB50F`, the only call of FUN_004FB634) and after each
+   time they were put in place for the group's new spot (`0x4FBBED`, every update of a group that walks). For the formation as
+   placed and for the same one a quarter turn round, the members change slots two by two while that shortens their ways (the
+   sum of the squares, so nobody is left with a long one; only between slots for the same kind of unit). The quarter turn is
+   taken when its sum is under 0.7 of the other's. Nothing is kept between updates: the members' own places decide, and since
+   they walk toward the choice it does not flip back. A group whose members all go at 2 m/s or less never takes the quarter
+   turn: four camels led on foot side by side became a file. With a team in the group that stands more than 1 m ahead of its
+   unit (`towturn::Reach`, the third value of [`towTurn`](#towturn)) there is no quarter turn either, and the rows are moved
+   apart first (`SpreadRows`): places within 0.8 m of each other along the group's way are one row, and the row behind a team
+   starts its reach + 1.5 m (the horse) + 0.4 m + 2.6 m (the piece behind its unit) back, 6.8 m for the `Fahrpanzer` where stock
+   has 3.2. A listed unit whose team is one model with its piece gives those lengths itself: `inTow` and the metres ahead of the unit
+   and behind it, used while its tactic is `Limber` (`towbend::InTow`). Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
+   game's own hand-out.
+4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
+   not free, so the unit goes on as soon as it is.
+
+A member behind its place runs at up to 1.5 times its pace in stock (0x4FA2F8 to 0x4FA32F: 1 + 0.5 × the lesser of 1 and 0.5 +
+0.05 for each metre). In a group that goes at 1.25 m/s that is 0.6 m/s more, and four camels took 10 s to stand side by side
+again. So a listed member whose own pace is 2 m/s or less goes up to twice as fast (its pace × 1 more for each metre), and one
+ahead of its place by more than 0.3 m at 0.4 of it (`Hurry`, through the shared step of a member, [`AddMemberStep`](#towturn)). The listed units also go through the shared `AddEvenPace` ([the pace of a
+walk](#turretarc)), in any group. A unit whose speed is near a limit between the walk and the jog changed clip 1.8 times a second
+(12 `Cohete`), and 0.3 times with it.
+
+Measured in game, 12 units ordered round three corners, the seconds until all walk in step again (three runs with the first three hooks only):
+
+| | first order | turns of 90° |
+|---|---|---|
+| `GatlingCamelDeployed` without the key | 2.8 to 3.0 | 3.2 to 3.3 |
+| `GatlingCamelDeployed` with it | 1.7 to 2.0 | 0.3 to 2.2 |
+| `MEZamburak` without the key | 1.7 to 1.9 | 1.8 to 2.1 |
+| `MEZamburak` with it | 1.0 to 1.3 | 0.4 to 1.5 |
+| `Jamal` (not listed), for comparison | 2.1 to 2.8 | 1.7 to 2.5, or not before the next order |
+
+With a new order every 3 s, all in turns of 90° (18 units each; mean speed from 22 to 34 s, m/s, and in brackets that of the
+slowest unit), the hold matters most:
+
+| | without the key | hooks 1 to 3 | with the hold (two runs) |
+|---|---|---|---|
+| `GatlingCamel` | 4.43 (3.99) | 4.30 (3.70) | 4.62 (4.18), 4.65 (4.33) |
+| `GatlingCamelDeployed` | 4.37 (3.54) | 4.50 (4.10) | 4.75 (4.45), 4.65 (4.39) |
+| `MEZamburak` | 4.41 (3.76) | 4.51 (4.01) | 4.64 (4.21), 4.72 (4.33) |
+
+That is 93 to 95 % of their own 5.0; `Jamal`, not listed, keeps 90 % of its 6.75. The time a unit stands still went from 9 to
+10 % down to 2 to 3 %. The distance to the nearest neighbour did not change (5 % of the time under 1.8 m for the gatling
+camels, 0.9 m for `MEZamburak`), so nobody walks through anybody. A member ahead at 0.85 instead of 0.7 changed nothing
+measurable.
+
+Tried and dropped: a slot at most 0.75 wide. The camels walked closer together, settled no sooner than with the slots above,
+and stood in each other's way more often when they stopped to attack.
+
+The straggler bit is still set, and `snareOnlyHitUnit` keeps its own sites (0x4FA17D, 0x6AA514, 0x6AA56A, 0x4FD3FD). A
+group with one unit that is not listed takes the stock path at all of them.
+
+### hitchToMove
+
+**Who hitches up in the stock exe.** At every update of a group that walks, the loop over its members (FUN_004F9E05, from
+0x6AA288) looks at those of the abstract type 47h, `AbstractArtillery`. It compares the name of the member's tactic with
+`Limber`. For any other tactic, and while no change of tactic is under way (action 2Ah), it reads the way the group has left
+(0x4FA8F8) and, above 50 m (`[0xC01BFC]`, read at 0x6AA3AA; 30 m, `[0xBA0BC0]`, for a player whose `[player+4FCh]` is 1),
+asks for the tactic `Limber` (0x9CE889, then setTactic 0x4F7ECD). Nearer than that the member goes in the tactic it is in.
+
+Two cases never end:
+- a deployed tactic with a `<speedmodifier>` of 0: the member stands with its order open, neither going nor firing. An
+  Armoured Cannon (range 26) told to attack a House 30, 34 or 48 m away did that;
+- an artillery unit whose file has no tactic named `Limber`: the change fails at every update and the unit stands for good
+  when it is sent farther than 50 m. That is a matter of the data: a unit with one mode names it `Limber`.
+
+**The hook** (`UhcHitchToMoveHook`, 0x6AA3AA, 6 bytes `fld [0C01BFCh]`): for a member of a listed proto whose current tactic
+(`[[unit+58h]+0A8h]`, an index into `[[proto+44h]+10h]`) has a speed of 0 (`[tactic+2Ch]`), 2 m are loaded instead and the
+player's 30 m are skipped (continue 0x6AA3C8). Otherwise the stock load, and on at 0x6AA3B0. The rest is the game's: it
+hitches up, goes, and the attack deploys it again. A target in range starts no walk, so it does not come here.
+
+**A cannon deployed on its way stays.** Its group still has the old order, so the hook would hitch it up again at once.
+Orders are numbered: the group has the number of its own at `[group+60h]`, and the change of mode (action 2Ah) that of the
+order it came from at `[action+0Ch]`. The world tick, five times a second, remembers the number of the last change of each
+listed unit; when that is higher than the group's, the hook leaves the stock limit.
+
+**A target in range already.** An order given while the cannon deploys waits for the end of that change, and then its new group
+goes through this loop once before the attack starts, so the cannon hitched up beside its target. The hook now asks what the
+game asks (0x489ECC, with the unit, the target of its order and "within range"): when an attack answers, the stock limit
+stays. The target is found through the unit: its army `[[unit+0B4h]+14h]` in `[world+148h]`, that army's list of plans
+`[army+1Ch]` (`+28h` the plans, `+2Ch` how many), the one whose number `[plan+4]` is `[[unit+0B4h]+18h]`, and its first
+target entry `[plan+1Ch]`.
+
+**The sword over a far target.** The pointer asks each selected unit what it can do to what lies under it: 0x5967D6 calls
+0x47C884 (`int thiscall(unit actions, id, proto, player, vector*, bool within range, 0, 0)`; 15 is attack). It asks "within
+range", and 0x489ECC heeds that only for a unit that cannot move (its vtable `+8Ch`), as a building. A cannon deployed with a
+speed of 0 is one, so it answered nothing beyond its range. The call is replaced: when the answer is not an attack and the unit
+is listed, it is asked again without the range, and only an attack counts. Nothing else reads that answer.
+
+### keepModeChange
+
+**Why the change starts again in the stock exe.** A change of tactic is a unit action of type 2Ah: `[action+64h]` the new tactic,
+`[action+68h]` the ms gone, `[action+6Ch]` its length, `[action+70h]` its animation. Its update is FUN_004F6CA5. A right click
+makes a new order plan, and the destructor of the old one (FUN_004FFD55, 0x68C898) calls each member's vtable `+6Ch`
+(0x4947D4), which drops all it was doing, the change of mode included. In the same update the new group asks for the same
+tactic, and FUN_004F7C58 makes the action anew: 0 ms gone, the clip from its first frame. An order that arrives while a unit
+deploys at its target does not drop the action (it has no group then).
+
+**The two hooks**, both in FUN_004F6CA5 and only for the listed protos:
+- `UhcModeTimeHook` (0x4F6D1D, 9 bytes), after the update adds its time: it notes the unit, the new tactic, the ms gone and the
+  game time. Once the time is over it forgets them;
+- the shared hook of `modechange.*` (0x4F7D0E, 10 bytes), at the first update of an action, where it shows its clip: if the unit's last note is of the
+  same tactic and at most 100 ms of game time old, the action gets the ms gone. When the unit still shows the same animation, the
+  call that shows it (0x48713C) is skipped, so the clip and all that hangs from it go on (continue 0x4F7D3A); otherwise it is
+  shown and set to that point.
+
+`turretArc` holds the same action at 0x4F6CDB while its unit turns on its feet, only while 0 ms are gone. An action that goes
+on has more, so the unit does not turn again. What decides is the unit, the tactic and the game's clock, never what is drawn.
+
+`<length>` is read as a whole number of seconds: `2.5` gives 2000 ms, and the clip's pace is set to fit.
+
+### modeCheer
+
+**When a unit celebrates.** The end of a battle (FUN_00502B97, called from the battle manager at 0x4CBA8D) goes over the units
+left in it, `[battle+34h]`, count `[battle+38h]`, 1Ch each: living ones that took part. With ten or more of them (0x4E2D02) it
+asks each one's side what it has destroyed (0x7A96E2: the sum of `<bounty>` of the enemies killed), and 75 or more (0x64AB57, the
+number at 0xC09E40) starts the idle action with a celebration (0x48CCC0) for every unit of that side that is idle at that moment.
+
+**Which animation.** The idle action's update is 0x4893AF. While flag 18h is set it goes to 0x6AAD13, which looks up the
+animation `Cheer` by that fixed name (0x49DCD4), shows it at a pace of 0.75 to 1.25 drawn from the synced random numbers, and goes back
+to idle when the clip ends; with no such animation it stands idle at once. Idle, bored, walk, attack and death come from the
+tactic; this one does not, so a cannon that celebrates deployed shows the clip of its crew on the march.
+
+**The change.** The call at 0x6AAD29 goes to `CheerOfMode`, a function with the same arguments: it asks for the name of the unit's
+current tactic with `_cheer` first, and for `Cheer` when the model has none. The site is reached only by a unit that celebrates.
+The update asks again each time and compares, and the answer cannot change under it: a change of tactic ends the idle action.
+
+**Multiplayer.** The end of the clip ends the celebration, so its length decides when the unit is plainly idle again: every
+player needs the same line and the same anim files.
+
+### hideInactiveMode
+
+FUN_00996A04 fills the row of modes: it writes the title (string 24283), then goes over the modes of `battle.xml` (`[world+580h]`),
+finds each one's tactic in the unit's set (`[proto+44h]`), and leaves it out when bit 0 of the tactic, `<active>`, is 0 (0x48D1AA).
+For the mode in use it skips that test (0x996C11). Two hooks, both only for the listed protos: 0x996C0F (6 bytes) makes the test for
+the mode in use too, and 0x996A2D (10 bytes), before the title, leaves the function when no tactic of the unit is active.
+
+### fadeAttached
+
+A model is drawn by 0x40D12F (`thiscall(visual, matrix, bool)`, `ret 8`): first its own meshes, then, one after another, the models
+hung on it by the `<attach>` of the clip it shows (the loop at 0x40E34F: visuals `[visual+24h]`, count `[visual+28h]`, their
+definitions `[[visual+0A8h]+10h]`, whose `+14h` and `+1Ch` are `frombone` and `tobone`, numbers of the table of bone names 0xD6F478).
+Every model is drawn in the renderer's current mode, `[[0C66044h]+7514h]`: 2 is the pass of the shadows, 9 draws with the share of the
+colour that 0x44ED02 sets (0 to 255). The game uses mode 9 only for whole units: a building being placed, a body that goes.
+
+The key replaces the call at 0x40E52D that draws one hung model. When the visual it hangs on is of a listed unit and shows the
+listed clip, and the definition's `tobone` is the listed bone, the share comes from the clip's own time (`[visual+8]`), with a soft
+start and end: the hook sets mode 9 and the colour, draws, and puts the mode back, as the game does after a unit that fades.
+At 0 it does not draw. In the pass of the shadows, and when the unit itself is fading, the model is whole or absent, at one half.
+The world tick keeps the visuals of the listed units; with none of them in the game the hook is one comparison.
+
+### hitchBehind
+
+**What the stock exe does.** At the end of a change of tactic (unit action 2Ah) FUN_004F6CA5 calls 0x4F7389 (`thiscall(actions, tactic)`, `ret 4`)
+at 0x4F7513. The unit's place and heading stay as they are, while its model goes from one whose gun points along the heading to one
+whose gun points against it.
+
+**The key** replaces that call. After the stock function, when the unit is listed and has just come to its tactic `Limber`, it is
+turned half round and set back:
+- *The place* goes through the game's own setter, 0x48CE2D (`thiscall(unit, const float place[3])`, `ret 4`), the one a step of a
+  walking group and the teleport command use. It fills the unit's pending record (`[unit+48h]`, made by 0x482CC9: place `+0`, forward `+0Ch`,
+  up `+18h`, right `+24h`), which the unit takes over in its next update. The key writes the forward and the right there too, and the way
+  the mover wants to look (`[[unit+4Ch]+18h]`), so the unit does not turn back.
+- *The drawing.* The next clip comes in with a crossfade of 0.25 s, between a pose made for the old heading and one made for
+  the new. The clip of the change has turned its root bone round before its end, so that only the root differs. From the update in which the unit
+  is seen to look the new way, the root bone of its model and of those hung on it is held at rest after the game samples a pose
+  (the shared Granny observer), for 600 ms of game time. Not before: the frame drawn between the call and that update still has the old
+  place.
+- *Other keys:* `towBend` is told (`Placed`), and `towTurn` does not give a listed unit the heading its carriage had. `moveStartAnimation` with
+  `blend` takes a jump of 1.5 m or of a right angle in one update for what it is, a unit set elsewhere, and draws no steps for it.
+
+The turn depends on the unit, its tactic and its place alone. A game saved within the 600 ms and loaded draws the crossfade without the
+held root.
+
+**The clip that leaves the gun where it stands** (the third value). A change out of `Limber` starts at 0x4F7D0E, where the shared hook of
+`modechange.*` lets the key write another animation to `[action+70h]` before the game shows it:
+- `[action+14h]` is what the change is made for: the ID of the unit to attack, -1 for a mode button. With one ahead (its direction times the unit's
+  forward is above 0) the tactic's own clip plays. With none, or with one level with the unit or behind it, the named clip does.
+- As the change ends, `[action+70h]` of the action that is ending (`[actions+24h]`) tells which clip it was, so a game saved in the middle of
+  a change and loaded ends it as it should. With the named one the unit is turned round and set back by the very same step: half a
+  turn about the hitch is its own way back.
+- A change that `keepModeChange` goes on with keeps the clip it began with, wherever the new target is.
+
 ### attackOrderApproach
 
 **Attack orders in the stock exe.** A work order on a unit (a right-click on an enemy, a trigger's `trUnitDoWorkOnUnit`,
@@ -7295,6 +7608,25 @@ configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtiller
     attack on the first enemy that comes into its line of sight, an attack-move. The move starts on the watch's first
     look, one update later: a move started in the plan update was cancelled when the ended plan let its group go later in
     the same update (measured: it lasted 40 ms).
+- **A unit that turns on its feet before it deploys** (a `turretArc` unit whose aim file has a `STND` section;
+  `src/turretunits.h`):
+  - *limbered, target alive:* left to the stock update. It deploys the moment its work starts, so started at its line of
+    sight (26 m, range 22) it lay down there and crawled the last 4 m;
+  - *target dead, deployed:* a candidate out of its range counts 100 m farther and one it must turn for 8 m farther, so it
+    first takes what it can hit without turning, then what it can hit, and crawls toward what it only sees. With no enemy
+    in sight it stays where it lies;
+  - *where it looks:* its line of sight, or 4 m past its range when that is more (the zamburak sees 17 m and fires 18), at what
+    its player sees;
+  - *the enemy it takes is out of range:* it walks straight to a metre inside its range, limbered or lying, then attacks. Lying,
+    its attack's own approach once picked a stand point behind its neighbours: 9 s round them to gain 1.4 m;
+  - *its order over before its target died:* the plan is done as soon as its members work, so for a unit already in range at
+    the order the "target dead" step above never came: the unit sat out the rest of its reload (3 s) and the stock search
+    then took any enemy in range, a turn of 153° included, and none it only saw. So each member of such a unit's order
+    (states 0, 0Bh and 0FFh) is noted with its target, and the world tick looks at it every update until that target dies.
+    A plan not updated for 100 ms counts as over; then the unit makes the choice above at once, and again after each kill.
+    One that does something else in the meantime (an order of its player) is dropped;
+  - *its stance* (`[manager+0C9h]`: 0 aggressive, 1 defensive, 2 passive, 3 stand ground; the leash's switch 0x48CA54): in
+    Stand Ground only what is in its range counts, in Passive nothing does.
 - **An approach that gives up.** The watch also follows the units that attack. Measured on the middle cannon of a line,
   hemmed in by its neighbours: the stand point its approach picked lay sideways, it drove 5 m away from the target for
   3.4 s, then the attack ended with the target alive (and the leash walked it back).
@@ -7304,6 +7636,18 @@ configured abstract types are handled (the is-a test 0x44D7FA; `AbstractArtiller
     an enemy already in range, so it does not take the same sideways stand point again.
   - The watch drops a unit when its target dies after it fought, when it arrives with nothing in sight, when its player
     gives it an order, after 8 starts, or 40 s after the death. A new world empties the list.
+
+- **A camel that stops half way** (the same `turretArc` units, limbered, in state 0). Stock leaves a member in state 0 when its
+  group move ends early, against a neighbour that stands or lies in its way: it then waits there, out of range, until the
+  target dies. Measured with 25 groups of three, one order each: 3 of 75 camels without any key, 8 of 75 in tighter groups.
+  A member that stands idle for 100 ms joins the group move again (the plan's setter with state 0), and every second time
+  walks straight to its range. One that has not moved 0.2 m in 700 ms although its move goes on walks straight too (seen once
+  in a film: 13 s behind two camels that lay in its way). `ResumeHalted`, at most 12 times for one target. With it, all 75
+  fired, in three runs.
+- **What a limbered camel can attack.** The game's question 0x489ECC is always "no" for a limbered `turretArc` unit
+  (measured), also for its Bombard tactic. So for one that still walked when its target died, `NearestEnemy` asks what that
+  function asks, on the attack of the order: the target's abstract type 0Eh (0x44CAC4), the attack's `<rate>` for it (0x487C45) and a
+  tactic's `<attacktype>` (0x488945, `[tactic+170h]`). Before that it saw no enemy and walked to the rubble of its target.
 
 **Why it is safe.** The wrapper calls the stock update with the same `this` and no arguments, as the slot's callers do; the
 member setter, the completion path, the work order and the move are the stock functions, with the arguments the stock code
@@ -7416,6 +7760,7 @@ idle. The second is the angle at the hitch. The game keeps the direction the tow
 nearer to the unit's at every update, so it bends less the faster the game draws. The tick keeps the angle itself, with a
 time constant of 650 ms and at most 90 degrees while the unit turns and of 140 ms once it has turned (at most 260
 degrees a second, so a right angle is straight in about half a second), and writes the direction that the game's 3 % turns into it.
+Both are in `src/features/towbend.cpp`, shared with [`towBend`](#towbend).
 
 The optional seventh argument `pmSteps` registers a shared Granny sample observer for
 a flat 24-bone character rig. The world tick discovers matching units twice a second.
@@ -7434,6 +7779,96 @@ resets on a tactic change. It sends no commands. The selection ellipse is drawn 
 the unit's heading and so leads the figure during a turn; the code that draws it is
 not located (the decal effects are loaded at `0x7F0CE3`). The transport rig uses authored
 transition clips from the tactic file. See `grannyhooks.cpp` for the shared callback.
+
+### towBend
+
+What `blend` does in tow, described above, for any proto, with one difference: the angle at the hitch goes by the way the
+unit has moved and not by the clock. The piece is a trailer with its axle 1.7 m behind the hitch, which is at the unit's
+position. The axle cannot slide sideways, so at each update the piece turns by the hitch's movement across it divided by
+that length, and the unit's own turn adds to the angle, up to 65 degrees. A step of 1.5 m or more is a unit placed
+somewhere else and turns nothing. A unit that stands (under 0.6 m/s, weighed in over 120 ms) has no such movement, so there the
+piece comes round behind it by the clock, at up to 63 degrees a second and slower at the end. A unit with another component for the model that
+unhitches needs the same mesh names behind the hitch in it, to start as bent as the towed one was. Out of the tactic `Limber`, and while it changes mode, the angle goes to zero by the clock,
+in a third of a second, and turns add nothing to it. A unit that dies falls as bent as it was. The walk animation until
+the turn ends is the same; the turn has ended when the unit has turned slower than 17 degrees a second for 120 ms,
+because the game does not turn it at every update. `src/features/towbend.cpp` holds both; `moveStartAnimation` calls `Follow` for its own unit
+from its own tick, except for a unit that this key lists (`Listed`). `Placed` tells it that a unit is about to be turned and set
+elsewhere (`hitchBehind`): the piece then takes the new heading at once and is not bent.
+
+**A carriage with a turret** (`src/features/towstand.cpp`). The game turns a deployed unit to its target at about 170
+degrees a second, and the whole model with it. When the model has the bones `bone_hold` and `bone_dome`, the key undoes
+that turn for the carriage. The tick keeps the angle between the carriage and the unit: each turn of the unit is taken
+off it, so the carriage stays where it points. A Granny sample observer (`grannyhooks.cpp`) writes the angle into
+`bone_hold` of the sampled pose and the turret's into `bone_dome`, before the game draws the model or asks for a bone. So
+what is attached to the carriage stays with it, and the shot leaves from the turret.
+
+- **The turret:** ready to fire it looks where the unit looks. The key remembers that angle, from the carriage, and in tow
+  it stays there. In the next change of mode it goes from there to the target by the shorter way round. How far it has
+  gone goes by its turn in the clip, from 0 (in tow) to 180 degrees (ready to fire).
+- **Back in tow:** the carriage stays where it stood until the unit moves (more than 0.3 m a second). Then its angle eases
+  to zero at 90 degrees a second, and turns the piece behind the hitch as any other turn does. The walk animation that
+  lasts until a turn ends counts this turn too.
+- The change of mode is the action of type 42 (2Ah); while it lasts the tactic index keeps the old mode.
+
+The key writes no code. Its world tick goes through the world's unit list (`[world+0Ch]`, count at `+10h`) twice a second
+to find units whose proto name (`[[unit+5Ch]+10h]`) is listed, and follows those at every update while they are not
+inside another unit. It keeps the last heading, the angle and the walk of each one by unit ID, and starts again
+when the world changes or its clock goes back.
+
+It reads the world's clock and the unit's heading, and writes only the direction of the towed piece (`[visual+6Ch]`), the
+sampled poses, the animation rate (`[unit+0B0h]`) and the idle action's substitute animation (`[action+78h]`), for the units of every player
+and the same on every machine.
+
+### towTurn
+
+**How a team turns in the stock exe.** The step of a member of a walking group (FUN_004FA03B) moves it straight toward its
+place in the formation, at once and at full pace, whatever way it looks. Its heading follows at the proto's `TurnRate`: 3
+radians a second for the `Fahrpanzer`. The horse is drawn 2.33 m ahead of the unit's position, so in a turn of 90 degrees
+it goes 4 m sideways in half a second while the piece slides across its wheels.
+
+**The step** (`TowTurnStep`, through the shared `AddMemberStep`: 0x4FA335, and 0x6A9DC5 for a member ahead of its place). It has the unit vector
+the member is about to step along and its pace, and changes both:
+- *Where it aims:* not at its place but at the line that place goes along (the group's direction, 0x480FC2), 4.5 m farther on
+  (or as far as it is from that line, when that is more), or at the end of the way (0x4FA8F8). A unit that chases a place that moves never comes parallel to it.
+- *How it turns:* from its own heading toward that point, by no more than the key's rate. The rate builds up in 180 ms and
+  falls in the last 150 ms. With more than 137 degrees to go it keeps the side it began, since both are as good; it takes the shorter one when it begins.
+- *How fast it goes:* its own pace in the group (0x4F9BCB), 30 % of it more for each metre it is behind its place, up to one
+  half, which is also stock's limit; not while it has more than 20 degrees to turn. Ahead of its place it goes slower, by a tenth
+  for each metre, down to 0.7. One that is far ahead goes slower still, down to 0.4, by its own way left over its place's, so that
+  both arrive together. In the turn it goes up to a quarter slower, and slower still when it could not reach the end of the way
+  in such a curve.
+- The last metre is the stock step, straight to its place. Left alone the unit would then turn, standing, toward where the last few
+  centimetres of that way went, by up to 65 degrees. It turns to the group's way instead, and stays so until its next step.
+
+**The heading.** After the step the mover turns the unit on its own (`TurnRate`) and takes back most of it. The step
+keeps the heading it chose, and the world tick, at the end of the same update, puts it back (`[unit+20h]`, `+38h`). A heading
+read from outside in the middle of an update is therefore up to 13 degrees off; what is drawn is not.
+
+**The group waits** (`UhcTowTurnHold`, 0x4FAAB5, in FUN_004FAA5D). The places go on by themselves while a member turns: they
+were 10 m ahead after half a turn. When the first of the members is over 0.5 m behind along the way, and so all of them, the pace
+the group eases toward (`[group+80h]`) goes down, to 0.15 of it at 3.5 m. One that is left behind alone stops nobody: it runs. In a
+group with a unit of another proto the pace stays as it is, since those are in their places.
+
+**Only in tow.** The step, and the count of the members that are behind, look at the tactic: a listed unit that is deployed and can move
+walks as the game has it.
+
+**Standing and hitching up.** A turn on the spot goes by the same rate, in the tick. A unit that is hitched up again takes the
+heading it had when it was unhitched, which is where its carriage points, and turns from there. One of `hitchBehind` has its heading from that key.
+
+**The walk.** The team goes round the unit's position, so it is faster than the unit. The rate of its clip (`[unit+0B0h]`)
+is raised to its own pace, by 1.4 at most, from the speed of the walk, the jog or the run that is shown.
+
+**The clips of a turn.** With two clip names in the line, each piece the unit carries (`[visual+24h]`, count `+28h`) that shows
+the unit's walk takes one of them while the shafts swing it sideways by more than 0.32 of its forward pace, and goes back
+under 0.21; both are evened over 60 ms. It does not while the unit jogs or runs, whose clips have other beats. The clip is shown on that piece alone (0x4264C3, a crossfade of a quarter of a
+second), with the clock of the walk (`[visual+8]`) and its flag to repeat (`[visual+10h]`), so a clip with the same beats takes over in the middle of a stride. The
+clip's number comes from the piece's own anim file: 0x49DCD4 takes a unit and reads only its visual, so it gets a block with
+the piece's visual at `+60h`. When the unit's own animation changes, the game sets the new one on its pieces, and that ends the turn's clip.
+
+The simulation part reads the unit, its group and the world's clock, nothing of what is drawn.
+
+Measured in game (2026-12-25): one `Fahrpanzer` turns 90 degrees in 1.6 s and 180 in 3 s. Twelve of them ordered together round
+three corners at 4 m/s: the hindmost ran at 4.1 to 5.6 m/s and all were in their places again 2.7 to 4.1 s after the order.
 
 ### autoScout
 
@@ -8393,7 +8828,8 @@ With the key, two interleaved 150 s A/B pairs on the mod's save went from 12 and
 [rendererOption](#rendereroption), "The virtual options"). The keys that may be named are a table in `menuoptions.cpp`
 (`kMenuSwitches`: the key, its field's `<name>` and whether it is live), today `bufferedFileReads`
 (`OptionBufferedReads`), `fastVertexFill` (`OptionFastVertexFill`), `fastLastInLine` (`OptionFastLastInLine`) and the
-live `displayedRange` (`OptionDisplayedRange`); another key that changes nothing of the simulation takes one line there.
+live `displayedRange` (`OptionDisplayedRange`), `overlappingGroups` (`OptionOverlappingGroups`) and `filledDecals`
+(`OptionFilledDecals`); another key that changes nothing of the simulation takes one line there.
 
 It runs in `ApplyFeatures` after the cfg is read and before the first key of `kFeatures`, and edits the cfg those keys
 then see:
@@ -9097,6 +9533,83 @@ registered at 0x530D50):
   each). Measured over 249 units: 18 to 19 µs per count on average, 257 µs at most: about 0.2 ms per second of game
   time.
 
+### filledDecals
+
+**Why it exists.** Many units have no player colour in their textures, and then nothing on screen says whose they are:
+the stock game shows the circle in the owner's colour only under selected units. <!-- private -->WoL request #155.
+
+**How the stock draws the circles** (REA, 2026-12-25). Each unit has a ground decal with two pictures from its anim file: the shadow
+(`<Texture>`) and the selection (`<SelectedTexture>`). Every frame FUN_0045CF72 walks the units in view and for each one:
+- `0x44F1CB` brings the decal up to date and stores in it (`[[decal+84h]]`, a texture handle) the picture of the
+  selection when the unit is selected, else −1;
+- `0x44E641` asks again whether the unit is selected, at `0x45D272` for a decal on land and at `0x4BD225` for one on
+  water. With a yes, and the selection being shown (`[selection+38h]`), the decal goes into its owner's list;
+- the lists are drawn later, one per player, the picture multiplied by the player's colour and blended by its alpha.
+
+**What it does.** Both calls go to one hook (`WriteCall`). It asks the stock question, and for a unit that has a circle
+it stores the picture itself and answers yes:
+- selected: the picture's filled version, the file `art\<picture>_filled.ddt`;
+- not selected: the unit's own picture, read from the decal's definition (`[def+18h]`).
+
+A unit has a circle when it belongs to a player (not Gaia), has hit points left, its proto can be selected (flag 0Ch,
+which `NotSelectable` clears) and is a `UnitClass`, an `AbstractWagon` or a `Herdable`, and not a `Building`. The answer
+is kept per proto until the next database load. Every other unit gets the stock answer.
+
+**The filled picture.** The stock handle gives the picture's name (the texture manager's entry, `[entry+4]`), the name
+gives the file, and `0x58E3EB` its handle; the pair is kept by handle. That function makes an entry for a file that does
+not exist, so the file is looked for first: without it the plain filled circle is used, and without that one the empty
+picture. The pictures are new files beside the stock ones, so no anim file changes.
+
+**What it cannot give away.** The walk only has the units the local player sees: under the fog, or in stealth for an
+enemy, a unit is not in it. A dead unit has no hit points left and loses its circle as it falls.
+
+**A unit with no picture.** When the part of the anim file in use has no `<Decal>` the definition is null. The decal then
+has no size either, so nothing can be drawn: the unit shows no circle, as when it is selected in the stock game. `log`
+names each one.
+
+**The switch.** `filledDecals` is a live name of [menuOptions](#menuoptions) (`OptionFilledDecals`): the hook is always
+written and jumps straight to the stock function while it is off.
+
+**Why it is safe.** Drawing only: nothing of the simulation is written, and what is drawn is decided on each PC. The
+picture is stored anew for every unit in every frame by the stock code just before, so nothing is left behind when the
+option goes off.
+
+### overlappingGroups
+
+**Why it exists.** The stock game keeps a unit in one control group: adding it to another takes it out of the first.
+<!-- private -->WoL request #154.
+
+**How the stock keeps the groups** (REA, 2026-12-25: `ev_eefed7b0…` 0x93197B, `ev_a741a55f…` 0x4716FC, `ev_8cc3b45f…`
+0x471766, `ev_b9cb33a0…` 0x8EB6F8, `ev_baff6975…` 0x92FC1A). The local selection object has ten int lists of unit IDs,
+`[selection+48h]`, one per group; they are the local player's own and only on that machine. The keys, the buttons on
+screen, the "look at" and the save read one list each, so none of them needs a unit to be in only one.
+- The add, `0x93197B(selection, handle*, group)`, checks the unit (it exists, it is the local player's, and its proto
+  has flag 0 or 2), calls the take-out `0x4716FC` and appends the ID to the group's list. It also sends one network
+  command (`0x569647`): the unit joins the army that stands for the group in the simulation.
+- The take-out `0x4716FC` (→ `0x471766`) sends the command that takes the unit out of its army and then removes its ID
+  from all ten lists. That second half is what keeps a unit to one group.
+- The replacement of a unit by one of another type, `0x8EB6F8`, asks for the old unit's group (`0x92FC1A`, by its
+  army), takes it out, creates the new one and adds it to that group.
+
+**What it does.** Three calls are redirected (`WriteCall`), nothing else:
+- `0x931A50`, the take-out inside the add. With the switch on, `[selection+48h]` points for the length of the call at an
+  array whose lists are empty but for the group being joined, so the stock code finds the unit in none of the others.
+  The commands it sends are the stock ones: the unit's army is that of its last group, as in the stock game, and the
+  simulation cannot tell whether the option is on.
+- `0x8EB846`, the question for the old unit's group: every list that has the unit is noted. When the army's own group
+  was made again without the unit and it is still in another, that one is the answer.
+- `0x8EB8E7`, the add of the new unit: after the stock add, the ID goes into the other lists noted. If the stock add
+  refuses the unit (a proto that cannot be grouped), it joins none.
+
+A dead unit, a unit that changes owner and "remove from any group" go through the take-out from other places, which stay
+stock: all ten lists.
+
+**The switch.** `overlappingGroups` is a live name of [menuOptions](#menuoptions) (`OptionOverlappingGroups`): the hooks
+are always written, and `g_enabled` picks the stock take-out or the one above.
+
+**Why it is safe.** Interface only: the lists are not part of the simulation, and the commands are the stock ones in the
+stock order. Nothing runs per frame. The three calls are cold: a key press or a replacement.
+
 ### cultureUI
 
 **Why it exists.** The stock game has one in-game interface for every civ, but for the resource panel, which has
@@ -9389,7 +9902,7 @@ Films: [with the pie](media/progressPie-wol.gif), [control, key absent](media/pr
 - **The same result, fewer steps** (`fastLastInLine`): computes the bits the stock loop writes, with the stock tests,
   skipping only tests that cannot pass; the tests write nothing. `verify` compares every bit with the stock loop.
 - **Interface only** (`abilitySlots`, `wonderPanelSkipAuras`, `customHotkeyContexts`,
-  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`): change only what the local player sees or which keys
+  `overhealHitpointBars`, `showGatherRate`, `nativePreview`, `displayedRange`, `overlappingGroups`, `filledDecals`): change only what the local player sees or which keys
   work; every button or key sends the same command as stock. `showGatherRate`'s record hook runs in
   the gather code on every machine, but only copies values into the DLL's own memory.
 - **Logs never feed back:** every `log` option only writes `UHC.log`; its dedupe tables decide

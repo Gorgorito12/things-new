@@ -20,6 +20,7 @@ Outcome ApplyRemoveConversionRestriction(const Config& config);
 Outcome ApplyIgnoreRegistryPath(const Config& config);
 Outcome ApplyDeckCardCount(const Config& config);
 Outcome ApplyCivDeckSize(const Config& config);
+Outcome ApplyTrimDecks(const Config& config);
 Outcome ApplyPopLimit(const Config& config);
 Outcome ApplyDecimalPopulation(const Config& config);
 Outcome ApplyNoAiLimit(const Config& config);
@@ -55,8 +56,10 @@ Outcome ApplyRandomCost(const Config& config);
 Outcome ApplyTrainBatchSize(const Config& config);
 Outcome ApplyRoundRobinTrain(const Config& config);
 Outcome ApplyIncreasingTrainBlocks(const Config& config);
+Outcome ApplyTrainTimeIncrease(const Config& config);
 Outcome ApplyCivNotDeleteable(const Config& config);
 Outcome ApplyLevyMessages(const Config& config);
+Outcome ApplyPopCapBuildMessage(const Config& config);
 Outcome ApplyResearchInAllSelected(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
 Outcome ApplyTimedTechs(const Config& config);
@@ -95,6 +98,15 @@ Outcome ApplyCantBeSlowed(const Config& config);
 Outcome ApplyStealthTargeting(const Config& config);
 Outcome ApplyAutoScout(const Config& config);
 Outcome ApplyMoveStart(const Config& config);
+Outcome ApplyTowBend(const Config& config);
+Outcome ApplyTowTurn(const Config& config);
+Outcome ApplyHitchToMove(const Config& config);
+Outcome ApplyKeepModeChange(const Config& config);
+Outcome ApplyModeCheer(const Config& config);
+Outcome ApplyHitchBehind(const Config& config);
+Outcome ApplyHideInactiveMode(const Config& config);
+Outcome ApplyFadeAttached(const Config& config);
+Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
 Outcome ApplyHerdWalkAwayFix(const Config& config);
@@ -153,6 +165,7 @@ Outcome ApplyNoTrainNearEnemyTc(const Config& config);
 Outcome ApplyOverhealHitpointBars(const Config& config);
 Outcome ApplyOverhealSources(const Config& config);
 Outcome ApplyOverhealDecay(const Config& config);
+Outcome ApplyHealHitpointBars(const Config& config);
 Outcome ApplySteadyHitpointBars(const Config& config);
 Outcome ApplyInventoryBars(const Config& config);
 Outcome ApplyShowGatherRate(const Config& config);
@@ -239,6 +252,8 @@ float GatherAuraFactorFor(const char* unit, const char* targetProto, std::int32_
 bool GatherBothRates(const char* world, const char* unit, std::int32_t* resources, float* rates, std::int32_t maxCount,
                      std::int32_t* outCount, std::int32_t* outTarget = nullptr);
 Outcome ApplySelectFattened(const Config& config);
+Outcome ApplyOverlappingGroups(const Config& config);
+Outcome ApplyFilledDecals(const Config& config);
 Outcome ApplyProgressPieDemo(const Config& config);
 Outcome ApplyNurseryFactor(const Config& config);
 Outcome ApplyGarrisonConvert(const Config& config);
@@ -257,6 +272,8 @@ inline constexpr Feature kFeatures[] = {
     {"deckCardCount", ApplyDeckCardCount},
     // Runs the stock body, so any order with deckCardCount works; the hook is on the head, outside its bytes.
     {"civDeckSize", ApplyCivDeckSize},
+    // After civDeckSize: it cuts a deck to the limit that key lowers.
+    {"trimDecks", ApplyTrimDecks},
     {"basePop/extraPop", ApplyPopLimit},
     // After basePop/extraPop: it scales their cap hook, and installs it when they did not.
     {"decimalPopulation", ApplyDecimalPopulation},
@@ -329,9 +346,14 @@ inline constexpr Feature kFeatures[] = {
     {"trainBatchSize", ApplyTrainBatchSize},
     {"roundRobinTrain", ApplyRoundRobinTrain},
     {"increasingTrainBlocks", ApplyIncreasingTrainBlocks},
+    // After roundRobinTrain and increasingTrainBlocks: its enqueue observer and points filter run after theirs, so it
+    // scales the time they give (a block's whole time).
+    {"trainTimeIncrease", ApplyTrainTimeIncrease},
     {"civNotDeleteable", ApplyCivNotDeleteable},
     // No order constraint: the only key that writes 0x7FBC8D, 0x94D120 and 0x9D5743.
     {"levyMessages", ApplyLevyMessages},
+    // No order constraint: the only key that writes 0x7D7D72, 0x7D7DB4 and 0x7D7E89 (annexFacing hooks 0x7D7CF1, before them).
+    {"popCapBuildMessage", ApplyPopCapBuildMessage},
     // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
     // through the shared flag hook.
     {"researchInAllSelected", ApplyResearchInAllSelected},
@@ -407,6 +429,7 @@ inline constexpr Feature kFeatures[] = {
     {"researchOnTheMove", ApplyResearchOnTheMove},
     {"transformChecks", ApplyTransformChecks},
     {"customWalls", ApplyCustomWalls},
+    // No order constraint: what it verifies of the launch call ends before 0x4999B9, which returningProjectile replaces.
     {"directionalAttack", ApplyDirectionalAttack},
     {"techRenameEffect/enableTechRenameEffect", ApplyTechRenameEffect},
     // Its sites are its own (the shared AddTechTechSubtype hooks 0x94BC7A, 0x94BD53, 0x7F7FE0); it shares the
@@ -500,6 +523,8 @@ inline constexpr Feature kFeatures[] = {
     {"passiveAbilities", ApplyPassiveAbilities},
     // No order constraint: it writes no site; the launch it calls (0x499422) is never hooked at its head.
     {"movingAttack", ApplyMovingAttack},
+    // After overhealSources, whose HealTickAdd check covers the seven bytes this key replaces right after the tick's add.
+    {"healHitpointBars", ApplyHealHitpointBars},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -535,6 +560,26 @@ inline constexpr Feature kFeatures[] = {
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
     {"nurseryFactor", ApplyNurseryFactor},
     {"moveStartAnimation", ApplyMoveStart},
+    // Before towBend: it sets the heading that key draws from, in the same tick.
+    {"towTurn", ApplyTowTurn},
+    // No order constraint with moveStartAnimation: its `blend` option leaves a unit that this key lists to it.
+    {"towBend", ApplyTowBend},
+    // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
+    {"hideInactiveMode", ApplyHideInactiveMode},
+    // No order constraint: its own site, the call that draws a hung model.
+    {"fadeAttached", ApplyFadeAttached},
+    // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
+    {"groupKeepsPace", ApplyGroupKeepsPace},
+    // No order constraint: its own site in the group update's member loop.
+    {"hitchToMove", ApplyHitchToMove},
+    // keepModeChange: 0x4F6D1D is its own, 0x4F7D0E the shared hook of modechange.h; turretArc's hook 0x4F6CDB lies between them and
+    // is not touched.
+    {"keepModeChange", ApplyKeepModeChange},
+    // No order constraint: its own site, the call that ends a change of mode, and the shared hook where one starts, which picks
+    // the clip before keepModeChange goes on with it, whatever their order here.
+    {"hitchBehind", ApplyHitchBehind},
+    // No order constraint: its own site, a call that only a celebrating unit makes.
+    {"modeCheer", ApplyModeCheer},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.
@@ -580,6 +625,10 @@ inline constexpr Feature kFeatures[] = {
     {"cultureUI", ApplyCultureUi},
     // After rendererOption: it shows its button from the Present of whichever Direct3DCreate9 the game gets.
     {"selectFattened", ApplySelectFattened},
+    // No order constraint: the only key that writes 0x931A50, 0x8EB846 and 0x8EB8E7.
+    {"overlappingGroups", ApplyOverlappingGroups},
+    // No order constraint: the only key that writes 0x45D272 and 0x4BD225.
+    {"filledDecals", ApplyFilledDecals},
     // Dev key: the test bed of the shared progress pie (progresspie.h), an observer of the shared panel tail.
     {"progressPieDemo", ApplyProgressPieDemo},
     // Last: plugins load once every other hook is in place.
@@ -590,7 +639,7 @@ inline constexpr Feature kFeatures[] = {
 inline constexpr const char* kHandledKeys[] = {
     "customabstracttypes",
     "agefiveshipments", "resendablecards", "quickarrivalcards", "freeunitsperbuilding",
-    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "basepop", "extrapop",
+    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "trimdecks", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
@@ -601,12 +650,12 @@ inline constexpr const char* kHandledKeys[] = {
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
-    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
+    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "nurseryfactor", "movestartanimation", "progresspiedemo",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
+    "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };
 
 }  // namespace uhc

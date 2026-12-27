@@ -7,8 +7,8 @@
 		<ObstructionRadiusX>0.9900</ObstructionRadiusX>
 		<ObstructionRadiusZ>0.9900</ObstructionRadiusZ>
 		<FormationCategory>Protected</FormationCategory>
-		<MaxVelocity>4.0000</MaxVelocity>
-		<MaxRunVelocity>6.0000</MaxRunVelocity>
+		<MaxVelocity>2.5000</MaxVelocity>
+		<MaxRunVelocity>4.5000</MaxRunVelocity>
 		<MovementType>land</MovementType>
 		<TurnRate>3.0000</TurnRate>
 		<AnimFile>WoL\units\artillery\leather_cannon\leather_cannon.xml</AnimFile>

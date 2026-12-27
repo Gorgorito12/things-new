@@ -224,6 +224,7 @@ randomMapPick [<recent>]      default 5, from 0 to 50
 | [`snareOnlyHitUnit`](#snareonlyhitunit) | A snared unit no longer slows the group it moves with; only the hit unit slows. | **new** | Nothing. | confirmed (single player) |
 | [`handChargeRetarget`](#handchargeretarget) | Experimental: a hand attacker stuck behind the riders already on its target switches to the nearest enemy that still has room around it; no clear measured gain in seven test scenes. | **new** | Nothing. | experimental (single player); no clear measured gain |
 | [`rofFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`stunMovingTargetFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`noDamageOnUnbuiltFoundations`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix), [`fallenHeroTacticsFix`](#roffix-stunmovingtargetfix-nodamageonunbuiltfoundations-and-fallenherotacticsfix) | Four small combat fixes: orders keep the attack timer, stuns survive a moving target, unbuilt foundations take no damage, units keep their tactic when knocked out. | always on | Nothing. | applied, effects not seen yet |
+| [`modeCheer`](#modecheer) | A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | **new** | The pack of each unit that needs a new animation. | confirmed (single player) |
 | [`impactBoneFix`](#impactbonefix) | An impact effect that is a visual (the `<wood>` of `cannon.impacteffect`) shows on the building it hits, not over the whole screen, when the model's impact bones are scaled. | **new** | Nothing. | confirmed (single player) |
 
 #### civlessPlayerGuard
@@ -464,7 +465,7 @@ stealthTargeting [log]
 
 *Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on.*
 
-**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Saturday 2026-11-28 13:54
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Friday 2026-12-25 14:06
 
 ![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
 
@@ -476,6 +477,18 @@ their range):* each cannon rolls up to its range and fires; when the wagon dies,
 
 *In WoL, key off (the same scene):* the cannons that are out of range slide sideways into a clump, turn back, and drive
 to where the wagon stood, well past their range, before they fire. [Full video (MP4)](media/attackOrderApproach-wol-control.mp4).
+
+![attackOrderApproach with camels that lie down](media/attackOrderApproach-camels-wol.gif)
+
+*In WoL (filmed on 2026-12-25, the zamburak pack), three `MEZamburak` ordered on a House; a trigger destroys it after some 20 s of
+the game's clock, and the one behind it 8 s later:* they walk to their own range, turn on their feet and lie down facing it. When it
+is gone, the one that can hit the second House fires at it, and then all three fire at the third.
+[Full video (MP4)](media/attackOrderApproach-camels-wol.mp4).
+
+![attackOrderApproach with camels, key off](media/attackOrderApproach-camels-wol-control.gif)
+
+*In WoL, key off (the same scene, filmed on 2026-12-25): once the first two Houses are gone they lie there and leave the third one
+alone, though it is within their range.* [Full video (MP4)](media/attackOrderApproach-camels-wol-control.mp4).
 
 ```
 attackOrderApproach [Type ...] [log]
@@ -511,6 +524,12 @@ attackOrderApproach [Type ...] [log]
     attacks the first enemy that comes into its line of sight.
   - A unit whose approach gives up (a cannon hemmed in by its neighbours) steps straight toward its target and attacks again;
     if that fails too, it goes on toward that spot and attacks the first enemy in range.
+  - **The gatling camel that lies down and the zamburak** (2026-12-25; units whose [`turretArc`](modding-guide.md#turretarc) aim file has
+    a turn on their feet): they walk to their own range before they lie down, not only to where they see the target. When the
+    target dies, one that lies takes first an enemy it can hit without turning, then any it can hit, then the nearest it
+    sees; with none in sight it stays where it lies. It does so at once, without waiting for the end of its reload, and goes
+    on from one enemy to the next. In Stand Ground it takes only what is in its range; in Passive it takes nothing. One that
+    a neighbour stops half way walks on; without the key 3 of 75 stood there until the target died.
 - **Unchanged:**
   - move orders and attack-move;
   - orders on Gaia units (treasure guardians, hunts), allies, or one's own units;
@@ -580,6 +599,45 @@ each takes another wagon (the middle cannon, hemmed in, steps on and fires late)
     Limber) and fires there while wagons remain. Moving the back row on in Limber was tried: limbered, the cannons found
     no target on the way, and 13 never fired.
   - In the mixed order: one Falconet never fired in one of the two runs with the key, against none without it.
+
+#### modeCheer
+
+*A unit that celebrates while it is deployed uses the celebration made for that mode, instead of the one made for the march.*
+
+**Added:** Saturday 2026-12-26 16:21 · **Filmed in WoL:** Saturday 2026-12-26 17:15
+
+![modeCheer in WoL](media/modeCheer-wol.gif)
+
+*In WoL (2026-12-26), two `GatlingCamelDeployed` lie in Bombard, selected, and have just won a fight against `Halberdier` beside a group of
+Skirmishers. They celebrate where they are: the gunner stands beside his gun and the camel stays down. The text shows the mode and
+the animation of each copy (B and C).*
+[Full video (MP4)](media/modeCheer-wol.mp4).
+
+![modeCheer in WoL, key off](media/modeCheer-wol-control.gif)
+
+*Control: the same map and orders with the key off. The game plays `Cheer`: for the length of the clip the camels are on their feet
+with the gunner in the saddle, and then they lie down again in one frame.*
+[Full video (MP4)](media/modeCheer-wol-control.mp4).
+
+```
+modeCheer
+```
+
+- **The bug:** a unit takes its idle, bored, walk, attack and death from the mode it is in, but its celebration is always the
+  animation `Cheer`. So a cannon that celebrates in Bombard shows its crew on the march, and a gunner who stood beside his gun
+  is back in the saddle for the length of the clip. 63 anim files of WoL have a `Bombard_cheer`, the `Falconet`'s among them, that
+  the game never plays.
+- **What the key does:** in a mode named X the unit plays `X_cheer` when its model has it (`Bombard_cheer` in Bombard). Any other
+  unit celebrates as before: foot in `Volley` or `Melee` have no such animation and keep `Cheer`.
+- **For a unit of your own:** add `<anim>Bombard_cheer` to its anim file, and to the file of every model hung on it. When it
+  should not celebrate in that mode, give `Bombard_cheer` the clip of its rest, as `Fahrpanzer` does. Which animations a unit
+  needs, and when each one plays: [unit-animations.md](unit-animations.md).
+- **When units celebrate:** see [the celebration](unit-animations.md#the-celebration).
+- **Log:** `modeCheer: applied`; the first time, `hook reached: modeCheer (0x6AAD29), Bombard_cheer`.
+- **Simulation:** a celebration ends with its clip, so every player needs the same line and the same anim files.
+- **Tested in WoL** (2026-12-26, single player): `Falconet`, `IMPlasenciaCannon`, `Fahrpanzer` and both camels in Bombard against 36
+  Halberdiers. Without the key the Falconet asks for `Cheer` (animation 61); with it, for `Bombard_cheer` (158). Skirmishers in
+  Volley ask for `Cheer` both ways.
 
 #### impactBoneFix
 
@@ -1862,7 +1920,7 @@ and `perfFileLog` are for measuring, not for players: they are in [performance.m
 | [`fastVertexFill`](#fastvertexfill) | Builds the waving flags' vertices without reading back from video memory, for more frames per second when flags are on screen. | **new** | Nothing. | confirmed (single player) |
 | [`fastLastInLine`](#fastlastinline) | Removes the freeze of a third of a second after each home city shipment of any player: the game's check of which tech of each line is the last one runs through a list instead of testing every tech against every other. | **new** | Nothing. | confirmed (single player) |
 | [`rendererOption`](#rendereroption) | Adds a Renderer entry to the options menu: DirectX 9 or Vulkan, the second through DXVK for more frames per second, from the next start. | **new** | The field in `data\options.xml` and the `dxvk` folder. | confirmed (single player) |
-| [`menuOptions`](#menuoptions) | Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange` at once, also during a match. | **new** | A field per key in `data\options.xml` (the pack `wol-fixes/options-menu` adds the rings' one). | confirmed (single player) |
+| [`menuOptions`](#menuoptions) | Lets the player switch `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` on or off in the options menu, from the next start, and the range rings of `displayedRange`, the control groups of `overlappingGroups` and the circles of `filledDecals` at once, also during a match. | **new** | A field per key in `data\options.xml` (the packs `wol-fixes/options-menu`, `wol-fixes/control-groups` and `wol-fixes/filled-decals` add those of the last three). | confirmed (single player) |
 
 #### bufferedFileReads
 
@@ -2272,7 +2330,8 @@ Options with the three entries switched (Vulkan, buffered reads Off, flag drawin
 switch itself is the same dropdown as the Renderer's, filmed in [`rendererOption`](#rendereroption).
 
 ```
-menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange
+menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange,
+                                     overlappingGroups, filledDecals
 ```
 
 - **In WoL today:** `bufferedFileReads`, `fastVertexFill` and `fastLastInLine` are on or off for every player as
@@ -2283,6 +2342,9 @@ menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill
   the drawing on or off: on OK the rings of the selected units and of a building being placed come or go, in the main
   menu or during a match, with no restart. The cfg line's arguments (`noPlacement`, `log`) still hold. Until the player
   chooses, the cfg line decides as for the other keys: with the pack's `displayedRange` line, the rings start on.
+- **The control groups, at once** (2026-12-25): [`overlappingGroups`](modding-guide.md#overlappinggroups) is a live
+  switch too. Its pack writes no `overlappingGroups` line, so it starts off until the player ticks it.
+- **The circles, at once** (2026-12-25): [`filledDecals`](modding-guide.md#filleddecals), the same, with its own pack.
 - **Effect:** each key named on the line gets an Off / On entry in the options menu (Options → Graphics, next to
   [`rendererOption`](#rendereroption)'s Renderer). The choice is used from the next start and kept in
   `uhc-options.cfg` next to `UHC.log`, as the renderer's; the profile is not touched.
@@ -2295,7 +2357,8 @@ menuOptions <key> [<key> ...]        the keys: bufferedFileReads, fastVertexFill
   So the mod keeps control: it decides which keys players may switch, what each starts as, and the arguments a key
   applies with. A key switched on in the menu with no line in the cfg applies with its defaults.
 - **WoL needs:** a field per key in `data\options.xml`. The name is fixed per key (`OptionBufferedReads`,
-  `OptionFastVertexFill`, `OptionFastLastInLine`, `OptionDisplayedRange`); the label and tooltip are free text. A field
+  `OptionFastVertexFill`, `OptionFastLastInLine`, `OptionDisplayedRange`, `OptionOverlappingGroups`,
+  `OptionFilledDecals`); the label and tooltip are free text. A field
   may be a `CheckBox` (ticked = on) or a `DropDown` whose first `<value>` is Off and second On. Keep the file's Windows
   line ends: a field written with Unix line ends into WoL's `options.xml` is left off the screen with no error (seen
   2026-11-25).

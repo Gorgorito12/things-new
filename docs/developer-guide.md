@@ -294,6 +294,11 @@ there:
   the syscalls and prints them with `trChatSend(0, "…" + value)`, run by a map's `at<s>=` spec;
   and, for `ai*` / `kb*` syscalls, a rule file included after `aiMain.xs` in
   `AI3\aiLoaderStandard.xs` that prints with `aiChat(1, "…")` every few seconds.
+- **Every animation of a unit:** `testbed.py states <Proto> --out <folder>`, from the main menu, puts three copies of the
+  unit through each state for real, in each of its modes (rest until bored, walk, run, the changes of mode, two battles won
+  beside 24 friends, a death in each mode), and films it for about 3 minutes. It saves a sheet of eight pictures of each
+  animation, with what each copy is playing written on it as read from the game's memory, and prints what of the unit's card
+  it did not see. The card and the states: [unit-animations.md](unit-animations.md).
 - **UI tests:** loose UI files in a test copy's `data` folder override the archives (`uimainnew.xml`
   plus its `.xmb`, compiled with `xmbedit.py from-xml`), so a data ref no stock UI shows can be put
   in a gadget's text or `mouseovertext`. String tables edited there are not read (neither `.xml`
@@ -366,6 +371,9 @@ there:
   those units on every frame, `--log <regex>` the latest matching `UHC.log` lines (the feature's
   own `log` output); select the key unit (`exec 'uiLookAtAndSelectUnit(<id>)'`) so its stat panel
   shows too. `scenario` sets `flashHitpointBarsOnDamage`, so damaged units show their HP bar.
+- **Black pictures now and then, in a heavy scene,** are the capture, not the game: `PrintWindow` catches the window
+  between its clearing and the next frame. At 2 ms a frame 10 shots of 10 were good, at 8 ms 3 of 10, at 15 ms one of
+  about 80 (2026-12-25). Take the shot again until it is not black, and film with fewer units.
 - **Black screenshots and videos** mean the game stopped drawing: it does so while another window
   has the foreground (`record` and real clicks bring it to the front; `focus()` falls back to a
   click on the title bar, since Windows refuses `SetForegroundWindow` to a background process) and
@@ -626,6 +634,17 @@ where it is explained; the rules written nowhere else are spelled out here.
   its own hook, as `TRACE_ONCE` logs once per hook: the proof is the screenshot.
 - [ ] **A coverage fault is searched in the other keys:** when a key is reported not to work on one
   screen, check whether other keys use the same kind of site, and fix or list them too.
+
+**Units and animations**, for every new unit and every change to one's animations ([unit-animations.md](unit-animations.md)):
+- [ ] **The card first:** every state in every mode, filled in and approved before the first clip is made. A state it does
+  without has its reason in the `"not_needed"` of the pack's `pack.json`.
+- [ ] **The files:** `python -I tools/anim_states.py` passes (it is part of `check.py`).
+- [ ] **The speed:** a unit with two modes goes slower in Bombard than in Limber (`<speedmodifier>` in its tactics file). Look at both
+  before anyone plays it: the Plasencia gun reached the user with the same speed in both (2026-12-26). `Limber` is the first mode in the
+  file: a unit born deployed goes at its full speed until its first change of mode.
+- [ ] **The game:** `testbed.py states <Proto>` was run, every sheet was looked at, and what it did not see was played by hand.
+  This comes before the unit is shown to anyone. The two camels were filmed idle, bored, firing and dying, and the first person to
+  play them saw the gunner jump into the saddle to celebrate: no one had made them win a battle while deployed (2026-12-26).
 
 **Multiplayer**, for every key that changes the simulation (details in
 [how-it-works.md, section 5](how-it-works.md#5-rules-that-keep-multiplayer-deterministic)):

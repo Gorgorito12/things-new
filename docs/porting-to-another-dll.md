@@ -14,7 +14,7 @@ This page covers every key the modding guide marks **new**, 110 keys in all:
 | Population | `decimalPopulation` | [population](porting-code/population.md) |
 | Data and scripting | `dataLint`, `customHotkeyContexts`, `techRenameEffect` | [data](porting-code/data.md) |
 | Civs | `danceBonusCivs`, `startingTC`, `civFirstTC`, `scenarioCivs`, `ageUpBuildings`, `politicianPlacesFix`, `politicianEnablesTech` | [civs](porting-code/civs.md) |
-| Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay` | [healing](porting-code/healing.md) |
+| Healing and hit points | `healNonIdle`, `smartHealTargets`, `overhealHitpointBars`, `overhealSources`, `overhealDecay`, `healHitpointBars` | [healing](porting-code/healing.md) |
 | Combat | `dodgeAnyUnit`, `dodgeChance`, `dodgeSoundSet`, `criticalSoundSet`, `damageOverTime`, `shieldAuras`, `spreadAnyAccuracy`, `containedUnitsROF`, `accuracyTechs`, `veterancyBonus`, `pillageGold`, `broadsideMuzzleLimit`, `snareOnlyHitUnit`, `cantBeSlowed`, `snareValues`, `stealthTargeting`, `directionalAttack`, `killBountyTechs`, `resourceBounty`, `teamKillBounty`, `auraStacking`, `detonationDeath`, `impactBoneFix`, `customImpactTypes`, `numberOfShots`, `retargetInAction`, `handReachCharge`, `handChargeRetarget`, `attackOrderApproach`, `powerShots`, `turretArc`, `desperateFight`, `lowHitpointHeal`, `passiveAbilities`, `attackTargetLock` | [combat](porting-code/combat.md), `movingAttack` |
 | Gathering | `showGatherRate`, `displayedRange`, `workRateByAbstractType`, `autoGatherScaleByContained`, `cratePriority`, `unitResourceAuras`, `linkedResource`, `resourceGatherAuras`, `resourceDebt`, `autoGatherFrom`, `buildingGather`, `gatherBoth`, `herdWalkAwayFix`, `faithResource` | [gathering](porting-code/gathering.md) |
 | Buildings and training | `liveBuildingWorkRate`, `buildingWorkRateAuras`, `costEscalationTechs`, `randomCost`, `unitTypeTechs`, `trainBatchSize`, `maintainWaitForPop`, `noTrainNearEnemyTC`, `lifespanAfterConstruction`, `gaiaSocketsOnly`, `hcShipmentPointFallback`, `sharedBuildLimit`, `ifTechObtainableOverLimit`, `doNotQueue`, `researchOnTheMove`, `nextResearchFree`, `researchGrants`, `shipTechLimit`, `homeCityTechsInUnits`, `annexFacing`, `customWalls` | [buildings](porting-code/buildings.md) |
@@ -212,6 +212,8 @@ says so:
 | `OverhealAddEntry` | `0x4823A3` | `0x0A` B | 8 B at `0x4823A3` | `51 56 8B F1 83 7E 08 08` | entry of the add-HP function FUN_004823A3; overhealSources |
 | `HealTickMax` | `0x9E0BA5` | `0x29` B | 5 B at `0x9E0BBB` | `E8 48 F8 A9 FF` (`call 480408h`) | the heal tick's HP < max test; overhealSources |
 | `HealTickAdd` | `0x9E0CCF` | `0x26` B | 5 B at `0x9E0CE9` | `E8 B5 16 AA FF` (`call 4823A3h`) | the heal tick's heal; overhealSources |
+| `HealTickTotal` | `0x9E0CEE` | `0x10` B | 7 B at `0x9E0CEE` (`jmp` + 2 NOP) | `D9 44 24 10 D8 46 68` (`fld [esp+10h]; fadd [esi+68h]`) | the heal tick after its add; healHitpointBars |
+| `FlashHitpointBar` | `0x49AEBF` | `0x21` B | — | — | the HP bar flash healHitpointBars calls (verified only) |
 | `HealSearchRatio` | `0x9CD982` | `0x18` B | 5 B at `0x9CD984` | `E8 0C 19 A9 FF` (`call 45F295h`) | the heal search's first ratio; overhealSources |
 | `HpBarQueue`, `DynamicVbLock`, `DynamicVbFull` | `0x45FB71`, `0x40A6A2`, `0x40A689` | `0x6F`, `0x45`, `0x19` B | — | — | the queue the segment hook calls, and the vertex buffer's size check; `segment` |
 | `SteadyBarBone` | `0x45FAE2` | `0x5D` B | 8 B at `0x45FB24` (`jmp` + 3 NOP) | `84 C0 0F 84 07 0B 00 00` (`test al,al; jz 460633h`) | the floating bar chunk, after the HITPOINTBAR tag lookup `call 45F22Dh`; steadyHitpointBars |
@@ -898,6 +900,11 @@ Code: [combat](porting-code/combat.md#attackorderapproach). It needs `AddWorldTi
   does at its start), the plan members' states, only through the plan's own setter (vtable `+3Ch`), and the plan's end
   (setState 0Dh); new attacks only through `0x4EFCB2` and moves only through `0x50E36A`; the leash anchor
   `[[unit+58h]+7Ch..84h]` of a unit it sends to a new target (its position).
+- **A limbered `turretArc` unit that stands in state 0** out of its range gets the plan's setter with state 0 again, or a
+  move (`ResumeHalted`). For what such a unit can attack, verify `0x488945` (`bool thiscall(tactic, target)`, `ret 4`),
+  `0x487C45` (`float thiscall(action, target)`, `ret 4`) and `0x44CAC4` (`bool thiscall(proto, abstract type index)`, `ret 4`).
+- **With `turretArc`:** `src/turretunits.h` asks it whether a unit is deployed and whether it must turn for a target. Without
+  `turretArc`, make `TurretStanceOf` return `kNone`: every such rule then does nothing.
 - **Test:** ten Falconets in Bombard in a line, one attack order on a wagon 3 m beyond their range: every cannon rolls to
   its range and fires within a few seconds, none slides into a formation; when the wagon dies, the order ends (`log`) and
   the cannons take the nearest wagons in sight. Ten Musketeers with the same order: no switch logged, as without the
@@ -935,6 +942,109 @@ Code: [combat](porting-code/combat.md#attacktargetlock). It needs `AddActionTagH
   flags.
 - **Must preserve:** EBX, ESI, EDI and the frame; after hook 2, EAX, ECX and EDX are dead.
 
+### groupKeepsPace
+
+Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad` and `AddEvenPace`
+([even pace](porting-code/helpers.md#even-pace)).
+
+- **Test:** every live member of the group is of a listed proto. A group: member IDs `[group+98h]`, count `[group+9Ch]`; a
+  formation: `[formation+8]`, `[formation+0Ch]`. An ID is looked up in the world (`[[0xC66234]+13Ch]`: units `[world+0Ch]`,
+  count `[world+10h]`, index `id & 0x3FFFF`, `[unit+10h]` must be the same ID).
+- **Pace hook** at `0x4FAAA5` (10h bytes: `fld [esp+4] / fmul [0BA0BD4h] / fstp [esi+80h]`), continuing at `0x4FAAB5`: ESI =
+  group. All listed: skip the three.
+- **Ahead hook** at `0x6A9DAF` (6 bytes, `fmul [0C29E30h]`), continuing at `0x6A9DB5`: ESI = group, ST0 = the pace. All
+  listed: multiply by 0.7f. The test must leave ST0 alone.
+- **Slots handed out:** the call at `0x4FB50F` (5 bytes, stock target 0x4FB634, ECX = ESI = group, the result is not read)
+  goes to a function that calls 0x4FB634 and then `UhcGroupNearSlots(group)`.
+- **Slots put in place:** `0x4FBBED` (5 bytes, `jmp 4F961Bh`): call `UhcGroupNearSlots(group)` with ESI = group, then
+  `jmp 4F961Bh`. EAX, ECX, EDX and the flags are dead there.
+- **Hold hook** at `0x9DF2FD`, the head of FUN_009DF2FD (`void thiscall(group, int memberId, float seconds)`, `ret 8`), 8 bytes
+  (`53 57 8B 7C 24 0C 8B D9`: `push ebx / push edi / mov edi,[esp+0Ch] / mov ebx,ecx`), re-executed, continuing at
+  `0x9DF305`. ECX = group. All listed: write 0.1f over the seconds, `[esp+8]` at entry.
+- **What `UhcGroupNearSlots` writes:** the member IDs in the planned slots `[group+0B4h]` and the placed ones
+  `[group+0C0h]` (counts `[+0B8h]` and `[+0C4h]`, 3Ch bytes a slot, `+0` the ID), and the places `+18h` and `+20h` of the
+  placed ones. It returns when both arrays do not hold the same IDs yet.
+- **With `towTurn`:** when a member's team stands more than 1 m ahead of it, the function also runs for a group that is not all listed,
+  and only moves its rows apart there, along the group's way `[group+20h]`, `[group+28h]` (`SpreadRows`).
+- **`inTow <ahead> <behind>`** at the end of a line does the same for its units while the current tactic (`[manager+0A8h]`) is named
+  `Limber`: `towbend::InTow` in `src/features/towbend.cpp`.
+- **The step of a slow group** (`Hurry`): it needs the shared member step, `src/memberstep.cpp` and its hooks at `0x4FA335` and
+  `0x6A9DC5` (see [towTurn](#towturn)). Leave it out when no listed unit walks at 2 m/s or less.
+- **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none
+  walks round the others, and the group stays at its full pace.
+
+### hitchToMove
+
+Code: [combat](porting-code/combat.md#hitchtomove).
+
+- It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick)).
+- **Hook** at `0x6AA3AA` (6 bytes, `fld [0C01BFCh]`), in FUN_004F9E05: ESI = the member, EBP = the group, ST0 = the metres it
+  has left. For a listed unit whose tactic has no speed, and that was not deployed by a later order than the group's: `fld` 2.0f and go on at `0x6AA3C8`. Otherwise the stock load and `0x6AA3B0`.
+  EAX, ECX, EDX and the flags are dead at both. The test must leave ST0 alone.
+- **In range already:** before loading 2.0f, ask 0x489ECC (`int thiscall(tactic, unit, target, 1, 1, 0, 1, -1.0f)`, `ret 1Ch`) with
+  the first target of the unit's order; 0 or more: the stock load.
+- **Pointer:** the call at `0x5967D6` (5 bytes, `call 47C884h`: `int thiscall(unit actions, id, proto, player, vector*, bool within
+  range, 0, 0)`, `ret 1Ch`; the unit is `[ECX+4]`) goes to a function with the same arguments. For a listed unit whose answer is
+  not an attack, it asks again with 0 for "within range" and gives that answer only when it is 15.
+- **Test in game:** a `Fahrpanzer` in Bombard ordered to attack a House 34 m away: it hitches up, goes to 29.5 m and fires. In Bombard,
+  the pointer shows the sword over a House 100 m away.
+
+### keepModeChange
+
+Code: [combat](porting-code/combat.md#keepmodechange).
+
+- **Time hook** at `0x4F6D1D` (9 bytes, `01 46 68 8B 46 68 3B 46 6C`: `add [esi+68h],eax / mov eax,[esi+68h] / cmp eax,[esi+6Ch]`),
+  in the update of a change of tactic, FUN_004F6CA5; ESI = the action. All three are re-executed, the note is taken after the
+  first, and the flags of the `cmp` must reach the continuation `0x4F6D26`. ECX and EDX are dead.
+- **Show hook**, shared with `hitchBehind` (`modechange.*`), at `0x4F7D0E` (10 bytes, `8B 4E 10 56 50 E8 ...`: `mov ecx,[esi+10h] / push esi / push eax /
+  call 48713Ch`), in its first update; ESI = the action, EAX = its animation, `[esi+70h]`. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
+  and the flags are dead at both.
+- **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 4 s after the first one.
+
+### modeCheer
+
+Code: [combat](porting-code/combat.md#modecheer).
+
+- **Replaced call** at `0x6AAD29` (5 bytes, `E8 A6 2F DF FF`: `call 49DCD4h`, verified from `0x6AAD13`); ECX = the unit, one argument on the
+  stack, the string `Cheer`, `ret 4`. The new function asks `0x49DCD4` for `<tactic>_cheer`, then for the stock name when that
+  gives -1. The tactic's name: `[unit+58h]+0A8h` its number, `[[unit+5Ch]+44h]+10h` the unit's tactics, `+8` of the tactic the index in
+  the names at `[[0C66234h]+140h]+1FF0h`.
+- **Test in game:** six `Falconet` in Bombard that kill nine enemies worth 12 points each while ten or more of theirs live: they show
+  `Bombard_cheer`, not `Cheer`.
+
+### hideInactiveMode
+
+Code: [combat](porting-code/combat.md#hideinactivemode).
+
+- **Row hook** at `0x996A2D` (10 bytes, `83 7D 58 00 0F 84 ...`: `cmp [ebp+58h],0 / je 996FEDh`); EBP = the unit. Re-executed; to `0x996A37`,
+  or to the function's end at `0x996FED` when no tactic of the unit is active. EAX, ECX and EDX are dead at both.
+- **Button hook** at `0x996C0F` (6 bytes, `85 DB 74 15 85 C0`: `test ebx,ebx / je 996C28h / test eax,eax`); EBX = 0 for the mode in use, EAX =
+  its tactic or 0, EBP = the unit. To `0x996C17` (another mode, with a tactic), `0x996C28` (shown) or `0x996F9C` (left out). ECX and EDX
+  are dead at the three, EAX at the last two.
+- **Test in game:** choose a `Falconet`, then a `Cohete` whose tactic `Limber` has `<active>0</active>`: the row `Tactics` goes.
+
+### fadeAttached
+
+Code: [combat](porting-code/combat.md#fadeattached). It needs `AddWorldTick`.
+
+- **Hook** at `0x40E52D` (5 bytes, `E8 FD EB FF FF`: `call 40D12Fh`), in the loop that draws the models hung on a model; ECX = EDI = the hung
+  model's visual, EBX = its place in the list, EBP = the visual it hangs on, and two arguments on the stack, which the call takes
+  off. It continues at `0x40E532`. EAX, ECX and EDX are dead there; EBX, EBP and EDI are not.
+- **Test in game:** a `Fahrpanzer` goes to Bombard near the camera: its horse fades as it goes off, and nothing else does.
+
+### hitchBehind
+
+Code: [combat](porting-code/combat.md#hitchbehind). It needs `AddWorldTick`, the Granny sample hook of `grannyhooks.cpp`, and `InTow` and `Placed` of
+`towbend.cpp`. With a third value it needs the show hook of [`keepModeChange`](#keepmodechange) too (`modechange.*`): there it writes the other clip to `[action+70h]`.
+
+- **Replaced call** at `0x4F7513` (5 bytes, `call 4F7389h`, verified from `0x4F7509`), where a change of tactic ends; ECX = the unit's actions, one
+  argument on the stack, the new tactic, `ret 4`. Call the stock function first.
+- **Called, verify only:** `0x48CE2D` (`void thiscall(unit, const float place[3])`, `ret 4`) and the unit lookup by ID; with a third value the
+  string calls and the animation lookup `0x49DCD4`, as `fadeAttached` does.
+- **Test in game:** an `IMPlasenciaCannon` with the pack's clips, from Bombard to Limber: the gun does not move, and at the end the unit is 1.74 m
+  farther back and looks to the rear. Then the Bombard button: the same, back to its first place. Hitched up again, an attack order on something
+  ahead swings the gun round to it, and the unit does not turn.
+
 ### turretArc
 
 Code: [combat](porting-code/combat.md#turretarc). It needs `AddWorldTick`, and `grannyhooks.*` (in the same section):
@@ -951,6 +1061,9 @@ the owner of the `GrannySampleModelAnimations` import slot.
   loader's resolved imports). If WoL's DLL wraps that import, chain the two.
 - **Must preserve:** ECX and EDX at the facing head (saved around the call; EAX is the return value when the facing is
   kept), every register at the launch (`pushad` / `popad`).
+- **Deploy hook** at `0x4F6CDB`, in the update of a change of tactic (unit action type 2Ah), 6 bytes (`8B 0D 34 62 C6 00`:
+  `mov ecx,[0C66234h]`), re-executed, continuing at `0x4F6CE1`; while the unit turns on its feet it leaves at `0x4F6D30`
+  (`pop esi / add esp,8 / ret`). ESI = the action; EAX, ECX, EDX and the flags are dead at both places.
 - **No range of WoL's DLL overlaps** 0x48AA9F..0x48AAA4 or 0x4995D5..0x4995DD (its 287 patched ranges, `wol-memdiff.txt`).
 - **Data:** `<Turret tracking="always" maxTurnAnglePerSecond="240">90</Turret>` on the attack, and the aim file of the
   model (aoe3-blender-tools' `make_gun_camel.py`).
@@ -1007,11 +1120,44 @@ Code: [game-files](porting-code/game-files.md#menuoptions).
   `uhc-options.cfg`), else the key's own line (present: on, absent: off), removes the key's lines (off) or adds an empty
   one (on without a line). The keys then apply as usual. In a DLL whose keys read the cfg each on their own, do the same
   before they run.
-- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox): never removed from the cfg; the key
+- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox; `overlappingGroups` and `filledDecals` are others): never removed from the cfg; the key
   applies and reads the choice, and the setter hook calls it on each new one, so the rings come or go at once. In
   `displayedRange`, a flag read first by the world tick and the ghost observer: off, they take down what they hung and
   draw nothing.
 - **Why it can differ between players:** only keys that change nothing of the simulation can be named.
+
+### filledDecals
+
+Code: [interface](porting-code/interface.md#filleddecals).
+
+- **What it adds:** the selection circle of every player's unit is always drawn, and a selected unit shows it filled. A
+  live switch of `menuOptions` (field `OptionFilledDecals`, a CheckBox); without it, always on when the key is in the cfg.
+- **Two calls redirected** to one hook, `0x45D272` and `0x4BD225` (`call 44E641h`, ECX = the selection, one stack
+  argument, `ret 4`, the answer in AL). There EBP is the unit and EDI its decal. With the switch off, jump to `0x44E641`.
+  Else call it, and for a unit that has a circle write a texture handle to `[[EDI+84h]]` and answer 1:
+  - not selected: `[def+18h]`, with def = `[[[unit+60h]+0A8h]+38h]`; def null or a handle below 0: the stock answer;
+  - selected: the handle of `<name>_filled`, with the name at `[[[0C66044h]+6A8h+4]+4*handle]+4` and the handle from
+    `0x58E3EB(manager, name, 0, 0, -1)`. Look for `art\<name>_filled.ddt` first: the function never fails.
+- **Who has a circle:** owner `[unit+44h]` with ID over 0, hit points `[unit+64h]` over 0, a proto (`[unit+5Ch]`) with flag
+  0Ch, of type `UnitClass`, `AbstractWagon` or `Herdable` and not `Building` (`0x44D7FA(proto, type)`). Keep the answer per
+  proto: the hook runs for every unit in view in every frame.
+- **The pictures** are new files (`wol-fixes/filled-decals`, made by a tool from the stock ones).
+
+### overlappingGroups
+
+Code: [interface](porting-code/interface.md#overlappinggroups).
+
+- **What it adds:** a unit can be in several control groups. A live switch of `menuOptions` (field
+  `OptionOverlappingGroups`, a CheckBox); without it, always on when the key is in the cfg.
+- **Three calls redirected**, each hook with the arguments and the return of the function it stands for:
+  - `0x931A50` (`call 4716FCh`, ECX = the selection, one stack argument, `ret 4`): the group is the caller's second
+    argument, `[esp+24h]` at the hook's entry. Point `[selection+48h]` at an array of ten lists of which only the
+    group's own is real and the rest are empty (`{0, 0, 0}`), call `0x4716FC`, put the pointer back.
+  - `0x8EB846` (`call 92FC1Ah`, `ret 0Ch`): call it, and remember which of the ten lists have the unit's ID.
+  - `0x8EB8E7` (`call 93197Bh`, `ret 8`): call it; if the group's list now has the new unit, append its ID to the other
+    lists remembered (`0x401F74(list, &id)`).
+- **Why it can differ between players:** the lists are local, and the network commands of the three functions are sent as
+  in the stock game.
 
 ### rendererOption
 
@@ -1667,6 +1813,34 @@ Use the implementation in [Interface](porting-code/interface.md#movestartanimati
 network queue and the shared world tick. The data supplies a named one-shot clip for the configured
 proto and tactic. Test a move from rest and another move when the unit is already marching.
 
+### towBend
+
+Code: [interface](porting-code/interface.md#towbend). It needs `AddWorldTick`
+([world tick](porting-code/helpers.md#world-tick)) and writes no code. Called functions, verify only: the unit lookup
+by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animation).
+`towstand.cpp`, for a carriage with a turret, also needs the Granny sample hook of `grannyhooks.cpp`. `Listed` matters only if you add
+`moveStartAnimation` with `blend` too, and `Placed` only with `hitchBehind`.
+
+- **Test:** a unit in tow whose anim file has `<linksection>` entries, ordered back the way it came: it bends to about
+  65 degrees, rolls straight as it goes on, and stands straight about a second after it stops, at 60 and at several hundred
+  frames a second.
+
+### towTurn
+
+Code: [interface](porting-code/interface.md#towturn). It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick))
+and `InTow` of `towbend.cpp`.
+
+- **Step hook** (shared with `groupKeepsPace`, `src/memberstep.cpp`) at `0x4FA335` (6 bytes, `mov ebx,[0C66234h]`), continuing at `0x4FA33B`, and at `0x6A9DC5` (6 bytes,
+  `mov edx,[ebx] / fld [esp+14h]`), continuing at `0x6A9DCB`: ESI = the group, EBP = the member, its pace `[esp+14h]`, its
+  entry in the group `[esp+34h]` (its place at `+18h`), the unit vector it steps along `[esp+38h]`: toward its place at the
+  first, along the group's way at the second. The x87 stack is empty at both.
+- **Hold hook** at `0x4FAAB5` (7 bytes, `mov ecx,esi / call 4FAADFh`), continuing at `0x4FAABC`: ESI = the group, whose
+  target pace is `[esi+80h]`. Lower it only when the first of its members is behind its place too.
+- **Called, verify only:** `0x480FC2` (the group's direction), `0x4FA8F8` (the way left), `0x4F9BCB` (a member's pace),
+  `0x4888D2` (the tactic's walk animation), and for the clips of a turn `0x4264C3`, `0x49DCD4` and the engine's string functions.
+- **Test in game:** one `Fahrpanzer` in tow, ordered to a point at 90 degrees and then back the way it came: a curve, with no
+  step to the side, and one animation all the way.
+
 ### autoScout
 
 Code: [interface](porting-code/interface.md#autoscout). It needs `AddWorldTick`
@@ -1934,6 +2108,8 @@ Code: [combat](porting-code/combat.md#aurastacking). It needs `AddActionTagHandl
 - **Filter:** the `call` at `0x9D0633` (`E8 00 FC FF FF`, of the filter `0x9D0238`, `bool thiscall(action, target)`,
   `ret 4`), its only call in the aura update FUN_009D033E, goes to `UhcAuraFilterHook`, shared with `shieldAuras`. It calls the stock filter, then
   refuses a target of a `<ForbidUnitType>` (or `<ForbidAbstractType>`) type. Verify only the filter's head (6 B).
+- **`<OnePerTarget>1`:** the same hook refuses a target that already holds a modifier (type 2Ch) with the aura's stat
+  `[tactics+0B8h]`, value `[tactics+0ACh]` and operation 2, by the walk in `modifiers.h`.
 - **Not stacking is stock:** `<ModifyExclusive>1</ModifyExclusive>` sets action flag 21h; the aura passes it to the
   creator `0x4DD22D`, the modifier keeps it as state bit 16h, and the stat sum `0x4B3C7D` stops after it, so five carriers
   of a ×N aura give ×N. A `<NoStack>` tag (the key's first version) is only logged as retired.
@@ -2609,6 +2785,32 @@ Code: [healing](porting-code/healing.md#overhealdecay).
   `OverhealDecayDelay` through `AddTechSubtype`, kept by the address of the player's copy of the proto. A unit takes its
   proto copy's tech value, else its tag, else the cfg's, else 2 % and 0 s; a rate of 0 is not noted.
 - **Never** below the reference, never the real clock, never pointer order.
+
+### popCapBuildMessage
+
+Code: [buildings](porting-code/buildings.md#popcapbuildmessage).
+
+- **Hook 1** at `0x7D7E89` in the build executor FUN_007D79D6, 6 bytes over `jg 7D7D50h`: no room stores the key's string
+  ID and goes to `0x7D7D50`; else `0x7D7E8F`. No register changes.
+- **Hook 2** at `0x7D7D72`, 5 bytes over `push 4642h`: pushes the stored ID, puts 17986 back, and goes to `0x7D7D77`. ECX
+  is live.
+- **Hook 3** at `0x7D7DB4`, 6 bytes over `mov ecx,[0C66234h]`: EAX = the text, ESI = the player, EBX = the game's vtable.
+  After hook 1, for the local player, `cdecl [ebx+68h](game, 2000, 0xC6657C, L"%s", text)`, then `sub esp,10h` and
+  `0x7D7DC2`; else the stock `mov` and `0x7D7DBA`.
+- **Message only:** the refusal itself is stock.
+
+### healHitpointBars
+
+Code: [healing](porting-code/healing.md#healhitpointbars).
+
+- **Hook** at `0x9E0CEE` in the heal tick, 7 bytes (`jmp` + 2 NOP) over `fld [esp+10h] / fadd [esi+68h]`, right after
+  the add-HP call `0x9E0CE9` (overhealSources' tick add hook continues here):
+  - entry state: EDI = target, ESI = the heal action (healer `[esi+10h]`), `[esp+10h]` = this tick's HP; EAX, ECX, EDX
+    and the flags are free; the x87 stack is empty;
+  - with an amount above 0: `FUN_0049AEBF(target, 2.0f)` (thiscall, `ret 4`); then the two stolen instructions →
+    `0x9E0CF5`.
+- **Order:** after overhealSources in the same DLL, whose `HealTickAdd` check covers these bytes.
+- **Display only:** it sets the flash `[[unit+0B4h]+80h]`, which only the floating HP bar reads.
 
 ### Unit panel row (the minimized interface)
 

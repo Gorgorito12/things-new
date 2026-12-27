@@ -7,7 +7,7 @@ who cranks it. Two units:
   gatling camel's attack). Its stats, cost, cards and string IDs do not change.
 - GatlingCamelDeployed (new): a copy of GatlingCamel that keeps its deploy tactics: the camel lies down,
   the gunner gets off and fires on foot, the gun resting across the camel and turning from +30 to +150
-  (data\\tactics\\GatlingCamelDeployed.tactics: GatlingCamel.tactics with the deploy lasting 5.33 s and the
+  (data\\tactics\\GatlingCamelDeployed.tactics: GatlingCamel.tactics with the deploy lasting 4.0 s and the
   undeploy 4.17 s, the length of their animations). Its name and
   description are new strings (690950 to 690952, English); no card or building trains it yet.
 
@@ -38,6 +38,7 @@ ANIM_A = r"WoL\units\cavalry_ranged\gatling_camel\gatling_camel.xml"
 ANIM_B = r"WoL\units\cavalry_ranged\gatling_camel\gatling_camel_deployed.xml"
 TACTICS_A = "GatlingCamelSaddle.tactics"
 TACTICS_B = "GatlingCamelDeployed.tactics"
+SPEEDS = {"MaxVelocity": ("5.0", "7.5000"), "MaxRunVelocity": ("7.0", "9.5000")}    # WoL's, and the game's own Zamburak's
 STRINGS = {
     690950: "Deployed Gatling Camel",
     690951: "AR-M Deployed Gatling Camel",
@@ -88,6 +89,10 @@ def edit_protos(text):
     for tag in ("AnimFile", "Tactics", "DisplayNameID", "EditorNameID", "RolloverTextID"):
         if f"<{tag}>" not in old:
             sys.exit(f"apply_fix: unit {UNIT} has no <{tag}>")
+    for tag, (was, now) in SPEEDS.items():
+        old, times = re.subn(rf"<{tag}>{was}0*</{tag}>", f"<{tag}>{now}</{tag}>", old)
+        if times != 1:
+            sys.exit(f"apply_fix: unit {UNIT} has no <{tag}> of {was}")
     a = re.sub(r"<AnimFile>[^<]*</AnimFile>", lambda _m: f"<AnimFile>{ANIM_A}</AnimFile>", old, count=1)
     a = re.sub(r"<Tactics>[^<]*</Tactics>", f"<Tactics>{TACTICS_A}</Tactics>", a, count=1)
     ids = [int(x) for x in re.findall(r'<Unit\b[^>]*\bid="(\d+)"', text)]

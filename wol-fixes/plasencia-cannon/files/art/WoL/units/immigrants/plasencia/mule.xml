@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animfile>
+ <component>mule
+  <assetreference type="GrannyModel"><file>WoL\units\immigrants\plasencia\p500_mule</file></assetreference>
+ </component>
+ <anim>Limber_idle
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_rest_tow</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Limber_bored
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_bored_tow</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Limber_death
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_die_tow</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Walk
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Jog
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Run
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Limber_walk
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Limber_jog
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Limber_run
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\p500_trot</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Bombard_limber
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_limber_mule</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Bombard_unlimber
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_unlimber</file></assetreference>
+  <component>mule</component>
+ </anim>
+ <anim>Bombard_lay
+  <assetreference type="GrannyAnim"><file>WoL\units\immigrants\plasencia\pm_lay</file></assetreference>
+  <component>mule</component>
+ </anim>
+</animfile>

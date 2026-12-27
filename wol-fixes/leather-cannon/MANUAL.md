@@ -14,15 +14,16 @@ configuration, and any cannon files that already exist in the copy.
    corresponding `translations/*/stringtabley.xml` tables too. Check IDs `9000091` to `9000093` first.
 4. Rebuild any compiled `.xmb` files for the edited XML and tactics, or move the stale copies out of the game
    folder so the game can read the loose data. Keep them with your backup for removal.
-5. For the half-second rammer stow and the pickup on arrival, install Engine Extensions beside WoL's DLL.
-   Add this line to `engine-ext/engine-ext.cfg`. The key takes one line per unit.
+5. For the half-second rammer stow, the pickup on arrival and groups that keep their pace, install Engine Extensions
+   beside WoL's DLL. Add these lines to `engine-ext/engine-ext.cfg`. In multiplayer every player needs the second one.
 
    ```cfg
    moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
+   groupKeepsPace LeatherCannon
    ```
 
 Place **Leather Cannon** from the Scenario Editor to try it. If using Engine Extensions, right-click open terrain
-with the idle cannon selected and check the launch log for `moveStartAnimation: applied`. Civilization training
+with the idle cannon selected and check the launch log for `moveStartAnimation: applied` and `groupKeepsPace: applied`. Civilization training
 requires the receiving mod to add the unit to a roster.
 
 To remove a manual install, restore the backed-up tables, tactics, XMBs and configuration. Remove the files you

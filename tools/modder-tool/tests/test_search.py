@@ -168,7 +168,7 @@ class WindowSearchTest(unittest.TestCase):
         a.search_var.set("last line")
         a.run_search()
         self.assertTrue(a.search_view)
-        self.assertIn("Search results (5)", self.texts())
+        self.assertIn("Search results (8)", self.texts())
         self.assertEqual(a.groups.item("Performance", "text"), "Performance (2)")
         a.option_vars["fastLastInLine"][0].set(True)  # a tick in the results: the same variable as in the group
         a.update_pending()

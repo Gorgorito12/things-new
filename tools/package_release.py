@@ -232,6 +232,7 @@ Keys
 ignoreRegistryPath            read the game data from the mod folder
 deckCardCount N               decks of more than 25 cards
 civDeckSize N Civ ...         at most N cards in those civs' decks
+trimDecks [end|start]         cut decks over their limit, from the end or the start
 basePop N, extraPop N         higher population limits (no 250 cap)
 decimalPopulation [K] [log]   population with decimals (PopulationCount 0.5), steps of 1/K
 noAILimit                     every AI3\\*.personality file in game setup
@@ -396,6 +397,8 @@ overhealDecay [R[%] [D]] [UnitType ...] [holdNear Type M] [log]   overheal above
                               InitialHitpoints decays at <OverhealDecay> % per s (default 2), D s after the last
                               heal (Overwatch style); not while an own unit of Type is
                               within M metres
+healHitpointBars [log]        a unit shows its floating HP bar while a healer or a healing building
+                              heals it, as when it is hit
 showGatherRate [UnitType] [log]   stat panel shows a gathering unit's rate (Food 0.84/s)
 minUIStats [file]             the minimized interface shows what the normal one shows, and
                               more (rows in minuirows.xml: ROF, range, cost, pop, ...; building
@@ -416,6 +419,7 @@ cultureUI [file.xml]          the minimised in-game interface takes textures by 
 showButtonHotkeys [log]       train, build and unit mode buttons show their hotkey in the top-left corner
 civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
 levyMessages [log]            a levy's TextOutput shows when it is called, not when its tech becomes active
+popCapBuildMessage <string>   a building with no population room is refused with this string, not the build limit's
 cardCountBadges [log]         a home city card shows x3 to x9, the times it can be sent, not only x2
 sliderArt [log]               barTrackArt="<path>" and barThumbArt="<path>" on a slider or scroll bar of an interface
                               file: its own pictures
@@ -431,6 +435,11 @@ incomeRates [seconds] [perMinute|perSecond] [log]   {{uhcIncome(<resource>)}} in
 selectFattened [gadget <name>] [log]   the command uhcSelectFattened selects the player's
                               fattened livestock; {{uhcFattened}} counts it; the gadget shows
                               while there is some
+overlappingGroups [log]       a unit can be in several control groups at once; with menuOptions
+                              overlappingGroups the player switches it in the options menu
+filledDecals [log]            every player's unit always shows its selection circle in its
+                              owner's colour, filled when it is selected; with menuOptions
+                              filledDecals the player switches it in the options menu
 workRateByAbstractType [UnitType ...] [log | log=Proto]   WorkRate effects on an abstract
                               type also reach the rates units have for its protos
 autoGatherScaleByContained    ScaleByContainedUnits also works on AutoGather actions
@@ -462,9 +471,22 @@ returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that p
                               to the thrower when its projectile lands, with no damage
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
+groupKeepsPace Proto [Proto ...] [inTow <m ahead> <m behind>]   a group of only these units
+                              walks on at its pace after an order instead of forming up again first
+hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is hitched up by any
+                              order that sends it away
+keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it
+                              again
+modeCheer                     a unit celebrates with its mode's own animation, <Mode>_cheer, when it
+                              has one
+hideInactiveMode Proto [Proto ...]   no button for a mode that is not active, not even in use
+fadeAttached Proto Animation Bone From To Starts Ends   a model hung on a unit fades in or out
+                              during one of its clips
+hitchBehind Proto metres [Animation]   a gun is hitched up where it stands, and the unit then looks to the
+                              rear; with an animation, the mode button lays it down where it stands
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
-auraStacking [log]            <ForbidUnitType> on any aura
+auraStacking [log]            <ForbidUnitType> and <OnePerTarget> on any aura
 dataLint [log] [file]         while the data loads, says what it asks for and the game drops
 resourceGatherAuras [log]     ModifyType names for one kind of target or one resource
 resourceDebt [Food] [Wood] [Gold] [log]   trickles and unit rates may go below 0
@@ -486,6 +508,8 @@ roundRobinTrain [log]         civs.xml <RoundRobinBlockTrain>: a building trains
                               decided when queued (tech gate, last researched wins, free="true")
 increasingTrainBlocks [log]   civs.xml <IncreasingBlockTrain>: blocks of a unit that grow by a step each time one
                               is queued, paid and timed per unit, capped by the population room
+trainTimeIncrease [log]       <TrainTimeIncrease>N</TrainTimeIncrease>: a unit trains (or is Maintained) N % slower
+                              per unit of it (or of unittype="Type") the player has; max="P" caps the increase
 civNotDeleteable [log]        civs.xml <NotDeleteable>: finished buildings its human player cannot delete
                               (foundations, AI and triggers still can); a Data tech effect switches it
 pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gold from buildings' owners
@@ -531,6 +555,9 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
                               (options: a stop clip, side clips, a start for a fight, blend)
+towTurn Proto degrees metres [Left Right]   a team in tow turns in a curve, by at most so many degrees a second
+towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees;
+                              ready to fire, a carriage with a turret stays still while the turret aims
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
                               <AutogatherFrom> names, if one is within the action's range
 buildingGather [log]          a building with a Gather action gathers from what is within its range
@@ -566,7 +593,9 @@ rendererOption [vulkan|dx9] [folder=D] [log] [conf=...]   a Renderer entry in th
                               menu: Vulkan (DXVK, from dxvk\\) at the next start, more fps
 menuOptions <key> ...         players switch bufferedFileReads / fastVertexFill / fastLastInLine
                               on or off in the options menu, from the next start, and the
-                              range rings of displayedRange at once, also during a match
+                              range rings of displayedRange, the control groups of
+                              overlappingGroups and the circles of filledDecals at
+                              once, also during a match
 
 What each key needs from your mod, and how well it is tested: see the guide.
 Single player only: no feature has been tested in multiplayer. License: MIT, see LICENSE.txt.

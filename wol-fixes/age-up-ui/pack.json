@@ -3,7 +3,7 @@
  "name": "age-up-ui",
  "title": "Age-up windows",
  "description": "The three windows where you choose how to age up, without the outer frame: opaque cards with round corners, bigger names, and the title and the buttons in containers of their own.",
- "version": "0.13.3",
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

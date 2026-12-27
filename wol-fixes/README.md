@@ -10,8 +10,8 @@ The other folders hold notes for the WoL team. The replies to it and the final c
 
 ## The file packs (`_common/zipfix.py`)
 
-Eight packs only put files into the WoL folder: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
-`homecity-models`, `paraguayan-works`, `campaign` and `campaign-historical`. They share one applier,
+Ten packs put files into the WoL folder, and the last two also edit the game's XML files: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
+`homecity-models`, `paraguayan-works`, `campaign`, `campaign-historical`, `shoulder-rockets` and `armoured-cannon`. They share one applier,
 `_common/zipfix.py`; each one's `apply_fix.py` holds only a `SPEC` (its sources: a fix zip, or a folder of loose files
 at their game paths; a `--variant` choice; a list of old copies to take out) and loads it.
 
@@ -21,8 +21,12 @@ at their game paths; a `--variant` choice; a list of old copies to take out) and
   folder is not downloaded: the backup comes from the WoL folder itself.
 - The backup (`<name>-backup\` with `manifest.json`: `changed`, `added`, `removed`, `folders`, `variant`) is written
   before the first file; `--restore` puts everything back byte for byte and removes the folders it made.
-- `--check` prints `fixed: N of M` and exits with 0 only when every file is the pack's.
-- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing).
+- `edits` in a `SPEC` names the game's XML files that the pack edits in place, each with a function that takes the text
+  and returns it edited. The rest of the file stays as it is, so other packs' edits are kept. An edit that does not find
+  its place stops the apply before anything is written. List those files, and their `.xmb`, as `"edits"` in `pack.json`.
+- `--check` prints `fixed: N of M` (and `edited: N of M`) and exits with 0 only when every file is the pack's.
+- None of them writes a cfg key (`--no-cfg` is accepted and changes nothing). The keys of `armoured-cannon` and `shoulder-rockets` are in
+  their `pack.json` for Engine Ext Manager; from the console, add them by hand.
 - A new file pack: write its `SPEC` in a copy of another one's `apply_fix.py`, generate `originals.json` with
   `zipfix.make_originals(SPEC, <pack folder>, <a WoL folder with its own files>)`, then the usual `pack.json`,
   `.gitattributes` line and `make_catalog.py`.
@@ -85,6 +89,7 @@ its files byte for byte and GitHub serves the bytes that were hashed and tested.
 | `no_cfg_flag` | `true` when the script takes `--no-cfg`. |
 | `options` | The form: `type` is `flag`, `number`, `integer`, `choice` (with `choices`), `text` or `folder`; `arg` is the script's option (`null`: an option of the program only, as a key to add); `default`, `min`, `max`, `min_exclusive`, `requires` (another option), `test_only`, `label`, `help`. |
 | `keys` | The cfg lines the pack needs: `line`, `when` (an option that must be on) and `mode`: `single` (one line), `multi` (several lines, as techGadgets) or `merge` (one line for every pack, as turretArc, of which the DLL reads one). |
+| `animations` | For a pack with a `.tactics` file: each unit's `unit`, `animfile` and `tactics` (paths in `files/`; `null` when the unit keeps WoL's own), and `not_needed`: the states it does without and why. `tools/anim_states.py` checks them ([unit-animations.md](../docs/unit-animations.md#the-check)). |
 | `depends`, `conflicts` | Packs whose files it uses (oil-panel uses faith-panel's; the file packs use `_common`); packs it includes (removed first, then shown as "in <title>"). |
 | `excludes` | Packs that replace the same files with another version (maps-koth and maps, `RM4\NEWLevant.xs`): one or the other; the program refuses the second until the first is removed. |
 | `requires_applied` | Packs it goes on top of (campaign-historical on campaign): the program applies them first, and the reverse-order rule keeps them until it is removed. |
