@@ -31,11 +31,11 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 13:33 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
-| Sunday 2026-12-27 12:17 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
@@ -5916,7 +5916,7 @@ returningProjectile [log]
 
 *A group of the listed units walks on at its own pace after an order, instead of forming up again first.*
 
-**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Sunday 2026-12-27 12:17
+**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Sunday 2026-12-27 17:30
 
 ![groupKeepsPace in WoL](media/groupKeepsPace-wol.gif)
 
@@ -5941,6 +5941,17 @@ the corners of a square. The mules turn where they are and the guns follow them 
 *Control: the same map and orders with the key off. Some guns cross the others to form up again after each order, and on the march
 the mules of the second row walk inside the guns of the first.*
 [Full video (MP4)](media/groupKeepsPace-tow-wol-control.mp4).
+
+![Six Cohetes sent to far buildings, with groupKeepsPace in WoL](media/groupKeepsPace-far-wol.gif)
+
+*In WoL (2026-12-27), six `Cohete` of the pack `shoulder-rockets`, selected, each ordered on a House of its own 85 m away, outside the picture: all
+six fire.*
+[Full video (MP4)](media/groupKeepsPace-far-wol.mp4).
+
+![Six Cohetes sent to far buildings, key off](media/groupKeepsPace-far-wol-control.gif)
+
+*Control: the same map and orders with the key off. The one in the middle has arrived and stands beside his launcher; he never fires.*
+[Full video (MP4)](media/groupKeepsPace-far-wol-control.mp4).
 
 ```cfg
 groupKeepsPace GatlingCamel GatlingCamelDeployed MEZamburak
@@ -16802,6 +16813,27 @@ which does not change the balance; either works without the other.
   each walking round corners beside twelve `Cohete`, at the same 3.0 m/s; and a game with Mexico and one with Korea against European AIs,
   with no error of the AI's scripts. Of 56 sent to a building 85 m away all fired, and 54 without
   [`groupKeepsPace`](#groupkeepspace).
+
+![Two Cueteros fire, march and die with the pack](media/cuetero-wol.gif)
+
+*In WoL (2026-12-27): two `WOLCuetero`, selected. They fire at a barracks outside the picture, get a move order, fire again and are killed by a
+trigger.*
+[Full video (MP4)](media/cuetero-wol.mp4).
+
+![The same orders with WoL's own Cuetero](media/cuetero-wol-control.gif)
+
+*Control: the same map and orders without the pack. They carry the blowgun with feathers.*
+[Full video (MP4)](media/cuetero-wol-control.mp4).
+
+![Two Fire Lances fire, march and die with the pack](media/fireLance-wol.gif)
+
+*In WoL (2026-12-27): two `WOLFireLance` with the same orders.*
+[Full video (MP4)](media/fireLance-wol.mp4).
+
+![The same orders with WoL's own Fire Lance](media/fireLance-wol-control.gif)
+
+*Control: the same map and orders without the pack. They kneel and fire the lance by hand.*
+[Full video (MP4)](media/fireLance-wol-control.mp4).
 
 ### Madrid, the Spanish home city
 
