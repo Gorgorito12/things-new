@@ -3,7 +3,14 @@
  "name": "carreta-blindada",
  "title": "Armoured cart (Carreta blindada)",
  "description": "The war wagon turns its side to the enemy and fires musket shots from the loopholes on both sides, each side at its own target.",
- "version": "0.13.3",
+ "animations": [
+  {
+   "unit": "CarretaBlindada",
+   "animfile": "art/WoL/units/carreta_blindada/carreta_blindada.xml",
+   "tactics": "data/tactics/carretablindada.tactics"
+  }
+ ],
+ "version": "0.14.0",
  "files": [
   "apply_fix.py",
   "pack.json",

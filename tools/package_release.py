@@ -437,6 +437,9 @@ selectFattened [gadget <name>] [log]   the command uhcSelectFattened selects the
                               while there is some
 overlappingGroups [log]       a unit can be in several control groups at once; with menuOptions
                               overlappingGroups the player switches it in the options menu
+filledDecals [log]            every player's unit always shows its selection circle in its
+                              owner's colour, filled when it is selected; with menuOptions
+                              filledDecals the player switches it in the options menu
 workRateByAbstractType [UnitType ...] [log | log=Proto]   WorkRate effects on an abstract
                               type also reach the rates units have for its protos
 autoGatherScaleByContained    ScaleByContainedUnits also works on AutoGather actions
@@ -468,8 +471,19 @@ returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that p
                               to the thrower when its projectile lands, with no damage
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
-groupKeepsPace Proto [Proto ...]   a group of only these units walks on at its pace after an order
-                              instead of forming up again first
+groupKeepsPace Proto [Proto ...] [inTow <m ahead> <m behind>]   a group of only these units
+                              walks on at its pace after an order instead of forming up again first
+hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is hitched up by any
+                              order that sends it away
+keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it
+                              again
+modeCheer                     a unit celebrates with its mode's own animation, <Mode>_cheer, when it
+                              has one
+hideInactiveMode Proto [Proto ...]   no button for a mode that is not active, not even in use
+fadeAttached Proto Animation Bone From To Starts Ends   a model hung on a unit fades in or out
+                              during one of its clips
+hitchBehind Proto metres [Animation]   a gun is hitched up where it stands, and the unit then looks to the
+                              rear; with an animation, the mode button lays it down where it stands
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
 auraStacking [log]            <ForbidUnitType> and <OnePerTarget> on any aura
@@ -541,6 +555,7 @@ autoScout [Tactic [Return]] [noAvoid] [noBack] [log]  units in that tactic explo
                               away from enemy towers, backing off when hit; an order switches it off
 moveStartAnimation Proto Tactic Anim   plays a one-shot clip before an idle selection starts marching
                               (options: a stop clip, side clips, a start for a fight, blend)
+towTurn Proto degrees metres [Left Right]   a team in tow turns in a curve, by at most so many degrees a second
 towBend Proto [Proto ...]     a towed cannon or cart rolls behind its hitch when it turns, bent by up to 65 degrees;
                               ready to fire, a carriage with a turret stays still while the turret aims
 autoGatherFrom [log]          a unit idle for a few seconds gathers from what its gather action's
@@ -578,8 +593,9 @@ rendererOption [vulkan|dx9] [folder=D] [log] [conf=...]   a Renderer entry in th
                               menu: Vulkan (DXVK, from dxvk\\) at the next start, more fps
 menuOptions <key> ...         players switch bufferedFileReads / fastVertexFill / fastLastInLine
                               on or off in the options menu, from the next start, and the
-                              range rings of displayedRange and the control groups of
-                              overlappingGroups at once, also during a match
+                              range rings of displayedRange, the control groups of
+                              overlappingGroups and the circles of filledDecals at
+                              once, also during a match
 
 What each key needs from your mod, and how well it is tested: see the guide.
 Single player only: no feature has been tested in multiplayer. License: MIT, see LICENSE.txt.

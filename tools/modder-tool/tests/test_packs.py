@@ -198,7 +198,7 @@ class RealPackJson(unittest.TestCase):
 
     def test_all(self):
         packs = packsmod.load_all(REPO_PACKS)
-        self.assertEqual(len(packs), 35)  # _common is hidden
+        self.assertEqual(set(packs), {p.parent.name for p in REPO_PACKS.glob("*/pack.json")} - {"_common"})  # it is hidden
         for name, p in packs.items():
             with self.subTest(pack=name):
                 m = p.meta

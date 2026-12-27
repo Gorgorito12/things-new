@@ -15,11 +15,24 @@ FILES = HERE / "files"
 BACKUP = "plasencia-cannon-backup"
 EXT_CFG = "engine-ext/engine-ext.cfg"
 UNIT = "IMPlasenciaCannon"
-KEY = ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop "
-       "combat Bombard_push_hurry blend")
+# Each key line, and how many of its first words say what it is for: the same words with other values are the team's own and
+# stop the pack. 0: a key that lists its units, so any line of it that has this one will do.
+LINES = (
+    ("moveStartAnimation IMPlasenciaCannon Bombard Bombard_push_start Bombard_push_stop combat Bombard_push_hurry blend", 2),
+    ("groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1", 0),
+    ("keepModeChange IMPlasenciaCannon", 0),
+    ("hitchBehind IMPlasenciaCannon 1.74 Bombard_lay", 2),
+    ("towTurn IMPlasenciaCannon 70 1.2", 2),
+    ("towBend IMPlasenciaCannon", 0),
+    ("fadeAttached IMPlasenciaCannon Bombard_unlimber Bone_mule 1 0 0.90 1.60", 4),
+    ("fadeAttached IMPlasenciaCannon Bombard_lay Bone_mule 1 0 0.90 1.60", 4),
+    ("fadeAttached IMPlasenciaCannon Bombard_limber Bone_mule 0 1 0.20 0.85", 4),
+    ("modeCheer", 1),
+)
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/plasencia500.tactics"
 OLD_ROF, NEW_ROF = 5.0, 6.0          # the culverin's; the shot and the reload are made for it
+SPEEDS = {"MaxVelocity": (3.0, 4.0), "MaxRunVelocity": (5.0, 6.0)}  # the falconet's; its steps are made for them
 OLD_TACTICS, NEW_TACTICS = "dynamitecannon.tactics", "plasencia500.tactics"
 
 
@@ -39,8 +52,8 @@ def edit_xml(path, edit):
 
 
 def set_unit(text, newline):
-    """The unit's <Tactics> line pointed at the pack's file and its <ROF> made the culverin's, unless the
-    team has given it another since; every other byte of the table is kept."""
+    """The unit's <Tactics> line pointed at the pack's file and its <ROF> made the culverin's and its speed the
+    falconet's, unless the team has given it others since; every other byte of the table is kept."""
     units = list(re.finditer(rf'<Unit\b[^>]*\bname\s*=\s*"{UNIT}"[^>]*>.*?</Unit>', text, re.S | re.I))
     if len(units) != 1:
         raise ValueError(f"{PROTO} has {len(units)} units named {UNIT}; the pack needs exactly one")
@@ -52,6 +65,8 @@ def set_unit(text, newline):
         raise ValueError(f"{UNIT} uses {lines[0].strip()} in {PROTO}, not {OLD_TACTICS}")
     block = block.replace(f"<Tactics>{lines[0]}</Tactics>", f"<Tactics>{NEW_TACTICS}</Tactics>")
     block = re.sub(r"(<ROF>)([^<]*)(</ROF>)", lambda m: f"{m[1]}{NEW_ROF:.6f}{m[3]}" if float(m[2]) == OLD_ROF else m[0], block)
+    for tag, (old, new) in SPEEDS.items():
+        block = re.sub(rf"(<{tag}>)([^<]*)(</{tag}>)", lambda m: f"{m[1]}{new:.4f}{m[3]}" if float(m[2]) == old else m[0], block)
     return text[:units[0].start()] + block + text[units[0].end():]
 
 
@@ -78,14 +93,19 @@ def plan_cfg(root, managed):
     rel = EXT_CFG if managed or (root / "engine-ext").is_dir() else "Startup/wol.cfg"
     old = read_optional(root / rel) or b""
     text = old.decode("latin-1")
-    for line in text.splitlines():
-        words = line.split("//", 1)[0].replace("=", " ", 1).lower().split()
-        if words[:2] == ["movestartanimation", UNIT.lower()]:
-            if words != KEY.lower().split():
-                raise ValueError(f"{rel} already sets moveStartAnimation for {UNIT} with different arguments")
-            return rel, old
+    there = [re.split("//|#", line, maxsplit=1)[0].replace("=", " ", 1).lower().split() for line in text.splitlines()]
+    missing = []
+    for line, own in LINES:
+        ours = line.lower().split()
+        same = [w for w in there if w[:max(own, 1)] == ours[:max(own, 1)] and (own or UNIT.lower() in w[1:])]
+        if own and any(w != ours for w in same):
+            raise ValueError(f"{rel} already sets {' '.join(line.split()[:own])} with different arguments")
+        if not same:
+            missing.append(line)
+    if not missing:
+        return rel, old
     newline = "\r\n" if "\r\n" in text or not text else "\n"
-    return rel, (text.rstrip("\r\n") + (newline if text else "") + KEY + newline).encode("latin-1")
+    return rel, (text.rstrip("\r\n") + (newline if text else "") + newline.join(missing) + newline).encode("latin-1")
 
 
 def write_atomic(path, data):

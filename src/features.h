@@ -99,6 +99,13 @@ Outcome ApplyStealthTargeting(const Config& config);
 Outcome ApplyAutoScout(const Config& config);
 Outcome ApplyMoveStart(const Config& config);
 Outcome ApplyTowBend(const Config& config);
+Outcome ApplyTowTurn(const Config& config);
+Outcome ApplyHitchToMove(const Config& config);
+Outcome ApplyKeepModeChange(const Config& config);
+Outcome ApplyModeCheer(const Config& config);
+Outcome ApplyHitchBehind(const Config& config);
+Outcome ApplyHideInactiveMode(const Config& config);
+Outcome ApplyFadeAttached(const Config& config);
 Outcome ApplyGroupKeepsPace(const Config& config);
 Outcome ApplyAutoGatherFrom(const Config& config);
 Outcome ApplyBuildingGather(const Config& config);
@@ -246,6 +253,7 @@ bool GatherBothRates(const char* world, const char* unit, std::int32_t* resource
                      std::int32_t* outCount, std::int32_t* outTarget = nullptr);
 Outcome ApplySelectFattened(const Config& config);
 Outcome ApplyOverlappingGroups(const Config& config);
+Outcome ApplyFilledDecals(const Config& config);
 Outcome ApplyProgressPieDemo(const Config& config);
 Outcome ApplyNurseryFactor(const Config& config);
 Outcome ApplyGarrisonConvert(const Config& config);
@@ -421,6 +429,7 @@ inline constexpr Feature kFeatures[] = {
     {"researchOnTheMove", ApplyResearchOnTheMove},
     {"transformChecks", ApplyTransformChecks},
     {"customWalls", ApplyCustomWalls},
+    // No order constraint: what it verifies of the launch call ends before 0x4999B9, which returningProjectile replaces.
     {"directionalAttack", ApplyDirectionalAttack},
     {"techRenameEffect/enableTechRenameEffect", ApplyTechRenameEffect},
     // Its sites are its own (the shared AddTechTechSubtype hooks 0x94BC7A, 0x94BD53, 0x7F7FE0); it shares the
@@ -509,13 +518,13 @@ inline constexpr Feature kFeatures[] = {
     // After overhealSources, which verifies the stock bytes of the shared add-HP hook, and after detonationDeath and
     // damageOverTime: its world tick runs after theirs, so it sees what they took in the step.
     {"lowHitpointHeal", ApplyLowHitpointHeal},
-    // After overhealSources, whose HealTickAdd check covers the seven bytes this key replaces right after the tick's add.
-    {"healHitpointBars", ApplyHealHitpointBars},
     // The same two reasons as lowHitpointHeal. No other key writes 0x49B146, the armor getter's call; multiarmor's hook
     // is inside the getter, after the head this key checks.
     {"passiveAbilities", ApplyPassiveAbilities},
     // No order constraint: it writes no site; the launch it calls (0x499422) is never hooked at its head.
     {"movingAttack", ApplyMovingAttack},
+    // After overhealSources, whose HealTickAdd check covers the seven bytes this key replaces right after the tick's add.
+    {"healHitpointBars", ApplyHealHitpointBars},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -551,10 +560,26 @@ inline constexpr Feature kFeatures[] = {
     // After overhealHitpointBars too: its row of the shared stat panel hook (statpanelrows.h) comes after that key's.
     {"nurseryFactor", ApplyNurseryFactor},
     {"moveStartAnimation", ApplyMoveStart},
-    // After moveStartAnimation: a unit of its `blend` option bends there already, and this key leaves it alone.
+    // Before towBend: it sets the heading that key draws from, in the same tick.
+    {"towTurn", ApplyTowTurn},
+    // No order constraint with moveStartAnimation: its `blend` option leaves a unit that this key lists to it.
     {"towBend", ApplyTowBend},
+    // No order constraint: its own site in the panel's loop over the modes; the button hook 0x996EE6 is farther on.
+    {"hideInactiveMode", ApplyHideInactiveMode},
+    // No order constraint: its own site, the call that draws a hung model.
+    {"fadeAttached", ApplyFadeAttached},
     // No order constraint: its own sites in the group update and the formation; snareOnlyHitUnit's are others.
     {"groupKeepsPace", ApplyGroupKeepsPace},
+    // No order constraint: its own site in the group update's member loop.
+    {"hitchToMove", ApplyHitchToMove},
+    // keepModeChange: 0x4F6D1D is its own, 0x4F7D0E the shared hook of modechange.h; turretArc's hook 0x4F6CDB lies between them and
+    // is not touched.
+    {"keepModeChange", ApplyKeepModeChange},
+    // No order constraint: its own site, the call that ends a change of mode, and the shared hook where one starts, which picks
+    // the clip before keepModeChange goes on with it, whatever their order here.
+    {"hitchBehind", ApplyHitchBehind},
+    // No order constraint: its own site, a call that only a celebrating unit makes.
+    {"modeCheer", ApplyModeCheer},
     // After nurseryFactor: their observers of the shared garrison entries (garrisonobservers.h) run in that order.
     {"garrisonConvert", ApplyGarrisonConvert},
     // After shieldAuras: its aura filter (aurafilter.h) refuses a forbidden type among the allies that key accepts.
@@ -602,6 +627,8 @@ inline constexpr Feature kFeatures[] = {
     {"selectFattened", ApplySelectFattened},
     // No order constraint: the only key that writes 0x931A50, 0x8EB846 and 0x8EB8E7.
     {"overlappingGroups", ApplyOverlappingGroups},
+    // No order constraint: the only key that writes 0x45D272 and 0x4BD225.
+    {"filledDecals", ApplyFilledDecals},
     // Dev key: the test bed of the shared progress pie (progresspie.h), an observer of the shared panel tail.
     {"progressPieDemo", ApplyProgressPieDemo},
     // Last: plugins load once every other hook is in place.
@@ -626,7 +653,7 @@ inline constexpr const char* kHandledKeys[] = {
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
-    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
+    "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };

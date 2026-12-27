@@ -944,7 +944,8 @@ Code: [combat](porting-code/combat.md#attacktargetlock). It needs `AddActionTagH
 
 ### groupKeepsPace
 
-Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`.
+Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad` and `AddEvenPace`
+([even pace](porting-code/helpers.md#even-pace)).
 
 - **Test:** every live member of the group is of a listed proto. A group: member IDs `[group+98h]`, count `[group+9Ch]`; a
   formation: `[formation+8]`, `[formation+0Ch]`. An ID is looked up in the world (`[[0xC66234]+13Ch]`: units `[world+0Ch]`,
@@ -963,8 +964,86 @@ Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`
 - **What `UhcGroupNearSlots` writes:** the member IDs in the planned slots `[group+0B4h]` and the placed ones
   `[group+0C0h]` (counts `[+0B8h]` and `[+0C4h]`, 3Ch bytes a slot, `+0` the ID), and the places `+18h` and `+20h` of the
   placed ones. It returns when both arrays do not hold the same IDs yet.
+- **With `towTurn`:** when a member's team stands more than 1 m ahead of it, the function also runs for a group that is not all listed,
+  and only moves its rows apart there, along the group's way `[group+20h]`, `[group+28h]` (`SpreadRows`).
+- **`inTow <ahead> <behind>`** at the end of a line does the same for its units while the current tactic (`[manager+0A8h]`) is named
+  `Limber`: `towbend::InTow` in `src/features/towbend.cpp`.
+- **The step of a slow group** (`Hurry`): it needs the shared member step, `src/memberstep.cpp` and its hooks at `0x4FA335` and
+  `0x6A9DC5` (see [towTurn](#towturn)). Leave it out when no listed unit walks at 2 m/s or less.
 - **Test in game:** 12 `GatlingCamelDeployed` in a line, ordered to a point 90° to one side: they walk on as a column, none
   walks round the others, and the group stays at its full pace.
+
+### hitchToMove
+
+Code: [combat](porting-code/combat.md#hitchtomove).
+
+- It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick)).
+- **Hook** at `0x6AA3AA` (6 bytes, `fld [0C01BFCh]`), in FUN_004F9E05: ESI = the member, EBP = the group, ST0 = the metres it
+  has left. For a listed unit whose tactic has no speed, and that was not deployed by a later order than the group's: `fld` 2.0f and go on at `0x6AA3C8`. Otherwise the stock load and `0x6AA3B0`.
+  EAX, ECX, EDX and the flags are dead at both. The test must leave ST0 alone.
+- **In range already:** before loading 2.0f, ask 0x489ECC (`int thiscall(tactic, unit, target, 1, 1, 0, 1, -1.0f)`, `ret 1Ch`) with
+  the first target of the unit's order; 0 or more: the stock load.
+- **Pointer:** the call at `0x5967D6` (5 bytes, `call 47C884h`: `int thiscall(unit actions, id, proto, player, vector*, bool within
+  range, 0, 0)`, `ret 1Ch`; the unit is `[ECX+4]`) goes to a function with the same arguments. For a listed unit whose answer is
+  not an attack, it asks again with 0 for "within range" and gives that answer only when it is 15.
+- **Test in game:** a `Fahrpanzer` in Bombard ordered to attack a House 34 m away: it hitches up, goes to 29.5 m and fires. In Bombard,
+  the pointer shows the sword over a House 100 m away.
+
+### keepModeChange
+
+Code: [combat](porting-code/combat.md#keepmodechange).
+
+- **Time hook** at `0x4F6D1D` (9 bytes, `01 46 68 8B 46 68 3B 46 6C`: `add [esi+68h],eax / mov eax,[esi+68h] / cmp eax,[esi+6Ch]`),
+  in the update of a change of tactic, FUN_004F6CA5; ESI = the action. All three are re-executed, the note is taken after the
+  first, and the flags of the `cmp` must reach the continuation `0x4F6D26`. ECX and EDX are dead.
+- **Show hook**, shared with `hitchBehind` (`modechange.*`), at `0x4F7D0E` (10 bytes, `8B 4E 10 56 50 E8 ...`: `mov ecx,[esi+10h] / push esi / push eax /
+  call 48713Ch`), in its first update; ESI = the action, EAX = its animation, `[esi+70h]`. It continues at `0x4F7D18`, or at `0x4F7D3A` when the clip goes on. EAX, ECX, EDX
+  and the flags are dead at both.
+- **Test in game:** a `Fahrpanzer` in Bombard, eight right clicks on a House 80 m away in one second: it leaves 4 s after the first one.
+
+### modeCheer
+
+Code: [combat](porting-code/combat.md#modecheer).
+
+- **Replaced call** at `0x6AAD29` (5 bytes, `E8 A6 2F DF FF`: `call 49DCD4h`, verified from `0x6AAD13`); ECX = the unit, one argument on the
+  stack, the string `Cheer`, `ret 4`. The new function asks `0x49DCD4` for `<tactic>_cheer`, then for the stock name when that
+  gives -1. The tactic's name: `[unit+58h]+0A8h` its number, `[[unit+5Ch]+44h]+10h` the unit's tactics, `+8` of the tactic the index in
+  the names at `[[0C66234h]+140h]+1FF0h`.
+- **Test in game:** six `Falconet` in Bombard that kill nine enemies worth 12 points each while ten or more of theirs live: they show
+  `Bombard_cheer`, not `Cheer`.
+
+### hideInactiveMode
+
+Code: [combat](porting-code/combat.md#hideinactivemode).
+
+- **Row hook** at `0x996A2D` (10 bytes, `83 7D 58 00 0F 84 ...`: `cmp [ebp+58h],0 / je 996FEDh`); EBP = the unit. Re-executed; to `0x996A37`,
+  or to the function's end at `0x996FED` when no tactic of the unit is active. EAX, ECX and EDX are dead at both.
+- **Button hook** at `0x996C0F` (6 bytes, `85 DB 74 15 85 C0`: `test ebx,ebx / je 996C28h / test eax,eax`); EBX = 0 for the mode in use, EAX =
+  its tactic or 0, EBP = the unit. To `0x996C17` (another mode, with a tactic), `0x996C28` (shown) or `0x996F9C` (left out). ECX and EDX
+  are dead at the three, EAX at the last two.
+- **Test in game:** choose a `Falconet`, then a `Cohete` whose tactic `Limber` has `<active>0</active>`: the row `Tactics` goes.
+
+### fadeAttached
+
+Code: [combat](porting-code/combat.md#fadeattached). It needs `AddWorldTick`.
+
+- **Hook** at `0x40E52D` (5 bytes, `E8 FD EB FF FF`: `call 40D12Fh`), in the loop that draws the models hung on a model; ECX = EDI = the hung
+  model's visual, EBX = its place in the list, EBP = the visual it hangs on, and two arguments on the stack, which the call takes
+  off. It continues at `0x40E532`. EAX, ECX and EDX are dead there; EBX, EBP and EDI are not.
+- **Test in game:** a `Fahrpanzer` goes to Bombard near the camera: its horse fades as it goes off, and nothing else does.
+
+### hitchBehind
+
+Code: [combat](porting-code/combat.md#hitchbehind). It needs `AddWorldTick`, the Granny sample hook of `grannyhooks.cpp`, and `InTow` and `Placed` of
+`towbend.cpp`. With a third value it needs the show hook of [`keepModeChange`](#keepmodechange) too (`modechange.*`): there it writes the other clip to `[action+70h]`.
+
+- **Replaced call** at `0x4F7513` (5 bytes, `call 4F7389h`, verified from `0x4F7509`), where a change of tactic ends; ECX = the unit's actions, one
+  argument on the stack, the new tactic, `ret 4`. Call the stock function first.
+- **Called, verify only:** `0x48CE2D` (`void thiscall(unit, const float place[3])`, `ret 4`) and the unit lookup by ID; with a third value the
+  string calls and the animation lookup `0x49DCD4`, as `fadeAttached` does.
+- **Test in game:** an `IMPlasenciaCannon` with the pack's clips, from Bombard to Limber: the gun does not move, and at the end the unit is 1.74 m
+  farther back and looks to the rear. Then the Bombard button: the same, back to its first place. Hitched up again, an attack order on something
+  ahead swings the gun round to it, and the unit does not turn.
 
 ### turretArc
 
@@ -1041,11 +1120,28 @@ Code: [game-files](porting-code/game-files.md#menuoptions).
   `uhc-options.cfg`), else the key's own line (present: on, absent: off), removes the key's lines (off) or adds an empty
   one (on without a line). The keys then apply as usual. In a DLL whose keys read the cfg each on their own, do the same
   before they run.
-- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox; `overlappingGroups` is another): never removed from the cfg; the key
+- **A live switch** (`displayedRange`, field `OptionDisplayedRange`, a CheckBox; `overlappingGroups` and `filledDecals` are others): never removed from the cfg; the key
   applies and reads the choice, and the setter hook calls it on each new one, so the rings come or go at once. In
   `displayedRange`, a flag read first by the world tick and the ghost observer: off, they take down what they hung and
   draw nothing.
 - **Why it can differ between players:** only keys that change nothing of the simulation can be named.
+
+### filledDecals
+
+Code: [interface](porting-code/interface.md#filleddecals).
+
+- **What it adds:** the selection circle of every player's unit is always drawn, and a selected unit shows it filled. A
+  live switch of `menuOptions` (field `OptionFilledDecals`, a CheckBox); without it, always on when the key is in the cfg.
+- **Two calls redirected** to one hook, `0x45D272` and `0x4BD225` (`call 44E641h`, ECX = the selection, one stack
+  argument, `ret 4`, the answer in AL). There EBP is the unit and EDI its decal. With the switch off, jump to `0x44E641`.
+  Else call it, and for a unit that has a circle write a texture handle to `[[EDI+84h]]` and answer 1:
+  - not selected: `[def+18h]`, with def = `[[[unit+60h]+0A8h]+38h]`; def null or a handle below 0: the stock answer;
+  - selected: the handle of `<name>_filled`, with the name at `[[[0C66044h]+6A8h+4]+4*handle]+4` and the handle from
+    `0x58E3EB(manager, name, 0, 0, -1)`. Look for `art\<name>_filled.ddt` first: the function never fails.
+- **Who has a circle:** owner `[unit+44h]` with ID over 0, hit points `[unit+64h]` over 0, a proto (`[unit+5Ch]`) with flag
+  0Ch, of type `UnitClass`, `AbstractWagon` or `Herdable` and not `Building` (`0x44D7FA(proto, type)`). Keep the answer per
+  proto: the hook runs for every unit in view in every frame.
+- **The pictures** are new files (`wol-fixes/filled-decals`, made by a tool from the stock ones).
 
 ### overlappingGroups
 
@@ -1721,12 +1817,29 @@ proto and tactic. Test a move from rest and another move when the unit is alread
 
 Code: [interface](porting-code/interface.md#towbend). It needs `AddWorldTick`
 ([world tick](porting-code/helpers.md#world-tick)) and writes no code. Called functions, verify only: the unit lookup
-by ID, `0x4888D2` (the tactic's walk animation), `0x486E40` (show an animation) and `0x4264C3` (the same on one visual).
-`towstand.cpp`, for a carriage with a turret, also needs the Granny sample hook of `grannyhooks.cpp`. `Claim` matters only if you add
-`moveStartAnimation` with `blend` too.
+by ID, `0x4888D2` (the tactic's walk animation) and `0x486E40` (show an animation).
+`towstand.cpp`, for a carriage with a turret, also needs the Granny sample hook of `grannyhooks.cpp`. `Listed` matters only if you add
+`moveStartAnimation` with `blend` too, and `Placed` only with `hitchBehind`.
 
 - **Test:** a unit in tow whose anim file has `<linksection>` entries, ordered back the way it came: it bends to about
-  90 degrees and is straight again in under half a second, at 60 and at several hundred frames a second.
+  65 degrees, rolls straight as it goes on, and stands straight about a second after it stops, at 60 and at several hundred
+  frames a second.
+
+### towTurn
+
+Code: [interface](porting-code/interface.md#towturn). It needs `AddWorldTick` ([world tick](porting-code/helpers.md#world-tick))
+and `InTow` of `towbend.cpp`.
+
+- **Step hook** (shared with `groupKeepsPace`, `src/memberstep.cpp`) at `0x4FA335` (6 bytes, `mov ebx,[0C66234h]`), continuing at `0x4FA33B`, and at `0x6A9DC5` (6 bytes,
+  `mov edx,[ebx] / fld [esp+14h]`), continuing at `0x6A9DCB`: ESI = the group, EBP = the member, its pace `[esp+14h]`, its
+  entry in the group `[esp+34h]` (its place at `+18h`), the unit vector it steps along `[esp+38h]`: toward its place at the
+  first, along the group's way at the second. The x87 stack is empty at both.
+- **Hold hook** at `0x4FAAB5` (7 bytes, `mov ecx,esi / call 4FAADFh`), continuing at `0x4FAABC`: ESI = the group, whose
+  target pace is `[esi+80h]`. Lower it only when the first of its members is behind its place too.
+- **Called, verify only:** `0x480FC2` (the group's direction), `0x4FA8F8` (the way left), `0x4F9BCB` (a member's pace),
+  `0x4888D2` (the tactic's walk animation), and for the clips of a turn `0x4264C3`, `0x49DCD4` and the engine's string functions.
+- **Test in game:** one `Fahrpanzer` in tow, ordered to a point at 90 degrees and then back the way it came: a curve, with no
+  step to the side, and one animation all the way.
 
 ### autoScout
 

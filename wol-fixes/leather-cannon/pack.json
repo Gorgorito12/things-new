@@ -28,16 +28,27 @@
   {
    "line": "moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop",
    "mode": "multi"
+  },
+  {
+   "line": "groupKeepsPace LeatherCannon",
+   "mode": "multi"
   }
  ],
- "version": "0.13.3",
+ "animations": [
+  {
+   "unit": "LeatherCannon",
+   "animfile": "art/WoL/units/artillery/leather_cannon/leather_cannon.xml",
+   "tactics": "data/tactics/leather_cannon.tactics"
+  }
+ ],
+ "version": "0.14.0",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "b5e3fd150b6796b914773ebe74c1fd5c73726f35ef1b4f9b11f9b1560f205c0a",
-  "README.txt": "db75e64f32bfafe9ee3dd9be60462aeaa27e44a9a279306e8de5060dcfa4beff",
-  "MANUAL.md": "3f1b367e9359dc9e5351e95f18c8d391fd4bfabf701edaf701851a55ab7cb43d",
+  "apply_fix.py": "84a55f265e3fcf050adfb4c75b4814d7cca03c920b53296f527fe0e68f5be554",
+  "README.txt": "32972e03188e5160bae7a305ba949c5c3d807bbd98bafe4ea6ee5747d52b57fb",
+  "MANUAL.md": "78ac42bb2a79c91721d59ac97ab756c0a5892545afbd0e36d4d925eba7a8b27f",
   "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2": "201ea82d073e34d8fd373b95ce2e59a2edf1e22ab3671ff032254df10f4426fc",
-  "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2.precomp": "57dff1267353e65db2bd4479f91b6d04fdf74ce46fb267229797294f433c6d7a",
+  "files/art/WoL/units/artillery/leather_cannon/lcdie.gr2.precomp": "72017248270dd51259aa72a04e1c750ed4b4dbe556925463a160e914cf443aeb",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon.ddt": "9229a03198bf2dca4012da8ca6d3e420854f1de82dd87f2806ec50e3806f92cb",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon.xml": "b46e88b20a0f6a4ef1bcf2a44c10639a72b022d70944c2760401aefd60b261d5",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_attack.gr2": "df12309b182c360d0afe2fa35d750e13a8cff7f81142702943b7de6f4dd1a288",
@@ -49,8 +60,8 @@
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_bored.gr2.precomp": "4d9e5f8f30321596466bd4a68f94b00809bec416acaaa1aa76ffced90cb1ee58",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_death.gr2": "ccd85f26f6dac45d3de431a828d338eec72856b6798f5a5b8d09dc5c08c9a784",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_death.gr2.precomp": "ac8a398aa986ce02a55fa22b6acc9bebad2e1758098d24b08d2286e141417f91",
-  "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_full_stride.gr2": "9bde925473c99e97a4c0c37f4fbad40c19cb85bee214c6aacb0e785350a7d8f1",
-  "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_full_stride.gr2.precomp": "f842c4963674481a6bb62e482af78a732b20edeb0d7c57eeb3330a60699d822c",
+  "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_full_stride.gr2": "484882074a901cecfb5fdc8f89e42a6512ece8f8e5766c4d9a42c9de1e63ed9d",
+  "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_full_stride.gr2.precomp": "62ba1714d8da79d07644eb20e6a3ccac7baeff8f68378f707cf2e9d2a17ee043",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_push_start.gr2": "4443dced09622c02474044b8f2021142d704aa5cf949d304c1c140cfdefb5e24",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_push_start.gr2.precomp": "048f10cc0c145543a82c202d0b8d2f573fb2ad49e537a09bcafe134a6f43a6d4",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_bombard_push_stop.gr2": "ed22c21e4a3448c088a76f99480914cdfa7d7b15b266a9bde093f978ce3a343c",
@@ -86,10 +97,10 @@
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_unlimber.gr2.precomp": "baab78f7fa45120549651c055365fc5ec5ec67fea8f7930178172f2b78b7bd8a",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_walk.gr2": "fa3565b5618aefb2b9e4b67f226bfcb28a3d4287d911ad32bbfaa23fbeda6c59",
   "files/art/WoL/units/artillery/leather_cannon/leather_cannon_walk.gr2.precomp": "582456aaf2f04b68a1449c5b2d45eb313019e8d4cf41ec82164bbdca7466853b",
-  "files/data/merge/leather-cannon-protos.xml": "f5d410ef1318c293667d21ecc44cff1384bedf252d885401337cb1eeaefd712e",
+  "files/data/merge/leather-cannon-protos.xml": "bfd70e6cadf30370a26988746e767ca2c7a636d296cff6b13fddf7ce392e90ab",
   "files/data/merge/leather-cannon-strings-en.xml": "976ece71c9751f63867f436532ede645c116e531ebc5077946be541b7507d4d2",
-  "files/data/tactics/leather_cannon.tactics": "3583f6d3f4fdc8ff233698591cbcab3f820047930d90dd2110ca23f2811a28e2"
+  "files/data/tactics/leather_cannon.tactics": "e86feda511aa95a09a4beec1b6b39a27ff724156b387e8d81e20cdeb5efbca25"
  },
- "size": 3306573,
+ "size": 3335100,
  "manual": "MANUAL.md"
 }

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 # The version is shown in UHC.log and in the file's properties; bump it for every release
 # (docs/developer-guide.md, "Making a release").
-project(UHC VERSION 0.13.3 LANGUAGES CXX ASM_MASM)
+project(UHC VERSION 0.14.0 LANGUAGES CXX ASM_MASM)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "age3y.exe is 32-bit: configure with -A Win32")
@@ -23,6 +23,9 @@ set(UHC_SOURCES
   src/unittypes.cpp
   src/xmllist.cpp
   src/worldtick.cpp
+  src/modechange.cpp
+  src/evenpace.cpp
+  src/memberstep.cpp
   src/takedamage.cpp
   src/autogatherrate.cpp
   src/panelbuttons.cpp
@@ -96,6 +99,13 @@ set(UHC_SOURCES
   src/features/towbend.cpp
   src/features/groupkeepspace.cpp
   src/features/towstand.cpp
+  src/features/towturn.cpp
+  src/features/hitchtomove.cpp
+  src/features/keepmodechange.cpp
+  src/features/modecheer.cpp
+  src/features/hitchbehind.cpp
+  src/features/hideinactivemode.cpp
+  src/features/fadeattached.cpp
   src/features/autogatherfrom.cpp
   src/features/buildinggather.cpp
   src/features/herdwalkaway.cpp
@@ -164,6 +174,7 @@ set(UHC_SOURCES
   src/features/loadingscreens.cpp
   src/features/selectfattened.cpp
   src/features/controlgroups.cpp
+  src/features/filleddecals.cpp
   src/features/modelcache.cpp
   src/features/dmgpartbone.cpp
   src/features/faith.cpp
@@ -280,6 +291,7 @@ set(UHC_SOURCES
   src/hooks/lastinline_hooks.asm
   src/hooks/menuoptions_hooks.asm
   src/hooks/controlgroups_hooks.asm
+  src/hooks/filleddecals_hooks.asm
   src/hooks/bwraura_hooks.asm
   src/hooks/civfirsttc_hooks.asm
   src/hooks/scenariocivs_hooks.asm
@@ -344,6 +356,14 @@ set(UHC_SOURCES
   src/hooks/targetlock_hooks.asm
   src/hooks/turretarc_hooks.asm
   src/hooks/grouppace_hooks.asm
+  src/hooks/evenpace_hooks.asm
+  src/hooks/memberstep_hooks.asm
+  src/hooks/hitchtomove_hooks.asm
+  src/hooks/keepmodechange_hooks.asm
+  src/hooks/modechange_hooks.asm
+  src/hooks/hideinactivemode_hooks.asm
+  src/hooks/fadeattached_hooks.asm
+  src/hooks/towturn_hooks.asm
   src/hooks/shots_hooks.asm
   src/hooks/launchhook_hooks.asm
   src/hooks/multilaunchpoint_hooks.asm

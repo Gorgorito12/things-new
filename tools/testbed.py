@@ -22,6 +22,8 @@ Usage: python -I tools/testbed.py [--bed <folder>] <command> ...
   state                      process, window, world and game time
   units [--player N] [--proto TEXT] [--los]   live units: ID, player, proto, HP, position
                              (--los adds the unit's own line of sight and its proto's)
+  states <Proto> [--out FOLDER] [--foe Proto] [--friend Proto]   from the main menu: plays every animation of a
+                             unit, in each mode, and saves a sheet of pictures of each (tools/anim_sweep.py, 3 min)
   explored [--player N]      the share of the map player N (default 1) has explored and sees now,
                              from the game's visibility grid
   shot <out.png> [scale]     PrintWindow capture, works while the window is covered
@@ -1549,14 +1551,16 @@ class Overlay:
                            if self.pattern.search(line)]
 
 
-def record(path, seconds=30.0, fps=10, width=1280, overlay=None, crop=None, master=None, background=False):
+def record(path, seconds=30.0, fps=10, width=1280, overlay=None, crop=None, master=None, background=False,
+           until=None):
     """Films the game window to an H.264 MP4 in real time, with PrintWindow like `shot` (it works
     while the window is covered). A frame that takes longer than 1/fps to capture is repeated, so
     the video keeps the game's real speed. With an Overlay, its text is drawn on every frame.
     crop = (width, height, cx, cy): film that many window pixels around (cx, cy) (window fractions),
     one to one: never enlarged, so the picture stays as sharp as the game draws it.
     master: also write this lossless file, the source for GIFs (an MP4 smears colour and detail).
-    background: leave the focus alone (a copy with multipleInstances background)."""
+    background: leave the focus alone (a copy with multipleInstances background).
+    until: a function; the film ends before its `seconds` when it returns true."""
     ffmpeg = ffmpeg_path()
     # The game stops drawing while another window has the foreground (PrintWindow then returns
     # black frames), so bring it to the front first and give it a moment to draw again.
@@ -1625,7 +1629,7 @@ def record(path, seconds=30.0, fps=10, width=1280, overlay=None, crop=None, mast
     # The wall clock of the first frame, to line up a sound track recorded beside it (a loopback capture).
     print(f"testbed: capture began at {time.time():.3f}", flush=True)
     try:
-        while written < total:
+        while written < total and not (until is not None and until()):
             delay = t0 + written / fps - time.perf_counter()
             if delay > 0:
                 time.sleep(delay)
@@ -1647,7 +1651,7 @@ def record(path, seconds=30.0, fps=10, width=1280, overlay=None, crop=None, mast
     game_end = game_time(proc) if proc else None
     game = f", game time {game_start} -> {game_end} ms" if game_start is not None and game_end is not None else ""
     size = os.path.getsize(path) / 1e6 if os.path.exists(path) else 0
-    print(f"testbed: {path}: {seconds:g} s at {fps} fps, {ow}x{oh}, {captured} frames captured "
+    print(f"testbed: {path}: {written / fps:g} s at {fps} fps, {ow}x{oh}, {captured} frames captured "
           f"({written - captured} repeated){game}, {size:.1f} MB, ffmpeg exit {encoder.returncode}")
 
 
@@ -2052,6 +2056,10 @@ def main(argv):
         list_units(player, proto, "--los" in args)
     elif cmd == "explored":
         explored(int(args[args.index("--player") + 1]) if "--player" in args else 1)
+    elif cmd == "states":
+        import anim_sweep  # imports this file
+        value = {o: args[args.index(o) + 1] for o in ("--out", "--foe", "--friend") if o in args}
+        sys.exit(anim_sweep.sweep(bed, args[0], value.get("--out"), value.get("--foe", "Halberdier"), value.get("--friend", "Skirmisher")))
     elif cmd == "shot":
         shot(args[0], int(args[1]) if len(args) > 1 else 2)
     elif cmd == "record":

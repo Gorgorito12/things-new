@@ -5316,17 +5316,6 @@ void __stdcall UhcTtiMaintainCycleStart(char* action) {
 }
 }
 
-namespace {
-
-// xor edx,edx / mov [esi+70h],edx / mov [esi+74h],edx: the join after the Maintain cycle start sets [esi+6Ch].
-// Also in tools/gen_sites.py as MaintainCycleStartTail; read here from a modded build's exe (code identical to the stock
-// MaintainPointsSet before it) until sites.h is regenerated from the stock exe, then use sites::kMaintainCycleStartTail.
-constexpr std::uint8_t kCycleStartTailBytes[] = {0x33, 0xD2, 0x89, 0x56, 0x70, 0x89, 0x56, 0x74};
-constexpr uhc::Site kCycleStartTail{"MaintainCycleStartTail", 0x009E2A42, kCycleStartTailBytes,
-                                    sizeof(kCycleStartTailBytes)};
-
-}  // namespace
-
 namespace uhc {
 
 Outcome ApplyTrainTimeIncrease(const Config& config) {
@@ -5341,10 +5330,10 @@ Outcome ApplyTrainTimeIncrease(const Config& config) {
     }
     g_log = true;
   }
-  if (!VerifyAll("trainTimeIncrease", {&sites::kXmlAttribute, &sites::kXmlText, &kCycleStartTail}) ||
+  if (!VerifyAll("trainTimeIncrease", {&sites::kXmlAttribute, &sites::kXmlText, &sites::kMaintainCycleStartTail}) ||
       !AddProtoTagHandler("TrainTimeIncrease", &ReadTag) ||
       !AddTrainEnqueueObserver("trainTimeIncrease", &OnEnqueued) ||
-      !WriteJmp(kCycleStartTail.va, reinterpret_cast<const void*>(&UhcTtiMaintainCycleStartHook), 5)) {
+      !WriteJmp(sites::kMaintainCycleStartTail.va, reinterpret_cast<const void*>(&UhcTtiMaintainCycleStartHook), 5)) {
     return Outcome::kFailed;
   }
   AddTrainPointsFilter(&PointsFilter);

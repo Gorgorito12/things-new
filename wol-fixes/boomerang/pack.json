@@ -29,7 +29,14 @@
    "line": "returningProjectile"
   }
  ],
- "version": "0.13.3",
+ "animations": [
+  {
+   "unit": "boomerang thrower",
+   "animfile": null,
+   "tactics": "data/tactics/wolboomerang.tactics"
+  }
+ ],
+ "version": "0.14.0",
  "readme": "README.txt",
  "manual": "MANUAL.md",
  "hashes": {

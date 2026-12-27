@@ -2,7 +2,7 @@
  "contract": 1,
  "name": "armoured-cannon",
  "title": "Armoured Cannon animations",
- "description": "The barrel of the Armoured Cannon goes back into its turret when it fires, the carriage bends behind the horse, and the horse stays: to fire it steps aside and only the turret goes round.",
+ "description": "The barrel of the Armoured Cannon goes back into its turret when it fires and the carriage bends behind the horse. To fire, the gunner goes inside, the horse goes away and only the turret goes round. Its gunner is the recruit of each age.",
  "files": [
   "apply_fix.py",
   "pack.json",
@@ -18,38 +18,106 @@
  "check_exit": true,
  "no_cfg_flag": false,
  "options": [],
+ "edits": [
+  "data/protoy.xml",
+  "data/protoy.xml.xmb",
+  "data/techtreey.xml",
+  "data/techtreey.xml.xmb"
+ ],
  "keys": [
   {
    "line": "towBend Fahrpanzer",
    "mode": "multi"
+  },
+  {
+   "line": "towTurn Fahrpanzer 70 2.33 Trot_left Trot_right",
+   "mode": "multi"
+  },
+  {
+   "line": "hitchToMove Fahrpanzer",
+   "mode": "multi"
+  },
+  {
+   "line": "keepModeChange Fahrpanzer",
+   "mode": "multi"
+  },
+  {
+   "line": "groupKeepsPace Fahrpanzer",
+   "mode": "multi"
+  },
+  {
+   "line": "fadeAttached Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85",
+   "mode": "multi"
+  },
+  {
+   "line": "fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55",
+   "mode": "multi"
+  },
+  {
+   "line": "modeCheer"
   }
  ],
- "version": "0.13.3",
+ "animations": [
+  {
+   "unit": "Fahrpanzer",
+   "animfile": "art/units/artillery/Fahrpanzer/Fahrpanzer.xml",
+   "tactics": "data/tactics/fahrpanzer.tactics"
+  }
+ ],
+ "version": "0.14.0",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "362ea68001dce1780e1f98bd7ba9a268bb6d9902605b395bbcb9775060754fa2",
-  "originals.json": "ed8a3df332244b7d8090fe07435dab5cfc1824eade03dd39d24caf4c03ec87e5",
-  "README.txt": "f798842ce0829c02a94e7078b784a330914e573db83b62fce5ed62d15ec7cada",
-  "MANUAL.md": "b104bd2d235a6944c59414ecc7c9217ef027f3bf85e9750590b23ea14aafd5d3",
-  "files/art/units/artillery/Fahrpanzer/armoured_deploy.gr2": "2566975be96bbec729490c932d4add26cf1a9bbfda3aa819fec178d58b429901",
-  "files/art/units/artillery/Fahrpanzer/armoured_draw.gr2": "6f6869353cba40af6dea34cfe009562c54e8e6a00bc169a4e26e222f5b5a34d1",
-  "files/art/units/artillery/Fahrpanzer/armoured_hitch.gr2": "36a1d47da73a8620991cf8ee8bf6137656de656a6a53afe74ed1160a7d1bb028",
-  "files/art/units/artillery/Fahrpanzer/armoured_horse.xml": "9baf14290585ced3ba34828a4484bf91a1182efde82cc9525379afb936282768",
-  "files/art/units/artillery/Fahrpanzer/armoured_horse_amble.gr2": "735ae32be97672af8ca8eb2641a4111b18cd18e1808b71535b7e56cd8b133205",
-  "files/art/units/artillery/Fahrpanzer/armoured_horse_deploy.gr2": "44814f27f46347d265eaf3a6b3606f5a579f67bcabaf48ed0dca10bd6d5dddd6",
-  "files/art/units/artillery/Fahrpanzer/armoured_horse_hitch.gr2": "eeef7d14dfa68098498da863729fedf61e5052219b2cfef13ca9a81311de4dbb",
-  "files/art/units/artillery/Fahrpanzer/armoured_horse_load.gr2": "37810244e2d4e94d2097630546f7551b4b5ac554dfa365b756e14fa2fdb27d8f",
-  "files/art/units/artillery/Fahrpanzer/armoured_horse_shot.gr2": "3fd2f0bbcc47b5ce9d8c8e3472aab511c80c243b960b00278edaeb06f47f5d3d",
-  "files/art/units/artillery/Fahrpanzer/armoured_load.gr2": "0e7087bcc662d5d24aa93b7c02df0c6ef3e81149fded33a14182d3e1aa3df25b",
-  "files/art/units/artillery/Fahrpanzer/armoured_march.gr2": "45eddae0155c9365a73834b80096f28900d03b3a70ee1a564984b9d5e0636d74",
-  "files/art/units/artillery/Fahrpanzer/armoured_march_death.gr2": "f341e3579a2f04dc7590a6a6fc08ca40ae284ac8e9b96bd9319766bf9bc278ea",
-  "files/art/units/artillery/Fahrpanzer/armoured_ready.gr2": "da0d4c90a3aa6e4f0c17e95deb8bef1cf609e05c3655c07d5d92fe92daadd6a5",
-  "files/art/units/artillery/Fahrpanzer/armoured_ready_death.gr2": "4e6a4a0f9262b8f647b5b349780fe5cd990a928d85e60d756aa586a0309c6e96",
-  "files/art/units/artillery/Fahrpanzer/armoured_shot.gr2": "43cb6c1496af015b57644918bb0994b7713e2c866151d362ab107819980d4517",
-  "files/art/units/artillery/Fahrpanzer/armoured_unit.gr2": "bcb023e5f4f9a5d97265c7fa7696c252040becf63cc14c643b703820f5bd0e4e",
-  "files/art/units/artillery/Fahrpanzer/armoured_waits.gr2": "d9f8e4c866993275a63dc2ffea9b4a603e4501ed254c0b8b3c3408aafed103bc",
-  "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "3915ebdac28b7288ae3b0be7e8272c7f0cce2beec70548848f37c1357760d5ac"
+  "apply_fix.py": "31b0bf0ce3900dce4563c320bf2cc8a7d8efafdb5fcb0719b5619ca8021c411a",
+  "originals.json": "a01200d3207cba89457dcbdab4035e68aa53a76f8c44084035a49d554f23422e",
+  "README.txt": "ebc12028587aa9181ecf0c6161792f96f21afd8a9b6f44cf1d653bc51bedb0c7",
+  "MANUAL.md": "9b6d9dd7d24cb5c2649d89440382903fd0fc916db210129f95a3e45d83daa83c",
+  "files/art/units/artillery/Fahrpanzer/armoured_body.ddt": "bc7a79099cfb51be4bc1e781bdde48bebc040697c73987732104ae271d011800",
+  "files/art/units/artillery/Fahrpanzer/armoured_body_b.ddt": "f68fc90ef1a0babdf361e72af59c11a5652c9678b9cbb3122a741c0078922e85",
+  "files/art/units/artillery/Fahrpanzer/armoured_crew.xml": "f8fb0434e5fb100fd9ba19d1d22fc5a69a3cccf6d3028151e58be3502991622a",
+  "files/art/units/artillery/Fahrpanzer/armoured_deploy.gr2": "522084234ad9017337e61c95009968d4cf68844db90b38c5112de2c1423597d4",
+  "files/art/units/artillery/Fahrpanzer/armoured_hat_2_cheer.gr2": "eee299c7032eff0b2e6cb61bf189ba1be9c240a682c1913533a7fff50273d778",
+  "files/art/units/artillery/Fahrpanzer/armoured_hat_3_cheer.gr2": "a18c0ffe1de39b1022262605d487163cb2ac014cf473d42468205728af492b88",
+  "files/art/units/artillery/Fahrpanzer/armoured_hat_4_cheer.gr2": "2de4b53e46e1eb4e154994ab73ebfab8b4c9cdf71205adf552eb0c678a814c9e",
+  "files/art/units/artillery/Fahrpanzer/armoured_hitch.gr2": "2e095772d4bafbea23458307ca9d76a188b7a4ddd379b80a668b14d85cffee5e",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse.gr2": "73d87daa43991008573756265598595b84346e261f5fa6210881184eb2eeefaa",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse.xml": "4bb5107ef89610b675de879baf26d95e7528798f5948346346238ed148a9a076",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_canter.gr2": "d40c105542ca7dfa6ccba96c8d79cbe54b1bdf9228d0454c6780095ac365b804",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_deathA.gr2": "141eacfa0edb2d3048188669a2905c03e254c5d846c512eba7b869167062e874",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_deploy.gr2": "8cd51be3ce4ae3b49c508e1cecbf23fbc22b5eb1d931490bc8171956294b20e2",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_hitch.gr2": "64812220540a3b81061f727d4ac52f5603f625fbec39a10a5b7991278b4b6a2f",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_idle_b.gr2": "1374f7fe7ecb5da3f5d1cc4a118d8cc3d7c9076b9114f637be4aed812c7790fb",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_idle_c.gr2": "2ae1cb3615ca081bd696bf52807aea84f26bc9f9395e312329bb6fbe8a917f4f",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_idle_d.gr2": "a5c7eb28c0a34537575c6e9dc8cd22e8202cc326245f4c3cd8338917297b0135",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_idle_f.gr2": "52c7459e3585c68ad86497a9abd41573dd486761fdcc9e99ec4efe130b3eb433",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_idle_g.gr2": "346ad0458e7345451df1b851345e3cacfb5d684c384904e4fef025535dbe5e7e",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_jog.gr2": "54721c3fca33910bf6debf7650f1b8612b12e6c9bdbf0333eb1b8232fbfcadd1",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_trot.gr2": "0ae10dd64d38e79f2e688937ee177f34bc6e262fcf192f29ab393bfa7e481dd6",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_trot_left.gr2": "9a943e93608b7eb0ed44ab4ffe5982d262efff392ca2ba69e7f0b6482437597a",
+  "files/art/units/artillery/Fahrpanzer/armoured_horse_trot_right.gr2": "11b94854fd6acc5780b7df954e398806f9117d8fb6f6569af6158401fce026a0",
+  "files/art/units/artillery/Fahrpanzer/armoured_jog.gr2": "243114f0503dba216b436f4ff537944c2f7361231ae435a6789afff1cb6b75a7",
+  "files/art/units/artillery/Fahrpanzer/armoured_load.gr2": "d6c7ac0c3fa7eadac7cf181039ff2a1997e13b841a42d62daadacbc247a56bf8",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_bored.gr2": "317182afeea091618b637816de9d2a9c629307636e86cf186b9ef3bb0278d898",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_cheer.gr2": "1197422c8473ad331b66e93bf13357a5797d2b87e4305055721038dafc94cc74",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_deploy.gr2": "fa0e4411d389a8795b0e33b0e19f2f40e144ee0ba1c511415614b8aa60f31572",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_hitch.gr2": "e7e1f5d393276c371d61e8b2e648bfd258b81fd21705c92eed6f7590f7062772",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_jog.gr2": "90465a7067285192f02df967899020ebf3a958b82483fa53421f59614a461c79",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_march.gr2": "d1bb83b9eb768e41a781a9d6065d2ed3b30402051258cd532fcc557a78a0e774",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_march_death.gr2": "c633495ea3455252ac0fe34a5605540d19881e815394ad032de0b132bb013708",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_run.gr2": "8b11de32a9d6797f137c57382a118188780a6262088daefb5b2858d8a6dac4fa",
+  "files/art/units/artillery/Fahrpanzer/armoured_man_waits.gr2": "53f5886cfe4f0a2456b56e096fd6bc31449627d8ea98fa2942532a66598f1705",
+  "files/art/units/artillery/Fahrpanzer/armoured_march.gr2": "ec36def16f0c3b665e07a9c253dff45b7da56c9e75f2b5a3389f1ee7e6330690",
+  "files/art/units/artillery/Fahrpanzer/armoured_march_death.gr2": "b9aadc048ae3e31da599e9e915e06ccca9c7e6860292817b26dd39a442640ff4",
+  "files/art/units/artillery/Fahrpanzer/armoured_ready.gr2": "19a078a161f159bcdae4cc5fae2af7c79a7700ce143e351df90e96c70476ceae",
+  "files/art/units/artillery/Fahrpanzer/armoured_ready_death.gr2": "a7a8d1d341e48f0a48766e1e9832c73ebd74dcf53c0a2711415f0282b7a76631",
+  "files/art/units/artillery/Fahrpanzer/armoured_run.gr2": "55e96ccb3f24838c32d48829b924309c2e4b29ee81756dbbc98a5a0e102517b6",
+  "files/art/units/artillery/Fahrpanzer/armoured_shot.gr2": "48914a3a4bb8aa7f9691d325d6698bc7e38084e1aeafd554d2c77e1ab64cd4fb",
+  "files/art/units/artillery/Fahrpanzer/armoured_unit.gr2": "62bc31e437f6e7b3e66d84d973536493faccb75470a73f2799dd4627cfb22261",
+  "files/art/units/artillery/Fahrpanzer/armoured_waits.gr2": "549b62dbfc4bba8e12c6268716497561f5875b768453e01d550e80aa9b812652",
+  "files/art/units/artillery/Fahrpanzer/armoured_wheel.ddt": "a4a203dc3bfc55692ae23c14d0c8b277812f5374aab5bbe5ce5cfec78f60e7c8",
+  "files/art/units/artillery/Fahrpanzer/armoured_wheel_b.ddt": "70299f934acdce9ada734ba954142f9c45697d3b72b447906b4642f9b0302352",
+  "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "7bf32d6ef3592cb0e710af55a1cdf0921a651da154b304a6faebfdea3a0c5afa",
+  "files/data/tactics/fahrpanzer.tactics": "3b51f7e3908c2269d18e3b3366fea07aff49fe31cd19f2886c0b59f74781877e"
  },
- "size": 731029,
+ "size": 3237412,
  "manual": "MANUAL.md"
 }

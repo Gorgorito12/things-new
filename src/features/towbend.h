@@ -1,7 +1,5 @@
 #pragma once
 
-#include <string>
-
 #include "towstand.h"
 
 namespace uhc::towbend {
@@ -27,10 +25,16 @@ void Follow(State& state, int id, char* unit, const char* mgr, int now, const wc
 // For a unit that is not in tow now.
 void Rest(State& state);
 
+// The unit was set elsewhere, with another heading: its piece is not bent by that (hitchBehind).
+void Placed(int id, float heading);
+
 // Takes back the walk that Follow has shown, for a unit that leaves the tow in the middle of a turn.
 void TakeBack(State& state, const char* mgr);
 
-// A proto that another key bends already: towBend leaves it alone.
-void Claim(const std::string& proto);
+// Whether the unit is in tow: in its tactic Limber, or in any if it has none of that name (a cart).
+bool InTow(const char* unit, const char* mgr);
+
+// Whether towBend bends this unit: another key that can leaves it to it.
+bool Listed(const char* unit);
 
 }  // namespace uhc::towbend

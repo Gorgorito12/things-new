@@ -404,7 +404,7 @@ faithResource-wol-control 3 24 2
 gatlingCamel-wol 2.5 27 3 800:400:80:80
 gatlingCamel-wol-control 0 22 2
 camelsMounted-wol 0 28 2.4 960:640:0:0
-camelsWalk-wol 0 24 2 960:560:0:40
+camelsWalk-wol 0.5 23 1.95
 gatlingCamelDeployed-wol 1 22 2 800:400:80:80
 techGadgets-wol 0 12 1
 techGadgets-wol-control 0 12 1
@@ -418,6 +418,8 @@ editorAutosave-wol 18 36 3 800:640:0:0
 editorAutosave-wol-control 18 36 3 800:640:0:0
 selectFattened-wol 5 36 3
 selectFattened-wol-control 5 36 3
+filledDecals-wol 3.4 26 2.2 800:56:640:108+800:500:575:425
+filledDecals-wol-control 3.4 26 2.2 800:56:640:108+800:500:575:425
 overlappingGroups-wol 1.5 23.5 2 800:96:0:84+800:340:500:430+800:60:500:925
 overlappingGroups-wol-control 1.5 23.5 2 800:96:0:84+800:340:500:430+800:60:500:925
 progressPie-wol 1 12 1 800:330:0:0
@@ -465,7 +467,7 @@ cardAge-wol 3 24 2 800:52:0:0+800:170:250:95+800:105:0:250
 cardAge-wol-control 3 24 2 800:52:0:0+800:170:250:95+800:105:0:250
 techIcon-wol 2 24 2 800:52:0:0+800:200:1120:850+800:170:700:770
 techIcon-wol-control 2 24 2 800:52:0:0+800:200:1120:850+800:170:700:770
-moveStartAnimation-wol 2.9 11.7 1 800:510:230:140
+moveStartAnimation-wol 1 12 1 800:534:100:20
 leatherCannonDeaths-wol 0 18.9 1.575
 leather-cannon-cream-hat-review 0.7 16 1.34
 levyMessages-wol 5 24 2
@@ -499,12 +501,14 @@ attackTargetLock-wol 5 12 1
 attackTargetLock-wol-control 5 12 1
 moveStartAnimation-turn-wol 3.7 9.8 1 800:560:120:160
 moveStartAnimation-turn-wol-control 4.0 9.8 1 800:560:120:160
-moveStartAnimation-tow-wol 2.8 9.2 1 1040:640:0:30
-moveStartAnimation-tow-wol-control 2.8 9.2 1 1040:640:0:30
-moveStartAnimation-combat-wol 1.1 10.4 1 1080:660:0:30
-moveStartAnimation-combat-wol-control 1.1 10.4 1 1080:660:0:30
-moveStartAnimation-plasencia-wol 1.4 9.0 1 1200:640:0:20
-moveStartAnimation-plasencia-wol-control 1.0 9.0 1 1200:640:0:20
+moveStartAnimation-combat-wol 2.5 10.7 1 800:534:0:60
+moveStartAnimation-combat-wol-control 3 11 1 800:534:0:60
+moveStartAnimation-plasencia-wol 1 14 1.2
+moveStartAnimation-plasencia-wol-control 1 14 1.2
+hitchBehind-wol 0.5 18 1.5 900:600:0:0
+hitchBehind-wol-control 0.5 18 1.5 900:600:0:0
+modeCheer-wol 5 9 1 840:560:0:0
+modeCheer-wol-control 5 9 1 840:560:0:0
 returningProjectile-wol 1 9 1
 returningProjectile-wol-control 1 9 1
 passiveAbilities-events-wol 0 22 2
@@ -523,15 +527,27 @@ lobbyDecks-wol 4 36 3
 lobbyDecks-wol-control 0 12 1.5
 minUILayout-wol 8 30 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
 minUILayout-wol-control 8 30 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
-towBend-wol 0 8.5 1 800:534:100:60
-towBend-wol-control 0 8.5 1 800:534:100:60
-towBend-aim-wol 0 13 1.5 800:534:100:60
-towBend-aim-wol-control 0 13 1.5 800:534:100:60
-shoulderRockets-wol 3.5 24 2
-shoulderRockets-wol-control 1.5 22 2
-armouredCannon-wol 0 11.5 1 800:534:100:60
-armouredCannon-wol-control 0 11.5 1 800:534:100:60
-groupKeepsPace-wol 0 19 1.7
-groupKeepsPace-wol-control 0 19 1.7
+towBend-wol 0.5 12 1
+towBend-wol-control 0.5 12 1
+towBend-aim-wol 5.8 14.5 1.25
+towBend-aim-wol-control 5.8 14.5 1.25
+shoulderRockets-wol 0 21.5 2.4
+shoulderRockets-wol-control 0 21.5 2.4
+armouredCannon-wol 0.5 21 1.8
+armouredCannon-wol-control 0.5 21 1.8
+groupKeepsPace-wol 0.5 12 1
+groupKeepsPace-wol-control 0.5 12 1
 attackOrderApproach-camels-wol 0 32 2.8
 attackOrderApproach-camels-wol-control 0 32 2.8
+towTurn-wol 0.5 12 1
+towTurn-wol-control 0.5 12 1
+hitchToMove-wol 1 10 1 800:534:40:20
+hitchToMove-wol-control 1 10 1 800:534:40:20
+keepModeChange-wol 1 12 1 800:534:0:20
+keepModeChange-wol-control 1 12 1 800:534:0:20
+fadeAttached-wol 0.8 13 1.1 800:534:160:0
+fadeAttached-wol-control 0.8 13 1.1 800:534:160:0
+groupKeepsPace-tow-wol 0.5 18 1.5
+groupKeepsPace-tow-wol-control 0.5 18 1.5
+madridHomeCity-wol 6 24 2
+madridHomeCity-wol-control 0 7 1

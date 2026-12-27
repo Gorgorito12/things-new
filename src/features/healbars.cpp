@@ -18,22 +18,11 @@
 #include <string_view>
 
 #include "../features.h"
+#include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
-#include "../site.h"
 
 namespace {
-
-// The two sites of this key, also in SITES of tools/gen_sites.py. Written here because the PC they were added on has no
-// stock exe to regenerate generated/sites.h from (read from a loader exe, whose code is the stock one here); after the
-// next regeneration, use sites:: instead.
-constexpr std::uint8_t kHealTickTotalBytes[] = {
-    0xD9, 0x44, 0x24, 0x10, 0xD8, 0x46, 0x68, 0x5F, 0xD9, 0x5E, 0x68, 0x5E, 0x59, 0xC2, 0x04, 0x00};
-constexpr uhc::Site kHealTickTotal{"HealTickTotal", 0x009E0CEE, kHealTickTotalBytes, sizeof(kHealTickTotalBytes)};
-constexpr std::uint8_t kFlashHitpointBarBytes[] = {
-    0xA1, 0x34, 0x62, 0xC6, 0x00, 0x80, 0xB8, 0x39, 0x0B, 0x00, 0x00, 0x00, 0x75, 0x10, 0x8B, 0x89, 0xB4, 0x00,
-    0x00, 0x00, 0x8B, 0x54, 0x24, 0x04, 0x89, 0x91, 0x80, 0x00, 0x00, 0x00, 0xC2, 0x04, 0x00};
-constexpr uhc::Site kFlashHitpointBar{"FlashHitpointBar", 0x0049AEBF, kFlashHitpointBarBytes, sizeof(kFlashHitpointBarBytes)};
 
 constexpr float kFlashSeconds = 2.0f;  // what TakeDamage sets
 
@@ -89,7 +78,7 @@ Outcome ApplyHealHitpointBars(const Config& config) {
     }
     g_log = true;
   }
-  if (!VerifyAll("healHitpointBars", {&kHealTickTotal, &kFlashHitpointBar})) {
+  if (!VerifyAll("healHitpointBars", {&sites::kHealTickTotal, &sites::kFlashHitpointBar})) {
     return Outcome::kFailed;
   }
   // fld [esp+10h] / fadd [esi+68h] at 0x9E0CEE (7 bytes)

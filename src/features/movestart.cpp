@@ -833,7 +833,8 @@ void Update(Turn& t, char* unit, int now, const char* db) {
   const auto* set = mgr ? Field<const char*>(Field<const char*>(unit, 0x5C), 0x44) : nullptr;
   if (!set || !db || Field<float>(unit, 0x64) <= 0 || Field<int>(unit, 0x6C) != -1 ||
       !ConfiguredTactic(db, set, mgr, *rule)) {
-    if (set && db && rule->blend && Field<float>(unit, 0x64) > 0 && Field<int>(unit, 0x6C) == -1) {
+    if (set && db && rule->blend && Field<float>(unit, 0x64) > 0 && Field<int>(unit, 0x6C) == -1 &&
+        !uhc::towbend::Listed(unit)) {  // that key bends it
       uhc::towbend::Follow(t.tow, t.id, unit, mgr, now, L"moveStartAnimation: blend (tow)");
     } else {
       uhc::towbend::Rest(t.tow);
@@ -858,11 +859,13 @@ void Update(Turn& t, char* unit, int now, const char* db) {
   t.blend = rule->blend;
   t.afoot = action != kIdle && action != kMove && action != kMoveByGroup && !IsAttack(action);
   if (t.blend) {
-    const bool next = t.last >= 0 && now > t.last && now-t.last <= 250;
+    const float turned = std::remainder(h-t.heading, XM_2PI);
+    // A metre and a half or a right angle in one update: it was set elsewhere (hitchBehind, a teleport), it has not walked there.
+    const bool next = t.last >= 0 && now > t.last && now-t.last <= 250 && std::abs(turned) < XM_PIDIV2 && std::hypot(x-t.x, z-t.z) < 1.5f;
     const float step = next ? (x-t.x)*std::sin(h) + (z-t.z)*std::cos(h) : 0.f;
     t.ahead += step;
     t.speed = next ? step/float(now-t.last) : now == t.last ? t.speed : 0.f;
-    const float turn = next ? std::remainder(h-t.heading, XM_2PI) : 0.f;
+    const float turn = next ? turned : 0.f;
     t.yaw += turn;
     t.yawLate = next ? t.yaw - (t.yaw-t.yawLate)*std::exp(-float(now-t.last)/40.f) : now == t.last ? t.yawLate : t.yaw;
     t.rate = next ? turn/float(now-t.last) : now == t.last ? t.rate : 0.f;
@@ -1282,7 +1285,6 @@ Outcome ApplyMoveStart(const Config& config) {
       return i < args.size() ? std::wstring(args[i].begin(), args[i].end()) : std::wstring{};
     };
     steps::enabled |= stepsOn || blend;
-    if (blend) towbend::Claim(args[0]);
     g_motions.push_back({args[0], wide(1), wide(2), wide(3), wide(4), wide(5),
                          std::wstring(combat.begin(), combat.end()), stepsOn, blend});
   }

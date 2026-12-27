@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animfile>
+ <definebone>Bip01 Head</definebone>
+ <attachment>hat_2
+  <component>hat_2
+   <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\hat_2</file></assetreference>
+  </component>
+  <anim>Idle<component>hat_2</component></anim>
+  <anim>Walk<component>hat_2</component></anim>
+  <anim>Jog<component>hat_2</component></anim>
+  <anim>Run<component>hat_2</component></anim>
+  <anim>Bored<component>hat_2</component></anim>
+  <anim>Cheer<assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_hat_2_cheer</file></assetreference><component>hat_2</component></anim>
+  <anim>Death_by_melee<component>hat_2</component></anim>
+  <anim>Death_by_range<component>hat_2</component></anim>
+  <anim>Limber<component>hat_2</component></anim>
+  <anim>Unlimber<component>hat_2</component></anim>
+  <anim>Bombard_limber<component>hat_2</component></anim>
+  <anim>Bombard_unlimber<component>hat_2</component></anim>
+ </attachment>
+ <attachment>hat_3
+  <component>hat_3
+   <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\hat_3</file></assetreference>
+  </component>
+  <anim>Idle<component>hat_3</component></anim>
+  <anim>Walk<component>hat_3</component></anim>
+  <anim>Jog<component>hat_3</component></anim>
+  <anim>Run<component>hat_3</component></anim>
+  <anim>Bored<component>hat_3</component></anim>
+  <anim>Cheer<assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_hat_3_cheer</file></assetreference><component>hat_3</component></anim>
+  <anim>Death_by_melee<component>hat_3</component></anim>
+  <anim>Death_by_range<component>hat_3</component></anim>
+  <anim>Limber<component>hat_3</component></anim>
+  <anim>Unlimber<component>hat_3</component></anim>
+  <anim>Bombard_limber<component>hat_3</component></anim>
+  <anim>Bombard_unlimber<component>hat_3</component></anim>
+ </attachment>
+ <attachment>hat_4
+  <component>hat_4
+   <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\hat_4</file></assetreference>
+  </component>
+  <anim>Idle<component>hat_4</component></anim>
+  <anim>Walk<component>hat_4</component></anim>
+  <anim>Jog<component>hat_4</component></anim>
+  <anim>Run<component>hat_4</component></anim>
+  <anim>Bored<component>hat_4</component></anim>
+  <anim>Cheer<assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_hat_4_cheer</file></assetreference><component>hat_4</component></anim>
+  <anim>Death_by_melee<component>hat_4</component></anim>
+  <anim>Death_by_range<component>hat_4</component></anim>
+  <anim>Limber<component>hat_4</component></anim>
+  <anim>Unlimber<component>hat_4</component></anim>
+  <anim>Bombard_limber<component>hat_4</component></anim>
+  <anim>Bombard_unlimber<component>hat_4</component></anim>
+ </attachment>
+ <component>man
+  <logic type="Tech">
+   <none>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age2</file></assetreference>
+    <attach a="hat_2" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </none>
+   <GuardFahrpanzer>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age3</file></assetreference>
+    <attach a="hat_3" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </GuardFahrpanzer>
+   <GuardFahrpanzerRo>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age3</file></assetreference>
+    <attach a="hat_3" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </GuardFahrpanzerRo>
+   <GuardFahrpanzerBu>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age3</file></assetreference>
+    <attach a="hat_3" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </GuardFahrpanzerBu>
+   <ImperialFahrpanzerGr>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age4</file></assetreference>
+    <attach a="hat_4" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </ImperialFahrpanzerGr>
+   <ImperialFahrpanzerSe>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age4</file></assetreference>
+    <attach a="hat_4" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </ImperialFahrpanzerSe>
+   <ImperialFahrpanzerRo>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age4</file></assetreference>
+    <attach a="hat_4" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </ImperialFahrpanzerRo>
+   <ImperialFahrpanzerBu>
+    <assetreference type="GrannyModel"><file>WoL\units\infantry_ranged\recruit\recruit_age4</file></assetreference>
+    <attach a="hat_4" frombone="" tobone="Bip01 Head" syncanims="1"/>
+   </ImperialFahrpanzerBu>
+  </logic>
+ </component>
+ <anim>Walk
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_march</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Jog
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_jog</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Run
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_run</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Idle
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_waits</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Bored
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_bored</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Cheer
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_cheer</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Death_by_melee
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_march_death</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Death_by_range
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_march_death</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Limber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_hitch</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Unlimber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_deploy</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Bombard_limber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_hitch</file></assetreference>
+  <component>man</component>
+ </anim>
+ <anim>Bombard_unlimber
+  <assetreference type="GrannyAnim"><file>units\artillery\Fahrpanzer\armoured_man_deploy</file></assetreference>
+  <component>man</component>
+ </anim>
+</animfile>

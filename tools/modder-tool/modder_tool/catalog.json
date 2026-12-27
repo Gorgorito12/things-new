@@ -1,5 +1,5 @@
 {
- "version": "0.13.3",
+ "version": "0.14.0",
  "groups": [
   "Performance",
   "Vulkan",
@@ -19,10 +19,10 @@
   {
    "key": "menuOptions",
    "group": "Performance",
-   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups.",
-   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange or OptionOverlappingGroups: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange and overlappingGroups: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
+   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals.",
+   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange, OptionOverlappingGroups or OptionFilledDecals: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange, overlappingGroups and filledDecals: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
    "example": [
-    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups"
+    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups filledDecals"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -46,6 +46,12 @@
      "pack": "control-groups",
      "optional": true,
      "why": "the Overlapping Control Groups box, for overlappingGroups"
+    },
+    {
+     "kind": "pack",
+     "pack": "filled-decals",
+     "optional": true,
+     "why": "the Player Color Circles box, for filledDecals"
     }
    ],
    "aliases": []
@@ -2146,9 +2152,10 @@
    "key": "groupKeepsPace",
    "group": "Combat",
    "summary": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp...",
-   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. Changes the simulation: every player needs the same line.",
+   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. The listed units are also shown at an even pace: the game goes back and forth between the walk and the run and starts the clip again. A group with a unit of towTurn whose horse stands ahead of it keeps its rows farther apart, so that no horse walks through the piece before it; for a team that is one model with its piece, inTow and two numbers at the end of the line do the same: how many metres the model reaches ahead of the unit and behind it in its tactic Limber. A slow group (2 m/s or less) keeps its line side by side, and whoever is behind goes up to twice as fast. Changes the simulation: every player needs the same line.",
    "example": [
-    "GatlingCamel GatlingCamelDeployed MEZamburak"
+    "GatlingCamel GatlingCamelDeployed MEZamburak",
+    "IMPlasenciaCannon inTow 2.5 2.1"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -2166,6 +2173,30 @@
     {
      "kind": "pack",
      "pack": "zamburak",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "shoulder-rockets",
+     "optional": true,
+     "why": "two units that use it"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "leather-cannon",
      "optional": true,
      "why": "a unit that uses it"
     }
@@ -3554,6 +3585,27 @@
    "aliases": []
   },
   {
+   "key": "filledDecals",
+   "group": "Interface",
+   "summary": "The selection circle of every player's unit is always drawn, in its owner's colour, and a selected unit shows the same circle filled: who owns a unit can be told without...",
+   "description": "The selection circle of every player's unit is always drawn, in its owner's colour, and a selected unit shows the same circle filled: who owns a unit can be told without player colour in its texture. Soldiers, villagers, ships, heroes, wagons and livestock, alive and in sight; buildings, resources and Gaia's stay as they are. The filled picture of art\\<picture>.ddt (the anim file's <SelectedTexture>) is the file art\\<picture>_filled.ddt; without one, the plain circle's is used (shadows_selections\\selection_circle_64x64_filled.ddt), and without that one the empty picture stays. With \"menuOptions filledDecals\" the player switches it in the options menu, where it starts off without this line (the pictures, the check box and that line come from a separate pack). Each player's own screen only. Add \"log\" to log the pictures used and the units whose anim file gives no circle.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#filleddecals",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "filled-decals",
+     "why": "the filled pictures of the circles, and its switch in the options menu"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "moveStartAnimation",
    "group": "Interface",
    "summary": "Play a one-shot animation from the unit's anim file before sending a ground move order.",
@@ -3594,7 +3646,7 @@
    "key": "towBend",
    "group": "Interface",
    "summary": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the...",
-   "description": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the turn ends. List the protos (artillery in tow, carts). Their anim files need the <linksection> entries that split the model at the hitch, as the stock falconet's has. If the model also has the bones bone_hold, bone_dome and bone_fore, the carriage stays as it stopped while its turret aims, and the team steps out of the barrel's way. Changes only what is drawn. A unit whose moveStartAnimation line has \"blend\" bends already and is left to it.",
+   "description": "Make a towed piece roll behind its hitch when the unit turns, as a real trailer does, bent by up to 65 degrees at any frame rate, and keep the team walking until the turn ends. List the protos (artillery in tow, carts). Their anim files need the <linksection> entries that split the model at the hitch, as the stock falconet's has. If the model also has the bones bone_hold and bone_dome, the carriage stays as it stopped while its turret aims. Changes only what is drawn. A unit whose moveStartAnimation line has \"blend\" bends without it; listed here, it bends in this way instead.",
    "example": [
     "Fahrpanzer"
    ],
@@ -3610,6 +3662,12 @@
      "pack": "armoured-cannon",
      "optional": true,
      "why": "the Armoured Cannon, whose carriage bends"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "the Plasencia Mountain Gun, which bends"
     },
     {
      "kind": "manual",
@@ -3703,8 +3761,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 222,
-  "in_catalog": 216,
+  "handled_keys": 223,
+  "in_catalog": 217,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
@@ -3726,6 +3784,7 @@
   ],
   "repeated": [
    "dodgeChance",
+   "groupKeepsPace",
    "moveStartAnimation"
   ],
   "titles": [

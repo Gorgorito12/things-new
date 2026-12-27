@@ -50,6 +50,7 @@
 #include <vector>
 
 #include "../attackactions.h"
+#include "../evenpace.h"
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../grannyhooks.h"
@@ -64,7 +65,6 @@ void UhcTurretFaceHook();    // hooks/turretarc_hooks.asm
 void UhcTurretLaunchHook();  // hooks/turretarc_hooks.asm
 void UhcTurretStateHook();   // hooks/turretarc_hooks.asm
 void UhcTurretGateHook();    // hooks/turretarc_hooks.asm
-void UhcTurretGaitHook();    // hooks/turretarc_hooks.asm
 void UhcTurretDeployHook();  // hooks/turretarc_hooks.asm
 std::int32_t g_uhcTurretOn = 0;
 std::int32_t g_uhcTurnCount = 0;  // turns beyond the arc under way: the attack state hook calls in only above 0
@@ -719,21 +719,6 @@ const Load* LoadingOf(std::int32_t id, std::int32_t now) {
   return it == g_loads.end() || it->second.fresh || it->second.ready <= now + kWaitSlack ? nullptr : &it->second;
 }
 
-// The walk, the jog or the run a unit is shown in (0, 1, 2). The game picks it anew at every step from the speed of
-// that one step (0x48BA26: the jog from a quarter of the way between the proto's MaxVelocity and MaxRunVelocity, the
-// run from three quarters). With steps of 1 or 2 ms (hundreds of frames a second) the rounding of the position makes
-// that speed jump by a fifth from one step to the next, and a unit in a group changed its clip up to 70 times a second.
-struct Gait {
-  std::int32_t last = -1;      // game ms of the last call
-  std::int32_t since = -1;     // game ms of the last change
-  float speed = 0.0f;          // the speed, evened out
-  int tier = 0;
-  int stock = 0;               // for the log: the game's pick at the last step, its changes and ours in this stretch
-  int stockChanges = 0, changes = 0, steps = 0;
-  std::int32_t logged = -1;
-};
-std::unordered_map<std::int32_t, Gait> g_gaits;  // unit ID -> its pace
-
 // The course a unit has gone, from its place at each update. The game faces a moving unit along the last step it made,
 // and the step that ends a walk can be less than a millimetre long, in any direction: the unit then stands, or lies
 // down, facing anywhere (a camel that came along +90 degrees lay down at -14). A heading that jumps so in one update,
@@ -753,10 +738,6 @@ constexpr float kStretch = 0.15f;             // metres: long enough for the rou
 constexpr std::int32_t kCourseFresh = 400;    // ms after the last stretch in which a jump is put back
 constexpr float kJump = 25.0f;                // degrees in one update, and beyond twice the proto's turn
 
-constexpr float kGaitEven = 0.12f;            // s: the speed's time constant
-constexpr float kGaitBand = 0.06f;            // of the way between walk and run: past a limit by this, to change
-constexpr std::int32_t kGaitHold = 250;       // ms a pace is kept
-constexpr std::int32_t kGaitGap = 300;        // ms without a call: a new walk
 
 const Turn* TurnOf(std::int32_t id) {
   const auto it = g_turns.find(id);
@@ -1944,7 +1925,6 @@ void TickWalks(char* world, std::int32_t now) {
 void ResetForDataLoad(char*) {
   g_protoAim.clear();
   g_loads.clear();
-  g_gaits.clear();
   g_courses.clear();
   g_uhcLoadCount = 0;
 }
@@ -2256,56 +2236,6 @@ std::int32_t __stdcall UhcTurretDeploy(const char* action) {
   return hold(t);
 }
 
-// From the head of FUN_0048BA26 (which moving animation for this speed): the speed of the step is replaced by the
-// proto's own speed for the pace the unit keeps, so the game picks that one.
-void __stdcall UhcTurretGait(const char* unit, float* speed) {
-  if (unit == nullptr || AimOf(unit) < 0) {
-    return;
-  }
-  const char* proto = Field<const char*>(unit, 0x5C);
-  const float walk = Field<float>(proto, 0x80), run = Field<float>(proto, 0x84), way = run - walk;
-  if (way < 0.2f) {
-    return;
-  }
-  const std::int32_t now = Now(World());
-  Gait& g = g_gaits[Field<std::int32_t>(unit, 0x10)];
-  const float low = walk + 0.25f * way, high = walk + 0.75f * way, band = kGaitBand * way;
-  const int stock = *speed >= high ? 2 : *speed >= low ? 1 : 0;
-  if (g.last < 0 || now < g.last || now - g.last > kGaitGap) {
-    g = Gait{};
-    g.speed = *speed;
-    g.tier = g.stock = stock;
-    g.since = g.logged = now;
-  } else if (now > g.last) {
-    g.speed += (*speed - g.speed) * (1.0f - std::exp(-static_cast<float>(now - g.last) / (kGaitEven * 1000.0f)));
-    const float up = g.tier == 0 ? low + band : high + band, down = g.tier == 2 ? high - band : low - band;
-    const int next = g.tier < 2 && g.speed > up ? (g.speed > high + band ? 2 : 1)
-                     : g.tier > 0 && g.speed < down ? (g.speed < low - band ? 0 : 1) : g.tier;
-    if (next != g.tier && now - g.since >= kGaitHold) {
-      g.tier = next;
-      g.since = now;
-      ++g.changes;
-    }
-  }
-  g.last = now;
-  if (g_log) {
-    ++g.steps;
-    g.stockChanges += stock != g.stock ? 1 : 0;
-    g.stock = stock;
-    static unsigned gaitLines = 0;
-    if (now - g.logged >= 2000) {
-      if (g.stockChanges >= 10 && gaitLines < 60) {
-        ++gaitLines;
-        uhc::Log(L"turretArc: %d ms, unit %d in %d steps of its walk: the game picks another pace %d times, shown %d",
-                 now, Field<std::int32_t>(unit, 0x10), g.steps, g.stockChanges, g.changes);
-      }
-      g.logged = now;
-      g.steps = g.stockChanges = g.changes = 0;
-    }
-  }
-  *speed = g.tier == 0 ? walk : g.tier == 1 ? walk + 0.5f * way : run;
-}
-
 // From 0x4995D5 in the projectile launch: the shot's start (world) turned about the turret's pivot by the gun's yaw.
 void __stdcall UhcTurretLaunch(const char* unitAction, const char* unit, float* start, const float* aimPoint) {
   if (unit == nullptr || start == nullptr || aimPoint == nullptr) {
@@ -2471,17 +2401,17 @@ Outcome ApplyTurretArc(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("turretArc", {&sites::kTurretFaceHead, &sites::kTurretLaunchStart, &sites::kTurretAttackState,
-                               &sites::kTurretAttackWait, &sites::kTurretCycleGate, &sites::kTurretGait,
+                               &sites::kTurretAttackWait, &sites::kTurretCycleGate,
                                &sites::kTurretAnimLength, &sites::kTurretDeploy}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddWorldTick(&Tick) ||
-      !AddGrannySampleObserver(&AfterSample, "turretArc")) {
+      !AddGrannySampleObserver(&AfterSample, "turretArc") ||
+      !AddEvenPace("turretArc", [](const char* unit) { return AimOf(unit) >= 0; })) {
     return Outcome::kFailed;
   }
   if (!WriteJmp(sites::kTurretFaceHead.va, reinterpret_cast<const void*>(&UhcTurretFaceHook), 6) ||
       !WriteJmp(sites::kTurretLaunchStart.va, reinterpret_cast<const void*>(&UhcTurretLaunchHook), 9) ||
       !WriteJmp(sites::kTurretAttackState.va, reinterpret_cast<const void*>(&UhcTurretStateHook), 7) ||
       !WriteJmp(sites::kTurretCycleGate.va, reinterpret_cast<const void*>(&UhcTurretGateHook), 6) ||
-      !WriteJmp(sites::kTurretGait.va, reinterpret_cast<const void*>(&UhcTurretGaitHook), 5) ||
       !WriteJmp(sites::kTurretDeploy.va, reinterpret_cast<const void*>(&UhcTurretDeployHook), 6)) {
     return Outcome::kFailed;
   }
