@@ -15,17 +15,19 @@ What it does
     click an amount: the tribute screen (dancers: the fire pit)
 - The middle of the top has the age, with a bar of another colour in each age, and the home city's flag: the green
   bar goes round it as the next shipment comes near, and the number beside it is the shipments to send.
-- The population is a box of its own at the top right: used / housing, villagers, military. The last two are
-  population, not a count of units (a click selects an idle one).
+- The population is a box of its own at the top right: used / housing, villagers and how many of them are idle,
+  military. Villagers and military are population, not a count of units (a click selects an idle one).
 - The minimap has no box around it. Its four buttons (chat, flare, filter, explorer) have the wood of the panels.
 - The training queue of all buildings is a column at the left (Options > Show Unit Training Queue): units in training in
   green, shipments on their way in yellow, units that a building musters on its own in blue.
   The chat's text stands beside it while it shows something.
 - The unit panel: the unit's name, with its owner's colour in a square; the unit's armor by type, population, line of
-  sight, speed, train time and cost in a column; its portrait and hit points; what it holds and gathers; and its
+  sight, speed, train time and cost in a column; its portrait and hit points; and its
   attacks in four columns, Siege, Ranged, Hand and a fourth one for a special attack or a second one of a type. Each
   has the damage, range, rate of fire, area and projectiles, then the multipliers farthest from 1 (the help text of
   any cell lists them all).
+- What a building, an animal, a mine or a tree holds, its gatherers, a nursery's count and what it gathers by itself go in
+  those columns too, with the resource's name. Villagers and soldiers have it in the corner, under the owner's name.
 - The unit's orders are a row under the grid of buttons, and what a building trains or holds a row over it.
 - With nothing selected, the unit panel and the grid of buttons are gone and the map fills the screen.
 

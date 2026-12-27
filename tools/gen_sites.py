@@ -2346,6 +2346,8 @@ SITES = [
     # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
     # 0x4543A1, redirected)
     ("CommandPanelShow", 0x454394, 0x12),
+    # minUILayout: a gadget's own update (vtable +20h) if it shows; the screen calls it for its panels once a second
+    ("GadgetUpdate", 0x460D60, 0x38),
     # minUIStats: a unit's action of a type, thiscall(action manager, int type), ret 4 (its trickle: 1Dh, AutoGather)
     ("UnitActionOfType", 0x485CAC, 0x10),
     # minUILayout: how near the next shipment is, float thiscall(player) 0..1, which fills the stock bar (its only
