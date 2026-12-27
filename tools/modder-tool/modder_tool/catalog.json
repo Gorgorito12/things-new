@@ -2190,6 +2190,12 @@
     },
     {
      "kind": "pack",
+     "pack": "cuetero-fire-lance",
+     "optional": true,
+     "why": "two units that use it"
+    },
+    {
+     "kind": "pack",
      "pack": "plasencia-cannon",
      "optional": true,
      "why": "a unit that uses it"
