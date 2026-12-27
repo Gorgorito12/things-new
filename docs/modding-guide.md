@@ -31,10 +31,10 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 13:33 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Sunday 2026-12-27 12:17 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
-| Sunday 2026-12-27 12:17 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
-| Sunday 2026-12-27 12:17 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
@@ -6251,7 +6251,7 @@ up to it.
 
 *A gun on a mount turns toward its target by itself, inside its arc, instead of the whole unit turning.*
 
-**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Sunday 2026-12-27 12:17
+**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Sunday 2026-12-27 13:52
 
 ![turretArc in WoL](media/gatlingCamel-wol.gif)
 
@@ -16478,8 +16478,8 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   - **Limber, as trained:** it walks and runs, the gun angled down beside the camel's neck, and cannot fire.
   - **Unlimber (4.0 s; 6.67 s before 2026-12-25):** an attack order, or the new unlimber button, makes the camel lie down. He swings the
     gun out to +90 and stands at his station behind the breech.
-  - **Bombard:** the shot takes 2.0 s; he touches the vent. The reload takes 3.0 s: he pushes the gun round
-    through its back to 270, loads the charge and the ball by hand, and pushes it back.
+  - **Bombard:** the shot takes 2.0 s; he touches the vent. The reload takes 4.0 s (3.0 s before round 9): he pushes the
+    gun round through its back to 270, loads the ball by hand, and pushes it back.
   - **The shot, round 3** (JTMaston, 2026-11-26: "can the cannon have a slower period between the red hot tip
     setting the fuse and it shooting? can the cannon and the camel have a bit more of recoil? can fuse sparks be
     attached to the vent when the gunner sets the fuse?"):
@@ -16506,7 +16506,7 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
     - **the ball:** he loads it visibly. He holds the charge and the ball at his fingertips, not inside his palm,
       and shows the ball over the muzzle for a moment before he pushes it in. The ball is a little larger
       (radius 4.5 cm, in a bore of 5) and light grey: the midfa's iron is near black and did not show against
-      the bore or his coat. The reload's length and beats are otherwise unchanged;
+      the bore or his coat. The reload's length and beats are otherwise unchanged (round 9 changes both, and the ball);
     - **the camel alive** (the user: "so it doesn't feel like an inert mass"): the shot and the reload had the
       kneeling camel frozen in one pose. Now it breathes once a clip (the belly; the chest, which carries the
       gun, stays still) and sways its tail. At the shot it pins its ears back and flicks its tail up. In the
@@ -16562,6 +16562,16 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
     and the gunners stood inside the next camel. Now both camels keep 3.1 to 3.5 m on the move, and take their places
     again after a corner in about the same time (measured with 12 of each, in Limber and in Bombard). It is one number for both
     modes, so a group takes more room in Limber too, and a shot with an area hits fewer of them.
+  - **Round 9** (the user, 2026-12-27: the reload "goes by too fast", and "he should put the ball in, not reach in several
+    times"; chosen from three speeds side by side):
+    - **the reload takes 4.0 s instead of 3.0.** The gestures are the same. Most of the added second goes to what was
+      fastest: planting and picking up the linstock, the pushes and the steps. His right hand moved at 10.8 m/s at most, and now at 6.1;
+    - **the ball alone.** The powder charge he loaded before it is gone, from the clip and from the model
+      (`bone_charge`), so his arm goes into the muzzle once;
+    - **the ball is the bore's size:** a radius of 8.0 cm, in a bore of 9.8 (4.5 cm before, less than half of it);
+    - **the numbers:** ROF 6.0 instead of 5.0, as the `Culverin` and the `Mortar`, and 42 of damage instead of 35, so it does as
+      much a second as before (7; WoL's own zamburak, 35 every 4 s, does 8.75). The shot does not change. JTMaston has not seen it.
+      In game: 5.92 to 5.99 s from shot to shot by the game's clock, 3.97 s of them the reload (2026-12-27, a test copy, single player).
   - **Deaths:** unlimbered, the camel rolls onto its side and he falls back. Limbered, three of today's camel deaths play; the
     other five drove the cannon into the ground.
 - **The turning gun** (`turretArc`): the line below turns it on its swivel from +30 to +150. A target outside the
@@ -16571,8 +16581,8 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   ```
 - **What changes in `protoy.xml`:** `MEZamburak`'s anim file and tactics; `RotateInPlace`, so it turns in place
   when unlimbered; the unlimber and limber buttons, as the falconet has them; `ObstructionRadiusX` and `Z`, 0.49 to 0.99 (round 8).
-- **ROF: a proposal.** The CannonAttack ROF goes from 4.0 to 5.0, the fire (2.0 s) plus the reload (3.0 s) as
-  animated, for WoL's team to confirm.
+- **ROF and damage: a proposal.** The CannonAttack ROF goes from 4.0 to 6.0, the fire (2.0 s) plus the reload (4.0 s) as
+  animated, and its damage from 35 to 42, for WoL's team to confirm.
 - **Checks:** every clip passed `check_anim.py`: 1222 checks, plus 80 for the unlimbered death and 179 for the
   limbered deaths. They include the new checks: palms not behind the shoulders, the camel's head clear of the
   barrel, crossed feet, the weapon not into the ground at death, prop sizes, and an animal lying in the kush
@@ -16596,9 +16606,16 @@ to load it and back, and turns it to the next House on its swivel.* [Full video 
 ![The zamburak cannon: the fuse, the recoil, the ball](media/zamburakFuse-wol.gif)
 
 *The shot up close (filmed on 2026-12-27): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
-kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round, holds the grey ball
-over the muzzle and pushes it in, while the camel chews and turns its head to watch.*
+kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round and loads it, while the
+camel chews and turns its head to watch.*
 [Full video (MP4)](media/zamburakFuse-wol.mp4).
+
+![The zamburak cannon: the reload](media/zamburakReload-wol.gif)
+
+*Round 9, the reload from his other side (filmed on 2026-12-27), at the game's own speed: he plants his stick, swings the gun round,
+holds the ball over the muzzle and pushes it in, once, then swings the gun back and takes the stick up. 6 s from shot to shot.*
+[Full video (MP4)](media/zamburakReload-wol.mp4). The control, the reload of 3.0 s with the charge and the small ball:
+[round 8's film](https://github.com/Gorgorito12/things-new/blob/53c9330b/docs/media/zamburakFuse-wol.mp4).
 
 ![The zamburak cannon lying down, alive](media/zamburakAlive-wol.gif)
 

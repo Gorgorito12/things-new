@@ -428,17 +428,18 @@ garrisonConvert-wol 0 14 1.5
 garrisonConvert-wol-control 0 14 1.5
 zamburakCannon-wol 0 26 2.2 800:400:80:80
 zamburakCannon-wol-control 5 32 2.7 800:400:80:80
-zamburakAlive-wol 0 38.4 3.2 960:640:0:0
+zamburakAlive-wol 0 43 3.6 960:640:0:0
 cultureUI-wol 9 12 1
 cultureUI-wol-control 9 12 1
 zamburakFuse-wol 0 11 1 800:400:80:80
+zamburakReload-wol 0 11.8 1 600:300:170:110
 gatlingCamelAlive-wol 0 38.4 3.2 960:640:0:0
 perCivEffects-wol 16 12 1
 perCivEffects-wol-control 9 12 1
 turretArc-walk-zamburak-wol 0.5 17 1.5
 turretArc-walk-wol-control 0.5 17 1.5
 turretArc-walk-gatling-wol 0.5 17 1.5
-turretArc-smoke-zamburak-wol 0.5 11 1 800:400:80:80
+turretArc-smoke-zamburak-wol 0 9.5 1 800:400:80:80
 damagePropagation-wol 2 24 2
 damagePropagation-wol-control 0 24 2
 handChargeRetarget-wol 11 10 1 800:480:80:120
