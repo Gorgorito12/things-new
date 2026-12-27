@@ -13208,6 +13208,8 @@ nativePreview [tagged] [log] [<BuildingProto>]
 - **Same set as a real Trading Post (tested):** the Cree preview showed the Tracker and the Coureur des Bois (age II) and
   4 techs; a Trading Post built on that socket by the same player showed the same 2 units and 4 techs, with the same
   age marks. The Carib one shows 1 unit and 5 techs (Champion Caribs waits for Carib Warrior Societies).
+- **With the new minimized interface ([`minUILayout`](#minuilayout)):** the buttons show in its grid (since 2026-12-27;
+  before, the grid stayed hidden).
 - **What it does not show:** the Trading Post's commands (gather point, eject, delete) and the native's big button.
 - **Multiplayer:** display only. The panel is this machine's, no command is sent, and nothing in the game changes.
 - **Log:** `nativePreview: an empty native socket shows the panel of TradingPost for its native, read-only`, and with
@@ -14342,7 +14344,8 @@ minUILayout [selection <gadget>]... [log]
   `uhcPowersMiddle` the ones that show stay centred on its middle. Give each button its own place: in WoL's
   `uiwonderpowerpanelmin.xml` the first two share one, so with two wonders or more one power is hidden under the other.
 - **With nothing selected** the gadgets of `selection` are hidden (default `unitselectionpanel` and `commandpanel2`), also
-  while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons. The key shows again only what it hid itself.
+  while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons, except an empty native
+  socket with [`nativePreview`](#nativepreview), whose buttons it shows (since 2026-12-27). The key shows again only what it hid itself.
 - **`{uhcVillagerPop}` and `{uhcMilitaryPop}`:** the population (not the number) of the shown player's units of type
   `AbstractVillager`, which in WoL also has the fishing boats, and `Military`. Garrisoned units count, units in training
   do not. They follow `decimalPopulation`.
@@ -14370,6 +14373,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | Test | Result |
 |---|---|
 | Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
+| An empty native socket with `nativePreview`, a trade route's site, a treasure with guardians and another animal (2026-12-27) | pass: the socket's read-only buttons in the grid; the site's and the treasure's title and text below the rope; no grid for the animal |
 | A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
 | A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
 | Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
