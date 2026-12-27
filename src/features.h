@@ -20,6 +20,7 @@ Outcome ApplyRemoveConversionRestriction(const Config& config);
 Outcome ApplyIgnoreRegistryPath(const Config& config);
 Outcome ApplyDeckCardCount(const Config& config);
 Outcome ApplyCivDeckSize(const Config& config);
+Outcome ApplyTrimDecks(const Config& config);
 Outcome ApplyPopLimit(const Config& config);
 Outcome ApplyDecimalPopulation(const Config& config);
 Outcome ApplyNoAiLimit(const Config& config);
@@ -55,8 +56,10 @@ Outcome ApplyRandomCost(const Config& config);
 Outcome ApplyTrainBatchSize(const Config& config);
 Outcome ApplyRoundRobinTrain(const Config& config);
 Outcome ApplyIncreasingTrainBlocks(const Config& config);
+Outcome ApplyTrainTimeIncrease(const Config& config);
 Outcome ApplyCivNotDeleteable(const Config& config);
 Outcome ApplyLevyMessages(const Config& config);
+Outcome ApplyPopCapBuildMessage(const Config& config);
 Outcome ApplyResearchInAllSelected(const Config& config);
 Outcome ApplyPillageGold(const Config& config);
 Outcome ApplyTimedTechs(const Config& config);
@@ -162,6 +165,7 @@ Outcome ApplyNoTrainNearEnemyTc(const Config& config);
 Outcome ApplyOverhealHitpointBars(const Config& config);
 Outcome ApplyOverhealSources(const Config& config);
 Outcome ApplyOverhealDecay(const Config& config);
+Outcome ApplyHealHitpointBars(const Config& config);
 Outcome ApplySteadyHitpointBars(const Config& config);
 Outcome ApplyInventoryBars(const Config& config);
 Outcome ApplyShowGatherRate(const Config& config);
@@ -268,6 +272,8 @@ inline constexpr Feature kFeatures[] = {
     {"deckCardCount", ApplyDeckCardCount},
     // Runs the stock body, so any order with deckCardCount works; the hook is on the head, outside its bytes.
     {"civDeckSize", ApplyCivDeckSize},
+    // After civDeckSize: it cuts a deck to the limit that key lowers.
+    {"trimDecks", ApplyTrimDecks},
     {"basePop/extraPop", ApplyPopLimit},
     // After basePop/extraPop: it scales their cap hook, and installs it when they did not.
     {"decimalPopulation", ApplyDecimalPopulation},
@@ -340,9 +346,14 @@ inline constexpr Feature kFeatures[] = {
     {"trainBatchSize", ApplyTrainBatchSize},
     {"roundRobinTrain", ApplyRoundRobinTrain},
     {"increasingTrainBlocks", ApplyIncreasingTrainBlocks},
+    // After roundRobinTrain and increasingTrainBlocks: its enqueue observer and points filter run after theirs, so it
+    // scales the time they give (a block's whole time).
+    {"trainTimeIncrease", ApplyTrainTimeIncrease},
     {"civNotDeleteable", ApplyCivNotDeleteable},
     // No order constraint: the only key that writes 0x7FBC8D, 0x94D120 and 0x9D5743.
     {"levyMessages", ApplyLevyMessages},
+    // No order constraint: the only key that writes 0x7D7D72, 0x7D7DB4 and 0x7D7E89 (annexFacing hooks 0x7D7CF1, before them).
+    {"popCapBuildMessage", ApplyPopCapBuildMessage},
     // No order constraint: the only key that writes 0x7DF3F9, 0x7DB932, 0x94C4A5 and 0x94C285; it reads its flag
     // through the shared flag hook.
     {"researchInAllSelected", ApplyResearchInAllSelected},
@@ -511,6 +522,8 @@ inline constexpr Feature kFeatures[] = {
     {"passiveAbilities", ApplyPassiveAbilities},
     // No order constraint: it writes no site; the launch it calls (0x499422) is never hooked at its head.
     {"movingAttack", ApplyMovingAttack},
+    // After overhealSources, whose HealTickAdd check covers the seven bytes this key replaces right after the tick's add.
+    {"healHitpointBars", ApplyHealHitpointBars},
     // Shares the death observer (deathobservers.h) with detonationDeath; its observer runs after that one.
     {"annexFacing", ApplyAnnexFacing},
     {"deadReplacementAtZeroInventory", ApplyDeadReplacementAtZeroInventory},
@@ -625,7 +638,7 @@ inline constexpr Feature kFeatures[] = {
 inline constexpr const char* kHandledKeys[] = {
     "customabstracttypes",
     "agefiveshipments", "resendablecards", "quickarrivalcards", "freeunitsperbuilding",
-    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "basepop", "extrapop",
+    "removeconversionrestriction", "ignoreregistrypath", "deckcardcount", "civdecksize", "trimdecks", "basepop", "extrapop",
     "decimalpopulation",
     "noailimit", "noailimitv2", "customrevolutionbanners", "removefamerestriction", "hcshipmentpointfallback",
     "healnonidle", "smarthealtargets", "damageovertime", "damagepropagation", "dodgeanyunit", "dodgechance",
@@ -636,12 +649,12 @@ inline constexpr const char* kHandledKeys[] = {
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
-    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
+    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "civnotdeleteable", "levymessages", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
+    "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };
 
 }  // namespace uhc

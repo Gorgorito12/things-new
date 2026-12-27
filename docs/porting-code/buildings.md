@@ -15,7 +15,9 @@ Contents:
 - [trainBatchSize](#trainbatchsize)
 - [roundRobinTrain](#roundrobintrain)
 - [increasingTrainBlocks](#increasingtrainblocks)
+- [trainTimeIncrease](#traintimeincrease)
 - [levyMessages](#levymessages)
+- [popCapBuildMessage](#popcapbuildmessage)
 - [researchInAllSelected](#researchinallselected)
 - [timedTechs](#timedtechs)
 - [civNotDeleteable](#civnotdeleteable)
@@ -215,6 +217,8 @@ void __stdcall UhcMaintainPointsRefresh(char* action) {
   if (count <= 0 || !CurrentPoints(trainer, protoId, count, &current, &name)) {
     return;
   }
+  // Keys that change a cycle's time (trainqueue.h) adjust what the stock rule gives.
+  current = std::bit_cast<std::uint32_t>(uhc::FilterMaintainPoints(action, std::bit_cast<float>(current)));
   const std::uint32_t cached = Field<std::uint32_t>(action, 0x6C);
   if (cached == current) {
     return;
@@ -3896,6 +3900,7 @@ List<uhc::TrainEnqueued> g_enqueued;
 List<uhc::TrainEntryCancelled> g_entryCancelled;
 List<uhc::TrainActionCancelled> g_actionCancelled;
 List<uhc::TrainPointsFilter> g_filters;
+List<uhc::MaintainPointsFilter> g_maintainFilters;
 
 template <typename T>
 bool Add(List<T>& list, const char* feature, T item, const uhc::Site& site, std::uint32_t va, const void* hook,
@@ -3967,6 +3972,19 @@ void AddTrainPointsFilter(TrainPointsFilter filter) {
 float FilterTrainPoints(const char* action, float points) {
   for (std::size_t i = 0; i < g_filters.count; ++i) {
     points = g_filters.items[i](action, points);
+  }
+  return points;
+}
+
+void AddMaintainPointsFilter(MaintainPointsFilter filter) {
+  if (g_maintainFilters.count < kMax) {
+    g_maintainFilters.items[g_maintainFilters.count++] = filter;
+  }
+}
+
+float FilterMaintainPoints(const char* action, float points) {
+  for (std::size_t i = 0; i < g_maintainFilters.count; ++i) {
+    points = g_maintainFilters.items[i](action, points);
   }
   return points;
 }
@@ -4859,6 +4877,7 @@ List<uhc::TrainEnqueued> g_enqueued;
 List<uhc::TrainEntryCancelled> g_entryCancelled;
 List<uhc::TrainActionCancelled> g_actionCancelled;
 List<uhc::TrainPointsFilter> g_filters;
+List<uhc::MaintainPointsFilter> g_maintainFilters;
 
 template <typename T>
 bool Add(List<T>& list, const char* feature, T item, const uhc::Site& site, std::uint32_t va, const void* hook,
@@ -4930,6 +4949,559 @@ void AddTrainPointsFilter(TrainPointsFilter filter) {
 float FilterTrainPoints(const char* action, float points) {
   for (std::size_t i = 0; i < g_filters.count; ++i) {
     points = g_filters.items[i](action, points);
+  }
+  return points;
+}
+
+void AddMaintainPointsFilter(MaintainPointsFilter filter) {
+  if (g_maintainFilters.count < kMax) {
+    g_maintainFilters.items[g_maintainFilters.count++] = filter;
+  }
+}
+
+float FilterMaintainPoints(const char* action, float points) {
+  for (std::size_t i = 0; i < g_maintainFilters.count; ++i) {
+    points = g_maintainFilters.items[i](action, points);
+  }
+  return points;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/trainqueue_hooks.asm
+
+```asm
+; The Train queue hooks (src/trainqueue.cpp), shared by roundRobinTrain and increasingTrainBlocks. Each re-executes
+; the stock instructions it replaces and leaves through a jmp to the verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcTrainEnqueued     PROTO STDCALL action:DWORD, player:DWORD, added:DWORD
+UhcTrainEntryCancel  PROTO STDCALL action:DWORD, index:DWORD
+UhcTrainCancelRefund PROTO STDCALL action:DWORD
+
+.data
+enqueueNext      dd 009EB2FCh    ; mov eax,[edx+3C0h]
+entryCancelNext  dd 009EB368h    ; mov ebx,[eax+44h]
+refundLoopNext   dd 009EB572h    ; jle 9EB62Fh (reads the flags of cmp [esi+74h],edi)
+
+.code
+
+; Replaces mov edx,[0C66234h] (6 bytes) at 0x9EB2F6, the enqueue FUN_009EAC35's tail after its entry loop:
+; EBX = the player, [esp+14h] = the action, [esp+34h] = the entries added.
+UhcTrainEnqueueTailHook PROC
+    TRACE_ONCE "train enqueue tail (0x9EB2F6)"
+    pushad
+    mov eax, dword ptr [esp+20h+14h]
+    mov edx, dword ptr [esp+20h+34h]
+    invoke UhcTrainEnqueued, eax, ebx, edx
+    popad
+    mov edx, dword ptr ds:[0C66234h]
+    jmp enqueueNext
+UhcTrainEnqueueTailHook ENDP
+
+; Replaces push ecx / mov eax,[ecx+10h] / push ebx (5 bytes) at 0x9EB363, the head of the one-entry cancel
+; FUN_009EB363, bool thiscall(action, index), ret 4.
+UhcTrainEntryCancelHook PROC
+    TRACE_ONCE "train entry cancel (0x9EB363)"
+    pushad
+    mov eax, dword ptr [esp+20h+4]
+    invoke UhcTrainEntryCancel, ecx, eax
+    popad
+    push ecx
+    mov eax, dword ptr [ecx+10h]
+    push ebx
+    jmp entryCancelNext
+UhcTrainEntryCancelHook ENDP
+
+; Replaces cmp [esi+74h],edi / mov [esp+1Ch],edi (7 bytes) at 0x9EB56B, the Train setState's refund of every entry
+; (ESI = the action, EDI = 0).
+UhcTrainCancelRefundHook PROC
+    TRACE_ONCE "train cancel refund (0x9EB56B)"
+    pushad
+    invoke UhcTrainCancelRefund, esi
+    popad
+    cmp dword ptr [esi+74h], edi
+    mov dword ptr [esp+1Ch], edi
+    jmp refundLoopNext
+UhcTrainCancelRefundHook ENDP
+
+END
+```
+
+## trainTimeIncrease
+
+Contract: [trainTimeIncrease](../porting-to-another-dll.md#traintimeincrease).
+
+Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags).
+
+Sites: `XmlText` `0x402733` (9 B), `XmlAttribute` `0x598F37` (16 B), `MaintainCycleStartTail` `0x9E2A42` (8 B), `TrainEnqueueTail` `0x9EB2F6` (12 B), `TrainEntryCancelHead` `0x9EB363` (8 B), `TrainCancelRefundLoop` `0x9EB56B` (13 B).
+
+### src/features/traintimeincrease.cpp
+
+```cpp
+// trainTimeIncrease [log]: a unit takes longer to train, or to spawn from a Maintain action, the more of it the
+// player already has.
+//
+//   <TrainTimeIncrease>10</TrainTimeIncrease>                       in a proto: +10 % per unit of it the player has
+//   <TrainTimeIncrease max="100" unittype="AbstractInfantry">5</TrainTimeIncrease>
+//
+// The text is the increase in percent per counted unit (0 to 1000). The train time is
+// TrainPoints x (1 + text / 100 x count), the increase capped at max percent when max is given. The count is the
+// player's living units of the proto itself, or of `unittype` (an abstract type or another proto) when given; units
+// still queued or in training do not count, so the unit being trained never counts itself. It comes from the
+// player's KB count 0x4C846D(kb [player+80h], player ID, type, state 2 (alive), 0), the backend of XS kbUnitCount,
+// which the tech prerequisite TypeCount also reads in the simulation.
+//
+// Where it acts.
+//  - Train: every queued unit (or block) is its own Train action (vtable 0xB98388) and the enqueue stores its points
+//    in [action+64h] once (trainqueue.h). At the enqueue's tail this key multiplies them by the factor of the moment.
+//  - Maintain (a building that spawns units on its own): the cycle start FUN_009E2829 stores count x TrainPoints in
+//    [action+6Ch] when a cycle begins; the hook at 0x9E2A42, where its paths join (hooks/traintimeincrease_hooks.asm),
+//    multiplies them by the factor of the moment. A cycle begins after each spawn, so the unit just made counts.
+// With liveBuildingWorkRate, whose refreshes ask the train and Maintain points filters on every tick of their update,
+// the factor is the current one instead: a unit waiting in the queue, in training or in a cycle slows down as soon as
+// the player gets another, and speeds up again when one dies. The progress is kept in points, so the bar moves back
+// when the time grows, as it does for a TrainPoints tech under that key. Units that are not trained (shipments, free
+// units) are not changed. The rollover's train time still shows the proto's TrainPoints.
+//
+// Order: the enqueue observers and the filters run in the order of kFeatures. This key goes after the other Train
+// queue keys (roundRobinTrain, increasingTrainBlocks), so it scales the time they give: a block's whole time.
+#include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdlib>
+#include <cwchar>
+#include <cwctype>
+#include <string>
+#include <unordered_map>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../prototags.h"
+#include "../trainqueue.h"
+
+namespace {
+
+constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +140h the database
+constexpr std::size_t kTypeNames = 0x190;           // the database's unit type name table (protos and abstract types)
+constexpr std::int32_t kStateAlive = 2;
+constexpr int kMaxLines = 400;
+
+using XmlAttributeFn = bool(__thiscall*)(const void* node, const char* name, const void** out);
+using XmlTextFn = const char*(__thiscall*)(const void* text);
+using NameBucketFn = std::int32_t(__thiscall*)(const void* table, const char* name);
+using NameFindFn = bool(__thiscall*)(const void* table, const char* name, std::int32_t bucket, std::int32_t* id);
+using KbCountFn = std::int32_t(__thiscall*)(const void* kb, std::int32_t player, std::int32_t type,
+                                            std::int32_t state, std::int32_t unique);
+
+const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(0x00598F37);
+const auto kXmlText = reinterpret_cast<XmlTextFn>(0x00402733);
+const auto kNameBucket = reinterpret_cast<NameBucketFn>(0x0058E685);
+const auto kNameFind = reinterpret_cast<NameFindFn>(0x0040295B);
+const auto kKbCount = reinterpret_cast<KbCountFn>(0x004C846D);
+
+template <typename T>
+T Field(const char* base, std::uint32_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+struct Tag {
+  float percent = 0.0f;   // per counted unit
+  float max = -1.0f;      // cap on the whole increase, in percent; < 0: none
+  std::string typeName;   // empty: the proto itself
+  std::int32_t type = -1; // the counted type, resolved on first use
+  bool resolved = false;
+};
+
+// By proto ID, read with the protos: the same on every machine. The game reads its data once per run; a proto read
+// again overwrites its entry. (No OnDatabaseLoad: another DLL may already hold its hook site.)
+std::unordered_map<std::int32_t, Tag> g_tags;
+bool g_log = false;
+int g_lines = 0;
+
+void Line(const wchar_t* format, ...) {
+  if (!g_log || g_lines >= kMaxLines) {
+    return;
+  }
+  wchar_t text[512];
+  va_list args;
+  va_start(args, format);
+  _vsnwprintf_s(text, _TRUNCATE, format, args);
+  va_end(args);
+  ++g_lines;
+  uhc::Log(L"%ls%ls", text, g_lines == kMaxLines ? L" (no more lines are logged)" : L"");
+}
+
+const char* ProtoName(const char* proto) {
+  const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
+  return name == nullptr ? "?" : name;
+}
+
+const char* Database() {
+  const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
+  return game == nullptr ? nullptr : Field<const char*>(game, 0x140);
+}
+
+bool Number(const char* text, double low, double high, float* out) {
+  if (text == nullptr) {
+    return false;
+  }
+  char* end = nullptr;
+  const double value = std::strtod(text, &end);
+  while (end != nullptr && (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n')) {
+    ++end;
+  }
+  if (end == text || end == nullptr || *end != '\0' || !std::isfinite(value) || value < low || value > high) {
+    return false;
+  }
+  *out = static_cast<float>(value);
+  return true;
+}
+
+const char* Attribute(const char* node, const char* name) {
+  const void* text = nullptr;
+  return kXmlAttribute(node, name, &text) && text != nullptr ? kXmlText(text) : nullptr;
+}
+
+bool __cdecl ReadTag(void*, const char* node, char* proto) {
+  std::string value;
+  for (const wchar_t* c = Field<const wchar_t*>(node, 0x14); c != nullptr && *c != L'\0'; ++c) {
+    if (!std::iswspace(*c)) {
+      value += static_cast<char>(*c);
+    }
+  }
+  Tag tag;
+  const char* max = Attribute(node, "max");
+  const char* type = Attribute(node, "unittype");
+  if (!Number(value.c_str(), 0.0, 1000.0, &tag.percent) || (max != nullptr && !Number(max, 0.0, 100000.0, &tag.max))) {
+    uhc::Log(L"trainTimeIncrease: proto %hs: expected <TrainTimeIncrease max=\"percent\" unittype=\"type\">percent"
+             L"</TrainTimeIncrease>, a percent per unit from 0 to 1000; the tag is ignored",
+             ProtoName(proto));
+    return true;
+  }
+  if (type != nullptr) {
+    tag.typeName = type;
+  }
+  g_tags[Field<std::int32_t>(proto, 8)] = tag;
+  Line(L"trainTimeIncrease: proto %hs trains %g %% slower per %hs the player has%ls", ProtoName(proto),
+       static_cast<double>(tag.percent), tag.typeName.empty() ? ProtoName(proto) : tag.typeName.c_str(),
+       tag.max >= 0.0f ? L" (capped)" : L"");
+  return true;
+}
+
+// The counted type: the proto itself, or the unittype attribute through the database's name table.
+std::int32_t CountedType(std::int32_t protoId, Tag& tag) {
+  if (!tag.resolved) {
+    tag.resolved = true;
+    tag.type = protoId;
+    if (!tag.typeName.empty()) {
+      const char* db = Database();
+      std::int32_t id = -1;
+      const char* names = db == nullptr ? nullptr : db + kTypeNames;
+      if (names == nullptr ||
+          !kNameFind(names, tag.typeName.c_str(), kNameBucket(names, tag.typeName.c_str()), &id) || id < 0) {
+        uhc::Log(L"trainTimeIncrease: unknown unittype \"%hs\" on proto %d; it counts the proto itself",
+                 tag.typeName.c_str(), protoId);
+        id = protoId;
+      }
+      tag.type = id;
+    }
+  }
+  return tag.type;
+}
+
+// The factor for a unit of protoId made by `trainer`, or 1 when it is not tagged. `count` receives the counted units.
+float Factor(const char* trainer, std::int32_t protoId, std::int32_t* count) {
+  *count = 0;
+  const char* player = trainer == nullptr ? nullptr : Field<const char*>(trainer, 0x44);
+  if (g_tags.empty() || player == nullptr) {
+    return 1.0f;
+  }
+  const auto found = g_tags.find(protoId);
+  const void* kb = Field<const void*>(player, 0x80);
+  if (found == g_tags.end() || kb == nullptr) {
+    return 1.0f;
+  }
+  Tag& tag = found->second;
+  *count = kKbCount(kb, Field<std::int32_t>(player, 0), CountedType(protoId, tag), kStateAlive, 0);
+  if (*count <= 0) {
+    return 1.0f;
+  }
+  float increase = tag.percent * static_cast<float>(*count);
+  if (tag.max >= 0.0f && increase > tag.max) {
+    increase = tag.max;
+  }
+  return 1.0f + increase / 100.0f;
+}
+
+// A Train action: its first entry's proto ([[a+70h]], entry count [a+74h]) and its trainer [a+10h].
+float TrainFactor(const char* action, std::int32_t* proto, std::int32_t* count) {
+  *count = 0;
+  const std::int32_t* entries = Field<const std::int32_t*>(action, 0x70);
+  if (Field<std::int32_t>(action, 0x74) <= 0 || entries == nullptr) {
+    return 1.0f;
+  }
+  *proto = entries[0];
+  return Factor(Field<const char*>(action, 0x10), entries[0], count);
+}
+
+// A Maintain action: the proto [a+64h], units per cycle [a+68h], the trainer [a+10h].
+float MaintainFactor(const char* action, std::int32_t* count) {
+  *count = 0;
+  if (Field<std::int32_t>(action, 0x68) <= 0) {
+    return 1.0f;  // stock stores 0 points for an empty cycle (done at once): left alone
+  }
+  return Factor(Field<const char*>(action, 0x10), Field<std::int32_t>(action, 0x64), count);
+}
+
+const char* Owner(const char* action) {
+  const char* trainer = Field<const char*>(action, 0x10);
+  return trainer == nullptr ? nullptr : Field<const char*>(trainer, 0x44);
+}
+
+void OnEnqueued(char* action, char* player, std::int32_t added) {
+  if (added <= 0) {
+    return;
+  }
+  std::int32_t proto = -1;
+  std::int32_t count = 0;
+  const float factor = TrainFactor(action, &proto, &count);
+  if (factor == 1.0f) {
+    return;
+  }
+  const float before = Field<float>(action, 0x64);
+  *reinterpret_cast<float*>(action + 0x64) = before * factor;
+  Line(L"trainTimeIncrease: p%d queued proto %d with %d counted: %.1f train points, not %.1f (x%.3f)",
+       Field<std::int32_t>(player, 0), proto, count, static_cast<double>(before * factor),
+       static_cast<double>(before), static_cast<double>(factor));
+}
+
+float PointsFilter(const char* action, float points) {
+  std::int32_t proto = -1;
+  std::int32_t count = 0;
+  return points * TrainFactor(action, &proto, &count);
+}
+
+float MaintainFilter(const char* action, float points) {
+  std::int32_t count = 0;
+  return points * MaintainFactor(action, &count);
+}
+
+}  // namespace
+
+extern "C" {
+void UhcTtiMaintainCycleStartHook();
+
+// From the hook at the end of the Maintain cycle start: [action+6Ch] holds the cycle's stock points.
+void __stdcall UhcTtiMaintainCycleStart(char* action) {
+  std::int32_t count = 0;
+  const float factor = MaintainFactor(action, &count);
+  if (factor == 1.0f) {
+    return;
+  }
+  const float before = Field<float>(action, 0x6C);
+  *reinterpret_cast<float*>(action + 0x6C) = before * factor;
+  const char* player = Owner(action);
+  Line(L"trainTimeIncrease: p%d Maintain cycle of %d proto %d with %d counted: %.1f train points, not %.1f (x%.3f)",
+       player == nullptr ? -1 : Field<std::int32_t>(player, 0), Field<std::int32_t>(action, 0x68),
+       Field<std::int32_t>(action, 0x64), count, static_cast<double>(before * factor), static_cast<double>(before),
+       static_cast<double>(factor));
+}
+}
+
+namespace uhc {
+
+Outcome ApplyTrainTimeIncrease(const Config& config) {
+  const Config::Args* args = config.First("trainTimeIncrease");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") != 0) {
+      Log(L"trainTimeIncrease: unexpected argument %hs (only \"log\"); feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+    g_log = true;
+  }
+  if (!VerifyAll("trainTimeIncrease", {&sites::kXmlAttribute, &sites::kXmlText, &sites::kMaintainCycleStartTail}) ||
+      !AddProtoTagHandler("TrainTimeIncrease", &ReadTag) ||
+      !AddTrainEnqueueObserver("trainTimeIncrease", &OnEnqueued) ||
+      !WriteJmp(sites::kMaintainCycleStartTail.va, reinterpret_cast<const void*>(&UhcTtiMaintainCycleStartHook), 5)) {
+    return Outcome::kFailed;
+  }
+  AddTrainPointsFilter(&PointsFilter);
+  AddMaintainPointsFilter(&MaintainFilter);
+  Log(L"trainTimeIncrease: units with <TrainTimeIncrease> train and spawn (Maintain) slower the more of them the player has%ls "
+      L"(multiplayer unverified)",
+      g_log ? L", logged" : L"");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/traintimeincrease_hooks.asm
+
+```asm
+; Hook for trainTimeIncrease: the end of the Maintain cycle start (FUN_009E2829), where its three paths join after
+; [esi+6Ch] holds the cycle's points (count x TrainPoints, or the base proto's with flag 9Eh). It re-executes the
+; stock instructions it replaces and leaves through an explicit jmp to the verified continuation.
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+UhcTtiMaintainCycleStart PROTO STDCALL action:DWORD
+
+.data
+cycleStartNext  dd 009E2A47h    ; mov [esi+74h],edx
+
+.code
+
+; Replaces xor edx,edx / mov [esi+70h],edx (5 bytes) at 0x9E2A42. ESI = the Maintain action; the x87 stack is empty
+; (the fstp at 0x9E2A13 popped it). UhcTtiMaintainCycleStart may rewrite [esi+6Ch]. pushad / popad keep every
+; register; the stolen instructions run after it, so EDX = 0 and the flags are those of the xor, as in stock.
+UhcTtiMaintainCycleStartHook PROC
+    TRACE_ONCE "trainTimeIncrease Maintain cycle start (0x9E2A42)"
+    pushad
+    push esi
+    call UhcTtiMaintainCycleStart
+    popad
+    xor edx, edx                    ; stolen 0x9E2A42
+    mov dword ptr [esi+70h], edx    ; stolen 0x9E2A44
+    jmp cycleStartNext
+UhcTtiMaintainCycleStartHook ENDP
+
+END
+```
+
+### src/trainqueue.cpp
+
+```cpp
+// See trainqueue.h. The stubs are in hooks/trainqueue_hooks.asm.
+#include "trainqueue.h"
+
+#include <cstddef>
+#include <cstdint>
+
+#include "generated/sites.h"
+#include "log.h"
+#include "patch.h"
+
+extern "C" {
+void UhcTrainEnqueueTailHook();
+void UhcTrainEntryCancelHook();
+void UhcTrainCancelRefundHook();
+}
+
+namespace {
+
+constexpr std::size_t kMax = 4;
+
+template <typename T>
+struct List {
+  T items[kMax] = {};
+  std::size_t count = 0;
+  bool installed = false;
+};
+
+List<uhc::TrainEnqueued> g_enqueued;
+List<uhc::TrainEntryCancelled> g_entryCancelled;
+List<uhc::TrainActionCancelled> g_actionCancelled;
+List<uhc::TrainPointsFilter> g_filters;
+List<uhc::MaintainPointsFilter> g_maintainFilters;
+
+template <typename T>
+bool Add(List<T>& list, const char* feature, T item, const uhc::Site& site, std::uint32_t va, const void* hook,
+         std::size_t length) {
+  if (list.count >= kMax) {
+    uhc::Log(L"%hs: the Train queue observers are full", feature);
+    return false;
+  }
+  if (!list.installed) {
+    if (!uhc::VerifyAll(feature, {&site}) || !uhc::WriteJmp(va, hook, length)) {
+      return false;
+    }
+    list.installed = true;
+  }
+  list.items[list.count++] = item;
+  return true;
+}
+
+}  // namespace
+
+extern "C" void __stdcall UhcTrainEnqueued(char* action, char* player, std::int32_t added) {
+  for (std::size_t i = 0; i < g_enqueued.count; ++i) {
+    g_enqueued.items[i](action, player, added);
+  }
+}
+
+extern "C" void __stdcall UhcTrainEntryCancel(char* action, std::int32_t index) {
+  const std::int32_t count = *reinterpret_cast<const std::int32_t*>(action + 0x74);
+  if (index < 0 || index >= count) {
+    index = count - 1;  // as FUN_009EB363 does
+  }
+  if (index < 0) {
+    return;
+  }
+  for (std::size_t i = 0; i < g_entryCancelled.count; ++i) {
+    g_entryCancelled.items[i](action, index);
+  }
+}
+
+extern "C" void __stdcall UhcTrainCancelRefund(char* action) {
+  for (std::size_t i = 0; i < g_actionCancelled.count; ++i) {
+    g_actionCancelled.items[i](action);
+  }
+}
+
+namespace uhc {
+
+bool AddTrainEnqueueObserver(const char* feature, TrainEnqueued observer) {
+  return Add(g_enqueued, feature, observer, sites::kTrainEnqueueTail, 0x009EB2F6,
+             reinterpret_cast<const void*>(&UhcTrainEnqueueTailHook), 6);
+}
+
+bool AddTrainEntryCancelObserver(const char* feature, TrainEntryCancelled observer) {
+  return Add(g_entryCancelled, feature, observer, sites::kTrainEntryCancelHead, 0x009EB363,
+             reinterpret_cast<const void*>(&UhcTrainEntryCancelHook), 5);
+}
+
+bool AddTrainActionCancelObserver(const char* feature, TrainActionCancelled observer) {
+  return Add(g_actionCancelled, feature, observer, sites::kTrainCancelRefundLoop, 0x009EB56B,
+             reinterpret_cast<const void*>(&UhcTrainCancelRefundHook), 7);
+}
+
+void AddTrainPointsFilter(TrainPointsFilter filter) {
+  if (g_filters.count < kMax) {
+    g_filters.items[g_filters.count++] = filter;
+  }
+}
+
+float FilterTrainPoints(const char* action, float points) {
+  for (std::size_t i = 0; i < g_filters.count; ++i) {
+    points = g_filters.items[i](action, points);
+  }
+  return points;
+}
+
+void AddMaintainPointsFilter(MaintainPointsFilter filter) {
+  if (g_maintainFilters.count < kMax) {
+    g_maintainFilters.items[g_maintainFilters.count++] = filter;
+  }
+}
+
+float FilterMaintainPoints(const char* action, float points) {
+  for (std::size_t i = 0; i < g_maintainFilters.count; ++i) {
+    points = g_maintainFilters.items[i](action, points);
   }
   return points;
 }
@@ -5270,6 +5842,152 @@ UhcLevyDoneHook ENDP
 END
 ```
 
+## popCapBuildMessage
+
+Contract: [popCapBuildMessage](../porting-to-another-dll.md#popcapbuildmessage).
+
+Sites: `BuildRefusalText` `0x7D7D50` (114 B), `BuildPopTest` `0x7D7E65` (45 B).
+
+### src/features/popcapbuildmsg.cpp
+
+```cpp
+// popCapBuildMessage <string ID>: a building that takes population and does not fit under the cap is refused with
+// its own message, not with the build limit's.
+//
+// Stock: the build command's executor FUN_007D79D6 tests the build limit (0x7D7D48), then the population
+// (0x7D7E65..0x7D7E89: used 0x45805C plus [proto+D8h] against the cap 0x4581A1). Both failures go to the same
+// refusal at 0x7D7D50: string 17986 (cStringCannotBuildMore, "You cannot build another %s.") with the building's
+// name. The key sends the second one there with the given string instead; its text takes the name as %s. It shows
+// as the 2 s message in the middle of the screen, like "not enough resources", not as a chat line. The check itself,
+// the sound and what follows are stock: only the owner's message changes.
+// The hooks are in hooks/popcapbuildmsg_hooks.asm.
+#include <cstdint>
+#include <cstdlib>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+
+extern "C" {
+std::int32_t g_uhcPopCapBuildString = 17986;
+
+void UhcPopCapBuildTestHook();
+void UhcPopCapBuildStringHook();
+void UhcPopCapBuildToastHook();
+}
+
+namespace uhc {
+
+Outcome ApplyPopCapBuildMessage(const Config& config) {
+  const Config::Args* args = config.First("popCapBuildMessage");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  char* end = nullptr;
+  const long id = args->size() == 1 ? std::strtol((*args)[0].c_str(), &end, 10) : 0;
+  if (id <= 0 || end == nullptr || *end != '\0') {
+    Log(L"popCapBuildMessage: expected <string ID>, a text with one %%s for the building's name; feature not applied");
+    return Outcome::kFailed;
+  }
+  if (!VerifyAll("popCapBuildMessage", {&sites::kBuildRefusalText, &sites::kBuildPopTest})) {
+    return Outcome::kFailed;
+  }
+  g_uhcPopCapBuildString = static_cast<std::int32_t>(id);
+  // push 4642h at 0x7D7D72 (5 bytes); jg 7D7D50h at 0x7D7E89 (6 bytes);
+  // mov ecx,[0C66234h] at 0x7D7DB4 (6 bytes)
+  if (!WriteJmp(0x007D7D72, reinterpret_cast<const void*>(&UhcPopCapBuildStringHook), 5) ||
+      !WriteJmp(0x007D7E89, reinterpret_cast<const void*>(&UhcPopCapBuildTestHook), 6) ||
+      !WriteJmp(0x007D7DB4, reinterpret_cast<const void*>(&UhcPopCapBuildToastHook), 6)) {
+    return Outcome::kFailed;
+  }
+  Log(L"popCapBuildMessage: a building with no population room is refused with string %d (message only)",
+      static_cast<int>(id));
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+### src/hooks/popcapbuildmsg_hooks.asm
+
+```asm
+; Hooks for popCapBuildMessage. Entered through jmps written over the stock code; leave through explicit
+; jmps to verified continuations (docs/engine-symbols.md, "Build executor, the refusals").
+.686
+.model flat, c
+option casemap :none
+
+include common.inc
+
+EXTERN g_uhcPopCapBuildString:DWORD     ; the string ID the key gives
+
+.data
+buildRefused    dd 007D7D50h    ; the refusal "You cannot build another %s."
+buildPopFits    dd 007D7E8Fh    ; the placement check
+buildTextPushed dd 007D7D77h    ; call 447719h: loads the string
+refusalString   dd 4642h        ; 17986 cStringCannotBuildMore, the build limit's
+noRoomToast     dd 0            ; this refusal is the population's: shown as a toast
+buildSendChat   dd 007D7DBAh    ; push eax: the stock message, a chat line to the player
+buildTextShown  dd 007D7DC2h    ; the sound, after the stock message's call (its 4 arguments still on the stack)
+gameObject      dd 00C66234h
+toastStyle      equ 00C6657Ch   ; what the train's "no population room" passes (0x9EB0FB)
+toastFormat     dw '%', 's', 0
+
+.code
+
+; Replaces jg 7D7D50h (6 bytes at 0x7D7E89) in the build command's executor FUN_007D79D6, after
+; cmp esi,eax: ESI = population used plus the building's, EAX = the cap. No register changes.
+UhcPopCapBuildTestHook PROC
+    jg noRoom
+    jmp buildPopFits
+noRoom:
+    TRACE_ONCE "popCapBuildMessage no room (0x7D7E89)"
+    push eax
+    mov eax, g_uhcPopCapBuildString
+    mov refusalString, eax
+    mov noRoomToast, 1
+    pop eax
+    jmp buildRefused
+UhcPopCapBuildTestHook ENDP
+
+; Replaces push 4642h (5 bytes at 0x7D7D72) in that refusal, which the build limit reaches too: pushes the
+; string of this refusal and goes back to the build limit's for the next one. ECX is live.
+UhcPopCapBuildStringHook PROC
+    push refusalString
+    mov refusalString, 4642h
+    jmp buildTextPushed
+UhcPopCapBuildStringHook ENDP
+
+; Replaces mov ecx,[0C66234h] (6 bytes at 0x7D7DB4) before the refusal's message. EAX = the text, ESI = the player's
+; ID, EBX = the game's vtable. The population's refusal shows the text for 2 s on the player's own screen, with
+; the call of the "not enough resources" message, vtable +68h: cdecl(game, ms, style, format, ...).
+UhcPopCapBuildToastHook PROC
+    mov ecx, gameObject
+    mov ecx, [ecx]
+    cmp noRoomToast, 0
+    jne toast
+    jmp buildSendChat
+toast:
+    mov noRoomToast, 0
+    cmp esi, [ecx+3C0h]             ; the local player
+    jne shown
+    TRACE_ONCE "popCapBuildMessage toast (0x7D7DB4)"
+    push eax
+    push OFFSET toastFormat
+    push toastStyle
+    push 2000
+    push ecx
+    call dword ptr [ebx+68h]
+    add esp, 14h
+shown:
+    sub esp, 10h                    ; 0x7D7DCE takes the stock call's arguments off
+    jmp buildTextShown
+UhcPopCapBuildToastHook ENDP
+
+END
+```
+
 ## researchInAllSelected
 
 Contract: [researchInAllSelected](../porting-to-another-dll.md#researchinallselected).
@@ -5304,6 +6022,10 @@ Sites: `CommandUsed` `0x447F3C` (11 B), `SelectedItem` `0x4BA9AE` (25 B), `Comma
 // This is a rule of the match: every player needs the key and the same data.
 //
 // A marked tech that can be researched once keeps its one building. A command is kept per building by stock.
+//
+// With the option shift, the other buildings get the order only while Shift is held, asked of the game's own input
+// object (the query the HP bars make for Alt, with 0 for Shift); a plain click starts it in the one building, as stock.
+// The test is made on the PC that clicked, before any order is sent, so it changes nothing in the match's rules.
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -5326,6 +6048,7 @@ void __cdecl UhcResearchByIdStock(std::int32_t tech, std::int32_t unit, std::int
 namespace {
 
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world, +140h database, +3C0h local player ID
+constexpr std::uint32_t kInputGlobal = 0x00C66244;  // [[[it]+74h]+2Ch] the input object, vtable +34h: modifier held
 constexpr std::uint32_t kResearchById = 0x007DF3F9;
 constexpr std::uint32_t kCommandResearch = 0x007DB932;
 constexpr std::uint32_t kResearchingMark = 0x0094C4A5;
@@ -5362,6 +6085,7 @@ using ActiveFn = bool(__thiscall*)(const char* status, std::int32_t unused);
 using UnitTestFn = bool(__thiscall*)(const char* unit);
 using CallingFn = bool(__thiscall*)(const char* actions, std::int32_t command);
 using InListFn = bool(__thiscall*)(const char* list, const std::int32_t* value);
+using KeyQueryFn = bool(__thiscall*)(void* input, std::int32_t key);
 using SendCommandFn = bool(__thiscall*)(const char* game, std::int32_t player, std::int32_t command,
                                         std::int32_t unit);
 
@@ -5384,6 +6108,7 @@ T Field(const char* base, std::uint32_t offset) {
 
 std::vector<bool> g_flagged;  // by tech ID; filled while the techtree loads
 bool g_log = false;
+bool g_needShift = false;
 int g_logLines = 0;
 std::vector<std::int32_t> g_toldOnce;  // techs whose "researched once" line is in the log
 
@@ -5418,6 +6143,28 @@ bool HasBit(const char* status, std::uint32_t bit) {
 }
 
 const char* Game() { return *reinterpret_cast<const char* const*>(kGameGlobal); }
+
+// Shift, as the game's input object has it (0 Shift, 1 Ctrl, 2 Alt). A posted WM_KEYDOWN of VK_SHIFT sets it.
+bool ShiftHeld() {
+  const char* root = *reinterpret_cast<const char* const*>(kInputGlobal);
+  const char* inner = root == nullptr ? nullptr : Field<const char*>(root, 0x74);
+  char* input = inner == nullptr ? nullptr : Field<char*>(inner, 0x2C);
+  if (input == nullptr || Field<const void*>(input, 0) == nullptr) {
+    return false;
+  }
+  return Field<KeyQueryFn>(Field<const char*>(input, 0), 0x34)(input, 0);
+}
+
+// The option shift and no Shift: the building clicked only.
+bool ShiftMissing() {
+  if (!g_needShift || ShiftHeld()) {
+    return false;
+  }
+  if (LogLine()) {
+    uhc::Log(L"researchInAllSelected: no Shift held; the building clicked only");
+  }
+  return true;
+}
 
 const char* CommandRecord(const char* game, std::int32_t command) {
   const char* db = Field<const char*>(game, 0x140);
@@ -5546,6 +6293,9 @@ extern "C" void __stdcall UhcResearchInAll(std::int32_t tech, std::int32_t unit,
              tech);
     return;
   }
+  if (ShiftMissing()) {
+    return;
+  }
   const std::vector<std::int32_t> others = OtherBuildings(game, unit, tech, nullptr, -1);
   for (const std::int32_t other : others) {
     UhcResearchByIdStock(tech, other, local, 0);
@@ -5563,7 +6313,7 @@ extern "C" void __stdcall UhcCommandInAll(std::int32_t command, std::int32_t uni
     return;
   }
   const std::int32_t tech = Field<std::int32_t>(record, kCommandTech);
-  if (!Flagged(tech)) {
+  if (!Flagged(tech) || ShiftMissing()) {
     return;
   }
   const std::vector<std::int32_t> others = OtherBuildings(game, unit, tech, record, command);
@@ -5584,11 +6334,17 @@ Outcome ApplyResearchInAllSelected(const Config& config) {
     return Outcome::kNotConfigured;
   }
   for (const std::string& arg : *args) {
-    if (_stricmp(arg.c_str(), "log") != 0) {
-      Log(L"researchInAllSelected: unknown option %hs (expected: [log]); feature not applied", arg.c_str());
+    if (_stricmp(arg.c_str(), "log") == 0) {
+      g_log = true;
+    } else if (_stricmp(arg.c_str(), "shift") == 0) {
+      g_needShift = true;
+    } else {
+      Log(L"researchInAllSelected: unknown option %hs (expected: [log] [shift]); feature not applied", arg.c_str());
       return Outcome::kFailed;
     }
-    g_log = true;
+  }
+  if (g_needShift) {
+    Log(L"researchInAllSelected: shift: the other selected buildings only with Shift held");
   }
   if (!VerifyAll("researchInAllSelected",
                  {&sites::kResearchByIdHead, &sites::kCommandResearchHead, &sites::kResearchSelectedLoop,

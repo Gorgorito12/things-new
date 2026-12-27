@@ -38,6 +38,9 @@ SITES = [
     ("CivDeckCall85E5ED", 0x85E5E3, 0x0F),
     ("CivDeckCall865D1A", 0x865D06, 0x19),
     ("CivDeckCall865E97", 0x865E83, 0x19),
+    # trimDecks: the head of the deck card builder FUN_006301DE, sub esp,30h / push ebx / push ebp (5 bytes,
+    # replaced) and the push esi / push edi / mov edi,ecx it continues at
+    ("DeckCardBuildHead", 0x6301DE, 9),
     # basePop / extraPop: the clamp sequence plus pop esi / add esp,8 it continues at
     ("PopLimit", 0x4581F3, 0x50),
     # noAILimit: the hard-coded personality table setup plus the xor eax,eax it continues at
@@ -231,6 +234,12 @@ SITES = [
     # overhealSources: the tick's heal, call 487C45h (rate) / fmul / push 1 / ... / push ecx /
     # mov ecx,edi / call 4823A3h (replaced, 5 bytes at 0x9E0CE9) / fld [esp+10h] / fadd [esi+68h]
     ("HealTickAdd", 0x9E0CCF, 0x26),
+    # healHitpointBars: the heal tick after that add, fld [esp+10h] / fadd [esi+68h] (replaced, 7 bytes at
+    # 0x9E0CEE) / pop edi / fstp [esi+68h] / pop esi / pop ecx / ret 4; the end of HealTickAdd overlaps it
+    ("HealTickTotal", 0x9E0CEE, 0x10),
+    # healHitpointBars, called: FUN_0049AEBF, thiscall(unit, float seconds), ret 4: the floating HP bar's flash
+    # [[unit+0B4h]+80h] = seconds, unless the byte [game+0B39h] is set
+    ("FlashHitpointBar", 0x49AEBF, 0x21),
     # overhealSources (the automatic heal search, ESI = candidate, healer at [ebp+4]): mov ecx,esi /
     # call 45F295h (replaced, 5 bytes at 0x9CD984) / fcomp 1.0 / fnstsw / test ah,1 / je 9CDA3Fh
     ("HealSearchRatio", 0x9CD982, 0x18),
@@ -368,6 +377,9 @@ SITES = [
     ("MaintainFrac", 0x9E27E4, 0x45),
     ("MaintainPointsProto", 0x9E28BD, 0x11),
     ("MaintainPointsSet", 0x9E2A05, 0x3D),
+    # trainTimeIncrease: where every path of the cycle start joins after [esi+6Ch] is set, xor edx,edx /
+    # mov [esi+70h],edx / mov [esi+74h],edx (the progress and the fraction zeroed); the hook replaces the first two
+    ("MaintainCycleStartTail", 0x9E2A42, 8),
     # techPrereqRecheck (FUN_004919CE, a player's tech tree update): cmp byte [edi+10h],0 /
     # jne 5096D4h, the dirty test the hook replaces and re-executes
     ("TechPrereqDirtyCheck", 0x491A18, 10),
@@ -999,6 +1011,14 @@ SITES = [
     # fstp [ecx+98h], the proto fields the hooks read
     ("MaxHitpointsGetter", 0x480408, 0x26),
     ("HealthRatio", 0x45F295, 0x48),
+    # overhealHitpointBars, the Hitpoints case (Data subtype 0) of applyData and unapplyData: the new max through
+    # 0x7F892A, then (replaced, 7 bytes at 0x8F97CD and 0x8FB091) fld [max] / fsub [esp+48h or 44h] (the old max),
+    # its gain added to [proto+9Ch], and the rescale 0xA0036E of the standing units, up to the end of the case;
+    # verify only: the rescale's head and its built units' HP += arg 4 - arg 3
+    ("HitpointsApplyCase", 0x8F97A4, 0x6B),
+    ("HitpointsUnapplyCase", 0x8FB068, 0x6B),
+    ("HitpointsRescale", 0xA0036E, 0x20),
+    ("HitpointsRescaleBuilt", 0xA00416, 0x0D),
     ("InitialHitpointsTag", 0x5F5CE3, 6),
     ("MaxHitpointsTag", 0x5F5D39, 6),
     # showGatherRate (FUN_004ECD87, the gather tick BUnitGatherAction::collectStuff_2, thiscall
@@ -1886,6 +1906,13 @@ SITES = [
     # EBP = the player), lea eax,[edi+0A8h] / push eax before the right vector 0x423792 is computed from the
     # forward at [edi+0A8h]; the continuation is the push
     ("AnnexForwardSite", 0x7D7CF1, 7),
+    # popCapBuildMessage, the same executor: the refusal "You cannot build another %s." of the build limit and of the
+    # population test: the building's name / push 4642h (replaced, 5 bytes at 0x7D7D72) / call 447719h
+    # ... / mov ecx,[0C66234h] (replaced, 6 bytes at 0x7D7DB4) / the message, game vtable +64h
+    ("BuildRefusalText", 0x7D7D50, 0x72),
+    # popCapBuildMessage: the population test, mov eax,[ebx+0D8h] ... cmp esi,eax / jg 7D7D50h (replaced, 6 bytes at
+    # 0x7D7E89) / mov eax,[ebp]
+    ("BuildPopTest", 0x7D7E65, 0x2D),
     # annexFacing: the executor's call of the unit creation 0x498ACC(world, proto, player, position, forward,
     # 0, -1, 0, -1), thiscall, ret 20h; and the head of the creation, verify only
     ("AnnexCreateCall", 0x7D80CF, 5),

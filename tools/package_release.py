@@ -232,6 +232,7 @@ Keys
 ignoreRegistryPath            read the game data from the mod folder
 deckCardCount N               decks of more than 25 cards
 civDeckSize N Civ ...         at most N cards in those civs' decks
+trimDecks [end|start]         cut decks over their limit, from the end or the start
 basePop N, extraPop N         higher population limits (no 250 cap)
 decimalPopulation [K] [log]   population with decimals (PopulationCount 0.5), steps of 1/K
 noAILimit                     every AI3\\*.personality file in game setup
@@ -396,6 +397,8 @@ overhealDecay [R[%] [D]] [UnitType ...] [holdNear Type M] [log]   overheal above
                               InitialHitpoints decays at <OverhealDecay> % per s (default 2), D s after the last
                               heal (Overwatch style); not while an own unit of Type is
                               within M metres
+healHitpointBars [log]        a unit shows its floating HP bar while a healer or a healing building
+                              heals it, as when it is hit
 showGatherRate [UnitType] [log]   stat panel shows a gathering unit's rate (Food 0.84/s)
 minUIStats [file]             the minimized interface shows what the normal one shows, and
                               more (rows in minuirows.xml: ROF, range, cost, pop, ...; building
@@ -416,6 +419,7 @@ cultureUI [file.xml]          the minimised in-game interface takes textures by 
 showButtonHotkeys [log]       train, build and unit mode buttons show their hotkey in the top-left corner
 civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
 levyMessages [log]            a levy's TextOutput shows when it is called, not when its tech becomes active
+popCapBuildMessage <string>   a building with no population room is refused with this string, not the build limit's
 cardCountBadges [log]         a home city card shows x3 to x9, the times it can be sent, not only x2
 sliderArt [log]               barTrackArt="<path>" and barThumbArt="<path>" on a slider or scroll bar of an interface
                               file: its own pictures
@@ -482,7 +486,7 @@ hitchBehind Proto metres [Animation]   a gun is hitched up where it stands, and 
                               rear; with an animation, the mode button lays it down where it stands
 unitResourceAuras [log]       auras with ModifyType UnitResource gather from units in range
 linkedResource [log]          a resource building takes the stock of the mine beside it
-auraStacking [log]            <ForbidUnitType> on any aura
+auraStacking [log]            <ForbidUnitType> and <OnePerTarget> on any aura
 dataLint [log] [file]         while the data loads, says what it asks for and the game drops
 resourceGatherAuras [log]     ModifyType names for one kind of target or one resource
 resourceDebt [Food] [Wood] [Gold] [log]   trickles and unit rates may go below 0
@@ -504,6 +508,8 @@ roundRobinTrain [log]         civs.xml <RoundRobinBlockTrain>: a building trains
                               decided when queued (tech gate, last researched wins, free="true")
 increasingTrainBlocks [log]   civs.xml <IncreasingBlockTrain>: blocks of a unit that grow by a step each time one
                               is queued, paid and timed per unit, capped by the population room
+trainTimeIncrease [log]       <TrainTimeIncrease>N</TrainTimeIncrease>: a unit trains (or is Maintained) N % slower
+                              per unit of it (or of unittype="Type") the player has; max="P" caps the increase
 civNotDeleteable [log]        civs.xml <NotDeleteable>: finished buildings its human player cannot delete
                               (foundations, AI and triggers still can); a Data tech effect switches it
 pillageGold [log]             AbstractCanPillage units steal <PillageAmount> gold from buildings' owners
