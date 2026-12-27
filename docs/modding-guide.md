@@ -976,7 +976,8 @@ trimDecks [end|start]        end when no word is given
   were cut to 22 with `civDeckSize 22`. `end`: the deck "serio" lost `HCPeruGrieve1Age3`, `HCShipPedreros2` and
   `HCPeruGuaneraWagon`, and showed 21 cards against 23 with the key off (two of its 25 entries are never shown);
   `start`: it lost its three Age II crates and showed 20. The saved profile held 22 cards per deck afterwards. The
-  AI's decks and the other civs' were not touched. Not run: multiplayer, beside WoL's `uhc.dll`; not filmed.
+  AI's decks and the other civs' were not touched. On 2026-12-26 again: an 18-card Spanish deck was cut to 10 with `civDeckSize 10`,
+  and saved so. Not run: multiplayer, beside WoL's `uhc.dll`; not filmed.
 
 #### ageFiveShipments
 
@@ -2259,6 +2260,8 @@ auraStacking [log]
   same stat and the same multiplier count as one.
 - **Tested in WoL (2026-12-26, `<OnePerTarget>`):** two Danish Anchorages 12 m apart: a Frigate in both outer rings at 3.8
   from 7.5, Fishing Boats in the inner ring of one or both at 0.4 from 4. Not tested: multiplayer, a saved game.
+  The same day, beside `shieldAuras` (the two share the aura filter): two Lakota War Chiefs with the tag; the second one left
+  the four units around it alone.
 - **Stacking is stock:** `<ModifyExclusive>1</ModifyExclusive>` on the aura. Every carrier still gives each unit its
   modifier, but the game's stat sum stops at the first exclusive one, so five carriers of a ×1.5 aura give ×1.5, not
   ×1.5⁵, and when a carrier dies the others' modifiers are already there. It also stops the auras of the same stat that
@@ -11319,7 +11322,10 @@ trainTimeIncrease [log]
     20.0`), then the build limit of 2 stopped it. With `liveBuildingWorkRate` on, its refresh kept the 30.
   - A Mahalla (`MEMadAfgBlu2` for the Nomad's button), one Nomad alive: a queued Nomad logged `30.0 train points,
     not 20.0` and came out about 30 s after it was queued.
-  - Not filmed yet; not tested: `unittype`, `max`, the AI, multiplayer, a saved game.
+  - 2026-12-26, `<TrainTimeIncrease max="25" unittype="AbstractVillager">10</TrainTimeIncrease>` on the `Settler`: with 8
+    villagers alive the log said `31.2 train points, not 25.0 (x1.250)`, the cap; the AI's own Settlers took the same
+    time in a skirmish.
+  - Not filmed yet; not tested: multiplayer, a saved game.
 
 #### civNotDeleteable
 
