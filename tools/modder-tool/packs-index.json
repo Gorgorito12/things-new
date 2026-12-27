@@ -9,6 +9,10 @@
    "path": "wol-fixes/_common/pack.json",
    "sha256": "eb946b7468786e527fb26e912d76045173dea6b6590464e2dc405afb8b54ad70"
   },
+  "age-up-ui": {
+   "path": "wol-fixes/age-up-ui/pack.json",
+   "sha256": "1f5f83aacdf3600d4d5a21d6a1b1f230a9a15a50e1d9998107979fde8d57239b"
+  },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
    "sha256": "e2f350bceeff4755756517e253c3fd1541e77829e4e73639f487fb4e8a386b75"

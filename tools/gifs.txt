@@ -527,6 +527,8 @@ lobbyDecks-wol 4 36 3
 lobbyDecks-wol-control 0 12 1.5
 minUILayout-wol 8 30 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
 minUILayout-wol-control 8 30 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
+age-up-ui-wol 0 45 3.75
+age-up-ui-wol-control 0 45 3.75
 towBend-wol 0.5 12 1
 towBend-wol-control 0.5 12 1
 towBend-aim-wol 5.8 14.5 1.25
