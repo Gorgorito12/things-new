@@ -56,8 +56,8 @@
  "hashes": {
   "apply_fix.py": "141e1646fc42fec0405ac299f7f18c64b6120df8c02965631ac2cab22d80753a",
   "originals.json": "1de0eafb001acc881f8f3a5de83b9545f5826a7a0a0676d8bc8fd21034b663ea",
-  "README.txt": "36e31745f5a9adad1396f6da3747f7b50d9177de90c33a416d2bac1bf0099752",
-  "MANUAL.md": "cac7b070345b7b5ef34259a9e67b84c6f6472821e5dfaf631a0d88d0fe420175",
+  "README.txt": "0fbc48b3c798c5170ee93b0ea9fc4aaf7f5982c304cd0be94262e86eb60b567a",
+  "MANUAL.md": "86ac7960c54a8632901c9bfa758ee58248b35a168d02bba54794ffb1236a0ae5",
   "files/art/WoL/units/artillery/cohetero/cohetero.xml": "e99d0d85142d517e5c33ee116e131d391b0ca3cb76557b55c57e11e5ca9f997d",
   "files/art/WoL/units/artillery/cohetero/shoulder_bored.gr2": "cdce5f945d0c69cf867d8514f942c86cd228ba63b71e037397f480ed57085670",
   "files/art/WoL/units/artillery/cohetero/shoulder_cheer.gr2": "09007d9834fa049e62c4f46382ab596ea2c95f060ad8cfe9f29ef92c4fbb97f0",
@@ -88,6 +88,6 @@
   "files/data/tactics/wolCuetero.tactics": "53d06395a5783258f45b2e294ff018ce5dd54c3cae738fba268df32c99f3c5eb",
   "files/data/tactics/wolInfantryRangedFireLance.tactics": "b426308da8350eb87210fb405ac223c1a00df0d3825d5fe32c8626d61e3910d0"
  },
- "size": 1486284,
+ "size": 1486577,
  "manual": "MANUAL.md"
 }

@@ -5970,6 +5970,12 @@ other group. One deployed unit is enough for the whole group to move that way. A
 
 A group with any other unit in it moves as before, and so does every other group. `MaxVelocity` does not change.
 
+**A unit with one mode always gets to fire (2026-12-27).** Sent to attack something far away, infantry starts its attack 2 m before it is
+in range and goes the rest by itself. The game waits longer for `AbstractArtillery`, until it is 0.1 m inside its range, because
+a cannon deploys where it stands. When its walk ends a little short of that, the cannon still deploys, but a unit with one mode has
+nothing to do and stands there until its next order. With the key, a listed unit that has a single tactic starts as infantry does. It counts for
+each unit by itself, also beside units that are not listed.
+
 **Horse-drawn pieces get rows farther apart.** This is for a unit that is also in [`towTurn`](#towturn) with its team more than
 1 m ahead of it, such as the Armoured Cannon. The game puts the rows of a group about 3.2 m apart, but such a piece with its horse
 is 6.5 m long, so each horse walked through the piece in front of it. With both keys a row behind such pieces starts where their
@@ -5981,8 +5987,8 @@ is one row before and after. Other units in the same group keep their rows too.
 
 The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
 [`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt),
-[`plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) and [`leather-cannon`](../wol-fixes/leather-cannon/README.txt) turn it
-on for their units.
+[`cuetero-fire-lance`](../wol-fixes/cuetero-fire-lance/README.txt), [`plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) and
+[`leather-cannon`](../wol-fixes/leather-cannon/README.txt) turn it on for their units.
 
 - **What it gains, measured in WoL** (12 units round three corners, in `Limber` or with one mode, three runs with the key), until all walk in step again:
   - `GatlingCamelDeployed`: 0.3 to 2.2 s after a turn of 90°, 3.2 to 3.3 s without the key;
@@ -6006,6 +6012,8 @@ on for their units.
     3 s later and by 0.8 m after 5 s; the one left behind runs at up to 6 m/s;
   - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
+- **Far targets, measured in WoL** (2026-12-27, 56 units a run, each ordered on a building of its own 85 m away): without the key 9 of 56 `Cohete`
+  and `Mussak`, and 2 of 56 `WOLCuetero` and `WOLFireLance`, never hit it; with it, all of them did.
 - **Deployed, measured in WoL** (2026-12-27, 12 of each in `Bombard`, three turns of 90°, with the key and without it): no difference.
   `IMPlasenciaCannon` goes at 2.0 m/s and its hindmost at up to 2.9; the two camels, at the 1.25 m/s of 0.14.0, at up to 1.8; the
   `Falconet` beside them at 1.6 and 2.3. All of them end each way in the same two rows, 3.4 to 3.6 m from the first cannon to the last,
@@ -6017,7 +6025,7 @@ on for their units.
   [measured together](performance.md#the-keys-of-the-cannons-and-the-camels-2026-12-26).
 - **Simulation:** changes where units walk: every player needs the same line.
 - **With other keys:** [`snareOnlyHitUnit`](bug-fixes.md#snareonlyhitunit) works on other instructions of the same functions.
-- **Log:** `groupKeepsPace: applied`, one line per proto, `hook reached: groupKeepsPace (0x4FAAA5)`, `(0x6A9DAF)`, `(0x4FB50F)`, `(0x4FBBED)` and `(0x9DF2FD)`.
+- **Log:** `groupKeepsPace: applied`, one line per proto, `hook reached: groupKeepsPace (0x4FAAA5)`, `(0x6A9DAF)`, `(0x4FB50F)`, `(0x4FBBED)`, `(0x9DF2FD)` and `(0x943E3A)`.
 
 #### hitchToMove
 
@@ -16758,6 +16766,42 @@ the whole cannon turns on its wheels and the horse appears in front of it.*
   both packs, with no error. Not tested: multiplayer.
 - The models and clips are made by aoe3-blender-tools' `tools/shoulder_launcher_unit.py` and
   `tools/armoured_cannon_unit.py` from the mod's and the game's own files.
+
+### The Cuetero and the Fire Lance as light artillery
+
+*Mexico's Cuetero and Korea's Fire Lance carry the launcher of the Cohete, are fired as it is, and count as artillery instead
+of infantry.*
+
+Request (JTMaston, 2026-12-27): "extend the changes to the mexican cuetero and the korean fire lance", "both will be artillery units
+now". The pack [`wol-fixes/cuetero-fire-lance`](../wol-fixes/cuetero-fire-lance/README.txt), for `WOLCuetero` and `WOLFireLance`, with
+`apply_fix.py <WoL folder>`, `--check` and `--restore`. With the keys [`groupKeepsPace`](#groupkeepspace) and
+[`hideInactiveMode`](#hideinactivemode). It is apart from [`shoulder-rockets`](#the-cohete-the-mussak-and-the-armoured-cannon),
+which does not change the balance; either works without the other.
+
+| | `WOLCuetero`: WoL | with the pack | `WOLFireLance`: WoL | with the pack |
+|---|---|---|---|---|
+| Types | infantry | light artillery | infantry | light artillery |
+| Ranged armour | 0.20 | 0.75 | 0.30 | 0.75 |
+| Ranged damage it can take | 150 | 480 | 286 | 800 |
+| `MaxVelocity`, `MaxRunVelocity` | 4, 6 | 3, 5 | 4, 6 | 3, 5 |
+| A shot at a unit | 31.25 every 4.0 s | the same | 37.5 every 4.0 s | the same |
+| A shot at a building | 40 every 3.0 s | the same | 20 every 3.0 s | the same |
+| Hitpoints, range, cost, population | | the same | | the same |
+
+- **They stand about three times more ranged fire for the same price.** The armour and the speed are the two lines `ARMOUR` and `SPEED` of
+  the pack's `apply_fix.py`. The Korean `MyeonjeBaegab` (1.10 of the ranged armour) takes the Fire Lance's from 0.75 to 0.825, by its data.
+  WoL's artillery cards and improvements act on both units now, and the infantry's no longer do.
+- **The gestures** are the Cohete's, made for the body of each one: the launcher on the right shoulder on the march, its two front legs on
+  the ground and the tube 20 degrees up to fire, the rocket pushed in at the muzzle. The game stretches the shot and the reload to the 3 or 4 s between two shots. The Cuetero
+  keeps his hat, and the Fire Lance the looks of `WOLHonoredFireLances` and `WOLExaltedFireLances`, also on units already built.
+- **Their attacks are named `GroundAttack` and `SiegeAttack`,** the names WoL's artillery improvements look for: `Trunion` gives both 2 m
+  more range, and gave none before. Their own improvements work as before.
+- **What they lose:** the blowgun with feathers; the attack by hand, so within 4 m they cannot defend themselves; the infantry's
+  formations and improvements; and being thrown into the air by a cannonball. There is one death and one cheer for each.
+- **Tested in WoL (2026-12-27, single player):** every animation of both units; damage, range and rate of fire before and after; twelve of
+  each walking round corners beside twelve `Cohete`, at the same 3.0 m/s; and a game with Mexico and one with Korea against European AIs,
+  with no error of the AI's scripts. Of 56 sent to a building 85 m away all fired, and 54 without
+  [`groupKeepsPace`](#groupkeepspace).
 
 ### Madrid, the Spanish home city
 

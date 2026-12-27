@@ -12832,7 +12832,7 @@ Contract: [groupKeepsPace](../porting-to-another-dll.md#groupkeepspace).
 
 Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `GroupPlaceSlots` `0x4FBBE5` (13 B), `GroupAheadPace` `0x6A9DAA` (23 B), `GroupHoldMember` `0x9DF2FD` (24 B).
+Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `GroupPlaceSlots` `0x4FBBE5` (13 B), `GroupAheadPace` `0x6A9DAA` (23 B), `GroupStartsWork` `0x943E1A` (46 B), `GroupHoldMember` `0x9DF2FD` (24 B).
 
 ### src/features/groupkeepspace.cpp
 
@@ -12857,6 +12857,10 @@ Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `
 // the next order.
 // A unit with a tactic Limber counts as listed only while it is in it: deployed, it moves in a group as the game's own cannons do,
 // in every respect, and so does the whole group while one of its members is deployed.
+// A listed unit with one tactic starts its attack 2 m before its range, as infantry does, and goes the rest by itself. Stock
+// waits until artillery is 0.1 m inside it (FUN_00943ACD), which is for a cannon that deploys where it stands; a walk that ends
+// a little short of that leaves a unit that has nothing to deploy standing there for good. Of 56 one-mode Cohetes and
+// Mussaks, each sent to a House 85 m away, 9 never hit it; with this all did.
 // A group with a team in it that stands ahead of its unit (towTurn, or `inTow` for a team that is one model with its piece)
 // keeps its rows farther apart while that unit is in tow, also beside other units: SpreadRows.
 // Hooks: hooks/grouppace_hooks.asm.
@@ -12883,6 +12887,7 @@ void UhcGroupAheadPaceHook();
 void UhcGroupAssignHook();
 void UhcGroupPlacedHook();
 void UhcGroupHoldHook();
+void UhcGroupStartsWorkHook();
 float g_groupAheadFactor = 0.7f;  // stock 0.6; read by the hook
 float g_groupHold = 0.1f;         // stock 0.5 s; read by the hook
 }
@@ -13032,6 +13037,13 @@ extern "C" int __stdcall UhcGroupKeepsPace(const char* group) {
   return AllListed(Field<const std::int32_t*>(group, 0x98), Field<std::int32_t>(group, 0x9C)) ? 1 : 0;
 }
 
+// 1: a listed unit with one tactic, for the range at which its attack starts.
+extern "C" int __stdcall UhcGroupSoonAttacks(const char* unit) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* tactics = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+  return tactics != nullptr && Field<std::int32_t>(tactics, 0x14) == 1 && Listed(unit) ? 1 : 0;
+}
+
 // The slots of a listed group, once they were handed out or put in place (every update of a group that walks). Stock
 // turns the formation with the group, so after a turn of 90 degrees a line of camels walks round itself to be a line
 // again. Here the formation also may lie a quarter turn round, and the members change slots two by two, while that
@@ -13160,13 +13172,14 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("groupKeepsPace", {&sites::kGroupWaitPace, &sites::kGroupAheadPace, &sites::kGroupAssignSlots,
-                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember}) ||
+                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember, &sites::kGroupStartsWork}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddEvenPace("groupKeepsPace", &Listed) ||
       !WriteJmp(0x004FAAA5, reinterpret_cast<const void*>(&UhcGroupWaitPaceHook), 0x10) ||
       !WriteJmp(0x006A9DAF, reinterpret_cast<const void*>(&UhcGroupAheadPaceHook), 6) ||
       !WriteCall(0x004FB50F, reinterpret_cast<const void*>(&UhcGroupAssignHook)) ||
       !WriteJmp(0x004FBBED, reinterpret_cast<const void*>(&UhcGroupPlacedHook), 5) ||
-      !WriteJmp(0x009DF2FD, reinterpret_cast<const void*>(&UhcGroupHoldHook), 8)) {
+      !WriteJmp(0x009DF2FD, reinterpret_cast<const void*>(&UhcGroupHoldHook), 8) ||
+      !WriteJmp(0x00943E3A, reinterpret_cast<const void*>(&UhcGroupStartsWorkHook), 0x0E)) {
     return Outcome::kFailed;
   }
   for (const std::string& proto : g_protos) {
@@ -13195,6 +13208,7 @@ include common.inc
 
 UhcGroupKeepsPace PROTO STDCALL grp:DWORD
 UhcGroupNearSlots PROTO STDCALL grp:DWORD
+UhcGroupSoonAttacks PROTO STDCALL unit:DWORD
 EXTERN g_groupAheadFactor:REAL4
 EXTERN g_groupHold:REAL4
 
@@ -13204,6 +13218,7 @@ aheadNext   dd 006A9DB5h    ; mov ebx,[0C66234h]
 assignSlots dd 004FB634h    ; FUN_004FB634(ECX = group): hands every member a slot
 holdNext    dd 009DF305h    ; push edi / lea ecx,[ebx+0B0h]: FUN_009DF2FD after its first four instructions
 placedNext  dd 004F961Bh    ; the group's update goes on: are the slots to be handed out?
+workNext    dd 00943E48h    ; push 6 / mov ecx,esi / call 4F8493h: a flag of the order, then the distance against [esp+20h]
 
 .code
 
@@ -13274,6 +13289,22 @@ go: push ebx                        ; stolen 0x9DF2FD
     mov ebx, ecx                    ; stolen 0x9DF303
     jmp holdNext
 UhcGroupHoldHook ENDP
+
+; Replaces 0x943E3A..0x943E47 in the update of an order on a target (FUN_00943ACD): EDI = a member of AbstractArtillery that
+; walks there with its group; [esp+20h] holds its range + 2.0, and stock puts its range - 0.1 there. EAX, ECX, EDX and the
+; flags are dead at 0x943E48, and the FPU stack is empty.
+UhcGroupStartsWorkHook PROC
+    TRACE_ONCE "groupKeepsPace (0x943E3A)"
+    push edi
+    call UhcGroupSoonAttacks
+    test al, al
+    jne soon
+    fld dword ptr [esp+18h]         ; stolen 0x943E3A: its range
+    fsub dword ptr ds:[0B856C8h]    ; stolen 0x943E3E: 0.1
+    fstp dword ptr [esp+20h]        ; stolen 0x943E44
+soon:
+    jmp workNext
+UhcGroupStartsWorkHook ENDP
 
 END
 ```

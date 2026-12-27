@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "c82a139528d80ae8463892035a6966d94f1a66b4253b41b72ae090c67420ce4c"
+  "sha256": "33fc7dc8e774841b49a772e4e6b67c1bb725a2bc87678eda38c377ecccbe159e"
  },
  "packs": {
   "_common": {
@@ -55,7 +55,7 @@
   },
   "cuetero-fire-lance": {
    "path": "wol-fixes/cuetero-fire-lance/pack.json",
-   "sha256": "1210fea2d5cfefb70add371fecb0a14747f648fe696d1f2f3dff6dda6da62212"
+   "sha256": "b7c6e7b748763ee6a11194ff514e30ed0b16b74ec91b5ce238bb734c320354c8"
   },
   "culture-ui": {
    "path": "wol-fixes/culture-ui/pack.json",
@@ -179,7 +179,7 @@
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "fe72353b8e0f06d1a21fcdc3ede532006becd62cf76ec319c20896b3225331d5"
+   "sha256": "4659f89e818c1e4a2dd1e9a2121317d88380428c93b135e6bd899e0ff844073e"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",

@@ -38,7 +38,9 @@ formations of infantry, being thrown by a cannon ball, the gesture when they
 are hit, and the choice of several deaths and cheers: there is one of each.
 
 groupKeepsPace: several of them chosen together turn and walk on at their pace
-after an order, and their walk is steady. It changes where the units go: in
+after an order, and their walk is steady. It also lets each of them fire at a
+far target: without it a few, sent to attack a building from far away, stop a
+step short of their range and stand there. It changes where the units go: in
 multiplayer every player needs it.
 
 hideInactiveMode takes away the button of their only mode.

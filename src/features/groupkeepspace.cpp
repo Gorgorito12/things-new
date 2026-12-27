@@ -18,6 +18,10 @@
 // the next order.
 // A unit with a tactic Limber counts as listed only while it is in it: deployed, it moves in a group as the game's own cannons do,
 // in every respect, and so does the whole group while one of its members is deployed.
+// A listed unit with one tactic starts its attack 2 m before its range, as infantry does, and goes the rest by itself. Stock
+// waits until artillery is 0.1 m inside it (FUN_00943ACD), which is for a cannon that deploys where it stands; a walk that ends
+// a little short of that leaves a unit that has nothing to deploy standing there for good. Of 56 one-mode Cohetes and
+// Mussaks, each sent to a House 85 m away, 9 never hit it; with this all did.
 // A group with a team in it that stands ahead of its unit (towTurn, or `inTow` for a team that is one model with its piece)
 // keeps its rows farther apart while that unit is in tow, also beside other units: SpreadRows.
 // Hooks: hooks/grouppace_hooks.asm.
@@ -44,6 +48,7 @@ void UhcGroupAheadPaceHook();
 void UhcGroupAssignHook();
 void UhcGroupPlacedHook();
 void UhcGroupHoldHook();
+void UhcGroupStartsWorkHook();
 float g_groupAheadFactor = 0.7f;  // stock 0.6; read by the hook
 float g_groupHold = 0.1f;         // stock 0.5 s; read by the hook
 }
@@ -193,6 +198,13 @@ extern "C" int __stdcall UhcGroupKeepsPace(const char* group) {
   return AllListed(Field<const std::int32_t*>(group, 0x98), Field<std::int32_t>(group, 0x9C)) ? 1 : 0;
 }
 
+// 1: a listed unit with one tactic, for the range at which its attack starts.
+extern "C" int __stdcall UhcGroupSoonAttacks(const char* unit) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* tactics = proto == nullptr ? nullptr : Field<const char*>(proto, 0x44);
+  return tactics != nullptr && Field<std::int32_t>(tactics, 0x14) == 1 && Listed(unit) ? 1 : 0;
+}
+
 // The slots of a listed group, once they were handed out or put in place (every update of a group that walks). Stock
 // turns the formation with the group, so after a turn of 90 degrees a line of camels walks round itself to be a line
 // again. Here the formation also may lie a quarter turn round, and the members change slots two by two, while that
@@ -321,13 +333,14 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("groupKeepsPace", {&sites::kGroupWaitPace, &sites::kGroupAheadPace, &sites::kGroupAssignSlots,
-                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember}) ||
+                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember, &sites::kGroupStartsWork}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddEvenPace("groupKeepsPace", &Listed) ||
       !WriteJmp(0x004FAAA5, reinterpret_cast<const void*>(&UhcGroupWaitPaceHook), 0x10) ||
       !WriteJmp(0x006A9DAF, reinterpret_cast<const void*>(&UhcGroupAheadPaceHook), 6) ||
       !WriteCall(0x004FB50F, reinterpret_cast<const void*>(&UhcGroupAssignHook)) ||
       !WriteJmp(0x004FBBED, reinterpret_cast<const void*>(&UhcGroupPlacedHook), 5) ||
-      !WriteJmp(0x009DF2FD, reinterpret_cast<const void*>(&UhcGroupHoldHook), 8)) {
+      !WriteJmp(0x009DF2FD, reinterpret_cast<const void*>(&UhcGroupHoldHook), 8) ||
+      !WriteJmp(0x00943E3A, reinterpret_cast<const void*>(&UhcGroupStartsWorkHook), 0x0E)) {
     return Outcome::kFailed;
   }
   for (const std::string& proto : g_protos) {

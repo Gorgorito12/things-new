@@ -42,7 +42,8 @@ groupKeepsPace WOLCuetero WOLFireLance
 hideInactiveMode WOLCuetero WOLFireLance
 ```
 
-- `groupKeepsPace`: a group of them turns without forming up again first, and their walk is steady.
+- `groupKeepsPace`: a group of them turns without forming up again first, and their walk is steady. Each one also starts its attack on a far target as
+  infantry does; without it a few stop a step short of their range and never fire.
 - `hideInactiveMode`: no `Limber` button.
 
 The first changes where the units go, so in multiplayer every player needs the same line. The models

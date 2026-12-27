@@ -965,6 +965,8 @@ Code: [combat](porting-code/combat.md#groupkeepspace). It needs `OnDatabaseLoad`
 - **Hold hook** at `0x9DF2FD`, the head of FUN_009DF2FD (`void thiscall(group, int memberId, float seconds)`, `ret 8`), 8 bytes
   (`53 57 8B 7C 24 0C 8B D9`: `push ebx / push edi / mov edi,[esp+0Ch] / mov ebx,ecx`), re-executed, continuing at
   `0x9DF305`. ECX = group. All listed: write 0.1f over the seconds, `[esp+8]` at entry.
+- **Attack hook** at `0x943E3A` (0Eh bytes: `fld [esp+18h] / fsub [0B856C8h] / fstp [esp+20h]`), continuing at `0x943E48`: EDI = the
+  unit. A listed one with one tactic (`[[proto+44h]+14h]` = 1): skip the three. EAX, ECX, EDX and the flags are dead there.
 - **What `UhcGroupNearSlots` writes:** the member IDs in the planned slots `[group+0B4h]` and the placed ones
   `[group+0C0h]` (counts `[+0B8h]` and `[+0C4h]`, 3Ch bytes a slot, `+0` the ID), and the places `+18h` and `+20h` of the
   placed ones. It returns when both arrays do not hold the same IDs yet.
