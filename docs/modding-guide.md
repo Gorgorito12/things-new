@@ -40,7 +40,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Saturday 2026-12-26 11:13 | [`fadeAttached`](#fadeattached) | Filmed in WoL, with a control. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
 | Saturday 2026-12-26 11:13 | [`towTurn`](#towturn) | Filmed in WoL, with a control. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Saturday 2026-12-26 11:13 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
+| Saturday 2026-12-26 11:00 | [`popCapBuildMessage`](#popcapbuildmessage) | Added. A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | A string with one `%s`, the building's name. |
 | Friday 2026-12-25 21:30 | [`hideInactiveMode`](#hideinactivemode) | Added. A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | `<active>0</active>` in the tactic. |
+| Friday 2026-12-25 19:54 | [`healHitpointBars`](#healhitpointbars) | Added. A unit shows its floating HP bar while a healer or a healing building heals it, as it does for a moment when it is hit. | Nothing. |
 | Friday 2026-12-25 17:08 | [`filledDecals`](#filleddecals) | Added. Every player's unit always shows its selection circle, in its owner's color, and a selected unit shows it filled. | The pictures and the check box: `wol-fixes/filled-decals`. |
 | Friday 2026-12-25 15:35 | [`overlappingGroups`](#overlappinggroups) | Filmed in WoL, with a control. A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. | The check box: `wol-fixes/control-groups`. |
 | Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
@@ -50,12 +52,14 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-21 10:18 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Added. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
+| Saturday 2026-12-19 18:31 | [`trainTimeIncrease`](#traintimeincrease) | Added. `<TrainTimeIncrease>N</TrainTimeIncrease>` in a proto makes the unit take N % longer to train, or to spawn from a citadel's Maintain, for each one of it the player already has. | The tag on the protos that want it. |
 | Saturday 2026-12-19 10:19 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Saturday 2026-12-19 09:22 | [`desperateFight`](#desperatefight) | Filmed in WoL, with a control. A unit with `<DesperateFight>` attacks faster under 50 % of its hit points, and faster still under 30 %; the shares and the factors are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 09:22 | [`lowHitpointHeal`](#lowhitpointheal) | Filmed in WoL, with a control. A unit with `<LowHitpointHeal>` heals to 100 % when it is left under 10 % of its hit points, then not again until a long cooldown ends; the share, the heal and the cooldown are in the tag, and techs can change them. | The tag on the protos, or a `Data` tech. |
 | Saturday 2026-12-19 08:36 | [`shieldAuras`](#shieldauras) | Filmed in WoL, with a control. An aura with `<ModifyType>Shield</ModifyType>`: its carrier takes a share of the damage that the units around it receive from an enemy (DE's Deflection). | The aura on the units that want it, in their tactics. |
 | Saturday 2026-12-19 08:30 | [`passiveAbilities`](#passiveabilities) | Added. Passive abilities written in the data, several per unit, each with its own name and icon: a stat that changes with the hit points or the lifespan left (a threshold up or down, or a ramp), for the unit or for those around it, and effects when it is low, kills or loses an ally. | `<PassiveAbility>` tags on the protos; `Data` techs turn them on or change them. |
 | Saturday 2026-12-19 07:58 | [`detonationDeath`](#detonationdeath) | Filmed in WoL, with a control. `<DetonationProtoAction>` makes a unit fire an action around itself when it dies, with the action's impact effect where it stood. | The tag, and an action with `DamageArea`. |
+| Friday 2026-12-18 19:55 | [`trimDecks`](#trimdecks) | Added. A deck saved with more cards than its home city's limit loses the cards past it, from its end or its start: `trimDecks end` cuts a 25-card deck of a 22-card civ to its first 22 cards. | Nothing. |
 | Friday 2026-12-18 19:21 | [`attackTargetLock`](#attacktargetlock) | Added. An attack with `<TargetLock>M</TargetLock>` holds its target up to M metres past its range while it waits for its next shot and prepares it, so a grenadier throws at a target that walks off instead of starting again. | The tag on the attacks that want it (the Grenadier's three `Grenade...RangedAttack` in `wolInfantryRangedGrenadier.tactics`). |
 | Friday 2026-12-18 19:00 | [`timedTechs`](#timedtechs) | Added. `<EffectDuration>60</EffectDuration>` in a tech: 60 seconds after its research ends its effects go and it can be researched again. | The tags on the techs that want it. |
 | Friday 2026-12-18 15:43 | [`sliderArt`](#sliderart) | Added. A slider or scroll bar of an interface file with pictures of its own. | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. |
@@ -699,6 +703,7 @@ Caps that are fixed in the exe.
 | [`decimalPopulation`](#decimalpopulation) | Population with decimals: `<PopulationCount>0.5`, `<PopulationCapAddition>7.5` and decimal amounts in their tech effects; the counter and the tooltips show them. | **new** | The decimals in `protoy` and `techtreey`. | confirmed (single player, also a skirmish vs AI) |
 | [`deckCardCount`](#deckcardcount) | Raises the 25-card deck cap. | in WoL's DLL | A higher `<maxdecksize>` in `data\homecitylevels.xml` (25 at all 132 levels today). | confirmed above the level table; see the section |
 | [`civDeckSize`](#civdecksize) | A maximum deck size per civ: `civDeckSize 21 Mexicans Peruvians` gives those civs' home cities at most 21 cards, the other civs keep their level's limit. | **new** | Nothing. | confirmed in WoL (single player, deck builder) |
+| [`trimDecks`](#trimdecks) | A deck saved with more cards than its home city's limit loses the cards past it, from its end or its start: `trimDecks end` cuts a 25-card deck of a 22-card civ to its first 22 cards. | **new** | Nothing. | confirmed in WoL (single player, both modes) |
 | [`ageFiveShipments`](#agefiveshipments) | Home city cards of the Imperial Age (`<age>4</age>`) are in the deck, shown at the right end of the Age IV row (the Age IV cards stay at the left), greyed until the Imperial Age, then sent like the others. | **new** | `<age>4</age>` on the cards that want it. | confirmed (single player) |
 | [`resendableCards`](#resendablecards) | `<resendeveryage>1</resendeveryage>` in a home city card: the card can be sent again each time its player reaches a new age (its `<maxcount>` back, no stacking across ages). | **new** | The tag on the cards that want it. | confirmed (single player) |
 | [`quickArrivalCards`](#quickarrivalcards) | `<Flag>QuickArrival</Flag>` on a card's tech adds the bullet line *This is a QUICK-ARRIVAL card.* to the card's rollover, after its *may be sent ... times* line. | **new** | The flag on the cards' techs; a string in the string table to translate the line. | confirmed (single player) |
@@ -924,6 +929,55 @@ civDeckSize <N> <Civ> [<Civ> ...]        N from 1 to 10000; one line per limit
   American home city stops at 21 cards, another civ's at 25. The log showed all 8 calls verified,
   the 12 civs resolved (IDs 25 to 36) and `Brazilians home city (call 0x852E45): deck limit 25 -> 21`.
   Not run: multiplayer, an AI with a 25-card `<deck>`; not filmed.
+
+#### trimDecks
+
+*A deck that holds more cards than its home city may have loses the cards past the limit, from its end or its start.*
+
+**Added:** Friday 2026-12-18 19:55
+
+```
+trimDecks [end|start]        end when no word is given
+```
+
+- **In WoL today:** a deck size limit (a home city level's, or [`civDeckSize`](#civdecksize)'s for a civ) only stops
+  the deck builder from adding a card. A deck saved before the limit was lowered keeps all its cards: with
+  `civDeckSize 22` for the Latin American civs, a player's 25-card decks stay at 25 in the deck builder, in the game
+  setup and in the game.
+- **Effect:** each time the game builds a deck's cards (the home city loads, a card is added or removed, a deck is
+  chosen), a deck with more cards than its home city's limit is cut to the limit: `end` drops its last cards, `start`
+  its first. The order is the deck's own, the order of its `<card>` lines in the profile's
+  `sp_<name>_homecity.xml`, which is the order the player added them, not the age order the panels show. The deck
+  stays cut: the game saves the profile with the limit's count, so the cards are gone from the deck (still owned,
+  ready to be added again) even if the key is turned off later. The limit is the one the deck builder uses: the
+  level's (with [`deckCardCount`](#deckcardcount)), lowered by `civDeckSize` for the civ. Decks within their limit,
+  and the other civs' decks, do not change.
+- **Example** (WoL's Latin American civs at 22 cards, the last cards added go):
+
+  ```
+  civDeckSize 22 Argentineans Bolivians Brazilians Centralamericans Chileans Colombians Cubans Haitians Mexicans Paraguayans Peruvians Uruguayans
+  trimDecks end
+  ```
+
+- **WoL needs:** nothing.
+- **Good to know:** the count is the deck's entries, as the game's own limit counts them. An entry the game does not
+  show (a card the home city has not bought, or of no age it builds) counts too, so a deck may show fewer cards than
+  the limit after the cut, as it showed fewer than 25 before.
+- **Check:**
+  - a profile with a 25-card deck of a listed civ: the deck chooser and "Build a Deck" show it without its last
+    three cards (`end`) or its first three (`start`);
+  - `engine-ext.log` must show `trimDecks: a deck over its limit loses its last cards`,
+    `hook reached: trimDecks (0x6301DE)` and, for each deck cut,
+    `trimDecks: Peruvians home city (level 29), deck 0: 25 cards -> 22, the last ones cut`.
+- **Log:** that line each time a deck is cut (the first loads of a home city cut it again until the profile is
+  saved); `trimDecks: expected trimDecks [end|start]`.
+- **Simulation:** decks are part of the game setup; give every player the same line.
+- **Status:** confirmed in WoL on 2026-12-18 (single player, the bed's profile): Lima's four 25-card Peruvian decks
+  were cut to 22 with `civDeckSize 22`. `end`: the deck "serio" lost `HCPeruGrieve1Age3`, `HCShipPedreros2` and
+  `HCPeruGuaneraWagon`, and showed 21 cards against 23 with the key off (two of its 25 entries are never shown);
+  `start`: it lost its three Age II crates and showed 20. The saved profile held 22 cards per deck afterwards. The
+  AI's decks and the other civs' were not touched. On 2026-12-26 again: an 18-card Spanish deck was cut to 10 with `civDeckSize 10`,
+  and saved so. Not run: multiplayer, beside WoL's `uhc.dll`; not filmed.
 
 #### ageFiveShipments
 
@@ -2199,6 +2253,15 @@ auraStacking [log]
 
 - **`<ForbidUnitType>`** (or `<ForbidAbstractType>`, more than once, a unit type or a proto): the aura leaves those units alone,
   on any aura. A name the game does not know is logged once and ignored.
+- **`<OnePerTarget>1</OnePerTarget>`:** a unit gets the aura from one carrier only, and modifiers that come later still count.
+  For two rings on one building, a weak one outside and a strong one inside: a unit meets the outer ring first, so with
+  `<ModifyExclusive>` on it the inner one never counts. Give the outer ring `<OnePerTarget>`, the inner one
+  `<ModifyExclusive>`; the two multiply (×0.5 and ×0.2 give ×0.1) and more carriers change nothing. Two auras with the
+  same stat and the same multiplier count as one.
+- **Tested in WoL (2026-12-26, `<OnePerTarget>`):** two Danish Anchorages 12 m apart: a Frigate in both outer rings at 3.8
+  from 7.5, Fishing Boats in the inner ring of one or both at 0.4 from 4. Not tested: multiplayer, a saved game.
+  The same day, beside `shieldAuras` (the two share the aura filter): two Lakota War Chiefs with the tag; the second one left
+  the four units around it alone.
 - **Stacking is stock:** `<ModifyExclusive>1</ModifyExclusive>` on the aura. Every carrier still gives each unit its
   modifier, but the game's stat sum stops at the first exclusive one, so five carriers of a ×1.5 aura give ×1.5, not
   ×1.5⁵, and when a carrier dies the others' modifiers are already there. It also stops the auras of the same stat that
@@ -3084,6 +3147,7 @@ Who heals, whom, and how far.
 | [`overhealHitpointBars`](#overhealhitpointbars) | The HP bars and HP texts of marked units take `InitialHitpoints` as 100 %, not `MaxHitpoints`. | **new** | `MaxHitpoints` above `InitialHitpoints` on those units (no unit has it today), and the unit type on them, or an existing type such as `AbstractCavalryInfantry`. With `segment`, `art\ui\uhc\health_overheal.ddt` for the orange portrait end. | confirmed (single player, UI) |
 | [`overhealSources`](#overhealsources) | Only heal actions with `<CanOverheal>1</CanOverheal>` heal those units above `InitialHitpoints`, up to their `<OverhealCap>`, and techs can turn it on or off; every other heal stops there. | **new** | `overhealHitpointBars`, and the tags on the `Heal` actions that may overheal. | confirmed (single player) |
 | [`overhealDecay`](#overhealdecay) | The HP of those units above `InitialHitpoints` goes back down to it over time, at each proto's `<OverhealDecay>` rate (2 % a second by default), except while an own unit of a chosen type is near. | **new** | `overhealHitpointBars`; `<OverhealDecay>` where the default does not fit. | confirmed (single player) |
+| [`healHitpointBars`](#healhitpointbars) | A unit shows its floating HP bar while a healer or a healing building heals it, as it does for a moment when it is hit. | **new** | Nothing. | confirmed (single player, display only) |
 
 #### healNonIdle
 
@@ -3313,6 +3377,11 @@ room above 100 % grows. [Full video (MP4)](media/overhealHitpointBars-maxonly-wo
 *In WoL, the same tech with the stock subtype `Hitpoints`:* HP and InitialHitpoints go to 151.5, so the unit stays at 100 %.
 [Full video (MP4)](media/overhealHitpointBars-maxonly-wol-control.mp4).
 
+- **Hitpoints techs (2026-12-22):** the stock subtype `Hitpoints` on a marked unit applies to `InitialHitpoints`, the 100 %, and the
+  units that stand gain what it gains; `MaxHitpoints` keeps its proportion. Stock added the gain of the max to both: +50 % on
+  150/165 gave 232.5/247.5, now 225/247.5. `Absolute` and `Assign` amounts are HP at 100 %: +200 on 200/220 gives 400/440.
+  Unmarked units are as in stock. Tested in WoL with `BasePercent` and `Absolute`, on standing, damaged and overhealed units and
+  through a saved game; not tested: a removed tech, multiplayer.
 - **`MaxHPOnly`:** the tech Data subtype that writes only MaxHitpoints. Units keep their HP and new ones keep InitialHitpoints.
 - **Tested in WoL (2026-11-06):** 135.85 -> 164.45 with HP 122.9, kept by a saved game; a marked House showed 1290/1200 and a Caravel
   850/800, both with the Overheal row, HP written in memory. Not tested: auto-repair above 100 %, multiplayer.
@@ -3715,6 +3784,48 @@ overhealDecay [<rate>[%] [<delay>]] [<UnitType> ...] [holdNear <UnitType> <metre
     overheal key on and no XS error.
   - **Not tested:** multiplayer; `holdNear` with a unit of another player beside the unit (the Gaia unit tried for it
     attacked the Tomahawk).
+
+#### healHitpointBars
+
+*A unit shows its health bar while it is being healed.*
+
+**Added:** Friday 2026-12-25 19:54
+
+![healHitpointBars in WoL, key on and off](media/healHitpointBars-on-off.jpg)
+
+*In WoL, a scenario, no unit selected (the key in `wol.cfg`; top: key on, bottom: key off):* the two Musketeers and the
+Hussar show their bar while the Surgeon, the Priest and the Field Hospital heal them; the Explorer, who regenerates on
+his own, does not.
+
+```
+healHitpointBars [log]
+```
+
+- **What it does:** a unit that a healer or a healing building heals shows its floating HP bar without being selected, the
+  same bar in the same way as when it is hit. Each heal keeps it for 2 seconds, so it stays through the healing and goes 2
+  seconds after the last heal, also when the unit reached its limit (100 %, or the overheal limit).
+- **What counts as a heal:** every action of type `Heal`: priests, surgeons, and buildings such as the Field Hospital, the
+  Hospital and the Irish house. Such an action heals one unit at a time, so one bar shows per healer.
+- **What does not:** a unit's own regeneration, the Regeneration dance, powers that heal, repairs and construction.
+- **Who sees it:** every player who sees the unit, as with the bar of a hit; enemy units being healed show it too.
+- **Which cfg:** `engine-ext\engine-ext.cfg` (`dinput8.dll`). It needs no site that WoL's `Startup\wol.cfg` keys hold,
+  and works there beside `overhealHitpointBars`, `overhealSources`, `healNonIdle` and `smartHealTargets` in `wol.cfg`. It
+  works in `wol.cfg` too, with a `uhc.dll` that has the key; put it in one of the two, not both.
+- **With `overhealSources` in `engine-ext.cfg`,** do not put this key in `wol.cfg`: `overhealSources` would then find its
+  site changed and log FAILED.
+- **A bad option** stops the key: `healHitpointBars: 5: expected [log]; feature not applied`.
+- **Log:** `healHitpointBars: a unit shows its floating HP bar while a healer or a healing building heals it (display
+  only)`, `hook reached: healHitpointBars (0x9E0CEE)` at the first heal and, with `log`, the first heal of each proto.
+- **Multiplayer:** display only; the players' lines may differ. Not tested in multiplayer.
+- **Tested in WoL (2026-12-25, a scenario; units damaged at 6 s, none selected):** a Surgeon and a Priest each healed a
+  Musketeer and a Field Hospital a Hussar. The bar's timer stood at 1.98 s all through each heal and was 0 after it,
+  with the Musketeers at 150 and at the overheal limit 165 and the Hussar at 352; an Explorer that regenerated from 208
+  to 224 HP stayed at 0. The same with the key in `engine-ext.cfg` and in `wol.cfg`, beside `overhealHitpointBars
+  segment stat`, `overhealSources`, `healNonIdle`, `smartHealTargets` and `steadyHitpointBars`. With the key off no
+  healed unit showed a bar once the 2 s of the damage were over.
+- **Not tested:** the Hospital's `HealGlobal` and the Irish house, whose `Heal` is `<active>0</active>` in `church.tactics`
+  until a tech turns it on (both are of type `Heal`, so they go through the same tick); a saved game; a performance A/B;
+  no video (stills only).
 
 ### Combat
 
@@ -9482,6 +9593,7 @@ How buildings train, spawn, live and get replaced.
 | [`trainBatchSize`](#trainbatchsize) | `<TrainBatchSize>N</TrainBatchSize>` in a proto limits how many of it share one Train action. | **new** | The tag on the protos that want it. | confirmed |
 | [`roundRobinTrain`](#roundrobintrain) | `<RoundRobinBlockTrain>` in a civ makes a building train a cycle of units in place of one unit, e.g. every fifth Settler a Line Infantry, decided when it is queued. | **new** | The tags in `civs.xml`. | confirmed (single player) |
 | [`increasingTrainBlocks`](#increasingtrainblocks) | `<IncreasingBlockTrain>` in a civ makes a building train a unit in blocks that grow by one each time one is queued, each paid and timed for its units. | **new** | The tags in `civs.xml`; a `BlockTrainCount` effect for a reset. | confirmed (single player) |
+| [`trainTimeIncrease`](#traintimeincrease) | `<TrainTimeIncrease>N</TrainTimeIncrease>` in a proto makes the unit take N % longer to train, or to spawn from a citadel's Maintain, for each one of it the player already has. | **new** | The tag on the protos that want it. | confirmed (single player) |
 | [`civNotDeleteable`](#civnotdeleteable) | `<NotDeleteable>` in a civ names buildings its human player cannot delete once finished (foundations, the AI and triggers still can); a `Data` effect switches it per player. | **new** | The tags in `civs.xml`; optional `NotDeleteable` effects in techs. | confirmed (single player) |
 | [`costEscalationTechs`](#costescalationtechs) | A tech can change a proto's `<CostEscalation>`, with a `Data` effect of subtype `CostEscalation`. | **new** | The `Data` effects in `techtreey.xml`. | confirmed |
 | [`randomCost`](#randomcost) | `<RandomCost resourcetype="Gold" min="80" max="120"/>` in a proto gives each unit trained a price rolled in that range, a new one after each purchase, and the button shows the exact price. | **new** | The tag on the protos that want it. | confirmed (single player, also a skirmish vs AI) |
@@ -11158,6 +11270,63 @@ increasingTrainBlocks [log]
 
 ![The rollover of the next block, normal interface](media/increasingTrainBlocks-rollover.png)
 
+#### trainTimeIncrease
+
+*Makes a unit take longer to train, or to spawn from a Maintain action, the more of it the player already has.*
+
+**Added:** Saturday 2026-12-19 18:31
+
+```
+trainTimeIncrease [log]
+```
+
+```xml
+<Unit name="Nomad">
+    ...
+    <TrainTimeIncrease>50</TrainTimeIncrease>                                <!-- +50 % per Nomad the player has -->
+    <TrainTimeIncrease max="100" unittype="AbstractCavalry">5</TrainTimeIncrease>   <!-- or: +5 % per cavalry, at most +100 % -->
+</Unit>
+```
+
+- **Effect:** the unit's train time is `TrainPoints × (1 + N / 100 × count)`, where `count` is how many living units of
+  the proto the player has. With N = 50 and the Nomad's TrainPoints of 150: the first one takes 150 s, the second
+  225 s. When some die, the next one is faster again.
+- **Trained or Maintained:** both. A unit queued at a building, and a unit a `Maintain` action spawns (the citadel's
+  `MaintainNomads`, `CitadelSpawnKarakalpak`...): each cycle takes the time of the count when it begins, and a cycle
+  begins right after the last spawn, so that unit already counts.
+- **`unittype`** (optional): what is counted, an abstract type or another proto, instead of the proto itself.
+- **`max`** (optional): a cap on the whole increase, in percent (`max="100"`: never more than twice the time).
+- **What counts:** living units only. Units queued or in training do not count, so five queued at once all take the
+  time of the moment they were queued.
+- **When it is decided:** when the unit is queued, or its Maintain cycle begins. With
+  [`liveBuildingWorkRate`](#livebuildingworkrate) it follows the count instead, while the unit waits and while it
+  trains: a unit in training slows down as soon as the player gets another one (its bar moves back, as for a
+  `TrainPoints` tech under that key).
+- **Blocks:** a block (the stock `<blocktrain>`, or [`increasingTrainBlocks`](#increasingtrainblocks)) is scaled as a
+  whole.
+- **Not changed:** shipments and free units (they are not trained). The rollover still prints the proto's own train
+  time.
+- **The AI** trains through the same queue, so it pays the same time.
+- **Multiplayer:** it changes the simulation: every player needs the same setting and the same data.
+- **Log:** `trainTimeIncrease: units with <TrainTimeIncrease> train slower...`, and with `log`: `proto Camel trains
+  10 % slower per Camel the player has`, `p1 queued proto 412 with 3 counted: 39.0 train points, not 30.0 (x1.300)`, `p1 Maintain cycle of 1 proto 412 with
+  1 counted: 225.0 train points, not 150.0 (x1.500)`, and `hook reached: trainTimeIncrease Maintain cycle start
+  (0x9E2A42)`.
+- **Where it runs:** from `wol.cfg` with our `UHC.dll`, or from `engine-ext.cfg` with `dinput8.dll` when the other
+  DLL does not already read proto tags: beside a `UHC.dll` that does, `engine-ext.log` says `proto tags: site
+  ProtoTagsTail ... does not hold the stock bytes` and `trainTimeIncrease: FAILED`.
+- **Tested in WoL (2026-12-19, single player, `<TrainTimeIncrease>50</TrainTimeIncrease>` on the `Nomad` with its
+  TrainPoints lowered to 20 for the test, `liveBuildingWorkRate` on):**
+  - A citadel (`TownCenter` with `Age0Afghan`, its `MaintainNomads`): the first Nomad came after about 20 s (none
+    alive), the second about 30 s later (`Maintain cycle of 1 proto 3350 with 1 counted: 30.0 train points, not
+    20.0`), then the build limit of 2 stopped it. With `liveBuildingWorkRate` on, its refresh kept the 30.
+  - A Mahalla (`MEMadAfgBlu2` for the Nomad's button), one Nomad alive: a queued Nomad logged `30.0 train points,
+    not 20.0` and came out about 30 s after it was queued.
+  - 2026-12-26, `<TrainTimeIncrease max="25" unittype="AbstractVillager">10</TrainTimeIncrease>` on the `Settler`: with 8
+    villagers alive the log said `31.2 train points, not 25.0 (x1.250)`, the cap; the AI's own Settlers took the same
+    time in a skirmish.
+  - Not filmed yet; not tested: multiplayer, a saved game.
+
 #### civNotDeleteable
 
 *Stops a civ's player from deleting the buildings its civ lists, once they are finished.*
@@ -11599,7 +11768,7 @@ its 60 food and 60 gold and calls its 3 firemen. The second click does the same 
 [Full video (MP4)](media/researchInAllSelected-wol-control.mp4).
 
 ```
-researchInAllSelected [log]
+researchInAllSelected [log] [shift]
 ```
 
 - **The request:** JTMaston's "Multi tech-power click stack": "if we have multiple german houses selected and click the
@@ -11630,6 +11799,10 @@ researchInAllSelected [log]
   once per tech. A tech with `UniqueProtoUnitInstance` is kept per building by the game and starts in each.
 - **Hotkeys:** a tech's hotkey (`researchTechInSelected`) already went through the selected buildings; the key does not
   double it.
+- **`shift`:** the other selected buildings get the order only on a Shift+click; a plain click starts it in the one
+  building, as stock. Shift is read from the game's own input, as the HP bars read Alt. It is checked on the PC that
+  clicked, so players may differ in this option (the flag and the rest of the key are still needed by all). Hotkeys
+  are not changed by it.
 - **Simulation:** yes, for infinite techs (they can run in several buildings): every player needs the key and the same
   techtree. Everything else is the game's own orders, sent from the PC that clicked.
 - **Saved games:** nothing new is stored, so a save loads with or without the key. With the key off, what was already
@@ -12761,6 +12934,7 @@ What the panels and the fog of war show.
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
+| [`popCapBuildMessage`](#popcapbuildmessage) | A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | **new** | A string with one `%s`, the building's name. | confirmed (single player, UI) |
 | [`levyMessages`](#levymessages) | The chat text of a levy shows when the levy is called, not when it becomes available. | **new** | Nothing: the levies' own `TextOutput` effects. | confirmed (single player, UI) |
 | [`cardCountBadges`](#cardcountbadges) | A home city card shows how many times it can be sent, x3 to x9, in the match and on the card and deck screens; the game has only x2. | **new** | The seven pictures `art\ui\uhc\badges\3x_hc_icon.ddt` to `9x_hc_icon.ddt` (in the release zip). | confirmed (single player, UI) |
 | [`sliderArt`](#sliderart) | A slider or scroll bar of an interface file with pictures of its own. | **new** | `barTrackArt` and `barThumbArt` on the gadget in a `data\ui*.xml`, and the two `.ddt`. The pack `wol-fixes/changelog-box` uses it. | confirmed (single player, UI) |
@@ -12895,6 +13069,33 @@ wheelScrollsText [rows] [log]
   and 1024 × 768, and with `dinput8.dll` beside WoL's own DLL. In a match the wheel still zooms. **Not tested:** a real
   mouse, whose steps reach the game through DirectInput, and not as the window messages of the test; another number of
   rows than 3; multiplayer; performance.
+
+#### popCapBuildMessage
+
+*A building refused for lack of population says so.*
+
+**Added:** Saturday 2026-12-26 11:00
+
+```
+popCapBuildMessage <string ID>
+```
+
+- **The request:** WoL's players: the buildings that take population, such as the Paraguayan works, answered "You cannot
+  build another Food Works." at the population cap, as if their build limit were reached.
+- **Why it happened:** the build order checks the building's limit and then its `<PopulationCount>` against the cap, and
+  both failures show the same message, string 17986.
+- **Effect:** the second failure shows the string of the key instead. Its text takes the building's name as `%s`. The
+  build limit keeps string 17986, and trained units keep theirs (17996).
+- **Where:** the box over the command panel, for 2 s, like "not enough resources". The build limit's message stays a chat
+  line.
+- **Which cfg:** either `engine-ext\engine-ext.cfg` or `wol.cfg`, not both.
+- **A bad value** stops the key: `popCapBuildMessage: expected <string ID>, ...; feature not applied`.
+- **Log:** `popCapBuildMessage: a building with no population room is refused with string N (message only)`, and
+  `hook reached: popCapBuildMessage no room (0x7D7E89)` at the first refusal.
+- **Simulation:** none. The check is the game's own; only the text changes.
+- **Status:** confirmed in WoL (2026-12-26, a scenario, single player): with 32 population and a cap of 0, a Food Works
+  Wagon ordered to build answered with the key's string, in the box. **Not tested:** the build limit's own refusal after it (the
+  interface does not start a placement at the limit), multiplayer. Not filmed.
 
 #### levyMessages
 
@@ -16999,7 +17200,7 @@ the code. Saved games were tested only where a section says so.
   which keys work, or only what the log says: `ignoreRegistryPath`, `bufferedFileReads`, `fastVertexFill`, `rendererOption`, `multipleInstances`, `compatMode`,
   `selectionLimit`, `customHotkeyContexts`, `twoScoutCivs`, `bigButtonCivs`, `noBigButtonBlds`,
   `customRevolutionBanners`, `overhealHitpointBars`, `showGatherRate`, `abilitySlots`,
-  `wonderPanelSkipAuras`, `explorerUnits`, `nativePreview`, `displayedRange`, `steadyHitpointBars`, `politicianPlacesFix`, `xsErrorLog`, `dataLint`,
+  `wonderPanelSkipAuras`, `explorerUnits`, `nativePreview`, `displayedRange`, `steadyHitpointBars`, `healHitpointBars`, `politicianPlacesFix`, `xsErrorLog`, `dataLint`,
   `dodgeSoundSet`, `criticalSoundSet`, `broadsideSoundSet`, `quickArrivalCards`, `inventoryBars`, `attackTypeIcons`,
   `minUIStats`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
   `modelCacheLimit`, `dmgPartBoneFix` and `fastLastInLine`.

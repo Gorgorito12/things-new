@@ -4223,6 +4223,10 @@ reference is coloured the same.
 - *Observed in game:* `Overheal 15/15` (orange) at 165/150, `0/15` when damaged, `16/16` under a
   MaxHP aura, `0/40` for a marked Explorer at its 100 % in a skirmish.
 
+`Hitpoints` techs of marked protos: hooks at 0x8F97CD (applyData) and 0x8FB091 (unapplyData), after the new max is written, apply
+the effect to `[proto+9Ch]` through 0x7F892A and call the rescale 0xA0036E with the old and new `[proto+9Ch]`; an unmarked proto runs
+the stolen instructions.
+
 `MaxHPOnly`: an `AddTechSubtype` handler writes `[proto+98h]` through 0x7F892A and skips the rescale 0xA0036E.
 
 ### overhealSources
@@ -4384,6 +4388,40 @@ healer alive, the decay started 3 s after each heal and the healer healed it bac
 Musketeer` decayed 3 HP/s (2 % of 150); `2% 1 Pikeman` left the Musketeer at 165. In a skirmish
 against the AI (home city world present), a marked Explorer stayed at its 100 % (180) while
 regenerating; without the key it reached 220.
+
+### healHitpointBars
+
+**The stock flash.** An unselected unit shows its floating HP bar while the float `[[unit+0B4h]+80h]` is above 0: the unit
+visual update tests it at 0x45160F and 0x452F29, and FUN_00482C25 (0x48C412) counts it down. TakeDamage sets it to 2.0
+(0x49B8E1, when the config `flashHitpointBarsOnDamage` is on); the two build and repair progress ticks set 1.0 through
+FUN_0049AEBF, `thiscall(unit, float seconds)`, right after their add-HP call (0x9E03CC, 0x8EDCD1). The heal tick sets
+nothing, so a healed unit shows no bar.
+
+**The hook** (`hooks/healbar_hooks.asm`):
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x9E0CEE | `fld [esp+10h] / fadd [esi+68h]` (7 B; EDI = target, ESI = the heal action, `[esp+10h]` = this tick's HP) | `UhcHealBar(target, action, amount)`: for an amount above 0, `FUN_0049AEBF(target, 2.0)`; then the stolen instructions | 0x9E0CF5 |
+
+**Which heals.** FUN_009E0B53 is the tick of every action of type `Heal`: healers and healing buildings (the Field
+Hospital, for one, has such an action in its tactics), one target at a time, automatic or ordered.
+The other callers of the add-HP function ("How HP is gained", above) are left alone: regeneration (0x490881), the
+Regeneration dance (0x67A03B), powers (0x7C378C, 0x8CCA6F), repairs and construction. The tick tests HP < max (or
+`overhealSources`' limit) before the add and ends the action otherwise, so a unit at its healing limit is not flashed
+and its bar goes 2 s after the last heal.
+
+**With the other keys.** `overhealSources` hooks the call just before (0x9E0CE9) and continues at 0x9E0CEE, so both run;
+its `HealTickAdd` check covers 0x9E0CCF..0x9E0CF4, so this key is applied after it in the same DLL. In
+`engine-ext.cfg` beside a `UHC.dll` that holds `overhealSources`, the order is right by itself, as `dinput8.dll` patches
+last. `healNonIdle` and `smartHealTargets` hook earlier in the tick; the bar itself is drawn by the stock code, so
+`steadyHitpointBars` and `overhealHitpointBars segment` act on it as on any other bar.
+
+**Why it is safe.**
+- 0x9E0CEE is where a call returns, so EAX, ECX, EDX and the flags are free; the x87 stack is empty; no branch of the
+  function lands inside the 7 bytes. The helper keeps EBX, ESI, EDI and EBP.
+- Display only: the only readers found of the flash are the bar tests and its countdown, and stock sets it from a local config
+  (`flashHitpointBarsOnDamage`), so it can already differ between the machines of a game.
+- Two calls and a store per heal tick; the proto name set is touched only with `log`.
 
 ### steadyHitpointBars
 
@@ -5750,6 +5788,12 @@ The aura update FUN_009D033E sends each unit it does not hold through the filter
 `<ForbidUnitType>` (or `<ForbidAbstractType>`) refuses a target of that type. A refused target stays out of the action's list, so every
 update asks again.
 
+`<OnePerTarget>` refuses, in the same filter, a target whose modifiers (type 2Ch, the walk of `modifiers.h`) already hold one
+with this aura's stat `[tactics+0B8h]` and value `[tactics+0ACh]`, operation 2, whichever carrier gave it. It is for a weak
+outer ring around a strong exclusive one: a unit gets the outer modifier first, so an exclusive outer one stops the sum
+before the inner, and a plain one multiplies per carrier. No state is kept, so saves need nothing; when the giver releases
+the target, the next update of another carrier takes it.
+
 That several carriers of one aura do not multiply is stock: `<ModifyExclusive>` is action flag 21h, passed to the creator 0x4DD22D and
 kept as the modifier's state bit 16h, and the stat sum 0x4B3C7D stops after an exclusive modifier. Each carrier still gives each target
 its modifier, so when one carrier dies the others' modifiers are already there. Measured in game (2026-11-21): five carriers of a ×1.5
@@ -5905,6 +5949,17 @@ had a reader. Any other step goes on as in the stock game.
 
 **Why it is safe.** The only way in is the `je` at 0x43AAED. EBX, ESI, EDI and EBP are kept; EAX, ECX and EDX are written before
 they are read. It runs once per wheel step.
+
+### popCapBuildMessage
+
+The build command's executor FUN_007D79D6 tests the build limit at 0x7D7D48 and the population at 0x7D7E65..0x7D7E89
+(`[proto+D8h]` plus 0x45805C against 0x4581A1). Both failures end in the refusal at 0x7D7D50, which pushes 4642h
+(17986) at 0x7D7D72. The hook at 0x7D7E89 replaces the `jg`: with no room it stores the key's string ID and jumps to the
+refusal; the hook at 0x7D7D72 pushes the stored ID and puts 17986 back, so the build limit's refusal, which falls into
+0x7D7D50 without passing the first hook, keeps its text. Nothing between the two can run another build command.
+A third hook at 0x7D7DB4, before the stock message (`[game vtable+64h]`, a chat line), shows the population's text with
+`[game vtable+68h]` instead, the call of "not enough resources" and of the train's own population message: 2 s, for the
+local player only. It then puts the four arguments of the stock call back as stack space and goes on at 0x7D7DC2.
 
 ### levyMessages
 

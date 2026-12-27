@@ -104,6 +104,7 @@ PAGES = {
         "smartHealTargets": ["src/features/smartheal.cpp", "src/hooks/smartheal_hooks.asm"],
         "overhealHitpointBars": ["src/features/overheal.cpp", "src/hooks/overheal_hooks.asm"],
         "overhealSources": ["src/features/overhealsources.cpp", "src/hooks/overhealsources_hooks.asm"],
+        "healHitpointBars": ["src/features/healbars.cpp", "src/hooks/healbar_hooks.asm"],
         "overhealDecay": ["src/features/overhealdecay.cpp"],
     }),
     "combat": ("Combat", {
@@ -192,7 +193,10 @@ PAGES = {
                             "src/trainqueue.cpp", "src/hooks/trainqueue_hooks.asm"],
         "increasingTrainBlocks": ["src/features/increasingblocks.cpp", "src/hooks/increasingblocks_hooks.asm",
                                   "src/trainqueue.cpp", "src/hooks/trainqueue_hooks.asm"],
+        "trainTimeIncrease": ["src/features/traintimeincrease.cpp", "src/hooks/traintimeincrease_hooks.asm",
+                              "src/trainqueue.cpp", "src/hooks/trainqueue_hooks.asm"],
         "levyMessages": ["src/features/levymessages.cpp", "src/hooks/levymessages_hooks.asm"],
+        "popCapBuildMessage": ["src/features/popcapbuildmsg.cpp", "src/hooks/popcapbuildmsg_hooks.asm"],
         "researchInAllSelected": ["src/features/researchinallselected.cpp", "src/hooks/researchall_hooks.asm"],
         "timedTechs": ["src/features/timedtechs.cpp"],
         "civNotDeleteable": ["src/features/civnotdeleteable.cpp", "src/hooks/civnotdeleteable_hooks.asm"],
