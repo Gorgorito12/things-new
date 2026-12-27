@@ -16702,6 +16702,8 @@ key of ours is needed, and only the Spanish civilization changes.
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
   in 16:9 and in 4:3. The station's shows both wings.
+- **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and ones half that size on the station's
+  two domes (JTMaston, 2026-12-27).
 - **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
   time, in the whole city. The looks of a building also put each other out.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.

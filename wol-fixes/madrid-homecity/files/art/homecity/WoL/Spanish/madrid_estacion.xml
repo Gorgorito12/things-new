@@ -15,8 +15,8 @@
         <flag>
           <blending>alphatest_nocolor</blending>
           <specialtexture/>
-          <width>4.20</width>
-          <height>2.80</height>
+          <width>2.10</width>
+          <height>1.40</height>
         </flag>
       </assetreference>
     </component>
@@ -30,8 +30,8 @@
         <flag>
           <blending>alphatest_nocolor</blending>
           <specialtexture/>
-          <width>4.20</width>
-          <height>2.80</height>
+          <width>2.10</width>
+          <height>1.40</height>
         </flag>
       </assetreference>
     </component>
