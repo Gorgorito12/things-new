@@ -649,14 +649,14 @@ class Build:
         # first columns and the text over the other four
         g, post = whole, g
         side = cols[1] + bw
-        body = (cols[2], lines[0] + 20, g[2] - 7, g[3] - 5)
+        body = (cols[2], lines[0] + 25, g[2] - 7, g[3] - 5)
         for panel in ("SocketPanel2", "TreasurePanel"):
             holder = self.place(c, panel, g, z="7", background=None, texturecoords=None, backgroundcolor=None)
             for x in self.panel(panel, g, 7, [(f"uhcFrame-{panel}", g, 7, "ui\\ingame\\ingame_ui_small_04x_ypack", (0, 0, 329, 135.68), 512, False)],
                                 BIG, own=True, thick=(3.7, 5.9)):
                 self.u.insert(holder, 0, x)
             self.place(c, f"{panel}-portrait", (cols[0], body[1], side, body[1] + round((side - cols[0]) / 0.75)))
-            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 5, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
+            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 9, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
         self.place(c, "SocketPanel2-textDescription", body, textfont="StatText", textfontsize="12")
         self.place(c, "TreasurePanel-textTreasure", OFF)  # "Treasure:", what the title says already
         y = body[1]

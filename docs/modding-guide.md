@@ -13227,6 +13227,8 @@ nativePreview [tagged] [log] [<BuildingProto>]
 - **Same set as a real Trading Post (tested):** the Cree preview showed the Tracker and the Coureur des Bois (age II) and
   4 techs; a Trading Post built on that socket by the same player showed the same 2 units and 4 techs, with the same
   age marks. The Carib one shows 1 unit and 5 techs (Champion Caribs waits for Carib Warrior Societies).
+- **With the new minimized interface ([`minUILayout`](#minuilayout)):** the buttons show in its grid (since 2026-12-27;
+  before, the grid stayed hidden).
 - **What it does not show:** the Trading Post's commands (gather point, eject, delete) and the native's big button.
 - **Multiplayer:** display only. The panel is this machine's, no command is sent, and nothing in the game changes.
 - **Log:** `nativePreview: an empty native socket shows the panel of TradingPost for its native, read-only`, and with
@@ -14361,7 +14363,8 @@ minUILayout [selection <gadget>]... [log]
   `uhcPowersMiddle` the ones that show stay centred on its middle. Give each button its own place: in WoL's
   `uiwonderpowerpanelmin.xml` the first two share one, so with two wonders or more one power is hidden under the other.
 - **With nothing selected** the gadgets of `selection` are hidden (default `unitselectionpanel` and `commandpanel2`), also
-  while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons. The key shows again only what it hid itself.
+  while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons, except an empty native
+  socket with [`nativePreview`](#nativepreview), whose buttons it shows (since 2026-12-27). The key shows again only what it hid itself.
 - **`{uhcVillagerPop}` and `{uhcMilitaryPop}`:** the population (not the number) of the shown player's units of type
   `AbstractVillager`, which in WoL also has the fishing boats, and `Military`. Garrisoned units count, units in training
   do not. They follow `decimalPopulation`.
@@ -14389,6 +14392,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | Test | Result |
 |---|---|
 | Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
+| An empty native socket with `nativePreview`, a trade route's site, a treasure with guardians and another animal (2026-12-27) | pass: the socket's read-only buttons in the grid; the site's and the treasure's title and text below the rope; no grid for the animal |
 | A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
 | A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
 | Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
@@ -16722,33 +16726,43 @@ the whole cannon turns on its wheels and the horse appears in front of it.*
 
 ### Madrid, the Spanish home city
 
-*The Spanish home city is Madrid instead of Seville: five new buildings, each with its own camera, a steam aviso at the
-pier, and two looks of the hermitages to unlock.*
+*The Spanish home city is Madrid instead of Seville: five new buildings, each with its own camera and its name on its tab,
+flags on their roofs, a steam aviso at the pier, and guards, street lamps and other looks to unlock.*
 
 **[`wol-fixes/madrid-homecity`](../wol-fixes/madrid-homecity/README.txt)** (JTMaston's request #156). It is only data and art: no
-key of ours is needed, and only the Spanish civilization changes. The Palacio Real stands for the Colonial Office, the Cuartel
-de la Montaña for the Torre del Oro, the twin hermitages of San Antonio de la Florida for the Cathedral, the Estación del
-Norte for the Manufacturing Plant and the Puerta de San Vicente for the Harbor.
+key of ours is needed, and only the Spanish civilization changes.
+
+| Tab | What it was | To unlock, besides a red and yellow bunting |
+|---|---|---|
+| Palacio Real | Colonial Office | Royal Guards |
+| Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
+| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); four sets of street lamps |
+| Puerta de San Vicente | Manufacturing Plant | |
+| Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
-  in 16:9 and in 4:3.
-- **To unlock:** a red and yellow bunting for each building, the Ermita de la Virgen del Puerto (the left hermitage in brick
-  and slate) and the Ermita de San Isidro (the right one in white with tile roofs). Each works with or without the others.
+  in 16:9 and in 4:3. The station's shows both wings.
+- **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
+  time, in the whole city. The looks of a building also put each other out.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.
+- **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
+  hung in the air, because the game puts a saved prop on the bone of the same name.
 
-![The five buildings of Madrid in Customize](media/madridHomeCity-wol.gif)
+![The buildings of Madrid in Customize](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-26), Spanish, at twice the speed: Customize goes through its tabs. The full video also has the two looks,
-the morning light and a shipment of 3 settlers.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
+*In WoL (2026-12-27), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
+the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
 
 *Control: the same copy and screen without the pack.* [Full video (MP4)](media/madridHomeCity-wol-control.mp4).
 
-- **Tested in WoL (2026-12-26, single player):** the five cameras in both formats, afternoon and morning light, both looks
-  and a shipment's march to its arrival; 770 frames a second on the home city's page and 444 over a match. With the
-  first version, the same day: every bunting, and Colombia, which shares Seville's pieces, as before. Not tested: multiplayer.
-- The limits of a home city's models are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a home city".
+- **Tested in WoL (2026-12-27, single player):** the five tabs in both formats; every look, lamp, guard and hermitage, and the
+  hermitages' bunting, unlocked one by one; afternoon and morning light; a city saved with Seville's props on, with this version
+  and with the one before (where they float); a shipment's march to the aviso; about 500 frames a second on the
+  home city's page. The other civilizations' entries in the data are as they were. Not tested: multiplayer.
+- The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
+  home city".
 
 ### Aura rings
 
