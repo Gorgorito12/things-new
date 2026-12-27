@@ -14,6 +14,8 @@ The Spanish home city goes from Seville to Madrid (request #156). No DLL key is 
 
 The Estate has no tab in the game, so it stays as WoL has it. The galleon and the harbour are gone: a steam aviso
 lies at a new pier and floats. Units of a shipment muster at the Cuartel and march past the gate to the aviso.
+Tall houses stand on both quays, before the hermitages and beside the gate, and make a street with the hermitages and
+the station. They are closed on every side.
 Each of the five buildings has its own camera, 4:3 and widescreen, with the whole building in the part of the screen
 that the cards and the Customize panel leave free. Spanish flags fly from the poles of the Cuartel and
 the palace, and smaller ones from the station's two domes.
@@ -39,7 +41,7 @@ Installing
 A Spanish home city that already exists shows Madrid too, and keeps the name its player gave it.
 
 Files it adds or changes:
-  art\homecity\WoL\Spanish\     141 new files: the models, their textures and icons, the scene files and the cameras. No model
+  art\homecity\WoL\Spanish\     143 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are
   data\homecityspanish.xml      the city's scene, its walkable mesh, the five buildings with their names and cameras, and the
                                 list of what can be unlocked
@@ -53,7 +55,7 @@ cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-59,800 triangles (65,000 with the largest set of street lamps), against 60,133 of Seville; about 500 frames a second
+61,400 triangles (66,500 with the largest set of street lamps), against 60,133 of Seville; about 500 frames a second
 on the test PC. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
 and more models of one size than drawers make the game copy them again every frame.

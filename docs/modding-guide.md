@@ -16764,6 +16764,9 @@ key of ours is needed, and only the Spanish civilization changes.
 - **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
   time, in the whole city. The looks of a building also put each other out.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.
+- **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
+  turned to the gate, with planks on the river's side and closed crates before them (JTMaston). Every house, gate and rail a camera
+  can see from behind is closed there, and the ground goes on to the painted horizon.
 - **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
   hung in the air, because the game puts a saved prop on the bone of the same name.
 
