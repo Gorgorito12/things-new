@@ -41,8 +41,10 @@ holds that end. The dark blotch under the unit is gone too.
 
 The pack replaces cohete.xml, mussak.xml and coheteHowitzer.tactics, a tactics
 file that only these two units use. In protoy.xml it takes the two buttons of
-the modes out of both units and sets their speeds. If your copy of one of them has other changes, the
-pack refuses it and writes nothing; MANUAL.md says what to do by hand.
+the modes out of both units and gives the Cohete the turn rate and the width
+of the Abus gun. Their speed stays the one of your copy. If your copy of one
+of them has other changes, the pack refuses it and writes nothing; MANUAL.md
+says what to do by hand.
 
 Remove in Engine Ext Manager puts the previous files back.
 

@@ -5668,6 +5668,20 @@ game; `docs/engine-symbols.md`, "Turrets, facing and the Granny pose", REA evide
   The body's root is turned back by the shown heading less the simulation's, which follows the unit's course at the
   rate. A unit of a walking type keeps its display state while it lives, so its parts are mapped and sampled. All of
   it is display: the simulation moves the unit at its tactic's speed. A reader without the section stops before it.
+- **Settling from any point of the step (`DOWN`, 2026-12-27; may come once for the turn and once for the walk, last in
+  the file).** A settling by the rise's poses plus a share of the step's offset moves every bone by itself, so a hoof on
+  the ground leaves it and one in the air stays there on the way down. `DOWN` holds real poses instead: a version, 1; which
+  motion (0 the turn, 1 the walk); the points P of the step it starts from; K; then per part, in that motion's bones,
+  `[way, the turn only][P][K - 1][bone]`, the pose at lift (k + 1)/K. Over them the step's own pose (lift 1), under them
+  the clip's (lift 0). `PoseDown` blends the two nearest points and lifts.
+  - With the walk's `DOWN`, the unit settles from the phase it stopped at, and the way it goes counts only once it has
+    risen (without it, from the threshold).
+  - The walk goes on showing over whatever plays next (the limbering, a death) until the unit is down. A unit killed in a
+    turn goes down in the settling's time as its death begins.
+  - A turn begun while the unit still settles from a walk or a turn, or a walk begun in the middle of a turn, starts from
+    the pose shown then (`Carry`), at its height; before, one frame showed the unit lying. A unit that goes more than
+    0.25 m during a shown turn is walking off: the walk takes over.
+  - A file without `DOWN` shows as before. A DLL without it stops reading there and settles as before.
 <!-- private:begin -->
 - **The launch bone aimed (2026-11-28).** A particle system attached on a bone (`<attach>` in an anim) takes the
   bone's direction when its anim starts, not when it emits; the game reads the bone through its frame getter
@@ -7371,8 +7385,9 @@ FUN_004FAA5D, FUN_004FA03B for each member). Five things slow it:
 A slot is as wide as the largest member's radius (`[formation+14h]`, FUN_004FC30F), so wide units have far slots and need
 more time to reach them. Orders that come closer together than that never let them settle.
 
-**The hooks**, each only when every live member of the group is of a listed proto (`UhcGroupKeepsPace`: the IDs at
-`[group+98h]`, count `[group+9Ch]`, looked up in the world's table):
+**The hooks**, each only when every live member of the group is of a listed proto and none is deployed (`UhcGroupKeepsPace`: the IDs at
+`[group+98h]`, count `[group+9Ch]`, looked up in the world's table; `towbend::InTow`: its tactic is `Limber`, or it has none of that
+name). So a group with a deployed member goes through the stock code at every one of them:
 1. **Pace, `0x4FAAA5`** (10h bytes): the full pace, already in `[group+80h]`, is left as it is. Otherwise the stock multiply.
 2. **A member ahead, `0x6A9DAF`** (6 bytes): × 0.7 instead of × 0.6, so it does not nearly stop.
 3. **The slots** (`UhcGroupNearSlots`), after they were handed out (`0x4FB50F`, the only call of FUN_004FB634) and after each
@@ -7380,22 +7395,19 @@ more time to reach them. Orders that come closer together than that never let th
    placed and for the same one a quarter turn round, the members change slots two by two while that shortens their ways (the
    sum of the squares, so nobody is left with a long one; only between slots for the same kind of unit). The quarter turn is
    taken when its sum is under 0.7 of the other's. Nothing is kept between updates: the members' own places decide, and since
-   they walk toward the choice it does not flip back. A group whose members all go at 2 m/s or less never takes the quarter
-   turn: four camels led on foot side by side became a file. With a team in the group that stands more than 1 m ahead of its
+   they walk toward the choice it does not flip back. With a team in the group that stands more than 1 m ahead of its
    unit (`towturn::Reach`, the third value of [`towTurn`](#towturn)) there is no quarter turn either, and the rows are moved
    apart first (`SpreadRows`): places within 0.8 m of each other along the group's way are one row, and the row behind a team
    starts its reach + 1.5 m (the horse) + 0.4 m + 2.6 m (the piece behind its unit) back, 6.8 m for the `Fahrpanzer` where stock
    has 3.2. A listed unit whose team is one model with its piece gives those lengths itself: `inTow` and the metres ahead of the unit
-   and behind it, used while its tactic is `Limber` (`towbend::InTow`). Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
+   and behind it; the reach of `towTurn` goes first when the unit has both. A deployed unit has no team here. Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
    game's own hand-out.
 4. **The hold, `0x9DF2FD`** (8 bytes, the head): 0.1 s instead of what the caller asks. The game asks again while the way is
    not free, so the unit goes on as soon as it is.
 
 A member behind its place runs at up to 1.5 times its pace in stock (0x4FA2F8 to 0x4FA32F: 1 + 0.5 × the lesser of 1 and 0.5 +
-0.05 for each metre). In a group that goes at 1.25 m/s that is 0.6 m/s more, and four camels took 10 s to stand side by side
-again. So a listed member whose own pace is 2 m/s or less goes up to twice as fast (its pace × 1 more for each metre), and one
-ahead of its place by more than 0.3 m at 0.4 of it (`Hurry`, through the shared step of a member, [`AddMemberStep`](#towturn)). The listed units also go through the shared `AddEvenPace` ([the pace of a
-walk](#turretarc)), in any group. A unit whose speed is near a limit between the walk and the jog changed clip 1.8 times a second
+0.05 for each metre), and the key leaves that as it is. The listed units also go through the shared `AddEvenPace` ([the pace of a
+walk](#turretarc)), in any group and any tactic: display only. A unit whose speed is near a limit between the walk and the jog changed clip 1.8 times a second
 (12 `Cohete`), and 0.3 times with it.
 
 Measured in game, 12 units ordered round three corners, the seconds until all walk in step again (three runs with the first three hooks only):
@@ -7421,6 +7433,9 @@ That is 93 to 95 % of their own 5.0; `Jamal`, not listed, keeps 90 % of its 6.75
 10 % down to 2 to 3 %. The distance to the nearest neighbour did not change (5 % of the time under 1.8 m for the gatling
 camels, 0.9 m for `MEZamburak`), so nobody walks through anybody. A member ahead at 0.85 instead of 0.7 changed nothing
 measurable.
+
+Dropped on 2026-12-27: the key also acted on deployed units, and one behind its place in a group of 2 m/s or less went up to twice as
+fast: the hindmost camel in `Bombard` at 2.5 m/s, 1.8 in stock. No cannon of the game does that, so a deployed group is stock now.
 
 Tried and dropped: a slot at most 0.75 wide. The camels walked closer together, settled no sooner than with the slots above,
 and stood in each other's way more often when they stopped to attack.

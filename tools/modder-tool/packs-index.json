@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "695a970cab91c818ea40be9034f41320f91f70e856db7ab39a2609591ce9e98f"
+  "sha256": "b702c075a868f8dbae08dccff75fffb615e325d7eaf653f6582f335719e074aa"
  },
  "packs": {
   "_common": {
@@ -15,7 +15,7 @@
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "e2f350bceeff4755756517e253c3fd1541e77829e4e73639f487fb4e8a386b75"
+   "sha256": "69e5dffc5f563f5b8608f186b4f58d3c75663764d1b14b912df1ca72dd81a169"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
@@ -83,7 +83,7 @@
   },
   "gatling-camel": {
    "path": "wol-fixes/gatling-camel/pack.json",
-   "sha256": "07c9219d5332aa4c775f303f6a35bbb0488cd34d3b86ff90816a89cb0385d2dc"
+   "sha256": "6bcee9eeb94318a166f8c04afef6e9f7de7ca4249674cf97abe2c3a29e72cb32"
   },
   "guerrilla": {
    "path": "wol-fixes/guerrilla/pack.json",
@@ -155,7 +155,7 @@
   },
   "plasencia-cannon": {
    "path": "wol-fixes/plasencia-cannon/pack.json",
-   "sha256": "3552cf21eca07205c88243db83f171a722aa326605454fcc973db3af6921a05d"
+   "sha256": "94e53282c1078f360815a76a490cce6d0a07fce30bbd3a3e6fc0ee462a4b18e4"
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
@@ -175,7 +175,7 @@
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "572dacff6e46f7e7cd338b103ede10821f0fbce717c4f4ef7644f4f1bbbc3c01"
+   "sha256": "fe72353b8e0f06d1a21fcdc3ede532006becd62cf76ec319c20896b3225331d5"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",
@@ -191,7 +191,7 @@
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "45efe4f87cc2dbfbe504d85f5b609490028eee51a25e178246b52814bdd9ebde"
+   "sha256": "3d7c7696685a550d28ddbc8de96bf16499892839723764de3520a118dbe2c4c7"
   }
  }
 }

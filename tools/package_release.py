@@ -472,7 +472,8 @@ returningProjectile [log]     an attack with <ReturnProjectile>Proto gets that p
 turretArc <Proto> <aim> ... [log]   an attack with <Turret> turns its gun on the mount, not the
                               unit, toward a target inside the turret's arc
 groupKeepsPace Proto [Proto ...] [inTow <m ahead> <m behind>]   a group of only these units
-                              walks on at its pace after an order instead of forming up again first
+                              walks on at its pace after an order instead of forming up again first,
+                              unless one of them is deployed
 hitchToMove Proto [Proto ...]      a cannon that cannot move while deployed is hitched up by any
                               order that sends it away
 keepModeChange Proto [Proto ...]   a new order lets a change of mode go on instead of starting it

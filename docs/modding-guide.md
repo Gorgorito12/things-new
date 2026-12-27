@@ -31,10 +31,12 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Saturday 2026-12-26 17:15 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
+| Sunday 2026-12-27 12:17 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
+| Sunday 2026-12-27 12:17 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Sunday 2026-12-27 12:17 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
+| Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
-| Saturday 2026-12-26 17:15 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
 | Saturday 2026-12-26 11:13 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Saturday 2026-12-26 11:13 | [`fadeAttached`](#fadeattached) | Filmed in WoL, with a control. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
@@ -45,8 +47,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Friday 2026-12-25 19:54 | [`healHitpointBars`](#healhitpointbars) | Added. A unit shows its floating HP bar while a healer or a healing building heals it, as it does for a moment when it is hit. | Nothing. |
 | Friday 2026-12-25 17:08 | [`filledDecals`](#filleddecals) | Added. Every player's unit always shows its selection circle, in its owner's color, and a selected unit shows it filled. | The pictures and the check box: `wol-fixes/filled-decals`. |
 | Friday 2026-12-25 15:35 | [`overlappingGroups`](#overlappinggroups) | Filmed in WoL, with a control. A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. | The check box: `wol-fixes/control-groups`. |
-| Friday 2026-12-25 14:12 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
-| Friday 2026-12-25 14:06 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Wednesday 2026-12-23 16:31 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
@@ -5906,11 +5906,11 @@ returningProjectile [log]
 
 *A group of the listed units walks on at its own pace after an order, instead of forming up again first.*
 
-**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Saturday 2026-12-26 17:15
+**Added:** Friday 2026-12-25 13:12 · **Filmed in WoL:** Sunday 2026-12-27 12:17
 
 ![groupKeepsPace in WoL](media/groupKeepsPace-wol.gif)
 
-*In WoL (2026-12-26), the gatling camel pack, 9 `GatlingCamelDeployed`, selected: a move order every 3 s, round the corners of a square.
+*In WoL (2026-12-27), the gatling camel pack, 9 `GatlingCamelDeployed`, selected: a move order every 3 s, round the corners of a square.
 The camels turn and walk on together at each corner.*
 [Full video (MP4)](media/groupKeepsPace-wol.mp4).
 
@@ -5941,59 +5941,66 @@ List the protos, on one line or on several.
 After every order a group takes its formation again, turned to the new direction: after a turn of 90° a line of units walks
 round itself to be a line again, and the units cross each other on the way. Meanwhile the whole group walks at five sixths of
 its pace, and a unit that is ahead of its place almost stops until the place reaches it. Units with a large obstruction radius
-suffer most, since their places are far apart. With the key, for a group made only of listed units:
+suffer most, since their places are far apart. With the key, for a group made only of listed units, none of them deployed:
 
 - each unit takes the place near it;
-- after a sharp turn the formation may lie the other way (a line walks on as a column), so nobody walks round the others. A
-  group slower than 2 m/s, as camels led on foot in Bombard, keeps its line side by side;
+- after a sharp turn the formation may lie the other way (a line walks on as a column), so nobody walks round the others;
 - the group keeps its full pace;
 - a unit that is ahead waits at 0.7 of the pace instead of 0.6;
 - when two of them cross, one waits 0.1 s at a time until the way is free. The game holds it for half a second each time.
 
 A unit that is behind its place runs to catch up, as in every group of the game: at up to one and a half times its pace, so it
-depends on its `MaxVelocity`. In a group slower than 2 m/s that is too little to see (half a metre a second), so there it goes up
-to twice its pace, and one ahead of its place waits at 0.4 of it. The key also evens out what is shown of a listed unit, in any group: near a limit between the walk,
-the jog and the run the game changes from one to the other many times a second, and starts the clip again each time.
+depends on its `MaxVelocity`. The key also evens out what is shown of a listed unit, in any group and any tactic: near a limit between
+the walk, the jog and the run the game changes from one to the other many times a second, and starts the clip again each time.
+
+**Deployed, they move as the game's own cannons do.** A unit that has a tactic named `Limber` counts only while it is in it. In
+`Bombard` the group forms up again after an order, its rows are as far apart as the game's, and the hindmost gains no more than in any
+other group. One deployed unit is enough for the whole group to move that way. A unit with no tactic `Limber`, such as `Cohete`,
+`Mussak` or `LeatherCannon`, always counts.
 
 A group with any other unit in it moves as before, and so does every other group. `MaxVelocity` does not change.
 
 **Horse-drawn pieces get rows farther apart.** This is for a unit that is also in [`towTurn`](#towturn) with its team more than
 1 m ahead of it, such as the Armoured Cannon. The game puts the rows of a group about 3.2 m apart, but such a piece with its horse
 is 6.5 m long, so each horse walked through the piece in front of it. With both keys a row behind such pieces starts where their
-horses end (6.8 m). A team that is one model with its piece has no `towTurn`: give its length after the units of a line, as in
-`groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1`. The model reaches 2.5 m ahead of the unit's spot and 2.1 m behind it while the
-unit is in its tactic `Limber`, so its rows are 5 m apart; in any other tactic it walks as an ordinary unit. The rows are straight and as wide as the game's, and they stay side by side after a turn: a group of four is
-one row before and after. Other units in the same group keep their rows too.
+horses end (6.8 m). For a team that is one model with its piece, give its length after the units of a line. In
+`groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1` the model reaches 2.5 m ahead of the unit's spot and 2.1 m behind it, so its rows
+are 5 m apart. When the unit is in `towTurn` too, as in the Plasencia's pack, the length comes from there (5.7 m). Both only while the
+unit is in its tactic `Limber`. The rows are straight and as wide as the game's, and they stay side by side after a turn: a group of four
+is one row before and after. Other units in the same group keep their rows too.
 
 The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
 [`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt),
 [`plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) and [`leather-cannon`](../wol-fixes/leather-cannon/README.txt) turn it
 on for their units.
 
-- **What it gains, measured in WoL** (12 units round three corners, three runs with the key), until all walk in step again:
+- **What it gains, measured in WoL** (12 units round three corners, in `Limber` or with one mode, three runs with the key), until all walk in step again:
   - `GatlingCamelDeployed`: 0.3 to 2.2 s after a turn of 90°, 3.2 to 3.3 s without the key;
   - `MEZamburak`: 0.4 to 1.5 s, 1.8 to 2.1 s without it;
   - `Jamal` without the key, for comparison: 1.7 to 2.5 s, or not before the next order;
-  - `Cohete` and `Mussak` (12 of each, turns of 90°, the pack's speed of 4 m/s): all of them face the new way after 0.2 to 0.3 s
-    and are 14.8 to 16 m on after 4 s. `AbusGun` without the key, at the same speed beside them: 0.2 to 0.8 s and 13.9 to 14.9 m;
+  - `Cohete` and `Mussak` (12 of each, turns of 90°, at 4 m/s, their speed in the pack of 0.14.0): all of them face the new way after 0.2 to 0.3 s
+    and are 14.8 to 16 m on after 4 s. `AbusGun` without the key, at the same speed beside them: 0.2 to 0.8 s and 13.9 to 14.9 m.
+    At WoL's 3 m/s (2026-12-27, 12 of each, three turns of 90°) all walk in step again after 0.5 to 2.3 s, the hindmost at up to
+    3.9 m/s;
   - the clip of the walk changes 0.3 times a second for each of them, 0.9 times for the `AbusGun`. Before the key evened it
     out, `Cohete` changed 1.8 times a second;
   - `Fahrpanzer` with its rows apart (12 round corners): 13.2 to 14.7 m on after 4 s, 13.4 to 13.9 m for the `Falconet` beside them;
     none stood still. How much of the time a horse is inside another cannon of its group: 8 % on the march and 40 % in the first
     3 s of a turn, 47 % and 50 % for the `Falconet`;
-  - `IMPlasenciaCannon` and `LeatherCannon` (2026-12-26, 12 of each in Bombard, at 4 and 2.5 m/s, three turns of 90°), until every one
-    is within 1 m of its place in the group: 0.3 to 3.1 s and 1.9 to 6.7 s. The `Falconet` beside them takes 7.3 s after one turn, and is
-    not in place before the next order after the other two. The groups go at 4.0 and 2.5 m/s and the hindmost at up to 5.5 and 3.2.
-    Since later that day the Plasencia goes at 2 m/s in Bombard, half its speed in tow;
-    Without the key, when the two still went at 3 and 4 m/s: 5.8 to 7.4 s and 4.8 to 7.2 s;
+  - `LeatherCannon` (2026-12-27, 12, three turns of 90°, 2.5 m/s), until every one goes with the group again: 1.7 to 4.9 s, the
+    hindmost at up to 3.4 m/s;
   - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns, 4 m/s): a mule is inside another gun of its group 7 % of the time on the
     march and 20 % in the first 3 s of a turn, 46 % and 62 % for the `Falconet`. Without the key, at 3 m/s: 45 % and 38 %. The rows are
     farther apart, so they take as long to form as before: 4.7 s after one turn, and not before the next order after the other two;
   - four `Fahrpanzer` stay side by side after turns of 45° to more than 90°. After one of 45° the row is uneven by 6.5 m, by 1.5 m
     3 s later and by 0.8 m after 5 s; the one left behind runs at up to 6 m/s;
-  - four `GatlingCamelDeployed` led on foot stay side by side too: 10 m uneven after a sharp turn, 1.9 to 2.6 m after 7 s;
   - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
+- **Deployed, measured in WoL** (2026-12-27, 12 of each in `Bombard`, three turns of 90°, with the key and without it): no difference.
+  `IMPlasenciaCannon` goes at 2.0 m/s and its hindmost at up to 2.9; the two camels, at the 1.25 m/s of 0.14.0, at up to 1.8; the
+  `Falconet` beside them at 1.6 and 2.3. All of them end each way in the same two rows, 3.4 to 3.6 m from the first cannon to the last,
+  and need 3 to 11 s for it, or longer than the 12 s to the next order. In 0.14.0 the key acted here too: the camels' hindmost went at
+  2.5 m/s and the Plasencia's rows were 6.2 m apart. At the camels' speed of today, 2.0 m/s, with the key: the hindmost at up to 3.0.
 - **Performance:** in WoL (`perfprobe.py`, 25 s a run, 100 riders walking without a stop, 40 of them camels of both kinds; two runs with
   this version of the DLL and two with the one before it, which has neither this key nor the new parts of `turretArc`): the game's
   update 0.69 ms a frame against 0.64 ms, and no frame over 50 ms in any. With the other keys of the cannons and the camels,
@@ -6244,7 +6251,7 @@ up to it.
 
 *A gun on a mount turns toward its target by itself, inside its arc, instead of the whole unit turning.*
 
-**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Friday 2026-12-25 14:12
+**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Sunday 2026-12-27 12:17
 
 ![turretArc in WoL](media/gatlingCamel-wol.gif)
 
@@ -6255,7 +6262,7 @@ the breech, the tracers leaving the turned muzzle. For the last House, behind it
 
 ![turretArc in WoL, the gunner on foot](media/gatlingCamelDeployed-wol.gif)
 
-*A `GatlingCamelDeployed`, whose gun rests at +90, square to the camel's spine, and turns from +30 to +150 (filmed on 2026-12-25):
+*A `GatlingCamelDeployed`, whose gun rests at +90, square to the camel's spine, and turns from +30 to +150 (filmed on 2026-12-27):
 the camel lies down, the gunner gets off, takes the gun's crank and swings the gun out over the camel's right side. He
 fires at a House there, reloads, and turns the gun toward the next House, stepping round the post with it.*
 [Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
@@ -6331,6 +6338,9 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
     While it moves, the body rises through the `RISE` poses in the section's time and steps by the way it has gone,
     one cycle of the table each `stride`, so a planted hoof stays put on the ground whatever the speed; the gunner
     walks beside it and the gun's parts he carries go with him. When it stops it settles back into its kneeling clip.
+    With a `DOWN` section (2026-12-27, the camels have it for the walk and for the turn) it settles from the very point of
+    its step it stopped at: a hoof on the ground stays there and one in the air comes down. A turn ordered while it still
+    settles, or a walk in the middle of a turn, starts from the pose on screen. Without the section it works as before.
     A new course is shown turning at the section's rate (the camels: 120 degrees a second) instead of in a tenth of a
     second. Only while one of the section's clips plays (the deployed idle, the shot, the reload), so a limbered unit
     walks as before. Display only: the unit moves and fires as the game moves it.
@@ -6359,8 +6369,9 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
 - **Log:** `turretArc: applied`, one line per aim file (its bones, pivot, clips, yaws and rest), `hook reached:
   turretArc facing (0x48AA9F)`, `turretArc launch (0x4995D5)`, `turretArc attack state (0x48A65A)`, `turretArc attack
   gate (0x4A1087)` and `turretArc pace (0x48BA26)`; with a `WALK`
-  section, `MEZamburak: deployed, it walks: rises in 0.45 s, steps 1.00 a cycle (48 points; 26 body, 19 gunner, 1 gun
-  bones), its heading follows 120 degrees a second, settles in 0.45 s, on 9 clips`. With `log`:
+  section, `MEZamburak: deployed, it walks: rises in 0.60 s, steps 1.60 a cycle (48 points; 26 body, 19 gunner, 1 gun
+  bones), its heading follows 120 degrees a second, settles in 0.50 s, on 9 clips`; with a `DOWN` section, `it settles from
+  16 points of its step` for the turn and `walking, it lies down from 16 points of its step` for the walk. With `log`:
   each new aim, at most 400 (`unit 0 aims at 131.8 degrees (arc +30..+150, rest +90): the gun turns`, `the unit turns
   until it sits at the rest yaw`, or `the unit turns`), each turn beyond the arc (`unit 1 turns its body -180.0
   degrees (from 180.0, 6 steps): shown in 2600 ms, its attack held until 22719 ms` and `its attack waits for its
@@ -6369,6 +6380,13 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
   first 400 shots with their game time, the models found for each unit, each deployed walk's start
   (`unit 0 walks deployed`) and 120 lines of its progress (`unit 0 walking: 0.001 this tick along 93.0, heading 91.6
   (shown 91.6), lift 1.00, phase 0.52`).
+- **Tested in WoL (2026-12-27, single player, `C:\AoE3-UHC-WoLReal`, both camel packs with their `DOWN` sections), seen frame by frame:**
+  - getting up, the walk to and fro, the stop and the turn on the spot of a deployed `GatlingCamelDeployed` and `MEZamburak`;
+  - a turn ordered on three of them as they came to a stop (it starts from the pose on screen), and a move ordered in the
+    middle of a turn;
+  - eight killed in the middle of a turn and two while walking: they go down and roll over, nothing left in the air;
+  - the log without `FAILED` or an error of the scripts. Known: the game moves a unit from the moment of the order, so it
+    slides a little in the 0.6 s it takes to rise.
 - **Tested in WoL (2026-12-25, single player, `C:\AoE3-UHC-WoLReal`, both camel packs), every step sampled:**
   - 12 mounted `GatlingCamelDeployed` ordered as a group, as a player does, on a House: 0 to 14 changes of pace each on
     the way, against up to 639 before; none lies down facing off its way (before, up to 142 degrees off);
@@ -6403,26 +6421,27 @@ turretArc <Proto> <aim file> [<Proto> <aim file> ...] [log]
 
 ![turretArc: the zamburak's smoke down the turned barrel](media/turretArc-smoke-zamburak-wol.gif)
 
-*In WoL (filmed on 2026-12-25, `MEZamburak` deployed, the pack and the key): a House appears off the gun's rest. The gun turns to it and
+*In WoL (filmed on 2026-12-27, `MEZamburak` deployed, the pack and the key): a House appears off the gun's rest. The gun turns to it and
 fires; the flash and the smoke leave down the turned barrel. After each shot he swings the gun round to load it.*
 [Full video (MP4)](media/turretArc-smoke-zamburak-wol.mp4).
 
 ![turretArc: the deployed gatling camel walks](media/turretArc-walk-gatling-wol.gif)
 
-*In WoL (filmed on 2026-12-25, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it gets two move orders. Each time the
-camel rises and walks with the gunner pushing at its flank, and lies down again; then it fires at a new House.*
+*In WoL (filmed on 2026-12-27, `GatlingCamelDeployed`, the pack's aim file with its `WALK` section): it gets two move orders. Each time the
+camel rises and walks by the side, the hind and then the front leg, with the gunner pushing at its flank; it lies down again
+from the point of its step it stopped at.*
 [Full video (MP4)](media/turretArc-walk-gatling-wol.mp4). The control, the key off: the lying camel slides
 ([zamburak cannon](#the-zamburak-cannon)).
 
 ![turretArc: the deployed gatling camel turns beyond its arc](media/turretArc-turn-gatling-wol.gif)
 
-*In WoL (filmed on 2026-12-25, `GatlingCamelDeployed`): a House is destroyed and another appears behind it. The camel gets up on its
+*In WoL (filmed on 2026-12-27, `GatlingCamelDeployed`): a House is destroyed and another appears behind it. The camel gets up on its
 four feet and turns 180 degrees in steps while the gunner lets go of the crank and walks round; it lies down again, and
 only then he fires.* [Full video (MP4)](media/turretArc-turn-gatling-wol.mp4).
 
 ![turretArc: the zamburak cannon turns beyond its arc](media/turretArc-turn-zamburak-wol.gif)
 
-*The same with the zamburak cannon (`MEZamburak`, filmed on 2026-12-25): the artillerist walks round with the camel.*
+*The same with the zamburak cannon (`MEZamburak`, filmed on 2026-12-27): the artillerist walks round with the camel.*
 [Full video (MP4)](media/turretArc-turn-zamburak-wol.mp4).
 
 ![turretArc: the turn as it was](media/turretArc-turn-wol-control.gif)
@@ -16283,8 +16302,8 @@ English and Spanish) delivers it:
 - **Round 9** (JTMaston, 2026-11-27: "A slow moving animation is needed for deploy mode. Maybe the gunner pushing
   against the camel and barely moving it" and "The shooting animation seems to be missing the tracer effect of other
   gatling gun units"):
-  - **the walk:** `GatlingCamelDeployed`'s Bombard tactic gets `<speedmodifier>0.1667</speedmodifier>` (1.25 a second)
-    and its deployed idle as its walk anims, and the aim file a `WALK` section (`tools/camel_walk.py`): the camel rises
+  - **the walk:** `GatlingCamelDeployed`'s Bombard tactic gets a `<speedmodifier>` (1.25 a second then; since 2026-12-27
+    0.4, 2 a second) and its deployed idle as its walk anims, and the aim file a `WALK` section (`tools/camel_walk.py`): the camel rises
     and walks as the zamburak's (round 4 of the zamburak cannon), the gunner at its left flank with both palms on its
     side. The spare magazine of the gun, which hangs by his hip at the gun, rides on his hip as he walks (left where
     it was, it floated beside the risen camel in the first preview). `check_anim.py` 0 failures of 176;
@@ -16326,10 +16345,24 @@ English and Spanish) delivers it:
     angles, the reload, the turn beyond the arc, the deployed walk, the idle, the three gestures, the start at the shot and
     the death, seen frame by frame; mounted, getting up, the walk, the bored clip, the cheer and the death; `GatlingCamel` fires from
     the saddle all round. Then 200 s of a skirmish against three European AIs, with no script error.
+- **Round 13** (the user, 2026-12-27: in Bombard "the right hind leg looks broken and at times it floats"; approved as
+  previews, as a film and in game). `GatlingCamelDeployed` and the zamburak cannon alike, in Bombard only; their numbers do not change:
+  - **the hind hooves:** lying down, each one lay back to front and the right one stuck out from under the camel; now both
+    rest on their soles, and they no longer rise with the breath and the shot. Every lying clip is rebuilt; the
+    gunner's and the gun's are the same;
+  - **the walk and the turn:** the steps asked the hind legs for more than they reach, so the hooves hung in the air. Now
+    it steps as a camel does, by the side: the hind and then the front leg of one side, then those of the other;
+  - **the stop:** it lies down from the very point of its step it stopped at (the aim file's `DOWN` sections, [`turretArc`](#turretarc)).
+    Before, the DLL took each bone home by itself and a hoof could stay up on the way. It needs the DLL of 2026-12-27
+    or later; an older one plays the new walk and lies down the old way;
+  - `check_anim.py` has a new check for it, `hooves` (each hoof the right way round and on the ground when it carries weight):
+    0 failures in the 20 lying clips and the 22 turns and walks.
+  - **Tested in game** on 2026-12-27 (`C:\AoE3-UHC-WoLReal`, single player): every animation of the [unit's card](unit-animations.md) in
+    Bombard, and the cases listed under [`turretArc`](#turretarc).
 
 ![The gatling camel lying down, alive](media/gatlingCamelAlive-wol.gif)
 
-*Round 11 (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-24), a `GatlingCamelDeployed` selected. The camel turns to the
+*Rounds 11 and 13 (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-27), a `GatlingCamelDeployed` selected. The camel turns to the
 gunner, lays its chin on the ground, shakes off flies; he fires at a House and the camel ducks at each burst; then it
 is killed: it rolls onto its side with the gun, and he falls back. A map trigger plays the three gestures one after the
 other here; in a game one comes every half minute or so.* [Full video (MP4)](media/gatlingCamelAlive-wol.mp4). The control, the lying
@@ -16343,7 +16376,7 @@ clips and their cheers, one after the other by a map trigger (the gatling has on
 
 ![Both camels: walking, lying down, getting up](media/camelsWalk-wol.gif)
 
-*The same two, filmed on 2026-12-26: they walk to and fro, lie down by their tactic, and get up again: the rump first, the rider
+*The same two, filmed on 2026-12-27: they walk to and fro, lie down by their tactic, and get up again: the rump first, the rider
 back in the saddle.*
 [Full video (MP4)](media/camelsWalk-wol.mp4).
 
@@ -16355,7 +16388,7 @@ gun turns on its post while the camel keeps still; for the House behind, the cam
 
 ![The new gatling camel, deployed](media/gatlingCamelDeployed-wol.gif)
 
-*One `GatlingCamelDeployed`, selected, with `turretArc` (filmed on 2026-12-25), deployed by its tactic: the camel lies down, on its front
+*One `GatlingCamelDeployed`, selected, with `turretArc` (filmed on 2026-12-27), deployed by its tactic: the camel lies down, on its front
 knees first; the gunner gets off and swings the gun out over the camel's right side, cranks it, reloads where he stands
 (the empty magazine falls) and turns it to the next House, stepping round the post.*
 [Full video (MP4)](media/gatlingCamelDeployed-wol.mp4).
@@ -16472,11 +16505,11 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   - **Deployed, it moves, round 4** (JTMaston, 2026-11-27: "A slow moving animation is needed for deploy mode. Maybe
     the gunner pushing against the camel and barely moving it", and "the gun seems to be emitting the smoke rotated
     by 90 degrees"):
-    - **the walk:** a move order no longer leaves it still. The Bombard tactic gets `<speedmodifier>0.1667</speedmodifier>`
-      (1.25 a second, a sixth of its limbered 7.5; the deployed falconet's is 1.6) and its deployed idle as its walk,
+    - **the walk:** a move order no longer leaves it still. The Bombard tactic gets a `<speedmodifier>`
+      (1.25 a second then; since 2026-12-27 0.4 of its 5, 2 a second; the deployed falconet's is 1.6) and its deployed idle as its walk,
       jog and run anims. Over it the `turretArc` key shows the walk of the aim file's new `WALK` section
-      (aoe3-blender-tools' `tools/camel_walk.py`): the camel rises rump-high as in its turn (0.45 s) and walks in big
-      unhurried steps by diagonal pairs, a stride of 1.0 every 0.8 s, each hoof lifted 22 cm, its neck nodding; the
+      (aoe3-blender-tools' `tools/camel_walk.py`): the camel rises rump-high as in its turn (0.45 s) and walks in
+      unhurried steps, its neck nodding (by diagonal pairs then; since round 8 by the side, a stride of 1.6 every 0.8 s, for the 2 a second); the
       artillerist steps off his station to its left flank and walks beside it, leaning in, his left palm and shoulder
       on its side and the linstock low in his right hand. When it stops the camel kneels again (0.45 s) and he is back
       at his station. The steps follow the way the unit has gone, not the clock, so a planted hoof or foot stays put
@@ -16511,6 +16544,12 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
       shots with the gun turned, the reload, the turn beyond the arc, the walk, the idle, the three gestures and the death,
       seen frame by frame; limbered, getting up, the walk, the three bored clips, the four cheers and the death. Then 200 s of a skirmish
       against three European AIs, with no script error.
+  - **Round 8** (the user, 2026-12-27; approved in game): the hind hooves, the gait by the side and the stop of the
+    [gatling camel's round 13](#the-gatling-camel). And **a group stands farther apart:** `MEZamburak`'s obstruction radius goes from
+    0.49, the `Jamal`'s, to 0.99, the gatling camel's and the `Falconet`'s. At 0.49 a group of 12 stopped 0.9 m from each other
+    and the gunners stood inside the next camel. Now both camels keep 3.1 to 3.5 m on the move, and take their places
+    again after a corner in about the same time (measured with 12 of each, in Limber and in Bombard). It is one number for both
+    modes, so a group takes more room in Limber too, and a shot with an area hits fewer of them.
   - **Deaths:** unlimbered, the camel rolls onto its side and he falls back. Limbered, three of today's camel deaths play; the
     other five drove the cannon into the ground.
 - **The turning gun** (`turretArc`): the line below turns it on its swivel from +30 to +150. A target outside the
@@ -16519,7 +16558,7 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   turretArc MEZamburak art\WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon.aim
   ```
 - **What changes in `protoy.xml`:** `MEZamburak`'s anim file and tactics; `RotateInPlace`, so it turns in place
-  when unlimbered; the unlimber and limber buttons, as the falconet has them.
+  when unlimbered; the unlimber and limber buttons, as the falconet has them; `ObstructionRadiusX` and `Z`, 0.49 to 0.99 (round 8).
 - **ROF: a proposal.** The CannonAttack ROF goes from 4.0 to 5.0, the fire (2.0 s) plus the reload (3.0 s) as
   animated, for WoL's team to confirm.
 - **Checks:** every clip passed `check_anim.py`: 1222 checks, plus 80 for the unlimbered death and 179 for the
@@ -16533,25 +16572,25 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
 
 ![The zamburak cannon in WoL](media/zamburakCannon-wol.gif)
 
-*In WoL (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-25): unlimbered by its tactic, the camel lies down, on its front
+*In WoL (`C:\AoE3-UHC-WoLReal`, the pack and the key, filmed on 2026-12-27): unlimbered by its tactic, the camel lies down, on its front
 knees first, and he swings the gun out and takes his station. He fires at a House, plants his stick, swings the gun round
 to load it and back, and turns it to the next House on its swivel.* [Full video (MP4)](media/zamburakCannon-wol.mp4).
 
 ![The zamburak cannon, key off](media/zamburakCannon-wol-control.gif)
 
-*The same scene with the key off (filmed on 2026-12-25): at each House the lying camel turns its whole body at once, and the gun stays at
+*The same scene with the key off (filmed on 2026-12-27): at each House the lying camel turns its whole body at once, and the gun stays at
 +90.* [Full video (MP4)](media/zamburakCannon-wol-control.mp4).
 
 ![The zamburak cannon: the fuse, the recoil, the ball](media/zamburakFuse-wol.gif)
 
-*The shot up close (filmed on 2026-12-25): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
+*The shot up close (filmed on 2026-12-27): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
 kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round, holds the grey ball
 over the muzzle and pushes it in, while the camel chews and turns its head to watch.*
 [Full video (MP4)](media/zamburakFuse-wol.mp4).
 
 ![The zamburak cannon lying down, alive](media/zamburakAlive-wol.gif)
 
-*Round 6 (filmed on 2026-12-24), the zamburak selected: the camel turns to the artillerist, lays its chin on the ground, shakes off flies;
+*Rounds 6 and 8 (filmed on 2026-12-27), the zamburak selected: the camel turns to the artillerist, lays its chin on the ground, shakes off flies;
 he fires at a House and the camel ducks; then it is killed: it rolls onto its side with the cannon, he falls back, and
 his stick lies beside him. A map trigger plays the three gestures one after the other here.*
 [Full video (MP4)](media/zamburakAlive-wol.mp4). The control, the lying camel as it was:
@@ -16562,13 +16601,13 @@ In the saddle, beside the gatling camel (the walk, the bored clips, the cheers, 
 
 ![The zamburak cannon: deployed, it walks](media/turretArc-walk-zamburak-wol.gif)
 
-*Deployed, it gets two move orders (filmed on 2026-12-25): the camel rises, turns to its course and walks in big steps with the artillerist
-pushing at its left flank, then lies down again. A House appears off the gun's rest: the gun turns and fires.*
+*Deployed, it gets two move orders (filmed on 2026-12-27): the camel rises, turns to its course and walks by the side with the artillerist
+pushing at its left flank, then lies down again.*
 [Full video (MP4)](media/turretArc-walk-zamburak-wol.mp4). The smoke down the turned barrel: [turretArc's video](#turretarc).
 
 ![The zamburak cannon: the walk, key off](media/turretArc-walk-wol-control.gif)
 
-*The control, the same orders with the key off (filmed on 2026-12-25): the lying camel slides along and snaps to each new course.*
+*The control, the same orders with the key off (filmed on 2026-12-27): the lying camel slides along and snaps to each new course.*
 [Full video (MP4)](media/turretArc-walk-wol-control.mp4).
 
 - **Tested in WoL** (2026-11-26, single player, `C:\AoE3-UHC-WoLReal8`, the round branch's DLL), checked frame by
@@ -16609,8 +16648,9 @@ looked at the clips on 2026-12-25 and asked for the changes marked with that dat
 - **One mode (2026-12-25).** No Limber and no Bombard, as WoL's next patch has it. The pack's `coheteHowitzer.tactics`, which only these two units use, has the
   tactic `Limber` alone, not active, and `protoy.xml` loses the two buttons of the modes in both units. With the key
   `hideInactiveMode` no mode button is left.
-- **They walk as the `AbusGun` does (2026-12-25):** `MaxVelocity` 4 and `MaxRunVelocity` 6 (3 and 5 before). The `Cohete` also gets
-  its `TurnRate`, 18 (3 before, a cannon's), and its obstruction radius, 0.49 (0.99 before), which the `Mussak` had already.
+- **Their speed is WoL's own (2026-12-27):** `MaxVelocity` 3 and `MaxRunVelocity` 5. The pack no longer writes them, so a speed that WoL
+  changes later stays. In 0.14.0 the pack set the `AbusGun`'s, 4 and 6.
+- **They turn as the `AbusGun` does (2026-12-25):** the `Cohete` gets its `TurnRate`, 18 (3 before, a cannon's), and its obstruction radius, 0.49 (0.99 before), which the `Mussak` had already.
 - **On the move** the launcher lies on the right shoulder with its legs folded, as the Abus gunner carries his gun.
 - **Ready to fire** the two front legs stand on the ground, the tube rests on the shoulder and points up 20 degrees. After
   the shot he lowers the tube, takes a rocket from behind his hip, pushes it into the muzzle and lifts the tube again.
@@ -16626,7 +16666,7 @@ looked at the clips on 2026-12-25 and asked for the changes marked with that dat
 
 ![The Cohete and the Mussak fire, march and die with the pack](media/shoulderRockets-wol.gif)
 
-*In WoL (2026-12-26): a `Cohete`, a `Mussak` and, for comparison, an `AbusGun`, all selected. They fire at a barracks outside the picture, get a
+*In WoL (2026-12-27): a `Cohete`, a `Mussak` and, for comparison, an `AbusGun`, all selected. They fire at a barracks outside the picture, get a
 move order, fire again and are killed by a trigger.*
 [Full video (MP4)](media/shoulderRockets-wol.mp4).
 

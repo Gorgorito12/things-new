@@ -9988,6 +9988,7 @@ bool TurretMustTurn(const char* unit, const char* target);
 #include <windows.h>
 
 #include <cctype>
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
@@ -10083,8 +10084,10 @@ struct AimFile {
     std::vector<std::string> bones;
     std::vector<float> data;  // [dir 2][phase][bone][7]
     std::vector<float> rise;  // optional "RISE" after TURN: [dir 2][k][bone][7], the pose at lift (k + 1) / riseSteps
+    std::vector<float> down;  // optional "DOWN" 0: [dir 2][point][k][bone][7], as the walk's
   };
   int riseSteps = 0;          // 0: the rise and the settling blend the clip's pose straight to the step's
+  int turnDownPoints = 0, turnDownK = 0;  // 0: it settles through the rise's poses
   bool hasTurn = false;
   float turnStep = 30.0f;     // degrees of turn per step (a step: both diagonal pairs once)
   float turnRise = 0.3f;      // seconds
@@ -10100,6 +10103,8 @@ struct AimFile {
     std::vector<std::string> bones;
     std::vector<float> data;  // [point][bone][7]
     std::vector<float> rise;  // [k][bone][7]: the pose at lift (k + 1) / walkK
+    std::vector<float> down;  // optional "DOWN" 1: [point][k][bone][7], lying down from that point of the step: the
+                              // pose at lift (k + 1) / walkDownK, k < walkDownK - 1 (over them, the step's own)
   };
   bool hasWalk = false;
   float walkStride = 1.4f;    // model units the ground runs back in one cycle
@@ -10109,6 +10114,7 @@ struct AimFile {
   float walkFrom = 0.6f;      // rising, the step shows from this lift on (the legs unfold first)
   int walkPoints = 0;
   int walkK = 0;
+  int walkDownPoints = 0, walkDownK = 0;  // 0: it settles through the rise's poses
   std::vector<std::string> walkClips;  // lower case
   WalkPart walkBody, walkGunner, walkGun;
   // optional, "STND": the turn standing, before the unit deploys toward a target its gun would not reach: the pace and
@@ -10362,6 +10368,43 @@ bool ReadAim(AimFile& aim) {
       aim.walkPoints = static_cast<int>(points);
       aim.walkK = static_cast<int>(k);
       aim.hasWalk = true;
+      continue;
+    }
+    if (std::memcmp(&b[at], "DOWN", 4) == 0) {
+      at += 4;
+      if (!need(16) || u32() != 1) {
+        return false;
+      }
+      const std::uint32_t which = u32(), points = u32(), k = u32();
+      if (which > 1 || !(which == 0 ? aim.hasTurn : aim.hasWalk) || points < 2 || points > 256 || k < 2 || k > 256) {
+        return false;
+      }
+      auto readDown = [&](std::vector<float>& to, std::size_t bones) {
+        const std::size_t floats = (which == 0 ? 2u : 1u) * static_cast<std::size_t>(points) * (k - 1) * bones * 7u;
+        if (!need(floats * 4)) {
+          return false;
+        }
+        to.resize(floats);
+        std::memcpy(to.data(), &b[at], floats * 4);
+        at += floats * 4;
+        return true;
+      };
+      if (which == 0) {
+        if (!readDown(aim.turnBody.down, aim.turnBody.bones.size()) ||
+            !readDown(aim.turnGunner.down, aim.turnGunner.bones.size())) {
+          return false;
+        }
+        aim.turnDownPoints = static_cast<int>(points);
+        aim.turnDownK = static_cast<int>(k);
+      } else {
+        if (!readDown(aim.walkBody.down, aim.walkBody.bones.size()) ||
+            !readDown(aim.walkGunner.down, aim.walkGunner.bones.size()) ||
+            !readDown(aim.walkGun.down, aim.walkGun.bones.size())) {
+          return false;
+        }
+        aim.walkDownPoints = static_cast<int>(points);
+        aim.walkDownK = static_cast<int>(k);
+      }
       continue;
     }
     const bool band = std::memcmp(&b[at], "BAND", 4) == 0, setl = std::memcmp(&b[at], "SETL", 4) == 0;
@@ -10727,6 +10770,9 @@ float ShownHeading(const Turn& sh, std::int32_t now, float* lift, float* phase =
   return sh.from + sh.by * k;
 }
 
+// The turn is over and the body settles (from the point of the step it stopped at).
+bool Settling(const Turn& sh, std::int32_t now) { return sh.start >= 0 && now - sh.start >= sh.ms - sh.settle; }
+
 // A deployed unit walking (the aim file's WALK): display state only, kept per unit in game time by the world tick from
 // the unit's position (the simulation moves it at its tactic's speed); the screen reads it.
 struct Walk {
@@ -10741,6 +10787,9 @@ struct Walk {
   bool shownSet = false;
   bool deployed = false;        // the body last sampled one of the walk's clips
   bool logged = false;          // for the log: this walk's start told
+  bool down = false;            // it stopped while it stepped: it settles from that point of its step (DOWN)
+  bool over = false;            // it began to walk during a shown turn: the walk shows, not the turn
+  float turnWay = 0.0f;         // the way gone during the turn shown now
 };
 std::unordered_map<std::int32_t, Walk> g_walks;  // unit ID -> its walk (the units of a type with a WALK section)
 std::int32_t g_walkScanMs = -1000000;
@@ -10748,6 +10797,41 @@ std::int32_t g_walkScanMs = -1000000;
 float WalkLift(const Walk& w) {
   const float x = w.ramp <= 0.0f ? 0.0f : w.ramp >= 1.0f ? 1.0f : w.ramp;
   return x * x * (3.0f - 2.0f * x);
+}
+
+// The ramp whose lift is `lift` (the inverse of WalkLift).
+float RampOf(float lift) {
+  return lift <= 0.0f ? 0.0f : lift >= 1.0f ? 1.0f : 0.5f - std::sin(std::asin(1.0f - 2.0f * lift) / 3.0f);
+}
+
+// What a unit's legs showed when another motion of its body took over: a turn begun while it still walked or turned, a
+// walk begun during a turn. The new motion starts from there, at the same height, instead of from the unit lying down
+// (seen as one frame on the ground). Display only.
+struct Carry {
+  std::int32_t start = -1;     // game ms
+  std::int32_t ms = 0;         // how long the old pose fades
+  bool walk = false;           // the old motion: a walk, else a turn
+  bool settling = false;
+  int dir = 0;                 // a turn's way
+  float phase = 0.0f, lift = 0.0f;
+};
+std::unordered_map<std::int32_t, Carry> g_carries;  // unit ID -> its last carry
+
+const Carry* CarryOf(std::int32_t id, std::int32_t now) {
+  const auto it = g_carries.find(id);
+  return it == g_carries.end() || now < it->second.start || now >= it->second.start + it->second.ms ? nullptr : &it->second;
+}
+
+float CarryShare(const Carry& c, std::int32_t now) {
+  return Smooth(static_cast<float>(now - c.start) / static_cast<float>(c.ms));
+}
+
+void StartCarry(std::int32_t id, const Carry& c) {
+  if (c.lift > 0.0f && c.ms > 0) {
+    g_carries[id] = c;
+  } else {
+    g_carries.erase(id);
+  }
 }
 
 const Walk* WalkOf(std::int32_t id) {
@@ -11269,11 +11353,95 @@ void Nlerp(const float* a, const float* b, float w, float* out) {
   }
 }
 
+// How much of a part's pose is shown over what the pose holds already: `share`; and, for the motion that fades out under
+// another (Carry), its bones the other does not move (`other` lacks them) let go as the other comes in.
+struct Mix {
+  float share = 1.0f;
+  const std::vector<int>* other = nullptr;
+  float fade = 0.0f;
+  float of(int bone) const {
+    return other != nullptr && std::find(other->begin(), other->end(), bone) == other->end() ? 1.0f - fade : share;
+  }
+};
+
+void Current(const GrannyTransform* tr, float* p, float* q) {
+  const float none[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+  std::memcpy(p, (tr->flags & 1) != 0 ? tr->position : none, 3 * sizeof(float));
+  std::memcpy(q, (tr->flags & 2) != 0 ? tr->orientation : none, 4 * sizeof(float));
+}
+
+void Put(GrannyTransform* tr, const float* p, const float* q, float share) {
+  float cp[3], cq[4], out[4];
+  if (share < 1.0f) {
+    Current(tr, cp, cq);
+    Nlerp(cq, q, share, out);
+    for (int i = 0; i < 3; ++i) {
+      tr->position[i] = cp[i] + share * (p[i] - cp[i]);
+    }
+    std::memcpy(tr->orientation, out, sizeof out);
+  } else {
+    std::memcpy(tr->position, p, 3 * sizeof(float));
+    std::memcpy(tr->orientation, q, 4 * sizeof(float));
+  }
+  tr->flags |= 3;
+}
+
+// A part settling from where its step was: `step` the step's points [np][bone][7], `down` the poses on the way down from
+// `points` points of it [points][K - 1][bone][7]. From the step's own pose (lift 1) to the clip's (0), so a hoof on the
+// ground stays there and one in the air comes down.
+void PoseDown(void* pose, int first, int end, const std::vector<int>& bones, const float* step, int np, const float* down,
+              int points, int K, float phase, float lift, const Mix& mix) {
+  const std::size_t nb = bones.size();
+  auto row = [&](const float* table, int n, std::size_t stride, std::size_t offset, std::size_t b, float* p, float* q) {
+    const float f = phase * static_cast<float>(n);
+    const int i0 = static_cast<int>(f);
+    const float w = f - static_cast<float>(i0);
+    const float* a = &table[(static_cast<std::size_t>(i0 % n) * stride + offset + b) * 7];
+    const float* c = &table[(static_cast<std::size_t>((i0 + 1) % n) * stride + offset + b) * 7];
+    for (int i = 0; i < 3; ++i) {
+      p[i] = a[i] + w * (c[i] - a[i]);
+    }
+    Nlerp(a + 3, c + 3, w, q);
+  };
+  const float x = lift * static_cast<float>(K);
+  const int k = (std::min)(static_cast<int>(x), K - 1);
+  const float w = x - static_cast<float>(k);
+  for (std::size_t b = 0; b < nb; ++b) {
+    GrannyTransform* tr = bones[b] < first || bones[b] >= end ? nullptr : g_localTransform(pose, bones[b]);
+    if (tr == nullptr) {
+      continue;
+    }
+    float lp[3], lq[4], hp[3], hq[4], q[4];
+    if (k == 0) {
+      Current(tr, lp, lq);
+    } else {
+      row(down, points, static_cast<std::size_t>(K - 1) * nb, static_cast<std::size_t>(k - 1) * nb, b, lp, lq);
+    }
+    if (k == K - 1) {
+      row(step, np, nb, 0, b, hp, hq);
+    } else {
+      row(down, points, static_cast<std::size_t>(K - 1) * nb, static_cast<std::size_t>(k) * nb, b, hp, hq);
+    }
+    for (int i = 0; i < 3; ++i) {
+      lp[i] += w * (hp[i] - lp[i]);
+    }
+    Nlerp(lq, hq, w, q);
+    Put(tr, lp, q, mix.of(bones[b]));
+  }
+}
+
 void PoseTurnPart(void* pose, int first, int end, const AimFile& aim, const AimFile::TurnPart& part,
-                  const std::vector<int>& bones, int dir, float phase, float lift, bool standing) {
+                  const std::vector<int>& bones, int dir, float phase, float lift, bool standing, bool settling = false,
+                  const Mix& mix = {}) {
   const int np = standing ? aim.standPhases : aim.turnPhases;
   const std::size_t nb = part.bones.size();
   if (np < 2 || nb == 0 || bones.size() != nb || lift <= 0.0f) {
+    return;
+  }
+  if (settling && lift < 1.0f && !standing && aim.turnDownK > 1) {
+    const std::size_t down = static_cast<std::size_t>(aim.turnDownPoints) * (aim.turnDownK - 1) * nb * 7;
+    PoseDown(pose, first, end, bones, &part.data[static_cast<std::size_t>(dir) * np * nb * 7], np, &part.down[dir * down],
+             aim.turnDownPoints, aim.turnDownK, phase, lift, mix);
     return;
   }
   const float fp = phase * static_cast<float>(np);
@@ -11350,9 +11518,7 @@ void PoseTurnPart(void* pose, int first, int end, const AimFile& aim, const AimF
         oq[i] /= len;
       }
     }
-    std::memcpy(tr->position, op, sizeof op);
-    std::memcpy(tr->orientation, oq, sizeof oq);
-    tr->flags |= 3;
+    Put(tr, op, oq, mix.of(bone));
   }
 }
 
@@ -11360,11 +11526,16 @@ void PoseTurnPart(void* pose, int first, int end, const AimFile& aim, const AimF
 // settling, the part's rise poses (from the clip's) and a share of the point's offset from point 0 (rising: none until
 // walkFrom, all at 1, so the legs unfold before they step; settling: the lift's, so the stride folds over the settle).
 void PoseWalkPart(void* pose, int first, int end, const AimFile& aim, const AimFile::WalkPart& part,
-                  const std::vector<int>& bones, float phase, float lift, bool settling) {
+                  const std::vector<int>& bones, float phase, float lift, bool settling, const Mix& mix = {}) {
   const int np = aim.walkPoints, K = aim.walkK;
   const std::size_t nb = part.bones.size();
   if (np < 2 || K < 1 || nb == 0 || bones.size() != nb || lift <= 0.0f ||
       part.data.size() != static_cast<std::size_t>(np) * nb * 7 || part.rise.size() != static_cast<std::size_t>(K) * nb * 7) {
+    return;
+  }
+  if (settling && lift < 1.0f && aim.walkDownK > 1) {
+    PoseDown(pose, first, end, bones, part.data.data(), np, part.down.data(), aim.walkDownPoints, aim.walkDownK, phase,
+             lift, mix);
     return;
   }
   const float fp = phase * static_cast<float>(np);
@@ -11433,9 +11604,24 @@ void PoseWalkPart(void* pose, int first, int end, const AimFile& aim, const AimF
         oq[i] /= len;
       }
     }
-    std::memcpy(tr->position, op, sizeof op);
-    std::memcpy(tr->orientation, oq, sizeof oq);
-    tr->flags |= 3;
+    Put(tr, op, oq, mix.of(bone));
+  }
+}
+
+// The walk settles through its DOWN poses from the point it stopped at; without them, as before, by the way it stands.
+bool WalkSettles(const Walk& w, const AimFile& aim) { return aim.walkDownK > 1 ? w.down : !w.moving; }
+
+// The part's pose of the motion that fades out (Carry) under one that moves `other`'s bones, `fade` of the way in.
+void PoseCarry(void* pose, int first, int end, const AimFile& aim, const BoneMap& m, Role role, const Carry& c,
+               const std::vector<int>& other, float fade) {
+  const Mix mix{1.0f, &other, fade};
+  const bool body = role == Role::kBody;
+  if (c.walk) {
+    PoseWalkPart(pose, first, end, aim, body ? aim.walkBody : role == Role::kGun ? aim.walkGun : aim.walkGunner,
+                 body ? m.walkBody : role == Role::kGun ? m.walkGun : m.walkGunner, c.phase, c.lift, c.settling, mix);
+  } else if (role != Role::kGun) {
+    PoseTurnPart(pose, first, end, aim, body ? aim.turnBody : aim.turnGunner, body ? m.turnBody : m.turnGunner, c.dir,
+                 c.phase, c.lift, false, c.settling, mix);
   }
 }
 
@@ -11476,7 +11662,9 @@ void AfterSample(void* instance, int first, int count, void* pose) {
   const float rest = HomeOf(sh.aim);
   const std::int32_t gameNow = Now(world);
   const Turn* bodyTurn = TurnOf(sh.unitId);
-  const bool turning = bodyTurn != nullptr && Turning(*bodyTurn, gameNow);  // the body turns on screen: the gun rests
+  const Walk* walk = WalkOf(sh.unitId);
+  // the body turns on screen (the gun rests), unless the unit walked off meanwhile
+  const bool turning = bodyTurn != nullptr && Turning(*bodyTurn, gameNow) && (walk == nullptr || !walk->over);
   const float target =
       (!turning && !sh.home && sh.aimedAt >= 0 && gameNow - sh.aimedAt <= kAimHoldMs) ? sh.gameYaw : rest;
   LARGE_INTEGER now;
@@ -11517,6 +11705,27 @@ void AfterSample(void* instance, int first, int count, void* pose) {
   const void* skeleton = SkeletonOf(instance);
   const BoneMap& m = BonesFor(sh.aim, skeleton);
   const int end = first + count;
+  const AimFile& a = g_aims[sh.aim];
+  const Carry* carry = CarryOf(sh.unitId, gameNow);  // the motion this one took over from
+  const float share = carry == nullptr ? 1.0f : CarryShare(*carry, gameNow);
+  // the walk shows on the deployed idle, the shot and the reload; once it stops, on whatever plays next (it limbers, it
+  // dies) until the unit is down
+  auto walks = [&](const char* clip) {
+    return walk != nullptr && !turning && (IsWalkClip(a, clip) || (walk->ramp > 0.0f && !walk->moving));
+  };
+  auto turnLift = [&](const char* clip, float clock, float* phase, bool* settling) {
+    float lift = 0.0f;
+    ShownHeading(*bodyTurn, gameNow, &lift, phase);
+    *settling = Settling(*bodyTurn, gameNow);
+    if (carry != nullptr) {
+      lift = carry->lift + (1.0f - carry->lift) * lift;
+    }
+    if (IsDeathClip(clip)) {  // killed while it turns: it goes down as its death begins
+      lift = a.turnSettle > 0.0f ? lift * (1.0f - Smooth(clock / a.turnSettle)) : 0.0f;
+      *settling = *settling || gameNow - bodyTurn->start >= bodyTurn->rise;
+    }
+    return lift;
+  };
   switch (found->second.role) {
     case Role::kGun: {
       if (m.gun >= first && m.gun < end && turn != 0.0f) {
@@ -11528,11 +11737,15 @@ void AfterSample(void* instance, int first, int count, void* pose) {
           m.launchParent < end && m.gun >= 0 && ParentOf(skeleton, m.launchParent) == m.gun) {
         AimLaunchBone(pose, m.launchParent, m.launch, ahead);
       }
-      const Walk* wk = WalkOf(sh.unitId);
       float clock = 0.0f;
-      if (wk != nullptr && !turning && !m.walkGun.empty() && IsWalkClip(g_aims[sh.aim], PlayingClip(instance, &clock))) {
-        PoseWalkPart(pose, first, end, g_aims[sh.aim], g_aims[sh.aim].walkGun, m.walkGun,
-                     WalkPhase(*wk, g_aims[sh.aim]), WalkLift(*wk), !wk->moving);
+      static const std::vector<int> kNone;
+      const bool on = !m.walkGun.empty() && walks(PlayingClip(instance, &clock));
+      if (carry != nullptr && carry->walk && !m.walkGun.empty()) {
+        PoseCarry(pose, first, end, a, m, Role::kGun, *carry, on ? m.walkGun : kNone, share);
+      }
+      if (on) {
+        PoseWalkPart(pose, first, end, a, a.walkGun, m.walkGun, WalkPhase(*walk, a), WalkLift(*walk), WalkSettles(*walk, a),
+                     Mix{share});
       }
       break;
     }
@@ -11540,16 +11753,18 @@ void AfterSample(void* instance, int first, int count, void* pose) {
       // the turn beyond the arc: the model shows the heading of the shown turn, the simulation's being ahead of it
       const char* unit = turning ? UnitById(world, sh.unitId) : nullptr;
       if (unit != nullptr) {
-        float lift = 0.0f, phase = 0.0f;
-        const float shown = ShownHeading(*bodyTurn, gameNow, &lift, &phase);
-        float bodyClock = 0.0f;
-        if (IsDeathClip(PlayingClip(instance, &bodyClock))) {
-          lift = 0.0f;  // killed while it turns: its death plays as it is, only the heading still eases round
-        }
+        float phase = 0.0f, bodyClock = 0.0f;
+        bool settling = false;
+        const float shown = ShownHeading(*bodyTurn, gameNow, nullptr);
+        const char* clip = PlayingClip(instance, &bodyClock);
+        const float lift = turnLift(clip, bodyClock, &phase, &settling);
         const bool standing = bodyTurn->deploy != nullptr;
-        const AimFile& a = g_aims[sh.aim];
-        PoseTurnPart(pose, first, end, a, standing ? a.standBody : a.turnBody, standing ? m.standBody : m.turnBody,
-                     bodyTurn->by < 0.0f, phase, lift, standing);
+        const std::vector<int>& bones = standing ? m.standBody : m.turnBody;
+        if (carry != nullptr) {
+          PoseCarry(pose, first, end, a, m, Role::kBody, *carry, bones, share);
+        }
+        PoseTurnPart(pose, first, end, a, standing ? a.standBody : a.turnBody, bones, bodyTurn->by < 0.0f, phase, lift,
+                     standing, settling, Mix{share});
         if (m.root >= first && m.root < end) {
           const float sim = HeadingOf(reinterpret_cast<const float*>(unit + 0x20));
           const float fix = Wrap(shown - sim);
@@ -11563,14 +11778,16 @@ void AfterSample(void* instance, int first, int count, void* pose) {
       if (unit == nullptr) {
         auto w = g_walks.find(sh.unitId);
         float clock = 0.0f;
-        const bool on = w != g_walks.end() && IsWalkClip(g_aims[sh.aim], PlayingClip(instance, &clock));
+        const char* clip = PlayingClip(instance, &clock);
         if (w != g_walks.end()) {
-          w->second.deployed = on;
+          w->second.deployed = IsWalkClip(a, clip);
         }
-        if (on) {
-          const Walk& wk = w->second;
-          PoseWalkPart(pose, first, end, g_aims[sh.aim], g_aims[sh.aim].walkBody, m.walkBody,
-                       WalkPhase(wk, g_aims[sh.aim]), WalkLift(wk), !wk.moving);
+        if (walks(clip)) {
+          if (carry != nullptr) {
+            PoseCarry(pose, first, end, a, m, Role::kBody, *carry, m.walkBody, share);
+          }
+          PoseWalkPart(pose, first, end, a, a.walkBody, m.walkBody, WalkPhase(*walk, a), WalkLift(*walk),
+                       WalkSettles(*walk, a), Mix{share});
         }
         const char* u = w == g_walks.end() ? nullptr : UnitById(world, sh.unitId);
         if (u != nullptr && w->second.shownSet && m.root >= first && m.root < end) {
@@ -11595,18 +11812,24 @@ void AfterSample(void* instance, int first, int count, void* pose) {
         }
         PoseGunner(pose, end, g_aims[sh.aim], m, clip, clock, modelYaw, sh.dir, sh.settle);
       }
-      const Walk* wk = WalkOf(sh.unitId);
-      if (wk != nullptr && !turning && IsWalkClip(g_aims[sh.aim], clip)) {  // he walks beside it, pushing
-        PoseWalkPart(pose, first, end, g_aims[sh.aim], g_aims[sh.aim].walkGunner, m.walkGunner,
-                     WalkPhase(*wk, g_aims[sh.aim]), WalkLift(*wk), !wk->moving);
+      if (walks(clip)) {  // he walks beside it, pushing
+        if (carry != nullptr) {
+          PoseCarry(pose, first, end, a, m, Role::kGunner, *carry, m.walkGunner, share);
+        }
+        PoseWalkPart(pose, first, end, a, a.walkGunner, m.walkGunner, WalkPhase(*walk, a), WalkLift(*walk),
+                     WalkSettles(*walk, a), Mix{share});
       }
-      if (turning && !IsDeathClip(clip)) {  // he steps round with the body
-        float lift = 0.0f, phase = 0.0f;
-        ShownHeading(*bodyTurn, gameNow, &lift, &phase);
+      if (turning) {  // he steps round with the body
+        float phase = 0.0f;
+        bool settling = false;
+        const float lift = turnLift(clip, clock, &phase, &settling);
         const bool standing = bodyTurn->deploy != nullptr;
-        const AimFile& a = g_aims[sh.aim];
-        PoseTurnPart(pose, first, end, a, standing ? a.standGunner : a.turnGunner,
-                     standing ? m.standGunner : m.turnGunner, bodyTurn->by < 0.0f, phase, lift, standing);
+        const std::vector<int>& bones = standing ? m.standGunner : m.turnGunner;
+        if (carry != nullptr) {
+          PoseCarry(pose, first, end, a, m, Role::kGunner, *carry, bones, share);
+        }
+        PoseTurnPart(pose, first, end, a, standing ? a.standGunner : a.turnGunner, bones, bodyTurn->by < 0.0f, phase, lift,
+                     standing, settling, Mix{share});
       }
       break;
     }
@@ -11625,8 +11848,26 @@ void StartTurn(const char* unit, std::int32_t id, int aim, float by) {
   if (under && std::fabs(Wrap(to - (sh.from + sh.by))) < 3.0f) {
     return;
   }
-  const float from = under ? ShownHeading(sh, now, nullptr) : heading;
+  Carry was;
+  const float from = under ? ShownHeading(sh, now, &was.lift, &was.phase) : heading;
+  was.start = now;
+  was.settling = Settling(sh, now);
+  was.dir = sh.by < 0.0f;
+  const auto walked = g_walks.find(id);
+  if (walked != g_walks.end() && (!under || walked->second.over)) {  // it still stands from its walk
+    was.walk = true;
+    was.settling = WalkSettles(walked->second, g_aims[aim]);
+    was.lift = WalkLift(walked->second);
+    was.phase = WalkPhase(walked->second, g_aims[aim]);
+  }
   sh = TurnFor(aim, from, Wrap(to - from), now);
+  was.ms = sh.rise;
+  StartCarry(id, was);
+  if (walked != g_walks.end()) {
+    Walk& w = walked->second;
+    w.ramp = w.dist = w.turnWay = 0.0f;
+    w.down = w.over = false;
+  }
   g_uhcTurnCount = static_cast<std::int32_t>(g_turns.size());
   if (g_log && g_logLines < kMaxLogLines) {
     ++g_logLines;
@@ -11767,6 +12008,7 @@ void TickCourses(char* world, std::int32_t now) {
 }
 
 // The deployed walk's state of each unit of a type with a WALK section, from its position (display only).
+constexpr float kWalksOff = 0.25f;          // metres gone during a shown turn: the unit was ordered off
 constexpr float kMountedRate = 360.0f;      // degrees a second the shown heading follows a mounted unit's
 constexpr std::int32_t kWalkScanMs = 1000;  // new units of those types are found this often (game time)
 
@@ -11817,21 +12059,47 @@ void TickWalks(char* world, std::int32_t now) {
       continue;
     }
     w.moving = d > 1e-4f && d < 5.0f && w.deployed;  // a jump (a teleport) is not a walk
-    if (w.moving) {
+    const Turn* turn = TurnOf(it->first);
+    const bool turning = turn != nullptr && Turning(*turn, now);
+    if (!turning) {
+      w.over = false;
+      w.turnWay = 0.0f;
+    } else if (w.moving && !w.over && (w.turnWay += d) > kWalksOff) {  // ordered off while it turns: it walks from there
+      Carry was;
+      ShownHeading(*turn, now, &was.lift, &was.phase);
+      was.start = now;
+      was.ms = static_cast<std::int32_t>(a.walkRise * 1000.0f + 0.5f);
+      was.settling = Settling(*turn, now);
+      was.dir = turn->by < 0.0f;
+      StartCarry(it->first, was);
+      w.over = true;
+      w.ramp = RampOf(was.lift);
+      w.dist = 0.0f;
+      w.down = false;
+    }
+    const bool down = a.walkDownK > 1;
+    if (turning && !w.over) {  // the turn shows: the walk begins after it
+      w.ramp = w.dist = 0.0f;
+      w.down = false;
+    } else if (w.moving) {
       w.ramp = a.walkRise > 0.0f ? std::fmin(1.0f, w.ramp + dt / a.walkRise) : 1.0f;
-      if (WalkLift(w) >= a.walkFrom) {
+      if (w.ramp >= 1.0f) {
+        w.down = false;
+      }
+      if (down ? w.ramp >= 1.0f : WalkLift(w) >= a.walkFrom) {
         w.dist += d;   // the step counts the way gone once the legs have unfolded
       }
     } else {
+      w.down = w.down || w.ramp >= 1.0f;  // from its step; stopped as it rises, it goes back as it came
       w.ramp = a.walkSettle > 0.0f ? std::fmax(0.0f, w.ramp - dt / a.walkSettle) : 0.0f;
       if (w.ramp <= 0.0f) {
         w.dist = 0.0f;
+        w.down = false;
       }
     }
     // the shown heading: the turn's while it turns; deployed, it follows the simulation's at the walk's rate
     const float sim = HeadingOf(reinterpret_cast<const float*>(unit + 0x20));
-    const Turn* turn = TurnOf(it->first);
-    if (turn != nullptr && Turning(*turn, now)) {
+    if (turning && !w.over) {
       w.shown = ShownHeading(*turn, now, nullptr);
       w.shownSet = true;
     } else if (!w.shownSet || d >= 5.0f) {
@@ -11899,6 +12167,9 @@ void Tick(char* world, std::int32_t) {
     }
     MapInstances(unit, it->second.aim);
     ++it;
+  }
+  for (auto it = g_carries.begin(); it != g_carries.end();) {
+    it = CarryOf(it->first, now) == nullptr ? g_carries.erase(it) : std::next(it);
   }
   for (auto it = g_turns.begin(); it != g_turns.end();) {  // simulation state: by game time and unit only
     // ended, the unit gone, from another game (a game time before its start), or the tactic change it leads to dropped
@@ -12330,6 +12601,9 @@ Outcome ApplyTurretArc(const Config& config) {
       if (aim.riseSteps > 0) {
         Log(L"turretArc: %hs: it rises and settles through %d poses", aim.proto.c_str(), aim.riseSteps);
       }
+      if (aim.turnDownK > 1) {
+        Log(L"turretArc: %hs: it settles from %d points of its step", aim.proto.c_str(), aim.turnDownPoints);
+      }
     }
     if (aim.hasStand) {
       Log(L"turretArc: %hs: before it deploys toward a target beyond its gun it turns standing, %.0f degrees a second in "
@@ -12344,6 +12618,9 @@ Outcome ApplyTurretArc(const Config& config) {
           static_cast<unsigned>(aim.walkBody.bones.size()), static_cast<unsigned>(aim.walkGunner.bones.size()),
           static_cast<unsigned>(aim.walkGun.bones.size()), static_cast<double>(aim.walkRate),
           static_cast<double>(aim.walkSettle), static_cast<unsigned>(aim.walkClips.size()));
+      if (aim.walkDownK > 1) {
+        Log(L"turretArc: %hs: walking, it lies down from %d points of its step", aim.proto.c_str(), aim.walkDownPoints);
+      }
     }
     g_aims.push_back(std::move(aim));
   }
@@ -12555,7 +12832,7 @@ Contract: [groupKeepsPace](../porting-to-another-dll.md#groupkeepspace).
 
 Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `TowTurnGroupWay` `0x480FC2` (32 B), `TowTurnMemberPace` `0x4F9BCB` (12 B), `TowTurnPace` `0x4FA335` (10 B), `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `GroupPlaceSlots` `0x4FBBE5` (13 B), `GroupAheadPace` `0x6A9DAA` (23 B), `TowTurnAheadPace` `0x6A9DC5` (12 B), `GroupHoldMember` `0x9DF2FD` (24 B).
+Sites: `GroupWaitPace` `0x4FAAA5` (16 B), `GroupAssignSlots` `0x4FB50D` (7 B), `GroupPlaceSlots` `0x4FBBE5` (13 B), `GroupAheadPace` `0x6A9DAA` (23 B), `GroupHoldMember` `0x9DF2FD` (24 B).
 
 ### src/features/groupkeepspace.cpp
 
@@ -12578,10 +12855,11 @@ Sites: `TowTurnGroupWay` `0x480FC2` (32 B), `TowTurnMemberPace` `0x4F9BCB` (12 B
 // three corners, until all walk in step again after a turn of 90 degrees): 3.2 to 3.3 s before for the gatling camels,
 // 0.3 to 2.6 s now; MEZamburak 1.8 to 2.1 s before, 0.4 to 1.5 s now; Jamal, for comparison, 1.7 to 2.8 s or not before
 // the next order.
+// A unit with a tactic Limber counts as listed only while it is in it: deployed, it moves in a group as the game's own cannons do,
+// in every respect, and so does the whole group while one of its members is deployed.
 // A group with a team in it that stands ahead of its unit (towTurn, or `inTow` for a team that is one model with its piece)
-// keeps its rows farther apart, also beside other units: SpreadRows.
+// keeps its rows farther apart while that unit is in tow, also beside other units: SpreadRows.
 // Hooks: hooks/grouppace_hooks.asm.
-#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -12594,7 +12872,6 @@ Sites: `TowTurnGroupWay` `0x480FC2` (32 B), `TowTurnMemberPace` `0x4F9BCB` (12 B
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
-#include "../memberstep.h"
 #include "../patch.h"
 #include "../unittypes.h"
 #include "towbend.h"
@@ -12622,9 +12899,6 @@ constexpr float kLongTeam = 1.0f;                  // metres ahead of its unit: 
 constexpr float kNose = 1.5f, kTail = 2.6f;        // metres: the horse ahead of that point, and the piece behind its unit
 constexpr float kBody = 0.7f, kRoom = 0.4f;        // the same for any other unit, and the air between two rows
 constexpr float kRow = 0.8f;                       // metres: places nearer to each other than this are in one row
-constexpr float kSlow = 2.0f;                      // metres a second: under this pace the game's half more is too little
-constexpr float kHurry = 1.0f;                     // of its pace more for each metre from its place, up to twice as fast
-constexpr float kAhead = 0.3f, kWaits = 0.4f;      // metres ahead of its place, and the share of its pace it goes at then
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
 
 // How far a unit's model goes from the unit's spot: ahead of it and behind it. ahead 0: any unit without a team.
@@ -12662,6 +12936,13 @@ bool Listed(const char* unit) {
   return entry->second;
 }
 
+// In its tactic Limber, or in any if it has none of that name.
+bool InTow(const char* unit) {
+  const char* manager = Field<const char*>(unit, 0x58);
+  return manager != nullptr && uhc::towbend::InTow(unit, manager);
+}
+
+// The units of a group that the key moves its own way: listed, and not deployed.
 bool AllListed(const std::int32_t* ids, std::int32_t count) {
   const char* game = *reinterpret_cast<const char* const*>(kGameGlobal);
   const char* world = game == nullptr ? nullptr : Field<const char*>(game, 0x13C);
@@ -12678,7 +12959,7 @@ bool AllListed(const std::int32_t* ids, std::int32_t count) {
     if (unit == nullptr || Field<std::int32_t>(unit, 0x10) != id) {
       continue;  // a dead member, not yet out of the list
     }
-    if (!Listed(unit)) {
+    if (!Listed(unit) || !InTow(unit)) {
       return false;
     }
     any = true;
@@ -12686,18 +12967,20 @@ bool AllListed(const std::int32_t* ids, std::int32_t count) {
   return any;
 }
 
-// The model of a unit with a team, 0 ahead for any other: towTurn's, or that of inTow while the unit is in tow.
+// The model of a unit with its team, towTurn's or that of inTow; 0 ahead for any other unit, and for a deployed one.
 Length TeamLength(const char* unit) {
+  if (!InTow(unit)) {
+    return {0.0f, kBody};
+  }
   const float reach = uhc::towturn::Reach(unit);
   if (reach > kLongTeam) {
     return {reach + kNose, kTail};
   }
   const char* proto = g_tows.empty() ? nullptr : Field<const char*>(unit, 0x5C);
   const char* name = proto == nullptr ? nullptr : Field<const char*>(proto, 0x10);
-  const char* manager = Field<const char*>(unit, 0x58);
   for (const Tow& tow : g_tows) {
-    if (name != nullptr && manager != nullptr && _stricmp(tow.proto.c_str(), name) == 0) {
-      return uhc::towbend::InTow(unit, manager) ? tow.length : Length{0.0f, kBody};
+    if (name != nullptr && _stricmp(tow.proto.c_str(), name) == 0) {
+      return tow.length;
     }
   }
   return {0.0f, kBody};
@@ -12706,34 +12989,6 @@ Length TeamLength(const char* unit) {
 struct Place {
   float x, z;
 };
-
-using MemberPaceFn = float(__thiscall*)(const char* group, const char* unit);
-using GroupWayFn = const float*(__thiscall*)(const char* group);
-const auto kMemberPace = reinterpret_cast<MemberPaceFn>(uhc::sites::kTowTurnMemberPace.va);
-const auto kGroupWay = reinterpret_cast<GroupWayFn>(uhc::sites::kTowTurnGroupWay.va);
-
-// A unit behind its place goes a quarter to a half faster in the game. At the pace of a camel that is led to its new
-// post, 1.25 m/s, that is half a metre a second, and a group that turned walks askew for 10 s: here it may go twice as fast, and the one
-// ahead of the row waits for it more.
-void Hurry(const char* group, char* unit, float*, float* pace, const char* place) {
-  if (*pace <= 0.0f || !Listed(unit) || uhc::towturn::Reach(unit) > 0.0f) {
-    return;
-  }
-  const float own = kMemberPace(group, unit);
-  if (own > kSlow) {
-    return;
-  }
-  const float x = Field<float>(place, 0x18) - Field<float>(unit, 0x14), z = Field<float>(place, 0x20) - Field<float>(unit, 0x1C);
-  const float* way = kGroupWay(group);
-  const float behind = x * way[0] + z * way[2];
-  if (behind < -kAhead) {  // the game: six tenths
-    *pace = *pace < kWaits * own ? *pace : kWaits * own;
-  } else if (behind > 0.0f) {
-    const float more = kHurry * std::hypot(x, z);
-    const float hurried = own * (1.0f + (more < 1.0f ? more : 1.0f));
-    *pace = hurried > *pace ? hurried : *pace;
-  }
-}
 
 // The rows of a group with teams in it, far enough apart: the game puts them some 3.2 m from each other, a piece with its
 // horse is 6.5 m long, and the horse would walk in the piece before it. `deep` is each place along the group's way and
@@ -12772,7 +13027,7 @@ void SpreadRows(const float* deep, const Length* length, std::int32_t count, flo
 
 }  // namespace
 
-// 1: every member of the group is listed.
+// 1: every member of the group is listed and none is deployed.
 extern "C" int __stdcall UhcGroupKeepsPace(const char* group) {
   return AllListed(Field<const std::int32_t*>(group, 0x98), Field<std::int32_t>(group, 0x9C)) ? 1 : 0;
 }
@@ -12798,7 +13053,7 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
   const Place ahead = {Field<float>(group, 0x20), Field<float>(group, 0x28)};  // the group's way
   float deep[kMaxSlots];
   Length length[kMaxSlots];
-  bool teams = false, slow = true;
+  bool teams = false;
   for (std::int32_t i = 0; i < count; ++i) {
     const std::int32_t id = Field<std::int32_t>(placed, i * kSlotSize);
     const char* unit = id < 0 || (id & 0x3FFFF) >= Field<std::int32_t>(world, 0x10)
@@ -12814,7 +13069,6 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
     deep[i] = (slots[0][i].x - centre.x) * ahead.x + (slots[0][i].z - centre.z) * ahead.z;
     length[i] = TeamLength(unit);
     teams = teams || length[i].ahead > 0.0f;
-    slow = slow && kMemberPace(group, unit) <= kSlow;
   }
   if (!listed && !teams) {
     return;
@@ -12862,8 +13116,7 @@ extern "C" void __stdcall UhcGroupNearSlots(char* group) {
       total(turned);
     }
   }
-  // A slow group has time to be looked at: a row side by side stays one, as a team's does, and is no file after a turn.
-  const int turned = listed && !teams && !slow && sum[1] < kTurnedShare * sum[0] ? 1 : 0;
+  const int turned = listed && !teams && sum[1] < kTurnedShare * sum[0] ? 1 : 0;
   std::int32_t ids[kMaxSlots];
   for (std::int32_t i = 0; i < count; ++i) {
     ids[i] = Field<std::int32_t>(placed, holds[turned][i] * kSlotSize);
@@ -12907,10 +13160,8 @@ Outcome ApplyGroupKeepsPace(const Config& config) {
     return Outcome::kFailed;
   }
   if (!VerifyAll("groupKeepsPace", {&sites::kGroupWaitPace, &sites::kGroupAheadPace, &sites::kGroupAssignSlots,
-                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember, &sites::kTowTurnMemberPace,
-                                   &sites::kTowTurnGroupWay}) ||
+                                   &sites::kGroupPlaceSlots, &sites::kGroupHoldMember}) ||
       !OnDatabaseLoad(&ResetForDataLoad) || !AddEvenPace("groupKeepsPace", &Listed) ||
-      !AddMemberStep("groupKeepsPace", &Hurry) ||
       !WriteJmp(0x004FAAA5, reinterpret_cast<const void*>(&UhcGroupWaitPaceHook), 0x10) ||
       !WriteJmp(0x006A9DAF, reinterpret_cast<const void*>(&UhcGroupAheadPaceHook), 6) ||
       !WriteCall(0x004FB50F, reinterpret_cast<const void*>(&UhcGroupAssignHook)) ||
@@ -13038,128 +13289,6 @@ namespace uhc::towturn {
 float Reach(const char* unit);
 
 }  // namespace uhc::towturn
-```
-
-### src/memberstep.cpp
-
-```cpp
-// The shared hook on the step of a group's member: see memberstep.h. The hooks: hooks/memberstep_hooks.asm.
-#include "memberstep.h"
-
-#include "generated/sites.h"
-#include "patch.h"
-
-extern "C" {
-void UhcMemberStepHook();
-void UhcMemberStepAheadHook();
-}
-
-namespace {
-
-constexpr int kMost = 4;
-uhc::MemberStep g_steps[kMost];
-int g_count = 0;
-
-}  // namespace
-
-extern "C" void __stdcall UhcMemberStep(const char* group, char* unit, float* way, float* pace, const char* place) {
-  for (int i = 0; i < g_count; ++i) {
-    g_steps[i](group, unit, way, pace, place);
-  }
-}
-
-namespace uhc {
-
-bool AddMemberStep(const char* feature, MemberStep step) {
-  if (g_count == kMost) {
-    return false;
-  }
-  if (g_count == 0 &&
-      (!VerifyAll(feature, {&sites::kTowTurnPace, &sites::kTowTurnAheadPace}) ||
-       !WriteJmp(sites::kTowTurnPace.va, reinterpret_cast<const void*>(&UhcMemberStepHook), 6) ||
-       !WriteJmp(sites::kTowTurnAheadPace.va, reinterpret_cast<const void*>(&UhcMemberStepAheadHook), 6))) {
-    return false;
-  }
-  g_steps[g_count++] = step;
-  return true;
-}
-
-}  // namespace uhc
-```
-
-### src/memberstep.h
-
-```cpp
-// The step of a member of a moving group, in FUN_004FA03B: at 0x4FA335, and at 0x6A9DC5 for a member ahead of its place.
-// The game has chosen the way it goes and its pace; a key may change both. This is the simulation: decide from the
-// state of the world alone, never from what is drawn.
-#pragma once
-
-namespace uhc {
-
-// `way` is the unit vector it steps along (toward its place, or along the group's way when it is ahead of it), `pace` its
-// speed in metres a second, `place` its entry in the group: the place is at +18h, +1Ch, +20h.
-using MemberStep = void (*)(const char* group, char* unit, float* way, float* pace, const char* place);
-
-// Writes both hooks the first time (after checking the stock bytes) and adds the key's step. They run in the order added.
-bool AddMemberStep(const char* feature, MemberStep step);
-
-}  // namespace uhc
-```
-
-### src/hooks/memberstep_hooks.asm
-
-```asm
-; The shared hooks on the step of a group's member (FUN_004FA03B): see memberstep.h. Each is entered through a jmp written
-; over the stock code and leaves through an explicit jmp to a verified continuation.
-.686
-.model flat, c
-option casemap :none
-
-include common.inc
-
-UhcMemberStep PROTO STDCALL grp:DWORD, unit:DWORD, way:DWORD, pace:DWORD, place:DWORD
-
-.data
-paceNext    dd 004FA33Bh    ; fld [esp+14h]
-aheadNext   dd 006A9DCBh    ; fmul [edx+104h]
-
-.code
-
-; Replaces mov ebx,[0C66234h] (6 bytes) at 0x4FA335: ESI = the group, EBP = the member, [esp+14h] its pace,
-; [esp+34h] its entry in the group (its place at +18h), [esp+38h] the unit vector it steps along. The x87 stack is empty; EAX, ECX, EDX and the flags are dead at 0x4FA33B.
-UhcMemberStepHook PROC
-    TRACE_ONCE "member step (0x4FA335)"
-    lea eax, [esp+14h]
-    lea ecx, [esp+38h]
-    push dword ptr [esp+34h]            ; its place in the group
-    push eax
-    push ecx
-    push ebp
-    push esi
-    call UhcMemberStep
-    mov ebx, dword ptr ds:[0C66234h]    ; stolen
-    jmp paceNext
-UhcMemberStepHook ENDP
-
-; Replaces mov edx,[ebx] / fld [esp+14h] (6 bytes) at 0x6A9DC5, the same for a member ahead of its slot, which
-; steps along the group's way and not toward its place. EBX is kept by
-; the call; EAX, ECX and the flags are dead at 0x6A9DCB.
-UhcMemberStepAheadHook PROC
-    lea eax, [esp+14h]
-    lea ecx, [esp+38h]
-    push dword ptr [esp+34h]            ; its place in the group
-    push eax
-    push ecx
-    push ebp
-    push esi
-    call UhcMemberStep
-    mov edx, dword ptr [ebx]            ; stolen
-    fld dword ptr [esp+14h]             ; stolen
-    jmp aheadNext
-UhcMemberStepAheadHook ENDP
-
-END
 ```
 
 ## hitchToMove
