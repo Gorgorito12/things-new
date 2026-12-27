@@ -9351,7 +9351,8 @@ fixed too, and the chat's text stands where a column of the queue goes.
   view: screen height minus the panel root's top, stored at `0x44FC12`. The hook leaves the 0 already there.
 - **Nothing selected.** From Direct3D's Present, as `techGadgets`: with no unit in the selection (`[0x4051B6(game)+8]`)
   the named gadgets that show are hidden, and shown again with the next selection. The command panel needs a selected
-  unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. The
+  unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. An
+  empty native socket with `nativePreview` counts too: the key asks `UhcNpChooserPreview`, as the panel's chooser does. The
   screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
   skips a gadget the key hides.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
