@@ -24,9 +24,10 @@ What it is
     plain stick, at 0.70 s. The fuse burns on the vent with sparks and a thread of smoke while he takes the
     stick away and turns his head aside, and the gun fires at 1.40 s. The muzzle jumps 15 degrees and the
     kneeling camel rocks 4 degrees away from the shot; both settle before the reload.
-    To reload (3.0 s) he sticks the linstock in the ground and pushes the gun round through its back until the
-    muzzle points at him. He loads the charge and the ball by hand from the pouch at his hip, showing the ball
-    over the muzzle before he pushes it in. Then he pushes the gun back to its rest and takes the linstock up.
+    To reload (4.0 s since 2026-12-27, 3.0 s before) he sticks the linstock in the ground and pushes the gun round
+    through its back until the muzzle points at him. He takes the ball from the pouch at his hip, shows it over the
+    muzzle and pushes it in by hand, in one go (the powder charge before it is gone, and the ball is the bore's size).
+    Then he pushes the gun back to its rest and takes the linstock up.
     The kneeling camel is alive meanwhile: it breathes, ducks its head with its ears back at the shot, and in the
     reload chews its cud, flicks its ears and turns its head to watch the gun. Left idle, it looks at the artillerist,
     lays its head on the ground or shakes off flies.
@@ -74,17 +75,20 @@ How far apart a group stands (2026-12-27, the user's choice)
   move. It is one number for both modes: a group takes more room in Limber too, and a shot with an area hits fewer of
   them. To keep WoL's, put 0.4900 back in <ObstructionRadiusX> and <ObstructionRadiusZ>.
 
-A PROPOSAL FOR WARS OF LIBERTY'S TEAM: the ROF
-- The pack sets MEZamburak's CannonAttack ROF from 4.0 to 5.0. That is the fire (2.0 s) and the reload (3.0 s) as
-  animated.
-- Keep 4.0 instead and the game cuts the reload short. Tell us the number you want and we fit the reload to it.
+A PROPOSAL FOR WARS OF LIBERTY'S TEAM: the ROF and the damage
+- The pack sets MEZamburak's CannonAttack ROF from 4.0 to 6.0. That is the fire (2.0 s) and the reload (4.0 s) as
+  animated. Until 2026-12-27 it was 5.0, with a reload of 3.0 s that looked hurried.
+- It sets its damage from 35 to 42, so it does as much a second as it did with 35 every 5 s (7). WoL's own zamburak,
+  with 35 every 4 s, does 8.75: 52.5 would match it.
+- Keep a shorter ROF instead and the game cuts the reload short. Tell us the numbers you want and we fit the reload to
+  them.
 
 Files it adds
   art\WoL\units\cavalry_ranged\zamburak_cannon\
       zamburak_cannon_camel.gr2        the zamburak's camel without its swivel gun; bone_turret on its withers
                                        carries the launch point and the muzzle
-      zamburak_cannon_gun.gr2          the cannon, its swivel and fork, the linstock (bone_match: its tip), the
-                                       charge and the ball
+      zamburak_cannon_gun.gr2          the cannon, its swivel and fork, the linstock (bone_match: its tip) and
+                                       the ball
       zamburak_cannon_camel_dead.gr2   the camel with the cannon (limbered) built in: the limbered deaths
       zamburak_cannon_camel_*.gr2, _gun_*.gr2, _rider_*.gr2   the clips of the camel, the cannon and the rider
       zamburak_cannon_camel_*.gr2.precomp   the tag files of the camel's clips (ATTACHPOINT, HEAD, ...)
@@ -100,7 +104,8 @@ Files it adds
                                        <turret tracking="always" maxTurnAnglePerSecond="100">60</turret>, read by
                                        the turretArc key and ignored by the game
 File it changes
-  data\protoy.xml                      MEZamburak: <AnimFile>, <Tactics>, CannonAttack <ROF> 4.0 -> 5.0,
+  data\protoy.xml                      MEZamburak: <AnimFile>, <Tactics>, CannonAttack <ROF> 4.0 -> 6.0,
+                                       <Damage> 35 -> 42,
                                        <ObstructionRadiusX> and <ObstructionRadiusZ> 0.49 -> 0.99
 The current files (art\WoL\units\cavalry_ranged\zamburak\, zamburakME.tactics) are not touched; ypZamburak and
 ypZamburakMansabdar are not changed.
@@ -201,6 +206,11 @@ TESTED (2026-11-26, a test copy of Wars of Liberty, single player, the DLL of 20
   in the middle of a turn, a turn ordered as it stops and a move ordered in the middle of a turn, seen frame by frame;
   12 beside 12 gatling camels, in both modes. Known: the game moves it from the moment of the order, so it slides a
   little in the 0.6 s it takes to rise.
+- The slower reload and the ball alone (2026-12-27, the user: the reload went by too fast and he reached into the gun
+  several times; chosen from three speeds side by side). Only in Bombard: the same gestures over 4.0 s instead of 3.0,
+  no powder charge, and a ball the size of the bore. check_anim.py: 0 failures. In game (a test copy, single player):
+  every animation in both modes but the cheer in Limber, which did not come up; the reload seen frame by frame from two
+  sides. By the game's clock, 5.92 to 5.99 s between shots and 3.97 s of reload.
 - Not tested: an attack order (right click) unlimbering it. The bed could not aim a real click; the tactics are the
   stock pattern (GatlingCamel, falconet). Also not tested: multiplayer, and the AI with the pack.
 

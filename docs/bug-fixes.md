@@ -465,7 +465,7 @@ stealthTargeting [log]
 
 *Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on.*
 
-**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Sunday 2026-12-27 12:17
+**Added:** Saturday 2026-11-28 11:51 · **Filmed in WoL:** Sunday 2026-12-27 13:52
 
 ![attackOrderApproach in WoL](media/attackOrderApproach-wol.gif)
 
@@ -487,9 +487,9 @@ When it is gone, one fires at the second House and the others at the third, each
 
 ![attackOrderApproach with camels, key off](media/attackOrderApproach-camels-wol-control.gif)
 
-*In WoL, without this key and without `groupKeepsPace` (the same scene, filmed on 2026-12-27, one of two runs): one of them stops
+*In WoL, without this key and without `groupKeepsPace` (the same scene, filmed on 2026-12-27 with the older reload of 3.0 s, one of three runs): one of them stops
 short and stays on its feet while the other two fire. When the House dies it walks on to where it stood and lies down there, alone. In the other
-run the three lay down and went from one House to the next by themselves.* [Full video (MP4)](media/attackOrderApproach-camels-wol-control.mp4).
+two the three lay down and went from one House to the next by themselves.* [Full video (MP4)](media/attackOrderApproach-camels-wol-control.mp4).
 
 ```
 attackOrderApproach [Type ...] [log]
