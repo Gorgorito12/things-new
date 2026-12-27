@@ -14421,6 +14421,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
+| Performance of the economy columns, `perfprobe.py`, 20 s with a Mill selected, order on, off, off, on (2026-12-27) | no cost that can be measured: 652 and 641 FPS with them, 645 and 621 without; update 0.24 ms in all four |
 | The next shipment's bar (2026-12-23) | pass: from the top, clockwise, round the flag and again from the start with the next one, with 0 to 6 shipments to send; no edge, ship or number in a scenario without a home city |
 | The age bar | pass in the five ages, a colour each |
 | The home city and back, the menu, the flag's help text | pass |
