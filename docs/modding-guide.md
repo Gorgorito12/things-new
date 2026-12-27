@@ -32,9 +32,10 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
 | Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
+| Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
+| Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
+| Sunday 2026-12-27 13:33 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Sunday 2026-12-27 12:17 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
-| Sunday 2026-12-27 12:17 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
-| Sunday 2026-12-27 12:17 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
@@ -48,7 +49,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Friday 2026-12-25 19:54 | [`healHitpointBars`](#healhitpointbars) | Added. A unit shows its floating HP bar while a healer or a healing building heals it, as it does for a moment when it is hit. | Nothing. |
 | Friday 2026-12-25 17:08 | [`filledDecals`](#filleddecals) | Added. Every player's unit always shows its selection circle, in its owner's color, and a selected unit shows it filled. | The pictures and the check box: `wol-fixes/filled-decals`. |
 | Friday 2026-12-25 15:35 | [`overlappingGroups`](#overlappinggroups) | Filmed in WoL, with a control. A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. | The check box: `wol-fixes/control-groups`. |
-| Wednesday 2026-12-23 16:31 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Wednesday 2026-12-23 15:56 | [`returningProjectile`](#returningprojectile) | Filmed in WoL, with a control. An attack with `<ReturnProjectile>Proto</ReturnProjectile>` gets a second projectile of that proto thrown back to the thrower from where its own one landed, with no damage: a boomerang that comes back, with `curve` in one narrow oval, caught in the hand. | The tag on the attack and a projectile proto: `wol-fixes/boomerang` does it for the Boomerang thrower, with its model, its spin and the empty hand. |
 | Monday 2026-12-21 11:41 | [`lobbyDecks`](#lobbydecks) | Added. In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. |
 | Monday 2026-12-21 10:18 | [`landBroadside`](#landbroadside) | Added. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -6261,7 +6261,7 @@ up to it.
 
 *A gun on a mount turns toward its target by itself, inside its arc, instead of the whole unit turning.*
 
-**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Sunday 2026-12-27 12:17
+**Added:** Tuesday 2026-11-24 10:05 · **Filmed in WoL:** Sunday 2026-12-27 13:52
 
 ![turretArc in WoL](media/gatlingCamel-wol.gif)
 
@@ -14327,13 +14327,14 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Wednesday 2026-12-23 16:31
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Sunday 2026-12-27 13:33
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
-*In WoL, Canadians, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
-bar, the left side and the unit panel:* a Pioneer, a Choiquero, a group of four types and the Town Center, which starts the
-next age and trains. The green bar round the flag is the next shipment, the one at its left the age; the chat stands beside
+*In WoL, Spanish, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
+bar, the left side and the unit panel:* a Pioneer, a Mill with its gatherers, a sheep, a Factory, a Temple, a Choiquero, a
+group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
+them, the idle ones. The green bar round the flag is the next shipment, the one at its left the age; the chat stands beside
 the training queue. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
 
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
@@ -14374,7 +14375,8 @@ minUILayout [selection <gadget>]... [log]
   `uiwonderpowerpanelmin.xml` the first two share one, so with two wonders or more one power is hidden under the other.
 - **With nothing selected** the gadgets of `selection` are hidden (default `unitselectionpanel` and `commandpanel2`), also
   while the game is paused; `commandpanel2` also with only other players' or nature's units selected, which have no buttons, except an empty native
-  socket with [`nativePreview`](#nativepreview), whose buttons it shows (since 2026-12-27). The key shows again only what it hid itself.
+  socket with [`nativePreview`](#nativepreview), whose buttons it shows (since 2026-12-27). The key shows again only what it hid itself, and the buttons
+  come with the panel: the game fills them once a second, and only while the panel shows (since 2026-12-27).
 - **`{uhcVillagerPop}` and `{uhcMilitaryPop}`:** the population (not the number) of the shown player's units of type
   `AbstractVillager`, which in WoL also has the fishing boats, and `Military`. Garrisoned units count, units in training
   do not. They follow `decimalPopulation`.
@@ -14384,12 +14386,13 @@ minUILayout [selection <gadget>]... [log]
 
   | Element | What it does |
   |---|---|
-  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. |
+  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. `ownNames`: an attack with one of these names keeps it as its title (WoL's "Anti Ship", which does siege damage but not to buildings). |
+  | `<economyColumns gadget="...%d" lines="4">` | What an economic unit or building holds, makes and gathers by itself, each in a column that its attacks leave free (since 2026-12-27). Column N has the gadgets `<gadget N>Name` (and `<gadget N>NameSmall`, in a smaller font, for a long title) and `<gadget N>Line<M>`, each line with a picture gadget `...Icon`. `inventoryTitle`: "58 / 300 Food" per resource, "Infinite Food" with no limit, and "Gatherers 4 / 10" in `gatherersColour`; `nurseryTitle`: [`nurseryFactor`](#nurseryfactor)'s count and what it gathers with it; `autoGatherTitle`: "0.5/s Food" per resource, under the action's own name when it has one (one that the data calls "Autogather ..." has this title). `skip`: units of these types keep their amounts in the corner; the pack has villagers and `Military`, so a priest or an Asian monk goes by its tags. |
   | `<statColumn gadget="...%d" count="7" side="...%d">` | A column of cells filled from the lowest one up with the `<stat>` lines that have a value. `side`: a second cell in some of the rows. |
   | `<stat item icon without drop tip tipId>` | An item and its picture; `item="cost"` makes a cell per resource (`%s` in the icon is the resource: `food`, `wood`, `gold`, `trade`, `fame`, `shipment`; `order="shipment,fame"`: these first, from the bottom up); `item="armor"` makes one per damage type, with the type's icon; `beside="population"`: with more values than cells, it goes to the second cell of that row; `without`: only when that item is empty; `drop`: with more values than cells, the lowest number goes first. |
   | `<unitName big small aside asideSmall types bigSize smallSize strip under>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. `strip`: a gadget whose middle the name and its owner stand in; the name goes up while the row `under` has text, the owner while there is something under it (what the unit holds, or the name aside). |
   | `<ownerColour gadget board>` | A square filled with the owner's colour; the owner's name is then white. `board`: its frame, which moves with it. |
-  | `<amountLine icon>` | What the unit holds and what it gathers or trickles, every resource, in one line in `unitResourceRateValue`. |
+  | `<amountLine icon>` | What the unit holds and what it gathers or trickles, every resource, in one line in `unitResourceRateValue`: only what `<economyColumns>` leaves out. |
   | `fit="drop"` on a `text=` row | The last parts that do not fit the line are left out; the help text has them all. |
 
   Without those elements the rows file works as before.
@@ -14405,14 +14408,18 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | An empty native socket with `nativePreview`, a trade route's site, a treasure with guardians and another animal (2026-12-27) | pass: the socket's read-only buttons in the grid; the site's and the treasure's title and text below the rope; no grid for the animal |
 | A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
 | A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
-| Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid; "4.5/s" with the resource's icon |
-| A mine, a trading post site, a native settlement, a treasure | pass: the amount in white; the site's or the treasure's panel in the grid's place |
-| A Church, which gives experience | pass: "0.5/s" with the medal (the game gives experience the picture of population: the pack's is `cost_population`) |
+| Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid |
+| A trading post site, a native settlement, a treasure | pass: the site's or the treasure's panel in the grid's place |
+| The economy columns (2026-12-27): sheep, cow, deer, tree, mine, berries, crate; Mill, Plantation, Livestock Pen, village, rice paddy; Factory, Church, sawmill, wonder | pass: "Inventory" with "54 / 300 Food" or "Infinite Food" and "Gatherers 2 / 10"; the action's name with "0.5/s XP" or "1.75/s Wood". The rate is the one the game shows, for an enemy's too |
+| The same with `nurseryFactor`, `gatherBoth` and `showGatherRate` on, and off | pass: "6/10 Sheep" in a column of its own; the villager's rate under the owner. A Mill and a crate given food and coin for `gatherBoth` show both, a line each |
+| A military unit that also gathers, a monk, an explorer, a priest (2026-12-27) | pass: by their tags, their attacks as before |
+| Something of another player, then an own building (2026-12-27) | pass: the grid's buttons in the first picture, 0.3 s later. Before, up to a second |
+| Idle villagers (2026-12-27) | pass: "17 (6)" beside the population, "17" with none idle |
 | A Town Center with a queue and garrisoned units, with a big button (Mapuche) | pass: two rows over the grid |
 | The powers of four wonders and, with one destroyed, of three (Chinese) | pass: centred over the unit panel; a used one recharges in red |
 | The minimap's four buttons, the notice of the flare and of moving the army | pass: the notice over the powers |
 | A saved game, loaded again | pass |
-| 1024x768, 1366x768 and 2560x1440 | pass |
+| 1024x768, 1366x768 and 2560x1440 | pass; the economy columns at the first two (2026-12-27). At 1024x768 a long name of an attack ends in a dot ("Sharpsh.") and a damage of four figures (an Explorer's 1050) fits |
 | Beside WoL's own `uhc.dll` (6f4b606f), our `dinput8.dll` | pass: 6 keys applied, 0 failed; the same panels |
 | The option of the minimized interface changed twice each way in a match (2026-12-23) | pass: nothing of the layout is left under the normal interface |
 | A click on each panel, its corners and the bars with a soldier selected (15 places, 2026-12-23) | pass: none reaches the map (the control, on the map, does) |
@@ -14424,6 +14431,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
+| Performance of the economy columns, `perfprobe.py`, 20 s with a Mill selected, order on, off, off, on (2026-12-27) | no cost that can be measured: 652 and 641 FPS with them, 645 and 621 without; update 0.24 ms in all four |
 | The next shipment's bar (2026-12-23) | pass: from the top, clockwise, round the flag and again from the start with the next one, with 0 to 6 shipments to send; no edge, ship or number in a scenario without a home city |
 | The age bar | pass in the five ages, a colour each |
 | The home city and back, the menu, the flag's help text | pass |
@@ -16480,8 +16488,8 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   - **Limber, as trained:** it walks and runs, the gun angled down beside the camel's neck, and cannot fire.
   - **Unlimber (4.0 s; 6.67 s before 2026-12-25):** an attack order, or the new unlimber button, makes the camel lie down. He swings the
     gun out to +90 and stands at his station behind the breech.
-  - **Bombard:** the shot takes 2.0 s; he touches the vent. The reload takes 3.0 s: he pushes the gun round
-    through its back to 270, loads the charge and the ball by hand, and pushes it back.
+  - **Bombard:** the shot takes 2.0 s; he touches the vent. The reload takes 4.0 s (3.0 s before round 9): he pushes the
+    gun round through its back to 270, loads the ball by hand, and pushes it back.
   - **The shot, round 3** (JTMaston, 2026-11-26: "can the cannon have a slower period between the red hot tip
     setting the fuse and it shooting? can the cannon and the camel have a bit more of recoil? can fuse sparks be
     attached to the vent when the gunner sets the fuse?"):
@@ -16508,7 +16516,7 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
     - **the ball:** he loads it visibly. He holds the charge and the ball at his fingertips, not inside his palm,
       and shows the ball over the muzzle for a moment before he pushes it in. The ball is a little larger
       (radius 4.5 cm, in a bore of 5) and light grey: the midfa's iron is near black and did not show against
-      the bore or his coat. The reload's length and beats are otherwise unchanged;
+      the bore or his coat. The reload's length and beats are otherwise unchanged (round 9 changes both, and the ball);
     - **the camel alive** (the user: "so it doesn't feel like an inert mass"): the shot and the reload had the
       kneeling camel frozen in one pose. Now it breathes once a clip (the belly; the chest, which carries the
       gun, stays still) and sways its tail. At the shot it pins its ears back and flicks its tail up. In the
@@ -16564,6 +16572,16 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
     and the gunners stood inside the next camel. Now both camels keep 3.1 to 3.5 m on the move, and take their places
     again after a corner in about the same time (measured with 12 of each, in Limber and in Bombard). It is one number for both
     modes, so a group takes more room in Limber too, and a shot with an area hits fewer of them.
+  - **Round 9** (the user, 2026-12-27: the reload "goes by too fast", and "he should put the ball in, not reach in several
+    times"; chosen from three speeds side by side):
+    - **the reload takes 4.0 s instead of 3.0.** The gestures are the same. Most of the added second goes to what was
+      fastest: planting and picking up the linstock, the pushes and the steps. His right hand moved at 10.8 m/s at most, and now at 6.1;
+    - **the ball alone.** The powder charge he loaded before it is gone, from the clip and from the model
+      (`bone_charge`), so his arm goes into the muzzle once;
+    - **the ball is the bore's size:** a radius of 8.0 cm, in a bore of 9.8 (4.5 cm before, less than half of it);
+    - **the numbers:** ROF 6.0 instead of 5.0, as the `Culverin` and the `Mortar`, and 42 of damage instead of 35, so it does as
+      much a second as before (7; WoL's own zamburak, 35 every 4 s, does 8.75). The shot does not change. JTMaston has not seen it.
+      In game: 5.92 to 5.99 s from shot to shot by the game's clock, 3.97 s of them the reload (2026-12-27, a test copy, single player).
   - **Deaths:** unlimbered, the camel rolls onto its side and he falls back. Limbered, three of today's camel deaths play; the
     other five drove the cannon into the ground.
 - **The turning gun** (`turretArc`): the line below turns it on its swivel from +30 to +150. A target outside the
@@ -16573,8 +16591,8 @@ worked example: [`animation-script-guide.md`](animation-script-guide.md)):
   ```
 - **What changes in `protoy.xml`:** `MEZamburak`'s anim file and tactics; `RotateInPlace`, so it turns in place
   when unlimbered; the unlimber and limber buttons, as the falconet has them; `ObstructionRadiusX` and `Z`, 0.49 to 0.99 (round 8).
-- **ROF: a proposal.** The CannonAttack ROF goes from 4.0 to 5.0, the fire (2.0 s) plus the reload (3.0 s) as
-  animated, for WoL's team to confirm.
+- **ROF and damage: a proposal.** The CannonAttack ROF goes from 4.0 to 6.0, the fire (2.0 s) plus the reload (4.0 s) as
+  animated, and its damage from 35 to 42, for WoL's team to confirm.
 - **Checks:** every clip passed `check_anim.py`: 1222 checks, plus 80 for the unlimbered death and 179 for the
   limbered deaths. They include the new checks: palms not behind the shoulders, the camel's head clear of the
   barrel, crossed feet, the weapon not into the ground at death, prop sizes, and an animal lying in the kush
@@ -16598,9 +16616,16 @@ to load it and back, and turns it to the next House on its swivel.* [Full video 
 ![The zamburak cannon: the fuse, the recoil, the ball](media/zamburakFuse-wol.gif)
 
 *The shot up close (filmed on 2026-12-27): he touches the vent and the fuse sparks on it until the gun fires 0.70 s later. The muzzle
-kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round, holds the grey ball
-over the muzzle and pushes it in, while the camel chews and turns its head to watch.*
+kicks up; the camel ducks, pins its ears back and rocks onto its far knees. He swings the gun round and loads it, while the
+camel chews and turns its head to watch.*
 [Full video (MP4)](media/zamburakFuse-wol.mp4).
+
+![The zamburak cannon: the reload](media/zamburakReload-wol.gif)
+
+*Round 9, the reload from his other side (filmed on 2026-12-27), at the game's own speed: he plants his stick, swings the gun round,
+holds the ball over the muzzle and pushes it in, once, then swings the gun back and takes the stick up. 6 s from shot to shot.*
+[Full video (MP4)](media/zamburakReload-wol.mp4). The control, the reload of 3.0 s with the charge and the small ball:
+[round 8's film](https://github.com/Gorgorito12/things-new/blob/53c9330b/docs/media/zamburakFuse-wol.mp4).
 
 ![The zamburak cannon lying down, alive](media/zamburakAlive-wol.gif)
 

@@ -7,7 +7,7 @@ stock field guns (data\\tactics\\zamburakCannon.tactics):
   An attack order unlimbers it first.
 - Bombard: the camel lies down, the artillerist gets off and stands at his station behind the breech,
   the gun resting at +90 (square to the camel's spine); he fires it by touching the vent with the hot
-  tip of a short stick, then reloads by hand (the gun swung round to him through its back, charge and
+  tip of a short stick, then reloads by hand (the gun swung round to him through its back, the
   ball pushed in, swung back). With the DLL key turretArc (one line in engine-ext\\engine-ext.cfg, below) the gun
   turns on its swivel from +30 to +150 instead of the camel turning.
 
@@ -21,7 +21,7 @@ stock field guns (data\\tactics\\zamburakCannon.tactics):
 Files it adds: art\\WoL\\units\\cavalry_ranged\\zamburak_cannon\\ (the models, the animations, their tag files,
 the aim file, the anim files and the fuse's particle files),
 data\\tactics\\zamburakCannon.tactics. File it changes: data\\protoy.xml
-(MEZamburak's <AnimFile>, <Tactics>, its CannonAttack's <ROF>, 4.0 -> 5.0: a proposal, see the README, and its
+(MEZamburak's <AnimFile>, <Tactics>, its CannonAttack's <ROF>, 4.0 -> 6.0, and <Damage>, 35 -> 42: a proposal, see the README, and its
 obstruction radius, 0.49 -> 0.99: a group stands as far apart as the gatling camels').
 The current files (art\\WoL\\units\\cavalry_ranged\\zamburak\\, zamburakME.tactics) are not touched.
 
@@ -41,7 +41,8 @@ BACKUP = "zamburak-backup"
 UNIT = "MEZamburak"
 ANIM = r"WoL\units\cavalry_ranged\zamburak_cannon\zamburak_cannon.xml"
 TACTICS = "zamburakCannon.tactics"
-ROF = "5.000000"          # its fire (2.0 s) and its reload (3.0 s): a proposal for WoL's team
+ROF = "6.000000"          # its fire (2.0 s) and its reload (4.0 s): a proposal for WoL's team
+DAMAGE = "42.000000"      # with 6 s, as much a second (7) as 35 with 5 s, the pack until 2026-12-27; WoL: 35 with 4 s, 8.75
 RADIUS = "0.9900"         # the gatling camel's and the falconet's: at WoL's 0.49 a gunner on foot stands inside the next camel
 FOLDER = "art/WoL/units/cavalry_ranged/zamburak_cannon"
 
@@ -77,7 +78,7 @@ def unit_block(text, name):
 
 
 def edit_protos(text):
-    """protoy.xml with MEZamburak on the new art and tactics, its cannon's ROF 5.0."""
+    """protoy.xml with MEZamburak on the new art and tactics, its cannon's ROF 6.0 and damage 42."""
     span = unit_block(text, UNIT)
     if span is None:
         sys.exit(f"apply_fix: protoy.xml has no unit {UNIT}")
@@ -88,10 +89,11 @@ def edit_protos(text):
             sys.exit(f"apply_fix: unit {UNIT} has no <{tag}>")
     new = re.sub(r"<AnimFile>[^<]*</AnimFile>", lambda _m: f"<AnimFile>{ANIM}</AnimFile>", old, count=1)
     new = re.sub(r"<Tactics>[^<]*</Tactics>", f"<Tactics>{TACTICS}</Tactics>", new, count=1)
-    m = re.search(r"(<ProtoAction>\s*<Name>CannonAttack</Name>.*?<ROF>)([^<]*)(</ROF>)", new, re.S)
-    if m is None:
-        sys.exit(f"apply_fix: unit {UNIT} has no CannonAttack with a <ROF>")
-    new = new[:m.start(2)] + ROF + new[m.end(2):]
+    for tag, value in (("ROF", ROF), ("Damage", DAMAGE)):
+        m = re.search(rf"(<ProtoAction>\s*<Name>CannonAttack</Name>(?:(?!</ProtoAction>).)*?<{tag}>)([^<]*)(</{tag}>)", new, re.S)
+        if m is None:
+            sys.exit(f"apply_fix: unit {UNIT} has no CannonAttack with a <{tag}>")
+        new = new[:m.start(2)] + value + new[m.end(2):]
     for tag in ("ObstructionRadiusX", "ObstructionRadiusZ"):
         new, n = re.subn(rf"<{tag}>[^<]*</{tag}>", f"<{tag}>{RADIUS}</{tag}>", new, count=1)
         if n != 1:
@@ -144,7 +146,7 @@ def apply(root):
         manifest["added"].append(rel)
     write_text(root / "data/protoy.xml", protos, enc)
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-    print(f"applied: {len(files)} files added, {UNIT} on the new art and tactics (ROF {float(ROF):g}, obstruction radius {float(RADIUS):g}); backup in {backup}")
+    print(f"applied: {len(files)} files added, {UNIT} on the new art and tactics (ROF {float(ROF):g}, damage {float(DAMAGE):g}, obstruction radius {float(RADIUS):g}); backup in {backup}")
 
 
 def restore(root):
@@ -171,9 +173,10 @@ def check(root):
     span = unit_block(text, UNIT)
     block = text[span[0]:span[1]] if span else ""
     on = ANIM in block and TACTICS in block
-    rof = re.search(r"<Name>CannonAttack</Name>.*?<ROF>([^<]*)</ROF>", block, re.S)
+    rof, damage = (re.search(rf"<Name>CannonAttack</Name>.*?<{tag}>([^<]*)</{tag}>", block, re.S) for tag in ("ROF", "Damage"))
     radius = re.search(r"<ObstructionRadiusX>([^<]*)</ObstructionRadiusX>", block)
     print(f"{UNIT}: {'new art and tactics' if on else 'as WoL ships it'}, ROF {rof.group(1) if rof else '?'}, "
+          f"damage {damage.group(1) if damage else '?'}, "
           f"obstruction radius {radius.group(1) if radius else '?'}")
     print(f"backup {BACKUP}: {'yes' if (root / BACKUP / 'manifest.json').exists() else 'no'}")
 

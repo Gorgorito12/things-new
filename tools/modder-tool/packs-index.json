@@ -139,7 +139,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "1128666add6be37ba4e1d910c98b4a73844e04cb760d5a934ba047a3cd32e9c8"
+   "sha256": "66f97ee1700b2040969f218c822d633681b7bc001ec37bc61d315e640fb62acb"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
@@ -191,7 +191,7 @@
   },
   "zamburak": {
    "path": "wol-fixes/zamburak/pack.json",
-   "sha256": "3d7c7696685a550d28ddbc8de96bf16499892839723764de3520a118dbe2c4c7"
+   "sha256": "bf21c88e587ca04dba7d3ff536f2cc37296160eee32174f22dec6a1867c96e31"
   }
  }
 }
