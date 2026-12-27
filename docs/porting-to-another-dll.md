@@ -624,6 +624,9 @@ filters of the [helpers](porting-code/helpers.md#hit-point-losses).
   action of your own: `+4` the tactics action, `+8` = -1, `+10h` the unit, `+14h` the target's ID, `+58h` = -1; no launch data.
 - **Which units:** the current action `[[unit+58h]+24h]` of type 8 or 9 (`+60h`): a move order, alone or in a group.
 - **The wait:** read `[[unit+58h]+0B8h]` and `+0BCh`, write them with `0x48FA69`. Without it, a unit that stops fires twice.
+- **The rider's gesture:** the attached models `[visual+24h]` (count `+28h`) that show the unit's animation get the attack's,
+  `[action+58h]`, with `0x4264C3`; then `GrannySetControlRawLocalClock` (`[0xB8486C]`) on the control that is new in the
+  model instance `[[piece+1Ch]+24h]` sets its place. Keep every choice of a shot apart from it: it is only drawn.
 - **Test:** a mounted unit with a pistol rides past enemies: they lose hit points and it does not stop.
 
 ### impactBoneFix

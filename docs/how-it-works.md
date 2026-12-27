@@ -6311,6 +6311,13 @@ in `/s` (a rate) and a `(32)` icon in the label (a resource held); the first row
 last attack are special attacks. `auto` skips what the minimized block wrote itself: the owner, hit points, resists,
 the resource, the rate, the special attacks and its first attack rows (three, two with a resource row).
 
+**The economy columns** (`<economyColumns>`). After the attacks, the columns they leave free take, in order, what the unit
+holds, a nursery's count and what it gathers by itself. The key shows only what the game's own fill has just shown of
+the unit (it reads the labels of `unitResource…` and `unitResourceRate…`), so an enemy's building tells no more than before.
+The amounts are those of the fill; the rate comes per resource from `0x49EBE4` on the unit's AutoGather action
+(`0x485CAC([unit+58h], 1Dh)`), and the title from that action's tactics name (`[[action+4]+4]`, its string at
+`[[db+1FE4h]+4*index]`), left out when it only says "Autogather ...". What went to a column is left out of `<amountLine>`.
+
 **The names in their strip** (`<unitName strip under>`). After the rows, the unit's name and its owner go to the middle of
 the gadget `strip`, or right above the line under them while there is one: the row `under` for the name; the name aside or
 the amounts for the owner, whose square and its frame go with it. Each is moved by the difference between where it is and
@@ -9369,7 +9376,8 @@ fixed too, and the chat's text stands where a column of the queue goes.
   unit of the shown player (`[unit+44h]` = its player, `[game+3C0h]`): for the others the game gives it no button. An
   empty native socket with `nativePreview` counts too: the key asks `UhcNpChooserPreview`, as the panel's chooser does. The
   screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
-  skips a gadget the key hides.
+  skips a gadget the key hides. When the key shows it again it also asks for the panel's own update (`0x460D60`): the
+  screen does that once a second and only while the panel shows, so the buttons used to come up to a second late.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
   (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
   `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
@@ -9762,7 +9770,17 @@ the shared ROF filters (`rofreads.h`), so `containedUnitsROF`, `numberOfShots` a
 whose wait is over looks for a target.
 
 **Smoke and sound** are tags of the attack's animation, which does not play. The tag names them instead, and only a player who
-sees the unit gets them, so they stay out of the simulation.
+sees the unit gets them, so they stay out of the simulation. They come at the shot's own height, 1 m toward the target, or,
+when its rider shows the attack, at the end of the weapon: 3.1 m up and 1.9 m along the unit's forward (`[unit+20h]`).
+
+**The rider's gesture.** A rider is a model attached to the horse's and follows its animation (`syncanims`). For a shot the
+key shows the attack's animation (`[action+58h]`) on that model alone, with 0x4264C3, and the walk again near its end, at the
+horse's place in the stride. A unit on foot is one model, whose legs would stop, so it keeps its walk.
+- The game begins every clip at its start and blends for 0.25 s; `[visual+8]`, its count for the tags, does not move the
+  pose. The control that Granny made for the clip does (`GrannySetControlRawLocalClock`).
+- So the rider begins up to 0.43 s before the shot, where the horse's file has the `Attack` tag: when the wait is about to end
+  with a target in range, or when a target is about 1.5 m out of it.
+- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot.
 
 ### impactBoneFix
 
