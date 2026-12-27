@@ -5659,10 +5659,10 @@ powerShots [log]
 
 ![movingAttack in WoL](media/movingAttack-wol.gif)
 
-*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-19, a scene with no AI, the minimised
+*In WoL, with `movingAttack log` and the first example's tag on the `Dragoon` (2026-12-27, a scene with no AI, the minimised
 interface):* four Dragoons, selected, are ordered to a point far behind three pairs of Pikemen. They never stop: each fires
-at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. Five of the six
-Pikemen are hurt by the time they are past. There is no firing gesture. At normal speed.
+at the nearest one every 3 s, 22 hit points a shot, with the smoke and the sound of their standing attack. For each shot the
+rider aims and fires while the horse rides on. At normal speed.
 [Full video (MP4)](media/movingAttack-wol.mp4).
 
 ![movingAttack in WoL, key off](media/movingAttack-wol-control.gif)
@@ -5680,6 +5680,7 @@ movingAttack [log]
 <MovingAttack damage="0.5" rate="0.5"/>                            <!-- on the move: half the damage, half as often -->
 <MovingAttack tactic="Volley">VolleyAttack</MovingAttack>          <!-- only that attack, only in that tactic -->
 <MovingAttack active="0"/>                                         <!-- off until a tech (a card) turns it on -->
+<MovingAttack gesture="0"/>                                        <!-- the rider goes on holding the reins as it fires -->
 ```
 
 ```xml
@@ -5696,7 +5697,11 @@ movingAttack [log]
 - **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
 - **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
 - **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
-- **How it looks:** the unit goes on with its walk animation: there is **no firing gesture**. `effect` names a particle
+- **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. It works with
+  every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its own anim file;
+  the rider does not turn toward a target at its side, and the smoke leaves ahead of it, where its weapon points.
+  `gesture="0"` leaves it out: the smoke then leaves toward the target. A unit on foot, or one whose rider is
+  part of the horse's model, has no gesture. `effect` names a particle
   and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
   attack animation, in its anim file.
 - **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
@@ -5709,6 +5714,8 @@ movingAttack [log]
   saved does no damage after the load (seen with Grenadiers).
 - **Performance:** measured together with [`passiveAbilities`](#passiveabilities), in a full match of 8 players: no difference
   above that between runs.
+  The rider's gesture alone (2026-12-27, 60 Dragoons, four runs, with / without / without / with): 1019 / 1092 / 1061 / 1111 fps and
+  0.35 / 0.31 / 0.33 / 0.29 ms of update a frame, so no cost that can be measured.
 - **Simulation:** yes. Every player needs the same line and data.
 - **Log:** `movingAttack: applied`. With `log`, the tags read, the techs, and each shot (up to 400): `10.65 s: unit 13 (Dragoon) of
   player 1 fires StaggerRangedAttack at unit 15, 10.1 m away; next in 3000 ms`.
@@ -5725,7 +5732,9 @@ movingAttack [log]
   - beside WoL's DLL (our `dinput8.dll`, WoL's own `uhc.dll` and `wol.cfg`): the same 8.8 and 35.2;
   - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
   - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
-    met an enemy in it, so none fired.
+    met an enemy in it, so none fired;
+  - the rider's gesture (2026-12-27): the Dragoon and the `CavalryArcher`, frame by frame. The arm is up in the picture of the
+    flash, the horse never stops, and the smoke and the sound are not doubled. A `Crossbowman` fires with its walk, as before.
 - **Not tested:** multiplayer and ships.
 
 #### attackTargetLock
