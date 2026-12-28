@@ -31,6 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-12-28 08:39 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
+| Monday 2026-12-28 08:35 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -38,7 +40,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
-| Sunday 2026-12-27 13:33 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
@@ -12980,6 +12981,7 @@ What the panels and the fog of war show.
 | [`attackTypeIcons`](#attacktypeicons) | A bonus multiplier against an abstract type the attack rows have no icon for (WoL's Maneuver, Assault, Standing units...) shows in both panels, with the icon and name the line gives it. | **in `wol.cfg`** | Nothing: the line of `wol.cfg`. | confirmed (single player, UI) |
 | [`minUIStats`](#minuistats) | The minimized interface shows what the big one shows, and more: building armor, live speed, LOS, garrison, every attack, in rows a data file lists, and `{uhc...}` texts. | **new** | A `uiunitselectionmin.xml` with the rows: `wol-fixes/min-ui` has one from the stock panel. | confirmed (single player, UI) |
 | [`minUILayout`](#minuilayout) | For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | **new** | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). | in test (single player, UI) |
+| [`legacyMinUI`](#legacyminui) | The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | **new** | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. | in test (single player, UI) |
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
@@ -14359,15 +14361,15 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Sunday 2026-12-27 13:33
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 08:35
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
 *In WoL, Spanish, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
-bar, the left side and the unit panel:* a Pioneer, a Mill with its gatherers, a sheep, a Factory, a Temple, a Choiquero, a
+bar, the left side and the unit panel:* a click on the food selects one of its gatherers, Shift+click the three of them; then a
+Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Choiquero, a
 group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
-them, the idle ones. The green bar round the flag is the next shipment, the one at its left the age; the chat stands beside
-the training queue. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
+them, the idle ones. The green bar round the flag is the next shipment; the training queue is the column at the left. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
 
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
@@ -14383,9 +14385,10 @@ minUILayout [selection <gadget>]... [log]
   changes: the normal interface and WoL's current minimized one stay as they are with the key on.
 - **The map view fills the screen.** The game ends it at the top of the command panel, so a panel narrower than the
   screen leaves a black strip beside it.
-- **The next shipment round the flag:** a gadget named `uhcShipsRing` is a dark edge for the flag, and five more,
+- **The next shipment round the flag:** a gadget named `uhcShipsRing` is the bar's groove round the flag, and five more,
   `uhcShipsBar0` to `4`, the green strips that go round it clockwise from the top as the next shipment comes near. Their
-  pictures are `ui\uhc\ring` and `ui\uhc\ring_bar`. Put the six inside `shipsTimerBG`, at the flag's place, and leave the game's own
+  pictures are `ui\uhc\ring` (42 pixels tall: a brass line of 2, the groove, a dark line of 1, 8 in all), and
+  `ui\uhc\ring_bar` for the top and the bottom and `ui\uhc\ring_bar_side` for the two sides (strips 1 and 3), each with its bevel. Put the six inside `shipsTimerBG`, at the flag's place, and leave the game's own
   bar without a picture: the game hides them in a scenario without a home city, and deletes them with the interface.
 - **What a layout adds goes inside one of the game's gadgets**, and `minimapPanel` must be the first gadget of
   `uiminimappanelnewmin.xml`: when the option changes in a match, the game deletes only its own, and the rest would stay
@@ -14468,6 +14471,53 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | The age bar | pass in the five ages, a colour each |
 | The home city and back, the menu, the flag's help text | pass |
 | The bar with export (Ethiopians), with dancers and then oil (a native civ) | pass: "+60 % (6)", the dance and its dancers; with nobody at the fire only "(0)", as the game leaves the first part empty |
+
+#### legacyMinUI
+
+*A choice for the player: the new minimized interface with the resources beside the minimap, where they used to be, instead of at the top.*
+
+**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 08:39
+
+![legacyMinUI in WoL](media/legacyMinUI-wol.gif)
+
+*In WoL, Spanish, with the pack `min-ui-revamp`; three parts of the screen, one over the other: the top left, the middle, where the option
+is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the resources, the home city
+and the population go from the top to beside the minimap. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
+Factory, a Choiquero, a group and the Town Center, which trains. The whole screen: [full video (MP4)](media/legacyMinUI-wol.mp4).
+
+![legacyMinUI in WoL, control](media/legacyMinUI-wol-control.gif)
+
+*The same match and selections without the key; nobody ticks the option:* the resources, the home city and the population stay at the top.
+[Full video (MP4)](media/legacyMinUI-wol-control.mp4).
+
+```
+menuOptions legacyMinUI
+legacyMinUI
+```
+
+- **What it needs:** [`minUILayout`](#minuilayout) and a layout with both arrangements, as the pack
+  [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt) (JTMaston's "Legacy UI", 2026-12-27).
+- **What changes:** the resources stand in a column between the minimap and the unit panel; over them, the home city's flag with
+  its shipments, and the population with the villagers, without the military. The unit panel stands a little further right, the
+  age is alone at the top, and the banners of the idle villagers and the armies go up to the edge.
+- **The option:** with `menuOptions legacyMinUI` the player has a check box, "Legacy UI" under "Enable Minimized UI" in UI
+  Options, off at the start. It takes effect at once, also during a match, and is kept in `uhc-options.cfg`. The pack adds the
+  box to `data\options.xml`. A line `legacyMinUI` of its own makes it start on; that line without `menuOptions` leaves it on
+  for everybody.
+- **For another layout:** both arrangements go in the same files, the second one hidden. These pairs change places:
+  `uhcBarNew<x>` and `uhcBarOld<x>` inside each `SettlerCountDialog-{default,advanced}Panel{Eur,Asi,Nat}Min-{preGW,postGW}`
+  (`<x>` is `d` or `a`, the culture and `preGW` or `postGW`: `uhcBarOlddEurpreGW`), `uhcPopulation` and `uhcPopulationOld`, `uhcAgeBoard`
+  and `uhcAgeBoardOld`. A resource panel gets the size of the one that shows. A gadget of the game goes with its children to
+  the corner of a hidden gadget `uhcLegacy-<its name>`: `unitselectionpanel`, `uhcPowersMiddle`, `uimain-homeCityToggle`,
+  `shipsTimerFG`, `shipsTimerBG`, `shipsDisplay`, `uimain-Score`, `titleBarPanel-text2`, `uimain-AgeAdvBG`,
+  `uimain-AgeAdvFG`, `idleVillagerBanner` and `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
+- **Simulation:** none. Display only: players may set it differently.
+- **Tested in WoL (2026-12-28, single player):** the check box several times back and forth in a match, with nothing left behind;
+  kept after a restart; a match saved and loaded; a European, an Asian and a native civilization (with its dancers) with a home city; the
+  Great War's oil; 1024x768, 1366x768 and 1920x1080. A click on a resource selects one gatherer, Shift+click all of them, in both
+  arrangements. The frame rate is the same within the spread of the measurements. At 1024x768 an amount of five
+  figures or more leaves no room for its gatherers: they are left out.
+- **Log:** `legacyMinUI: the resources beside the minimap, ...; off in the options menu`, then `legacyMinUI: on from the options menu`.
 
 #### playerIcon
 

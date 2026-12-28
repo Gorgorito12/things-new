@@ -19,10 +19,10 @@
   {
    "key": "menuOptions",
    "group": "Performance",
-   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals.",
-   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange, OptionOverlappingGroups or OptionFilledDecals: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange, overlappingGroups and filledDecals: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
+   "summary": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals...",
+   "description": "Lets the player switch these keys on or off in the options menu: bufferedFileReads, fastVertexFill, fastLastInLine, displayedRange, overlappingGroups, filledDecals, legacyMinUI. Each named key needs a field in data\\options.xml named OptionBufferedReads, OptionFastVertexFill, OptionFastLastInLine, OptionDisplayedRange, OptionOverlappingGroups, OptionFilledDecals or OptionLegacyMinUI: a CheckBox, or a DropDown with two <value> lines, Off first (keep the file's line ends). The choice is kept in uhc-options.cfg next to UHC.log, not in the profile, and is used from the next start, but those of displayedRange, overlappingGroups, filledDecals and legacyMinUI: they work at once, also during a match (these keys are applied either way, with their own line's arguments). Until the player switches it, a named key starts as its own line above says: on (with its arguments) if the line is there, off if it is not. A key not named here follows its own line alone. These keys do not change the simulation.",
    "example": [
-    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups filledDecals"
+    "bufferedFileReads fastVertexFill fastLastInLine displayedRange overlappingGroups filledDecals legacyMinUI"
    ],
    "recommended": false,
    "recommended_args": null,
@@ -52,6 +52,12 @@
      "pack": "filled-decals",
      "optional": true,
      "why": "the Player Color Circles box, for filledDecals"
+    },
+    {
+     "kind": "pack",
+     "pack": "min-ui-revamp",
+     "optional": true,
+     "why": "the Legacy UI box, for legacyMinUI"
     }
    ],
    "aliases": []
@@ -3326,6 +3332,27 @@
    "aliases": []
   },
   {
+   "key": "legacyMinUI",
+   "group": "Interface",
+   "summary": "For a layout of minUILayout that has a second arrangement: the resources beside the minimap, with the population and the home city over them.",
+   "description": "For a layout of minUILayout that has a second arrangement: the resources beside the minimap, with the population and the home city over them. Both are in the same layout files and this key chooses one, at once: a gadget uhcBarNew* or uhcBarOld* of each resource panel, uhcPopulation or uhcPopulationOld, uhcAgeBoard or uhcAgeBoardOld, and the game's own gadgets go where a hidden gadget uhcLegacy-<name> is. With \"menuOptions legacyMinUI\" the player switches it in the options menu, where it starts off without this line. It needs minUILayout. UI only.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#legacyminui",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "min-ui-revamp",
+     "why": "both arrangements, and its switch in the options menu"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "playerIcon",
    "group": "Interface",
    "summary": "In a LAN lobby, your slot shows the avatar of that id from data\\avatar_*.xml (<avatars><avatar id=\"...\"><image> a texture under art</image></avatar></avatars>) instead...",
@@ -3788,8 +3815,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 224,
-  "in_catalog": 218,
+  "handled_keys": 225,
+  "in_catalog": 219,
   "excluded": [
    "perfautoexec",
    "perfexecfile",

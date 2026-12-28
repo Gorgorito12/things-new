@@ -61,6 +61,8 @@ healNonIdle-wol-control 3 22 2
 kbUnitSyscalls-wol 2 38 3
 kothBaseProtection-wol 0 20 2
 kothBaseProtection-wol-control 0 20 2
+legacyMinUI-wol 3 42 3.5 1008:58:0:40+1008:150:400:215+1008:500:0:622
+legacyMinUI-wol-control 3 42 3.5 1008:58:0:40+1008:150:400:215+1008:500:0:622
 lifespanAfterConstruction-wol 1 48 3
 lifespanAfterConstruction-wol-control 1 30 2
 lowHitpointHeal-wol 0 28 2.5
@@ -526,7 +528,7 @@ broadsideMuzzleEffect-wol 0 11 1
 broadsideMuzzleEffect-wol-control 0 13 1
 lobbyDecks-wol 4 36 3
 lobbyDecks-wol-control 0 12 1.5
-minUILayout-wol 3 42 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
+minUILayout-wol 3 48 4 1008:58:600:40+1008:316:0:462+1008:206:458:916
 minUILayout-wol-control 3 42 3 1008:58:600:40+1008:316:0:462+1008:206:458:916
 age-up-ui-wol 0 45 3.75
 age-up-ui-wol-control 0 45 3.75
