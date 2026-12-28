@@ -91,13 +91,19 @@ def main(argv):
 
     mini, grid, unit = files["uiminimappanelnewmin"], files["uicommandpanelnewmin"], files["uiunitselectionmin"]["unitselectionpanel"]
     board = grid["commandpanel2"]
-    age, end, flag, ring, ships = main_["uimain-Score"], mini["uhcAgeRight"], mini["uimain-homeCityToggle"], mini["uhcShipsRing"], mini["shipsDisplay"]
-    if ring != flag:
-        bad.append("shipments: their bar is not on the flag's edge")
+    age, end, flag, ring, ships = main_["uimain-Score"], mini["uhcAgeRight"], mini["uimain-homeCityToggle"], mini["uhcShipsDial"], mini["shipsDisplay"]
+    # the bar is 8 pixels thick of its 75 x 48; the flag's picture has a frame of 3 at the left, 6 at the right, 3 above and 6 below
+    x, y = (ring[2] - ring[0]) * 8 / 75, (ring[3] - ring[1]) * 8 / 48
+    w, h = (flag[2] - flag[0]) / 75, (flag[3] - flag[1]) / 48
+    cloth = (flag[0] + 3 * w, flag[1] + 3 * h, flag[2] - 6 * w, flag[3] - 6 * h)
+    if any(d < -0.5 for d in (cloth[0] - ring[0] - x, cloth[1] - ring[1] - y, ring[2] - x - cloth[2], ring[3] - y - cloth[3])):
+        bad.append("shipments: their bar covers the flag")
+    if not all(a <= b for a, b in zip(ring[:2] + flag[2:], flag[:2] + ring[2:])):
+        bad.append("shipments: their bar is not round the flag")
     if not main_["uimain-AgeAdvBG"][2] < ring[0] < ring[2] < ships[0] < ships[2] < end[0]:
         bad.append("shipments: not the age, the flag and the number from left to right inside the container")
-    if files["uihomecitytransportpanelheader"]["homecitytransportpanel-header"][2] >= flag[0]:
-        bad.append("home city: its header covers the flag's edge")
+    if files["uihomecitytransportpanelheader"]["homecitytransportpanel-header"][2] >= ring[0]:
+        bad.append("home city: its header covers the shipments' bar")
     queue = {r[0] for n, r in files["uitrainsandcontainsmin"].items() if re.fullmatch(r"trainsandcontains-button\d\d", n)}
     if queue != {r[0] for n, r in grid.items() if re.fullmatch(r"commandpanel2-button\d\d", n)}:
         bad.append("building queue: not in the grid's columns")

@@ -6386,6 +6386,11 @@ the amounts for the owner, whose square and its frame go with it. Each is moved 
 where it belongs, with the gadget's own move (vtable `+3Ch`, `0x44B7D0`), so nothing has to be put back when the layout
 loads again.
 
+**The name beside the portraits** (`<unitName gap>`). Each fill centres the portraits in `buttonArea` (`0x4C8F49`, 2 pixels
+apart). In the same fill the key measures the name in its big size and then in its small one, and moves the portraits right as
+far as the first that fits needs, up to the owner's name or what is under it. With no room for all, the owner's name is emptied and its colour says who it is.
+With no room in either size even so they stay in the middle and the name goes aside.
+
 **More items (batch 2).** All are reads:
 - the attacks are listed as the stat panel lists them (0x4D7892..0x4D79A1): the unit's current tactic,
   `[[[proto+44h]+10h] + [[unit+58h]+0A8h]*4]`, fills the fill's own list 0xCF05B0 through 0x487EEE (`thiscall(tactic,
@@ -9449,12 +9454,18 @@ fixed too, and the chat's text stands where a column of the queue goes.
   empty native socket with `nativePreview` counts too: the key asks `UhcNpChooserPreview`, as the panel's chooser does. The
   screen's update shows the command panel on every pass (the call `0x4543A1` of `0x447F7B`): the call is redirected and
   skips a gadget the key hides. When the key shows it again it also asks for the panel's own update (`0x460D60`): the
-  screen does that once a second and only while the panel shows, so the buttons used to come up to a second late.
+  screen does that once a second and only while the panel shows, so the buttons used to come up to a second late. The selection
+  panel (`[screen+7Ch]`) is shown by the game each time the selection is marked as changed (`[selection+29h]`), which also
+  happens when a unit dies anywhere: the function that takes it out of the control groups sets the marks `+28h` and `+2Ah`
+  (`0x4B8DC5`). Hidden at the next Present, it was on the screen for a frame per death. The three calls (`0x4D6EE7`, its copy
+  `0x760039` and `0x76326C`) go through the key, which leaves the panel hidden while nothing is selected.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
-  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the groove round the flag, with a brass line outside and a dark one inside; five gadgets, `uhcShipsBar0` to
+  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsDial` has a picture
+  with 130 steps of the bar, and the key gives it the texture coordinates of the one of the moment (vtable `+0D8h`), only when it
+  changes. A layout without it may have the bar in pieces: the gadget `uhcShipsRing` is the groove round the flag, over the frame of the flag's picture and none of its cloth, with a brass line outside and a dark one inside; five gadgets, `uhcShipsBar0` to
   `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
   top: half the top, the right, the bottom, the left, the other half. A strip with nothing to show stands off the screen. In
-  the layout the six are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
+  the layout all of them are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
   no shipment to send, and hides it in a scenario without one. Not inside the flag: a button draws its picture over what is
   in it.
 - **The notice.** `NotifyTextDisplay`, the text that asks for a place on the map, is kept above two gadgets: `0x8C1B13`
@@ -9499,7 +9510,8 @@ Direct3D's Present, on every frame, shows one of each pair and hides the other (
 move with their children (vtable `+3Ch`, `0x44B7D0`) to the top left corner of the hidden gadget `uhcLegacy-<name>`; their
 own place is kept, per handle, the first time, and they go back to it when the option is off or the normal interface comes back: some
 of them are in the main interface file, which both share. A resource panel gets the rectangle of the arrangement that shows
-(vtable `+40h`, `0x4481BC`), so that a click beside it reaches the map. A gadget made again (another match, a change of the
+(vtable `+40h`, `0x4481BC`), so that a click beside it reaches the map. While the home city's header shows, the flag and the shipments
+stand at `uhcLegacy-cityOpen`: the cards would cover them. A gadget made again (another match, a change of the
 interface) has another handle and is in its own place.
 
 **Why it is safe.** It shows, hides and moves gadgets, and nothing else. Without the pairs, or without `minUILayout`, it does nothing.

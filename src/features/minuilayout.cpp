@@ -4,7 +4,8 @@
 //
 // - The map view fills the screen. Stock ends it at the top of the command panel (0x44FC12: screen height - the
 //   root gadget's top), so a panel narrower than the screen has a black strip beside it.
-// - With a gadget named uhcShipsRing, the edge of the flag, the gadgets uhcShipsBar0 to 4 are laid on it as five strips,
+// - With a gadget named uhcShipsDial, the bar of the next shipment round the flag: its picture has 130 steps of it, and the
+//   key shows the one of the moment. Without it, and with a gadget named uhcShipsRing, the edge of the flag, the gadgets uhcShipsBar0 to 4 are laid on it as five strips,
 //   clockwise from 12 o'clock, as far as the next shipment has come, between the brass line and the dark one of the
 //   picture ui\uhc\ring: the share of the stock bar shipsTimerFG (0x465A33), which has no picture in such a layout. They belong inside the stock bar's background shipsTimerBG,
 //   which the game shows with a home city, and deletes when the player changes to the normal interface.
@@ -148,6 +149,7 @@ struct Named {
 };
 
 Named g_marker{kMarker};
+Named g_dial{"uhcShipsDial"};
 Named g_ring{"uhcShipsRing"};
 Named g_bar[] = {{"uhcShipsBar0"}, {"uhcShipsBar1"}, {"uhcShipsBar2"}, {"uhcShipsBar3"}, {"uhcShipsBar4"}};
 constexpr std::size_t kBarPieces = std::size(g_bar);
@@ -492,9 +494,9 @@ void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int3
 void PlaceBar(const void* ring, float share) {
   std::int32_t left = Field<std::int32_t>(ring, 0x30), top = Field<std::int32_t>(ring, 0x34);
   std::int32_t right = Field<std::int32_t>(ring, 0x40), bottom = Field<std::int32_t>(ring, 0x44);
-  // The picture ring is 42 pixels tall: a brass line of 2, the green's groove, a dark line of 1; 8 in all.
-  const std::int32_t rim = (std::max)((bottom - top + 10) / 21, 1);
-  const std::int32_t edge = (std::max)((8 * (bottom - top) + 21) / 42 - rim - 1, 2);
+  // The picture ring is 48 pixels tall: a brass line of 2, the green's groove, a dark line of 1; 8 in all.
+  const std::int32_t rim = (std::max)((bottom - top + 12) / 24, 1);
+  const std::int32_t edge = (std::max)((8 * (bottom - top) + 24) / 48 - rim - 1, 2);
   left += rim;
   top += rim;
   right -= rim;
@@ -526,10 +528,30 @@ void PlaceBar(const void* ring, float share) {
   }
 }
 
+// The same bar as one picture with all its steps, in a gadget uhcShipsDial: 1024 x 512 with 130 of 75 x 48, each in a cell of 76 x
+// 49, 13 in a row from the top left; the first one empty and the last one full.
+void ShowBarStep(std::int32_t handle, float share) {
+  constexpr std::int32_t kSteps = 130, kInRow = 13;
+  static std::int32_t lastHandle = 0, lastStep = -1;
+  const std::int32_t step = share >= 1.0f ? kSteps - 1
+                                          : (std::min)(static_cast<std::int32_t>(std::lround((std::max)(share, 0.0f) * (kSteps - 1))),
+                                                       kSteps - 2);
+  void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
+  if (gadget == nullptr || (handle == lastHandle && step == lastStep)) {
+    return;
+  }
+  lastHandle = handle;
+  lastStep = step;
+  const float left = static_cast<float>(step % kInRow * 76), top = static_cast<float>(step / kInRow * 49);
+  VirtualAt<void(__thiscall*)(void*, float, float, float, float)>(gadget, 0xD8)(gadget, left / 1024.0f, top / 512.0f,
+                                                                                (left + 75.0f) / 1024.0f, (top + 48.0f) / 512.0f);
+}
+
 // The bar for the shown player. Its gadgets are the stock bar's own, so the game hides and deletes them with it.
 void ApplyShipments(const char* player, std::int32_t playerId) {
-  const void* ring = uhc::ui::Gadget(g_ring.Resolve(), uhc::ui::kAnyGadget);
-  if (ring == nullptr) {
+  const std::int32_t dial = g_dial.Resolve();
+  const void* ring = dial != 0 ? nullptr : uhc::ui::Gadget(g_ring.Resolve(), uhc::ui::kAnyGadget);
+  if (dial == 0 && ring == nullptr) {
     return;
   }
   const float share = kShipmentShare(player);
@@ -538,7 +560,11 @@ void ApplyShipments(const char* player, std::int32_t playerId) {
     logged = true;
     uhc::Log(L"minUILayout: the shipments' bar runs (player %d, %.0f%% of the next one)", playerId, share * 100.0f);
   }
-  PlaceBar(ring, share);
+  if (dial != 0) {
+    ShowBarStep(dial, share);
+  } else {
+    PlaceBar(ring, share);
+  }
 }
 
 // legacyMinUI: the layout's other arrangement (off: the one the files show).
@@ -551,9 +577,12 @@ struct Moved {
   std::int32_t home = 0;  // the handle whose own place x, y is
   std::int32_t x = 0, y = 0, width = 0;
   bool wide = false;  // takes the place's width too, with what is inside kept in the middle
+  bool city = false;  // of the flag and the shipments, which the home city's cards would cover
 };
 std::vector<Pair> g_legacyPairs;
 std::vector<Moved> g_legacyMoved;
+Named g_cityHeader{"homecitytransportpanel-header"};
+Named g_cityPlace{"uhcLegacy-uhcPopulationOld"}, g_cityOpen{"uhcLegacy-cityOpen"};  // their box, and with the city open
 std::vector<Named> g_legacyHolders;  // the resource panels, two per pair: as large as the arrangement that shows
 
 void NameLegacy() {
@@ -577,8 +606,11 @@ void NameLegacy() {
   for (int k = 0; k < 9; ++k) {
     names.push_back("armyBanner-unfurled" + std::to_string(k));
   }
+  names.push_back("uhcPopulationOld");
   for (const std::string& name : names) {
-    g_legacyMoved.push_back({{name}, {"uhcLegacy-" + name}});
+    Moved moved{{name}, {"uhcLegacy-" + name}};
+    moved.city = name == "uimain-homeCityToggle" || name.compare(0, 5, "ships") == 0 || name == "uhcPopulationOld";
+    g_legacyMoved.push_back(moved);
   }
   // The home city's header stands over the age, which is wider there.
   Moved header{{"homecitytransportpanel-header"}, {"uhcLegacy-homecitytransportpanel-header"}};
@@ -596,6 +628,17 @@ void MoveTo(void* gadget, std::int32_t x, std::int32_t y) {
 
 void SetWidth(std::int32_t handle, const void* gadget, std::int32_t left, std::int32_t right) {
   SetRect(handle, left, Field<std::int32_t>(gadget, 0x34), right, Field<std::int32_t>(gadget, 0x44));
+}
+
+// How far the flag and the shipments stand from their place: while the home city is open, at the gadget uhcLegacy-cityOpen.
+POINT CityOpenShift() {
+  const void* from = uhc::ui::Gadget(g_cityPlace.Resolve(), uhc::ui::kAnyGadget);
+  const void* to = uhc::ui::Gadget(g_cityOpen.Resolve(), uhc::ui::kAnyGadget);
+  if (from == nullptr || to == nullptr || uhc::ui::ShownState(g_cityHeader.Resolve()) != 1) {
+    return {0, 0};
+  }
+  return {Field<std::int32_t>(to, 0x30) - Field<std::int32_t>(from, 0x30),
+          Field<std::int32_t>(to, 0x34) - Field<std::int32_t>(from, 0x34)};
 }
 
 void ApplyLegacy() {
@@ -620,6 +663,7 @@ void ApplyLegacy() {
       moved.width = Field<std::int32_t>(gadget, 0x40) - moved.x;
     }
   }
+  const POINT open = on ? CityOpenShift() : POINT{0, 0};
   for (Moved& moved : g_legacyMoved) {
     const std::int32_t handle = moved.gadget.Resolve();
     void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
@@ -638,7 +682,8 @@ void ApplyLegacy() {
         SetWidth(handle, gadget, to, end);
       }
     } else if (place != nullptr) {
-      MoveTo(gadget, Field<std::int32_t>(place, 0x30), Field<std::int32_t>(place, 0x34));
+      MoveTo(gadget, Field<std::int32_t>(place, 0x30) + (moved.city ? open.x : 0),
+             Field<std::int32_t>(place, 0x34) + (moved.city ? open.y : 0));
     } else {
       MoveTo(gadget, moved.x, moved.y);
     }
@@ -771,6 +816,28 @@ void __fastcall ShowCommandPanel(void* manager, void* edx, std::int32_t handle) 
   kShow(manager, edx, handle);
 }
 
+// The game's calls that show the selection panel. It shows it each time the selection is marked as changed, which a unit's
+// death anywhere does: with nothing selected the panel would be there until the next Present, one frame per death.
+void __fastcall ShowSelectionPanel(void* manager, void* edx, std::int32_t handle) {
+  static bool reached = false;
+  if (!reached) {
+    reached = true;
+    uhc::Log(L"hook reached: minUILayout selection panel show (0x4D6EE7)");
+  }
+  const char* game = Game();
+  if (World(game) != nullptr && UhcMinLayoutOn()) {
+    const char* selection = kSelectionOfGame(game);
+    for (Named& gadget : g_gadgets) {
+      if (!gadget.ownOnly && gadget.Resolve() == handle && (selection == nullptr || Field<std::int32_t>(selection, 0x08) <= 0)) {
+        gadget.hiddenByKey = true;
+        uhc::ui::Show(handle, false);
+        return;
+      }
+    }
+  }
+  kShow(manager, edx, handle);
+}
+
 // The populations of the shown player: the units of its list ([player+0F8h], count +0FCh) that live (state byte
 // [unit+88h] from 8), garrisoned ones too, each by its player proto's PopulationCount [proto+0D8h].
 void Tick(char* world, std::int32_t deltaMs) {
@@ -895,6 +962,13 @@ Outcome ApplyMinUiLayout(const Config& config) {
       !WriteJmp(sites::kMapViewInset.va + 0x28, reinterpret_cast<const void*>(&UhcMapViewInset), 8) ||
       !WriteCall(sites::kCommandPanelShow.va + 0x0D, reinterpret_cast<const void*>(&ShowCommandPanel))) {
     return Outcome::kFailed;
+  }
+  if (!VerifyAll("minUILayout", {&sites::kSelectionPanelShow, &sites::kSelectionPanelShowReplay,
+                                 &sites::kSelectionPanelShowScreen}) ||
+      !WriteCall(sites::kSelectionPanelShow.va + 0x0D, reinterpret_cast<const void*>(&ShowSelectionPanel)) ||
+      !WriteCall(sites::kSelectionPanelShowReplay.va + 0x0D, reinterpret_cast<const void*>(&ShowSelectionPanel)) ||
+      !WriteCall(sites::kSelectionPanelShowScreen.va + 0x0D, reinterpret_cast<const void*>(&ShowSelectionPanel))) {
+    Log(L"minUILayout: the unit panel flashes when a unit dies with nothing selected");
   }
   if (!VerifyAll("minUILayout", {&sites::kNoticePlace}) ||
       !WriteJmp(sites::kNoticePlace.va + 0x38, reinterpret_cast<const void*>(&UhcNoticePlace), 9)) {

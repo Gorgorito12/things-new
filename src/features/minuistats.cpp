@@ -1292,10 +1292,12 @@ struct StatColumn {
 // in the selection, whose portraits take the place of both, in aside or asideSmall. The sizes are the fonts' own.
 // strip: the gadget whose middle the name and its owner stand in, each one going up while it has a second line under it:
 // the row `under` for the name; the name aside or the amounts for the owner.
+// gap: with it, whatever the number of types, the portraits go right, up to the owner's name, until the unit's name fits at
+// their left with this much air (at 768 lines); it goes aside only when it does not fit even so.
 struct UnitName {
   bool on = false;
   std::wstring big, small, aside, asideSmall, strip, under;
-  int bigSize = 18, smallSize = 12, types = 5;
+  int bigSize = 18, smallSize = 12, types = 5, gap = 0;
   std::wstring face = L"Formal436 BT";
 };
 
@@ -1670,7 +1672,8 @@ bool LoadRows(const std::string& arg) {
       }
       for (const auto& [name, field] : {std::pair<const char*, int*>{"bigsize", &g_name.bigSize},
                                         {"smallsize", &g_name.smallSize},
-                                        {"types", &g_name.types}}) {
+                                        {"types", &g_name.types},
+                                        {"gap", &g_name.gap}}) {
         if (const std::string* value = Attr(element, name)) {
           *field = (std::max)(std::atoi(value->c_str()), 1);
         }
@@ -3680,7 +3683,10 @@ int NameWidth(const std::wstring& text, int size) {
   }
   SIZE extent{};
   GetTextExtentPoint32W(face.dc, text.c_str(), static_cast<int>(text.size()), &extent);
-  const float lines = static_cast<float>((std::max)(ScreenHeight(), 768)) / 768.0f;
+  // Below about 900 lines the name's font stops shrinking, and the smaller one sooner (measured: "Foot Artillery" at 18 is 163
+  // pixels wide with 1080 lines and 134 with 768, "Nameless (Spanish)" at 12 is 163 and 145).
+  const int least = small ? 768 : size >= 16 ? 900 : 970;
+  const float lines = static_cast<float>((std::max)(ScreenHeight(), least)) / 768.0f;
   const float height = static_cast<float>(small ? 12 : size);
   return face.ascent <= 0 ? 0 : static_cast<int>(static_cast<float>(extent.cx) * height * lines / face.ascent);
 }
@@ -3688,6 +3694,99 @@ int NameWidth(const std::wstring& text, int size) {
 bool NameFits(const Gadget& gadget, const std::wstring& name, int size) {
   Box box;
   return !GadgetBox(gadget.handle, &box) || NameWidth(name, size) <= box.right - box.left;
+}
+
+constexpr std::uint32_t kStackArea = 0x320;     // buttonArea: the fill centres the portraits in it
+constexpr std::uint32_t kOwnerName = 0x2EC;     // [panel+2ECh] unitPlayerName
+constexpr std::uint32_t kRateValue = 0x340;     // unitResourceRateValue, under the owner's name
+
+std::wstring ShownText(std::int32_t handle) {
+  const char* object = GadgetShown(handle) ? static_cast<const char*>(GadgetObject(handle)) : nullptr;
+  return object == nullptr ? L"" : BStringText(object + kGadgetTextString);
+}
+
+// Moves a gadget and what is inside it sideways, in pixels.
+void MoveAcross(std::int32_t handle, std::int32_t dx) {
+  struct Step { float fx, fy; std::int32_t x, y; };
+  const Step step{0.0f, 0.0f, dx, 0};
+  if (void* object = const_cast<char*>(AnyGadget(handle))) {
+    VirtualAt<void(__thiscall*)(void*, const void*)>(object, 0x3C)(object, &step);
+  }
+}
+
+bool g_ownerAway = false;  // the portraits stand where the owner's name goes: its colour alone says who it is
+
+// The portraits of the selection as far right as the name at their left needs, or in the middle of their place, where every
+// fill puts them again. When there is no room for all, the owner's name gives way before the unit's. The size the name fits in
+// there, or 0: it goes aside.
+int MakeRoom(const char* panel, const std::wstring& name) {
+  std::vector<std::int32_t> placed;
+  std::int32_t left = INT32_MAX;
+  std::int32_t right = 0;
+  std::int32_t wide = 0;
+  const std::int32_t* handles = Field<const std::int32_t*>(panel, kStackPlaced);
+  const std::int32_t count = Field<std::int32_t>(panel, kStackPlaced + 4);
+  Box box;
+  for (std::int32_t i = 0; handles != nullptr && i < count && i < kMaxStackButtons; ++i) {
+    if (GadgetShown(handles[i]) && GadgetBox(handles[i], &box)) {
+      placed.push_back(handles[i]);
+      left = (std::min)(left, box.left);
+      right = (std::max)(right, box.right);
+      wide += box.right - box.left + 2;
+    }
+  }
+  Box own;
+  Box area;
+  if (!GadgetBox(g_panel.bigName.handle, &own) || !GadgetBox(Field<std::int32_t>(panel, kStackArea), &area)) {
+    return g_name.bigSize;
+  }
+  const auto fits = [&](int size) { return NameWidth(name, size) <= own.right - own.left; };
+  if (placed.empty()) {
+    return fits(g_name.bigSize) ? g_name.bigSize : g_name.smallSize;
+  }
+  const std::int32_t gap = g_name.gap * (std::max)(ScreenHeight(), 768) / 768;
+  std::int32_t limit = area.right;
+  std::int32_t whole = area.right;
+  if (GadgetBox(Field<std::int32_t>(panel, kOwnerName), &box)) {
+    static std::wstring last;
+    // The fill has written it, and shows it after this.
+    const char* object = static_cast<const char*>(GadgetObject(Field<std::int32_t>(panel, kOwnerName)));
+    const std::wstring owner = object == nullptr ? L"" : BStringText(object + kGadgetTextString);
+    last = owner.empty() && g_ownerAway ? last : owner;  // emptied by PaintOwner, and not written again since
+    limit = box.right - NameWidth(last, g_name.smallSize) - gap;
+    whole = box.right - gap;
+  }
+  const std::int32_t amounts = Field<std::int32_t>(panel, kRateValue);
+  const std::wstring held = ShownText(amounts);
+  if (!held.empty() && GadgetBox(amounts, &box)) {
+    limit = (std::min)(limit, box.right - static_cast<std::int32_t>(CharPixels(box) * VisibleLength(held)) - gap);
+  }
+  const std::int32_t middle = area.left + (area.right - area.left - (wide - 2)) / 2;  // as 0x4C8FEE
+  std::int32_t target = middle;
+  int size = 0;
+  const bool mayHide = g_panel.ownerColour != 0 && held.empty();
+  g_ownerAway = false;
+  for (const bool away : {false, true}) {
+    for (const int one : {g_name.bigSize, g_name.smallSize}) {
+      const std::int32_t start = (std::max)(middle, static_cast<std::int32_t>(own.left + NameWidth(name, one) + gap));
+      const bool room = start + right - left <= (away ? whole : limit) || (start == middle && !mayHide);
+      if (size == 0 && fits(one) && (!away || mayHide) && room) {
+        size = one;
+        target = start;
+        g_ownerAway = away;
+      }
+    }
+  }
+  if (const std::int32_t dx = target - left) {
+    for (const std::int32_t handle : placed) {
+      MoveAcross(handle, dx);
+    }
+    const std::int32_t big = Field<std::int32_t>(panel, kStackBigIndex);
+    if (big >= 0 && big < count) {
+      MoveAcross(Field<std::int32_t>(panel, kStackBigBack), dx);
+    }
+  }
+  return size;
 }
 
 // The name the fill wrote in the game's gadget: kept there, or that one emptied and the name written in another.
@@ -3703,7 +3802,12 @@ void PlaceName(bool selected, int stacks) {
     name = BStringText(object + kGadgetTextString);
     name = name.empty() ? last : name;  // emptied below, and not written again since
     last = name;
-    if (stacks >= g_name.types && g_panel.aside.valid) {
+    const bool group = g_name.gap > 0 && g_stackReads && stacks > 1;
+    const int room = group ? MakeRoom(g_panel.panel, name) : -1;
+    g_ownerAway = g_ownerAway && group;
+    if (room > 0) {
+      chosen = room != g_name.bigSize && g_panel.smallName.valid ? &g_panel.smallName : nullptr;
+    } else if ((room == 0 || stacks >= g_name.types) && g_panel.aside.valid) {
       chosen = !g_panel.asideSmall.valid || NameFits(g_panel.aside, name, g_name.bigSize) ? &g_panel.aside
                                                                                            : &g_panel.asideSmall;
     } else if (g_panel.smallName.valid && !NameFits(g_panel.bigName, name, g_name.bigSize)) {
@@ -3722,7 +3826,6 @@ void PlaceName(bool selected, int stacks) {
 }
 
 constexpr std::uint32_t kPlayerColour = 0xC8;  // [player+0C8h], 00RRGGBBh, as the fill reads it for the owner's name
-constexpr std::uint32_t kOwnerName = 0x2EC;    // [panel+2ECh] unitPlayerName
 constexpr std::uint32_t kWhite = 0x00C6657C;   // the colour the fill gives the names that have none of their own
 
 // The owner's colour in a square of its own, drawn as a train button's cover with nothing done, and its name in white: a
@@ -3739,7 +3842,7 @@ void PaintOwner(const char* unit) {
   uhc::ShowGadgetPie(g_panel.ownerColour, 0.0f, 0xFF000000u | Field<std::uint32_t>(player, kPlayerColour));
   if (void* name = GadgetObject(Field<std::int32_t>(g_panel.panel, kOwnerName))) {
     BString text{nullptr};  // written again: a colour takes effect with the next text
-    kBStringFromWide(&text, BStringText(static_cast<const char*>(name) + kGadgetTextString).c_str());
+    kBStringFromWide(&text, g_ownerAway ? L"" : BStringText(static_cast<const char*>(name) + kGadgetTextString).c_str());
     VirtualAt<void(__thiscall*)(void*, std::uint32_t)>(name, 0x84)(name, kWhite);
     VirtualAt<void(__thiscall*)(void*, const BString*)>(name, 0x80)(name, &text);
     VirtualAt<void(__thiscall*)(void*)>(name, 0x54)(name);
@@ -3747,9 +3850,8 @@ void PaintOwner(const char* unit) {
   }
 }
 
-constexpr std::uint32_t kResourceValue = 0x304;  // [panel+..]: unitResourceValue, unitResourceRateLabel, ...RateValue
+constexpr std::uint32_t kResourceValue = 0x304;  // [panel+..]: unitResourceValue, unitResourceRateLabel
 constexpr std::uint32_t kRateLabel = 0x33C;
-constexpr std::uint32_t kRateValue = 0x340;
 constexpr std::int32_t kAutoGather = 0x1D;  // the action type of a trickle
 
 using UnitActionFn = const char*(__thiscall*)(const char* manager, std::int32_t type);
@@ -3757,11 +3859,6 @@ using TrickleFn = float(__thiscall*)(const char* action, std::int32_t resource);
 const auto kUnitAction = reinterpret_cast<UnitActionFn>(0x00485CAC);
 const auto kTrickle = reinterpret_cast<TrickleFn>(0x0049EBE4);
 bool g_trickleReads = false;  // the two addresses above hold the stock code (or our own hook of the second)
-
-std::wstring ShownText(std::int32_t handle) {
-  const char* object = GadgetShown(handle) ? static_cast<const char*>(GadgetObject(handle)) : nullptr;
-  return object == nullptr ? L"" : BStringText(object + kGadgetTextString);
-}
 
 // `value` with the resource of its label after it, "Food (<icon>):" and "0.67/s" as "0.67/s <icon>". A label with no
 // icon, or with words of its own before a value that has one, goes before the value.
