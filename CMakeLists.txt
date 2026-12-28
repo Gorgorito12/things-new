@@ -43,6 +43,7 @@ set(UHC_SOURCES
   src/datarefs.cpp
   src/unitmodels.cpp
   src/actiontags.cpp
+  src/broadsideshots.cpp
   src/modifytypes.cpp
   src/transformcalls.cpp
   src/prototags.cpp
@@ -71,6 +72,7 @@ set(UHC_SOURCES
   src/features/broadside.cpp
   src/features/broadsidesound.cpp
   src/features/broadsidemuzzle.cpp
+  src/features/broadsideaim.cpp
   src/features/broadsidearc.cpp
   src/features/landbroadside.cpp
   src/features/lobbydecks.cpp
@@ -285,7 +287,7 @@ set(UHC_SOURCES
   src/hooks/unitlist_hooks.asm
   src/hooks/broadside_hooks.asm
   src/hooks/broadsidesound_hooks.asm
-  src/hooks/broadsidemuzzle_hooks.asm
+  src/hooks/broadsideshots_hooks.asm
   src/hooks/broadsidearc_hooks.asm
   src/hooks/landbroadside_hooks.asm
   src/hooks/lobbydecks_hooks.asm

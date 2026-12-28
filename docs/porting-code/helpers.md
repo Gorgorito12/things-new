@@ -4722,6 +4722,7 @@ Outcome ApplyTransformUpdatesLos(const Config& config);
 Outcome ApplyBroadsideMuzzleLimit(const Config& config);
 Outcome ApplyBroadsideSoundSet(const Config& config);
 Outcome ApplyBroadsideMuzzleEffect(const Config& config);
+Outcome ApplyBroadsideAim(const Config& config);
 Outcome ApplyBroadsideArc(const Config& config);
 Outcome ApplyBroadsideBothSides(const Config& config);
 Outcome ApplyLandBroadside(const Config& config);
@@ -4988,8 +4989,14 @@ inline constexpr Feature kFeatures[] = {
     {"transformUpdatesLOS", ApplyTransformUpdatesLos},
     {"broadsideMuzzleLimit", ApplyBroadsideMuzzleLimit},
     {"broadsideSoundSet", ApplyBroadsideSoundSet},
-    // No order constraint: the only key that writes 0x4CEBA1 (FUN_004CEB37, before broadsideSoundSet's 0x4CECBD).
+    // No order constraint: 0x4CEBA1 (FUN_004CEB37, before broadsideSoundSet's 0x4CECBD) belongs to broadsideshots.h, which
+    // this key and broadsideAim share.
     {"broadsideMuzzleEffect", ApplyBroadsideMuzzleEffect},
+    // Before stealthTargeting: it checks the head of 0x489ECC, which that key hooks, and calls it. Display only, through
+    // broadsideshots.h, the world tick and the Granny sample observers. The root bone it turns while an attacking unit
+    // turns on the spot is also hitchBehind's, but only for a gun being hitched up or laid down; the other observers
+    // (turretArc, moveStartAnimation, towBend) turn other bones.
+    {"broadsideAim", ApplyBroadsideAim},
     // No order constraint: the only keys that write 0x4CE9E3 and 0x4C139A. They share one tag handler and one reset on a
     // data load, which the first of the two to apply registers.
     {"broadsideArc", ApplyBroadsideArc},
@@ -5248,7 +5255,7 @@ inline constexpr const char* kHandledKeys[] = {
     "retargetinaction", "handreachcharge", "handchargeretarget", "attackorderapproach", "powershots", "attacktargetlock",
     "turretarc",
     "livebuildingworkrate", "workratebyabstracttype", "autogatherscalebycontained", "containedunitsrof", "numberofshots", "multilaunchpoint", "unitresourceauras", "shieldauras", "resourcegatherauras", "resourcedebt", "costescalationtechs", "randomcost", "trainbatchsize", "pillagegold", "accuracytechs", "cratepriority", "techprereqrecheck", "orprereqsqty", "shipmentcounts", "kothtimer", "kothbaseprotection", "maintainwaitforpop", "transformupdateslos", "sharedbuildlimit", "donotqueue", "nextresearchfree", "researchgrants", "shiptechlimit", "homecitytechsinunits", "killbountytechs", "teamkillbounty", "resourcebounty", "cantbeslowed", "snarevalues", "stealthtargeting", "autoscout", "autogatherfrom", "buildinggather", "herdwalkawayfix", "researchonthemove", "transformchecks", "customwalls", "directionalattack", "transformspan", "veterancybonus", "killspawn", "partisans", "hctargettechs", "perciveffects", "detonationdeath", "annexfacing", "unittypetechs", "desperatefight", "lowhitpointheal", "passiveabilities", "movingattack",
-    "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
+    "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsideaim", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout", "legacyminui",

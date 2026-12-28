@@ -14086,7 +14086,7 @@ namespace {
 // IAT slot of granny2!GrannySampleModelAnimations (docs/engine-symbols.md, "Turrets, facing and the Granny pose"). It
 // holds a runtime address, so it is checked against GetProcAddress instead of generated/sites.h.
 constexpr std::uint32_t kSlot = 0x00B847AC;
-constexpr int kMaxObservers = 4;
+constexpr int kMaxObservers = 8;  // 5 keys add one
 
 using SampleFn = void(__stdcall*)(void* modelInstance, int first, int count, void* localPose);
 
@@ -16076,7 +16076,7 @@ namespace {
 // IAT slot of granny2!GrannySampleModelAnimations (docs/engine-symbols.md, "Turrets, facing and the Granny pose"). It
 // holds a runtime address, so it is checked against GetProcAddress instead of generated/sites.h.
 constexpr std::uint32_t kSlot = 0x00B847AC;
-constexpr int kMaxObservers = 4;
+constexpr int kMaxObservers = 8;  // 5 keys add one
 
 using SampleFn = void(__stdcall*)(void* modelInstance, int first, int count, void* localPose);
 

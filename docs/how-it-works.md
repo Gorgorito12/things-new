@@ -2749,8 +2749,9 @@ from a wide string, `thiscall`, `ret 4`). It places that particle set at the muz
 on the effect manager `[[0C66240h]+0C1A0h]`, frees the string (0x4CEBCC / 0x4CEBD0) and goes on at 0x4CEBD5 (`fld [esi]`)
 with the shot's sound.
 
-**The hook** (`hooks/broadsidemuzzle_hooks.asm`) replaces the 5-byte push at 0x4CEBA1 with a jmp. It saves ECX and EDX, calls
-`UhcBroadsideMuzzleEffectName(EDI)` and restores them. A name is pushed and the stock code goes on at 0x4CEBA6 (the `lea`),
+**The hook** (`hooks/broadsideshots_hooks.asm`, owned by `broadsideshots.*` and shared with `broadsideAim`) replaces the 5-byte
+push at 0x4CEBA1 with a jmp. It saves ECX and EDX, calls `UhcBroadsideShot` with the unit action (EDI), the target
+(`[esp+0A8h]`), the muzzle's position (`[esp+0ACh]`) and the effect's matrix (`[esp+1Ch]`), and restores them. A name is pushed and the stock code goes on at 0x4CEBA6 (the `lea`),
 which builds the string, places and frees it as before. For `none` the C++ side returns 0 and the hook jumps to 0x4CEBD5,
 past the string, the placement and the free. The name comes from the action's `<BroadsideMuzzleEffect>` (the shared action tag
 hook, keyed by `{[[ua+10h]+5Ch]+4, [[ua+4]+4]}`), or the stock pointer when the action has no tag.
@@ -2758,6 +2759,48 @@ hook, keyed by `{[[ua+10h]+5Ch]+4, [[ua+4]+4]}`), or the stock pointer when the 
 **Why it is safe.** No branch lands in 0x4CEBA2..0x4CEBA5 (scan). EAX is dead at 0x4CEBA1, ECX and EDX are restored, and the
 skipped range builds and frees only its own local string. A name no particle set has places nothing (seen in game). The
 effect is only drawn: nothing in the simulation reads it.
+
+### broadsideAim
+
+**What turns.** The model has a bone per man, `bone_aim_*`, whose axes at rest are the model's (+y up, +z forward, +x the
+unit's right), with his body, his gun and its muzzle point (`bone_muzzler..`, `bone_muzzlel..`) on it. The name of that point
+gives his side. After each pose the game samples (`AddGrannySampleObserver`), the key turns those bones of the local pose
+about their y axis and moves them back along the gun for the recoil. Every other bone is left alone.
+
+**The angle** is worked out once per world update (`AddWorldTick`), from the bone's own place to the target, against the frame
+the body is drawn with: the unit's axes, or, when the model has `<linksection>` entries, the direction `[visual+6Ch]` in which
+the body trails behind the unit. It is held inside the tag's arc and moves at 40 degrees a second of game time. With no
+target for 0.8 s it goes back to 0 in 0.5 s, eased. The recoil is 4 cm in 0.04 s and back by 0.25 s.
+
+**The unit's own turn.** 0x4C1020 turns a unit abeam of its target when it is more than 2 degrees off, at the unit's
+`TurnRate`, and holds the shots until it is there. The key leaves that alone and eases what is drawn: while an attacking unit
+turns on the spot (slower than 0.3 m/s), the root bone of the pose is turned back by the part still missing, which closes as a
+critically damped spring (15/s: 98 % in 0.4 s) and is held within 12 degrees. A linked body is placed by the engine from
+`[visual+6Ch]`, which follows the unit at 3 % an update, and from its section matrices (`[visual+7Ch]`, 30h bytes each). The
+key turns both by the unit's step, so that body and team move as one piece. The engine uses the two only to draw.
+
+**The targets.** The attack's own target (`[ua+14h]` of the unit's action of type 29h, found in the action list
+`[[unit+58h]+14h]`, because a unit fires as it walks) serves the side it is on. The other side takes the last unit it fired at,
+which the shared shot hook tells. Before the first shot, and when that unit is gone, the key looks four times a second for the
+nearest unit on that side the same attack takes (0x4A1C55, then 0x489ECC, which must answer with the attack's own index).
+A target must be alive, not inside another unit, on that side, no more than 6 m beyond the range, and visible to the player
+at this PC (0x48A9EF).
+
+**Why the shot does not move.** The muzzle a broadside shot starts from is read by 0x4A98C2, through 0x4A986F and 0x4A9751, from
+the tracks of the clip's animation file (0x45F01C; matrices at `[file+28h]`, positions at `[file+34h]`), placed with the
+unit's axes. The game computed them when it loaded the clip. The pose being drawn is not read, so a bone turned there cannot
+reach the shot, its arc or its damage. Measured in game: with the guns at 12 degrees every shot left within 2 cm of the
+muzzle at rest, which is the walk's and the idle's own sway.
+
+**The effect of a shot** is placed at that same muzzle, so it would hang beside a turned gun. The shared hook hands the key the
+effect's matrix, a local copy that only the particle set reads, and the key turns it about the man's bone by the angle shown.
+
+**Why it is safe.** The key writes nothing the simulation reads: its own angles, the local pose of a draw, that matrix, and the direction and
+matrices of a linked body. The
+search and the attack choice it calls keep nothing and draw no random number. Units are kept by ID and looked up again at
+each update, and so is the model, so damage or an upgrade that changes the model carries the angle over by the bones' names;
+a model that is not posed costs one test per draw, and no tag in the data ends the update at once. A load, a new game or a
+gap of more than 2 s of game time forgets everything.
 
 ### abilitySlots
 
