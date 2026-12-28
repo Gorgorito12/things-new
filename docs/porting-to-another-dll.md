@@ -2347,6 +2347,22 @@ Code: [civs](porting-code/civs.md#ageupbuildings).
 - **Check:** list a building that has politicians in its `<Tech>` list; its age-up button opens the dialog
   with those politicians only, and the choice is queued in that building.
 
+### ageUpTitles
+
+Code: [interface](porting-code/interface.md#ageuptitles).
+
+- **Sites:** five calls of `0x58EA52` (thiscall(BString* out, string ID), `ret 4`), each redirected (5 bytes): `0x81A3B6`
+  (European window, a revolution too), `0x818171` and `0x8181BE` (Asian, first and second line), `0x81ACE6` and `0x81AD33`
+  (native).
+- **Entry:** ECX = `out`, `[esp+4]` = the string ID, the dialog in EBX (European) or ESI (the other two). Return `out` in
+  EAX and leave with `ret 4`. With no line for the player, call `0x58EA52` with the same arguments.
+- **Player, age and culture:** `[dlg+13Ch]`, `[player+50h]` + 1, and `[civ+0Ch]` against `0x602BAA(database, name)`.
+  `[dlg+144h]` (a revolution) counts only in the European window.
+- **`out` is not made yet** at the call: make it once, by ID (`0x58EA52`) or from wide text (`0x401A12`). When the ID has
+  no text, free it (`0x4010CA`) before making the game's.
+- **Test:** a civ with a line of its own and a culture line before it in the file, a civ with only its culture's, one with
+  neither; the three windows, ages 1 to 4, and a revolution.
+
 ### politicianPlacesFix
 
 Code: [civs](porting-code/civs.md#politicianplacesfix).

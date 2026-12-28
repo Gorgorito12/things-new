@@ -9691,6 +9691,34 @@ REA and tried in game (docs/engine-symbols.md, "Culture UI: the style switch dur
   style active against the key off, the same skirmish: no change beyond the run-to-run spread (795 / 748 fps; UHC.dll
   0.2 % / 0.1 % of the main thread's samples).
 
+### ageUpTitles
+
+**Why it exists.** The window where a player chooses how to age up has one title per age for every civ. The strings are
+fixed in the exe, so a mod can reword them, but not for one civ or one culture.
+Asked for by JTMaston (2026-12-28): "based on civ or culture. Civ > culture". <!-- private -->
+
+**Where the titles are made.** Three classes share the window's base: European, Asian and native. Each has its own list
+builder at vtable slot `+ECh`, which runs every time the window opens, and sets the title gadget `[dlg+180h]` from a
+string ID through the text-by-ID function 0x58EA52. The Asian and the native ones also set a second line, `[dlg+184h]`.
+That is five calls in all, and the key redirects each one: 0x81A3B6 (European), 0x818171 and 0x8181BE (Asian), 0x81ACE6
+and 0x81AD33 (native). The base class has a builder too, FUN_00818EE5, with the same strings; its three heirs replace it,
+so no window runs it and it is left alone.
+
+**What a hook does.** It has the stock call's arguments and the dialog, and does this:
+1. The player is `[dlg+13Ch]`, the one the window is for. The age is the player's plus one, as the builder computes it.
+   In the European window `[dlg+144h]` says it is a revolution; the other two never read that flag, so neither does the key.
+2. It looks for a line of the data file for that age: the first that names the player's civ, else the first that names
+   its culture. The culture is the ID at `[civ+0Ch]`, compared with the one the game's own lookup 0x602BAA gives for the
+   name in the file.
+3. It makes the text from the line's string ID, or from its words. With no line, or a string ID with no text, it makes
+   the game's own string, as the stock call does.
+
+The names are looked up at the first window, not at startup: the game has not read `civs.xml` yet when the cfg is read.
+A name that is in no data is logged once.
+
+**Why it is safe.** Only the text of two gadgets changes, and nothing of the simulation reads it. The calls run when a
+window opens, never per frame. A bad line of the file is left out at startup, with its line number in the log.
+
 ### lowHitpointHeal
 
 **Seeing the loss.** Every loss of a hit passes through the add-HP function 0x4823A3 with a negative amount: TakeDamage's
