@@ -41,6 +41,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
+| Sunday 2026-12-27 11:39 | [`homeCityRename`](#homecityrename) | Filmed in WoL, with a control. On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
@@ -13034,6 +13035,7 @@ What the panels and the fog of war show.
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
+| [`homeCityRename`](#homecityrename) | On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | **new** | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. | confirmed (single player, and a LAN game hosted alone, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
 | [`towTurn`](#towturn) | A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | **new** | Nothing. With two clips of the team it also steps sideways in the turn. | confirmed (single player) |
@@ -14792,6 +14794,80 @@ lobbyDecks
   - the home city file and the copies were put back afterwards.
 - **Not tested:** a game between two people (the other machines' side and the file transfer at launch: read with REA
   only).
+
+#### homeCityRename
+
+*A button on the Home City screen changes the names of a home city and its explorers, with a "Use Random" button for each explorer.*
+
+**Added:** Sunday 2026-12-27 10:59 · **Filmed in WoL:** Sunday 2026-12-27 11:39
+
+![homeCityRename in WoL](media/homeCityRename-wol.gif)
+
+*In WoL, with the pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt), the Indians' home city:* Use
+Random gives other names to the two heroes, Delhi becomes Agra, OK saves; opened again, the dialog has the new names, and
+Cancel closes it. [Full video (MP4)](media/homeCityRename-wol.mp4).
+
+![homeCityRename in WoL, key off](media/homeCityRename-wol-control.gif)
+
+*Key off and pack removed, the same home city:* the stock panel, with no way to change a name; the game shows the names the
+key saved. [Full video (MP4)](media/homeCityRename-wol-control.mp4).
+
+![The two monks in a match](media/homeCityRename-units.png)
+
+*In a match with that home city:* each monk shows its new name.
+
+```
+homeCityRename
+```
+
+- **In WoL today:** the names are asked once, when the home city is created. To change one, the player must make a new
+  home city or edit its file.
+- **Effect:**
+  - the options panel of the Home City screen (from Skirmish and from LAN) gets a **Rename Home City** button under
+    the others. It takes the place of Customize in a home city that has nothing to customize, and the column of buttons
+    is centred in the panel;
+  - it opens a dialog with the names in fields to edit: the city's, the hero's, and the second hero's when the civ starts
+    with two (in 1.2.0e: Indians, Japanese and Koreans). The other civs show one hero;
+  - **Use Random**, beside each hero, puts another name of the civ's list in the field, never the one it shows nor the
+    other hero's;
+  - **OK** or Enter saves the home city file at once; **Cancel** or Escape changes nothing; Tab goes to the next field.
+- **The Chinese** have one name: their second unit, the disciple, has none in the home city.
+- **Limits:** a name cannot be empty and holds up to 20 characters, as in the game's Create dialog.
+  It takes letters (accents too), numbers, spaces and `- ' .`; any other character is refused with a message. A letter the
+  game's font lacks, such as a Korean one, is accepted but drawn wrong.
+- **Why no `&` or `<`:** at Play the game writes the city's name into the player's profile (`gameplayer1homecityname`) without
+  escaping it. With an `&` in it the profile cannot be read at the next start: the game makes a new one, and every option is
+  lost (seen in a test). The game's Create dialog lets an `&` through, so a home city created with one probably does the
+  same (not tried).
+- **The random names** are those of `data\randomnamesy.xml`, the file the game uses when a home city is created:
+  `<protounit>`, then `<civ>`, with `<title>`, `<firstname>` and `<lastname>` lists. The second hero uses the civ's list too,
+  as in the Create dialog: the file has none of its own for it.
+- **For the team, civs with few names or none:**
+  - UnitedStates, Australians, Canadians and Tawantinsuyu have no list, so they get the game's default one (Arkantos, Ajax,
+    ...), as when their home city is created. A `<civ>` entry for each under the protounit `Explorer` gives them theirs;
+  - Zulu, Ethiopians and Egyptians have one name: Use Random has nothing else to give.
+- **The file keeps its name:** after Delhi is renamed, its file is still `sp_Delhi_homecity.xml`. The game then refuses to
+  create a new home city called Delhi, because that file exists. Decks, level and the profile's choice stay.
+- **WoL needs:** the pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt), two new files in `data`;
+  none of WoL's changes. The gadget `HomeCityRename-Column` in it says between which rows the buttons are centred. Without it the key adds nothing and the log says so once.
+- **Simulation:** none. Menu only: players may set it differently. Other players see the new names through the game's own
+  lobby settings and home city file, with or without the key.
+- **Log:** `homeCityRename: "Delhi" / "Hero" / "Second" -> "..." / "..." / "...", saved to sp_Delhi_homecity.xml`. Hooks:
+  `homeCityRename options message (0x9B50D1)`, `... options key (0x9B5B98)`, `... options enable (0x9B5507)`.
+- **Tested in WoL** (2026-12-27, one copy at 1920 × 1080, minimized interface; our `UHC.dll`, and our `dinput8.dll` beside a
+  `UHC.dll` without the key):
+  - British (one hero), Indians and Koreans (two), Chinese, Ethiopians (one name in the list) and Australians (the default
+    names): the right fields, Use Random, OK, Enter, Cancel, Escape, Tab;
+  - an empty name and forbidden characters refused, 20 characters at most, accents kept;
+  - the game restarted: the names are there, on the screen, in the list of home cities and in the dialog; with the key off
+    too;
+  - in a match, the British explorer and both Indian and Korean monks show their names, and the profile and the home city
+    file are still right after it;
+  - a LAN game hosted alone with an AI: the flag's tooltip in the lobby has the new city and hero names, and the two monks
+    show theirs in the match. The way to the LAN screen goes through the same Home City screen, button included;
+  - without the pack, and with an argument after the key: the stock screen, and the log says why.
+- **Not tested:** a game between two people, with or without the key on the other side; the Japanese; other resolutions;
+  text pasted into a field.
 
 #### moveStartAnimation
 
@@ -17629,7 +17705,7 @@ the code. Saved games were tested only where a section says so.
   `customRevolutionBanners`, `overhealHitpointBars`, `showGatherRate`, `abilitySlots`,
   `wonderPanelSkipAuras`, `explorerUnits`, `nativePreview`, `displayedRange`, `steadyHitpointBars`, `healHitpointBars`, `politicianPlacesFix`, `xsErrorLog`, `dataLint`,
   `dodgeSoundSet`, `criticalSoundSet`, `broadsideSoundSet`, `quickArrivalCards`, `inventoryBars`, `attackTypeIcons`,
-  `minUIStats`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
+  `minUIStats`, `homeCityRename`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
   `modelCacheLimit`, `dmgPartBoneFix` and `fastLastInLine`.
 - **Everything else changes the game state,** or a list every machine must agree on. A difference
   between players can desynchronize the game. Each section has a **Simulation** line.

@@ -918,6 +918,22 @@ editor is open, through 0xA26341's shared helper. [U] whether HomeCityUI's init 
 | Lobby slot refresh | 0x77539F `thiscall(slot, bool)`, `ret 4` | confirmed (cs, in game) | `[slot+0Ch]` settings, `[slot+18h]` index (0-based), `[slot+5Ch]` the Ready checkbox handle. Slots at page+154h + 7Ch·i; `[page+0Ch]` the page gadget, `[page+538h]` settings, `[page+544h]` the local slot. |
 | Lobby layout | WoL's `uiMPGameSetupPage.xml` | observed | Root `MPGameSetupPage-ScreenContainer` (z 12): `mpsetup-page-gamesetup` (z 11: slots, chat, Leave Game), `HCPickerContainer` (z 25), `LaunchPanel` (z 51). The name `mpsetup-page-gamesetup` is not in the exe. |
 
+### Home city names (2026-12-27, for `homeCityRename`)
+
+Read with capstone on the stock exe.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| Home city object | `[hc+14h]` name, `+18h` hero, `+1Ch` dog, `+20h` array of further hero names (count `+24h`), `+30h` civ, `+38h` file, `+514h` its HomeCityUI | confirmed (`cs`) | 0x853954 reads the further names. |
+| Save | 0x859B8E `bool thiscall(hc)` | confirmed (`cs`) | To `[hc+38h]` in the player's home city folder `[0xD6FD50]`; the file keeps its name when the city does not. |
+| Options panel of the skirmish home city screen | UISkirmHCOptionsDlg, vtable 0xB8FA40: handleMessage 0x9B50D1, key 0x9B5B98, enable 0x9B5507; `[dlg+170h]` 0 skirmish, 1 campaign | confirmed (`cs`) | The screen calls the enable at 0x92D5E0 (after the init) and 0x92D879 (another home city). |
+| Layout loader | 0x5BE14F `int* thiscall([manager+0C4h], int* out, const char* file, parent, 1)`, `ret 10h` | confirmed (`cs`) | `*out` is the root gadget's handle, or "no gadget" `[0xC672C0]` for a missing file. |
+| Focus of an edit box | 0x510F81 `cdecl(handle, 1)` | confirmed (`cs`) | |
+| Random names | table `[[0xC66234]+0BBCh]+8`, count `+0Ch`: 10h bytes (proto, entries, count); an entry is 34h bytes: civ (−1 = Default) and four arrays of parts | confirmed (`cs`) | From `data\randomnamesy.xml`. The generator 0x90F462 draws from the synced numbers and reads the first record of a proto only. |
+| The city's name in the profile | settings `gameplayer<N>homecityname`, `gameplayer<N>explorername` in `Users3\*.xml` | in game | Written at Play with no escaping: an `&` makes the profile unreadable, and the next start makes a new one. |
+| A unit's hero name | FUN_004702DC | confirmed (`cs`) | The second monks `[db+5E80h]`, `[db+5E8Ch]`, `[db+5E98h]` take the first further name. |
+| A civ's starting units | `[civ+0E4h]`, count `[civ+0E8h]`, 8 bytes each, the proto first | confirmed (`cs`, 0x7B6221) | |
+
 ### Player powers and the ceasefire (WoL #14, 2026-10-30)
 
 A power is cast per player, not per unit: the button of any unit only spends the player's charge of

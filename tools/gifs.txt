@@ -528,6 +528,14 @@ landBroadside-wol 5 24 2
 landBroadside-wol-control 2 24 2
 broadsideMuzzleEffect-wol 0 11 1
 broadsideMuzzleEffect-wol-control 0 13 1
+movingAttack-wol 1.5 9 1 1000:620:200:120
+movingAttack-wol-control 1.5 9 1 1000:620:200:120
+landBroadside-wol 4 24 2
+landBroadside-wol-control 4 24 2
+broadsideMuzzleEffect-wol 9 12 1
+broadsideMuzzleEffect-wol-control 9 12 1
+homeCityRename-wol 3 25 2.2 800:450:300:180
+homeCityRename-wol-control 2 12 1.5
 lobbyDecks-wol 4 36 3
 lobbyDecks-wol-control 0 12 1.5
 minUILayout-wol 3 48 4 1008:58:600:40+1008:316:0:462+1008:206:458:916
