@@ -33,6 +33,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 |---|---|---|---|
 | Monday 2026-12-28 08:39 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:35 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Sunday 2026-12-27 15:34 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Filmed in WoL, with a control. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
@@ -12996,6 +12997,7 @@ What the panels and the fog of war show.
 | [`filledDecals`](#filleddecals) | Every player's unit always shows its selection circle, in its owner's color, and a selected unit shows it filled. Buildings stay as they are. A check box of the options menu, off until the player ticks it; it takes effect at once. | **new** | The pictures and the check box: `wol-fixes/filled-decals`. | confirmed (single player, UI) |
 | [`overlappingGroups`](#overlappinggroups) | A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. A check box of the options menu, off until the player ticks it; it takes effect at once. | **new** | The check box: `wol-fixes/control-groups`. | confirmed (single player, UI) |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
+| [`ageUpTitles`](#ageuptitles) | The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. A civ's own title wins over its culture's. | **new** | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. | confirmed (single player, UI) |
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 | [`popCapBuildMessage`](#popcapbuildmessage) | A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | **new** | A string with one `%s`, the building's name. | confirmed (single player, UI) |
@@ -15861,6 +15863,110 @@ the main layout). Details: [engine-symbols.md](engine-symbols.md#culture-ui-the-
 samples), the bind 0x407D27 itself 0.3 % and 0.4 %: no cost that shows.
 
 
+#### ageUpTitles
+
+*The window where you choose how to age up can say something else for each civ or culture: the British can "Appoint a Prime Minister" while everyone else still selects an age advance option.*
+
+**Added:** Monday 2026-12-28 08:18
+
+![ageUpTitles in WoL](media/ageUpTitles-wol.jpg)
+
+*In WoL, with the key and test titles, the pack `age-up-ui` applied:* the British with a title of their own, their
+revolution, the Italians with the title of their culture (`Mediterranean`), the Ottomans with no line, the Iroquois and
+the Chinese with both lines of their windows.
+
+![ageUpTitles in WoL, key off](media/ageUpTitles-wol-control.jpg)
+
+*Key off, the same civs and ages:* WoL's titles of today.
+
+```
+ageUpTitles [log] [file.xml]
+```
+
+- **The request:** JTMaston, 2026-12-28: "change the main title of the age up modal (Select a X age advance option)
+  based on civ or culture. Civ > culture."
+- **The data file,** `data\uhc\ageuptitles.xml` (or a file named on the line; `engine-ext\ageuptitles.xml` with
+  `dinput8.dll`), has a line per title:
+
+  ```xml
+  <AgeUpTitles>
+    <Title age="1" civs="British" string="430200"/>
+    <Title age="2 3 4" cultures="WesternEurope EasternEurope" string="430201"/>
+    <Title age="1 2 3 4" cultures="Iroquois Sioux" string="430202" second="430203"/>
+    <Title age="revolution" cultures="Mediterranean" text="Choose who leads the revolution"/>
+  </AgeUpTitles>
+  ```
+
+  | Attribute | |
+  |---|---|
+  | `age` | The age the player goes to, as in `civs.xml`: `1` National, `2` Capital, `3` Industrial, `4` Imperial; or `revolution`. Several fit. |
+  | `civs` | The `<name>` of one or more civs of `civs.xml`. |
+  | `cultures` | The `<culture>` of one or more civs of `civs.xml`; capitals do not matter. |
+  | `string` | The ID of a string of `stringtabley.xml`: the title follows the language of the game. |
+  | `text` | Instead of `string`, the words themselves (up to 200 letters): the same in every language, so good for a test. |
+  | `second`, `secondText` | The same for the second line ("Council Member", "Wonder or Voyage"), which only the native and the Asian window have. |
+
+- **Which line a player gets:** the first that names their civ for that age, wherever it is in the file; if there is
+  none, the first that names their culture; if there is none, the title of today. The line is taken whole: a civ's line
+  with only `second` keeps the game's first line, also when its culture has another.
+- **The three windows:** European (WoL's generic one, for every civ in neither list of the cfg), native (`NativeCivs`) and
+  Asian (`asianCivs`). They are told apart by the civ, not by the culture.
+- **A revolution** has a title of its own only in the European window. The native and the Asian ones show the age's list
+  and title, with the key and without it.
+- **The Great War** has no title in this window: the game sets none past the Imperial Age.
+- **How long a title can be,** measured with ordinary letters, WoL's windows and those of the pack `age-up-ui`:
+
+  | Window | 1024 x 768 | 1920 x 1080 | A longer title |
+  |---|---|---|---|
+  | European, WoL's and the pack's | 34 letters | 55 letters | goes on in a second line; there is no third |
+  | Native and Asian, WoL's | 23 letters a line | 42 letters a line | runs over the cards and the other line |
+  | Native and Asian, the pack's | 22 letters a line | 34 letters a line | loses the words that do not fit |
+
+  So up to 34 letters for the European window and 22 for the other two are safe everywhere. For comparison, "Select an
+  Industrial Age advance option" has 39 and "Select an Industrial Age" 24, of narrower letters. Look at a long
+  title at 1024 x 768, and at its translations.
+- **A bad line** (an age that is not one, no civ and no culture, a string that is no number, an unknown attribute) is
+  logged at startup with its line number and left out; the others work. A civ or a culture that is not in `civs.xml`, or a
+  string ID with no text, is logged once at the first window, and the title of today stays.
+- **Simulation:** none. Display only: players may set it differently.
+- **Log:** `ageUpTitles: 16 title(s) from ...` at startup; with `log`, every title made: `ageUpTitles: player 1, civ 13,
+  culture 1, age 2, title: "Choose a ministry for the Capital Age" (line 6)`, or `(the game's)`.
+- **Status:** see the tests below.
+
+Tests (2026-12-28, a copy of WoL, single player, minimised interface, posted input only; one scenario loaded as each civ,
+which advances an age every 20 s; 1920 x 1080 with the pack `age-up-ui` where nothing else is said):
+
+| Test | Result |
+|---|---|
+| British: a line of their own for each age and for a revolution, and a `WesternEurope` line before them in the file | pass: their own title in the four ages and in the revolution |
+| Italians: only `Mediterranean` lines, the revolution's written `mediterranean` with an accent, quotes and an `&` in `text` | pass: the culture's title in the four ages and in the revolution |
+| Ottomans: no line | pass: WoL's titles, the revolution too |
+| French: a line with a string ID that is not in the table | pass: WoL's titles, logged once |
+| Iroquois, native window: both lines | pass, four ages |
+| Mapuche, native window: `string` alone for ages 1 and 2, `second` alone for 3, nothing for 4 | pass: each line changes alone, and WoL's stay in the rest |
+| Chinese (by civ) and Japanese (by culture), Asian window: both lines | pass, four ages |
+| A revolution order as the Mapuche and the Japanese | the age's list and title, as without the key |
+| Ten bad lines, a civ and a culture that do not exist | pass: each one logged, the others work |
+| Titles of 24 to 110 letters, the three windows, 1024 x 768 and 1920 x 1080, with the pack and without it | the table of lengths above |
+| Key off: British, Italians, Ottomans, Iroquois, Chinese, Mapuche | pass: WoL's titles |
+| Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`): British, Mapuche, Japanese | pass: applied, the five calls reached, the same titles |
+| The AI | not run: no data and nothing of the simulation changes |
+| Multiplayer | not tested |
+
+**Where the player sees it:**
+
+| Screen | |
+|---|---|
+| The age-up window, European, native and Asian | the title, and the second line of the last two |
+| The revolution, European window | the title |
+| The age-up button and its help text, the home city, the tech tree, the score screen | not applicable: they do not show this title |
+| The Consulate's window | not applicable: it is of the same family, but its title is another one |
+
+**Sites checked:** no other code of the exe uses these strings but the base class's own builder (FUN_00818EE5), which no
+window runs, and no layout of `data\` names them. Details:
+[engine-symbols.md](engine-symbols.md#age-up-window-titles-2026-12-28-ageuptitles).
+
+
 #### showButtonHotkeys
 
 *Every button that trains a unit, places a building or sets a unit's mode (Limber, Bombard) shows its hotkey, a small letter in its top-left corner.*
@@ -17281,6 +17387,7 @@ generic window with two, the native one (Mapuche) and the Asian one (Chinese).
 - **A revolution** fills the place of the name with its flag, so that place stays inside the card's ropes.
 - **The descriptions:** all the texts of WoL's 624 candidates fit, by calculation, from 1024 x 768 to 1920 x 1080. In WoL's
   own Asian window 16 of them lose their end at 1024 x 768.
+- **A title for each civ or culture** is the key [`ageUpTitles`](#ageuptitles), with this pack or without it.
 - **With other packs:** apply it before `politician-ui`, which adds its icons to the same file. It shares no file with
   `min-ui-revamp`. `culture-ui` still changes the green of the chosen card, not the containers.
 - **Status:** confirmed in WoL (2026-12-24, single player) at 1024 x 768, 1366 x 768 and 1920 x 1080: one to four candidates,
