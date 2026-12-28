@@ -16864,20 +16864,27 @@ key of ours is needed, and only the Spanish civilization changes.
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
   in 16:9 and in 4:3. The station's shows both wings.
-- **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and ones half that size on the station's
-  two domes (JTMaston, 2026-12-27).
+- **The station** stands at 0.8 of its first size since 2026-12-28 (JTMaston), drawn in towards its corner by the ramp. The block of
+  three tall houses beside it moved with it, so no empty ground is left between them.
+- **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and small ones, in the
+  station's own scale, on its two domes (JTMaston, 2026-12-27).
+- **The people keep to the streets.** Until 2026-12-28 one now and then walked in a straight line through the air, over the
+  hermitages, or went through a house. In the city's walkable mesh no two borders may touch at a point, because the game follows
+  one border at a time, and the ground inside a building must be left out, even where its wall has a gap.
 - **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
   time, in the whole city. The looks of a building also put each other out.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.
 - **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
-  turned to the gate, with planks on the river's side and closed crates before them (JTMaston). Every house, gate and rail a camera
-  can see from behind is closed there, and the ground goes on to the painted horizon.
+  turned to the gate, with closed crates before them (JTMaston). The planks he asked for on the river's side are the quay's own
+  boardwalk: since 2026-12-28 it runs whole along the rail, and each row's pavement ends in a kerb against it. Until then planks of
+  ours lay over it, a step higher and in another grain. Every house, gate and rail a camera can see from behind is closed there, and
+  the ground goes on to the painted horizon.
 - **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
   hung in the air, because the game puts a saved prop on the bone of the same name.
 
 ![The buildings of Madrid in Customize](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-27), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
+*In WoL (2026-12-28), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
 the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
@@ -16887,7 +16894,9 @@ the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video
 - **Tested in WoL (2026-12-27, single player):** the five tabs in both formats; every look, lamp, guard and hermitage, and the
   hermitages' bunting, unlocked one by one; afternoon and morning light; a city saved with Seville's props on, with this version
   and with the one before (where they float); a shipment's march to the aviso; about 430 frames a second on the
-  home city's page. The other civilizations' entries in the data are as they were. Not tested: multiplayer.
+  home city's page. The other civilizations' entries in the data are as they were. Again on 2026-12-28 with the smaller station and
+  the quays' floor: the five tabs in both formats, both lights, the station's looks and bunting, the lamps, a shipment's march, and
+  the people filmed at the station and on both quays. Not tested: multiplayer.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
 
