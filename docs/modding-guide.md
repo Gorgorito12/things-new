@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-12-28 08:39 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
-| Monday 2026-12-28 08:35 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 09:55 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 09:55 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -14412,7 +14412,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 08:35
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 09:55
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
@@ -14421,6 +14421,18 @@ bar, the left side and the unit panel:* a click on the food selects one of its g
 Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Choiquero, a
 group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
 them, the idle ones. The green bar round the flag is the next shipment; the training queue is the column at the left. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
+
+The pack's wood is lighter since 2026-12-27, and the minimap's buttons have WoL's own colours (the flare is red); from JTMaston:
+
+![The pack's wood before and after 2026-12-27](media/minUILayout-brightness.png)
+
+*In WoL, Ethiopians, on snow, each part of the interface before (above) and after (below) the pack's wood was made lighter:* the
+bars, the menu, the queue, the grid, the minimap's buttons and the unit panel. The age bar, in the middle of the top row, is
+the same in both. Below, the pictures of the minimap's buttons are in WoL's own colours too (a later shot of the same place).
+
+![The Objectives button](media/minUILayout-objectives.png)
+
+*The Objectives button of a campaign mission, joined to the population's box (2026-12-28; shown here in a skirmish with the console).*
 
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
@@ -14515,6 +14527,8 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | WoL's Spanish texts, all five ages | pass: "Cuerpo a cuerpo" in the small title. The help texts of the unit's column (population, speed, train time) are English in any language |
 | Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
+| The lighter wood (2026-12-27, copy of WoL, Ethiopians, 1920x1080), a hero on snow, on grass and at night, and a Town Center with its queue on the first two, before and after | pass. Mean light of 255: an empty cell at the grid's edge 7 to 15, the unit's column of values 17 to 27, its body 25 to 34, the menu's plank 11 to 22; the age bar 15.5 in both. Looked at on 2026-12-28 too: the site of a trading post, a native settlement and the open menu. Not looked at: the panel of a treasure, and the normal interface |
+| The minimap's buttons in WoL's own colours (2026-12-27, copy of WoL, Ethiopians, 1920x1080, on snow) | pass: the chat, the red flare, the swords and the picture of each of the three filters |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
 | Performance of the economy columns, `perfprobe.py`, 20 s with a Mill selected, order on, off, off, on (2026-12-27) | no cost that can be measured: 652 and 641 FPS with them, 645 and 621 without; update 0.24 ms in all four |
@@ -14527,13 +14541,13 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 
 *A choice for the player: the new minimized interface with the resources beside the minimap, where they used to be, instead of at the top.*
 
-**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 08:39
+**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 09:55
 
 ![legacyMinUI in WoL](media/legacyMinUI-wol.gif)
 
 *In WoL, Spanish, with the pack `min-ui-revamp`; three parts of the screen, one over the other: the top left, the middle, where the option
-is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the resources, the home city
-and the population go from the top to beside the minimap. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
+is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the population and the resources
+go from the top to one column beside the minimap, with the home city next to it. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
 Factory, a Choiquero, a group and the Town Center, which trains. The whole screen: [full video (MP4)](media/legacyMinUI-wol.mp4).
 
 ![legacyMinUI in WoL, control](media/legacyMinUI-wol-control.gif)
@@ -14548,9 +14562,10 @@ legacyMinUI
 
 - **What it needs:** [`minUILayout`](#minuilayout) and a layout with both arrangements, as the pack
   [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt) (JTMaston's "Legacy UI", 2026-12-27).
-- **What changes:** the resources stand in a column between the minimap and the unit panel; over them, the home city's flag with
-  its shipments, and the population with the villagers, without the military. The unit panel stands a little further right, the
-  age is alone at the top, and the banners of the idle villagers and the armies go up to the edge.
+- **What changes:** the population with the villagers, without the military, and the resources stand in one column between
+  the minimap and the unit panel, taller than the unit panel; beside its top, over the unit panel, the home city's flag with its shipments
+  (JTMaston's choice of two, 2026-12-28). The unit panel stands a little further right, the
+  age is alone at the top, a mission's Objectives button stands where the population's box was, and the banners of the idle villagers and the armies go up to the edge.
 - **The option:** with `menuOptions legacyMinUI` the player has a check box, "Legacy UI" under "Enable Minimized UI" in UI
   Options, off at the start. It takes effect at once, also during a match, and is kept in `uhc-options.cfg`. The pack adds the
   box to `data\options.xml`. A line `legacyMinUI` of its own makes it start on; that line without `menuOptions` leaves it on
@@ -14561,7 +14576,8 @@ legacyMinUI
   and `uhcAgeBoardOld`. A resource panel gets the size of the one that shows. A gadget of the game goes with its children to
   the corner of a hidden gadget `uhcLegacy-<its name>`: `unitselectionpanel`, `uhcPowersMiddle`, `uimain-homeCityToggle`,
   `shipsTimerFG`, `shipsTimerBG`, `shipsDisplay`, `uimain-Score`, `titleBarPanel-text2`, `uimain-AgeAdvBG`,
-  `uimain-AgeAdvFG`, `idleVillagerBanner` and `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
+  `uimain-AgeAdvFG`, `idleVillagerBanner`, `objectivesDialogButton` (since 2026-12-28) and
+  `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
 - **Simulation:** none. Display only: players may set it differently.
 - **Tested in WoL (2026-12-28, single player):** the check box several times back and forth in a match, with nothing left behind;
   kept after a restart; a match saved and loaded; a European, an Asian and a native civilization (with its dancers) with a home city; the
@@ -15195,6 +15211,11 @@ one of the two ravens, which stays selected; the GIF shows the view and the mini
 log too):* the raven flies straight to the nearest unexplored ground, then on to the next, and the minimap fills in:
 64.6 % of the map explored at 3 minutes, 97.8 % at 6; what is left is the ground around the German Town Center, an
 enemy building that shoots (a second game: 66.0 % and 97.1 %). [Full video (MP4)](media/autoScout-wol.mp4).
+Since 2026-12-27 the two buttons are a compass (JTMaston), as in the next picture, not the ones of the full video.
+
+![The auto-scout buttons](media/autoScout-buttons.png)
+
+*In WoL, the Spanish explorer (2026-12-28):* in the last row, the compass starts scouting and the crossed red one stops it.
 
 ![autoScout in WoL, key off](media/autoScout-wol-control.gif)
 
@@ -15902,6 +15923,8 @@ cultureUI [file.xml]
   texture and grow; a family with no files keeps today's look. The change is at once, in every gadget that draws the
   texture, layouts and engine-drawn parts alike, without a new interface: the layouts' `textureCoords` stay as they are,
   so a variant must keep the original's size and layout (the templates of aoe3-blender-tools' `make_ui_templates.py`).
+  With the pack `min-ui-revamp`, the panels' wood is the pack's own `uhc_panels` and `uhc_corners`: a style needs
+  `uhc_panels_<suffix>` and `uhc_corners_<suffix>` too.
 - **The data file,** `data\uhc\cultureui.xml` (or a file named on the line; `engine-ext\cultureui.xml` with
   `dinput8.dll`):
 
