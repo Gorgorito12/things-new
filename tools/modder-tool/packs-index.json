@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "588ac7dcbfbfd953d6562932ef9629e43d47fe6484fc63c585c6f591d60c5559"
+  "sha256": "22fb68a7efd81b339a66abbe3a7c34881d72643d33c942d686a99e8315464633"
  },
  "packs": {
   "_common": {
@@ -48,6 +48,10 @@
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",
    "sha256": "61adf69a46dca5ecb4b65fc0872f4871de94bc4f731b2c3b6c4b2a79ef42d6f8"
+  },
+  "command-column": {
+   "path": "wol-fixes/command-column/pack.json",
+   "sha256": "359003b728155d658ab489587181a2a248613406d399fceaceb7a041a211ce85"
   },
   "control-groups": {
    "path": "wol-fixes/control-groups/pack.json",
@@ -151,7 +155,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "182f67d62db6f1ea379882f7d5dad98f7edcca4e9e36de2f53470d56446b6ed3"
+   "sha256": "5bac2749250aef9b7ab201cf49f9bb3c6a59ad0db7c452dcffd587e7216a0138"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",

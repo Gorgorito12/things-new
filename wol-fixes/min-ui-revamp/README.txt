@@ -36,6 +36,8 @@ What it does
 - What a building, an animal, a mine or a tree holds, its gatherers, a nursery's count and what it gathers by itself go in
   those columns too, with the resource's name. Villagers and soldiers have it in the corner, under the owner's name.
 - The unit's orders are a row under the grid of buttons, and what a building trains or holds a row over it.
+- With more buttons than the grid has places (19 to 21), the grid shows a seventh column at its left, only then. It needs
+  the DLL's key commandPages. In Legacy UI the unit panel is one column narrower while it shows.
 - With nothing selected, the unit panel and the grid of buttons are gone and the map fills the screen.
 
 The pictures of patrol and guard are wide ones, and the menu is of dark wood, also in the normal interface.

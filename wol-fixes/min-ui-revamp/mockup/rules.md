@@ -19,3 +19,5 @@ They were agreed with the mod's team; a request that breaks one is answered with
   (which trait or multiplier goes in each cell), when a panel opens. Leave a note for those.
 - The same files hold a second arrangement, "Legacy UI", which the player can choose: the population and the resources stand in one panel
   between the minimap and the unit panel, taller than it, with the home city beside it, over the unit panel. It is not symmetric, on purpose. A change to a shared piece shows in both.
+- The grid has a seventh column, at its left, that shows only while there are more buttons than places. In Legacy UI the unit panel is
+  one column (32 units) narrower meanwhile, with the attacks' pictures at 12 x 16. A change to the grid or to that panel must hold there too.

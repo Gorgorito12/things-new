@@ -1,7 +1,7 @@
 """Checks the sizes and the symmetry of the pack's layouts: python -I check_layout.py [folder of the XML files]
 
 1. Every icon is a button (24 x 32 units), a portrait of the selection (21 x 28), a cell of the grid (30 x 33), an order (30 x 20) or the picture beside a number
-   (15 x 20). The layout space is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice
+   (15 x 20; 12 x 16 beside the seventh column in Legacy UI). The layout space is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice
    as wide as tall. The grid's pictures fill their cells, a fifth wider than tall, as JTMaston asked (WoL's are a third).
 2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue stands on the grid's columns.
 3. No icon covers another of its block, and none leaves its panel.
@@ -9,7 +9,9 @@
    sides of every frame. The population is in the middle between the age bar and the menu, and every resource bar is as long
    as its resources need.
 5. In the unit panel no picture, portrait or bar touches a rope or a rod, and the attacks' rows are the special stats' rows.
-6. From the bottom up: the orders, the grid, the rows of what a building trains and holds.
+6. The grid's seventh column (commandPages) is one cell further left, and the unit panel of Legacy UI, as much narrower while it
+   shows, passes 5 too.
+7. From the bottom up: the orders, the grid, the rows of what a building trains and holds.
 Exit code 1 with a list, one problem per line, when something breaks a rule (the studio reads it: make_review.py).
 """
 import itertools
@@ -18,9 +20,10 @@ import re
 import sys
 
 BUTTON, FACE, CELL, DATA, AIR = (24, 32), (21, 28), (30, 33), (15, 20), (2, 4)
+COLUMN, SMALL = 32, (12, 16)        # the grid's seventh column, and the attacks' pictures in the unit panel that it makes narrower
 # block: file, names, size, columns and rows apart (None: not a grid), the gadget that holds it
 BLOCKS = [
-    ("grid", "uicommandpanelnewmin", r"commandpanel2-button\d\d", CELL, AIR, "commandpanel2-main"),
+    ("grid", "uicommandpanelnewmin", r"commandpanel2-button[0-2]\d", CELL, AIR, "commandpanel2-main"),
     ("orders", "uicommandpanelnewmin", r"commandpanel2commands-Button\d", (30, 20), (2, 0), "commandpanel2commands"),
     ("building queue", "uitrainsandcontainsmin", r"trainsandcontains-button[01]\d", CELL, (2, 5), None),
     ("trading post", "uitraderoutepanel2min", r"traderoutepanel2-button\d\d", CELL, AIR, "traderoutepanel2"),
@@ -83,17 +86,41 @@ def main(argv):
                 if ra[0] < rb[2] and rb[0] < ra[2] and ra[1] + over < rb[3] and rb[1] + over < ra[3]:
                     bad.append(f"{block}: {a} covers {b}")
     panel = files["uiunitselectionmin"]
-    lines = {n: r for n, r in panel.items() if re.fullmatch(r"uhcFrame-(rope\w+|column\d|\w+(Top|Left|Right)\w*)", n)
-             and "Bend" not in n}        # a round corner's rope is in the outer half of its box
-    for name, r in panel.items():
-        if re.fullmatch(r"unitselectionpanel-(uhc(Attack|Stat|Gather)\w+Icon|unitStackButton\w*|unitPortrait|unitHealthBar\w+)", name) and r[2] > r[0]:
-            for other, q in lines.items():
-                if r[0] < q[2] and q[0] < r[2] and r[1] < q[3] and q[1] < r[3]:
-                    bad.append(f"lines: {name} {r} crosses {other} {q}")
-    rows = {r[1] for n, r in panel.items() if re.fullmatch(r"unitselectionpanel-uhcStat\dIcon", n)}
-    for name, r in panel.items():
-        if re.fullmatch(r"unitselectionpanel-uhc(Attack|Gather)\w+Icon", name) and r[1] not in rows:
-            bad.append(f"lines: {name} is not on a row of the special stats")
+
+    def clear(panel, what):
+        """No picture on a rope or a rod, and the columns' pictures on the rows of the special stats."""
+        lines = {n: r for n, r in panel.items() if re.fullmatch(r"uhcFrame-(rope\w+|column\d|\w+(Top|Left|Right)\w*)", n)
+                 and "Bend" not in n}        # a round corner's rope is in the outer half of its box
+        for name, r in panel.items():
+            if re.fullmatch(r"unitselectionpanel-(uhc(Attack|Stat|Gather)\w+Icon|unitStackButton\w*|unitPortrait|unitHealthBar\w+)", name) and r[2] > r[0]:
+                for other, q in lines.items():
+                    if r[0] < q[2] and q[0] < r[2] and r[1] < q[3] and q[1] < r[3]:
+                        bad.append(f"{what}: {name} {r} crosses {other} {q}")
+        rows = {r[1] + r[3] for n, r in panel.items() if re.fullmatch(r"unitselectionpanel-uhcStat\dIcon", n)}
+        for name, r in panel.items():
+            if re.fullmatch(r"unitselectionpanel-uhc(Attack|Gather)\w+Icon", name) and r[1] + r[3] not in rows:
+                bad.append(f"{what}: {name} is not on a row of the special stats")
+    clear(panel, "lines")
+    # the grid's seventh column: a cell beside each of the first ones, and with Legacy UI the unit panel as much narrower
+    cells, places = files["uicommandpanelnewmin"], {n.split("-", 1)[1]: r for n, r in panel.items() if n.startswith("uhcSeventh-")}
+    seen += 3
+    for k in range(3):
+        for kind, first in (("commandpanel2-button", "commandpanel2-button"), ("ageOverlay2-button", "ageOverlay2-button")):
+            r, q = cells[f"{kind}3{k}"], cells[f"{first}{k}0"]
+            if r != (q[0] - COLUMN, q[1], q[2] - COLUMN, q[3]):
+                bad.append(f"seventh column: {kind}3{k} is not beside {first}{k}0")
+    wide, whole = cells["uhcSeventh-commandpanel2"], cells["commandpanel2"]
+    if wide != (whole[0] - COLUMN, *whole[1:]) or cells["uhcFrame-ColumnBack"][:2] != wide[:2]:
+        bad.append("seventh column: the panel does not grow by its width")
+    if places["unitselectionpanel"][2] != panel["unitselectionpanel"][2] - COLUMN:
+        bad.append("seventh column: the unit panel of Legacy UI does not give up its width")
+    narrow = {n: places.get(n, r) for n, r in panel.items()}
+    clear(narrow, "narrow unit panel")
+    for name, r in narrow.items():
+        if re.fullmatch(r"unitselectionpanel-uhc(Attack|Gather)\w+Icon", name) and (r[2] - r[0], r[3] - r[1]) != SMALL:
+            bad.append(f"narrow unit panel: {name} is {r[2] - r[0]:g} x {r[3] - r[1]:g}, not {SMALL[0]} x {SMALL[1]}")
+        if name.startswith("unitselectionpanel-") and r[2] - r[0] and r[0] < 1024 and r[2] > narrow["unitselectionpanel"][2]:
+            bad.append(f"narrow unit panel: {name} leaves it")
     main_ = files["uimainnew"]
     for form, culture, age in itertools.product(("default", "advanced"), ("Eur", "Asi", "Nat"), ("pre", "post")):
         bar = main_[f"SettlerCountDialog-{form}Panel{culture}Min-{age}GW"]
@@ -118,7 +145,7 @@ def main(argv):
     if files["uihomecitytransportpanelheader"]["homecitytransportpanel-header"][2] >= ring[0]:
         bad.append("home city: its header covers the shipments' bar")
     queue = {r[0] for n, r in files["uitrainsandcontainsmin"].items() if re.fullmatch(r"trainsandcontains-button\d\d", n)}
-    if queue != {r[0] for n, r in grid.items() if re.fullmatch(r"commandpanel2-button\d\d", n)}:
+    if queue != {r[0] for n, r in grid.items() if re.fullmatch(r"commandpanel2-button[0-2]\d", n)}:
         bad.append("building queue: not in the grid's columns")
     pairs = [("the ends of the age bar's container", (age[0], 0, age[0] + 15, 0), end)]
     for what, a, b in pairs:
@@ -139,14 +166,14 @@ def main(argv):
         if r[0] + r[2] != 1024:
             bad.append(f"centre: {name} {r[0]:g}..{r[2]:g}")
     for what, r in (("grid", board), ("orders", grid["commandpanel2commands"])):
-        inside = [q for n, q in grid.items() if re.fullmatch(r"commandpanel2-button\d\d" if what == "grid" else r"commandpanel2commands-Button\d", n)]
+        inside = [q for n, q in grid.items() if re.fullmatch(r"commandpanel2-button[0-2]\d" if what == "grid" else r"commandpanel2commands-Button\d", n)]
         left, right = min(q[0] for q in inside) - r[0], r[2] - max(q[2] for q in inside)
         if what == "grid":      # from the first and the last of the board's seven rods, which end 7 and 5 from the edges
             left, right = left - 7, right - 5
         if left != right:
             bad.append(f"margins: {what}: {left:g} at the left, {right:g} at the right")
     # the grid's big pictures stand over whole cells, with as much room over them as under them
-    cells = {n[-2:]: r for n, r in grid.items() if re.fullmatch(r"commandpanel2-button\d\d", n)}
+    cells = {n[-2:]: r for n, r in grid.items() if re.fullmatch(r"commandpanel2-button[0-2]\d", n)}
     for name, first, last in (("-bigbutton3", "00", "21"), ("-bigbutton2", "02", "23"), ("nativepanel-Button0", "04", "25"), ("-bighugebutton", "00", "25")):
         r, a, b = grid["commandpanel2" + name], cells[first], cells[last]
         if (r[0], r[2]) != (a[0], b[2]) or r[1] - a[1] != b[3] - r[3] or r[1] < a[1]:
@@ -155,7 +182,7 @@ def main(argv):
     for stem, found in files.items():
         for name, r in found.items():
             other = found.get(name.replace("Left", "Right"))
-            if name.startswith("uhcFrame-") and "Left" in name:
+            if name.startswith("uhcFrame-") and "Left" in name and not name.startswith("uhcFrame-Column"):      # its right side is the grid
                 if other is None or (r[1], r[3], r[2] - r[0]) != (other[1], other[3], other[2] - other[0]):
                     bad.append(f"frame: {stem}: {name} has no mirror")
     main_grid, orders, row = grid["commandpanel2-main"], grid["commandpanel2commands"], files["uitrainsandcontainsmin"]["trainsandcontains"]

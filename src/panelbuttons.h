@@ -50,4 +50,7 @@ bool AddPanelButtonFilter(PanelButtonFilter filter);
 using PanelButtonLayout = bool (*)(const PanelButton& button);
 bool SetPanelButtonLayout(PanelButtonLayout layout);
 
+// Whether the grid shows its seventh column now (commandPages).
+bool SeventhColumnShown();
+
 }  // namespace uhc

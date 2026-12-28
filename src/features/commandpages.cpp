@@ -1,14 +1,18 @@
 // commandPages [log]: every button of the command panel can be reached. The panel has 3 rows of 6 cells (4 beside big
 // buttons) and gives each group of buttons (the entries' `page`) rows of its own, so the groups past the third row were
-// dropped even with cells free. This key places the buttons itself, in three steps:
+// dropped even with cells free. This key places the buttons itself, in four steps:
 //
 // 1. The panel is laid out as the game does. When every button got a cell, it stays: nothing moves.
 // 2. When not all of them did but they are no more than the cells, neighbouring groups share a row, the shortest pairs
 //    first (the lowest of equals), until they fit; if that is not enough they follow one another with no gap.
-// 3. When they are more than the cells, they go in pages: the last cell is an arrow to the next page, or back to the
-//    first one on the last. A unit's modes keep their cells beside the arrow on every page.
+// 3. When they are up to three more than the cells, a seventh column shows at the left of the grid, with a cell per row. The
+//    buttons fill the grid one after another and the last ones go in the column, so nothing in the grid moves for it.
+//    Only with a layout file that has the column: a fourth row (commandpanel2row3, commandpanel2-button30 to 32), which the
+//    game knows and hides at every refresh, placed beside the first cells.
+// 4. When they are even more, they go in pages: the last cell, the column's lowest one, is an arrow to the next page, or
+//    back to the first one on the last. A unit's modes keep their cells at the end of the grid on every page.
 //
-// - The refresh FUN_0046188E has one caller, 0x4614D9 in 0x4614A2; its call is redirected here. Steps 2 and 3 hide the grid
+// - The refresh FUN_0046188E has one caller, 0x4614D9 in 0x4614A2; its call is redirected here. Steps 2 to 4 hide the grid
 //   again (0x46163F, what the caller runs before) and run the refresh a second time in the same frame, so only a selection
 //   that does not fit pays for it.
 // - Each button's place is given in the shared hook at 0x462317 (panelbuttons.h, after the keys that change a button): the
@@ -18,6 +22,9 @@
 // - Before 0x462317 the refresh has noted the cell of an ability's button (its recharge pie: a bit per cell at [ui+310h], the
 //   IDs in cell order at [ui+31Ch], read by 0x48095C) and of command 35h ([ui+2ECh]); both are noted again for the cell
 //   the button really gets.
+// - While the column shows, the gadgets of the container uhcSeventhGrid stand in their second place (uigadgets.h), and the
+//   rows' names are written in the layout's uhcSeventhRow0 to 2, narrower ones, where it has them (uhcSeventhRowSmall0 to 2 on a
+//   screen under 900 lines, where the game's fonts stop shrinking). minUILayout moves what else is around the grid.
 // - Entries of page 255 are the data's way to keep a button for the AI off the grid. They never count and never move here.
 // - The page stays while the same units, or some of them, are selected; another selection starts on page 1. The command
 //   uhcCommandPage(step), what the arrow runs, is also there for a hotkey.
@@ -50,6 +57,9 @@ constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +13Ch world
 constexpr std::uint32_t kUiGlobal = 0x00C67310;    // +920h: +234h the handle of the unit panels' owner
 constexpr std::int32_t kAllRows = 6, kAllColumns = 6, kBigButtonColumns = 4;
 constexpr std::uint32_t kRow = 0x308, kCells = 0x1B4, kSpecialCell = 0x2EC;
+constexpr std::uint32_t kFourthRow = 0x170, kRowNames = 0x19C;  // handles: commandpanel2row3, the names of the rows
+constexpr std::int32_t kNames = 3;
+constexpr std::int32_t kSmallScreen = 900;  // lines
 constexpr std::uint32_t kBigButtons = 0x2F0;  // four handles, hidden by kHideGrid
 constexpr std::int32_t kBigButtonCount = 4;
 constexpr std::uint32_t kAbilityBits = 0x310, kAbilityBitBytes = 0x318, kAbilityIds = 0x31C, kAbilityCount = 0x320;
@@ -88,6 +98,7 @@ struct Cell {
 struct Plan {
   std::vector<Cell> buttons;  // in the order the refresh makes them
   std::vector<Cell> modes;
+  bool column = false;  // with the seventh column
   bool arrow = false;
   bool last = false;  // the arrow goes back to page 1
   Cell arrowCell;
@@ -106,6 +117,9 @@ Pass g_pass = Pass::kNone;
 Seen g_seen;
 Plan g_plan;
 std::int32_t g_rows = 0;
+std::int32_t g_columnCells = 0;  // of the seventh column, 0 when the layout has none
+std::int32_t g_column = 0;       // the handle of its holder
+uhc::ui::SecondPlaces g_places("uhcSeventhGrid", "commandpanel2");
 std::size_t g_button = 0;
 std::size_t g_mode = 0;
 bool g_arrowDrawn = false;
@@ -138,14 +152,28 @@ bool HasCell(const char* ui, std::int32_t row, std::int32_t column) {
          uhc::ui::Gadget(HandleAt(ui, row, column), uhc::ui::kAnyGadget) != nullptr;
 }
 
-// The rows the layout file has, from the top.
-std::int32_t RowsOf(const char* ui) {
+// A side of a cell in pixels: +30h left, +34h top, +40h right, +44h bottom.
+std::int32_t CellEdge(const char* ui, std::int32_t row, std::int32_t column, std::uint32_t edge) {
+  return Field<std::int32_t>(uhc::ui::Gadget(HandleAt(ui, row, column), uhc::ui::kAnyGadget), edge);
+}
+
+// The rows of the grid, from the top, and the seventh column's cells: a last row whose first cell stands beside the grid's.
+std::int32_t RowsOf(const char* ui, std::int32_t* column) {
   std::int32_t rows = 0;
+  *column = 0;
   while (rows < kAllRows && HasCell(ui, rows, 0)) {
+    if (rows > 0 && CellEdge(ui, rows, 0, 0x34) <= CellEdge(ui, rows - 1, 0, 0x34)) {
+      while (*column < rows && HasCell(ui, rows, *column)) {
+        ++*column;
+      }
+      break;
+    }
     ++rows;
   }
   return rows;
 }
+
+bool InGrid(const char* ui, std::int32_t row, std::int32_t column) { return row < g_rows && HasCell(ui, row, column); }
 
 // The columns left of the big buttons on screen. The stock code keeps four columns for the Town Centers of some civs only
 // ([esp+0Fh]); a building with a big button drawn over the grid had the buttons under it covered.
@@ -226,28 +254,57 @@ bool Compact(const Seen& seen, std::int32_t rows, Plan* plan) {
   return true;
 }
 
-// One page of them: the buttons in order, then the modes and the arrow in the last cells. Sets g_pages and keeps g_page
-// inside them. False when there is no room for a button beside the modes.
-bool Paged(const Seen& seen, std::int32_t rows, Plan* plan) {
+// The n-th cell for a button, with the seventh column and the unit's modes: the grid's up to the modes, which keep its last
+// ones, then the column's.
+Cell CellAt(const Seen& seen, std::int32_t rows, std::int32_t n) {
+  const std::int32_t grid = rows * seen.columns - seen.modes;
+  return n < grid ? Cell{n / seen.columns, n % seen.columns} : Cell{rows, n - grid};
+}
+
+void PlaceModes(const Seen& seen, std::int32_t cells, Plan* plan) {
+  for (std::int32_t i = cells - seen.modes; i < cells; ++i) {
+    plan->modes.push_back({i / seen.columns, i % seen.columns});
+  }
+}
+
+// Every button on one page with the seventh column.
+bool WithColumn(const Seen& seen, std::int32_t rows, Plan* plan) {
   const std::int32_t cells = rows * seen.columns;
-  const std::int32_t room = cells - 1 - seen.modes;
   const auto buttons = static_cast<std::int32_t>(seen.groups.size());
-  if (room <= 0 || buttons <= room) {
+  if (g_columnCells == 0 || seen.modes > cells || buttons + seen.modes > cells + g_columnCells) {
     return false;
   }
-  const auto cellAt = [&](std::int32_t i) { return Cell{i / seen.columns, i % seen.columns}; };
+  for (std::int32_t i = 0; i < buttons; ++i) {
+    plan->buttons.push_back(CellAt(seen, rows, i));
+  }
+  PlaceModes(seen, cells, plan);
+  plan->column = true;
+  return true;
+}
+
+// One page of them: the buttons in order and the arrow in the last cell, the seventh column's when there is one. Sets g_pages
+// and keeps g_page inside them. False when there is no room for a button beside the modes.
+bool Paged(const Seen& seen, std::int32_t rows, Plan* plan) {
+  const std::int32_t cells = rows * seen.columns - (g_columnCells > 0 ? 0 : 1);  // for buttons and modes, without the column
+  const std::int32_t room = cells + (std::max)(g_columnCells - 1, 0) - seen.modes;
+  const auto buttons = static_cast<std::int32_t>(seen.groups.size());
+  if (seen.modes > cells || room <= 0 || buttons <= room) {
+    return false;
+  }
+  const auto cellAt = [&](std::int32_t i) {
+    return g_columnCells > 0 ? CellAt(seen, rows, i) : Cell{i / seen.columns, i % seen.columns};
+  };
   g_pages = (buttons + room - 1) / room;
   g_page = (std::min)((std::max)(g_page, 0), g_pages - 1);
   const std::int32_t first = g_page * room;
   for (std::int32_t i = 0; i < buttons; ++i) {
     plan->buttons.push_back(i >= first && i < first + room ? cellAt(i - first) : Cell{});
   }
-  for (std::int32_t i = 0; i < seen.modes; ++i) {
-    plan->modes.push_back(cellAt(room + i));
-  }
+  PlaceModes(seen, cells, plan);
+  plan->column = g_columnCells > 0;
   plan->arrow = true;
   plan->last = g_page == g_pages - 1;
-  plan->arrowCell = cellAt(cells - 1);
+  plan->arrowCell = plan->column ? Cell{rows, g_columnCells - 1} : Cell{rows - 1, seen.columns - 1};
   return true;
 }
 
@@ -304,7 +361,7 @@ bool PlaceButton(const uhc::PanelButton& button) {
     g_seen.columns = button.BigButtons() ? kBigButtonColumns : kAllColumns;
     // The stock code moves on to the next row at the sixth column, after this point.
     const bool wraps = button.Column() >= kAllColumns;
-    const bool room = HasCell(ui, wraps ? row + 1 : row, wraps ? 0 : button.Column());
+    const bool room = InGrid(ui, wraps ? row + 1 : row, wraps ? 0 : button.Column());
     if (IsButton(button)) {
       g_seen.groups.push_back(button.Group());
       g_seen.lost = g_seen.lost || !room;
@@ -344,7 +401,7 @@ bool PlaceButton(const uhc::PanelButton& button) {
     cell = g_plan.arrowCell;
   }
   // A row of several groups takes the name of its first button's, and none when it goes on with the row above.
-  button.NamesRow() = cell.column == 0 && button.Group() != g_rowGroup;
+  button.NamesRow() = cell.row < g_rows && cell.column == 0 && button.Group() != g_rowGroup;
   g_rowGroup = button.NamesRow() ? button.Group() : g_rowGroup;
   row = cell.row;
   button.Column() = cell.column;
@@ -353,7 +410,7 @@ bool PlaceButton(const uhc::PanelButton& button) {
 
 void LogLayout() {
   std::vector<std::int32_t> state = {static_cast<std::int32_t>(g_seen.groups.size()), g_seen.modes, g_seen.columns, g_rows,
-                                     g_seen.lost, g_plan.arrow, g_page, g_pages};
+                                     g_seen.lost, g_plan.arrow, g_plan.column, g_page, g_pages};
   if (!g_log || g_logLines >= kMaxLogLines || state == g_logged) {
     return;
   }
@@ -361,11 +418,14 @@ void LogLayout() {
   ++g_logLines;
   if (!g_seen.lost) {
     uhc::Log(L"commandPages: %d buttons and %d modes fit (%d x %d)", state[0], state[1], g_rows, g_seen.columns);
+  } else if (g_plan.column && !g_plan.arrow) {
+    uhc::Log(L"commandPages: %d buttons and %d modes with the seventh column (%d x %d and %d)", state[0], state[1], g_rows,
+             g_seen.columns, g_columnCells);
   } else if (!g_plan.arrow) {
     uhc::Log(L"commandPages: %d buttons and %d modes share rows (%d x %d)", state[0], state[1], g_rows, g_seen.columns);
   } else {
-    uhc::Log(L"commandPages: %d buttons and %d modes, page %d of %d (%d x %d)", state[0], state[1], g_page + 1, g_pages,
-             g_rows, g_seen.columns);
+    uhc::Log(L"commandPages: %d buttons and %d modes, page %d of %d (%d x %d%ls)", state[0], state[1], g_page + 1, g_pages,
+             g_rows, g_seen.columns, g_plan.column ? L" and the seventh column" : L"");
   }
 }
 
@@ -390,6 +450,51 @@ void FollowSelection() {
   g_selected = std::move(now);
 }
 
+// The narrower names of the rows for the ones of the panel object while the second refresh writes them.
+class RowNames {
+ public:
+  RowNames(char* ui, bool column) : ui_(ui) {
+    static std::int32_t holder = 0, names[2][kNames] = {};
+    void* const inside = column ? uhc::ui::Gadget(g_column, uhc::ui::kAnyGadget) : nullptr;
+    if (inside == nullptr) {
+      return;
+    }
+    if (holder != g_column) {
+      holder = g_column;
+      for (int small = 0; small < 2; ++small) {
+        for (std::int32_t row = 0; row < kNames; ++row) {
+          char name[32];
+          sprintf_s(name, "uhcSeventhRow%s%d", small != 0 ? "Small" : "", row);
+          names[small][row] = uhc::ui::FindChild(inside, name);
+        }
+      }
+    }
+    const char* app = *reinterpret_cast<const char* const*>(kAppGlobal);
+    const bool small = Field<std::int32_t>(app, 0x608) < kSmallScreen;
+    for (std::int32_t row = 0; row < kNames; ++row) {
+      uhc::ui::Show(names[0][row], false);
+      uhc::ui::Show(names[1][row], false);
+      own_[row] = Field<std::int32_t>(ui, kRowNames + row * 4);
+      if (names[small][row] != 0) {
+        Field<std::int32_t>(ui, kRowNames + row * 4) = names[small][row];
+      }
+    }
+    swapped_ = true;
+  }
+  ~RowNames() {
+    for (std::int32_t row = 0; swapped_ && row < kNames; ++row) {
+      Field<std::int32_t>(ui_, kRowNames + row * 4) = own_[row];
+    }
+  }
+  RowNames(const RowNames&) = delete;
+  RowNames& operator=(const RowNames&) = delete;
+
+ private:
+  char* ui_;
+  std::int32_t own_[kNames] = {};
+  bool swapped_ = false;
+};
+
 void __fastcall RefreshPanel(char* ui) {
   static bool reached = false;
   if (!reached) {
@@ -400,7 +505,8 @@ void __fastcall RefreshPanel(char* ui) {
   g_pages = 1;
   g_seen = Seen{};
   g_plan = Plan{};
-  g_rows = RowsOf(ui);
+  g_rows = RowsOf(ui, &g_columnCells);
+  g_column = g_columnCells > 0 ? Field<std::int32_t>(ui, kFourthRow) : 0;
   g_mode = 0;
   g_modesLost = false;
   g_pass = g_rows > 0 ? Pass::kStock : Pass::kNone;
@@ -409,7 +515,9 @@ void __fastcall RefreshPanel(char* ui) {
     g_seen.columns = ColumnsBesideBigButtons(ui, g_seen.columns);
     g_seen.lost = g_seen.lost || g_seen.lastColumn >= g_seen.columns;
   }
-  if (g_pass == Pass::kStock && g_seen.lost && (Compact(g_seen, g_rows, &g_plan) || (g_art && Paged(g_seen, g_rows, &g_plan)))) {
+  if (g_pass == Pass::kStock && g_seen.lost &&
+      (Compact(g_seen, g_rows, &g_plan) || WithColumn(g_seen, g_rows, &g_plan) ||
+       (g_art && Paged(g_seen, g_rows, &g_plan)))) {
     g_button = g_mode = 0;
     g_arrowDrawn = false;
     g_rowGroup = -1;
@@ -418,8 +526,15 @@ void __fastcall RefreshPanel(char* ui) {
     kHideGrid(ui);
     Field<std::int32_t>(ui, kRow) = 0;
     g_pass = Pass::kPlaced;
-    kRefresh(ui);
+    {
+      const RowNames names(ui, g_plan.column);
+      kRefresh(ui);
+    }
+    if (g_plan.column) {
+      uhc::ui::Show(g_column, true);
+    }
   }
+  g_places.Apply(g_plan.column);
   g_pass = Pass::kNone;
   LogLayout();
 }
@@ -461,7 +576,7 @@ extern "C" std::int32_t __stdcall UhcPagesModeCell(char* frame) {
   }
   if (g_pass == Pass::kStock) {
     ++g_seen.modes;
-    g_modesLost = g_modesLost || !HasCell(ui, row, column);
+    g_modesLost = g_modesLost || !InGrid(ui, row, column);
     if (!g_modesLost) {
       g_seen.lastColumn = (std::max)(g_seen.lastColumn, column);
       return HandleAt(ui, row, column);
@@ -480,6 +595,18 @@ extern "C" std::int32_t __stdcall UhcPagesModeCell(char* frame) {
 
 namespace uhc {
 
+// The panel's holder may be hidden with the column still marked as shown: nothing selected, a treasure, the home city.
+bool SeventhColumnShown() {
+  static std::int32_t panel = 0;
+  if (g_column == 0 || !g_plan.column || ui::ShownState(g_column) != 1) {
+    return false;
+  }
+  if (ui::Gadget(panel, ui::kAnyGadget) == nullptr) {
+    panel = ui::FindAnywhere("commandpanel2");
+  }
+  return ui::ShownState(panel) == 1;
+}
+
 Outcome ApplyCommandPages(const Config& config) {
   const Config::Args* args = config.First("commandPages");
   if (args == nullptr) {
@@ -492,12 +619,12 @@ Outcome ApplyCommandPages(const Config& config) {
     }
     g_log = true;
   }
-  if (!ui::VerifyUiGadgets("commandPages") ||
+  if (!ui::VerifyUiGadgets("commandPages") || !ui::VerifyUiShow("commandPages") ||
       !VerifyAll("commandPages",
                  {&sites::kPanelRefreshCall, &sites::kPanelRefreshHead, &sites::kPanelHideGrid, &sites::kPanelNextEntry,
                   &sites::kPanelGroupPage, &sites::kPanelAbilityCell, &sites::kPanelModesHead, &sites::kPanelModeCell,
                   &sites::kPanelModeNext, &sites::kPanelPeriod, &sites::kUnitPanelsByHandle, &sites::kUnitPanelsForced,
-                  &sites::kBStringClear, &sites::kBStringAppend, &sites::kCurrentSelectionGroup, &sites::kTextureByName}) ||
+                  &sites::kGadgetSetRect, &sites::kBStringClear, &sites::kBStringAppend, &sites::kCurrentSelectionGroup, &sites::kTextureByName}) ||
       !InstallUiSyscallHook("commandPages") || !SetPanelButtonLayout(&PlaceButton)) {
     return Outcome::kFailed;
   }
@@ -520,11 +647,12 @@ Outcome ApplyCommandPages(const Config& config) {
   AddSyscall(std::move(def));
   g_art = GetFileAttributesW(kNextFile) != INVALID_FILE_ATTRIBUTES && GetFileAttributesW(kBackFile) != INVALID_FILE_ATTRIBUTES;
   if (g_art) {
-    Log(L"commandPages: command buttons that do not fit share rows, or go in pages with an arrow in the last cell; UI syscall "
+    Log(L"commandPages: command buttons that do not fit share rows, or go in a seventh column "
+        L"when the layout has it, or in pages with an arrow in the last cell; UI syscall "
         L"uhcCommandPage(step) added");
   } else {
     Log(L"commandPages: art\\ui\\uhc\\pages\\next.ddt and back.ddt are not in the game folder: command buttons that do not fit "
-        L"share rows, but there are no pages");
+        L"share rows or go in a seventh column when the layout has it, but there are no pages");
   }
   return Outcome::kApplied;
 }

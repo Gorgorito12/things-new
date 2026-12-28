@@ -1,0 +1,36 @@
+{
+ "contract": 1,
+ "name": "command-column",
+ "title": "Seventh column of the command grid",
+ "description": "Three more places at the left of the command grid, in WoL's normal and minimised interfaces, only while a unit has more buttons than places. The new minimised interface has them already.",
+ "version": "0.14.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "README.txt"
+ ],
+ "backup": "command-column-backup",
+ "depends": [
+  "_common"
+ ],
+ "check_exit": true,
+ "no_cfg_flag": false,
+ "options": [],
+ "edits": [
+  "data/uicommandpanelnew.xml",
+  "data/uicommandpanelnewmin.xml"
+ ],
+ "keys": [
+  {
+   "line": "commandPages"
+  }
+ ],
+ "readme": "README.txt",
+ "hashes": {
+  "apply_fix.py": "bd10206d0350f98f2b1565a675cc5e3dcbf9018870620936d9c0796846a1037c",
+  "originals.json": "eeaf4ab94eb6a766384b53eec663ac470fd7abc9cceed8bae872223c0b5583b6",
+  "README.txt": "01184e0375e1c0401763d23cd5bbfc3152a884d3df71a5bbfdcffec0e9bbfae1"
+ },
+ "size": 7067
+}

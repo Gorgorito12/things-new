@@ -9829,10 +9829,22 @@ Asked for by Punchline of the WoL team (2026-12-28), as a second page behind an 
    only counts. When every button got a cell, that is the panel: nothing moved and nothing else runs.
 2. When one did not, a plan says the cell of each button. If they are no more than the cells, neighbouring groups share a
    row, the shortest pair first and the lowest of equals, until the rows are enough; if that is not enough the buttons
-   follow one another. If they are more, they go in pages, the last cell of each for the arrow.
+   follow one another. If they are up to three more, the last ones go in the seventh column. If they are even more, they go in
+   pages, the last cell of each for the arrow.
 3. The grid is hidden again (0x46163F, what the caller runs before) and the refresh runs a second time in the same frame.
    The hook writes the planned row `[ui+308h]` and column `[esp+1Ch]`, from which the stock code takes the cell, the row's
    name and the age mark; a button of another page leaves through 0x46268A, the loop's next entry.
+
+**The seventh column** is a fourth row of the layout file, `commandpanel2row3`, whose cells stand beside the first cells
+instead of under them; that is how the key tells it from a row. The stock refresh hides that row every time and never fills it, since
+no layout has one, so the key only has to give the buttons row 3 and show the holder again in the same frame. A shown
+gadget goes over its neighbours, so the holder ends where the first cells begin. Three things around it change place, and
+go back, with it:
+- the gadgets with a second rectangle in the layout: a hidden `uhcSeventhGrid` with a `uhcSeventh-<name>` for each
+  (`SecondPlaces`, `uigadgets.h`). The panel itself is one, or a click in the column would go to the map;
+- the names of the rows in the normal interface: the handles `[ui+19Ch]` point at narrower labels during the second pass;
+- with `minUILayout`, the corner of the queue row on the grid and, with `legacyMinUI`, the unit panel, one column narrower
+  (`uhcSeventhLegacy`). It is made as wide as before ahead of any move of `legacyMinUI`, and narrower after it.
 
 **The arrow** is the first button of another page, with its picture, commands and rollover changed. So it is an ordinary
 button of the grid, and lights up and clicks as the others. Its command is `uhcCommandPage(1)`, shift + click `(-1)`. The

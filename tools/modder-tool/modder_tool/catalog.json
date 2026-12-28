@@ -3754,8 +3754,8 @@
   {
    "key": "commandPages",
    "group": "Interface",
-   "summary": "No lost command buttons: the command panel (the unit's or building's buttons) has 3 rows of 6, or 4 beside a big button, and each group of buttons takes rows of its own...",
-   "description": "No lost command buttons: the command panel (the unit's or building's buttons) has 3 rows of 6, or 4 beside a big button, and each group of buttons takes rows of its own, so the groups past the third row were dropped even with room left. With this key groups share a row when that makes everything fit, and with more buttons than cells they go in pages: the last cell is an arrow to the next page, and on the last page one back to the first (shift + click: the page before). What fits today stays where it is, a unit's modes (limber, bombard) are on every page, and the hotkeys work for the buttons of every page. The command uhcCommandPage(1) turns the page too: a keymap entry can run it (no key does by itself). The arrow is the release's art\\ui\\uhc\\pages: without it there are no pages. Display only: players may differ. Add \"log\" to log each layout.",
+   "summary": "No lost command buttons: when a unit or building has more than its panel's rows can show, they share rows, then take a seventh column, then pages with an arrow.",
+   "description": "No lost command buttons: when a unit or building has more than its panel's rows can show, they share rows, then take a seventh column, then pages with an arrow. The command panel has 3 rows of 6, or 4 beside a big button, and each group of buttons takes rows of its own, so the groups past the third row were dropped even with room left. With this key groups share a row when that makes everything fit. With up to three buttons more than cells the seventh column shows at the left of the grid, only then, if the layout file has it (commandpanel2row3). With even more they go in pages: the lowest cell of that column (without it, the grid's last cell) is an arrow to the next page, and on the last page one back to the first (shift + click: the page before). What fits today stays where it is, a unit's modes (limber, bombard) are on every page, and the hotkeys work for the buttons of every page. The command uhcCommandPage(1) turns the page too: a keymap entry can run it (no key does by itself). The arrow is the release's art\\ui\\uhc\\pages: without it there are no pages. Display only: players may differ. Add \"log\" to log each layout.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -3766,6 +3766,17 @@
    "needs": [
     {
      "kind": "art"
+    },
+    {
+     "kind": "pack",
+     "pack": "command-column",
+     "why": "the seventh column in WoL's own interfaces"
+    },
+    {
+     "kind": "pack",
+     "pack": "min-ui-revamp",
+     "optional": true,
+     "why": "the new minimised interface, which has the seventh column"
     }
    ],
    "aliases": []

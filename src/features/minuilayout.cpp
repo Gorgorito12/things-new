@@ -56,6 +56,7 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../menuoptions.h"
+#include "../panelbuttons.h"
 #include "../patch.h"
 #include "../uigadgets.h"
 #include "../unitinfo.h"
@@ -116,6 +117,8 @@ const auto kBStringFromWide = reinterpret_cast<BStringFromWideFn>(0x00401A12);
 const auto kBStringFree = reinterpret_cast<BStringFreeFn>(0x004010CA);
 const auto kUpdateGadget = reinterpret_cast<UpdateGadgetFn>(uhc::sites::kGadgetUpdate.va);
 const auto kShipmentShare = reinterpret_cast<ShipmentShareFn>(0x00465A33);
+
+using uhc::ui::SetRect;
 
 template <typename T>
 T Field(const void* base, std::uint32_t offset) {
@@ -477,18 +480,6 @@ void PlaceChat(bool beside) {
   }
 }
 
-// Sets a gadget's rectangle in pixels (vtable +40h, as stock does with its own bar at 0x465C78), when it differs.
-void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
-  void* gadget = uhc::ui::Gadget(handle, uhc::ui::kAnyGadget);
-  if (gadget == nullptr ||
-      (Field<std::int32_t>(gadget, 0x30) == left && Field<std::int32_t>(gadget, 0x34) == top &&
-       Field<std::int32_t>(gadget, 0x40) == right && Field<std::int32_t>(gadget, 0x44) == bottom)) {
-    return;
-  }
-  const Step corners[2] = {{0.0f, 0.0f, left, top}, {0.0f, 0.0f, right, bottom}};
-  VirtualAt<void(__thiscall*)(void*, const void*)>(gadget, 0x40)(gadget, corners);
-}
-
 // The next shipment's bar on the flag's edge: five pieces, clockwise from the middle of the top, that together go round
 // it once, each as long as the share reaches into it. One with nothing to show stands outside the screen.
 void PlaceBar(const void* ring, float share) {
@@ -790,9 +781,39 @@ void ApplyBars() {
   PlaceChat(true);
 }
 
+uhc::ui::SecondPlaces g_narrow("uhcSeventhLegacy", "unitselectionpanel");
+
+// What the grid's seventh column (commandPages) changes around it. The row of the building's queue that lies on the grid makes the
+// grid's round corner a square one; with the column that corner is one cell further left, and the piece would stand on the wood. And
+// with legacyMinUI the unit panel, which stands against the grid, gives up that width: the layout has the places of its pieces.
+void ApplySeventhColumn(bool column, bool narrowed) {
+  static Named corners[] = {{"uhcFrame-Queue0UnderLeft"}, {"uhcFrame-Queue1UnderLeft"}, {"uhcFrame-Queue2UnderLeft"}};
+  static Named rows[] = {{"trainsandcontains-row0"}, {"trainsandcontains-row1"}, {"trainsandcontains-row2"}};
+  static Named grid{kCommandPanel}, unit{"unitselectionpanel"};
+  static bool used = false;
+  if (!column && !used) {
+    return;
+  }
+  used = column;
+  const void* board = uhc::ui::Gadget(grid.Resolve(), uhc::ui::kAnyGadget);
+  for (std::size_t i = 0; i < std::size(rows); ++i) {
+    const void* row = uhc::ui::Gadget(rows[i].Resolve(), uhc::ui::kAnyGadget);
+    if (board != nullptr && row != nullptr) {
+      uhc::ui::Show(corners[i].Resolve(), !column || Field<std::int32_t>(row, 0x44) + 2 < Field<std::int32_t>(board, 0x34));
+    }
+  }
+  if (narrowed || g_narrow.Apply(column && g_legacy)) {
+    kUpdateGadget(uhc::ui::Manager(), unit.Resolve());  // it puts the portraits in the middle of the new width
+  }
+}
+
 void BeforePresent() {
   if (g_bars && World(Game()) != nullptr && uhc::ui::Manager() != nullptr) {
+    const bool column = uhc::SeventhColumnShown() && UhcMinLayoutOn();
+    // The unit panel is as wide as it was before legacyMinUI may move it, and gets narrower only after that.
+    const bool narrowed = !(column && g_legacy) && g_narrow.Apply(false);
     ApplyLegacy();
+    ApplySeventhColumn(column, narrowed);
   }
   ApplySelection();
   ApplyBars();

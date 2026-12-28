@@ -424,8 +424,9 @@ techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
                               and by tech stages (data\\uhc\\cultureui.xml); a texture X is drawn
                               as X_<suffix> where art\\ui\\ingame\\X_<suffix>.ddt exists
-commandPages [log]            command buttons that do not fit share rows, and with more buttons than
-                              cells they go in pages, with an arrow in the last cell
+commandPages [log]            command buttons that do not fit share rows; with up to three more than
+                              cells a seventh column shows, if the layout file has it, and with
+                              even more they go in pages, with an arrow in the last cell
 ageUpTitles [log] [file.xml]  the title of the age-up windows by the player's civ or culture
                               (data\\uhc\\ageuptitles.xml, a <Title age civs cultures string> per title)
 showButtonHotkeys [log]       train, build and unit mode buttons show their hotkey in the top-left corner

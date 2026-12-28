@@ -2086,6 +2086,7 @@ Evidence: REA (`rea/evidence/command-pages-20261228.json`, main record `ev_6adc0
 |---|---|---|---|
 | Refresh of the panel | FUN_0046188E, `thiscall(ui)`; its one caller 0x4614D9 in 0x4614A2, after `[ui+308h]` = 0 and the hide of the grid 0x46163F | confirmed (REA, in game) | [O] The whole grid at each call, about once a second and after a change of selection. |
 | Cells | `[ui+1B4h+(row*6+column)*4]` handles, 6 x 6; row `[ui+308h]`, column `[esp+1Ch]` | in game | [O] WoL's layouts have rows 0 to 2. A missing cell ends the group (0x4626A1): the buttons after it are lost. |
+| Fourth row | holders `commandpanel2row3` to `5` at `[ui+170h]`, `[ui+174h]`, `[ui+178h]`; hidden by 0x4615D3, called in 0x4614A2 before the refresh | in game | [O] Shown again after the refresh it stays until the next one: the seventh column. |
 | Groups | loop 0x461D55; `[0CF05F0h]` the `page` of each, `[0CF05F4h]` how many, `[esp+40h]` the current; entries `[0CF05FCh]` | in game | [O] Each starts a row. WoL puts the AI's own entries in page 255. |
 | Next entry | 0x46268A | in game | [O] The way out for an entry of another group (0x461E11). |
 | Row's name | gadgets `[ui+19Ch+row*4]`; written at 0x462344 while `[esp+45h]` is 1 | in game | [O] Set per group at 0x461D78, cleared after the first button. The modes write string 0x5EDB at 0x996ABE. |

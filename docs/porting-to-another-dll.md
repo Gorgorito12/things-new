@@ -2380,13 +2380,16 @@ Code: [interface](porting-code/interface.md#commandpages).
   existing one, or the loop ends and the rest are not seen. Leave the panel as it is when nothing is missing.
 - **Second pass:** `0x46163F(ui)`, `[ui+308h]` = 0, `0x46188E(ui)`, writing row and column at `0x462317`. Leave a button out by
   jumping to `0x46268A`.
+- **Seventh column:** row 3 of the layout, when its first cell is not lower than row 2's. The buttons past the grid go to
+  `(3, 0)` to `(3, 2)`, and after the second pass show the holder `[ui+170h]` (0x4615D3 hides it before each refresh). Move
+  the gadgets with a second place, the panel first, or clicks in the column go to the map.
 - **Do not count** a button of the group whose `[0CF05F0h][group]` is 255 (the AI's) or with a picture `[esp+3Ch]` below 0.
 - **Notes to write again** for a moved ability: `[ui+310h]` (a bit per cell, `[ui+318h]` bytes), `[ui+31Ch]` (IDs in cell
   order) and `[ui+320h]` (how many); for command 35h, `[ui+2ECh]`.
 - **Draw again at once** after a page turn: `[owner+0B0h]` = 1000, `owner` = `0x40439A([[[0C67310h]+920h]+234h])`.
 - **Beside `nativePreview` or `transformChecks`:** they share the site `0x462317`; the layout runs after the filters.
 - **Test:** a building with four short groups, one with more buttons than cells, one with a big button, a cannon with its two
-  modes, an ability used from the second page, a group that loses a unit, and the normal and the minimised interface.
+  modes, the seventh column with a queue under way, an ability used from the second page, a group that loses a unit, and the normal and the minimised interface.
 
 ### politicianPlacesFix
 
