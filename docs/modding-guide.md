@@ -14371,6 +14371,14 @@ Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Cho
 group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
 them, the idle ones. The green bar round the flag is the next shipment; the training queue is the column at the left. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
 
+The pack's wood is lighter since 2026-12-27, and the minimap's buttons have WoL's own colours (the flare is red); from JTMaston:
+
+![The pack's wood before and after 2026-12-27](media/minUILayout-brightness.png)
+
+*In WoL, Ethiopians, on snow, each part of the interface before (above) and after (below) the pack's wood was made lighter:* the
+bars, the menu, the queue, the grid, the minimap's buttons and the unit panel. The age bar, in the middle of the top row, is
+the same in both. Below, the pictures of the minimap's buttons are in WoL's own colours too (a later shot of the same place).
+
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
 *The same selections without the pack and the keys, and the same parts of the screen:* WoL's minimized interface, whose panels
@@ -14464,6 +14472,8 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | WoL's Spanish texts, all five ages | pass: "Cuerpo a cuerpo" in the small title. The help texts of the unit's column (population, speed, train time) are English in any language |
 | Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
+| The lighter wood (2026-12-27, copy of WoL, Ethiopians, 1920x1080), a hero on snow, on grass and at night, and a Town Center with its queue on the first two, before and after | pass. Mean light of 255: an empty cell at the grid's edge 7 to 15, the unit's column of values 17 to 27, its body 25 to 34, the menu's plank 11 to 22; the age bar 15.5 in both. Not looked at in the game: the panels of a trading post and of a treasure, and the normal interface |
+| The minimap's buttons in WoL's own colours (2026-12-27, copy of WoL, Ethiopians, 1920x1080, on snow) | pass: the chat, the red flare, the swords and the picture of each of the three filters |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
 | Performance of the economy columns, `perfprobe.py`, 20 s with a Mill selected, order on, off, off, on (2026-12-27) | no cost that can be measured: 652 and 641 FPS with them, 645 and 621 without; update 0.24 ms in all four |
@@ -14497,8 +14507,9 @@ legacyMinUI
 
 - **What it needs:** [`minUILayout`](#minuilayout) and a layout with both arrangements, as the pack
   [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt) (JTMaston's "Legacy UI", 2026-12-27).
-- **What changes:** the resources stand in a column between the minimap and the unit panel; over them, the home city's flag with
-  its shipments, and the population with the villagers, without the military. The unit panel stands a little further right, the
+- **What changes:** the population with the villagers, without the military, and the resources stand in one column between
+  the minimap and the unit panel, taller than the unit panel; beside its top, over the unit panel, the home city's flag with its shipments
+  (JTMaston's choice of two, 2026-12-28). The unit panel stands a little further right, the
   age is alone at the top, and the banners of the idle villagers and the armies go up to the edge.
 - **The option:** with `menuOptions legacyMinUI` the player has a check box, "Legacy UI" under "Enable Minimized UI" in UI
   Options, off at the start. It takes effect at once, also during a match, and is kept in `uhc-options.cfg`. The pack adds the
@@ -15775,6 +15786,8 @@ cultureUI [file.xml]
   texture and grow; a family with no files keeps today's look. The change is at once, in every gadget that draws the
   texture, layouts and engine-drawn parts alike, without a new interface: the layouts' `textureCoords` stay as they are,
   so a variant must keep the original's size and layout (the templates of aoe3-blender-tools' `make_ui_templates.py`).
+  With the pack `min-ui-revamp`, the panels' wood is the pack's own `uhc_panels` and `uhc_corners`: a style needs
+  `uhc_panels_<suffix>` and `uhc_corners_<suffix>` too.
 - **The data file,** `data\uhc\cultureui.xml` (or a file named on the line; `engine-ext\cultureui.xml` with
   `dinput8.dll`):
 

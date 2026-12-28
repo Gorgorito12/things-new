@@ -23,7 +23,7 @@
   },
   "auto-scout": {
    "path": "wol-fixes/auto-scout/pack.json",
-   "sha256": "533f149dcf5005dc257bf7f63382bb11b2b1044a9a98eb61d411d378c6c96176"
+   "sha256": "bc04ea03016d78f51b720a422e4290a5882b5a78f1343aadba1b507c2c7c2cf0"
   },
   "boomerang": {
    "path": "wol-fixes/boomerang/pack.json",
@@ -143,7 +143,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "ac453ec357d1f86c28ce8748080edd9332f3f81ce69a907c2aebd0255cb6dbe5"
+   "sha256": "eb8efc0e5f8fd34be2bfea4f6f21a9e3791bd8c69d52571a4fcf1204634821f5"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
