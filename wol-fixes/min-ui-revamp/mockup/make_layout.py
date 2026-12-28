@@ -38,13 +38,17 @@ SIZES = {
               grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), cell=(30, 33), order=(30, 20)),
 }
 # "Legacy UI" (JTMaston, 2026-12-27), a choice of the player: the resources between the minimap and the unit panel, as in WoL's own
-# minimized interface, the home city and the population over them, and no military population. The unit panel goes 42 to the right, as it is
-SHIFT = 42
+# minimized interface, with the population in the same panel, which is taller than the unit's, and the home city beside it, over the unit panel (JTMaston chose
+# this one of two, 2026-12-28); no military population. The unit panel goes 39 to the right, as it is
+SHIFT = 39                # its round corner goes under the resources: beside them the map would show through it
 move = lambda r, x: (r[0] + x, r[1], *((r[2] + x,) + tuple(r[3:]) if len(r) > 2 else ()))
-SIZES["L"] = dict(SIZES["F"], legacy=True, bar=(214, 628, 286, 768), top=(399, 0, 625, 40), age=(399, 0, 625, 40), banner=(4, 73, 22),
-                  flag=(218, 600, 252, 630), boat=(253, 605, 267, 624), ships=(266, 599, 286, 626), city=(214, 596, 286, 632), pop=(214, 548, 286, 600),
+SIZES["L"] = dict(SIZES["F"], legacy=True, bar=(214, 596, 286, 768), top=(399, 0, 625, 40), age=(399, 0, 625, 40), banner=(4, 73, 22),
+                  flag=(290, 599, 324, 629), boat=(325, 604, 339, 623), ships=(338, 598, 358, 625), city=(284, 596, 358, 634),
                   stats=move((244, 628, 310, 768), SHIFT), names=move((310, 628, 780, 668), SHIFT), portrait=move((312, 670, 372, 750), SHIFT),
                   hp=move((312, 752, 372, 767), SHIFT), columns=move((375, 668, 780, 768), SHIFT), wonder=(512 + SHIFT, 592))
+PEOPLE = [("building", "{totalPop} / {popcap}", "$$32714$$", None),
+          ("villager", "{uhcVillagerPop} ({numIdle(AbstractVillager)})", "Population used by villagers (idle villagers)", 'uiFindIdleType("ValidIdleVillager")'),
+          ("heavy_infantry", "{uhcMilitaryPop}", "Population used by the military. Click: selects an idle soldier", 'uiFindIdleType("Military")')]
 # the gadgets of the game that the legacy version has elsewhere: each has a hidden gadget uhcLegacy-<name> there, which the DLL moves it to
 MOVED = ["unitselectionpanel", "uhcPowersMiddle", "uimain-homeCityToggle", "shipsTimerFG", "shipsTimerBG", "shipsDisplay", "uimain-Score", "titleBarPanel-text2",
          "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner"] + [f"armyBanner-unfurled{k}" for k in range(9)]
@@ -351,8 +355,11 @@ class Build:
         who = {k: f'uiFindResourceGatherers("{k}")' for k in ("food", "wood", "gold")}
         who.update(oil='uiFindResourceGatherers("fame")', export='uiFindResourceGatherers("trade")', dance="uiFindDancers")
         if self.s.get("legacy"):
-            tall = (y2 - y1 - 8) / len(kinds)
-            spots = [(x1 + 6, round(y1 + 4 + tall * k), x2 - 4, round(y1 + 4 + tall * (k + 1))) for k in range(len(kinds))]
+            tall = (y2 - y1 - 8) / (len(kinds) + 2)
+            spots = [(x1 + 6, round(y1 + 4 + tall * k), x2 - 4, round(y1 + 4 + tall * (k + 1))) for k in range(len(kinds) + 2)]
+            for q, person in zip(spots, PEOPLE[:2]):   # the population first, without the military
+                out += self.people(q, variant, *person)
+            spots = spots[2:]
         else:
             spots = cells(inner, len(kinds))
         for k, r in zip(kinds, spots):
@@ -365,31 +372,34 @@ class Build:
             out.append(click(f"uhcRes-{k}Who{variant}", r, 14, who[k], tips[k]))
         return "".join(out)
 
+    def people(self, r, tag, icon, value, tip, command):
+        """A row of the population. The villagers' selects an idle one, as today's panel; the military's as the Find Idle Military hotkey."""
+        out = [self.data(f"uhcPop-{icon}{tag}", r, 13, STAT + icon),
+               text(f"uhcPop-{icon}{tag}Value", (r[0] + 2 + DATA[0] + 2 + bool(self.s.get("legacy")), r[1], r[2] + 2 * bool(self.s.get("legacy")), r[3]), 17, value,
+                    font="SmallNumbers", size=10, tip=tip)]
+        return out + ([click(f"uhcPop-{icon}{tag}Idle", r, 18, command, tip)] if command else [])
+
     def bar_boards(self, name, r):
         """Black wood with a plank of red wood inside, the boards of a bar."""
         return [(f"{name}Back", r, 10, *BLACK, 1024, False), (f"{name}Plank", (r[0] + 4, r[1] + 4, r[2] - 4, r[3] - 4), 11, *WOOD, 1024, False)]
 
-    def population(self, name, tag="", hidden=""):
-        """The population's box, right of the age bar; in the legacy version over the resources, with the home city's box under it."""
-        s = self.s
-        x1, y1, x2, y2 = s["pop"]
+    def population(self, name):
+        """The population's box, right of the age bar."""
+        x1, y1, x2, y2 = self.s["pop"]
         # as wide as what each one says on a 4:3 screen, where a letter takes a third more of the width: "188 / 200", "99 (12)"
         # (the villagers, and how many of them are idle) and three figures, the last one over the frame's edge
-        legacy = s.get("legacy")
-        three = [(x1 + 6, y1 + 4 + 22 * k, x2 - 2, y1 + 26 + 22 * k) for k in range(2)] if legacy else [(x1 + 2, y1 + 4, x1 + 69, y2 - 4), (x1 + 65, y1 + 4, x1 + 123, y2 - 4), (x1 + 117, y1 + 4, x2, y2 - 4)]
-        body = self.panel("Pop" + tag, s["pop"], 16, self.bar_boards("uhcPop-" + tag, s["pop"]), LITTLE, low=True, jute="plain")
-        for r, icon, value, tip in zip(three, ("building", "villager", "heavy_infantry"),
-                                       ("{totalPop} / {popcap}", "{uhcVillagerPop} ({numIdle(AbstractVillager)})", "{uhcMilitaryPop}"),
-                                       ("$$32714$$", "Population used by villagers (idle villagers)", "Population used by the military. Click: selects an idle soldier")):
-            body.append(self.data(f"uhcPop-{icon}{tag}", r, 13, STAT + icon))
-            body.append(text(f"uhcPop-{icon}{tag}Value", (r[0] + 2 + DATA[0] + 2, r[1], r[2], r[3]), 17, value, font="SmallNumbers", size=10, tip=tip))
-            if icon != "building":  # as the villager row of today's panel; the military as the Find Idle Military hotkey
-                body.append(click(f"uhcPop-{icon}{tag}Idle", r, 18,
-                                  'uiFindIdleType("ValidIdleVillager")' if icon == "villager" else 'uiFindIdleType("Military")', tip))
-        if legacy:
-            body += self.panel("City" + tag, s["city"], 10, self.bar_boards("uhcCity-" + tag, s["city"]), LITTLE, jute="plain")
-        size = s["pop"][:3] + (s["city"][3],) if legacy else s["pop"]
-        return f'<gadget name="{name}" type="gadget"{hidden} size1024="{rect(size)}" z="11">{"".join(body)}</gadget>'
+        three = [(x1 + 2, y1 + 4, x1 + 69, y2 - 4), (x1 + 65, y1 + 4, x1 + 123, y2 - 4), (x1 + 117, y1 + 4, x2, y2 - 4)]
+        body = self.panel("Pop", self.s["pop"], 16, self.bar_boards("uhcPop-", self.s["pop"]), LITTLE, low=True, jute="plain")
+        for r, person in zip(three, PEOPLE):
+            body += self.people(r, "", *person)
+        return f'<gadget name="{name}" type="gadget" size1024="{rect(self.s["pop"])}" z="11">{"".join(body)}</gadget>'
+
+    def city(self, name, hidden=""):
+        """The legacy version's box for the home city: its flag and the shipments."""
+        r = self.s["city"]
+        # with an edge below too: it shows when nothing is selected, and is behind the unit panel when something is
+        body = self.panel("CityOld", r, 10, self.bar_boards("uhcCity-Old", r), LITTLE, low=True, jute="plain")
+        return f'<gadget name="{name}" type="gadget"{hidden} size1024="{rect(r)}" z="11">{"".join(body)}</gadget>'
 
     def age_board(self, name, tag="", hidden=""):
         """The age bar's container with round corners, longer at its right for the flag and the shipments; the whole of it is centred."""
@@ -424,9 +434,9 @@ class Build:
         # the population's box and, for the legacy version, its own with the home city's. In the minimap's file, which only the minimized
         # interface loads (uimainnew.xml is the normal one's too), and inside the minimap, which the game deletes when the option changes in a match
         panel = self.get("uiminimappanelnewmin", "minimapPanel")
-        self.u.insert(panel, 0, self.population("uhcPopulation"))
+        self.u.insert(panel, 0, self.city("uhcPopulation") if s.get("legacy") else self.population("uhcPopulation"))
         if self.other:
-            self.u.insert(panel, 0, self.other.population("uhcPopulationOld", "Old", ' hidden=""'))
+            self.u.insert(panel, 0, self.other.city("uhcPopulationOld", ' hidden=""'))
         # the age bar
         old, new = (374, 0, 600, 40), s["age"]
         sx, sy = (new[2] - new[0]) / (old[2] - old[0]), (new[3] - new[1]) / (old[3] - old[1])

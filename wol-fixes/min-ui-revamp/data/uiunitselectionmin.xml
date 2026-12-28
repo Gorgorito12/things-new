@@ -43,8 +43,8 @@
 			<gadget name="uhcFrame-UnitLeftLow" type="gadget" transparent="" size1024="244 685 249 768" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0 0.111328 0.00878906 0.220703"/>
 			<gadget name="uhcFrame-UnitRight" type="gadget" transparent="" size1024="775 641 780 685" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.0250901 0.642578 0.109375"/>
 			<gadget name="uhcFrame-UnitRightLow" type="gadget" transparent="" size1024="775 685 780 768" z="109" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.633789 0.111328 0.642578 0.220703"/>
-			<gadget name="uhcFrame-UnitBendTopLeft" type="gadget" transparent="" size1024="244 628 254 641" z="109" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
-			<gadget name="uhcFrame-UnitBendTopRight" type="gadget" transparent="" size1024="770 628 780 641" z="109" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.328125 0.296875 0.453125"/>
+			<gadget name="uhcFrame-UnitBendTopLeft" type="gadget" transparent="" size1024="244 628 254 641" z="109" background="ui\ingame\uhc_corners" texturecoords="0.796875 0.171875 0.921875 0.296875"/>
+			<gadget name="uhcFrame-UnitBendTopRight" type="gadget" transparent="" size1024="770 628 780 641" z="109" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
 			<gadget name="uhcFrame-StatsKnot" type="gadget" transparent="" size1024="306 628 314 636" z="110" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.654297 0.472656 0.668945 0.487305"/>
 			<gadget name="uhcFrame-NamesKnot" type="gadget" transparent="" size1024="306 664 314 672" z="110" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.654297 0.472656 0.668945 0.487305"/>
 			<gadget name="uhcFrame-column0" type="gadget" transparent="" size1024="470 670 473 768" z="106" background="ui\ingame\ingame_ui_small_01_ypack" texturecoords="0.199219 0.0136719 0.204102 0.220703"/>

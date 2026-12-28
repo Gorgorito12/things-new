@@ -79,14 +79,14 @@
   "originals.json": "69eae24f0c5dc72dc66d9b64b015cc72ebd6ecadd9660b4c859f374edbe163fb",
   "minuirows.xml": "b0b8a1c4d0b0f7ef6c3b23652086af6b70c49092be406abfb16178ce71b68da6",
   "data/uiarmybanners.xml": "8593c77f1f604d9608971e1530f142721127624057c41e03822417f60e0874ed",
-  "data/uicommandpanelnewmin.xml": "9375471de573930999f00f41cc020427f95671dee1657884776b74f2270d30fd",
+  "data/uicommandpanelnewmin.xml": "8a7020f391ea32fefc2dce46e1abb33b5783575769a9282d4ef0b81ec984438d",
   "data/uihomecitytransportpanelheader.xml": "fc7c270b1b88147ea5e298485f79f082429e622c9680dc4925eed02260477da3",
-  "data/uimainnew.xml": "c808aa567fbdbf8fd635ecb4082b84d04283a323bae84d6d9e37b32581c25ec9",
-  "data/uiminimappanelnewmin.xml": "14e78ad32ce8cc12cd3297dcfd445907f983994231c73ab885b0c7c4dd81a9e8",
-  "data/uinativecommandpanel2min.xml": "9ab3b7782fb12926f915fc9cf9686c10ef389ac3f211649bf258ca9adbcbb335",
-  "data/uitraderoutepanel2min.xml": "07c6c11fbdb9453d520e8329895bc5b968642a3becf9075945105bf2d7b35f20",
-  "data/uitrainsandcontainsmin.xml": "6e6515b574fc3dc1dfcae88f0f17bbf9318017809927ffcb65e6cb51d2be8eab",
-  "data/uiunitselectionmin.xml": "c952ef455f2ea3fbde6fa711c96120a985380fe7ed9ae3760afd5928e784fe8e",
+  "data/uimainnew.xml": "a081ec79d3ef0e36a4a2f1dc97755d484afcf4075835a73a5c338cda69d2512e",
+  "data/uiminimappanelnewmin.xml": "73a8d3a4dcf4e2dd2daa7bf19b2b9edbe7c2d524330c9e32a295bf42871631a8",
+  "data/uinativecommandpanel2min.xml": "61983783e59ddace3f12de210f5cb970d7937a14f505c0db116edbae3aa29601",
+  "data/uitraderoutepanel2min.xml": "495b1c185ef15dcd788bf3e7ec3a9500d23def990c44fd8cf85e6cf0058ce08e",
+  "data/uitrainsandcontainsmin.xml": "a15c958a3cf4d6a3cbd9b338339273cf5d9a01d99737fbb3ec2ac077cd1f7e6a",
+  "data/uiunitselectionmin.xml": "f9d2c9c7a5908d0d20fa077a90af05b31f4323bdc8dcb86d8efd896e71d6d38e",
   "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
   "data/uiunittrainingpanelmin.xml": "d37f3b4828a5300ce03ad1174753d186fa67f2f5155b1f360a9fbd18073732ae",
   "data/uiwonderpowerpanelmin.xml": "30b2808e15bec6ba3cf455d563e9d9afb4eb602cb3690ba2520f6838ffb44817",
@@ -116,7 +116,7 @@
   "art/ui/ingame/stat_icon_traintime.ddt": "cd80914573f90192ecd19c4126e332ed3c80c92e326c1c4eb1dea0f42df82034",
   "art/ui/ingame/stat_icon_villager.ddt": "08ec3a66df20b1e08b7189c87df4c3d14127561be1e48d456ea92a3bd4397754",
   "art/ui/ingame/stat_icon_wagon.ddt": "5a1853314f6fa71f21666eebb9c0c52c94171107f2bf125fdcacceb51b7ec34a",
-  "art/ui/ingame/uhc_corners.ddt": "958d6420a4f48a2e9b1d583ce41ad13dc90e3d43971e9b79d63f98f7a24d3cba",
+  "art/ui/ingame/uhc_corners.ddt": "0a61f87c4c894b8b4639685b1087910370d8fc422a7be800e8acf51757f49cd5",
   "art/ui/ingame/uhc_map_all_active.ddt": "2ed28403b83e3c2d479b11d7a1dc0bd91eb25930d45ef4b7b61a87b4c2c1ccfd",
   "art/ui/ingame/uhc_map_all_depressed.ddt": "91baf76b8e7fe19b4726fd5e606dccb93a795d0ff812d73bf7367625e853d8f4",
   "art/ui/ingame/uhc_map_all_normal.ddt": "8176c9bfab6d7edcba7e20798f8f49b15728106561874b62708e4316a48907f9",
@@ -162,5 +162,5 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "049ed826cd06075294f26dfa9436aac37499f9aec19944430505fc3b9ab0de88",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "b42ebb213448d7f5f6b38d6e9fffc22bcc1847c5c022a30d2630c2868e68f579"
  },
- "size": 5648475
+ "size": 5661995
 }
