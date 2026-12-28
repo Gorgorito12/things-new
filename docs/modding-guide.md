@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-12-28 08:39 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
-| Monday 2026-12-28 08:35 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 09:55 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 09:55 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -14361,7 +14361,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 08:35
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 09:55
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
@@ -14486,13 +14486,13 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 
 *A choice for the player: the new minimized interface with the resources beside the minimap, where they used to be, instead of at the top.*
 
-**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 08:39
+**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 09:55
 
 ![legacyMinUI in WoL](media/legacyMinUI-wol.gif)
 
 *In WoL, Spanish, with the pack `min-ui-revamp`; three parts of the screen, one over the other: the top left, the middle, where the option
-is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the resources, the home city
-and the population go from the top to beside the minimap. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
+is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the population and the resources
+go from the top to one column beside the minimap, with the home city next to it. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
 Factory, a Choiquero, a group and the Town Center, which trains. The whole screen: [full video (MP4)](media/legacyMinUI-wol.mp4).
 
 ![legacyMinUI in WoL, control](media/legacyMinUI-wol-control.gif)

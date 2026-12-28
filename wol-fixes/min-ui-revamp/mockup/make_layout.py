@@ -55,7 +55,7 @@ PEOPLE = [("building", "{totalPop} / {popcap}", "$$32714$$", None),
           ("heavy_infantry", "{uhcMilitaryPop}", "Population used by the military. Click: selects an idle soldier", 'uiFindIdleType("Military")')]
 # the gadgets of the game that the legacy version has elsewhere: each has a hidden gadget uhcLegacy-<name> there, which the DLL moves it to
 MOVED = ["unitselectionpanel", "uhcPowersMiddle", "uimain-homeCityToggle", "shipsTimerFG", "shipsTimerBG", "shipsDisplay", "uimain-Score", "titleBarPanel-text2",
-         "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner"] + [f"armyBanner-unfurled{k}" for k in range(9)]
+         "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner", "objectivesDialogButton"] + [f"armyBanner-unfurled{k}" for k in range(9)]
 BAR_CELL = 64            # one resource of the bar at the top, which is as long as its culture and age need
 MENU = 878               # where the menu starts: the population is in the middle between the age and it
 OFF = "1100 0 1110 10"          # outside the screen: a gadget the game still finds by its name
@@ -516,8 +516,10 @@ class Build:
         self.place(header, n + "homecityName", (680, s["pop"][3] + 6, 889, s["pop"][3] + 28))
         # and the player's, its mirror image, under the resources
         self.place(header, n + "homecityPlayer", (135, s["pop"][3] + 6, 344, s["pop"][3] + 28))
-        # the objectives of a campaign mission: under the population and the clock
-        self.place(main, "objectivesDialogButton", (676, 54, 820, 78))
+        # the objectives of a campaign mission: joined to the population's box, under its middle; in the legacy version, where that box
+        # is in the other one (JTMaston, 2026-12-28)
+        x, y = (s["pop"][0] + s["pop"][2]) // 2 - 72, 0 if s.get("legacy") else s["pop"][3] - 1
+        self.place(main, "objectivesDialogButton", (x, y, x + 144, y + 26))
 
     # ------------------------------------------------------------ home city, minimap, banners, queue
     def left(self):
@@ -1426,6 +1428,7 @@ TITLES = {"01-nothing-selected": ("Nothing selected", "Nada seleccionado"), "02-
           "28-experience": ("Experience", "Experiencia"), "26-herdable": ("Herd animal", "Animal de rebaño"), "27-nursery": ("Nursery", "Criadero"),
           "31-age": ("Age bar: age 2", "Barra de edad: edad 2"), "32-age": ("Age bar: age 3", "Barra de edad: edad 3"),
           "33-age": ("Age bar: age 4", "Barra de edad: edad 4"), "34-age": ("Age bar: age 5", "Barra de edad: edad 5"),
+          "40-objectives": ("Campaign: the objectives", "Campaña: los objetivos"),
           "20-long-name": ("Long name", "Nombre largo"), "13-nine-types-long-name": ("Group with a long name", "Grupo con nombre largo"),
           "10-before-great-war": ("Before the Great War", "Antes de la Gran Guerra"), "11-1024x768": ("1024 x 768 screen", "Pantalla de 1024 x 768"),
           "12-1366x768": ("1366 x 768 screen", "Pantalla de 1366 x 768")}
@@ -1557,6 +1560,7 @@ def scenes(version, sizes, build, game, unitpanel, base):
         add(f"3{k}-age", "Escopetero", moments={"ageup": True}, gadgets={"titleBarPanel-text2": {"text": f"{k + 1}: {age}"},
             "uimain-AgeAdvFG": {"background": f"ui\\uhc\\age_{k + 1}"}})
     add("19-menu-open", "Escopetero", gadgets={"mainGameMenu": {"show": True}})
+    add("40-objectives", "Escopetero", gadgets={"objectivesDialogButton": {"show": True}})
     add("20-long-name", "Escopetero", gadgets={n + "unitTypeName": {"text": "Mapuche Ironwood Clubman"}})
     add("04-villager", "Settler", "British", over=cells_of(["TownCenter", "House", "Market", "Mill", "Barracks", "Stable", "Dock"]))
     add("06-ship", "Caravel", "Portuguese")

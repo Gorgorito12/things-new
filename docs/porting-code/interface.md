@@ -7650,7 +7650,8 @@ void NameLegacy() {
   }
   std::vector<std::string> names = {"unitselectionpanel", "uhcPowersMiddle", "uimain-homeCityToggle", "shipsTimerFG",
                                     "shipsTimerBG", "shipsDisplay", "uimain-Score", "titleBarPanel-text2",
-                                    "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner"};
+                                    "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner",
+                                    "objectivesDialogButton"};
   for (int k = 0; k < 9; ++k) {
     names.push_back("armyBanner-unfurled" + std::to_string(k));
   }
@@ -8638,7 +8639,8 @@ void NameLegacy() {
   }
   std::vector<std::string> names = {"unitselectionpanel", "uhcPowersMiddle", "uimain-homeCityToggle", "shipsTimerFG",
                                     "shipsTimerBG", "shipsDisplay", "uimain-Score", "titleBarPanel-text2",
-                                    "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner"};
+                                    "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner",
+                                    "objectivesDialogButton"};
   for (int k = 0; k < 9; ++k) {
     names.push_back("armyBanner-unfurled" + std::to_string(k));
   }

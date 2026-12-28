@@ -81,8 +81,8 @@
   "data/uiarmybanners.xml": "8593c77f1f604d9608971e1530f142721127624057c41e03822417f60e0874ed",
   "data/uicommandpanelnewmin.xml": "42a5d9fdab93715d8b50cf7f7cecf2c5d9e435a44776d692740438092c26b95d",
   "data/uihomecitytransportpanelheader.xml": "fc7c270b1b88147ea5e298485f79f082429e622c9680dc4925eed02260477da3",
-  "data/uimainnew.xml": "57ad70c3496cfaf3f054c3d95335e4a82eab859633c6448fd5cba13629677782",
-  "data/uiminimappanelnewmin.xml": "d9c70f0be78d51a0f705a4fa65669dd3bf4c84add206b5801b3a0a8a542aab3c",
+  "data/uimainnew.xml": "2b8862d3e92bc22c089528be97900946caa8f03570a2859a4e2483ed0950a228",
+  "data/uiminimappanelnewmin.xml": "29d66344f11b7ff88336965d43ffc89bda5ee7561c4680778cc9fca25af865c8",
   "data/uinativecommandpanel2min.xml": "393ead54b9d94827cf98f9caa1ebb380b1bc7103d0a9d7ad5712f88196436822",
   "data/uitraderoutepanel2min.xml": "4367d4abdc0133d83c15ebb58769c580d67f64070a37fc92543755351f1d66ff",
   "data/uitrainsandcontainsmin.xml": "c58edb227474de8d95948e10333a67ae973d4d68048b1355812ec9c9e80e1afd",
@@ -163,5 +163,5 @@
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "049ed826cd06075294f26dfa9436aac37499f9aec19944430505fc3b9ab0de88",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "b42ebb213448d7f5f6b38d6e9fffc22bcc1847c5c022a30d2630c2868e68f579"
  },
- "size": 9852539
+ "size": 9852655
 }

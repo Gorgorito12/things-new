@@ -47,6 +47,7 @@
 		<gadget name="uhcLegacy-uimain-AgeAdvBG" type="gadget" transparent="" hidden="" size1024="428 9 598 29"/>
 		<gadget name="uhcLegacy-uimain-AgeAdvFG" type="gadget" transparent="" hidden="" size1024="428 9 600 29"/>
 		<gadget name="uhcLegacy-idleVillagerBanner" type="gadget" transparent="" hidden="" size1024="0 4 22 77"/>
+		<gadget name="uhcLegacy-objectivesDialogButton" type="gadget" transparent="" hidden="" size1024="703 0 847 26"/>
 		<gadget name="uhcLegacy-armyBanner-unfurled0" type="gadget" transparent="" hidden="" size1024="31 4 53 77"/>
 		<gadget name="uhcLegacy-armyBanner-unfurled1" type="gadget" transparent="" hidden="" size1024="62 4 84 77"/>
 		<gadget name="uhcLegacy-armyBanner-unfurled2" type="gadget" transparent="" hidden="" size1024="93 4 115 77"/>
