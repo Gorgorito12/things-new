@@ -416,6 +416,8 @@ techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
                               and by tech stages (data\\uhc\\cultureui.xml); a texture X is drawn
                               as X_<suffix> where art\\ui\\ingame\\X_<suffix>.ddt exists
+ageUpTitles [log] [file.xml]  the title of the age-up windows by the player's civ or culture
+                              (data\\uhc\\ageuptitles.xml, a <Title age civs cultures string> per title)
 showButtonHotkeys [log]       train, build and unit mode buttons show their hotkey in the top-left corner
 civSpecificTechText [log]     {{E^...^}}{{J^...^}} culture blocks in tech names and rollovers
 levyMessages [log]            a levy's TextOutput shows when it is called, not when its tech becomes active

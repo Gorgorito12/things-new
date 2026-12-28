@@ -277,6 +277,7 @@ PAGES = {
         "overlappingGroups": ["src/features/controlgroups.cpp", "src/hooks/controlgroups_hooks.asm"],
         "filledDecals": ["src/features/filleddecals.cpp", "src/hooks/filleddecals_hooks.asm"],
         "cultureUI": ["src/features/cultureui.cpp", "src/hooks/cultureui_hooks.asm"],
+        "ageUpTitles": ["src/features/ageuptitles.cpp", "src/hooks/ageuptitles_hooks.asm"],
     }),
 }
 

@@ -135,6 +135,9 @@ NEEDS = {
     "editorSearch": [_pack("editor")],
     "selectFattened": [_pack("select-fattened")],
     "cultureUI": [_pack("culture-ui")],
+    "ageUpTitles": [{"kind": "manual", "link": "docs",
+                     "why": "data\\uhc\\ageuptitles.xml (engine-ext\\ageuptitles.xml with dinput8.dll) with your titles; "
+                            "the Docs page has an example to copy"}],
     "modelCacheLimit": [_pack("art-dmg-bones-20261123", optional=True, why="the data fix of the same crashes")],
     "dmgPartBoneFix": [_pack("art-dmg-bones-20261123", optional=True, why="fixes the data itself")],
     "powerShots": [_pack("hammer-fanning")],

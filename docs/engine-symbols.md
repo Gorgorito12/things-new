@@ -2046,6 +2046,21 @@ the table. Cost: one compare per texture bind while no table is active, a bounds
 measured with `perfprobe.py`. Effect: a texture with a variant is replaced wherever it is drawn during the game,
 in-game dialogs included (only shared textures such as `button` would show that).
 
+### Age-up window titles (2026-12-28, `ageUpTitles`)
+
+Evidence: REA (`ev_2c604690`, `ev_5df4595f`, `ev_607bde43`, `ev_e22e60e6`, `ev_983e083e`, `ev_4c50efe5`), `cs` and in game. [O] observed.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| List builder of a window | vtable slot `+ECh`: European FUN_0081A2B8, Asian FUN_0081807A, native FUN_0081ABFC, base class (vtable 0xB8BB40) FUN_00818EE5 | confirmed (REA, in game) | [O] Runs each time the window opens, from the show functions 0x81A19C, 0x817FE8 and 0x81AB0D. The three classes replace the base's, so no window runs FUN_00818EE5. The fourth heir (vtable 0xB8B0A0, ctor 0x80DC96) is the Consulate's window, `uiConsulatedlg.xml`: not an age-up. |
+| Title, European | call 0x81A3B6 | in game | [O] String 34448 to 34451 by age; 45995 with `[dlg+144h]`, a revolution. |
+| Title, Asian and native | calls 0x818171 and 0x81ACE6 | in game | [O] Strings 45975 to 45978 by age. They do not read `[dlg+144h]`: a revolution order opens the age's list with the age's title. |
+| Second line | calls 0x8181BE (Asian, 69386) and 0x81AD33 (native, 45979) | in game | [O] The European window has none. |
+| Gadgets | `[dlg+180h]` `PoliticianDlg-Title`, `[dlg+184h]` `PoliticianDlg-Title2` | in game | [O] No layout file names a string for them. |
+| Player and age | `[dlg+13Ch]` the player's ID, the age `[player+50h]` + 1 | in game | [O] For an age other than 1 to 4 the game sets no title. |
+| Text by string ID | 0x58EA52, `thiscall(BString* out, int id)`, `ret 4`; from wide text 0x401A12; freed by 0x4010CA | in game | [O] A missing ID gives an empty text. |
+| Culture | `<culture>` of `civs.xml` → `[civ+0Ch]` at 0x52B735; ID by name 0x602BAA, `thiscall(database, const char*)`, −1 if none | in game | [O] In any case ("mediterranean" finds `Mediterranean`). |
+
 ### WoL requests #70–#73 (research for batch 2, 2026-11-20)
 
 REA 6.8 (Ghidra 12.1.4) on the stock exe, snapshot `rea/snapshots/age3y-b1a1dab7-rea68.json`, bundle

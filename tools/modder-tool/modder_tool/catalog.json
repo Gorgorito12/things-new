@@ -3704,6 +3704,27 @@
    "aliases": []
   },
   {
+   "key": "ageUpTitles",
+   "group": "Interface",
+   "summary": "The title of the window where a player chooses how to age up, by civ or culture, age by age, and of a revolution.",
+   "description": "The title of the window where a player chooses how to age up, by civ or culture, age by age, and of a revolution. It works in the European, Asian and native windows. data\\uhc\\ageuptitles.xml (or a file.xml named here) has a line per title: <Title age=\"1 2\" civs=\"British Dutch\" string=\"430200\"/> or <Title age=\"revolution\" cultures=\"Mediterranean\" string=\"430201\"/>. age is the age the player goes to (1 to 4, as Age1 to Age4 in civs.xml) or revolution; civs are names and cultures the <culture> of civs.xml. A line for the civ wins over one for its culture; with neither, the game's title stays. string is a string table ID; text=\"...\" gives the words themselves, the same in every language. second or secondText change the second line of the Asian and native windows. Room at 1024 x 768: about 34 letters in the European window, about 22 a line in the other two. A bad line is logged and left out. Display only: players may differ. examples\\data\\uhc\\ageuptitles.xml is an example. Add \"log\" to log every title shown.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#ageuptitles",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "data\\uhc\\ageuptitles.xml (engine-ext\\ageuptitles.xml with dinput8.dll) with your titles; the Docs page has an example to copy"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "showButtonHotkeys",
    "group": "Interface",
    "summary": "Each train and build button of the command panel (normal and minimised interface), the native panel and the trade route panel, and each button of a unit's modes (limber...",
@@ -3767,8 +3788,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 223,
-  "in_catalog": 217,
+  "handled_keys": 224,
+  "in_catalog": 218,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
