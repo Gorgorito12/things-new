@@ -2357,6 +2357,11 @@ SITES = [
     # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
     # 0x4543A1, redirected)
     ("CommandPanelShow", 0x454394, 0x12),
+    # minUILayout: the three places that show the selection panel [screen+7Ch]: when the selection was marked as changed
+    # (a unit that dies anywhere does it), its cold copy with a game replayed, and the screen after another one
+    ("SelectionPanelShow", 0x4D6EDA, 0x12),
+    ("SelectionPanelShowReplay", 0x76002C, 0x12),
+    ("SelectionPanelShowScreen", 0x76325F, 0x12),
     # minUILayout: a gadget's own update (vtable +20h) if it shows; the screen calls it for its panels once a second
     ("GadgetUpdate", 0x460D60, 0x38),
     # minUIStats: a unit's action of a type, thiscall(action manager, int type), ret 4 (its trickle: 1Dh, AutoGather)

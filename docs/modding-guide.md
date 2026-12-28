@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-12-28 09:55 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
-| Monday 2026-12-28 09:55 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
+| Monday 2026-12-28 13:06 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 13:06 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 17:15 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Added. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
@@ -14458,13 +14458,13 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 09:55
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 13:06
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
 *In WoL, Spanish, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
 bar, the left side and the unit panel:* a click on the food selects one of its gatherers, Shift+click the three of them; then a
-Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Choiquero, a
+Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Surgeon (what it heals, 20/s), a Choiquero, a
 group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
 them, the idle ones. The green bar round the flag is the next shipment; the training queue is the column at the left. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
 
@@ -14494,9 +14494,12 @@ minUILayout [selection <gadget>]... [log]
   changes: the normal interface and WoL's current minimized one stay as they are with the key on.
 - **The map view fills the screen.** The game ends it at the top of the command panel, so a panel narrower than the
   screen leaves a black strip beside it.
-- **The next shipment round the flag:** a gadget named `uhcShipsRing` is the bar's groove round the flag, and five more,
+- **The next shipment round the flag:** a gadget named `uhcShipsDial` is the bar round the flag, one strip with no joints. Its
+  picture (`ui\uhc\ring` in the pack) has all its steps: 1024 x 512 pixels with 130 of 75 x 48, each in a cell of 76 x 49, 13 in a row
+  from the top left, from empty to full; the key shows the one of the moment. Put it inside `shipsTimerBG`, as the pieces below.
+- **The same bar in pieces,** for a layout that has no `uhcShipsDial`: a gadget named `uhcShipsRing` is the bar's groove round the flag, and five more,
   `uhcShipsBar0` to `4`, the green strips that go round it clockwise from the top as the next shipment comes near. Their
-  pictures are `ui\uhc\ring` (42 pixels tall: a brass line of 2, the groove, a dark line of 1, 8 in all), and
+  pictures are `ui\uhc\ring` (48 pixels tall: a brass line of 2, the groove, a dark line of 1, 8 in all), and
   `ui\uhc\ring_bar` for the top and the bottom and `ui\uhc\ring_bar_side` for the two sides (strips 1 and 3), each with its bevel. Put the six inside `shipsTimerBG`, at the flag's place, and leave the game's own
   bar without a picture: the game hides them in a scenario without a home city, and deletes them with the interface.
 - **What a layout adds goes inside one of the game's gadgets**, and `minimapPanel` must be the first gadget of
@@ -14530,11 +14533,11 @@ minUILayout [selection <gadget>]... [log]
 
   | Element | What it does |
   |---|---|
-  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. `ownNames`: an attack with one of these names keeps it as its title (WoL's "Anti Ship", which does siege damage but not to buildings). |
-  | `<economyColumns gadget="...%d" lines="4">` | What an economic unit or building holds, makes and gathers by itself, each in a column that its attacks leave free (since 2026-12-27). Column N has the gadgets `<gadget N>Name` (and `<gadget N>NameSmall`, in a smaller font, for a long title) and `<gadget N>Line<M>`, each line with a picture gadget `...Icon`. `inventoryTitle`: "58 / 300 Food" per resource, "Infinite Food" with no limit, and "Gatherers 4 / 10" in `gatherersColour`; `nurseryTitle`: [`nurseryFactor`](#nurseryfactor)'s count and what it gathers with it; `autoGatherTitle`: "0.5/s Food" per resource, under the action's own name when it has one (one that the data calls "Autogather ..." has this title). `skip`: units of these types keep their amounts in the corner; the pack has villagers and `Military`, so a priest or an Asian monk goes by its tags. |
+  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. Two optional gadgets take a title that is too long: `<column>NameMid`, one line in a font a size smaller ("Ranged" at 1024x768), and then `<column>NameSmall`, the smallest one, in up to two lines (Spanish "Cuerpo a cuerpo", "Sharpshooter"). `healIcon` (since 2026-12-28): what the unit heals takes the first column that its attacks leave free, with the action's name, "20/s" beside this picture and its range; with four attacks it counts in the last column's `+N`. A Heal action that is off, because its upgrade is missing, does not show; `healTip`: its help text, `%s` the hitpoints. With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. `ownNames`: an attack with one of these names keeps it as its title (WoL's "Anti Ship", which does siege damage but not to buildings). |
+  | `<economyColumns gadget="...%d" lines="4">` | What an economic unit or building holds, makes and gathers by itself, each in a column that its attacks and its healing leave free (since 2026-12-27). Column N has the gadgets `<gadget N>Name` (and `<gadget N>NameMid` and `<gadget N>NameSmall`, in smaller fonts, for a long title) and `<gadget N>Line<M>`, each line with a picture gadget `...Icon`. `inventoryTitle`: "58 / 300 Food" per resource, "Infinite Food" with no limit, and "Gatherers 4 / 10" in `gatherersColour`; `nurseryTitle`: [`nurseryFactor`](#nurseryfactor)'s count and what it gathers with it; `autoGatherTitle`: "0.5/s Food" per resource, under the action's own name when it has one (one that the data calls "Autogather ..." has this title). `skip`: units of these types keep their amounts in the corner; the pack has villagers and `Military`, so a priest or an Asian monk goes by its tags. |
   | `<statColumn gadget="...%d" count="7" side="...%d">` | A column of cells filled from the lowest one up with the `<stat>` lines that have a value. `side`: a second cell in some of the rows. |
   | `<stat item icon without drop tip tipId>` | An item and its picture; `item="cost"` makes a cell per resource (`%s` in the icon is the resource: `food`, `wood`, `gold`, `trade`, `fame`, `shipment`; `order="shipment,fame"`: these first, from the bottom up); `item="armor"` makes one per damage type, with the type's icon; `beside="population"`: with more values than cells, it goes to the second cell of that row; `without`: only when that item is empty; `drop`: with more values than cells, the lowest number goes first. |
-  | `<unitName big small aside asideSmall types bigSize smallSize strip under>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. `strip`: a gadget whose middle the name and its owner stand in; the name goes up while the row `under` has text, the owner while there is something under it (what the unit holds, or the name aside). |
+  | `<unitName big small aside asideSmall types gap bigSize smallSize strip under>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. With `gap`, the portraits give way instead: they go right, up to the owner's name, until the unit's name fits at their left with that much air; when there is no room for all, the owner's name goes and its colour stays (with an `ownerColour`); only a name that does not fit even so goes aside. `strip`: a gadget whose middle the name and its owner stand in; the name goes up while the row `under` has text, the owner while there is something under it (what the unit holds, or the name aside). |
   | `<ownerColour gadget board>` | A square filled with the owner's colour; the owner's name is then white. `board`: its frame, which moves with it. |
   | `<amountLine icon>` | What the unit holds and what it gathers or trickles, every resource, in one line in `unitResourceRateValue`: only what `<economyColumns>` leaves out. |
   | `fit="drop"` on a `text=` row | The last parts that do not fit the line are left out; the help text has them all. |
@@ -14542,16 +14545,17 @@ minUILayout [selection <gadget>]... [log]
   Without those elements the rows file works as before.
 - **Simulation:** none. Display only: players may set it differently.
 - **Log:** `minUILayout: with a gadget uhcMinUILayout in the layout: ...`, then `hook reached:` for the map view inset
-  (0x44FC12), the command panel show (0x4543A1) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
+  (0x44FC12), the command panel show (0x4543A1), the selection panel show (0x4D6EE7) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
 
 Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
 
 | Test | Result |
 |---|---|
 | Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
+| A fight with nothing selected, 2026-12-28 | pass: the unit panel does not show. Before, it was there for a frame each time a unit died (14 times in 24 s) |
 | An empty native socket with `nativePreview`, a trade route's site, a treasure with guardians and another animal (2026-12-27) | pass: the socket's read-only buttons in the grid; the site's and the treasure's title and text below the rope; no grid for the animal |
 | A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
-| A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
+| A long name, three, seven and nine unit types at once | pass: the name at the left; the portraits go right when it needs their room, and only if there is none it goes under the owner's (2026-12-28) |
 | Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid |
 | A trading post site, a native settlement, a treasure | pass: the site's or the treasure's panel in the grid's place |
 | The economy columns (2026-12-27): sheep, cow, deer, tree, mine, berries, crate; Mill, Plantation, Livestock Pen, village, rice paddy; Factory, Church, sawmill, wonder | pass: "Inventory" with "54 / 300 Food" or "Infinite Food" and "Gatherers 2 / 10"; the action's name with "0.5/s XP" or "1.75/s Wood". The rate is the one the game shows, for an enemy's too |
@@ -14587,7 +14591,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 
 *A choice for the player: the new minimized interface with the resources beside the minimap, where they used to be, instead of at the top.*
 
-**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 09:55
+**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 13:06
 
 ![legacyMinUI in WoL](media/legacyMinUI-wol.gif)
 
@@ -14624,6 +14628,8 @@ legacyMinUI
   `shipsTimerFG`, `shipsTimerBG`, `shipsDisplay`, `uimain-Score`, `titleBarPanel-text2`, `uimain-AgeAdvBG`,
   `uimain-AgeAdvFG`, `idleVillagerBanner`, `objectivesDialogButton` (since 2026-12-28) and
   `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
+- **With the home city open,** its cards would cover the shipments: the flag, the shipments and their box (`uhcPopulationOld`, with
+  its place in `uhcLegacy-uhcPopulationOld`) go to the hidden gadget `uhcLegacy-cityOpen`, over the resources, and come back when it closes.
 - **Simulation:** none. Display only: players may set it differently.
 - **Tested in WoL (2026-12-28, single player):** the check box several times back and forth in a match, with nothing left behind;
   kept after a restart; a match saved and loaded; a European, an Asian and a native civilization (with its dancers) with a home city; the
