@@ -9389,7 +9389,7 @@ fixed too, and the chat's text stands where a column of the queue goes.
   skips a gadget the key hides. When the key shows it again it also asks for the panel's own update (`0x460D60`): the
   screen does that once a second and only while the panel shows, so the buttons used to come up to a second late.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
-  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
+  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the groove round the flag, with a brass line outside and a dark one inside; five gadgets, `uhcShipsBar0` to
   `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
   top: half the top, the right, the bottom, the left, the other half. A strip with nothing to show stands off the screen. In
   the layout the six are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
@@ -9426,6 +9426,21 @@ fixed too, and the chat's text stands where a column of the queue goes.
 **Why it is safe.** Interface only: it reads the selection, the unit list and the player, and calls the game's own show,
 hide and drawing functions. Nothing reaches the simulation. Without the marker gadget each hook does what the stock code
 does.
+
+### legacyMinUI
+
+**Why it exists.** A player who changes to the new minimized interface may miss the resources beside the minimap. The
+engine loads one minimized layout and has no setting for a second one.
+
+**What it does.** Nothing is loaded again: a layout of `minUILayout` has both arrangements, the second one hidden, and
+Direct3D's Present, on every frame, shows one of each pair and hides the other (`0x447F7B`, `0x448F13`). The game's own gadgets
+move with their children (vtable `+3Ch`, `0x44B7D0`) to the top left corner of the hidden gadget `uhcLegacy-<name>`; their
+own place is kept, per handle, the first time, and they go back to it when the option is off or the normal interface comes back: some
+of them are in the main interface file, which both share. A resource panel gets the rectangle of the arrangement that shows
+(vtable `+40h`, `0x4481BC`), so that a click beside it reaches the map. A gadget made again (another match, a change of the
+interface) has another handle and is in its own place.
+
+**Why it is safe.** It shows, hides and moves gadgets, and nothing else. Without the pairs, or without `minUILayout`, it does nothing.
 
 ### techGadgets
 

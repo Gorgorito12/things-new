@@ -411,6 +411,9 @@ minUILayout [log]             for a minimized layout that has a gadget uhcMinUIL
                               fills the screen, the unit panel and the grid hide with nothing
                               selected, a bar round the flag for the next shipment, a
                               colour per age
+legacyMinUI                   that layout's other arrangement: the resources beside the minimap,
+                              the population and the home city over them; with menuOptions
+                              legacyMinUI the player switches it in the options menu
 techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the interface
                               shows once the tech is active, the other one before it
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
@@ -596,8 +599,8 @@ rendererOption [vulkan|dx9] [folder=D] [log] [conf=...]   a Renderer entry in th
 menuOptions <key> ...         players switch bufferedFileReads / fastVertexFill / fastLastInLine
                               on or off in the options menu, from the next start, and the
                               range rings of displayedRange, the control groups of
-                              overlappingGroups and the circles of filledDecals at
-                              once, also during a match
+                              overlappingGroups, the circles of filledDecals and the
+                              arrangement of legacyMinUI at once, also during a match
 
 What each key needs from your mod, and how well it is tested: see the guide.
 Single player only: no feature has been tested in multiplayer. License: MIT, see LICENSE.txt.

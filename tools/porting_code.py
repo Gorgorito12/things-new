@@ -249,6 +249,7 @@ PAGES = {
         "attackTypeIcons": ["src/features/attacktypeicons.cpp", "src/hooks/attacktypeicons_hooks.asm"],
         "minUIStats": ["src/features/minuistats.cpp", "src/hooks/minuistats_hooks.asm"],
         "minUILayout": ["src/features/minuilayout.cpp", "src/hooks/minuilayout_hooks.asm"],
+        "legacyMinUI": ["src/features/minuilayout.cpp"],
         "playerIcon": ["src/features/playericon.cpp", "src/hooks/playericon_hooks.asm"],
         "cardCountBadges": ["src/features/cardcountbadges.cpp", "src/hooks/cardcountbadges_hooks.asm"],
         "sliderArt": ["src/features/sliderart.cpp", "src/hooks/sliderart_hooks.asm"],
