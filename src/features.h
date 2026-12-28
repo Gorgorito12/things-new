@@ -174,6 +174,7 @@ Outcome ApplyMultiplierDecimals(const Config& config);
 Outcome ApplyAttackTypeIcons(const Config& config);
 Outcome ApplyMinUiStats(const Config& config);
 Outcome ApplyMinUiLayout(const Config& config);
+Outcome ApplyLegacyMinUi(const Config& config);
 Outcome ApplyBuildingWorkRateAuras(const Config& config);
 Outcome ApplyRendererOption(const Config& config);
 Outcome ApplyPerfStats(const Config& config);
@@ -246,6 +247,7 @@ Outcome ApplyFaithResource(const Config& config);
 Outcome ApplyEnableAllTeams(const Config& config);
 Outcome ApplyTechGadgets(const Config& config);
 Outcome ApplyCultureUi(const Config& config);
+Outcome ApplyAgeUpTitles(const Config& config);
 Outcome ApplyIncomeRates(const Config& config);
 Outcome ApplyGatherBoth(const Config& config);
 // gatherauras.cpp: the resourceGatherAuras multiplier for a gatherer on targetProto for one resource (1.0 when off).
@@ -628,8 +630,12 @@ inline constexpr Feature kFeatures[] = {
     {"techGadgets", ApplyTechGadgets},
     // After rendererOption: it sets its gadgets from the Present of whichever Direct3DCreate9 the game gets.
     {"minUILayout", ApplyMinUiLayout},
+    // After minUILayout: it is that key's other arrangement, and needs it applied.
+    {"legacyMinUI", ApplyLegacyMinUi},
     // Its own hooks: the head of the texture bind 0x407D27 and of the HUD build 0x76166A.
     {"cultureUI", ApplyCultureUi},
+    // No order constraint: the only key that writes the title calls 0x81A3B6, 0x818171, 0x8181BE, 0x81ACE6 and 0x81AD33.
+    {"ageUpTitles", ApplyAgeUpTitles},
     // After rendererOption: it shows its button from the Present of whichever Direct3DCreate9 the game gets.
     {"selectFattened", ApplySelectFattened},
     // No order constraint: the only key that writes 0x931A50, 0x8EB846 and 0x8EB8E7.
@@ -657,11 +663,11 @@ inline constexpr const char* kHandledKeys[] = {
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
-    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
+    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout", "legacyminui",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "homecityrename", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
-    "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
+    "garrisonconvert", "cultureui", "ageuptitles", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile", "inventorybyhitpoints",
 };
 

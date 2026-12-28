@@ -9464,7 +9464,7 @@ fixed too, and the chat's text stands where a column of the queue goes.
   skips a gadget the key hides. When the key shows it again it also asks for the panel's own update (`0x460D60`): the
   screen does that once a second and only while the panel shows, so the buttons used to come up to a second late.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
-  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
+  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the groove round the flag, with a brass line outside and a dark one inside; five gadgets, `uhcShipsBar0` to
   `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
   top: half the top, the right, the bottom, the left, the other half. A strip with nothing to show stands off the screen. In
   the layout the six are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
@@ -9501,6 +9501,21 @@ fixed too, and the chat's text stands where a column of the queue goes.
 **Why it is safe.** Interface only: it reads the selection, the unit list and the player, and calls the game's own show,
 hide and drawing functions. Nothing reaches the simulation. Without the marker gadget each hook does what the stock code
 does.
+
+### legacyMinUI
+
+**Why it exists.** A player who changes to the new minimized interface may miss the resources beside the minimap. The
+engine loads one minimized layout and has no setting for a second one.
+
+**What it does.** Nothing is loaded again: a layout of `minUILayout` has both arrangements, the second one hidden, and
+Direct3D's Present, on every frame, shows one of each pair and hides the other (`0x447F7B`, `0x448F13`). The game's own gadgets
+move with their children (vtable `+3Ch`, `0x44B7D0`) to the top left corner of the hidden gadget `uhcLegacy-<name>`; their
+own place is kept, per handle, the first time, and they go back to it when the option is off or the normal interface comes back: some
+of them are in the main interface file, which both share. A resource panel gets the rectangle of the arrangement that shows
+(vtable `+40h`, `0x4481BC`), so that a click beside it reaches the map. A gadget made again (another match, a change of the
+interface) has another handle and is in its own place.
+
+**Why it is safe.** It shows, hides and moves gadgets, and nothing else. Without the pairs, or without `minUILayout`, it does nothing.
 
 ### techGadgets
 
@@ -9766,6 +9781,34 @@ REA and tried in game (docs/engine-symbols.md, "Culture UI: the style switch dur
   style active against the key off, the same skirmish: no change beyond the run-to-run spread (795 / 748 fps; UHC.dll
   0.2 % / 0.1 % of the main thread's samples).
 
+### ageUpTitles
+
+**Why it exists.** The window where a player chooses how to age up has one title per age for every civ. The strings are
+fixed in the exe, so a mod can reword them, but not for one civ or one culture.
+Asked for by JTMaston (2026-12-28): "based on civ or culture. Civ > culture". <!-- private -->
+
+**Where the titles are made.** Three classes share the window's base: European, Asian and native. Each has its own list
+builder at vtable slot `+ECh`, which runs every time the window opens, and sets the title gadget `[dlg+180h]` from a
+string ID through the text-by-ID function 0x58EA52. The Asian and the native ones also set a second line, `[dlg+184h]`.
+That is five calls in all, and the key redirects each one: 0x81A3B6 (European), 0x818171 and 0x8181BE (Asian), 0x81ACE6
+and 0x81AD33 (native). The base class has a builder too, FUN_00818EE5, with the same strings; its three heirs replace it,
+so no window runs it and it is left alone.
+
+**What a hook does.** It has the stock call's arguments and the dialog, and does this:
+1. The player is `[dlg+13Ch]`, the one the window is for. The age is the player's plus one, as the builder computes it.
+   In the European window `[dlg+144h]` says it is a revolution; the other two never read that flag, so neither does the key.
+2. It looks for a line of the data file for that age: the first that names the player's civ, else the first that names
+   its culture. The culture is the ID at `[civ+0Ch]`, compared with the one the game's own lookup 0x602BAA gives for the
+   name in the file.
+3. It makes the text from the line's string ID, or from its words. With no line, or a string ID with no text, it makes
+   the game's own string, as the stock call does.
+
+The names are looked up at the first window, not at startup: the game has not read `civs.xml` yet when the cfg is read.
+A name that is in no data is logged once.
+
+**Why it is safe.** Only the text of two gadgets changes, and nothing of the simulation reads it. The calls run when a
+window opens, never per frame. A bad line of the file is left out at startup, with its line number in the log.
+
 ### lowHitpointHeal
 
 **Seeing the loss.** Every loss of a hit passes through the add-HP function 0x4823A3 with a negative amount: TakeDamage's
@@ -9863,9 +9906,19 @@ key shows the attack's animation (`[action+58h]`) on that model alone, with 0x42
 horse's place in the stride. A unit on foot is one model, whose legs would stop, so it keeps its walk.
 - The game begins every clip at its start and blends for 0.25 s; `[visual+8]`, its count for the tags, does not move the
   pose. The control that Granny made for the clip does (`GrannySetControlRawLocalClock`).
-- So the rider begins up to 0.43 s before the shot, where the horse's file has the `Attack` tag: when the wait is about to end
-  with a target in range, or when a target is about 1.5 m out of it.
-- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot.
+- So the rider begins before the shot, as long before it as the first `Attack` tag of the horse's own attack clip is from the
+  clip's start: the tag's share of the clip (`[clip+34h]`) times its length (0x422CAD). A gun has it at some 0.4 to 0.6 s, most
+  bows at 0.9 s. It begins when the wait is about to end with a target in range, or when the unit, riding straight on, is
+  about to have one. The attack is the one 0x489ECC would choose, not the first ranged one: that can be a torch for buildings.
+- A unit is looked at every 0.2 s, so the start is counted back from the look at which the shot will leave.
+- 0.3 s after a shot the next gesture may begin over the last one, because a clip can be longer than the wait. A gesture whose
+  shot never comes (the unit turned away) ends where the shot belonged.
+- An animal hung on the unit keeps its walk: a piece that walks with the unit's own clip (a donkey on a bare frame), or whose
+  attack is its rest (the dogs of a sled). It would stop walking and slide.
+- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot: the
+  search always reaches 10 m past the range, so the targets in range are the same with and without a gesture. What it calls
+  only for the drawing (0x489ECC, 0x4A1C55, 0x48A9EF, the distance and the speed of the unit) changes nothing in the match and
+  takes no random number.
 
 ### impactBoneFix
 

@@ -1683,6 +1683,13 @@ SITES = [
     ("MovingAttackLaunchOffset", 0x484564, 0x11),
     ("MovingAttackPlayEffect", 0x4828E6, 0x0F),
     ("MovingAttackPlaySound", 0x4AA24C, 0x0E),
+    # The rider's gesture, called: an animation of a model's file, void* thiscall(file, animation), ret 4, 0 without it;
+    # a clip's length in seconds, float stdcall(animation, clip file), ret 8, and that of the one a model shows, float
+    # thiscall(visual); an animation's number by name, int cdecl(const char*), -1 without it.
+    ("MovingAttackAnimation", 0x4226D6, 0x0D),
+    ("MovingAttackClipLength", 0x422CAD, 0x0F),
+    ("MovingAttackShownLength", 0x4234B7, 0x0D),
+    ("MovingAttackNameToAnim", 0x421C0D, 0x0D),
     ("ShotsLaunchRet", 0x4999DA, 9),
     # numberOfShots, no reload between a burst's shots: the head of the reload animation's start FUN_004976CB,
     # sub esp,8 / push esi / mov esi,ecx (replaced, 6 B) / mov eax,[esi+10h], its continuation (no branch lands
@@ -3126,6 +3133,18 @@ SITES = [
     ("ReturnProjectileLaunchFlight", 0x4999B9, 0x05),
     ("ProjectileSetup", 0x4999E5, 0x17),
     ("ProjectileFlight", 0x4A5725, 0x14),
+    # ageUpTitles: the calls that make the title lines of the age-up windows, call 58EA52h (replaced, 5 B; ECX = the
+    # text's address, the string ID on the stack), each up to the end of the gadget's set-text call, vtable +80h. The
+    # European builder FUN_0081A2B8 (EBX = the dialog), the Asian one FUN_0081807A and the native one FUN_0081ABFC (ESI),
+    # these two with a second line. Verify only: the culture's ID by name 0x602BAA (thiscall(database, name), ret 4) and
+    # the store of a civ's culture, mov [edx+0Ch],eax, in the civs.xml reader.
+    ("AgeUpTitleEuropean", 0x81A3B6, 0x0E),
+    ("AgeUpTitleAsian", 0x818171, 0x0E),
+    ("AgeUpTitleAsianSecond", 0x8181BE, 0x0E),
+    ("AgeUpTitleNative", 0x81ACE6, 0x0E),
+    ("AgeUpTitleNativeSecond", 0x81AD33, 0x0E),
+    ("CultureByName", 0x602BAA, 0x18),
+    ("CivCultureStore", 0x52B735, 3),
     # homeCityRename: the skirmish home city screen's options dialog UISkirmHCOptionsDlg (vtable 0xB8FA40). Replaced: the
     # head of its message handler 0x9B50D1 (vtable +60h, bool thiscall(dlg, type, gadget, arg), ret 0Ch: sub esp,14h /
     # push esi / mov esi,ecx), of its key handler 0x9B5B98 (vtable +18h, bool thiscall(dlg, type, event), ret 8:

@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "cf6186e40f5039267654ef4c5e6ba9061599734d7a87a53e72634a0837e0a483"
+  "sha256": "e2c7699642336319d6343230c9a133dd94d2e014dbc09a067a57690f070ebe7a"
  },
  "packs": {
   "_common": {
@@ -119,7 +119,7 @@
   },
   "madrid-homecity": {
    "path": "wol-fixes/madrid-homecity/pack.json",
-   "sha256": "2ca77461f386f42d706c947e970b161c43310a486053c84164d7c33306b3bed9"
+   "sha256": "1e8ba0abb314f843acf412b421fc606b843690c5af086a79455cd71c731407c9"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
@@ -147,7 +147,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "54e1acc6ffbb9d6f1413dc1fb234d92ed377816ea03dc5bd1faef41bd15dbd31"
+   "sha256": "6beca0091f02fe81ce49d4c3676f8070b107f03d18f0806080ec1bf6754d4f9a"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",

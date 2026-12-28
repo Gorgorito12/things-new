@@ -8,8 +8,8 @@
   	<gadget name="uhcFrame-OrderRod3" type="gadget" transparent="" size1024="923 743 925 768" z="1" background="ui\ingame\uhc_panels" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
   	<gadget name="uhcFrame-OrderRod2" type="gadget" transparent="" size1024="891 743 893 768" z="1" background="ui\ingame\uhc_panels" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
   	<gadget name="uhcFrame-OrderRod1" type="gadget" transparent="" size1024="859 743 861 768" z="1" background="ui\ingame\uhc_panels" texturecoords="0.199219 0.0136719 0.204102 0.0722656"/>
-  	<gadget name="uhcFrame-GridBendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="2" background="ui\ingame\uhc_corners" texturecoords="0.796875 0.171875 0.921875 0.296875"/>
-  	<gadget name="uhcFrame-GridBendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="2" background="ui\ingame\uhc_corners" texturecoords="0.640625 0.171875 0.765625 0.296875"/>
+  	<gadget name="uhcFrame-GridBendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="2" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.484375 0.140625 0.609375"/>
+  	<gadget name="uhcFrame-GridBendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="2" background="ui\ingame\uhc_corners" texturecoords="0.796875 0.328125 0.921875 0.453125"/>
   	<gadget name="uhcFrame-GridRightLow" type="gadget" transparent="" size1024="1019 685 1024 768" z="2" background="ui\ingame\uhc_panels" texturecoords="0.633789 0.111328 0.642578 0.220703"/>
   	<gadget name="uhcFrame-GridRight" type="gadget" transparent="" size1024="1019 641 1024 685" z="2" background="ui\ingame\uhc_panels" texturecoords="0.633789 0.0250901 0.642578 0.109375"/>
   	<gadget name="uhcFrame-GridLeftLow" type="gadget" transparent="" size1024="822 685 827 768" z="2" background="ui\ingame\uhc_panels" texturecoords="0 0.111328 0.00878906 0.220703"/>
@@ -169,8 +169,8 @@
     </gadget>
   </gadget>
   <gadget name="SocketPanel2" type="gadget" size1024="822 628 1024 768" hidden="" z="7">
-  	<gadget name="uhcFrame-SocketPanel2BendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.328125 0.296875 0.453125"/>
-  	<gadget name="uhcFrame-SocketPanel2BendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
+  	<gadget name="uhcFrame-SocketPanel2BendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.328125 0.484375 0.453125 0.609375"/>
+  	<gadget name="uhcFrame-SocketPanel2BendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.484375 0.296875 0.609375"/>
   	<gadget name="uhcFrame-SocketPanel2A" type="gadget" transparent="" size1024="822 641 1024 768" z="7" background="ui\ingame\uhc_panels" texturecoords="0.359375 0.748339 0.680664 0.808438"/>
   	<gadget name="uhcFrame-SocketPanel2" type="gadget" transparent="" size1024="832 628 1014 641" z="7" background="ui\ingame\uhc_panels" texturecoords="0.37528 0.742188 0.664759 0.748339"/>
     <gadget name="SocketPanel2-portrait" type="gadget" size1024="831 659 887 734" z="11">
@@ -181,8 +181,8 @@
     </gadget>
   </gadget>
   <gadget name="TreasurePanel" type="gadget" size1024="822 628 1024 768" hidden="" z="7">
-  	<gadget name="uhcFrame-TreasurePanelBendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.328125 0.296875 0.453125"/>
-  	<gadget name="uhcFrame-TreasurePanelBendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.015625 0.328125 0.140625 0.453125"/>
+  	<gadget name="uhcFrame-TreasurePanelBendTopRight" type="gadget" transparent="" size1024="1014 628 1024 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.328125 0.484375 0.453125 0.609375"/>
+  	<gadget name="uhcFrame-TreasurePanelBendTopLeft" type="gadget" transparent="" size1024="822 628 832 641" z="7" background="ui\ingame\uhc_corners" texturecoords="0.171875 0.484375 0.296875 0.609375"/>
   	<gadget name="uhcFrame-TreasurePanelA" type="gadget" transparent="" size1024="822 641 1024 768" z="7" background="ui\ingame\uhc_panels" texturecoords="0.359375 0.748339 0.680664 0.808438"/>
   	<gadget name="uhcFrame-TreasurePanel" type="gadget" transparent="" size1024="832 628 1014 641" z="7" background="ui\ingame\uhc_panels" texturecoords="0.37528 0.742188 0.664759 0.748339"/>
     <gadget name="TreasurePanel-portrait" type="gadget" size1024="831 659 887 734" z="11">

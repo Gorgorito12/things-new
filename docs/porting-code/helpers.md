@@ -2223,6 +2223,18 @@ inline constexpr Site kMovingAttackPlayEffect{"MovingAttackPlayEffect", 0x004828
 inline constexpr std::uint8_t kMovingAttackPlaySoundBytes[] = {0x8B, 0x89, 0x50, 0x09, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xD6, 0x6B, 0x1B, 0x00};
 inline constexpr Site kMovingAttackPlaySound{"MovingAttackPlaySound", 0x004AA24C, kMovingAttackPlaySoundBytes, sizeof(kMovingAttackPlaySoundBytes)};
 
+inline constexpr std::uint8_t kMovingAttackAnimationBytes[] = {0x57, 0x8B, 0xF9, 0x8B, 0x0F, 0x85, 0xC9, 0x0F, 0x84, 0x15, 0x0A, 0x2C, 0x00};
+inline constexpr Site kMovingAttackAnimation{"MovingAttackAnimation", 0x004226D6, kMovingAttackAnimationBytes, sizeof(kMovingAttackAnimationBytes)};
+
+inline constexpr std::uint8_t kMovingAttackClipLengthBytes[] = {0x8B, 0x4C, 0x24, 0x04, 0xD9, 0x41, 0x24, 0xD8, 0x1D, 0xE4, 0x4B, 0xB8, 0x00, 0xDF, 0xE0};
+inline constexpr Site kMovingAttackClipLength{"MovingAttackClipLength", 0x00422CAD, kMovingAttackClipLengthBytes, sizeof(kMovingAttackClipLengthBytes)};
+
+inline constexpr std::uint8_t kMovingAttackShownLengthBytes[] = {0x8B, 0x11, 0x85, 0xD2, 0x0F, 0x84, 0xC1, 0x04, 0x00, 0x00, 0x8B, 0x41, 0x20};
+inline constexpr Site kMovingAttackShownLength{"MovingAttackShownLength", 0x004234B7, kMovingAttackShownLengthBytes, sizeof(kMovingAttackShownLengthBytes)};
+
+inline constexpr std::uint8_t kMovingAttackNameToAnimBytes[] = {0x56, 0x8B, 0x74, 0x24, 0x08, 0x85, 0xF6, 0x0F, 0x84, 0x03, 0xC7, 0x16, 0x00};
+inline constexpr Site kMovingAttackNameToAnim{"MovingAttackNameToAnim", 0x00421C0D, kMovingAttackNameToAnimBytes, sizeof(kMovingAttackNameToAnimBytes)};
+
 inline constexpr std::uint8_t kShotsLaunchRetBytes[] = {0x81, 0xC4, 0xD4, 0x00, 0x00, 0x00, 0xC2, 0x14, 0x00};
 inline constexpr Site kShotsLaunchRet{"ShotsLaunchRet", 0x004999DA, kShotsLaunchRetBytes, sizeof(kShotsLaunchRetBytes)};
 
@@ -4122,6 +4134,27 @@ inline constexpr Site kProjectileSetup{"ProjectileSetup", 0x004999E5, kProjectil
 inline constexpr std::uint8_t kProjectileFlightBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x18, 0x53, 0x33, 0xDB, 0x39, 0x98, 0x3C, 0x01, 0x00, 0x00, 0x56, 0x8B, 0xF1};
 inline constexpr Site kProjectileFlight{"ProjectileFlight", 0x004A5725, kProjectileFlightBytes, sizeof(kProjectileFlightBytes)};
 
+inline constexpr std::uint8_t kAgeUpTitleEuropeanBytes[] = {0xE8, 0x97, 0x46, 0xD7, 0xFF, 0x8B, 0xCE, 0x50, 0xFF, 0x97, 0x80, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeUpTitleEuropean{"AgeUpTitleEuropean", 0x0081A3B6, kAgeUpTitleEuropeanBytes, sizeof(kAgeUpTitleEuropeanBytes)};
+
+inline constexpr std::uint8_t kAgeUpTitleAsianBytes[] = {0xE8, 0xDC, 0x68, 0xD7, 0xFF, 0x8B, 0xCF, 0x50, 0xFF, 0x93, 0x80, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeUpTitleAsian{"AgeUpTitleAsian", 0x00818171, kAgeUpTitleAsianBytes, sizeof(kAgeUpTitleAsianBytes)};
+
+inline constexpr std::uint8_t kAgeUpTitleAsianSecondBytes[] = {0xE8, 0x8F, 0x68, 0xD7, 0xFF, 0x50, 0x8B, 0xCF, 0xFF, 0x93, 0x80, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeUpTitleAsianSecond{"AgeUpTitleAsianSecond", 0x008181BE, kAgeUpTitleAsianSecondBytes, sizeof(kAgeUpTitleAsianSecondBytes)};
+
+inline constexpr std::uint8_t kAgeUpTitleNativeBytes[] = {0xE8, 0x67, 0x3D, 0xD7, 0xFF, 0x8B, 0xCF, 0x50, 0xFF, 0x95, 0x80, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeUpTitleNative{"AgeUpTitleNative", 0x0081ACE6, kAgeUpTitleNativeBytes, sizeof(kAgeUpTitleNativeBytes)};
+
+inline constexpr std::uint8_t kAgeUpTitleNativeSecondBytes[] = {0xE8, 0x1A, 0x3D, 0xD7, 0xFF, 0x50, 0x8B, 0xCF, 0xFF, 0x95, 0x80, 0x00, 0x00, 0x00};
+inline constexpr Site kAgeUpTitleNativeSecond{"AgeUpTitleNativeSecond", 0x0081AD33, kAgeUpTitleNativeSecondBytes, sizeof(kAgeUpTitleNativeSecondBytes)};
+
+inline constexpr std::uint8_t kCultureByNameBytes[] = {0x8B, 0x44, 0x24, 0x04, 0x50, 0xE8, 0xA2, 0xFF, 0xFF, 0xFF, 0x85, 0xC0, 0x0F, 0x84, 0xFD, 0x65, 0x05, 0x00, 0x8B, 0x40, 0x08, 0xC2, 0x04, 0x00};
+inline constexpr Site kCultureByName{"CultureByName", 0x00602BAA, kCultureByNameBytes, sizeof(kCultureByNameBytes)};
+
+inline constexpr std::uint8_t kCivCultureStoreBytes[] = {0x89, 0x42, 0x0C};
+inline constexpr Site kCivCultureStore{"CivCultureStore", 0x0052B735, kCivCultureStoreBytes, sizeof(kCivCultureStoreBytes)};
+
 inline constexpr std::uint8_t kHcRenameMessageBytes[] = {0x83, 0xEC, 0x14, 0x56, 0x8B, 0xF1, 0xF6, 0x86, 0xA4, 0x00, 0x00, 0x00, 0x01};
 inline constexpr Site kHcRenameMessage{"HcRenameMessage", 0x009B50D1, kHcRenameMessageBytes, sizeof(kHcRenameMessageBytes)};
 
@@ -4729,6 +4762,7 @@ Outcome ApplyMultiplierDecimals(const Config& config);
 Outcome ApplyAttackTypeIcons(const Config& config);
 Outcome ApplyMinUiStats(const Config& config);
 Outcome ApplyMinUiLayout(const Config& config);
+Outcome ApplyLegacyMinUi(const Config& config);
 Outcome ApplyBuildingWorkRateAuras(const Config& config);
 Outcome ApplyRendererOption(const Config& config);
 Outcome ApplyPerfStats(const Config& config);
@@ -4801,6 +4835,7 @@ Outcome ApplyFaithResource(const Config& config);
 Outcome ApplyEnableAllTeams(const Config& config);
 Outcome ApplyTechGadgets(const Config& config);
 Outcome ApplyCultureUi(const Config& config);
+Outcome ApplyAgeUpTitles(const Config& config);
 Outcome ApplyIncomeRates(const Config& config);
 Outcome ApplyGatherBoth(const Config& config);
 // gatherauras.cpp: the resourceGatherAuras multiplier for a gatherer on targetProto for one resource (1.0 when off).
@@ -5183,8 +5218,12 @@ inline constexpr Feature kFeatures[] = {
     {"techGadgets", ApplyTechGadgets},
     // After rendererOption: it sets its gadgets from the Present of whichever Direct3DCreate9 the game gets.
     {"minUILayout", ApplyMinUiLayout},
+    // After minUILayout: it is that key's other arrangement, and needs it applied.
+    {"legacyMinUI", ApplyLegacyMinUi},
     // Its own hooks: the head of the texture bind 0x407D27 and of the HUD build 0x76166A.
     {"cultureUI", ApplyCultureUi},
+    // No order constraint: the only key that writes the title calls 0x81A3B6, 0x818171, 0x8181BE, 0x81ACE6 and 0x81AD33.
+    {"ageUpTitles", ApplyAgeUpTitles},
     // After rendererOption: it shows its button from the Present of whichever Direct3DCreate9 the game gets.
     {"selectFattened", ApplySelectFattened},
     // No order constraint: the only key that writes 0x931A50, 0x8EB846 and 0x8EB8E7.
@@ -5212,11 +5251,11 @@ inline constexpr const char* kHandledKeys[] = {
     "broadsidemuzzlelimit", "broadsidesoundset", "broadsidemuzzleeffect", "broadsidearc", "broadsidebothsides", "landbroadside", "abilityslots", "wonderpanelskipauras", "nativepreview", "lifespanafterconstruction",
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
-    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout",
+    "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout", "legacyminui",
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "homecityrename", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
-    "garrisonconvert", "cultureui", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
+    "garrisonconvert", "cultureui", "ageuptitles", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile", "inventorybyhitpoints",
 };
 

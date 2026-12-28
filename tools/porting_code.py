@@ -250,6 +250,7 @@ PAGES = {
         "attackTypeIcons": ["src/features/attacktypeicons.cpp", "src/hooks/attacktypeicons_hooks.asm"],
         "minUIStats": ["src/features/minuistats.cpp", "src/hooks/minuistats_hooks.asm"],
         "minUILayout": ["src/features/minuilayout.cpp", "src/hooks/minuilayout_hooks.asm"],
+        "legacyMinUI": ["src/features/minuilayout.cpp"],
         "playerIcon": ["src/features/playericon.cpp", "src/hooks/playericon_hooks.asm"],
         "cardCountBadges": ["src/features/cardcountbadges.cpp", "src/hooks/cardcountbadges_hooks.asm"],
         "sliderArt": ["src/features/sliderart.cpp", "src/hooks/sliderart_hooks.asm"],
@@ -279,6 +280,7 @@ PAGES = {
         "overlappingGroups": ["src/features/controlgroups.cpp", "src/hooks/controlgroups_hooks.asm"],
         "filledDecals": ["src/features/filleddecals.cpp", "src/hooks/filleddecals_hooks.asm"],
         "cultureUI": ["src/features/cultureui.cpp", "src/hooks/cultureui_hooks.asm"],
+        "ageUpTitles": ["src/features/ageuptitles.cpp", "src/hooks/ageuptitles_hooks.asm"],
     }),
 }
 
