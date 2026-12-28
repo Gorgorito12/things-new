@@ -4730,6 +4730,68 @@ and `random-civ-a1-20261201.json` in `rea/evidence/age3y-b1a1dab7/`), then in ga
 - The verified bytes: the sites above and every function the helper calls (sites `LobbyDecks*`, and the shared
   setting, string and gadget helpers).
 
+### homeCityRename
+
+**Stock.** Read with capstone on the stock exe (2026-12-27).
+- The names are asked once, by the create dialog (`AMPManageHCDlg`). No screen, dialog or handler changes them after.
+- A home city object holds its name at `[hc+14h]`, its hero's at `[hc+18h]`, its dog's at `[hc+1Ch]`, and an array of
+  further hero names at `[hc+20h]` (count `[hc+24h]`); its civ is `[hc+30h]`, its file `[hc+38h]`, its screen `[hc+514h]`.
+  In the file: `<name>`, `<heroname>`, and one `<monkname>` per further hero in `<monknames>`.
+- **Two heroes:** FUN_004702DC gives a unit its name. The three second monks (`[db+5E80h]`, `[db+5E8Ch]`, `[db+5E98h]`) take
+  the first of the further names (0x853954), and so does a proto of Type 2 of `explorerUnits`. The disciple of the Chinese
+  takes none.
+- **The random names:** `data\randomnamesy.xml`, read into a table at `[[0xC66234]+0BBCh]`: per proto, per civ, up to four
+  lists of parts; a name is one part of each. The generator 0x90F462 draws from the game's synced random numbers and can
+  repeat a name. The create dialog asks it for `Explorer` and the civ, for the second hero too: the file has no list of its
+  own for one. A civ with no entry gets the `Default` one.
+- **The save** 0x859B8E writes the home city to the file it was read from, `[hc+38h]`; its writer escapes the text. The deck
+  builder's OK runs the same.
+- **The screen:** `UISkirmHCOptionsDlg` (vtable 0xB8FA40) is the options panel of the single player home city screen
+  (`[dlg+170h]` = 0; 1 is the campaign's). Its enable 0x9B5507 runs after its init and at each change of home city.
+
+**What the key does.**
+- **The gadgets:** at the first enable of a dialog the helper loads the two layouts with the game's loader 0x5BE14F: the
+  button into the panel `SkirmHCOptions_Background`, the rename dialog, hidden, into the options dialog. The loader gives no
+  gadget for a missing file, and then the key adds nothing.
+- **Opening:** the head of the dialog's message handler 0x9B50D1 sees the click (type 2) on the button. The helper fills the
+  fields from the current home city (0x40319F), raises the dialog's z to 60 and shows the rename dialog, whose backdrop
+  covers the screen. Its other messages come the same way: clicks, Enter in a field (0), Tab (15h with 0C9h) and
+  Escape (15h with 1Bh). With no field focused the keys go to the key handler 0x9B5B98.
+- **The second field** shows when a starting unit of the civ (`[civ+0E4h]`) is one of the second monks or a Type 2 proto.
+  When this DLL does not hold `explorerUnits`, a further name in the home city is enough.
+- **The column of buttons:** stock hides Customize inside the enable, so the hook runs the stock enable first. Then the helper
+  moves the buttons that show (gadget move, vtable +3Ch) so that they are centred in the rows of the layout's gadget
+  `HomeCityRename-Column`, at the stock distance or closer when they would not fit. The submenu of Manage Home Cities moves
+  with its button.
+- **Characters:** a typed character comes as message 13h before the field adds it; a helper result of 1 leaves it out. Only
+  letters and digits (`GetStringTypeW`), spaces and `- ' .` pass, and OK checks changed names again. The reason is stock: the
+  profile's writer does not escape the setting `gameplayer1homecityname`, so an `&` makes the profile unreadable (seen in
+  game: a new default profile at the next start).
+- **A space after an apostrophe** is saved as a no-break space: the game's XML reader drops a plain one after an escaped
+  character.
+- **OK** trims the names and refuses an empty one. When one changed, it assigns them, saves with 0x859B8E and refreshes the
+  screen's panels (0x867D3F). If the save fails the old names go back.
+- **Use Random** reads the same table and draws with a generator of its own. It leaves out the name in the field and the
+  other hero's, and prefers names of at most 20 characters. The civ's list is its entry under `Explorer`; if it has none,
+  the one of a hero it starts with, then one of a listed hero that names the civ, then `Explorer`'s `Default`. With no name
+  at all the button is off.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x9B50D1 | `sub esp,14h / push esi / mov esi,ecx` | `jmp UhcHcRenameMessageHook`: the helper; when the message was its own, `ret 0Ch` with its result, else the stolen bytes | 0x9B50D7 |
+| 0x9B5B98 | `mov eax,[0C66244h]` | `jmp UhcHcRenameKeyHook`: the helper; when the key was its own, `ret 8` with its result, else the stolen bytes | 0x9B5B9D |
+| 0x9B5507 | `push ecx / push ebx / push ebp / push esi / mov ebp,ecx` | `jmp UhcHcRenameEnableHook`: calls the stock function (the stolen bytes, then the jmp), then the helper, `ret 4` | 0x9B550D |
+
+**Why it is safe.**
+- Menu only: no hook runs in a match. The names are text for the screen; [inferred] nothing in the simulation reads them.
+- What other players get is what they always get: the settings `HomeCityName` and `ExplorerName` and the home city file, in
+  the stock format and through the stock code. A player without the key reads them as any other home city.
+- Use Random never calls the game's generator, so the synced random numbers do not move.
+- The file keeps its name, so the profile, which stores the file's name, still finds the home city.
+- Each hook re-runs the bytes it took and leaves by an explicit jump.
+- The verified bytes: the three sites and every function and field the helper uses (sites `HcRename*`, and the shared string,
+  gadget and lookup helpers).
+
 ### randomMapPick
 
 **Stock.** Read with capstone, then traced in game (2026-12-18).
@@ -9389,7 +9451,7 @@ fixed too, and the chat's text stands where a column of the queue goes.
   skips a gadget the key hides. When the key shows it again it also asks for the panel's own update (`0x460D60`): the
   screen does that once a second and only while the panel shows, so the buttons used to come up to a second late.
 - **The next shipment's bar.** Every 100 ms the share of the next shipment comes from the stock bar's own function `0x465A33`
-  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the dark edge of the flag; five gadgets, `uhcShipsBar0` to
+  (`float thiscall(player)`, 0 to 1). The gadget `uhcShipsRing` is the groove round the flag, with a brass line outside and a dark one inside; five gadgets, `uhcShipsBar0` to
   `4`, are laid on it as strips (vtable `+40h`, `0x4481BC`, sets a gadget's rectangle), clockwise from the middle of the
   top: half the top, the right, the bottom, the left, the other half. A strip with nothing to show stands off the screen. In
   the layout the six are inside `shipsTimerBG`, the background of the stock bar: the game shows it with a home city, also with
@@ -9426,6 +9488,21 @@ fixed too, and the chat's text stands where a column of the queue goes.
 **Why it is safe.** Interface only: it reads the selection, the unit list and the player, and calls the game's own show,
 hide and drawing functions. Nothing reaches the simulation. Without the marker gadget each hook does what the stock code
 does.
+
+### legacyMinUI
+
+**Why it exists.** A player who changes to the new minimized interface may miss the resources beside the minimap. The
+engine loads one minimized layout and has no setting for a second one.
+
+**What it does.** Nothing is loaded again: a layout of `minUILayout` has both arrangements, the second one hidden, and
+Direct3D's Present, on every frame, shows one of each pair and hides the other (`0x447F7B`, `0x448F13`). The game's own gadgets
+move with their children (vtable `+3Ch`, `0x44B7D0`) to the top left corner of the hidden gadget `uhcLegacy-<name>`; their
+own place is kept, per handle, the first time, and they go back to it when the option is off or the normal interface comes back: some
+of them are in the main interface file, which both share. A resource panel gets the rectangle of the arrangement that shows
+(vtable `+40h`, `0x4481BC`), so that a click beside it reaches the map. A gadget made again (another match, a change of the
+interface) has another handle and is in its own place.
+
+**Why it is safe.** It shows, hides and moves gadgets, and nothing else. Without the pairs, or without `minUILayout`, it does nothing.
 
 ### techGadgets
 
@@ -9691,6 +9768,34 @@ REA and tried in game (docs/engine-symbols.md, "Culture UI: the style switch dur
   style active against the key off, the same skirmish: no change beyond the run-to-run spread (795 / 748 fps; UHC.dll
   0.2 % / 0.1 % of the main thread's samples).
 
+### ageUpTitles
+
+**Why it exists.** The window where a player chooses how to age up has one title per age for every civ. The strings are
+fixed in the exe, so a mod can reword them, but not for one civ or one culture.
+Asked for by JTMaston (2026-12-28): "based on civ or culture. Civ > culture". <!-- private -->
+
+**Where the titles are made.** Three classes share the window's base: European, Asian and native. Each has its own list
+builder at vtable slot `+ECh`, which runs every time the window opens, and sets the title gadget `[dlg+180h]` from a
+string ID through the text-by-ID function 0x58EA52. The Asian and the native ones also set a second line, `[dlg+184h]`.
+That is five calls in all, and the key redirects each one: 0x81A3B6 (European), 0x818171 and 0x8181BE (Asian), 0x81ACE6
+and 0x81AD33 (native). The base class has a builder too, FUN_00818EE5, with the same strings; its three heirs replace it,
+so no window runs it and it is left alone.
+
+**What a hook does.** It has the stock call's arguments and the dialog, and does this:
+1. The player is `[dlg+13Ch]`, the one the window is for. The age is the player's plus one, as the builder computes it.
+   In the European window `[dlg+144h]` says it is a revolution; the other two never read that flag, so neither does the key.
+2. It looks for a line of the data file for that age: the first that names the player's civ, else the first that names
+   its culture. The culture is the ID at `[civ+0Ch]`, compared with the one the game's own lookup 0x602BAA gives for the
+   name in the file.
+3. It makes the text from the line's string ID, or from its words. With no line, or a string ID with no text, it makes
+   the game's own string, as the stock call does.
+
+The names are looked up at the first window, not at startup: the game has not read `civs.xml` yet when the cfg is read.
+A name that is in no data is logged once.
+
+**Why it is safe.** Only the text of two gadgets changes, and nothing of the simulation reads it. The calls run when a
+window opens, never per frame. A bad line of the file is left out at startup, with its line number in the log.
+
 ### lowHitpointHeal
 
 **Seeing the loss.** Every loss of a hit passes through the add-HP function 0x4823A3 with a negative amount: TakeDamage's
@@ -9788,9 +9893,19 @@ key shows the attack's animation (`[action+58h]`) on that model alone, with 0x42
 horse's place in the stride. A unit on foot is one model, whose legs would stop, so it keeps its walk.
 - The game begins every clip at its start and blends for 0.25 s; `[visual+8]`, its count for the tags, does not move the
   pose. The control that Granny made for the clip does (`GrannySetControlRawLocalClock`).
-- So the rider begins up to 0.43 s before the shot, where the horse's file has the `Attack` tag: when the wait is about to end
-  with a target in range, or when a target is about 1.5 m out of it.
-- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot.
+- So the rider begins before the shot, as long before it as the first `Attack` tag of the horse's own attack clip is from the
+  clip's start: the tag's share of the clip (`[clip+34h]`) times its length (0x422CAD). A gun has it at some 0.4 to 0.6 s, most
+  bows at 0.9 s. It begins when the wait is about to end with a target in range, or when the unit, riding straight on, is
+  about to have one. The attack is the one 0x489ECC would choose, not the first ranged one: that can be a torch for buildings.
+- A unit is looked at every 0.2 s, so the start is counted back from the look at which the shot will leave.
+- 0.3 s after a shot the next gesture may begin over the last one, because a clip can be longer than the wait. A gesture whose
+  shot never comes (the unit turned away) ends where the shot belonged.
+- An animal hung on the unit keeps its walk: a piece that walks with the unit's own clip (a donkey on a bare frame), or whose
+  attack is its rest (the dogs of a sled). It would stop walking and slide.
+- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot: the
+  search always reaches 10 m past the range, so the targets in range are the same with and without a gesture. What it calls
+  only for the drawing (0x489ECC, 0x4A1C55, 0x48A9EF, the distance and the speed of the unit) changes nothing in the match and
+  takes no random number.
 
 ### impactBoneFix
 

@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "33fc7dc8e774841b49a772e4e6b67c1bb725a2bc87678eda38c377ecccbe159e"
+  "sha256": "b7ed3bf8c977af0791391c51ce760102b89102e4ca40edaedeed89c8331b57b6"
  },
  "packs": {
   "_common": {
@@ -101,6 +101,10 @@
    "path": "wol-fixes/homecity-models/pack.json",
    "sha256": "49e08458616581757a5f448ff0793666beeefc5399d075d3702bf10218515637"
   },
+  "homecity-rename": {
+   "path": "wol-fixes/homecity-rename/pack.json",
+   "sha256": "49b971dce674ec74ee7327f309d0c127ff1036cbcd6a27796863da9d96e36087"
+  },
   "immigrant-shipments": {
    "path": "wol-fixes/immigrant-shipments/pack.json",
    "sha256": "2c2bb87e7a12b0b6a8ec996e80d22fd484154852718159f1c45e24f966beee14"
@@ -143,7 +147,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "66f97ee1700b2040969f218c822d633681b7bc001ec37bc61d315e640fb62acb"
+   "sha256": "bbc70be1a2ef9745ebe3026e7d7af8bc7c6a9c6502751391b3da2374f5cc7141"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
