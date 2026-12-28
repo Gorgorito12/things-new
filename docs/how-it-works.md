@@ -9841,7 +9841,9 @@ horse's place in the stride. A unit on foot is one model, whose legs would stop,
 - An animal hung on the unit keeps its walk: a piece that walks with the unit's own clip (a donkey on a bare frame), or whose
   attack is its rest (the dogs of a sled). It would stop walking and slide.
 - That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot: the
-  search always reaches 10 m past the range, so the targets in range are the same with and without a gesture.
+  search always reaches 10 m past the range, so the targets in range are the same with and without a gesture. What it calls
+  only for the drawing (0x489ECC, 0x4A1C55, 0x48A9EF, the distance and the speed of the unit) changes nothing in the match and
+  takes no random number.
 
 ### impactBoneFix
 

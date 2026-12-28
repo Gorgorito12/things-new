@@ -5717,15 +5717,16 @@ movingAttack [log]
 - **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
 - **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. An archer draws
   the bow first: the rider begins as long before the shot as the `Attack` tag is from the start of the horse's own attack clip.
-  When the shot comes with no warning (the unit has just turned, or just begun to walk), the rider only does the last moment.
-  It works with
-  every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its own anim file;
-  an animal hung on the unit (the dogs of a sled) goes on walking;
-  the rider does not turn toward a target at its side, and the smoke leaves ahead of it, where its weapon points.
-  `gesture="0"` leaves it out: the smoke then leaves toward the target. A unit on foot, or one whose rider is
-  part of the horse's model, has no gesture. `effect` names a particle
-  and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
-  attack animation, in its anim file.
+  It works with every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its
+  own anim file. An animal hung on the unit (the dogs of a sled) goes on walking. A unit on foot, or one whose rider is part of
+  the horse's model, has no gesture. `gesture="0"` leaves it out.
+- **Smoke and sound:** `effect` names a particle and `sound` a sound set, both of the game or of WoL; without them only the
+  projectile shows. Copy the ones of the unit's own attack animation, in its anim file. The smoke leaves where the rider's weapon
+  points, and toward the target without a gesture.
+- **What it does not do:**
+  - the rider does not turn to a target at its side or behind it: the weapon points ahead, and the shot goes to the target;
+  - a shot that comes with no warning, just after a turn or when the unit has just begun to walk, shows only its last moment: the
+    archer lets go of a bow it was not seen to draw.
 - **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
   It works on a proto with no tag too, with the defaults and no smoke.
 - **For a while only (an active ability):** put the effect in a tech with `<EffectDuration>` ([`timedTechs`](#timedtechs)), with
@@ -5776,7 +5777,17 @@ movingAttack [log]
     | Bow, bolas | `EGYhouseCARAVAN`, `Montonera` | did not fire: the attack is off in their tactics (`active` 0) until a tech turns it on |
 
     `WoLMatrero` throws its bolas on foot, so it has no gesture.
-- **Not tested:** multiplayer and ships; the gesture of 2026-12-28 beside WoL's own `uhc.dll`, and its cost.
+
+    **A proposal for the sled:** in the anim file of `WOLNatInuitQamutiik`, move the `Attack` tag of the sled's attack from 0.02 to
+    the moment the archer lets go. The arrow then leaves with the bow drawn, standing and on the move. We have not changed it: it
+    is WoL's art, and it also delays the standing shot by that much.
+  - beside WoL's own `uhc.dll`, as `dinput8.dll` (2026-12-28): four kinds of horse archer drew and fired on the move in the same
+    way, and not with the key off;
+  - an enemy running at the archers, in range sooner than they had got ready for: the rider goes on to the drawn bow as the
+    arrow leaves;
+  - cost: 60 horse archers riding past 40 enemies took about 0.6 % of the main thread's time for the key (two runs with it and two
+    without, 70 s each). The frame rate changed less than from one run to the next.
+- **Not tested:** multiplayer and ships.
 
 #### attackTargetLock
 
