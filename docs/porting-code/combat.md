@@ -25696,7 +25696,7 @@ Contract: [movingAttack](../porting-to-another-dll.md#movingattack).
 
 Besides the core helpers, it needs: [`protoswitch.h`](helpers.md#onoff-switch-of-a-passive-ability), [`prototags.h`](helpers.md#proto-tags), [`rofreads.h`](helpers.md#rof-reads), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `XmlText` `0x402733` (9 B), `TowTurnShowPart` `0x4264C3` (12 B), `MovingAttackPlayEffect` `0x4828E6` (15 B), `MovingAttackLaunchOffset` `0x484564` (17 B), `UnitIsSeeable` `0x48A9EF` (59 B), `RofDelay` `0x48FA69` (42 B), `ShotsLaunch` `0x499422` (29 B), `UnitsNearPoint` `0x4A1C55` (248 B), `MovingAttackPlaySound` `0x4AA24C` (14 B), `XmlAttribute` `0x598F37` (16 B), `EffectValueApply` `0x7F892A` (16 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `XmlText` `0x402733` (9 B), `MovingAttackNameToAnim` `0x421C0D` (13 B), `MovingAttackAnimation` `0x4226D6` (13 B), `MovingAttackClipLength` `0x422CAD` (15 B), `MovingAttackShownLength` `0x4234B7` (13 B), `TowTurnShowPart` `0x4264C3` (12 B), `MovingAttackPlayEffect` `0x4828E6` (15 B), `MovingAttackLaunchOffset` `0x484564` (17 B), `UnitIsSeeable` `0x48A9EF` (59 B), `RofDelay` `0x48FA69` (42 B), `ShotsLaunch` `0x499422` (29 B), `UnitsNearPoint` `0x4A1C55` (248 B), `MovingAttackPlaySound` `0x4AA24C` (14 B), `XmlAttribute` `0x598F37` (16 B), `EffectValueApply` `0x7F892A` (16 B).
 
 ### src/features/movingattack.cpp
 
@@ -25733,10 +25733,12 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Xm
 // The gesture: a rider is a model attached to the horse's, which shows the unit's animation because its <attach> has
 // syncanims. For a shot it gets the attack's animation ([action+58h]) with the function that shows a clip on one model
 // (0x4264C3), and the walk again at its end, at the horse's place in the stride. The horse goes on. The game blends the two
-// clips over 0.25 s and begins each at its start (ShowFrom moves it), so the rider starts before the shot: when the wait
-// is about to end with a target in range, or when one is about to come into range. That look ahead only draws: it never
-// fires, and a shot is chosen as without it. A piece whose file has no such animation keeps its walk, so a unit on foot
-// has no gesture: its whole body would stop walking. The smoke and sound tags are in the horse's file, so nothing is doubled.
+// clips over 0.25 s and begins each at its start (ShowFrom moves it), so the rider starts before the shot: as long before it
+// as the `Attack` tag of the horse's attack clip is from its start (0.4 to 0.6 s for a gun, 0.9 s for most bows), when the
+// wait is about to end with a target in range, or when the unit is about to ride into range of one. That look ahead only
+// draws: it never fires, and a shot is chosen as without it. A piece whose file has no such animation keeps its walk, so a
+// unit on foot has no gesture: its whole body would stop walking. An animal hung on the unit (a sled's wolves) keeps its
+// walk too. The smoke and sound tags are in the horse's file, so nothing is doubled.
 #include <windows.h>
 
 #include <algorithm>
@@ -25774,12 +25776,14 @@ constexpr std::uint32_t kMaxRate = 10;
 constexpr unsigned kMaxLogLines = 400;
 constexpr std::size_t kActionSize = 0xC4;          // of a tactics action (0x5FA5C5)
 constexpr std::int32_t kMaxPieces = 16;
-constexpr float kGestureFires = 0.43f;             // of the attack's clip, some 1 s long: where its horse's has the shot
-constexpr float kGestureLate = 0.35f;              // where it starts when the shot comes with no warning
-constexpr std::int32_t kGestureLead = 430;         // ms before the shot, at most; a unit is looked at every 200
-constexpr std::int32_t kGestureComing = 300;       // ms, for a target that comes into range
-constexpr float kGestureAhead = 1.5f;              // metres out of range: what a horse rides in that time
-constexpr float kGestureTo = 0.95f;
+constexpr float kOwnSize = 10.0f;                  // metres: the search counts from the unit's centre, its range from its edge
+constexpr float kGestureFires = 0.43f;             // seconds into a clip with no Attack tag
+constexpr float kGestureMostLead = 2.0f;           // seconds before the shot, at most; a unit is looked at every 0.2
+constexpr float kGestureLate = 0.08f;              // seconds before the shot in the clip, when it comes with no warning
+constexpr float kGestureAfter = 0.3f;              // seconds of the clip that follow a shot before the next one's begins
+constexpr float kGestureTo = 0.95f;                // of the rider's clip
+constexpr std::uint32_t kClip = 0x00B9A788;        // vtable of a clip in an animation of an anim file
+constexpr std::int32_t kAttackTag = 5;
 constexpr std::uint32_t kGestureMost = 4000;       // ms
 constexpr float kMuzzle = 1.0f;                    // metres from the unit's launch height toward the target
 
@@ -25809,6 +25813,11 @@ using GrannyClockFn = float(__stdcall*)(void* control);
 using GrannySetClockFn = void(__stdcall*)(void* control, float seconds);
 constexpr std::uint32_t kControlsBegin = 0x00B8484C, kControlsEnd = 0x00B84850, kControlOf = 0x00B84854,
                         kControlsNext = 0x00B84870, kSetControlClock = 0x00B8486C, kControlClock = 0x00B848A8;
+using AnimationFn = const char*(__thiscall*)(const char* file, std::int32_t animation);
+using ClipLengthFn = float(__stdcall*)(const char* animation, std::int32_t clip);
+using ShownLengthFn = float(__thiscall*)(const char* visual);
+using NameToAnimFn = std::int32_t(__cdecl*)(const char* name);
+using MaxVelocityFn = float(__thiscall*)(const char* unit);
 using XmlTextFn = const char*(__thiscall*)(const void* text);
 struct IdList {
   std::int32_t* data;
@@ -25828,6 +25837,10 @@ const auto kPlaySound = reinterpret_cast<PlaySoundFn>(uhc::sites::kMovingAttackP
 const auto kStringFrom = reinterpret_cast<StringFromFn>(uhc::sites::kBStringFromWide.va);
 const auto kStringFree = reinterpret_cast<StringFreeFn>(uhc::sites::kBStringFree.va);
 const auto kShowPart = reinterpret_cast<ShowPartFn>(uhc::sites::kTowTurnShowPart.va);
+const auto kAnimation = reinterpret_cast<AnimationFn>(uhc::sites::kMovingAttackAnimation.va);
+const auto kClipLength = reinterpret_cast<ClipLengthFn>(uhc::sites::kMovingAttackClipLength.va);
+const auto kShownLength = reinterpret_cast<ShownLengthFn>(uhc::sites::kMovingAttackShownLength.va);
+const auto kNameToAnim = reinterpret_cast<NameToAnimFn>(uhc::sites::kMovingAttackNameToAnim.va);
 const auto kUnitsNear = reinterpret_cast<UnitsNearFn>(uhc::sites::kUnitsNearPoint.va);
 const auto kXmlAttribute = reinterpret_cast<XmlAttributeFn>(uhc::sites::kXmlAttribute.va);
 const auto kXmlText = reinterpret_cast<XmlTextFn>(uhc::sites::kXmlText.va);
@@ -25863,6 +25876,9 @@ struct Gesture {  // a rider that shows its attack while its horse walks
   std::int32_t piece;      // its place in the unit's list of attached models
   std::int32_t animation;
   std::uint32_t since;     // game time
+  float end;               // seconds of its clip
+  float fires;             // where the shot belongs in it
+  bool fired;
 };
 std::vector<Gesture> g_gestures;
 const char* g_world = nullptr;
@@ -26019,8 +26035,107 @@ bool InGesture(std::int32_t unit) {
   return std::any_of(g_gestures.begin(), g_gestures.end(), [unit](const Gesture& gesture) { return gesture.unit == unit; });
 }
 
-// The riders of the unit begin their attack, from that part of the clip.
-void StartGesture(const char* unit, const char* action, std::uint32_t now, float from) {
+// Its attack is still to come, or it has only just fired. After that the next one may begin: a clip can be longer than the
+// reload.
+bool Busy(const char* visual, std::int32_t unit) {
+  return std::any_of(g_gestures.begin(), g_gestures.end(), [&](const Gesture& gesture) {
+    const char* piece = gesture.unit == unit ? Piece(visual, gesture.piece) : nullptr;
+    return piece != nullptr && (!gesture.fired || Field<float>(piece, 8) < gesture.fires + kGestureAfter);
+  });
+}
+
+// Its shot leaves now and its rider is not there yet: a nearer target came into range than the one it got ready for.
+bool Behind(const char* visual, std::int32_t unit) {
+  return std::any_of(g_gestures.begin(), g_gestures.end(), [&](const Gesture& gesture) {
+    const char* piece = gesture.unit == unit ? Piece(visual, gesture.piece) : nullptr;
+    return piece != nullptr && !gesture.fired && Field<float>(piece, 8) < gesture.fires - 2.0f * kGestureLate;
+  });
+}
+
+// An animation of a model's anim file, null without it.
+const char* AnimationOf(const char* visual, std::int32_t animation) {
+  const char* const* slot = visual == nullptr ? nullptr : Field<const char* const*>(visual, 0xA8);
+  const char* handle = slot == nullptr ? nullptr : *slot;
+  if (handle == nullptr || handle == reinterpret_cast<const char*>(-1) || animation < 0) {
+    return nullptr;
+  }
+  const char* file = Field<const char*>(handle, 8);
+  return file == nullptr ? nullptr : kAnimation(file, animation);
+}
+
+// The next clip of an animation, from that place on (an <anim> holds them beside its components), null at the end.
+const char* NextClip(const char* animation, std::int32_t* place) {
+  const std::int32_t count = animation == nullptr ? 0 : Field<std::int32_t>(animation, 8);
+  while (*place < count) {
+    const char* child = Field<const char* const*>(animation, 4)[(*place)++];
+    if (child != nullptr && Field<std::uint32_t>(child, 0) == kClip) {
+      return child;
+    }
+  }
+  return nullptr;
+}
+
+const char* FirstClip(const char* animation) {
+  std::int32_t place = 0;
+  return NextClip(animation, &place);
+}
+
+std::int32_t ClipFile(const char* clip) { return clip == nullptr ? -1 : Field<std::int32_t>(clip, 0x14); }
+
+// How many seconds after its attack begins the unit fires: the first Attack tag of its own model's clip, as when it stands.
+float FiresAfter(const char* visual, std::int32_t attack) {
+  const char* animation = AnimationOf(visual, attack);
+  std::int32_t place = 0;
+  while (const char* clip = NextClip(animation, &place)) {
+    const std::int32_t tags = Field<std::int32_t>(clip, 0x38);
+    float first = 2.0f;
+    for (std::int32_t i = 0; i < tags; ++i) {
+      const char* tag = Field<const char* const*>(clip, 0x34)[i];
+      if (tag != nullptr && Field<std::int32_t>(tag, 0) == kAttackTag) {
+        first = (std::min)(first, Field<float>(tag, 4));
+      }
+    }
+    const float length = first <= 1.0f ? kClipLength(animation, ClipFile(clip)) : 0.0f;
+    if (length > 0.0f) {
+      return (std::min)(first * length, kGestureMostLead);
+    }
+  }
+  return kGestureFires;
+}
+
+// An animal hung on the unit, not a rider: it walks with the clip of the unit's own model (a donkey on a bare frame), or it
+// only stands while the unit attacks (a sled's wolves, a cow). It must go on walking.
+bool IsAnimal(const char* visual, const char* piece, std::int32_t attack) {
+  if (ClipFile(Field<const char*>(piece, 0x20)) == ClipFile(Field<const char*>(visual, 0x20))) {
+    return true;
+  }
+  static const std::int32_t idle = kNameToAnim("Idle");
+  const char* attacks = FirstClip(AnimationOf(piece, attack));
+  const char* rests = FirstClip(AnimationOf(piece, idle));
+  return attacks != nullptr && rests != nullptr && ClipFile(attacks) == ClipFile(rests);
+}
+
+// In how many seconds, `after` at least, the unit has a target in range if it rides straight on: negative when it will not
+// within `most`. `distance` is the game's, from edge to edge; the targets are taken as standing.
+float InRangeIn(const char* unit, const char* target, float distance, float range, float after, float most) {
+  const float speed = (*reinterpret_cast<MaxVelocityFn const* const*>(unit))[0x34 / 4](unit);
+  const float x = Field<float>(target, 0x14) - Field<float>(unit, 0x14), z = Field<float>(target, 0x1C) - Field<float>(unit, 0x1C);
+  const float vx = Field<float>(unit, 0x20) * speed, vz = Field<float>(unit, 0x28) * speed;
+  const float centres = std::sqrt(x * x + z * z), reach = range + (std::max)(centres - distance, 0.0f);
+  const float a = vx * vx + vz * vz, b = x * vx + z * vz, c = centres * centres - reach * reach;
+  if (a < 0.01f) {
+    return c <= 0.0f ? after : -1.0f;
+  }
+  const float square = b * b - a * c;
+  if (square < 0.0f) {
+    return -1.0f;
+  }
+  const float when = (std::max)(after, (b - std::sqrt(square)) / a);
+  return when <= most && when <= (b + std::sqrt(square)) / a ? when : -1.0f;
+}
+
+// The riders of the unit begin their attack, from that second of the clip.
+void StartGesture(const char* unit, const char* action, std::uint32_t now, float from, float fires) {
   const char* visual = Field<const char*>(unit, 0x60);
   const std::int32_t walk = ShownAnimation(visual);
   const std::int32_t attack = Field<std::int32_t>(action, 0x58);
@@ -26030,13 +26145,22 @@ void StartGesture(const char* unit, const char* action, std::uint32_t now, float
   const std::int32_t id = Field<std::int32_t>(unit, 0x10);
   for (std::int32_t i = 0; i < (std::min)(Field<std::int32_t>(visual, 0x28), kMaxPieces); ++i) {
     char* piece = Piece(visual, i);
-    if (ShownAnimation(piece) != walk || !ShowFrom(piece, attack, 0, from, from)) {
+    const auto old = std::find_if(g_gestures.begin(), g_gestures.end(),
+                                  [&](const Gesture& gesture) { return gesture.unit == id && gesture.piece == i; });
+    const std::int32_t shown = ShownAnimation(piece);
+    if ((shown != walk && (old == g_gestures.end() || shown != old->animation)) || IsAnimal(visual, piece, attack) || !ShowFrom(piece, attack, 0, from, from)) {
       continue;  // a piece that does not follow the unit's animation, or has no attack
     }
-    g_gestures.push_back({id, i, attack, now});
+    const Gesture gesture{id, i, attack, now, kShownLength(piece) * kGestureTo, fires, false};
+    if (old == g_gestures.end()) {
+      g_gestures.push_back(gesture);
+    } else {
+      *old = gesture;
+    }
     if (g_log && g_lines < kMaxLogLines) {
       ++g_lines;
-      uhc::Log(L"movingAttack: %.2f s: the rider of unit %d (piece %d) shows its attack, animation %d", now / 1000.0, id, i, attack);
+      uhc::Log(L"movingAttack: %.2f s: the rider of unit %d (piece %d) shows its attack, animation %d from %.2f s, its shot at %.2f",
+               now / 1000.0, id, i, attack, static_cast<double>(from), static_cast<double>(fires));
     }
   }
 }
@@ -26050,7 +26174,9 @@ void EndGestures(const char* world, std::uint32_t now) {
     const char* visual = unit == nullptr ? nullptr : Field<const char*>(unit, 0x60);
     char* piece = Piece(visual, gesture.piece);
     const bool shows = ShownAnimation(piece) == gesture.animation;
-    if (shows && now - gesture.since < kGestureMost && Field<float>(piece, 8) < kGestureTo) {
+    // One that got ready for a target that never came into range (the unit turned) lowers its weapon.
+    const float end = gesture.fired ? gesture.end : (std::min)(gesture.end, gesture.fires + kGestureLate);
+    if (shows && now - gesture.since < kGestureMost && Field<float>(piece, 8) < end) {
       ++k;
       continue;
     }
@@ -26105,12 +26231,12 @@ void Look(const char* world, char* unit, std::uint32_t now) {
     return;
   }
   const std::uint32_t waited = now - Field<std::uint32_t>(manager, 0xB8);
-  const std::uint32_t wait = static_cast<std::uint32_t>((std::max)(Field<std::int32_t>(manager, 0xBC), 0));
-  const std::int32_t left = waited < wait ? static_cast<std::int32_t>(wait - waited) : 0;
+  const std::uint32_t whole = static_cast<std::uint32_t>((std::max)(Field<std::int32_t>(manager, 0xBC), 0));
+  const std::int32_t left = waited < whole ? static_cast<std::int32_t>(whole - waited) : 0;
   const char* visual = Field<const char*>(unit, 0x60);
   const bool gesture = ability.gesture && visual != nullptr && Field<std::int32_t>(visual, 0x28) > 0 &&
-                       !InGesture(Field<std::int32_t>(unit, 0x10));
-  if (left > 0 && (!gesture || left > kGestureLead)) {
+                       !Busy(visual, Field<std::int32_t>(unit, 0x10));
+  if (left > 0 && (!gesture || left > static_cast<std::int32_t>(kGestureMostLead * 1000.0f))) {
     return;
   }
   const char* tactic = CurrentTactic(unit);
@@ -26126,23 +26252,33 @@ void Look(const char* world, char* unit, std::uint32_t now) {
   char* const* actions = Field<char* const*>(set, 0x1C);
   const std::int32_t actionCount = Field<std::int32_t>(set, 0x20);
   float reach = 0.0f;
+  float lead = 0.0f;  // the longest time before a shot that a rider of this unit starts
+  static std::vector<float> fires;  // by action: seconds from its clip's start to the shot
+  fires.assign(gesture ? (std::max)(actionCount, 0) : 0, 0.0f);
   for (std::int32_t i = 0; i < actionCount; ++i) {
     if (MayFire(actions[i], ability)) {
       reach = (std::max)(reach, RangeOf(actions[i]));
+      if (gesture) {
+        fires[i] = FiresAfter(visual, Field<std::int32_t>(actions[i], 0x58));
+        lead = (std::max)(lead, fires[i]);
+      }
     }
   }
-  if (!(reach > 0.0f)) {
+  const float wait = static_cast<float>(left) / 1000.0f;
+  if (!(reach > 0.0f) || (left > 0 && wait > lead)) {
     return;
   }
   const std::int32_t wanted = Field<std::int32_t>(tactic, 0x174);  // AutoAttackType
-  const float ahead = gesture ? kGestureAhead : 0.0f;
+  const float ahead = gesture ? lead * (*reinterpret_cast<MaxVelocityFn const* const*>(unit))[0x34 / 4](unit) : 0.0f;
   g_found.count = 0;
-  kUnitsNear(world, reinterpret_cast<const float*>(unit + 0x14), reach + ahead, 1, &g_found);
+  // The same targets in range with and without a gesture, which depends on what this PC's player sees: `ahead` only adds more
+  // that are out of it.
+  kUnitsNear(world, reinterpret_cast<const float*>(unit + 0x14), reach + kOwnSize + ahead, 1, &g_found);
   char* best = nullptr;
   char* bestAction = nullptr;
   float nearest = 0.0f;
-  const char* soon = nullptr;  // the attack its rider gets ready, only drawn: it depends on what this PC's player sees
-  float soonest = 0.0f;
+  std::int32_t soon = -1;  // the attack its rider gets ready, only drawn: it depends on what this PC's player sees
+  float soonest = 0.0f;    // in how many seconds it comes
   for (std::int32_t i = 0; i < g_found.count; ++i) {
     char* other = UnitById(world, g_found.data[i]);
     const char* owner = other == nullptr ? nullptr : Field<const char*>(other, 0x44);
@@ -26153,12 +26289,16 @@ void Look(const char* world, char* unit, std::uint32_t now) {
       continue;
     }
     const float distance = (*reinterpret_cast<DistanceFn const* const*>(unit))[0xBC / 4](unit, other);
-    if (gesture && (left > 0 || distance > reach) && (soon == nullptr || distance < soonest) &&
-        kIsSeeable(other, Field<std::int32_t>(player, 0))) {
-      for (std::int32_t a = 0; a < actionCount; ++a) {
-        if (MayFire(actions[a], ability) && distance <= RangeOf(actions[a]) + (left > 0 ? 0.0f : ahead)) {
-          soon = actions[a];
-          soonest = distance;
+    if (gesture && (left > 0 || distance > reach) && kIsSeeable(other, Field<std::int32_t>(player, 0))) {
+      // The game's own choice of attack, as for the shot: another one's animation can be a torch for a building.
+      const std::int32_t attack = kAttackFor(tactic, unit, other, 1, 1, 0, 0, (std::max)(reach, distance + 1.0f));
+      for (std::int32_t a = 0; attack >= 0 && a < actionCount; ++a) {
+        if (Field<std::int32_t>(actions[a], 0) == attack) {
+          const float when = MayFire(actions[a], ability) ? InRangeIn(unit, other, distance, RangeOf(actions[a]), wait, fires[a]) : -1.0f;
+          if (when >= 0.0f && (soon < 0 || when < soonest)) {
+            soon = a;
+            soonest = when;
+          }
           break;
         }
       }
@@ -26181,8 +26321,13 @@ void Look(const char* world, char* unit, std::uint32_t now) {
     }
   }
   if (best == nullptr) {
-    if (soon != nullptr) {
-      StartGesture(unit, soon, now, kGestureFires - static_cast<float>(left > 0 ? left : kGestureComing) / 1000.0f);
+    if (soon >= 0) {
+      // The shot leaves at the first look at the unit from then on. Too soon for the clip: at the next look, then.
+      constexpr float kLook = static_cast<float>(kSlices * kSliceMs) / 1000.0f;
+      const float from = fires[soon] - std::ceil(soonest / kLook - 0.05f) * kLook;
+      if (from >= 0.0f) {
+        StartGesture(unit, actions[soon], now, from, fires[soon]);
+      }
     }
     return;
   }
@@ -26201,8 +26346,12 @@ void Look(const char* world, char* unit, std::uint32_t now) {
     return;
   }
   kSetWait(manager, (std::max)(rof, 1));
-  if (gesture) {
-    StartGesture(unit, bestAction, now, kGestureLate);
+  if (gesture || (ability.gesture && Behind(visual, Field<std::int32_t>(unit, 0x10)))) {
+    const float shot = FiresAfter(visual, Field<std::int32_t>(bestAction, 0x58));
+    StartGesture(unit, bestAction, now, (std::max)(shot - kGestureLate, 0.0f), shot);
+  }
+  for (Gesture& gestured : g_gestures) {
+    gestured.fired = gestured.fired || gestured.unit == Field<std::int32_t>(unit, 0x10);
   }
   Show(unit, best, ability, InGesture(Field<std::int32_t>(unit, 0x10)));  // begun just now, or before the wait ended
   if (g_log && g_lines < kMaxLogLines) {
@@ -26361,7 +26510,9 @@ Outcome ApplyMovingAttack(const Config& config) {
   if (!VerifyAll("movingAttack", {&sites::kUnitsNearPoint, &sites::kXmlAttribute, &sites::kXmlText, &sites::kEffectValueApply,
                                   &sites::kBStringFromWide, &sites::kBStringFree, &sites::kShotsLaunch,
                                   &sites::kRofDelay, &sites::kUnitIsSeeable, &sites::kMovingAttackLaunchOffset,
-                                  &sites::kMovingAttackPlayEffect, &sites::kMovingAttackPlaySound, &sites::kTowTurnShowPart}) ||
+                                  &sites::kMovingAttackPlayEffect, &sites::kMovingAttackPlaySound, &sites::kTowTurnShowPart,
+                                  &sites::kMovingAttackAnimation, &sites::kMovingAttackClipLength,
+                                  &sites::kMovingAttackShownLength, &sites::kMovingAttackNameToAnim}) ||
       !OnDatabaseLoad(&Reset) || !AddProtoTagHandler("MovingAttack", &ReadTag) ||
       !AddTechProtoSubtype("MovingAttack", &ParseEffect, &ChangeByTech) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;

@@ -9788,9 +9788,17 @@ key shows the attack's animation (`[action+58h]`) on that model alone, with 0x42
 horse's place in the stride. A unit on foot is one model, whose legs would stop, so it keeps its walk.
 - The game begins every clip at its start and blends for 0.25 s; `[visual+8]`, its count for the tags, does not move the
   pose. The control that Granny made for the clip does (`GrannySetControlRawLocalClock`).
-- So the rider begins up to 0.43 s before the shot, where the horse's file has the `Attack` tag: when the wait is about to end
-  with a target in range, or when a target is about 1.5 m out of it.
-- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot.
+- So the rider begins before the shot, as long before it as the first `Attack` tag of the horse's own attack clip is from the
+  clip's start: the tag's share of the clip (`[clip+34h]`) times its length (0x422CAD). A gun has it at some 0.4 to 0.6 s, most
+  bows at 0.9 s. It begins when the wait is about to end with a target in range, or when the unit, riding straight on, is
+  about to have one. The attack is the one 0x489ECC would choose, not the first ranged one: that can be a torch for buildings.
+- A unit is looked at every 0.2 s, so the start is counted back from the look at which the shot will leave.
+- 0.3 s after a shot the next gesture may begin over the last one, because a clip can be longer than the wait. A gesture whose
+  shot never comes (the unit turned away) ends where the shot belonged.
+- An animal hung on the unit keeps its walk: a piece that walks with the unit's own clip (a donkey on a bare frame), or whose
+  attack is its rest (the dogs of a sled). It would stop walking and slide.
+- That look ahead depends on what this PC's player sees. It never takes part in the choice of a target or in the shot: the
+  search always reaches 10 m past the range, so the targets in range are the same with and without a gesture.
 
 ### impactBoneFix
 

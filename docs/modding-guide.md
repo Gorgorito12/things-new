@@ -5671,6 +5671,20 @@ speed.
 *In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Settler loses a hit point.
 [Full video (MP4)](media/movingAttack-wol-control.mp4).
 
+![movingAttack with horse archers in WoL](media/movingAttack-archers.gif)
+
+*In WoL, horse archers (2026-12-28, a scene with no AI, the minimised interface):* four Cavalry Archers and four Yabusame,
+selected, ride past sixteen enemy Line Infantry with `<MovingAttack sound="Arrows"/>`. They fire without stopping: the rider takes
+an arrow, draws the bow and lets go as the arrow leaves. In this test's data the infantry stands still and its shots do 1 damage, so that
+the riders live through the whole film. At normal speed.
+[Full video (MP4)](media/movingAttack-archers.mp4).
+
+![movingAttack with horse archers in WoL, key off](media/movingAttack-archers-control.gif)
+
+*In WoL, key off (the same data, scene and orders):* they ride past without a shot. In the full video they fire only where they
+stop, at the end of a ride.
+[Full video (MP4)](media/movingAttack-archers-control.mp4).
+
 ```
 movingAttack [log]
 ```
@@ -5695,11 +5709,16 @@ movingAttack [log]
 - **When it fires:** while the unit carries out a move order, alone or in a group. Standing, it fights as always. It does not
   aim at the unit you order it to attack: that is a normal attack order, and it stops for it.
 - **At whom:** the nearest enemy its player sees, in range, of the types its tactic attacks on its own (`<AutoAttackType>`).
+  A unit whose tactic has no such line never fires on the move.
 - **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
 - **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
 - **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
-- **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. It works with
+- **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. An archer draws
+  the bow first: the rider begins as long before the shot as the `Attack` tag is from the start of the horse's own attack clip.
+  When the shot comes with no warning (the unit has just turned, or just begun to walk), the rider only does the last moment.
+  It works with
   every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its own anim file;
+  an animal hung on the unit (the dogs of a sled) goes on walking;
   the rider does not turn toward a target at its side, and the smoke leaves ahead of it, where its weapon points.
   `gesture="0"` leaves it out: the smoke then leaves toward the target. A unit on foot, or one whose rider is
   part of the horse's model, has no gesture. `effect` names a particle
@@ -5734,9 +5753,28 @@ movingAttack [log]
   - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
   - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
     met an enemy in it, so none fired;
-  - the rider's gesture (2026-12-27): the Dragoon and the `CavalryArcher`, frame by frame. The arm is up in the picture of the
+  - the rider's gesture (2026-12-27): the Dragoon, frame by frame. The arm is up in the picture of the
     flash, the horse never stops, and the smoke and the sound are not doubled. A `Crossbowman` fires with its walk, as before.
-- **Not tested:** multiplayer and ships.
+  - horse archers and the rest of WoL's mounted shooters with a projectile one can see (2026-12-28), riding across, toward and
+    away from their targets and turning, with pictures of at least one shot of each. A shot the rider can see coming leaves at
+    the `Attack` tag of its clip, to 0.01 s; the horse never stops. In these rides, full of turns, 80 of
+    210 shots came with no warning, and there the rider did only the last moment. The arrow starts at the middle of the horse and
+    rider, some 1.6 m up, as it does when they stand. All of these have a rider of its own model:
+
+    | Weapon | Units | Result |
+    |---|---|---|
+    | Bow | `CavalryArcher`, `NatHorseArcher`, `NatMercHorseArcher`, `SPCCherokeeHorseArcher`, `xpBowRider`, `MercManchu`, `ypRepentantManchu`, `ypYabusame`, `ypKeshik`, `ypMercYojimbo`, `ypRepentantYojimbo`, `ypSPCKichiro`, `WOLNiruArcher`, `WOLGungdoCavalry`, `WOLMercKabardin`, `WOLMonkKorean` (and `2`, `3`), `NatAlpagut`, `NatMercBurkhanistAlpagut`, `ypWokouWanderingHorseman`, `ypRepentantWanderingHorseman` | works |
+    | Bow on a camel | `SaloonKhali` | works; its `Attack` tag comes some 0.1 s after the hand lets go, so the arrow is that late |
+    | Crossbow | `WOTTANatOrderKnight` | works |
+    | Bolas | `Winitufe`, `WOTTANatChola`, `WOTTANatMercChola`, `WOLMorochuco`, `MercImmortal` | works |
+    | Grenade | `Granadero`, `WOLGranaderoDeTarqui` | works; one throw each 60 s, its own recharge |
+    | Bow on a sled | `WOLNatInuitQamutiik` | works, but the arrow leaves before the archer draws: its `Attack` tag is at 0.02 of the clip, so it does when standing too |
+    | Gun | `Dragoon`, `ypZamburak`, `WoLGavillero`, `IMRedDevil` | works |
+    | Bow, bolas | `ypWanderingHorseman`, `GuardianKhali`, `GuardianAlamaniya`, `MountedSettler` | never fire on the move: their tactics have no `<AutoAttackType>` |
+    | Bow, bolas | `EGYhouseCARAVAN`, `Montonera` | did not fire: the attack is off in their tactics (`active` 0) until a tech turns it on |
+
+    `WoLMatrero` throws its bolas on foot, so it has no gesture.
+- **Not tested:** multiplayer and ships; the gesture of 2026-12-28 beside WoL's own `uhc.dll`, and its cost.
 
 #### attackTargetLock
 
