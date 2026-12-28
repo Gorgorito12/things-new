@@ -1989,7 +1989,7 @@
    "key": "movingAttack",
    "group": "Combat",
    "summary": "<MovingAttack damage=\"1\" rate=\"1\" effect=\"pistolshot_right\" sound=\"PistolShot\"/> in a proto: the unit fires its ranged attack at the nearest enemy in range while it...",
-   "description": "<MovingAttack damage=\"1\" rate=\"1\" effect=\"pistolshot_right\" sound=\"PistolShot\"/> in a proto: the unit fires its ranged attack at the nearest enemy in range while it walks, without stopping. damage and rate are shares of the standing attack's: damage=\"0.5\" is half the damage, rate=\"0.5\" half as often. A shot on the move and a standing one share the same wait, so stopping gains nothing. The text may name the actions it can fire, comma separated (any ranged one without it); tactic=\"Name\" ties it to one tactic; effect and sound name the particle and the sound set of a shot (none without them). With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype MovingAttack, 1 on, 0 off; with field=\"damage\" or field=\"rate\" it changes that value. The unit's walk plays as always: there is no firing gesture. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each shot.",
+   "description": "<MovingAttack damage=\"1\" rate=\"1\" effect=\"pistolshot_right\" sound=\"PistolShot\"/> in a proto: the unit fires its ranged attack at the nearest enemy in range while it walks, without stopping. damage and rate are shares of the standing attack's: damage=\"0.5\" is half the damage, rate=\"0.5\" half as often. A shot on the move and a standing one share the same wait, so stopping gains nothing. The text may name the actions it can fire, comma separated (any ranged one without it); tactic=\"Name\" ties it to one tactic; effect and sound name the particle and the sound set of a shot (none without them). With active=\"0\" the unit starts without it, until a tech turns it on: the Data subtype MovingAttack, 1 on, 0 off; with field=\"damage\" or field=\"rate\" it changes that value. The unit's walk plays as always; a rider on a horse shows its attack meanwhile (gesture=\"0\" leaves it out), a unit on foot has no firing gesture. Changes the simulation: every player needs the same setting and data. Add \"log\" to log each shot.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
@@ -2152,7 +2152,7 @@
    "key": "groupKeepsPace",
    "group": "Combat",
    "summary": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp...",
-   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. The listed units are also shown at an even pace: the game goes back and forth between the walk and the run and starts the clip again. A group with a unit of towTurn whose horse stands ahead of it keeps its rows farther apart, so that no horse walks through the piece before it; for a team that is one model with its piece, inTow and two numbers at the end of the line do the same: how many metres the model reaches ahead of the unit and behind it in its tactic Limber. A slow group (2 m/s or less) keeps its line side by side, and whoever is behind goes up to twice as fast. Changes the simulation: every player needs the same line.",
+   "description": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp turn a line walks on as a column (stock: the line walks round itself, at five sixths of its pace), and when two of them cross, one waits only until the way is free (stock: half a second). For units with a large obstruction radius, which take long to line up. A group with any other unit moves as before. The listed units are also shown at an even pace: the game goes back and forth between the walk and the run and starts the clip again. A group with a unit of towTurn whose horse stands ahead of it keeps its rows farther apart, so that no horse walks through the piece before it; for a team that is one model with its piece, inTow and two numbers at the end of the line do the same: how many metres the model reaches ahead of the unit and behind it. A unit with a tactic Limber counts only while it is in it: deployed, it moves in a group as the game's own cannons do. A listed AbstractArtillery unit with a single tactic also starts its attack on a far target 2 m before its range, as infantry does. The game waits until it is 0.1 m inside, and one whose walk ends a little short of that stands there and never fires. Changes the simulation: every player needs the same line.",
    "example": [
     "GatlingCamel GatlingCamelDeployed MEZamburak",
     "IMPlasenciaCannon inTow 2.5 2.1"
@@ -2185,6 +2185,12 @@
     {
      "kind": "pack",
      "pack": "shoulder-rockets",
+     "optional": true,
+     "why": "two units that use it"
+    },
+    {
+     "kind": "pack",
+     "pack": "cuetero-fire-lance",
      "optional": true,
      "why": "two units that use it"
     },

@@ -27,7 +27,8 @@
 //   box, the history's frame and the lines that show already are moved, and only when the column appears or goes.
 // - The gadgets named on the cfg line (default unitselectionpanel and commandpanel2) are hidden while nothing is
 //   selected ([0x4051B6(game)+8] = 0), and the command panel also while no selected unit is the shown player's (it
-//   would be an empty strip: the game gives no buttons for another player's units or nature's), from Direct3D's Present like techGadgets, so also while paused. The key shows
+//   would be an empty strip: the game gives no buttons for another player's units or nature's; an empty native
+//   socket has nativePreview's), from Direct3D's Present like techGadgets, so also while paused. The key shows
 //   again only what it hid itself: a gadget the engine hides (a cinematic, the home city) stays hidden. The match
 //   screen shows the command panel again on every update (0x4543A1): that call is redirected.
 // - {uhcVillagerPop} and {uhcMilitaryPop}: the population of the shown player's units of type AbstractVillager
@@ -56,6 +57,7 @@
 #include "../worldtick.h"
 
 extern "C" {
+bool __stdcall UhcNpChooserPreview(const char* unit);  // nativepreview.cpp: false with that key off
 void UhcMapViewInset();  // hooks/minuilayout_hooks.asm
 void UhcNoticePlace();
 bool __stdcall UhcMinLayoutOn();
@@ -97,6 +99,7 @@ using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t type);
 using BStringAssignFn = void(__thiscall*)(wchar_t** self, const void* source, std::int32_t, std::int32_t);
 using BStringFromWideFn = void*(__thiscall*)(wchar_t** self, const wchar_t* text);
 using BStringFreeFn = void(__thiscall*)(wchar_t** self);
+using UpdateGadgetFn = void(__thiscall*)(void* manager, std::int32_t handle);
 using ShipmentShareFn = float(__thiscall*)(const char* player);  // 0 to 1, the stock bar's own share
 const auto kSelectionOfGame = reinterpret_cast<SelectionOfGameFn>(0x004051B6);
 const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
@@ -105,6 +108,7 @@ const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
 const auto kBStringAssign = reinterpret_cast<BStringAssignFn>(0x00443BB8);
 const auto kBStringFromWide = reinterpret_cast<BStringFromWideFn>(0x00401A12);
 const auto kBStringFree = reinterpret_cast<BStringFreeFn>(0x004010CA);
+const auto kUpdateGadget = reinterpret_cast<UpdateGadgetFn>(uhc::sites::kGadgetUpdate.va);
 const auto kShipmentShare = reinterpret_cast<ShipmentShareFn>(0x00465A33);
 
 template <typename T>
@@ -120,7 +124,7 @@ struct Named {
   DWORD lastLookup = 0;
   bool looked = false;
   bool hiddenByKey = false;
-  bool ownOnly = false;  // the command panel: only with a unit of the shown player selected
+  bool ownOnly = false;  // the command panel: only with a unit of the shown player selected, or a previewed socket
 
   std::int32_t Resolve() {
     if (handle != 0 && uhc::ui::Gadget(handle, uhc::ui::kAnyGadget) != nullptr) {
@@ -190,6 +194,19 @@ bool OwnUnitSelected(const char* game, const char* selection) {
   return false;
 }
 
+// True if a selected unit gets nativePreview's read-only buttons in the command panel.
+bool PreviewSelected(const char* game, const char* selection) {
+  const char* entries = Field<const char*>(selection, 0x04);
+  const std::int32_t count = Field<std::int32_t>(selection, 0x08);
+  for (std::int32_t i = 0; entries != nullptr && i < count && i < kMaxUnits; ++i) {
+    const std::int32_t id = Field<std::int32_t>(entries + i * 12, 0x08);
+    if (id >= 0 && UhcNpChooserPreview(kUnitById(World(game), id))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void ApplySelection() {
   const char* game = Game();
   if (World(game) == nullptr || uhc::ui::Manager() == nullptr || !UhcMinLayoutOn()) {
@@ -197,7 +214,7 @@ void ApplySelection() {
   }
   const char* selection = kSelectionOfGame(game);
   const bool any = selection != nullptr && Field<std::int32_t>(selection, 0x08) > 0;
-  const bool own = any && OwnUnitSelected(game, selection);
+  const bool own = any && (OwnUnitSelected(game, selection) || PreviewSelected(game, selection));
   for (Named& gadget : g_gadgets) {
     const bool selected = gadget.ownOnly ? own : any;
     const std::int32_t handle = gadget.Resolve();
@@ -212,6 +229,8 @@ void ApplySelection() {
       gadget.hiddenByKey = false;
       if (state == 0) {
         uhc::ui::Show(handle, true);
+        // Stock updates a panel once a second, and only while it shows: until then this one would have no buttons.
+        kUpdateGadget(uhc::ui::Manager(), handle);
       }
     } else {
       continue;
@@ -721,7 +740,7 @@ Outcome ApplyMinUiLayout(const Config& config) {
     gadget.ownOnly = _stricmp(gadget.name.c_str(), kCommandPanel) == 0;
   }
   if (!ui::VerifyUiGadgets("minUILayout") || !ui::VerifyUiShow("minUILayout") ||
-      !VerifyAll("minUILayout", {&sites::kMapViewInset, &sites::kCommandPanelShow, &sites::kUiFindAnywhere,
+      !VerifyAll("minUILayout", {&sites::kMapViewInset, &sites::kCommandPanelShow, &sites::kGadgetUpdate, &sites::kUiFindAnywhere,
                                  &sites::kSelectionOfGame, &sites::kUnitById, &sites::kPlayerById, &sites::kIsA,
                                  &sites::kBStringAssign})) {
     return Outcome::kFailed;

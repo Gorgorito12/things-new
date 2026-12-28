@@ -636,6 +636,10 @@ SITES = [
     ("GroupWaitPace", 0x4FAAA5, 0x10),
     # fmul 0.6 on the pace of a member that waits ahead of its slot (after call 48B891h), and what follows it
     ("GroupAheadPace", 0x6A9DAA, 0x17),
+    # the update of an order on a target (FUN_00943ACD), a member that walks there with its group (state 0): its range + 2.0
+    # goes to [esp+20h], and for AbstractArtillery (47h) range - 0.1 over it: fld [esp+18h] / fsub [0B856C8h] / fstp
+    # [esp+20h] (0Eh B at 0x943E3A, replaced). Nearer than that it starts its attack. EDI = the unit
+    ("GroupStartsWork", 0x943E1A, 0x2E),
     # towTurn: a member's step (FUN_004FA03B), its pace [esp+14h] about to be multiplied by the update's time: mov
     # ebx,[0C66234h] (6 B, replaced) / fld [esp+14h]; and the same for a member ahead of its slot: mov edx,[ebx] / fld
     # [esp+14h] (6 B, replaced) / fmul [edx+104h]. EBP = the member, [esp+38h] = the unit vector it steps along.
@@ -2346,6 +2350,8 @@ SITES = [
     # minUILayout: the match screen's update shows the command panel [ebp+58h] on every pass (the call 0x447F7B at
     # 0x4543A1, redirected)
     ("CommandPanelShow", 0x454394, 0x12),
+    # minUILayout: a gadget's own update (vtable +20h) if it shows; the screen calls it for its panels once a second
+    ("GadgetUpdate", 0x460D60, 0x38),
     # minUIStats: a unit's action of a type, thiscall(action manager, int type), ret 4 (its trickle: 1Dh, AutoGather)
     ("UnitActionOfType", 0x485CAC, 0x10),
     # minUILayout: how near the next shipment is, float thiscall(player) 0..1, which fills the stock bar (its only

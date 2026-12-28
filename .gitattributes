@@ -31,6 +31,7 @@
 /wol-fixes/changelog-box/** -text
 /wol-fixes/plasencia-cannon/** -text
 /wol-fixes/shoulder-rockets/** -text
+/wol-fixes/cuetero-fire-lance/** -text
 /wol-fixes/armoured-cannon/** -text
 /wol-fixes/boomerang/** -text
 /wol-fixes/carreta-blindada/** -text
@@ -57,3 +58,4 @@
 /wol-fixes/campaign/** -text
 /wol-fixes/campaign-historical/** -text
 /wol-fixes/min-ui-revamp/** -text
+/wol-fixes/age-up-ui/** -text

@@ -35,7 +35,7 @@ DATA = (15, 20)          # the picture beside a number: 28 x 28 px at 1920 x 108
 SIZES = {
     # 140 units tall as WoL's own panels; the orders under the grid and the queue over it, where the game puts them
     "F": dict(bar=(0, 0, 348, 28), top=(352, 0, 672, 40), flag=(573, 7, 603, 33), age=(352, 0, 578, 40), boat=(614, 10, 628, 29), ships=(628, 4, 652, 31),
-              pop=(704, 0, 846, 28), banner=(24, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
+              pop=(696, 0, 854, 28), banner=(24, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
               chat=(0, 708, 64, 772), flare=(0, 708, 64, 772), corner=(148, 708, 212, 772),
               stats=(244, 628, 310, 768), names=(310, 628, 780, 668),
               portrait=(312, 670, 372, 750), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
@@ -413,13 +413,13 @@ class Build:
                     self.u.insert(e, None, f'<gadget name="{name}-{gw}" type="gadget"{hidden} size1024="{rect(r)}" z="12">{body}</gadget>')
         # the population box, right of the age bar
         x1, y1, x2, y2 = s["pop"]
-        # as wide as what each one says on a 4:3 screen, where a letter takes a third more of the width: "188 / 200", then three
-        # figures, the last one over the frame's edge
-        three = [(x1 + 2, y1 + 4, x1 + 69, y2 - 4), (x1 + 65, y1 + 4, x1 + 105, y2 - 4), (x1 + 101, y1 + 4, x2, y2 - 4)]
+        # as wide as what each one says on a 4:3 screen, where a letter takes a third more of the width: "188 / 200", "99 (12)"
+        # (the villagers, and how many of them are idle) and three figures, the last one over the frame's edge
+        three = [(x1 + 2, y1 + 4, x1 + 69, y2 - 4), (x1 + 65, y1 + 4, x1 + 123, y2 - 4), (x1 + 117, y1 + 4, x2, y2 - 4)]
         body = self.panel("Pop", s["pop"], 16, self.bar_boards("uhcPop-", s["pop"]), LITTLE, low=True, jute="plain")
         for r, icon, value, tip in zip(three, ("building", "villager", "heavy_infantry"),
-                                       ("{totalPop} / {popcap}", "{uhcVillagerPop}", "{uhcMilitaryPop}"),
-                                       ("$$32714$$", "Population used by villagers. Idle: {numIdle(AbstractVillager)}", "Population used by the military. Click: selects an idle soldier")):
+                                       ("{totalPop} / {popcap}", "{uhcVillagerPop} ({numIdle(AbstractVillager)})", "{uhcMilitaryPop}"),
+                                       ("$$32714$$", "Population used by villagers (idle villagers)", "Population used by the military. Click: selects an idle soldier")):
             body.append(self.data(f"uhcPop-{icon}", r, 13, STAT + icon))
             body.append(text(f"uhcPop-{icon}Value", (r[0] + 2 + DATA[0] + 2, r[1], r[2], r[3]), 17, value, font="SmallNumbers", size=10, tip=tip))
             if icon != "building":  # as the villager row of today's panel; the military as the Find Idle Military hotkey
@@ -602,7 +602,8 @@ class Build:
             ("uhcFrame-names", names, 104, PANEL, (8, 62, 345, 100), 512, True),
             ("uhcFrame-body", (names[0], names[3], names[2], 768), 104, PANEL, (8, 62, 345, 138), 512, True),
             ("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729), 1024, True)], BIG) + [knot("Stats", st[2], st[1] + 4, 110), knot("Names", st[2], names[3], 110)]
-        four = cells((col[0] + 2, names[3], col[2] - 4, 768), 4, 2)
+        # its right end leaves room for a damage of four figures (WoL's explorers have 1050) on a 4:3 screen
+        four = cells((col[0] - 2, names[3], col[2] - 10, 768), 4, 2)
         for k, r in enumerate(four[1:]):
             deco.append(art(f"uhcFrame-column{k}", (r[0] - 3, names[3] + 2, r[0], 768), 106, SMALL, (204, 14, 209, 226)))
         # special stats, from the bottom up; an eighth value (three resources, or two armor types) goes beside the second,
@@ -616,7 +617,7 @@ class Build:
         for c, r in enumerate(four):
             y = [r[1], r[1]] + [r[1] + 20 * k for k in range(1, 6)]
             left = r[0] + 1
-            half = (left + r[2]) // 2 + 8
+            half = (left + r[2]) // 2 + 4
             grid.append(text(f"{n}uhcAttack{c}Name", (left, y[0], half - 1, y[2]), 108, font="StatAreaText"))
             # a title too long for that line, in two smaller ones: the Spanish "Cuerpo a cuerpo"
             grid.append(text(f"{n}uhcAttack{c}NameSmall", (left, y[0], half - 1, y[2]), 108, font="StatAreaText", size=8))
@@ -627,6 +628,11 @@ class Build:
                 x = (left, half) if i % 2 == 0 else (half, end)
                 grid += pair(f"{n}uhcAttack{c}Trait{i}", (x[0], y[2 + i // 2], x[1], y[3 + i // 2]), 108, colour="150 235 130")
                 grid += pair(f"{n}uhcAttack{c}Bonus{i}", (x[0], y[4 + i // 2], x[1], y[5 + i // 2]), 108, colour="255 180 80")
+            # or the economy column of a unit with no attack there: its lines, as wide as the column
+            for small, size in (("", {}), ("Small", {"size": 8})):
+                grid.append(text(f"{n}uhcGather{c}Name{small}", (left, y[0], r[2] - 2, y[2]), 108, font="StatAreaText", **size))
+            for i in range(4):
+                grid += pair(f"{n}uhcGather{c}Line{i}", (left, y[2 + i], end, y[3 + i]), 108, colour="255 255 255")
         for x in reversed(deco + grid):
             self.u.insert(unit, 0, x)
         # the selection's portraits: the game centres them in buttonArea
@@ -694,14 +700,14 @@ class Build:
         # first columns and the text over the other four
         g, post = whole, g
         side = cols[1] + bw
-        body = (cols[2], lines[0] + 20, g[2] - 7, g[3] - 5)
+        body = (cols[2], lines[0] + 25, g[2] - 7, g[3] - 5)
         for panel in ("SocketPanel2", "TreasurePanel"):
             holder = self.place(c, panel, g, z="7", background=None, texturecoords=None, backgroundcolor=None)
             for x in self.panel(panel, g, 7, [(f"uhcFrame-{panel}", g, 7, SITE, (0, 0, 329, 135.68), 512, False)],
                                 BIG, own=True, thick=(3.7, 5.9)):
                 self.u.insert(holder, 0, x)
             self.place(c, f"{panel}-portrait", (cols[0], body[1], side, body[1] + round((side - cols[0]) / 0.75)))
-            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 5, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
+            self.place(c, f"{panel}-textUnitLabel", (g[0] + 5, g[1] + 9, g[2] - 5, body[1] - 1), textfont="StatText", textfontsize="12")
         self.place(c, "SocketPanel2-textDescription", body, textfont="StatText", textfontsize="12")
         self.place(c, "TreasurePanel-textTreasure", OFF)  # "Treasure:", what the title says already
         y = body[1]
@@ -1226,6 +1232,7 @@ TITLES = {"01-nothing-selected": ("Nothing selected", "Nada seleccionado"), "02-
           "17-six-multipliers": ("Six multipliers", "Seis multiplicadores"), "18-two-armors": ("Two armors", "Dos armaduras"),
           "21-two-armors-ship": ("Ship with two armors", "Barco con dos armaduras"), "25-shipment-cost": ("A unit that costs a shipment", "Unidad que cuesta un envío"), "22-inventory": ("Building with an inventory", "Edificio con inventario"),
           "23-trickle": ("One trickle", "Un goteo"), "24-trickles": ("Three trickles", "Tres goteos"),
+          "26-herdable": ("Herd animal", "Animal de rebaño"), "27-nursery": ("Nursery", "Criadero"),
           "31-age": ("Age bar: age 2", "Barra de edad: edad 2"), "32-age": ("Age bar: age 3", "Barra de edad: edad 3"),
           "33-age": ("Age bar: age 4", "Barra de edad: edad 4"), "34-age": ("Age bar: age 5", "Barra de edad: edad 5"),
           "20-long-name": ("Long name", "Nombre largo"), "13-nine-types-long-name": ("Group with a long name", "Grupo con nombre largo"),
@@ -1251,7 +1258,7 @@ def scenes(version, sizes, build, game, unitpanel, base):
     texts = {"resource(food)": "1250", "resource(wood)": "840", "resource(gold)": "12500", "resource(fame)": "300", "resource(trade)": "620",
              "resource(ships)": "2", "numgatherers(food)": "18", "numgatherers(wood)": "12", "numgatherers(gold)": "10", "numgatherers(fame)": "4",
              "numgatherers(trade)": "0", "numdancers": "8", "dancequickvalue": "+15%", "totalpop": "87", "popcap": "110",
-             "uhcvillagerpop": "45", "uhcmilitarypop": "42"}
+             "uhcvillagerpop": "45", "numidle(abstractvillager)": "6", "uhcmilitarypop": "42"}
     defaults = {"extra": ["uiarmybanners", "uiwonderpowerpanelmin"], "texts": texts, "gadgets": base_g, "moments": {"training": False},
                 "under": [{"file": samples + "ground.jpg", "rect": [0, 0, 1024, 768]}]}
     banner = [{"file": f"icons/banner_{b}.png", "gadget": f"armyBanner-unfurled{k}", "crop": [0, 0, 32, 80]} for k, b in enumerate(("explorer", "infantry"))]
@@ -1288,6 +1295,8 @@ def scenes(version, sizes, build, game, unitpanel, base):
             values, _u = unit_values(game, unitpanel, unit, targets, names, state)
             if not any("uhcAttack" in k for k in values):
                 g.update({f"uhcFrame-column{k}": {"show": False} for k in range(3)})
+            if any("uhcGather" in k for k in g):
+                g = {k: v for k, v in g.items() if not k.startswith("uhcFrame-column")}
             g = {**values, **g}
             scene.update(unit=unit, state=state)
             stack = stack or ((unit, 1),)
@@ -1330,16 +1339,26 @@ def scenes(version, sizes, build, game, unitpanel, base):
     add("18-two-armors", "HonorGuard", "Hungarians")
     add("21-two-armors-ship", "Frigate", "British")
 
-    def pic(k):
-        return f'<icon="(16)(ui\\uhc\\cost_{k})">'
-
-    def line(kind, value):
-        return {f"{n}unit{kind}Value": {"show": True, "text": value}}
     add("25-shipment-cost", "Privateer", "British")
-    add("22-inventory", "WOLGuanera", "Peruvians", commands=False, over=town, gadgets=line("Resource", f'640 / 1000 {pic("gold")}'))
-    add("23-trickle", "Factory", "British", commands=False, over=town, gadgets=line("ResourceRate", f'5.5/s {pic("gold")}'))
+
+    def column(c, title, *lines):
+        """What the DLL writes in an economy column: (resource or picture, text), the gatherers in green."""
+        g = {f"{n}uhcGather{c}Name": {"text": title}}
+        for i, (k, value) in enumerate(lines):
+            at = f"{n}uhcGather{c}Line{i}"
+            g.update(cell(at, k if "\\" in k else f"ui\\uhc\\cost_{k}", value))
+            g[at]["colour"] = [150, 235, 130] if value.startswith("Gatherers") else [255, 255, 255]
+        return g
+    people = STAT + "villager"
+    add("22-inventory", "WOLGuanera", "Peruvians", commands=False, over=town, gadgets={
+        **column(0, "Inventory", ("gold", "640 / 1000 Coin"), (people, "Gatherers 3 / 10")), **column(1, "Autogather", ("gold", "0.5/s Coin"))})
+    add("23-trickle", "Factory", "British", commands=False, over=town, gadgets=column(0, "Autogather", ("gold", "5.5/s Coin")))
     add("24-trickles", "Church", "Italians", commands=False, over=town,
-        gadgets=line("ResourceRate", f'1.2/s {pic("food")}  0.8/s {pic("wood")}  0.5/s {pic("gold")}'))
+        gadgets=column(0, "Autogather", ("food", "1.2/s Food"), ("wood", "0.8/s Wood"), ("gold", "0.5/s Coin")))
+    add("26-herdable", "Sheep", "British", commands=False, gadgets=column(0, "Inventory", ("food", "58 / 300 Food")))
+    add("27-nursery", "LivestockPen", "British", commands=False, over=town, gadgets={
+        **column(0, "Inventory", ("food", "Infinite Food"), (people, "Gatherers 0 / 10")),
+        **column(1, "Nursery", (STAT + "inspiration", "6/10 Sheep"), ("food", "0.6/s Food"))})
     # the age bar while the player advances: a colour per age
     for k, (age, _c) in enumerate(AGES):
         add(f"3{k}-age", "Escopetero", moments={"ageup": True}, gadgets={"titleBarPanel-text2": {"text": f"{k + 1}: {age}"},

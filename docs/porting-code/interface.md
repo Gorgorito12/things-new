@@ -2580,7 +2580,7 @@ Contract: [minUIStats](../porting-to-another-dll.md#minuistats).
 
 Besides the core helpers, it needs: [`datarefs.h`](helpers.md#data-refs), [`progresspie.h`](helpers.md#progress-pie), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringSet` `0x40196F` (36 B), `BStringFromWide` `0x401A12` (40 B), `GadgetLookup` `0x40423C` (16 B), `GadgetLookupAny` `0x404296` (49 B), `GadgetRelease` `0x40431B` (44 B), `BStringAssign` `0x443BB8` (15 B), `GadgetShow` `0x447F7B` (70 B), `GadgetHide` `0x448F13` (57 B), `GadgetMove` `0x44B7D0` (47 B), `IsA` `0x44D7FA` (105 B), `ResListGet` `0x44EFFF` (61 B), `ProtoFlag` `0x45EE02` (53 B), `HoldsResource` `0x45EE8B` (20 B), `MaxHitpointsGetter` `0x480408` (38 B), `LosGetterHead` `0x48206D` (52 B), `UnitActionOfType` `0x485CAC` (16 B), `RateLookupHead` `0x487C45` (16 B), `AttackListFill` `0x487EEE` (24 B), `RegenPlayerHead` `0x4905E1` (16 B), `RegenRateRead` `0x4907FF` (31 B), `UnitCarryCapacity` `0x494503` (16 B), `ActionRangeEntry` `0x4946D6` (55 B), `MaxContained` `0x49EB5A` (17 B), `AutoGatherRateEntry` `0x49EBE4` (8 B), `GadgetRef` `0x4C519C` (27 B), `StackLayoutCall` `0x4C7DB3` (14 B), `MinBlockChoice` `0x4C8276` (11 B), `StackLayout` `0x4C8F49` (675 B), `StackFillReset` `0x4C9458` (42 B), `StackFillCurrent` `0x4C9587` (65 B), `StackFillAppend` `0x4C979A` (27 B), `StatFillHead` `0x4D70ED` (24 B), `StatFillMinGate` `0x4D721B` (76 B), `StatFillRowCap` `0x4D7944` (28 B), `AttackRowName` `0x4D7A2E` (116 B), `AttackRowDamage` `0x4D7AC8` (273 B), `AttackRowTypeIcon` `0x4D7BD9` (126 B), `AttackRowRange` `0x4D7D2A` (120 B), `AttackRowSiege` `0x4D8265` (79 B), `MainResource` `0x4DBEC1` (16 B), `HeldAmount` `0x4E5979` (20 B), `BStringFromId` `0x58EA52` (25 B), `GadgetSetBackground` `0x593B58` (60 B), `PowerUnitActionStore` `0x5F22CA` (54 B), `ActionRawName` `0x5F8FC3` (24 B), `GadgetSetTexture` `0x638823` (16 B), `DrawableSetPath` `0x6388D6` (54 B), `MinResistsUnitGate` `0x698BE2` (26 B), `MinResistsArmorTest` `0x698BFC` (26 B), `AttackRowCold` `0x69B617` (128 B), `AttackRowModifier` `0x69FDDC` (28 B), `AttackRowTyped` `0x69FE1F` (25 B), `AbilityAvailableTest` `0x6EE68C` (118 B), `CurrentUnitRef` `0x6F49B1` (65 B), `ResourceIconText` `0x706EFB` (16 B), `BuildPointsAdd` `0x7ADE95` (16 B), `BuildPointsAddCall` `0x9C4BE3` (30 B), `BuilderFactor` `0x9C4C0C` (26 B), `BuildTickRateHead` `0x9D3D6B` (16 B), `BuildTickScale` `0x9D3D80` (71 B), `BuildTickAdd` `0x9D3DE9` (12 B), `GadgetByName` `0xAB7C2F` (38 B), `PowerUnitActionVtable` `0xB855F4` (4 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringSet` `0x40196F` (36 B), `BStringFromWide` `0x401A12` (40 B), `GadgetLookup` `0x40423C` (16 B), `GadgetLookupAny` `0x404296` (49 B), `GadgetRelease` `0x40431B` (44 B), `BStringAssign` `0x443BB8` (15 B), `GadgetShow` `0x447F7B` (70 B), `GadgetHide` `0x448F13` (57 B), `GadgetMove` `0x44B7D0` (47 B), `IsA` `0x44D7FA` (105 B), `ResListGet` `0x44EFFF` (61 B), `ProtoFlag` `0x45EE02` (53 B), `HoldsResource` `0x45EE8B` (20 B), `MaxHitpointsGetter` `0x480408` (38 B), `LosGetterHead` `0x48206D` (52 B), `UnitActionOfType` `0x485CAC` (16 B), `RateLookupHead` `0x487C45` (16 B), `AttackListFill` `0x487EEE` (24 B), `RegenPlayerHead` `0x4905E1` (16 B), `RegenRateRead` `0x4907FF` (31 B), `UnitCarryCapacity` `0x494503` (16 B), `ActionRangeEntry` `0x4946D6` (55 B), `MaxContained` `0x49EB5A` (17 B), `AutoGatherRateEntry` `0x49EBE4` (8 B), `GadgetRef` `0x4C519C` (27 B), `StackLayoutCall` `0x4C7DB3` (14 B), `MinBlockChoice` `0x4C8276` (11 B), `StackLayout` `0x4C8F49` (675 B), `StackFillReset` `0x4C9458` (42 B), `StackFillCurrent` `0x4C9587` (65 B), `StackFillAppend` `0x4C979A` (27 B), `StatFillHead` `0x4D70ED` (24 B), `StatFillMinGate` `0x4D721B` (76 B), `StatFillRowCap` `0x4D7944` (28 B), `AttackRowName` `0x4D7A2E` (116 B), `AttackRowDamage` `0x4D7AC8` (273 B), `AttackRowTypeIcon` `0x4D7BD9` (126 B), `AttackRowRange` `0x4D7D2A` (120 B), `AttackRowSiege` `0x4D8265` (79 B), `MainResource` `0x4DBEC1` (16 B), `HeldAmount` `0x4E5979` (20 B), `BStringFromId` `0x58EA52` (25 B), `GadgetSetBackground` `0x593B58` (60 B), `PowerUnitActionStore` `0x5F22CA` (54 B), `ActionRawName` `0x5F8FC3` (24 B), `ResourceNameId` `0x60782A` (34 B), `GadgetSetTexture` `0x638823` (16 B), `DrawableSetPath` `0x6388D6` (54 B), `MinResistsUnitGate` `0x698BE2` (26 B), `MinResistsArmorTest` `0x698BFC` (26 B), `AttackRowCold` `0x69B617` (128 B), `AttackRowModifier` `0x69FDDC` (28 B), `AttackRowTyped` `0x69FE1F` (25 B), `AbilityAvailableTest` `0x6EE68C` (118 B), `CurrentUnitRef` `0x6F49B1` (65 B), `ResourceIconText` `0x706EFB` (16 B), `BuildPointsAdd` `0x7ADE95` (16 B), `BuildPointsAddCall` `0x9C4BE3` (30 B), `BuilderFactor` `0x9C4C0C` (26 B), `BuildTickRateHead` `0x9D3D6B` (16 B), `BuildTickScale` `0x9D3D80` (71 B), `BuildTickAdd` `0x9D3DE9` (12 B), `GadgetByName` `0xAB7C2F` (38 B), `PowerUnitActionVtable` `0xB855F4` (4 B).
 
 ### src/features/minuistats.cpp
 
@@ -2933,7 +2933,10 @@ const auto kResourceIcon = reinterpret_cast<ResourceIconFn>(0x00706EFB);
 const auto kHoldsResource = reinterpret_cast<UnitTestFn>(0x0045EE8B);
 using ProtoFlagFn = bool(__thiscall*)(const char* proto, std::int32_t flag);
 const auto kProtoFlag = reinterpret_cast<ProtoFlagFn>(0x0045EE02);
+constexpr std::int32_t kInfiniteString = 11727;  // "Infinite"
 constexpr std::int32_t kInfiniteFlag = 0x24;  // the stock resource row writes "Infinite" for it
+using ResourceNameIdFn = std::int32_t(__thiscall*)(const char* database, std::int32_t resource);
+const auto kResourceNameId = reinterpret_cast<ResourceNameIdFn>(0x0060782A);
 const auto kHeldResource = reinterpret_cast<UnitResourceFn>(0x004DBEC1);
 const auto kHeldAmount = reinterpret_cast<UnitAmountFn>(0x004E5979);
 const auto kHeldInitial = reinterpret_cast<UnitAmountFn>(0x00494503);
@@ -3832,7 +3835,21 @@ struct AttackColumns {
   std::wstring rangeIcon = L"ui\\ingame\\stat_icon_range";
   std::wstring areaIcon = L"ui\\ingame\\stat_icon_area";
   std::wstring rods;                            // rods="uhcFrame-column%d": the lines between the columns
+  std::wstring ownNames;  // ownNames="[string:ID]": attacks with this name have it as their title, not their type's
   std::wstring bonusColour = L"1, 0.71, 0.31";  // of a multiplier in a trait's cell, whose gadget has the traits' colour
+};
+
+// <economyColumns gadget="...uhcGather%d" lines="4" .../>: what a unit holds, a nursery's count and what it gathers by
+// itself, each in a column that the attacks leave free, with the column's title and up to `lines` lines of its own.
+struct EconomyColumns {
+  bool on = false;
+  std::wstring pattern;
+  int lines = 4;
+  std::wstring titles[3] = {L"Inventory", L"Nursery", L"Autogather"};
+  std::wstring gatherersIcon;
+  std::wstring nurseryIcon;
+  std::wstring gatherersColour = L"0.59, 0.92, 0.51";
+  std::vector<TypeFilter*> skip;  // units of these types keep their amounts in the corner, as <amountLine> writes them
 };
 
 // <statColumn gadget="...%d" count="7" side="...%d"/> and its <stat> lines, in order: cell 0 is the first line that has
@@ -3877,6 +3894,7 @@ std::wstring g_amountIcon;   // <amountLine icon="ui\uhc\cost_%s"/>: what the un
 bool g_amountLine = false;
 BigPanel g_big;
 AttackColumns g_columns;
+EconomyColumns g_economy;
 StatColumn g_stats;
 std::vector<TypeFilter*> g_filters;
 std::vector<std::wstring> g_avoid;  // <avoid gadget="..."/>: stock gadgets whose text a row must not cover
@@ -4104,9 +4122,9 @@ bool LoadRows(const std::string& arg) {
     return false;
   }
   std::map<std::string, TypeFilter*> filters;
-  auto typeList = [&](const Element& element) {
+  auto typeList = [&](const Element& element, const char* attribute = "types") {
     std::vector<TypeFilter*> list;
-    if (const std::string* types = Attr(element, "types")) {
+    if (const std::string* types = Attr(element, attribute)) {
       for (const std::string& name : SplitList(*types)) {
         TypeFilter*& filter = filters[Lower(name)];
         if (filter == nullptr) {
@@ -4302,6 +4320,30 @@ bool LoadRows(const std::string& arg) {
       g_stats.lines.push_back(line);
       continue;
     }
+    if (element.tag == "economycolumns") {
+      const std::string* gadget = Attr(element, "gadget");
+      if (gadget == nullptr || gadget->find("%d") == std::string::npos) {
+        uhc::Log(L"minUIStats: %ls: economyColumns needs gadget with %%d; ignored", g_file.c_str());
+        continue;
+      }
+      g_economy.on = true;
+      g_economy.pattern = Wide(Trim(*gadget));
+      g_economy.skip = typeList(element, "skip");
+      if (const std::string* lines = Attr(element, "lines")) {
+        g_economy.lines = (std::max)(1, (std::min)(std::atoi(lines->c_str()), 8));
+      }
+      for (const auto& [name, field] : {std::pair<const char*, std::wstring*>{"inventorytitle", &g_economy.titles[0]},
+                                        {"nurserytitle", &g_economy.titles[1]},
+                                        {"autogathertitle", &g_economy.titles[2]},
+                                        {"gatherersicon", &g_economy.gatherersIcon},
+                                        {"nurseryicon", &g_economy.nurseryIcon},
+                                        {"gathererscolour", &g_economy.gatherersColour}}) {
+        if (const std::string* value = Attr(element, name)) {
+          *field = Wide(Trim(*value));
+        }
+      }
+      continue;
+    }
     const bool columns = element.tag == "attackcolumns";
     if (columns || element.tag == "bigpanelrows") {
       const std::string* gadget = Attr(element, "gadget");
@@ -4318,6 +4360,7 @@ bool LoadRows(const std::string& arg) {
                                           {"rangeicon", &g_columns.rangeIcon},
                                           {"areaicon", &g_columns.areaIcon},
                                           {"rods", &g_columns.rods},
+                                          {"ownnames", &g_columns.ownNames},
                                           {"bonuscolour", &g_columns.bonusColour}}) {
           if (const std::string* value = Attr(element, name)) {
             *field = Wide(Trim(*value));
@@ -4449,9 +4492,12 @@ struct Cell {
 struct Column {
   Gadget name;
   Gadget nameSmall;  // optional: for a title of two words or more that is too long for the name's line
+  Gadget economyName;       // optional: an economy column's own title, as wide as the column
+  Gadget economyNameSmall;  // the same in a smaller font
   Cell damage;
   Cell traits[kCells];
   Cell bonuses[kCells];
+  std::vector<Cell> lines;  // <economyColumns>
 };
 
 struct PanelGadgets {
@@ -4571,6 +4617,17 @@ void ResolvePanel(char* panel) {
       for (int i = 0; i < kCells; ++i) {
         column.traits[i] = NamedCell(panel, base + L"Trait" + std::to_wstring(i));
         column.bonuses[i] = NamedCell(panel, base + L"Bonus" + std::to_wstring(i));
+      }
+      if (g_economy.on) {
+        column.economyName = NamedGadget(panel, Numbered(g_economy.pattern, c) + L"Name");
+        column.economyNameSmall = NamedGadget(panel, Numbered(g_economy.pattern, c) + L"NameSmall");
+      }
+      for (int i = 0; g_economy.on && i < g_economy.lines; ++i) {
+        const Cell line = NamedCell(panel, Numbered(g_economy.pattern, c) + L"Line" + std::to_wstring(i));
+        if (!line.text.valid) {
+          break;
+        }
+        column.lines.push_back(line);
       }
       g_panel.columns.push_back(column);
     }
@@ -5766,28 +5823,55 @@ std::wstring SpecialTitle(std::wstring name) {
   return name;
 }
 
-constexpr int kTitleSize = 12;  // the size of the columns' titles, to measure them
+constexpr int kSmallTitleSize = 0;  // the smaller font, 8, for NameWidth
+constexpr int kTitleSize = 14;  // the size of the columns' titles, 12, and a margin: the game breaks a line that just fits
 bool NameFits(const Gadget& gadget, const std::wstring& name, int size);  // with the unit's name, below
 
+// A column's title, with "+N" after it (`more`): in two smaller lines when it has two words, or a word and that count,
+// and is too long for its line. A first word too long even so ends in a dot: the game would break it in two.
+void SetTitle(Gadget* name, Gadget* small, const std::wstring& title, const std::wstring& more, const std::wstring& tip) {
+  const std::wstring whole = title + more;
+  if (small->valid && whole.find(L' ') != std::wstring::npos && !NameFits(*name, whole, kTitleSize)) {
+    const size_t space = whole.find(L' ');
+    std::wstring word = whole.substr(0, space);
+    while (word.size() > 4 && !NameFits(*small, word, kSmallTitleSize)) {
+      word.resize(word.size() - (word.back() == L'.' ? 2 : 1));
+      word += L'.';
+    }
+    Hide(name);
+    SetText(small, word + whole.substr(space), 0, tip);
+    return;
+  }
+  if (small->valid) {
+    Hide(small);
+  }
+  SetText(name, FitTitle(title, *name) + more, 0, tip);
+}
+
+void HideTitle(Gadget* name, Gadget* small) {
+  for (Gadget* gadget : {name, small}) {
+    if (gadget->valid) {
+      Hide(gadget);
+    }
+  }
+}
+
 void FillColumn(Column* column, int index, const StatRow& row, const std::wstring& more) {
+  HideTitle(&column->economyName, &column->economyNameSmall);
+  for (Cell& line : column->lines) {
+    HideCell(&line);
+  }
   const char* action = row.action;
   const char* damage = Field<const char*>(action, 0x24);
   std::wstring name = row.label;
   if (!name.empty() && name.back() == L':') {
     name.pop_back();
   }
-  const std::wstring title = index < 3 ? ExpandStrings(g_columns.titles[index]) : SpecialTitle(name);
+  // A name of its own says more than the type of its damage: "Anti Ship" does siege damage, but not to buildings.
+  const bool own = index == 3 || (!g_columns.ownNames.empty() && name == ExpandStrings(g_columns.ownNames));
+  const std::wstring title = own ? SpecialTitle(name) : ExpandStrings(g_columns.titles[index]);
   const std::wstring& tip = row.tip;
-  if (column->nameSmall.valid && title.find(L' ') != std::wstring::npos &&
-      !NameFits(column->name, title + more, kTitleSize)) {
-    Hide(&column->name);
-    SetText(&column->nameSmall, title + more, 0, tip);
-  } else {
-    if (column->nameSmall.valid) {
-      Hide(&column->nameSmall);
-    }
-    SetText(&column->name, FitTitle(title, column->name) + more, 0, tip);
-  }
+  SetTitle(&column->name, &column->nameSmall, title, more, tip);
   size_t end = 0;
   const std::wstring picture = IconPicture(row.value, 0, &end);
   SetCell(&column->damage, picture, row.value.substr(0, row.value.find_first_of(L" <")), tip);
@@ -5841,11 +5925,7 @@ void FillColumn(Column* column, int index, const StatRow& row, const std::wstrin
   }
 }
 
-void HideColumn(Column* column) {
-  Hide(&column->name);
-  if (column->nameSmall.valid) {
-    Hide(&column->nameSmall);
-  }
+void HideAttack(Column* column) {
   HideCell(&column->damage);
   for (int i = 0; i < kCells; ++i) {
     HideCell(&column->traits[i]);
@@ -5853,15 +5933,59 @@ void HideColumn(Column* column) {
   }
 }
 
+void HideColumn(Column* column) {
+  HideTitle(&column->name, &column->nameSmall);
+  HideTitle(&column->economyName, &column->economyNameSmall);
+  HideAttack(column);
+  for (Cell& line : column->lines) {
+    HideCell(&line);
+  }
+}
+
+// ---- The economy columns ----
+
+// A column of <economyColumns>: its title and its lines, each with a picture. The help text has every line.
+struct EconomyColumn {
+  std::wstring title;
+  std::vector<std::pair<std::wstring, std::wstring>> lines;  // picture, text
+  std::wstring tip;
+  bool rate = false;  // it takes the rate of the corner's amounts; without it, what the unit holds
+  bool both = false;  // what the unit holds, and the corner's rate is more of it
+};
+
+std::vector<EconomyColumn> EconomyOf(const char* unit, const std::wstring& gatherers);
+bool g_tookHeld = false;  // the columns show what the unit holds, or its rate: the corner leaves it out
+bool g_tookRate = false;
+
+void FillEconomy(Column* column, const EconomyColumn& economy) {
+  HideAttack(column);
+  if (column->economyName.valid) {
+    HideTitle(&column->name, &column->nameSmall);
+    SetTitle(&column->economyName, &column->economyNameSmall, economy.title, L"", economy.tip);
+  } else {
+    SetTitle(&column->name, &column->nameSmall, economy.title, L"", economy.tip);
+  }
+  for (size_t i = 0; i < column->lines.size(); ++i) {
+    if (i < economy.lines.size()) {
+      SetCell(&column->lines[i], economy.lines[i].first, economy.lines[i].second, economy.tip);
+    } else {
+      HideCell(&column->lines[i]);
+    }
+  }
+}
+
 // The selection's attacks, from the rows the stat panel fill writes for it (their values, icons and help texts),
 // each in the column of its damage type; a second one of a type goes to the special column, and "+N" after that
-// column's title counts the ones left out, whose help text the title's has. `mirrored`: FillBigRows ran the fill.
+// column's title counts the ones left out, whose help text the title's has. The economy columns take the ones that are
+// left, from the first. `mirrored`: FillBigRows ran the fill.
 void FillColumns(const char* selection, const char* unit, bool mirrored) {
   if (g_panel.columns.empty()) {
     return;
   }
   const StatRow* shown[kColumns] = {};
   std::vector<const StatRow*> extra;
+  std::wstring gatherers;
+  g_tookHeld = g_tookRate = false;
   if (mirrored || MirrorStatRows(selection)) {
     if (!mirrored) {
       LoadKindStrings();
@@ -5875,6 +5999,9 @@ void FillColumns(const char* selection, const char* unit, bool mirrored) {
       MarkAttacks(unit, &kinds);
     }
     for (const StatRow& row : g_stat) {
+      if (!g_strings.gatherers.empty() && row.label == g_strings.gatherers) {
+        gatherers = row.value;
+      }
       const char* damage = row.action == nullptr ? nullptr : Field<const char*>(row.action, 0x24);
       if (damage == nullptr || row.value.empty() || row.value[0] == L'0') {
         continue;  // no damage to show
@@ -5896,9 +6023,17 @@ void FillColumns(const char* selection, const char* unit, bool mirrored) {
     }
   }
   g_columnUnit = unit;
+  const std::vector<EconomyColumn> economy = EconomyOf(unit, gatherers);
+  size_t next = 0;
   for (int c = 0; c < kColumns; ++c) {
     if (shown[c] == nullptr) {
-      HideColumn(&g_panel.columns[c]);
+      if (next < economy.size() && !g_panel.columns[c].lines.empty()) {
+        (economy[next].rate ? g_tookRate : g_tookHeld) = true;
+        g_tookRate |= economy[next].both;
+        FillEconomy(&g_panel.columns[c], economy[next++]);
+      } else {
+        HideColumn(&g_panel.columns[c]);
+      }
       continue;
     }
     if (c == 3 && !extra.empty()) {
@@ -5911,7 +6046,8 @@ void FillColumns(const char* selection, const char* unit, bool mirrored) {
     }
     FillColumn(&g_panel.columns[c], c, *shown[c], L"");
   }
-  const bool any = std::any_of(std::begin(shown), std::end(shown), [](const StatRow* row) { return row != nullptr; });
+  const bool any =
+      next > 0 || std::any_of(std::begin(shown), std::end(shown), [](const StatRow* row) { return row != nullptr; });
   for (Gadget& rod : g_panel.rods) {
     SetVisible(&rod, any);
   }
@@ -6104,27 +6240,36 @@ void FillStats(const char* unit) {
 // How wide a text of the panel's name font is, in pixels: GDI measures it in the game's own typeface, which the game
 // has registered for its process, at a size whose ascent is known, and the width goes with the ascent the font has on
 // the screen: its size at 768 lines, more on a taller one.
+// The game has no such font at size 8 and draws it with the system's, 11 pixels high at 768 lines: that is size 0 here,
+// measured one pixel higher, because the game breaks a line that just fits.
 int NameWidth(const std::wstring& text, int size) {
-  static HDC dc = nullptr;
-  static int ascent = 0;
-  if (dc == nullptr) {
-    dc = CreateCompatibleDC(nullptr);
+  struct Face {
+    HDC dc = nullptr;
+    int ascent = 0;
+  };
+  static Face faces[2];
+  constexpr int kEm = 200;
+  const bool small = size == 0;
+  Face& face = faces[small ? 1 : 0];
+  if (face.dc == nullptr) {
+    face.dc = CreateCompatibleDC(nullptr);
     LOGFONTW font{};
-    font.lfHeight = -200;
-    font.lfWeight = FW_BOLD;
-    wcsncpy_s(font.lfFaceName, g_name.face.c_str(), _TRUNCATE);
-    SelectObject(dc, CreateFontIndirectW(&font));
+    font.lfHeight = -kEm;
+    font.lfWeight = small ? FW_NORMAL : FW_BOLD;
+    wcsncpy_s(font.lfFaceName, small ? L"Tahoma" : g_name.face.c_str(), _TRUNCATE);
+    SelectObject(face.dc, CreateFontIndirectW(&font));
     TEXTMETRICW metric{};
-    GetTextMetricsW(dc, &metric);
-    ascent = metric.tmAscent;
+    GetTextMetricsW(face.dc, &metric);
+    face.ascent = small ? kEm : metric.tmAscent;
     wchar_t got[LF_FACESIZE] = L"";
-    GetTextFaceW(dc, LF_FACESIZE, got);
-    uhc::Log(L"minUIStats: names measured in %ls (asked %ls), ascent %d", got, g_name.face.c_str(), ascent);
+    GetTextFaceW(face.dc, LF_FACESIZE, got);
+    uhc::Log(L"minUIStats: names measured in %ls (asked %ls), ascent %d", got, font.lfFaceName, face.ascent);
   }
   SIZE extent{};
-  GetTextExtentPoint32W(dc, text.c_str(), static_cast<int>(text.size()), &extent);
+  GetTextExtentPoint32W(face.dc, text.c_str(), static_cast<int>(text.size()), &extent);
   const float lines = static_cast<float>((std::max)(ScreenHeight(), 768)) / 768.0f;
-  return ascent <= 0 ? 0 : static_cast<int>(static_cast<float>(extent.cx) * static_cast<float>(size) * lines / ascent);
+  const float height = static_cast<float>(small ? 12 : size);
+  return face.ascent <= 0 ? 0 : static_cast<int>(static_cast<float>(extent.cx) * height * lines / face.ascent);
 }
 
 bool NameFits(const Gadget& gadget, const std::wstring& name, int size) {
@@ -6242,6 +6387,166 @@ std::wstring Trickles(const char* unit) {
   return out;
 }
 
+// What the fill has just written about the unit's resources: nothing of it for a unit whose amounts the player may not
+// see, so the columns only show what the fill does.
+struct Amounts {
+  std::int32_t unitId = -1;
+  bool held = false;
+  bool trickle = false;  // the rate is the building's own, "Food (<icon>):", not a villager's or an aura's
+  bool other = false;    // it is something else: a nursery's count, or one of those
+  bool several = false;  // it is gatherBoth's row: the unit's other resources, which are held too
+};
+Amounts g_amounts;
+
+void ReadAmounts(const char* unit) {
+  const std::wstring label = ShownText(Field<std::int32_t>(g_panel.panel, kRateLabel));
+  g_amounts.unitId = Field<std::int32_t>(unit, 0x10);
+  g_amounts.held = !ShownText(Field<std::int32_t>(g_panel.panel, kResourceValue)).empty();
+  g_amounts.several = uhc::unitinfo::IsGatherBothRow(unit, label);
+  g_amounts.trickle = !g_amounts.several && label.find(L"(<icon") != std::wstring::npos;
+  g_amounts.other = !label.empty() && !g_amounts.trickle && !g_amounts.several;
+}
+
+std::wstring ResourceDisplayName(const char* database, std::int32_t resource) {
+  const std::int32_t id = kResourceNameId(database, resource);
+  return id < 0 ? L"" : StringById(id);
+}
+
+std::wstring AmountPicture(const char* database, std::int32_t resource) {
+  const char* stock = kResourceIcon(database, resource);
+  if (g_amountIcon.empty() || stock == nullptr) {
+    return stock == nullptr ? L"" : Wide(stock);
+  }
+  std::wstring picture = g_amountIcon;
+  if (const size_t at = picture.find(L"%s"); at != std::wstring::npos) {
+    picture.replace(at, 2, ResourceName(database, resource));
+  }
+  return picture;
+}
+
+// The name of a unit's own gathering, when its data gives it one that says more than that: a mod may call most of them
+// "Autogather gold", whatever they gather, and the lines name the resource.
+std::wstring GatherTitle(const char* unit) {
+  const char* manager = g_trickleReads ? Field<const char*>(unit, 0x58) : nullptr;
+  const char* action = manager == nullptr ? nullptr : kUnitAction(manager, kAutoGather);
+  const char* tactics = action == nullptr ? nullptr : Field<const char*>(action, 4);
+  const char* database = Database();
+  const std::int32_t index = tactics == nullptr ? -1 : Field<std::int32_t>(tactics, 4);
+  std::wstring name;
+  if (index >= 0 && index < Field<std::int32_t>(database, 0x1FDC)) {
+    const std::int32_t id = Field<const std::int32_t*>(database, 0x1FE4)[index];
+    name = id < 0 ? L"" : SpecialTitle(StringById(id));
+  }
+  std::wstring plain;
+  for (const wchar_t c : name) {
+    if (c != L' ' && c != L'-') {
+      plain += static_cast<wchar_t>(towlower(c));
+    }
+  }
+  if (name.empty() || plain.compare(0, 10, L"autogather") == 0) {
+    return ExpandStrings(g_economy.titles[2]);
+  }
+  name[0] = static_cast<wchar_t>(towupper(name[0]));  // "all resources" in the data
+  return name;
+}
+
+// "58 / 300 Food" per resource the unit holds: all of them with gatherBoth, else its main one as the fill does.
+void HeldLines(const char* unit, EconomyColumn* out) {
+  const char* database = Database();
+  const std::int32_t main = kHeldResource(unit);
+  if (main < 0) {
+    return;
+  }
+  if (kProtoFlag(Field<const char*>(unit, 0x5C), kInfiniteFlag)) {
+    const bool several = uhc::unitinfo::GathersSeveral(unit);
+    for (std::int32_t r = 0; r < Resources(database); ++r) {
+      if (r == main || (several && kHeldAmount(unit, r) > 0.0f)) {
+        out->lines.emplace_back(AmountPicture(database, r),
+                                StringById(kInfiniteString) + L" " + ResourceDisplayName(database, r));
+      }
+    }
+    return;
+  }
+  std::wstring both;
+  const bool all = uhc::unitinfo::GatherBothInventory(unit, IconSize(), &both);
+  for (std::int32_t r = 0; r < Resources(database); ++r) {
+    const int amount = all || r == main ? static_cast<int>(std::ceil(kHeldAmount(unit, r))) : 0;
+    if (amount <= 0 && (all || r != main)) {
+      continue;
+    }
+    const int most = static_cast<int>(kHeldInitial(unit, r) + 0.5f);
+    out->lines.emplace_back(AmountPicture(database, r),
+                            std::to_wstring(amount) + (most > 0 ? L" / " + std::to_wstring(most) : L"") + L" " +
+                                ResourceDisplayName(database, r));
+  }
+}
+
+void RateLines(const char* unit, EconomyColumn* out) {
+  const char* manager = g_trickleReads ? Field<const char*>(unit, 0x58) : nullptr;
+  const char* action = manager == nullptr ? nullptr : kUnitAction(manager, kAutoGather);
+  const char* database = Database();
+  for (std::int32_t r = 0; action != nullptr && r < Resources(database); ++r) {
+    const float rate = kTrickle(action, r);
+    if (rate > 0.001f) {
+      out->lines.emplace_back(AmountPicture(database, r), CellNumber(rate) + L"/s " + ResourceDisplayName(database, r));
+    }
+  }
+}
+
+// The columns a unit fills besides its attacks: what it holds with its gatherers, a nursery's count, and what it gathers
+// by itself (under the nursery's count when it is one). None for the types of skip=.
+std::vector<EconomyColumn> EconomyOf(const char* unit, const std::wstring& gatherers) {
+  std::vector<EconomyColumn> out;
+  const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
+  if (!g_economy.on || proto == nullptr || Database() == nullptr || g_amounts.unitId != Field<std::int32_t>(unit, 0x10)) {
+    return out;
+  }
+  for (const TypeFilter* filter : g_economy.skip) {
+    if (filter->id >= 0 && kProtoIsType(proto, filter->id)) {
+      return out;
+    }
+  }
+  EconomyColumn held;
+  held.both = g_amounts.several;
+  if (g_amounts.held) {
+    HeldLines(unit, &held);
+  }
+  if (!gatherers.empty()) {
+    std::wstring label = g_strings.gatherers;
+    label.resize(label.find_last_not_of(L": ") + 1);
+    held.lines.emplace_back(g_economy.gatherersIcon,
+                            L"<color=" + g_economy.gatherersColour + L">" + label + L" " + gatherers + L"</color>");
+  }
+  if (!held.lines.empty()) {
+    held.title = ExpandStrings(g_economy.titles[0]);
+    out.push_back(held);
+  }
+  EconomyColumn own;
+  own.rate = true;
+  std::wstring count;
+  std::wstring countTip;
+  if (g_amounts.other && uhc::unitinfo::NurseryCount(unit, &count, &countTip)) {
+    own.title = ExpandStrings(g_economy.titles[1]);
+    own.lines.emplace_back(g_economy.nurseryIcon, count);
+    RateLines(unit, &own);
+  } else if (g_amounts.trickle) {
+    own.title = GatherTitle(unit);
+    RateLines(unit, &own);
+  }
+  if (!own.lines.empty()) {
+    out.push_back(own);
+  }
+  for (EconomyColumn& column : out) {
+    for (const auto& [picture, text] : column.lines) {
+      column.tip += (column.tip.empty() ? column.title + L"\n" : L"\n") + StripMarkup(text);
+    }
+    if (column.rate && !countTip.empty()) {
+      column.tip += L"\n" + countTip;
+    }
+  }
+  return out;
+}
+
 // What the unit holds and what it gathers, pays or gets, which the fill writes in two pairs of label and value: all in
 // the rate's value, one line. Right after a fill, never twice on the same texts.
 void JoinAmounts(const char* unit) {
@@ -6257,10 +6562,18 @@ void JoinAmounts(const char* unit) {
     const std::wstring all = Trickles(unit);
     rates = all.empty() ? rates : all;
   }
-  if (!rates.empty()) {
+  if (g_tookHeld) {
+    line.clear();
+  }
+  if (!rates.empty() && !g_tookRate) {
     line += (line.empty() ? L"" : L"   ") + rates;
   }
   if (line.empty()) {
+    for (const std::int32_t handle : {held, rate}) {
+      if ((g_tookHeld || g_tookRate) && ValidHandle(handle)) {
+        kGadgetHide(Manager(), handle);
+      }
+    }
     return;
   }
   Gadget value;
@@ -6426,7 +6739,7 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
   const std::int32_t bigIndex = g_stackReads ? Field<std::int32_t>(panel, kStackBigIndex) : 0;
   const ULONGLONG now = GetTickCount64();
   if (unitId == g_lastUnitId && count == g_lastCount && stacks == g_lastStacks && bigIndex == g_lastBigIndex &&
-      now - g_lastTick < kRefreshMs) {
+      now - g_lastTick < kRefreshMs && !(minimizedBlock && g_economy.on && unit != nullptr && g_amounts.unitId != unitId)) {
     // The panel's own fill wrote its original rows and labels again: the key's texts go back over them.
     if (minimizedBlock) {
       g_busy = true;
@@ -6516,6 +6829,9 @@ void __stdcall MinUiTail(char* panel, const char* selection, const char* unit, b
     }
   }
   if (selected) {
+    if (minimizedBlock) {
+      ReadAmounts(unit);
+    }
     FillColumns(selection, unit, mirrored);
   } else {
     for (Column& column : g_panel.columns) {
@@ -6579,6 +6895,10 @@ Outcome ApplyMinUiStats(const Config& config) {
                                 &sites::kDrawableSetPath})) {
     Log(L"minUIStats: a gadget's picture cannot be set; <attackColumns> and <statColumn> off");
     g_columns.on = g_stats.on = false;
+  }
+  if (g_economy.on && (!g_columns.on || !g_amountLine || !VerifyAll("minUIStats", {&sites::kResourceNameId}))) {
+    Log(L"minUIStats: <economyColumns> needs <attackColumns>, <amountLine> and the resources' names; off");
+    g_economy.on = false;
   }
   if (!g_name.strip.empty() && !VerifyAll("minUIStats", {&sites::kGadgetMove})) {
     Log(L"minUIStats: the names cannot be moved; <unitName strip> off");
@@ -6751,7 +7071,7 @@ Contract: [minUILayout](../porting-to-another-dll.md#minuilayout).
 
 Besides the core helpers, it needs: [`datarefs.h`](helpers.md#data-refs), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
 
-Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `SelectionOfGame` `0x4051B6` (14 B), `UiFindAnywhere` `0x433A2C` (14 B), `BStringAssign` `0x443BB8` (15 B), `DrawableSetTexture` `0x445060` (47 B), `GadgetSetRect` `0x4481BC` (46 B), `GadgetMove` `0x44B7D0` (47 B), `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `MapViewInset` `0x44FBEA` (48 B), `CommandPanelShow` `0x454394` (18 B), `ShipmentShare` `0x465A33` (97 B), `AgeBarCut` `0x465DEE` (122 B), `ButtonSetStates` `0x5BE665` (87 B), `DrawableSetPath` `0x6388D6` (54 B), `NoticePlace` `0x8C1BB8` (65 B).
+Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `SelectionOfGame` `0x4051B6` (14 B), `UiFindAnywhere` `0x433A2C` (14 B), `BStringAssign` `0x443BB8` (15 B), `DrawableSetTexture` `0x445060` (47 B), `GadgetSetRect` `0x4481BC` (46 B), `GadgetMove` `0x44B7D0` (47 B), `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `MapViewInset` `0x44FBEA` (48 B), `CommandPanelShow` `0x454394` (18 B), `GadgetUpdate` `0x460D60` (56 B), `ShipmentShare` `0x465A33` (97 B), `AgeBarCut` `0x465DEE` (122 B), `ButtonSetStates` `0x5BE665` (87 B), `DrawableSetPath` `0x6388D6` (54 B), `NoticePlace` `0x8C1BB8` (65 B).
 
 ### src/features/minuilayout.cpp
 
@@ -6785,7 +7105,8 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 //   box, the history's frame and the lines that show already are moved, and only when the column appears or goes.
 // - The gadgets named on the cfg line (default unitselectionpanel and commandpanel2) are hidden while nothing is
 //   selected ([0x4051B6(game)+8] = 0), and the command panel also while no selected unit is the shown player's (it
-//   would be an empty strip: the game gives no buttons for another player's units or nature's), from Direct3D's Present like techGadgets, so also while paused. The key shows
+//   would be an empty strip: the game gives no buttons for another player's units or nature's; an empty native
+//   socket has nativePreview's), from Direct3D's Present like techGadgets, so also while paused. The key shows
 //   again only what it hid itself: a gadget the engine hides (a cinematic, the home city) stays hidden. The match
 //   screen shows the command panel again on every update (0x4543A1): that call is redirected.
 // - {uhcVillagerPop} and {uhcMilitaryPop}: the population of the shown player's units of type AbstractVillager
@@ -6814,6 +7135,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Se
 #include "../worldtick.h"
 
 extern "C" {
+bool __stdcall UhcNpChooserPreview(const char* unit);  // nativepreview.cpp: false with that key off
 void UhcMapViewInset();  // hooks/minuilayout_hooks.asm
 void UhcNoticePlace();
 bool __stdcall UhcMinLayoutOn();
@@ -6855,6 +7177,7 @@ using ProtoIsTypeFn = bool(__thiscall*)(const char* proto, std::int32_t type);
 using BStringAssignFn = void(__thiscall*)(wchar_t** self, const void* source, std::int32_t, std::int32_t);
 using BStringFromWideFn = void*(__thiscall*)(wchar_t** self, const wchar_t* text);
 using BStringFreeFn = void(__thiscall*)(wchar_t** self);
+using UpdateGadgetFn = void(__thiscall*)(void* manager, std::int32_t handle);
 using ShipmentShareFn = float(__thiscall*)(const char* player);  // 0 to 1, the stock bar's own share
 const auto kSelectionOfGame = reinterpret_cast<SelectionOfGameFn>(0x004051B6);
 const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
@@ -6863,6 +7186,7 @@ const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
 const auto kBStringAssign = reinterpret_cast<BStringAssignFn>(0x00443BB8);
 const auto kBStringFromWide = reinterpret_cast<BStringFromWideFn>(0x00401A12);
 const auto kBStringFree = reinterpret_cast<BStringFreeFn>(0x004010CA);
+const auto kUpdateGadget = reinterpret_cast<UpdateGadgetFn>(uhc::sites::kGadgetUpdate.va);
 const auto kShipmentShare = reinterpret_cast<ShipmentShareFn>(0x00465A33);
 
 template <typename T>
@@ -6878,7 +7202,7 @@ struct Named {
   DWORD lastLookup = 0;
   bool looked = false;
   bool hiddenByKey = false;
-  bool ownOnly = false;  // the command panel: only with a unit of the shown player selected
+  bool ownOnly = false;  // the command panel: only with a unit of the shown player selected, or a previewed socket
 
   std::int32_t Resolve() {
     if (handle != 0 && uhc::ui::Gadget(handle, uhc::ui::kAnyGadget) != nullptr) {
@@ -6948,6 +7272,19 @@ bool OwnUnitSelected(const char* game, const char* selection) {
   return false;
 }
 
+// True if a selected unit gets nativePreview's read-only buttons in the command panel.
+bool PreviewSelected(const char* game, const char* selection) {
+  const char* entries = Field<const char*>(selection, 0x04);
+  const std::int32_t count = Field<std::int32_t>(selection, 0x08);
+  for (std::int32_t i = 0; entries != nullptr && i < count && i < kMaxUnits; ++i) {
+    const std::int32_t id = Field<std::int32_t>(entries + i * 12, 0x08);
+    if (id >= 0 && UhcNpChooserPreview(kUnitById(World(game), id))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void ApplySelection() {
   const char* game = Game();
   if (World(game) == nullptr || uhc::ui::Manager() == nullptr || !UhcMinLayoutOn()) {
@@ -6955,7 +7292,7 @@ void ApplySelection() {
   }
   const char* selection = kSelectionOfGame(game);
   const bool any = selection != nullptr && Field<std::int32_t>(selection, 0x08) > 0;
-  const bool own = any && OwnUnitSelected(game, selection);
+  const bool own = any && (OwnUnitSelected(game, selection) || PreviewSelected(game, selection));
   for (Named& gadget : g_gadgets) {
     const bool selected = gadget.ownOnly ? own : any;
     const std::int32_t handle = gadget.Resolve();
@@ -6970,6 +7307,8 @@ void ApplySelection() {
       gadget.hiddenByKey = false;
       if (state == 0) {
         uhc::ui::Show(handle, true);
+        // Stock updates a panel once a second, and only while it shows: until then this one would have no buttons.
+        kUpdateGadget(uhc::ui::Manager(), handle);
       }
     } else {
       continue;
@@ -7479,7 +7818,7 @@ Outcome ApplyMinUiLayout(const Config& config) {
     gadget.ownOnly = _stricmp(gadget.name.c_str(), kCommandPanel) == 0;
   }
   if (!ui::VerifyUiGadgets("minUILayout") || !ui::VerifyUiShow("minUILayout") ||
-      !VerifyAll("minUILayout", {&sites::kMapViewInset, &sites::kCommandPanelShow, &sites::kUiFindAnywhere,
+      !VerifyAll("minUILayout", {&sites::kMapViewInset, &sites::kCommandPanelShow, &sites::kGadgetUpdate, &sites::kUiFindAnywhere,
                                  &sites::kSelectionOfGame, &sites::kUnitById, &sites::kPlayerById, &sites::kIsA,
                                  &sites::kBStringAssign})) {
     return Outcome::kFailed;
