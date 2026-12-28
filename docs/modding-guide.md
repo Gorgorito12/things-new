@@ -17218,7 +17218,8 @@ of ours is needed.
   already gives and costs half (5 population for 50 wood, 600 hitpoints, against 10, 100 and 1200), so nothing else was changed. In a
   row the houses snap 3 m apart and overlap as the normal ones do.
 - **Where they can stand:** WoL's rule for tents (`tent.xml`) keeps them 50 m away from your own Town Center, and the copies keep it.
-  For the house to follow the rule of the normal houses, its `<PlacementFile>` is `buildingsmall.xml`.
+  For the house to follow the rule of the normal houses, its `<PlacementFile>` is `buildingsmall.xml`; for the stable and the barracks it
+  is `buildinglarge.xml`. This rule decides what an AI can do: see "The AI" below.
 - **Why new units:** a civilization can have another look of the same building only through its anim file, and that file belongs to
   Colombia. With units of their own, nothing of Colombia's is touched.
 - **Building stages:** one model of its own for each building and each look, as the game's own houses, stables and barracks have. At 0 and
@@ -17227,14 +17228,41 @@ of ours is needed.
   finished one of the game, so the scaffold of a house reaches 1.8 m past its 3 x 3 ground (1.3 m past the 4 x 4 of a normal house).
 - **The band on the canvas** is in the owner's colour, as on the Colombian tents.
 - **Damage:** 4 impact points a building (3 in each look of the house), with 4 or 5 loose pieces a point. The canvas burns through where they fall.
-- **Cards:** the three cards that change `Barracks2` by name also change the Cuban barracks. The AI scripts name buildings one by one,
-  so an AI that plays Cuba needs the three new names.
+- **Repair:** with the building's own hammer button. The holes close as the hitpoints come back. A villager sent to a damaged tent does not repair
+  it, as with any building of the game.
+- **Cards:** the three cards that change `Barracks2` by name also change the Cuban barracks.
+- **The AI:** `AI4\aiWoLMain.xs` names buildings one by one, so the Cuban civilization needs the three new names in `initEcon`: `gHouseUnit =
+  cUnitTypeWoLCubanTentHouse;`, `gStableUnit = cUnitTypeWoLCubanTentStable;` and `gBarracksUnit = cUnitTypeWoLCubanTentBarracks;`. With only
+  that, the AI builds the houses, in a ring 50 m from its Town Center, and never a stable or a barracks: it looks for a place in its base, and
+  the 50 m of `tent.xml` leave none. With `buildinglarge.xml` in the `<PlacementFile>` of both it builds them. The pack changes neither.
 - **Tested in WoL (2026-12-28, single player, with a stand-in civilization because the Cuban one is not in the files):** placed and
   built by a villager from the first stage to the finished tent; both players' colours; attacked by infantry and by cannons; repaired; the collapse; a
   unit trained in each; villagers walk around them; fog of war; the two Colombian tents, which look as before. A German AI played a skirmish with
-  the pack on. The house was tried
+  the pack on, and two more with the three names above in its script: 15 houses and no stable or barracks in 25 minutes with `tent.xml`; with
+  `buildinglarge.xml` a barracks in minute 10 and a stable in minute 12, and no script error in either. The houses, stables and barracks of the other
+  civilizations and Colombia's look the same with the pack and without it, in captures from the same place. The house was tried
   the same way: the three looks and their stage, a stable, a barracks and a house left half built and destroyed by cannons, a row of six beside a row of normal houses, torches and cannons, the population in a
-  skirmish. Not tested: multiplayer, and an AI that builds them.
+  skirmish. Not tested: multiplayer.
+
+![Settlers build the five Cuban tents](media/cubanTentsBuild-wol.gif)
+
+*WoL with the pack. Settlers of the first player build the stable (left), the barracks (right) and three houses, each with another look. Watch
+the half-raised tent inside the scaffold before each one is finished. GIF at 2.2 times the speed.*
+[Full video (MP4)](media/cubanTentsBuild-wol.mp4).
+
+![The same orders with the Colombian tents](media/cubanTentsBuild-wol-control.gif)
+
+*Control: the pack removed, the same map and places, with WoL's Colombian stable, barracks and houses. Vivanderas build them, because in WoL
+the settlers of Colombia have no button for the tents and its soldiers do.* [Full video (MP4)](media/cubanTentsBuild-wol-control.mp4).
+
+![Five Falconets destroy the Cuban tents](media/cubanTentsDamage-wol.gif)
+
+*The same five under the fire of five Falconets, one on each. The canvas burns through where the pieces come off, the houses fall first (600
+hitpoints) and the stable and the barracks after them (1250). GIF at 5.4 times the speed.* [Full video (MP4)](media/cubanTentsDamage-wol.mp4).
+
+![Five Falconets destroy the Colombian tents](media/cubanTentsDamage-wol-control.gif)
+
+*Control: the pack removed, the same cannons on the Colombian tents.* [Full video (MP4)](media/cubanTentsDamage-wol-control.mp4).
 
 ### Aura rings
 

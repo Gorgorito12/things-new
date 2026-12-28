@@ -55,7 +55,9 @@ What it changes
 
 To know
 -------
-- The AI scripts name buildings one by one. An AI that plays Cuba needs the three new names in them.
+- The AI scripts name buildings one by one. An AI that plays Cuba needs the three new names in them. It also needs
+  buildinglarge.xml in the <PlacementFile> of the stable and the barracks: with the 50 m of tent.xml it finds no place
+  for them in its base. The guide has the lines.
 - WoL does not let the Colombian tents be built within 50 metres of your own Town Center (data\placementrules, tent.xml),
   and the copies keep that rule, the house too. To place the Cuban house like any house, change its <PlacementFile> to
   buildingsmall.xml.

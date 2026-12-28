@@ -48,7 +48,7 @@
  "hashes": {
   "apply_fix.py": "a834e1d37b4d3dcfade2803e44c29382a933640e9f3cdfff0fe71060b82ee197",
   "originals.json": "8d6669b51f82c57da224716e99505e16645cd57b0e3d66f2236f622fa0aa7413",
-  "README.txt": "2298873163f8e58bd29209d63b386ec4345473a2de06791e71765997ecc3dd7d",
+  "README.txt": "9e5edfe896c4e558221fe93cb0ec2e0b643cbbae778856a8ee5f5b71588fa3eb",
   "MANUAL.md": "2598eac26f8d583dc1d50aa531bfae60d1cf9f0f854e7367066db3f3e07f026a",
   "files/art/War of the Triple Alliance/Buildingsets/Cuban/cuban_tent_barracks/cuban_campfire.ddt": "26ec8f72bd52beb645cc8b270960559d0f7beb2b273a8c56d8d4fe2b08bdf2cf",
   "files/art/War of the Triple Alliance/Buildingsets/Cuban/cuban_tent_barracks/cuban_tent_barracks.ddt": "af2e1007d7cb4ff082016cbe723a1df044887ee8a707f82e281fbf660c6779c2",
@@ -123,5 +123,5 @@
   "files/data/physics/cuban_tent_house_c.shp": "e109ba8aebef78d2094961292232fa5a34bae44d7e9a50c4f5fe91bd59acb763",
   "files/data/physics/cuban_tent_stable.shp": "a0540c4d8694a3a74558ec45edb62abff9c865c981d6d57d5ea5659d0f6e6637"
  },
- "size": 5255893
+ "size": 5256075
 }
