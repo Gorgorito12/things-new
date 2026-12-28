@@ -21,6 +21,7 @@ The zip holds one folder, UHC-<version>/, with:
   art/ui/uhc/health_overheal.ddt  the orange end of the portrait HP bar (tools/bars, overhealHitpointBars)
   art/ui/uhc/pie/pie_00.ddt ... pie_31.ddt  the small progress pie after a panel row (tools/pie, nurseryFactor)
   art/ui/uhc/badges/3x_hc_icon.ddt ... 9x_hc_icon.ddt  the card badges x3 to x9 (tools/badges, cardCountBadges)
+  art/ui/uhc/pages/next.ddt, back.ddt  the page arrows of the command panel (tools/pages, commandPages)
   art/ui/uhc/stat_icon_launchpoints.ddt  the cannon of an attack row's "x6" (tools/icons, multiLaunchpoint)
   dxvk/d3d9.dll, dxvk/LICENSE.txt   DXVK 3.1.1 (32-bit) and its zlib license, for rendererOption
   LICENSE.txt
@@ -222,6 +223,8 @@ art\\ui\\uhc\\pie holds the 32 frames of the small progress pie nurseryFactor pu
 Without it the pie is drawn over the unit's portrait instead.
 art\\ui\\uhc\\stat_icon_launchpoints.ddt is the cannon multiLaunchpoint shows before "x6" in a
 building's attack row (its launch points): copy it to the game's art\\ui\\uhc (every player).
+art\\ui\\uhc\\pages holds the two arrows commandPages turns the pages of the command panel with: copy
+the folder to the game's art\\ui\\uhc (every player who wants it). Without it there are no pages.
 
 A uhc.cfg written by the patcher is read as it is (basePop=500 and // comments are
 accepted). Keys that this DLL does not implement are logged in UHC.log and ignored.
@@ -419,6 +422,8 @@ techGadgets <Tech> <GadgetAfter> [<GadgetBefore>]   (repeatable) a gadget of the
 cultureUI [file.xml]          the minimised in-game interface takes textures by the player's civ
                               and by tech stages (data\\uhc\\cultureui.xml); a texture X is drawn
                               as X_<suffix> where art\\ui\\ingame\\X_<suffix>.ddt exists
+commandPages [log]            command buttons that do not fit share rows, and with more buttons than
+                              cells they go in pages, with an arrow in the last cell
 ageUpTitles [log] [file.xml]  the title of the age-up windows by the player's civ or culture
                               (data\\uhc\\ageuptitles.xml, a <Title age civs cultures string> per title)
 showButtonHotkeys [log]       train, build and unit mode buttons show their hotkey in the top-left corner
@@ -686,6 +691,8 @@ def main_dinput8(argv, force):
             z.write(frame, f"{top}/art/ui/uhc/pie/{frame.name}")
         for badge in sorted((ROOT / "tools" / "badges").glob("*.ddt")):
             z.write(badge, f"{top}/art/ui/uhc/badges/{badge.name}")
+        for arrow in sorted((ROOT / "tools" / "pages").glob("*.ddt")):
+            z.write(arrow, f"{top}/art/ui/uhc/pages/{arrow.name}")
         for icon in sorted((ROOT / "tools" / "icons").glob("*.ddt")):
             z.write(icon, f"{top}/art/ui/uhc/{icon.name}")
         z.writestr(f"{top}/dxvk/d3d9.dll", dxvk_dll)
@@ -729,6 +736,8 @@ def main(argv):
             z.write(frame, f"{top}/art/ui/uhc/pie/{frame.name}")
         for badge in sorted((ROOT / "tools" / "badges").glob("*.ddt")):
             z.write(badge, f"{top}/art/ui/uhc/badges/{badge.name}")
+        for arrow in sorted((ROOT / "tools" / "pages").glob("*.ddt")):
+            z.write(arrow, f"{top}/art/ui/uhc/pages/{arrow.name}")
         for icon in sorted((ROOT / "tools" / "icons").glob("*.ddt")):
             z.write(icon, f"{top}/art/ui/uhc/{icon.name}")
         z.writestr(f"{top}/dxvk/d3d9.dll", dxvk_dll)

@@ -127,6 +127,7 @@ NEEDS = {
     "overhealHitpointBars": [{"kind": "art"}],
     "nurseryFactor": [{"kind": "art"}],
     "cardCountBadges": [{"kind": "art"}],
+    "commandPages": [{"kind": "art"}],
     "sliderArt": [_pack("changelog-box", optional=True, why="the latest changes box, whose thin scroll bar uses it")],
     "wheelScrollsText": [_pack("changelog-box", optional=True, why="a text with a scroll bar on the home screen")],
     "multiLaunchpoint": [{"kind": "art"}],

@@ -181,7 +181,8 @@ The hooks are MASM files in `src/hooks/`.
   - `canresearch.*`, `AddCanResearchFilter`: the can-research test's head (0x4C6968);
   - `techrollover.*`, `AddTechRolloverLine`: the only exit of the tech rollover builder 0x4C737C (0x4C78F3), for the
     command, native and trade route panels;
-  - `panelbuttons.*`, `AddPanelButtonFilter`: each button the command panel lays out (0x462317);
+  - `panelbuttons.*`, `AddPanelButtonFilter`: each button the command panel lays out (0x462317), and
+    `SetPanelButtonLayout`: where it goes;
   - `rofreads.*`, `AddRofFilter`: the five reads of an attack's tactics ROF (0x48A821, 0x48A99A, 0x48EA0C, 0x48F8B5,
     0x4A1189);
   - `ghostobservers.*`, `AddGhostObserver`: the update of a building's placement ghost (0x96E4E7);
@@ -9733,6 +9734,52 @@ A name that is in no data is logged once.
 
 **Why it is safe.** Only the text of two gadgets changes, and nothing of the simulation reads it. The calls run when a
 window opens, never per frame. A bad line of the file is left out at startup, with its line number in the log.
+
+### commandPages
+
+**Why it exists.** The command panel is a grid of 3 rows of 6 cells, or 4 beside a big button. The refresh FUN_0046188E
+gives each group of a unit's buttons (the `page` of its entries in the proto) rows of its own, and a button whose row the
+layout file has not is dropped without a word. So a building with four groups lost the last one even with ten cells free.
+Asked for by Punchline of the WoL team (2026-12-28), as a second page behind an arrow. <!-- private -->
+
+**Two passes.** The refresh has one caller, 0x4614D9, and the key redirects that call:
+1. It runs the stock refresh, and the shared hook on each button (0x462317, `SetPanelButtonLayout` in `panelbuttons.h`)
+   only counts. When every button got a cell, that is the panel: nothing moved and nothing else runs.
+2. When one did not, a plan says the cell of each button. If they are no more than the cells, neighbouring groups share a
+   row, the shortest pair first and the lowest of equals, until the rows are enough; if that is not enough the buttons
+   follow one another. If they are more, they go in pages, the last cell of each for the arrow.
+3. The grid is hidden again (0x46163F, what the caller runs before) and the refresh runs a second time in the same frame.
+   The hook writes the planned row `[ui+308h]` and column `[esp+1Ch]`, from which the stock code takes the cell, the row's
+   name and the age mark; a button of another page leaves through 0x46268A, the loop's next entry.
+
+**The arrow** is the first button of another page, with its picture, commands and rollover changed. So it is an ordinary
+button of the grid, and lights up and clicks as the others. Its command is `uhcCommandPage(1)`, shift + click `(-1)`. The
+command only changes the page and makes the panel's own clock (1000 ms, `[owner+0B0h]`) due, so the panel is drawn again
+on the next update.
+
+**What the stock code notes before that point** has to follow the button:
+- the recharge pie of an ability: a bit per cell at `[ui+310h]` and the abilities' IDs in cell order at `[ui+31Ch]`. The
+  key notes them again for the cells it gives, and drops those of other pages;
+- the cell of command 35h, `[ui+2ECh]`;
+- the row's name, written by the first button of each group (`[esp+45h]`). With several groups in a row it is the name of
+  the row's first button.
+
+**A unit's modes** (limber and bombard) are drawn on the same grid after the buttons, by FUN_00996A04. Its head and its read
+of a cell (0x996D0B) are hooked: the modes are counted too, and in pages they keep the cells beside the arrow.
+
+**Big buttons.** The stock code leaves the last two columns free only for some Town Centers. Another building with a big
+button had it drawn over the buttons under it, so the key compares the rectangles and uses the columns that are left.
+
+**What does not count.** Entries of page 255, where the data puts what only the AI is to use, so that it falls off the
+grid; and an entry with no picture, which only takes up a cell. In a plan both are left out.
+
+**The page** stays while the selection is the same units or some of them, so it does not turn when one of a group dies.
+Another selection starts on page 1.
+
+**Hotkeys** of the buttons of another page work, because they run a command on the selection and never look at the grid.
+
+**Why it is safe.** It is the local player's panel: nothing reaches the simulation or the network. A selection that fits
+costs one comparison per button; only one that does not pays for the second pass.
 
 ### lowHitpointHeal
 

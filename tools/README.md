@@ -145,7 +145,8 @@ prints its SHA-256 too. The aura rings of `tools/rings` go in `art/effects/uhc_r
 `tools/bars/health_overheal.ddt` in `art/ui/uhc/` (the orange end of the portrait HP bar, `overhealHitpointBars`),
 the 32 frames of `tools/pie/` in `art/ui/uhc/pie/` (the small progress pie after `nurseryFactor`'s panel row), and
 `tools/badges/` in `art/ui/uhc/badges/` (the card badges x3 to x9 of `cardCountBadges`, which `make_badges.py` draws
-from the game's x2 with the texture code of aoe3-blender-tools).
+from the game's x2 with the texture code of aoe3-blender-tools). `tools/pages/` goes in `art/ui/uhc/pages/`: the arrows of
+`commandPages`, 64 x 64, uncompressed.
 
 `dxvk/d3d9.dll` and `dxvk/LICENSE.txt` are DXVK 3.1.1's x32 `d3d9.dll` and its zlib license, for `rendererOption`. They
 are not in git: the script reads them from `rea/vendor/dxvk-3.1.1/` (gitignored), or the folder given with `--dxvk`

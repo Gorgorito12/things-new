@@ -181,6 +181,7 @@ set(UHC_SOURCES
   src/features/techgadgets.cpp
   src/features/cultureui.cpp
   src/features/ageuptitles.cpp
+  src/features/commandpages.cpp
   src/features/incomerates.cpp
   src/features/gatherboth.cpp
   src/features/nurseryfactor.cpp
@@ -264,6 +265,7 @@ set(UHC_SOURCES
   src/hooks/abilityslot_hooks.asm
   src/hooks/cultureui_hooks.asm
   src/hooks/ageuptitles_hooks.asm
+  src/hooks/commandpages_hooks.asm
   src/hooks/actiontag_hooks.asm
   src/hooks/buildgather_hooks.asm
   src/hooks/ai_hooks.asm

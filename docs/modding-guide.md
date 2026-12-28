@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-12-28 10:20 | [`commandPages`](#commandpages) | Added. A building or unit with more kinds of buttons than rows lost some of them: groups of buttons now share a row when that makes room, and with more buttons than cells the last cell is an arrow to the next page. | The arrow, `art\ui\uhc\pages` of the release: without it buttons still share rows, with no pages. |
 | Monday 2026-12-28 08:39 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:35 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
@@ -12998,6 +12999,7 @@ What the panels and the fog of war show.
 | [`overlappingGroups`](#overlappinggroups) | A unit can be in several control groups at once: adding it to a group no longer takes it out of its others. A check box of the options menu, off until the player ticks it; it takes effect at once. | **new** | The check box: `wol-fixes/control-groups`. | confirmed (single player, UI) |
 | [`cultureUI`](#cultureui) | The minimised in-game interface takes its own textures per family of civs, and others again from the Great War: `X_as.ddt` beside `X.ddt` restyles texture X for the Asian family. | **new** | The art, one `.ddt` per texture and family (`<texture>_<family>[_gw].ddt`, from aoe3-blender-tools' templates), and `data\uhc\cultureui.xml` with the nine families: `wol-fixes/culture-ui/`. | confirmed (single player, UI, test colours) |
 | [`ageUpTitles`](#ageuptitles) | The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. A civ's own title wins over its culture's. | **new** | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. | confirmed (single player, UI) |
+| [`commandPages`](#commandpages) | A building or unit with more kinds of buttons than rows lost some of them: groups of buttons now share a row when that makes room, and with more buttons than cells the last cell is an arrow to the next page. | **new** | The arrow, `art\ui\uhc\pages` of the release: without it buttons still share rows, with no pages. | confirmed (single player, UI) |
 | [`showButtonHotkeys`](#showbuttonhotkeys) | Each train, build and unit mode button (Limber, Bombard) shows its hotkey in its top-left corner, as DE does: the key the button's tooltip names, WoL's keymap and the player's own changes included. | **new** | Nothing. | confirmed (single player, UI) |
 | [`civSpecificTechText`](#civspecifictechtext) | The culture blocks of a text, `{E^...^}{J^...^}`, work in tech names, rollovers and long rollovers as they do for huntables and the Trading Post: each civ sees the block of its `<key>` in `civs.xml`. | **new** | The blocks in the tech strings of `stringtabley.xml`. | confirmed (single player, UI) |
 | [`popCapBuildMessage`](#popcapbuildmessage) | A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | **new** | A string with one `%s`, the building's name. | confirmed (single player, UI) |
@@ -15967,6 +15969,90 @@ window runs, and no layout of `data\` names them. Details:
 [engine-symbols.md](engine-symbols.md#age-up-window-titles-2026-12-28-ageuptitles).
 
 
+#### commandPages
+
+*No button of the grid is lost any more: they are packed so that they all fit, and when they really are too many a red arrow in the last cell shows the rest.*
+
+**Added:** Monday 2026-12-28 10:20
+
+![commandPages in WoL](media/commandPages-wol.jpg)
+
+*In WoL, with the key.* Above, real buildings: an Argentine Ranch and a Saudi Town Center, whose fourth row was lost. Below,
+a Barracks of a test copy with 31 buttons: its two pages.
+
+![commandPages in WoL, key off](media/commandPages-wol-control.jpg)
+
+*Key off, the same ones:* the Ranch has no food and coin switch, the Town Center no Great War button, and the Barracks
+shows 16 of its 31.
+
+```
+commandPages [log]
+```
+
+- **The request:** Punchline, 2026-12-28: a second page of the command grid behind an arrow, for the units and buildings
+  with more buttons than places.
+- **What was lost, and why:** the grid has 3 rows of 6 cells, or of 4 beside a big button. Each group of buttons (the
+  `page` of its `<Train>`, `<Tech>` or `<Command>` entries) starts a row, and a fourth row is dropped, also with
+  ten cells free. These lose a button today:
+
+  | Who | What was lost |
+  |---|---|
+  | Haudenosaunee and Saudi Town Center | the Great War button |
+  | Argentine Ranch, Hunting Lodge of the Bulgarians, Greeks, Romanians and Serbians | the food and coin switch |
+  | Maori Rangatira, Peruvian Procer, Paraguayan Engineer | the healing button |
+
+- **What the player sees:**
+  1. What fits today does not move, not one button.
+  2. When a row is missing but the buttons are no more than the cells, two neighbouring groups share a row: the shortest pair
+     first. All the buttons are there and there is no arrow. It is what every case of the table gets.
+  3. With more buttons than cells there are pages, of 17 buttons and the arrow (11 beside a big button), as many as it takes.
+     The last page's arrow points left and goes back to the first. Its text says "Page 2 of 3". Shift + click goes one back.
+- **The page stays** while the same units are selected: after a click on a button, when a group loses a unit, and with the
+  game paused. Another selection starts on page 1.
+- **On every page:** the big buttons, the commands under the grid (delete, garrison...), and a cannon's Limber and
+  Bombard, beside the arrow.
+- **Hotkeys** work for the buttons of every page. The arrow has none, so none of WoL's is taken: a mod that wants one gives an
+  entry of `data\DefaultKeyMapY.xml` the command `uhcCommandPage(1)`.
+- **In the data:** nothing to do. The order of the pages is the one of the entries' `page`, `row` and `column`, as today. What is
+  in page 255 (what WoL keeps for the AI) stays hidden and is not counted.
+- **Room left:** the Saudi Town Center now has exactly 18, so one more button opens a second page there. The US Market has
+  18 too, the British Settler 17.
+- **Names of the rows,** in the normal interface: a row with two groups has the name of the first one's.
+- **The arrow's text** is in English in every language.
+- **Where:** the normal interface, the minimised one and Legacy UI, with no change to their files. The Trading Post's and
+  the native post's own panels (4 x 3) are others and stay as they were. So does the row of commands under the grid, which has 6
+  places: the Vardo lists 8 (from the data, not seen in game).
+- **Simulation:** none. Display only: players may set it differently.
+- **Log:** `commandPages: applied`; with `log`, each layout: `commandPages: 10 buttons and 0 modes share rows (3 x 6)`,
+  `commandPages: 31 buttons and 0 modes, page 2 of 2 (3 x 6)`.
+- **Status:** see the tests below.
+
+Tests (2026-12-28, a copy of WoL, single player, posted input only; the minimised interface at 1920 x 1080 where nothing else is
+said). No civ of WoL needs a page today, so for the pages the Barracks, Hunting Lodge, Market, Falconet, Settler and Explorer
+of the copy got the buttons of other buildings, up to 36:
+
+| Test | Result |
+|---|---|
+| The ten civs of the table, each loaded as the real civ | pass: every button is there, no arrow |
+| Buildings and units that fit today: Town Centers (WallMapu's with its big button), Markets (the US one is full, 18), villagers | pass: nothing moved |
+| Two, three and four pages; the arrow by click, `uhcCommandPage(-1)`, with the game paused | pass |
+| From page 2 by click: train a Settler, research, buy food in a Market, start a building with a villager | pass, and the page stays |
+| Grey, red and age-marked buttons, prices, tooltips on page 2 | pass |
+| An Explorer's ability used from page 2 | pass: its recharge pie is on its button, and not on page 1; with `abilitySlots 12` too |
+| A Falconet changing between Limber and Bombard on page 2 | pass: both on every page, beside the arrow |
+| Ten or more villagers selected on page 2, some killed by the enemy | pass: page 2 stays |
+| Another unit, or none, selected and back | pass: page 1 |
+| Big buttons (Hunting Lodge) with 20 to 36 buttons | pass: never covered, 11 buttons and the arrow a page |
+| An enemy Barracks and Market selected | pass: no commands, as today |
+| Saved on page 2 and loaded (`saveGame`, `loadGame`) | pass: page 1, and the arrow works |
+| `nativePreview` on an empty Comanche socket | pass: as without the key |
+| Normal interface, minimised, Legacy UI; 1024 x 768 in the three, 1366 x 768 minimised | pass: the arrow in the last cell, clicked in each |
+| `art\ui\uhc\pages` missing | pass: no pages, the panel of today when there are too many |
+| Speed, `perfprobe.py`, two runs of 30 s each: the 31-button Barracks selected | 610 and 663 frames a second with the key, 646 and 669 without: no more than the runs differ among themselves |
+| Beside WoL's own `uhc.dll`, from `dinput8.dll` | pass: pages by click, a big button, a Falconet |
+| Key off | the control picture |
+
+Not tested: multiplayer, a revolution, the hotkeys with a real key press (their commands were run from the console).
 #### showButtonHotkeys
 
 *Every button that trains a unit, places a building or sets a unit's mode (Limber, Bombard) shows its hotkey, a small letter in its top-left corner.*
