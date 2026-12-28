@@ -2144,6 +2144,18 @@ inline constexpr Site kMovingAttackPlayEffect{"MovingAttackPlayEffect", 0x004828
 inline constexpr std::uint8_t kMovingAttackPlaySoundBytes[] = {0x8B, 0x89, 0x50, 0x09, 0x00, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xD6, 0x6B, 0x1B, 0x00};
 inline constexpr Site kMovingAttackPlaySound{"MovingAttackPlaySound", 0x004AA24C, kMovingAttackPlaySoundBytes, sizeof(kMovingAttackPlaySoundBytes)};
 
+inline constexpr std::uint8_t kMovingAttackAnimationBytes[] = {0x57, 0x8B, 0xF9, 0x8B, 0x0F, 0x85, 0xC9, 0x0F, 0x84, 0x15, 0x0A, 0x2C, 0x00};
+inline constexpr Site kMovingAttackAnimation{"MovingAttackAnimation", 0x004226D6, kMovingAttackAnimationBytes, sizeof(kMovingAttackAnimationBytes)};
+
+inline constexpr std::uint8_t kMovingAttackClipLengthBytes[] = {0x8B, 0x4C, 0x24, 0x04, 0xD9, 0x41, 0x24, 0xD8, 0x1D, 0xE4, 0x4B, 0xB8, 0x00, 0xDF, 0xE0};
+inline constexpr Site kMovingAttackClipLength{"MovingAttackClipLength", 0x00422CAD, kMovingAttackClipLengthBytes, sizeof(kMovingAttackClipLengthBytes)};
+
+inline constexpr std::uint8_t kMovingAttackShownLengthBytes[] = {0x8B, 0x11, 0x85, 0xD2, 0x0F, 0x84, 0xC1, 0x04, 0x00, 0x00, 0x8B, 0x41, 0x20};
+inline constexpr Site kMovingAttackShownLength{"MovingAttackShownLength", 0x004234B7, kMovingAttackShownLengthBytes, sizeof(kMovingAttackShownLengthBytes)};
+
+inline constexpr std::uint8_t kMovingAttackNameToAnimBytes[] = {0x56, 0x8B, 0x74, 0x24, 0x08, 0x85, 0xF6, 0x0F, 0x84, 0x03, 0xC7, 0x16, 0x00};
+inline constexpr Site kMovingAttackNameToAnim{"MovingAttackNameToAnim", 0x00421C0D, kMovingAttackNameToAnimBytes, sizeof(kMovingAttackNameToAnimBytes)};
+
 inline constexpr std::uint8_t kShotsLaunchRetBytes[] = {0x81, 0xC4, 0xD4, 0x00, 0x00, 0x00, 0xC2, 0x14, 0x00};
 inline constexpr Site kShotsLaunchRet{"ShotsLaunchRet", 0x004999DA, kShotsLaunchRetBytes, sizeof(kShotsLaunchRetBytes)};
 

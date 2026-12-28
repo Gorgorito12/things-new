@@ -1683,6 +1683,13 @@ SITES = [
     ("MovingAttackLaunchOffset", 0x484564, 0x11),
     ("MovingAttackPlayEffect", 0x4828E6, 0x0F),
     ("MovingAttackPlaySound", 0x4AA24C, 0x0E),
+    # The rider's gesture, called: an animation of a model's file, void* thiscall(file, animation), ret 4, 0 without it;
+    # a clip's length in seconds, float stdcall(animation, clip file), ret 8, and that of the one a model shows, float
+    # thiscall(visual); an animation's number by name, int cdecl(const char*), -1 without it.
+    ("MovingAttackAnimation", 0x4226D6, 0x0D),
+    ("MovingAttackClipLength", 0x422CAD, 0x0F),
+    ("MovingAttackShownLength", 0x4234B7, 0x0D),
+    ("MovingAttackNameToAnim", 0x421C0D, 0x0D),
     ("ShotsLaunchRet", 0x4999DA, 9),
     # numberOfShots, no reload between a burst's shots: the head of the reload animation's start FUN_004976CB,
     # sub esp,8 / push esi / mov esi,ecx (replaced, 6 B) / mov eax,[esi+10h], its continuation (no branch lands
