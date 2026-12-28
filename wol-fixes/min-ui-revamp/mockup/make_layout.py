@@ -20,6 +20,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SMALL = "ui\\ingame\\ingame_ui_small_01_ypack"          # wood, ropes, the grid, the resource rows (1024 x 1024)
 PANEL = "ui\\ingame\\ingame_ui_small_02_ypack"          # the unit panel (512 x 512)
+SITE = "ui\\ingame\\ingame_ui_small_04x_ypack"          # a trading post site's and a treasure's board (512 x 256)
+PANELS = "ui\\ingame\\uhc_panels"                      # made here: the parts of those three that the layout shows, lighter
+# each one's size, the part of it that is in uhc_panels (pixels) and where it is there
+LIGHTER = {SMALL: ((1024, 1024), (0, 0, 700, 745), (0, 0)), PANEL: ((512, 512), (0, 50, 360, 142), (0, 760)), SITE: ((512, 256), (0, 0, 336, 80), (368, 760))}
 STAT = "ui\\ingame\\stat_icon_"
 PICTURE = {"food": "ui\\uhc\\cost_food", "wood": "ui\\uhc\\cost_wood", "gold": "ui\\uhc\\cost_gold", "oil": "ui\\uhc\\cost_fame",
            "export": "ui\\uhc\\cost_trade", "dance": "ui\\uhc\\dance"}
@@ -38,16 +42,20 @@ SIZES = {
               grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), cell=(30, 33), order=(30, 20)),
 }
 # "Legacy UI" (JTMaston, 2026-12-27), a choice of the player: the resources between the minimap and the unit panel, as in WoL's own
-# minimized interface, the home city and the population over them, and no military population. The unit panel goes 42 to the right, as it is
-SHIFT = 42
+# minimized interface, with the population in the same panel, which is taller than the unit's, and the home city beside it, over the unit panel (JTMaston chose
+# this one of two, 2026-12-28); no military population. The unit panel goes 39 to the right, as it is
+SHIFT = 39                # its round corner goes under the resources: beside them the map would show through it
 move = lambda r, x: (r[0] + x, r[1], *((r[2] + x,) + tuple(r[3:]) if len(r) > 2 else ()))
-SIZES["L"] = dict(SIZES["F"], legacy=True, bar=(214, 628, 286, 768), top=(399, 0, 625, 40), age=(399, 0, 625, 40), banner=(4, 73, 22),
-                  flag=(218, 600, 252, 630), boat=(253, 605, 267, 624), ships=(266, 599, 286, 626), city=(214, 596, 286, 632), pop=(214, 548, 286, 600),
+SIZES["L"] = dict(SIZES["F"], legacy=True, bar=(214, 596, 286, 768), top=(399, 0, 625, 40), age=(399, 0, 625, 40), banner=(4, 73, 22),
+                  flag=(290, 599, 324, 629), boat=(325, 604, 339, 623), ships=(338, 598, 358, 625), city=(284, 596, 358, 634),
                   stats=move((244, 628, 310, 768), SHIFT), names=move((310, 628, 780, 668), SHIFT), portrait=move((312, 670, 372, 750), SHIFT),
                   hp=move((312, 752, 372, 767), SHIFT), columns=move((375, 668, 780, 768), SHIFT), wonder=(512 + SHIFT, 592))
+PEOPLE = [("building", "{totalPop} / {popcap}", "$$32714$$", None),
+          ("villager", "{uhcVillagerPop} ({numIdle(AbstractVillager)})", "Population used by villagers (idle villagers)", 'uiFindIdleType("ValidIdleVillager")'),
+          ("heavy_infantry", "{uhcMilitaryPop}", "Population used by the military. Click: selects an idle soldier", 'uiFindIdleType("Military")')]
 # the gadgets of the game that the legacy version has elsewhere: each has a hidden gadget uhcLegacy-<name> there, which the DLL moves it to
 MOVED = ["unitselectionpanel", "uhcPowersMiddle", "uimain-homeCityToggle", "shipsTimerFG", "shipsTimerBG", "shipsDisplay", "uimain-Score", "titleBarPanel-text2",
-         "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner"] + [f"armyBanner-unfurled{k}" for k in range(9)]
+         "uimain-AgeAdvBG", "uimain-AgeAdvFG", "idleVillagerBanner", "objectivesDialogButton"] + [f"armyBanner-unfurled{k}" for k in range(9)]
 BAR_CELL = 64            # one resource of the bar at the top, which is as long as its culture and age need
 MENU = 878               # where the menu starts: the population is in the middle between the age and it
 OFF = "1100 0 1110 10"          # outside the screen: a gadget the game still finds by its name
@@ -63,6 +71,13 @@ def uv(x1, y1, x2, y2, size=1024):
 
 def art(name, r, z, tex, crop, size=1024, inner="", solid=False):
     """solid: the mouse stops there (a panel's board); otherwise it goes through to what is under it."""
+    if tex in LIGHTER:
+        (w, h), part, at = LIGHTER[tex]
+        x1, y1, x2, y2 = (v * k / size for v, k in zip(crop, (w, h) * 2))
+        if not (part[0] <= x1 and part[1] <= y1 and x2 <= part[2] and y2 <= part[3]):
+            raise SystemExit(f"{name}: outside the part of {tex} that is in uhc_panels")
+        dx, dy = at[0] - part[0], at[1] - part[1]
+        tex, crop, size = PANELS, (x1 + dx, y1 + dy, x2 + dx, y2 + dy), 1024
     head = f'<gadget name="{name}" type="gadget"{"" if solid else TRANSPARENT} size1024="{rect(r)}" z="{z}" background="{tex}" texturecoords="{uv(*crop, size)}"'
     return head + (f">{inner}</gadget>" if inner else "/>")
 
@@ -145,9 +160,35 @@ CORNERS = "ui\\ingame\\uhc_corners"         # made here: every round corner, its
 BIG, LITTLE = (10, 13), (7, 9)              # a round corner in units: 18 and 13 px at 1920 x 1080 (JTMaston, 2026-12-23)
 
 
+def lighter(rgb, want=36., power=.6, most=2.8):
+    """WoL's dark woods lighter, the darkest parts most, and not foggy: each place is multiplied by one number, so its own
+    contrast and colour stay and black stays black. The number comes from how light the place is around (its neighbours
+    about 16 pixels away): up to 2.8 where that is under 6.5 of 255 (the outer cells of the grid), 1.9 at 12 (the planks of the bars), 1.3 at
+    22 (the unit panel) and 1 from 36 on. The jute's highlights, the copper and the pictures hardly change."""
+    import numpy as np
+    weigh = np.array([.2126, .7152, .0722], np.float32)
+
+    def around(q, r):
+        for _ in range(2):
+            for axis in (0, 1):
+                q = np.moveaxis(q, axis, 0)
+                c = np.cumsum(np.pad(q, ((r + 1, r),) + ((0, 0),) * (q.ndim - 1), "edge"), 0, np.float64)
+                q = np.moveaxis((c[2 * r + 1:] - c[:-2 * r - 1]) / (2 * r + 1), 0, axis)
+        return q
+    light = rgb @ weigh
+    k = np.clip((want / np.maximum(around(np.minimum(light, 60), 8), 1)) ** power, 1, most)
+    k = 1 + (k - 1) * np.clip(1 - (light - 60) / 120, 0, 1)
+    # the texture's compression leaves green and purple dots in what is nearly black, which would show now: there, the colour
+    # is the neighbours'
+    near = around(rgb, 4)
+    calm = near * (light / np.maximum(near @ weigh, .5))[..., None]
+    share = np.clip((22 - light) / 10, 0, 1)[..., None]
+    return np.clip((rgb * (1 - share) + calm * share) * k[..., None], 0, 255).astype(np.float32)
+
+
 class Corners:
     """The round corners of the panels. The game cannot cut a picture round, so a corner is a picture of its own: what the
-    panel shows there, WoL's rope bent around it and nothing outside. The rest of the panel stays WoL's texture."""
+    panel shows there, WoL's rope bent around it and nothing outside. The rest of the panel is uhc_panels, saved here too."""
     TILE, PAD, SIDE = 32, 4, 256
 
     def __init__(self, game):
@@ -156,7 +197,8 @@ class Corners:
     def pixels(self, tex):
         import numpy as np
         if tex not in self.pictures:
-            self.pictures[tex] = np.asarray(self.game.texture(tex)[0]).astype(np.float32)
+            a = np.asarray(self.game.texture(tex)[0]).astype(np.float32)
+            self.pictures[tex] = np.dstack([lighter(a[:, :, :3]), a[:, :, 3:]]) if tex in LIGHTER else a
         return self.pictures[tex]
 
     def look(self, tex, u, v):
@@ -254,10 +296,17 @@ class Corners:
         for k, q in enumerate(self.tiles):
             y, x = k // (self.SIDE // step) * step, k % (self.SIDE // step) * step
             out[y:y + step, x:x + step] = np.pad(q, ((self.PAD,) * 2, (self.PAD,) * 2, (0, 0)), "edge")
-        file = os.path.join(folder, *CORNERS.split("\\")) + ".png"
-        os.makedirs(os.path.dirname(file), exist_ok=True)
-        with open(file, "wb") as fh:
-            fh.write(encode_png(out))
+        panels = np.zeros((1024, 1024, 4), np.uint8)
+        for tex, (size, (x1, y1, x2, y2), (x, y)) in LIGHTER.items():
+            a = self.pixels(tex)
+            if a.shape[1::-1] != size:
+                raise SystemExit(f"{tex} is {a.shape[1]} x {a.shape[0]}, not {size}")
+            panels[y:y + y2 - y1, x:x + x2 - x1] = np.clip(a[y1:y2, x1:x2] + .5, 0, 255)
+        for name, picture in ((CORNERS, out), (PANELS, panels)):
+            file = os.path.join(folder, *name.split("\\")) + ".png"
+            os.makedirs(os.path.dirname(file), exist_ok=True)
+            with open(file, "wb") as fh:
+                fh.write(encode_png(picture))
 
 
 def without(r, crop, holes):
@@ -351,8 +400,11 @@ class Build:
         who = {k: f'uiFindResourceGatherers("{k}")' for k in ("food", "wood", "gold")}
         who.update(oil='uiFindResourceGatherers("fame")', export='uiFindResourceGatherers("trade")', dance="uiFindDancers")
         if self.s.get("legacy"):
-            tall = (y2 - y1 - 8) / len(kinds)
-            spots = [(x1 + 6, round(y1 + 4 + tall * k), x2 - 4, round(y1 + 4 + tall * (k + 1))) for k in range(len(kinds))]
+            tall = (y2 - y1 - 8) / (len(kinds) + 2)
+            spots = [(x1 + 6, round(y1 + 4 + tall * k), x2 - 4, round(y1 + 4 + tall * (k + 1))) for k in range(len(kinds) + 2)]
+            for q, person in zip(spots, PEOPLE[:2]):   # the population first, without the military
+                out += self.people(q, variant, *person)
+            spots = spots[2:]
         else:
             spots = cells(inner, len(kinds))
         for k, r in zip(kinds, spots):
@@ -365,31 +417,34 @@ class Build:
             out.append(click(f"uhcRes-{k}Who{variant}", r, 14, who[k], tips[k]))
         return "".join(out)
 
+    def people(self, r, tag, icon, value, tip, command):
+        """A row of the population. The villagers' selects an idle one, as today's panel; the military's as the Find Idle Military hotkey."""
+        out = [self.data(f"uhcPop-{icon}{tag}", r, 13, STAT + icon),
+               text(f"uhcPop-{icon}{tag}Value", (r[0] + 2 + DATA[0] + 2 + bool(self.s.get("legacy")), r[1], r[2] + 2 * bool(self.s.get("legacy")), r[3]), 17, value,
+                    font="SmallNumbers", size=10, tip=tip)]
+        return out + ([click(f"uhcPop-{icon}{tag}Idle", r, 18, command, tip)] if command else [])
+
     def bar_boards(self, name, r):
         """Black wood with a plank of red wood inside, the boards of a bar."""
         return [(f"{name}Back", r, 10, *BLACK, 1024, False), (f"{name}Plank", (r[0] + 4, r[1] + 4, r[2] - 4, r[3] - 4), 11, *WOOD, 1024, False)]
 
-    def population(self, name, tag="", hidden=""):
-        """The population's box, right of the age bar; in the legacy version over the resources, with the home city's box under it."""
-        s = self.s
-        x1, y1, x2, y2 = s["pop"]
+    def population(self, name):
+        """The population's box, right of the age bar."""
+        x1, y1, x2, y2 = self.s["pop"]
         # as wide as what each one says on a 4:3 screen, where a letter takes a third more of the width: "188 / 200", "99 (12)"
         # (the villagers, and how many of them are idle) and three figures, the last one over the frame's edge
-        legacy = s.get("legacy")
-        three = [(x1 + 6, y1 + 4 + 22 * k, x2 - 2, y1 + 26 + 22 * k) for k in range(2)] if legacy else [(x1 + 2, y1 + 4, x1 + 69, y2 - 4), (x1 + 65, y1 + 4, x1 + 123, y2 - 4), (x1 + 117, y1 + 4, x2, y2 - 4)]
-        body = self.panel("Pop" + tag, s["pop"], 16, self.bar_boards("uhcPop-" + tag, s["pop"]), LITTLE, low=True, jute="plain")
-        for r, icon, value, tip in zip(three, ("building", "villager", "heavy_infantry"),
-                                       ("{totalPop} / {popcap}", "{uhcVillagerPop} ({numIdle(AbstractVillager)})", "{uhcMilitaryPop}"),
-                                       ("$$32714$$", "Population used by villagers (idle villagers)", "Population used by the military. Click: selects an idle soldier")):
-            body.append(self.data(f"uhcPop-{icon}{tag}", r, 13, STAT + icon))
-            body.append(text(f"uhcPop-{icon}{tag}Value", (r[0] + 2 + DATA[0] + 2, r[1], r[2], r[3]), 17, value, font="SmallNumbers", size=10, tip=tip))
-            if icon != "building":  # as the villager row of today's panel; the military as the Find Idle Military hotkey
-                body.append(click(f"uhcPop-{icon}{tag}Idle", r, 18,
-                                  'uiFindIdleType("ValidIdleVillager")' if icon == "villager" else 'uiFindIdleType("Military")', tip))
-        if legacy:
-            body += self.panel("City" + tag, s["city"], 10, self.bar_boards("uhcCity-" + tag, s["city"]), LITTLE, jute="plain")
-        size = s["pop"][:3] + (s["city"][3],) if legacy else s["pop"]
-        return f'<gadget name="{name}" type="gadget"{hidden} size1024="{rect(size)}" z="11">{"".join(body)}</gadget>'
+        three = [(x1 + 2, y1 + 4, x1 + 69, y2 - 4), (x1 + 65, y1 + 4, x1 + 123, y2 - 4), (x1 + 117, y1 + 4, x2, y2 - 4)]
+        body = self.panel("Pop", self.s["pop"], 16, self.bar_boards("uhcPop-", self.s["pop"]), LITTLE, low=True, jute="plain")
+        for r, person in zip(three, PEOPLE):
+            body += self.people(r, "", *person)
+        return f'<gadget name="{name}" type="gadget" size1024="{rect(self.s["pop"])}" z="11">{"".join(body)}</gadget>'
+
+    def city(self, name, hidden=""):
+        """The legacy version's box for the home city: its flag and the shipments."""
+        r = self.s["city"]
+        # with an edge below too: it shows when nothing is selected, and is behind the unit panel when something is
+        body = self.panel("CityOld", r, 10, self.bar_boards("uhcCity-Old", r), LITTLE, low=True, jute="plain")
+        return f'<gadget name="{name}" type="gadget"{hidden} size1024="{rect(r)}" z="11">{"".join(body)}</gadget>'
 
     def age_board(self, name, tag="", hidden=""):
         """The age bar's container with round corners, longer at its right for the flag and the shipments; the whole of it is centred."""
@@ -424,9 +479,9 @@ class Build:
         # the population's box and, for the legacy version, its own with the home city's. In the minimap's file, which only the minimized
         # interface loads (uimainnew.xml is the normal one's too), and inside the minimap, which the game deletes when the option changes in a match
         panel = self.get("uiminimappanelnewmin", "minimapPanel")
-        self.u.insert(panel, 0, self.population("uhcPopulation"))
+        self.u.insert(panel, 0, self.city("uhcPopulation") if s.get("legacy") else self.population("uhcPopulation"))
         if self.other:
-            self.u.insert(panel, 0, self.other.population("uhcPopulationOld", "Old", ' hidden=""'))
+            self.u.insert(panel, 0, self.other.city("uhcPopulationOld", ' hidden=""'))
         # the age bar
         old, new = (374, 0, 600, 40), s["age"]
         sx, sy = (new[2] - new[0]) / (old[2] - old[0]), (new[3] - new[1]) / (old[3] - old[1])
@@ -461,8 +516,10 @@ class Build:
         self.place(header, n + "homecityName", (680, s["pop"][3] + 6, 889, s["pop"][3] + 28))
         # and the player's, its mirror image, under the resources
         self.place(header, n + "homecityPlayer", (135, s["pop"][3] + 6, 344, s["pop"][3] + 28))
-        # the objectives of a campaign mission: under the population and the clock
-        self.place(main, "objectivesDialogButton", (676, 54, 820, 78))
+        # the objectives of a campaign mission: joined to the population's box, under its middle; in the legacy version, where that box
+        # is in the other one (JTMaston, 2026-12-28)
+        x, y = (s["pop"][0] + s["pop"][2]) // 2 - 72, 0 if s.get("legacy") else s["pop"][3] - 3
+        self.place(main, "objectivesDialogButton", (x, y, x + 144, y + 26))
 
     # ------------------------------------------------------------ home city, minimap, banners, queue
     def left(self):
@@ -697,7 +754,7 @@ class Build:
         body = (cols[2], lines[0] + 25, g[2] - 7, g[3] - 5)
         for panel in ("SocketPanel2", "TreasurePanel"):
             holder = self.place(c, panel, g, z="7", background=None, texturecoords=None, backgroundcolor=None)
-            for x in self.panel(panel, g, 7, [(f"uhcFrame-{panel}", g, 7, "ui\\ingame\\ingame_ui_small_04x_ypack", (0, 0, 329, 135.68), 512, False)],
+            for x in self.panel(panel, g, 7, [(f"uhcFrame-{panel}", g, 7, SITE, (0, 0, 329, 135.68), 512, False)],
                                 BIG, own=True, thick=(3.7, 5.9)):
                 self.u.insert(holder, 0, x)
             self.place(c, f"{panel}-portrait", (cols[0], body[1], side, body[1] + round((side - cols[0]) / 0.75)))
@@ -770,6 +827,8 @@ class Build:
                 if len(r) != 1:
                     raise SystemExit(f"legacy: {len(r)} gadgets {name}")
                 places[name] = r[0]
+            age = self.other.s["age"]           # the home city's header covers the age, as in the other arrangement
+            places["homecitytransportpanel-header"] = (age[0], 0, age[2], 68)
             self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel"), None, "".join(
                 f'<gadget name="uhcLegacy-{name}" type="gadget" transparent="" hidden="" size1024="{rect(q)}"/>' for name, q in places.items()))
         os.makedirs(folder, exist_ok=True)
@@ -1150,7 +1209,7 @@ def menu_buttons(game, corners, folder):
     import numpy as np
     from core.airepaint import resize
     from core.pngio import encode_png
-    a = game.texture(SMALL)[0][:, :, :3].astype(np.float32)
+    a = corners.pixels(SMALL)[:, :, :3]
     w, h = 424, 88              # the part of a 512 x 128 picture that the layout shows (0.83 x 0.69); a button is 144 x 26 units
     out = np.zeros((128, 512, 4), np.float32)
 
@@ -1197,7 +1256,7 @@ MAP_JUTE = (20, 11, 9, 8, 9)      # how far from each corner it is jute, from th
 def map_buttons(game, corners, folder):
     """The buttons at the minimap's lower corners (chat and flare, filter and explorer) as the other panels: their red wood, WoL's
     rope around each pair and between its two buttons. The shape is WoL's own, and so are the pictures, from its big minimap,
-    where they are sharper; on a 16:9 screen none is stretched. They are lighter than WoL's, whose steel is lighter than the wood. The right pair mirrors the left one."""
+    where they are sharper; on a 16:9 screen none is stretched. They keep WoL's own colours. The right pair mirrors the left one."""
     import numpy as np
     from core.pngio import encode_png
     n, s, (kx, ky) = 128, 4, (1.875, 1.40625)
@@ -1273,7 +1332,7 @@ def map_buttons(game, corners, folder):
         if name == "chat":          # white on white: its outline says more than the steel around it
             solid = cover
         steel = np.median(a[(a[:, :, 3] > 250) & (gain > np.percentile(gain, 60))][:, :3], 0)
-        light = np.clip(a[:, :, :3] - steel * 1.05, 0, 255) * held[..., None]
+        light = np.clip((a[:, :, :3] - steel * 1.05) / (255 - steel * 1.05), 0, 1) * 255 * held[..., None]
         flat = np.clip(a[:, :, :3] - (1 - solid[..., None]) * steel, 0, 255) * (solid > 0)[..., None]        # by its opacity
         ys, xs = np.nonzero(held)
         mx, my = (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2
@@ -1294,19 +1353,13 @@ def map_buttons(game, corners, folder):
         put = lambda q, dx=0., dy=0.: seen(q, u - dx / scale, v - dy / scale)
         turns = [(math.cos(math.pi * k / 4), math.sin(math.pi * k / 4)) for k in range(8)]
         blur = lambda q, far, more: np.clip(np.mean([put(q, far * r * x, far * r * y) for x, y in turns for r in (.45, 1)], axis=0) * more, 0, 1)
-        # so that it stands out from the wood: the picture lighter, a thin black edge, and the wood darker behind it
-        if name == "flare":                 # an orange flame with its white heart: WoL's red glow is lost on red wood
+        # so that it stands out from the wood: a thin black edge, and the wood darker behind it
+        if name == "flare":                 # it is light: WoL's red glow with its white heart
             glow = np.clip(put(light), 0, 255) / 255
-            heat, white = glow.max(2, keepdims=True), glow.min(2, keepdims=True)
-            heat = np.clip((heat - .16) / .5, 0, 1)                 # less haze, more trail
-            glow = np.clip(np.concatenate([heat * 1.3, heat * .6 + white, white * 1.2 + heat ** 2 * .2], 2), 0, 1)
             behind = blur(light.max(2, keepdims=True) / 255, 4, 2.2)
         else:
             body = put(solid)
             colour = np.clip(put(flat) / np.maximum(body, .02) / 255, 0, 1)
-            if name != "chat":              # white already, and its three dots would fade
-                grey = colour.mean(2, keepdims=True)
-                colour = np.clip(np.clip(grey + (colour - grey) * 1.25, 0, 1) ** .72 * 1.12, 0, 1)
             behind = blur(solid, 7, 1.6)
             edge = np.max([put(solid, 1.4 * x, 1.4 * y) for x, y in turns] + [body], axis=0)
         window = np.ix_(rows, cols)
@@ -1377,6 +1430,7 @@ TITLES = {"01-nothing-selected": ("Nothing selected", "Nada seleccionado"), "02-
           "28-experience": ("Experience", "Experiencia"), "26-herdable": ("Herd animal", "Animal de rebaño"), "27-nursery": ("Nursery", "Criadero"),
           "31-age": ("Age bar: age 2", "Barra de edad: edad 2"), "32-age": ("Age bar: age 3", "Barra de edad: edad 3"),
           "33-age": ("Age bar: age 4", "Barra de edad: edad 4"), "34-age": ("Age bar: age 5", "Barra de edad: edad 5"),
+          "40-objectives": ("Campaign: the objectives", "Campaña: los objetivos"),
           "20-long-name": ("Long name", "Nombre largo"), "13-nine-types-long-name": ("Group with a long name", "Grupo con nombre largo"),
           "10-before-great-war": ("Before the Great War", "Antes de la Gran Guerra"), "11-1024x768": ("1024 x 768 screen", "Pantalla de 1024 x 768"),
           "12-1366x768": ("1366 x 768 screen", "Pantalla de 1366 x 768")}
@@ -1508,6 +1562,7 @@ def scenes(version, sizes, build, game, unitpanel, base):
         add(f"3{k}-age", "Escopetero", moments={"ageup": True}, gadgets={"titleBarPanel-text2": {"text": f"{k + 1}: {age}"},
             "uimain-AgeAdvFG": {"background": f"ui\\uhc\\age_{k + 1}"}})
     add("19-menu-open", "Escopetero", gadgets={"mainGameMenu": {"show": True}})
+    add("40-objectives", "Escopetero", gadgets={"objectivesDialogButton": {"show": True}})
     add("20-long-name", "Escopetero", gadgets={n + "unitTypeName": {"text": "Mapuche Ironwood Clubman"}})
     add("04-villager", "Settler", "British", over=cells_of(["TownCenter", "House", "Market", "Mill", "Barracks", "Stable", "Dock"]))
     add("06-ship", "Caravel", "Portuguese")

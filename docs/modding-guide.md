@@ -31,8 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Monday 2026-12-28 08:39 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
-| Monday 2026-12-28 08:35 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 09:55 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 09:55 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -41,6 +41,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
+| Sunday 2026-12-27 11:39 | [`homeCityRename`](#homecityrename) | Filmed in WoL, with a control. On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
@@ -13034,6 +13035,7 @@ What the panels and the fog of war show.
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
+| [`homeCityRename`](#homecityrename) | On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | **new** | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. | confirmed (single player, and a LAN game hosted alone, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
 | [`towTurn`](#towturn) | A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | **new** | Nothing. With two clips of the team it also steps sideways in the turn. | confirmed (single player) |
@@ -14410,7 +14412,7 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 08:35
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 09:55
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
@@ -14419,6 +14421,18 @@ bar, the left side and the unit panel:* a click on the food selects one of its g
 Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Choiquero, a
 group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
 them, the idle ones. The green bar round the flag is the next shipment; the training queue is the column at the left. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
+
+The pack's wood is lighter since 2026-12-27, and the minimap's buttons have WoL's own colours (the flare is red); from JTMaston:
+
+![The pack's wood before and after 2026-12-27](media/minUILayout-brightness.png)
+
+*In WoL, Ethiopians, on snow, each part of the interface before (above) and after (below) the pack's wood was made lighter:* the
+bars, the menu, the queue, the grid, the minimap's buttons and the unit panel. The age bar, in the middle of the top row, is
+the same in both. Below, the pictures of the minimap's buttons are in WoL's own colours too (a later shot of the same place).
+
+![The Objectives button](media/minUILayout-objectives.png)
+
+*The Objectives button of a campaign mission, joined to the population's box (2026-12-28; shown here in a skirmish with the console).*
 
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
@@ -14513,6 +14527,8 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | WoL's Spanish texts, all five ages | pass: "Cuerpo a cuerpo" in the small title. The help texts of the unit's column (population, speed, train time) are English in any language |
 | Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
+| The lighter wood (2026-12-27, copy of WoL, Ethiopians, 1920x1080), a hero on snow, on grass and at night, and a Town Center with its queue on the first two, before and after | pass. Mean light of 255: an empty cell at the grid's edge 7 to 15, the unit's column of values 17 to 27, its body 25 to 34, the menu's plank 11 to 22; the age bar 15.5 in both. Looked at on 2026-12-28 too: the site of a trading post, a native settlement and the open menu. Not looked at: the panel of a treasure, and the normal interface |
+| The minimap's buttons in WoL's own colours (2026-12-27, copy of WoL, Ethiopians, 1920x1080, on snow) | pass: the chat, the red flare, the swords and the picture of each of the three filters |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
 | Performance of the economy columns, `perfprobe.py`, 20 s with a Mill selected, order on, off, off, on (2026-12-27) | no cost that can be measured: 652 and 641 FPS with them, 645 and 621 without; update 0.24 ms in all four |
@@ -14525,13 +14541,13 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 
 *A choice for the player: the new minimized interface with the resources beside the minimap, where they used to be, instead of at the top.*
 
-**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 08:39
+**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 09:55
 
 ![legacyMinUI in WoL](media/legacyMinUI-wol.gif)
 
 *In WoL, Spanish, with the pack `min-ui-revamp`; three parts of the screen, one over the other: the top left, the middle, where the option
-is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the resources, the home city
-and the population go from the top to beside the minimap. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
+is, and the bottom left:* the player ticks "Legacy UI" in UI Options, in the middle of the match, and the population and the resources
+go from the top to one column beside the minimap, with the home city next to it. A click on the food selects one gatherer, Shift+click the three; then a Mill, a
 Factory, a Choiquero, a group and the Town Center, which trains. The whole screen: [full video (MP4)](media/legacyMinUI-wol.mp4).
 
 ![legacyMinUI in WoL, control](media/legacyMinUI-wol-control.gif)
@@ -14546,9 +14562,10 @@ legacyMinUI
 
 - **What it needs:** [`minUILayout`](#minuilayout) and a layout with both arrangements, as the pack
   [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt) (JTMaston's "Legacy UI", 2026-12-27).
-- **What changes:** the resources stand in a column between the minimap and the unit panel; over them, the home city's flag with
-  its shipments, and the population with the villagers, without the military. The unit panel stands a little further right, the
-  age is alone at the top, and the banners of the idle villagers and the armies go up to the edge.
+- **What changes:** the population with the villagers, without the military, and the resources stand in one column between
+  the minimap and the unit panel, taller than the unit panel; beside its top, over the unit panel, the home city's flag with its shipments
+  (JTMaston's choice of two, 2026-12-28). The unit panel stands a little further right, the
+  age is alone at the top, a mission's Objectives button stands where the population's box was, and the banners of the idle villagers and the armies go up to the edge.
 - **The option:** with `menuOptions legacyMinUI` the player has a check box, "Legacy UI" under "Enable Minimized UI" in UI
   Options, off at the start. It takes effect at once, also during a match, and is kept in `uhc-options.cfg`. The pack adds the
   box to `data\options.xml`. A line `legacyMinUI` of its own makes it start on; that line without `menuOptions` leaves it on
@@ -14559,7 +14576,8 @@ legacyMinUI
   and `uhcAgeBoardOld`. A resource panel gets the size of the one that shows. A gadget of the game goes with its children to
   the corner of a hidden gadget `uhcLegacy-<its name>`: `unitselectionpanel`, `uhcPowersMiddle`, `uimain-homeCityToggle`,
   `shipsTimerFG`, `shipsTimerBG`, `shipsDisplay`, `uimain-Score`, `titleBarPanel-text2`, `uimain-AgeAdvBG`,
-  `uimain-AgeAdvFG`, `idleVillagerBanner` and `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
+  `uimain-AgeAdvFG`, `idleVillagerBanner`, `objectivesDialogButton` (since 2026-12-28) and
+  `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
 - **Simulation:** none. Display only: players may set it differently.
 - **Tested in WoL (2026-12-28, single player):** the check box several times back and forth in a match, with nothing left behind;
   kept after a restart; a match saved and loaded; a European, an Asian and a native civilization (with its dancers) with a home city; the
@@ -14792,6 +14810,82 @@ lobbyDecks
   - the home city file and the copies were put back afterwards.
 - **Not tested:** a game between two people (the other machines' side and the file transfer at launch: read with REA
   only).
+
+#### homeCityRename
+
+*A button on the Home City screen changes the names of a home city and its explorers, with a "Use Random" button for each explorer.*
+
+**Added:** Sunday 2026-12-27 10:59 · **Filmed in WoL:** Sunday 2026-12-27 11:39
+
+![homeCityRename in WoL](media/homeCityRename-wol.gif)
+
+*In WoL, with the pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt), the Indians' home city:* Use
+Random gives other names to the two heroes, Delhi becomes Agra, OK saves; opened again, the dialog has the new names, and
+Cancel closes it. [Full video (MP4)](media/homeCityRename-wol.mp4).
+
+![homeCityRename in WoL, key off](media/homeCityRename-wol-control.gif)
+
+*Key off and pack removed, the same home city:* the stock panel, with no way to change a name; the game shows the names the
+key saved. [Full video (MP4)](media/homeCityRename-wol-control.mp4).
+
+![The two monks in a match](media/homeCityRename-units.png)
+
+*In a match with that home city:* each monk shows its new name.
+
+```
+homeCityRename
+```
+
+- **In WoL today:** the names are asked once, when the home city is created. To change one, the player must make a new
+  home city or edit its file.
+- **Effect:**
+  - the options panel of the Home City screen (from Skirmish and from LAN) gets a **Rename Home City** button under
+    the others. It takes the place of Customize in a home city that has nothing to customize, and the column of buttons
+    is centred in the panel;
+  - it opens a dialog with the names in fields to edit: the city's, the hero's, and the second hero's when the civ starts
+    with two (in 1.2.0e: Indians, Japanese and Koreans). The other civs show one hero;
+  - **Use Random**, beside each hero, puts another name of the civ's list in the field, never the one it shows nor the
+    other hero's;
+  - **OK** or Enter saves the home city file at once; **Cancel** or Escape changes nothing; Tab goes to the next field.
+- **The Chinese** have one name: their second unit, the disciple, has none in the home city.
+- **Limits:** a name cannot be empty and holds up to 20 characters, as in the game's Create dialog.
+  It takes letters (accents too), numbers, spaces and `- ' .`; any other character is refused with a message. A letter the
+  game's font lacks, such as a Korean one, is accepted but drawn wrong.
+- **Why no `&` or `<`:** at Play the game writes the city's name into the player's profile (`gameplayer1homecityname`) without
+  escaping it. With an `&` in it the profile cannot be read at the next start: the game makes a new one, and every option is
+  lost (seen in a test). The game's Create dialog lets an `&` through, so a home city created with one probably does the
+  same (not tried).
+- **The random names** are those of `data\randomnamesy.xml`, the file the game uses when a home city is created:
+  `<protounit>`, then `<civ>`, with `<title>`, `<firstname>` and `<lastname>` lists. The second hero uses the civ's list too,
+  as in the Create dialog: the file has none of its own for it.
+- **For the team, civs with few names or none:**
+  - UnitedStates, Australians, Canadians and Tawantinsuyu have no list, so they get the game's default one (Arkantos, Ajax,
+    ...), as when their home city is created. A `<civ>` entry for each under the protounit `Explorer` gives them theirs;
+  - Zulu, Ethiopians and Egyptians have one name: Use Random has nothing else to give.
+- **The file keeps its name:** after Delhi is renamed, its file is still `sp_Delhi_homecity.xml`. The game then refuses to
+  create a new home city called Delhi, because that file exists. Decks, level and the profile's choice stay.
+- **WoL needs:** the pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt), two new files in `data`;
+  none of WoL's changes. The gadget `HomeCityRename-Column` in it says between which rows the buttons are centred. Without it the key adds nothing and the log says so once.
+- **Simulation:** none. Menu only: players may set it differently. Other players see the new names through the game's own
+  lobby settings and home city file, with or without the key.
+- **Log:** `homeCityRename: "Delhi" / "Hero" / "Second" -> "..." / "..." / "...", saved to sp_Delhi_homecity.xml`. Hooks:
+  `homeCityRename options message (0x9B50D1)`, `... options key (0x9B5B98)`, `... options enable (0x9B5507)`.
+- **Tested in WoL** (2026-12-27, one copy at 1920 × 1080, minimized interface; our `UHC.dll`, and our `dinput8.dll` beside a
+  `UHC.dll` without the key):
+  - British (one hero), Indians and Koreans (two), Chinese, Ethiopians (one name in the list) and Australians (the default
+    names): the right fields, Use Random, OK, Enter, Cancel, Escape, Tab;
+  - an empty name and forbidden characters refused, 20 characters at most, accents kept;
+  - the game restarted: the names are there, on the screen, in the list of home cities and in the dialog; with the key off
+    too;
+  - in a match, the British explorer and both Indian and Korean monks show their names, and the profile and the home city
+    file are still right after it;
+  - a LAN game hosted alone with an AI: the flag's tooltip in the lobby has the new city and hero names, and the two monks
+    show theirs in the match. The way to the LAN screen goes through the same Home City screen, button included;
+  - without the pack, and with an argument after the key: the stock screen, and the log says why.
+  - tried again when it was merged (2026-12-28), Spanish: Cancel leaves the file byte for byte as it was, and OK after Use
+    Random changes only `<heroname>` in it.
+- **Not tested:** a game between two people, with or without the key on the other side; the Japanese; other resolutions;
+  text pasted into a field.
 
 #### moveStartAnimation
 
@@ -15117,6 +15211,11 @@ one of the two ravens, which stays selected; the GIF shows the view and the mini
 log too):* the raven flies straight to the nearest unexplored ground, then on to the next, and the minimap fills in:
 64.6 % of the map explored at 3 minutes, 97.8 % at 6; what is left is the ground around the German Town Center, an
 enemy building that shoots (a second game: 66.0 % and 97.1 %). [Full video (MP4)](media/autoScout-wol.mp4).
+Since 2026-12-27 the two buttons are a compass (JTMaston), as in the next picture, not the ones of the full video.
+
+![The auto-scout buttons](media/autoScout-buttons.png)
+
+*In WoL, the Spanish explorer (2026-12-28):* in the last row, the compass starts scouting and the crossed red one stops it.
 
 ![autoScout in WoL, key off](media/autoScout-wol-control.gif)
 
@@ -15824,6 +15923,8 @@ cultureUI [file.xml]
   texture and grow; a family with no files keeps today's look. The change is at once, in every gadget that draws the
   texture, layouts and engine-drawn parts alike, without a new interface: the layouts' `textureCoords` stay as they are,
   so a variant must keep the original's size and layout (the templates of aoe3-blender-tools' `make_ui_templates.py`).
+  With the pack `min-ui-revamp`, the panels' wood is the pack's own `uhc_panels` and `uhc_corners`: a style needs
+  `uhc_panels_<suffix>` and `uhc_corners_<suffix>` too.
 - **The data file,** `data\uhc\cultureui.xml` (or a file named on the line; `engine-ext\cultureui.xml` with
   `dinput8.dll`):
 
@@ -17668,7 +17769,7 @@ the code. Saved games were tested only where a section says so.
   `customRevolutionBanners`, `overhealHitpointBars`, `showGatherRate`, `abilitySlots`,
   `wonderPanelSkipAuras`, `explorerUnits`, `nativePreview`, `displayedRange`, `steadyHitpointBars`, `healHitpointBars`, `politicianPlacesFix`, `xsErrorLog`, `dataLint`,
   `dodgeSoundSet`, `criticalSoundSet`, `broadsideSoundSet`, `quickArrivalCards`, `inventoryBars`, `attackTypeIcons`,
-  `minUIStats`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
+  `minUIStats`, `homeCityRename`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
   `modelCacheLimit`, `dmgPartBoneFix` and `fastLastInLine`.
 - **Everything else changes the game state,** or a list every machine must agree on. A difference
   between players can desynchronize the game. Each section has a **Simulation** line.
