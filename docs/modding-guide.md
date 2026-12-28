@@ -14866,6 +14866,8 @@ homeCityRename
   - a LAN game hosted alone with an AI: the flag's tooltip in the lobby has the new city and hero names, and the two monks
     show theirs in the match. The way to the LAN screen goes through the same Home City screen, button included;
   - without the pack, and with an argument after the key: the stock screen, and the log says why.
+  - tried again when it was merged (2026-12-28), Spanish: Cancel leaves the file byte for byte as it was, and OK after Use
+    Random changes only `<heroname>` in it.
 - **Not tested:** a game between two people, with or without the key on the other side; the Japanese; other resolutions;
   text pasted into a field.
 
