@@ -17183,8 +17183,8 @@ key of ours is needed, and only the Spanish civilization changes.
 - **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
   turned to the gate, with closed crates before them (JTMaston). The planks he asked for on the river's side are the quay's own
   boardwalk: since 2026-12-28 it runs whole along the rail, and each row's pavement ends in a kerb against it. Until then planks of
-  ours lay over it, a step higher and in another grain. Every house, gate and rail a camera can see from behind is closed there, and
-  the ground goes on to the painted horizon.
+  ours lay over it, a step higher and in another grain. Every house stands whole on its own pavement, and every tree clear of the
+  walls. Every house, gate and rail a camera can see from behind is closed there, and the ground goes on to the painted horizon.
 - **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
   hung in the air, because the game puts a saved prop on the bone of the same name.
 
