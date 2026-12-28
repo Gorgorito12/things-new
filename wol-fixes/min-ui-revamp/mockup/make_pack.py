@@ -38,8 +38,8 @@ def main():
     from core.pngio import read_png
     from aoe3game import ddt
     sys.path.insert(0, HERE)
-    from make_layout import SIZES
-    version = list(SIZES)[-1]
+    from make_layout import ring_sheet
+    version = "F"                     # with the pieces of the legacy version, L, in the same files
     out = tempfile.mkdtemp(prefix="min-ui-revamp-")
     try:
         r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "make_layout.py"), "--tools", a.tools, "--game", a.game, "--out", out])
@@ -73,14 +73,8 @@ def main():
             whole[:, x1:x2] = np.dstack([resize(bar[:, :, :3], 64, x2 - x1), resize(np.repeat(bar[:, :, 3:], 3, 2), 64, x2 - x1)[:, :, :1]])
             whole[:, :x1], whole[:, x2:] = whole[:, x1:x1 + 1], whole[:, x2 - 1:x2]
             pictures[f"ui/uhc/age_{k}.ddt"] = np.clip(whole + .5, 0, 255).astype(np.uint8)
-        # the shipments' bar: the dark edge over the flag's (8 of 112 x 72, as in the mock-up). The green of its pieces is among the others
-        h, w = 64, 128
-        y, x = np.mgrid[0:h, 0:w] + .5
-        inside = np.minimum(np.minimum(x, w - x) - 8 / 112 * w, np.minimum(y, h - y) - 8 / 72 * h)
-        ring = np.zeros((h, w, 4), np.uint8)
-        ring[:, :, :3] = (18, 10, 8)
-        ring[:, :, 3] = np.clip(.5 - inside, 0, 1) * 255
-        pictures["ui/uhc/ring.ddt"] = ring
+        # the shipments' bar, every step of it
+        pictures["ui/uhc/ring.ddt"] = ring_sheet()
         for name in ("patrol", "guard"):
             pictures[f"ui/command/command_{name}.ddt"] = png(os.path.join(HERE, "samples", f"orderwide_command_{name}.png"))
         art = os.path.join(PACK, "art")
@@ -93,7 +87,8 @@ def main():
             file = os.path.join(art, rel)
             os.makedirs(os.path.dirname(file), exist_ok=True)
             with open(file, "wb") as fh:
-                fh.write(ddt.write_bgra(rgba, mips=rgba.shape[0] == rgba.shape[1]))
+                # the panels' as WoL's own wood: one level, or the game shows a smaller, blurred one
+                fh.write(ddt.write_bgra(rgba, mips=rgba.shape[0] == rgba.shape[1] and not rel.endswith("uhc_panels.ddt")))
         print(len(pictures), "pictures")
     finally:
         shutil.rmtree(out, ignore_errors=True)

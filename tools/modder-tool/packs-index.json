@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "33fc7dc8e774841b49a772e4e6b67c1bb725a2bc87678eda38c377ecccbe159e"
+  "sha256": "493a72ed5bba2e05c8adc55d4ec6f29cdeb3a38474aa0afbbaead120407f28a2"
  },
  "packs": {
   "_common": {
@@ -23,7 +23,7 @@
   },
   "auto-scout": {
    "path": "wol-fixes/auto-scout/pack.json",
-   "sha256": "533f149dcf5005dc257bf7f63382bb11b2b1044a9a98eb61d411d378c6c96176"
+   "sha256": "bc04ea03016d78f51b720a422e4290a5882b5a78f1343aadba1b507c2c7c2cf0"
   },
   "boomerang": {
    "path": "wol-fixes/boomerang/pack.json",
@@ -52,6 +52,10 @@
   "control-groups": {
    "path": "wol-fixes/control-groups/pack.json",
    "sha256": "6f777a10718c75dd9fa9e0b3ae3a65655f44f4c4a95b6c486a08de3941854363"
+  },
+  "cuban-tents": {
+   "path": "wol-fixes/cuban-tents/pack.json",
+   "sha256": "fdd9f6f6b7455b8d074efde6b2f0e18d8f6813bc898a4464e8c9ed9752ca35f1"
   },
   "cuetero-fire-lance": {
    "path": "wol-fixes/cuetero-fire-lance/pack.json",
@@ -101,6 +105,10 @@
    "path": "wol-fixes/homecity-models/pack.json",
    "sha256": "49e08458616581757a5f448ff0793666beeefc5399d075d3702bf10218515637"
   },
+  "homecity-rename": {
+   "path": "wol-fixes/homecity-rename/pack.json",
+   "sha256": "49b971dce674ec74ee7327f309d0c127ff1036cbcd6a27796863da9d96e36087"
+  },
   "immigrant-shipments": {
    "path": "wol-fixes/immigrant-shipments/pack.json",
    "sha256": "2c2bb87e7a12b0b6a8ec996e80d22fd484154852718159f1c45e24f966beee14"
@@ -115,7 +123,7 @@
   },
   "madrid-homecity": {
    "path": "wol-fixes/madrid-homecity/pack.json",
-   "sha256": "2ca77461f386f42d706c947e970b161c43310a486053c84164d7c33306b3bed9"
+   "sha256": "1e8ba0abb314f843acf412b421fc606b843690c5af086a79455cd71c731407c9"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
@@ -143,7 +151,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "66f97ee1700b2040969f218c822d633681b7bc001ec37bc61d315e640fb62acb"
+   "sha256": "182f67d62db6f1ea379882f7d5dad98f7edcca4e9e36de2f53470d56446b6ed3"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",

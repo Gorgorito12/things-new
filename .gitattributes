@@ -38,7 +38,9 @@
 /wol-fixes/control-groups/** -text
 /wol-fixes/filled-decals/** -text
 /wol-fixes/madrid-homecity/** -text
+/wol-fixes/cuban-tents/** -text
 /wol-fixes/lobby-decks/** -text
+/wol-fixes/homecity-rename/** -text
 /wol-fixes/politician-ui/** -text
 /wol-fixes/immigrant-shipments/** -text
 /wol-fixes/research-on-the-move/** -text

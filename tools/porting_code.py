@@ -249,6 +249,7 @@ PAGES = {
         "attackTypeIcons": ["src/features/attacktypeicons.cpp", "src/hooks/attacktypeicons_hooks.asm"],
         "minUIStats": ["src/features/minuistats.cpp", "src/hooks/minuistats_hooks.asm"],
         "minUILayout": ["src/features/minuilayout.cpp", "src/hooks/minuilayout_hooks.asm"],
+        "legacyMinUI": ["src/features/minuilayout.cpp"],
         "playerIcon": ["src/features/playericon.cpp", "src/hooks/playericon_hooks.asm"],
         "cardCountBadges": ["src/features/cardcountbadges.cpp", "src/hooks/cardcountbadges_hooks.asm"],
         "sliderArt": ["src/features/sliderart.cpp", "src/hooks/sliderart_hooks.asm"],
@@ -258,6 +259,7 @@ PAGES = {
         "loadingScreenCount": ["src/features/loadingscreens.cpp"],
         "randomCivLobby": ["src/features/randomciv.cpp", "src/hooks/randomciv_hooks.asm"],
         "lobbyDecks": ["src/features/lobbydecks.cpp", "src/hooks/lobbydecks_hooks.asm"],
+        "homeCityRename": ["src/features/homecityrename.cpp", "src/hooks/homecityrename_hooks.asm"],
         "autoScout": ["src/features/autoscout.cpp", "src/hooks/autoscout_hooks.asm"],
         "moveStartAnimation": ["src/grannyhooks.h", "src/grannyhooks.cpp", "src/features/movestart.cpp",
                                "src/hooks/movestart_hooks.asm", "src/features/towbend.h", "src/features/towbend.cpp",
@@ -277,6 +279,7 @@ PAGES = {
         "overlappingGroups": ["src/features/controlgroups.cpp", "src/hooks/controlgroups_hooks.asm"],
         "filledDecals": ["src/features/filleddecals.cpp", "src/hooks/filleddecals_hooks.asm"],
         "cultureUI": ["src/features/cultureui.cpp", "src/hooks/cultureui_hooks.asm"],
+        "ageUpTitles": ["src/features/ageuptitles.cpp", "src/hooks/ageuptitles_hooks.asm"],
     }),
 }
 

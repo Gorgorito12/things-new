@@ -10,8 +10,8 @@ The other folders hold notes for the WoL team. The replies to it and the final c
 
 ## The file packs (`_common/zipfix.py`)
 
-Eleven packs put files into the WoL folder, and the last three also edit the game's XML files: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
-`homecity-models`, `paraguayan-works`, `campaign`, `campaign-historical`, `shoulder-rockets`, `cuetero-fire-lance` and `armoured-cannon`. They share one applier,
+Twelve packs put files into the WoL folder, and the last four also edit the game's XML files: `maps-koth`, `maps`, `redbeach-terrain`, `building-bones`,
+`homecity-models`, `paraguayan-works`, `campaign`, `campaign-historical`, `shoulder-rockets`, `cuetero-fire-lance`, `armoured-cannon` and `cuban-tents`. They share one applier,
 `_common/zipfix.py`; each one's `apply_fix.py` holds only a `SPEC` (its sources: a fix zip, or a folder of loose files
 at their game paths; a `--variant` choice; a list of old copies to take out) and loads it.
 
