@@ -23,8 +23,13 @@ PARTICLES = "art/effects/particlesets_wol.xml"
 # at the muzzle, on bones whose y axis looks out of the loophole. The musket's start 1.15 to 1.5 m ahead of the soldier's
 # hand, a musket's length: on the cart they showed above the roof.
 FLASH = "carreta_blindada_shot"
+# The Melee stance fires through a clip, whose tag names the set: the same flash at the muzzle of the man who fires.
+FLASH_SETS = ((FLASH, ""), (FLASH + "_r", "bone_muzzler02"), (FLASH + "_l", "bone_muzzlel02"))
+# The dust of the fall, at three places of the wreck.
+DUST = "carreta_blindada_dust"
 FLASH_PARTICLES = ("pistol_fire_A", "pistol_spark_A", "pistol_flair_A", "pistol_smoke_A")
 ANIM = "art/WoL/units/carreta_blindada/carreta_blindada.xml"
+DAMAGE = "art/WoL/units/carreta_blindada/carreta_blindada.dmg"
 OLD_ANIM, NEW_ANIM = "units\\cavalry\\war_wagon\\war_wagon.xml", "WoL\\units\\carreta_blindada\\carreta_blindada.xml"
 OLD_TACTICS, NEW_TACTICS = "warwagon.tactics", "carretablindada.tactics"
 # One shot per muzzle (two loopholes a side): the stock 44 per volley becomes 15 per shot.
@@ -107,14 +112,24 @@ def edit_proto(text):
 
 
 def edit_particles(text):
-    """The particle set FLASH added at the end. Every other byte is kept."""
-    if re.search(rf'<particleset\s+name\s*=\s*"{FLASH}"', text, re.I):
+    """The particle sets FLASH_SETS and DUST added at the end. Every other byte is kept."""
+    missing = [(name, bone) for name, bone in FLASH_SETS + ((DUST, None),)
+               if not re.search(rf'<particleset\s+name\s*=\s*"{name}"', text, re.I)]
+    if not missing:
         return text
     end = one(r"[ \t]*</particlesetdef>", text, f"the end of {PARTICLES}")
     newline = "\r\n" if "\r\n" in text else "\n"
-    lines = [f'\t<particleset name="{FLASH}">']
-    lines += [f'\t\t<particle filename="effects\\weapon_fire\\{name}.particle"/>' for name in FLASH_PARTICLES]
-    block = "".join(line + newline for line in lines + ["\t</particleset>"])
+    lines = []
+    for name, bone in missing:
+        lines.append(f'\t<particleset name="{name}">')
+        if name == DUST:
+            particle = "WoL\\units\\carreta_blindada\\carreta_blindada_dust"
+            lines += [f'\t\t<particle filename="{particle}.particle" bone="bone_dust{i}"/>' for i in (1, 2, 3)]
+        else:
+            where = f' bone="{bone}"' if bone else ""
+            lines += [f'\t\t<particle filename="effects\\weapon_fire\\{p}.particle"{where}/>' for p in FLASH_PARTICLES]
+        lines.append("\t</particleset>")
+    block = "".join(line + newline for line in lines)
     head = text[:end.start()]
     return head + ("" if head.endswith("\n") else newline) + block + text[end.start():]
 
@@ -129,7 +144,7 @@ def desired_files(root):
                 raise ValueError(f"{rel} already exists with different data")
             desired[rel] = data
     # Loose XML must win over any previously compiled copies.
-    for rel in (PROTO, PARTICLES, TACTICS, ANIM):
+    for rel in (PROTO, PARTICLES, TACTICS, ANIM, DAMAGE):
         desired[rel + ".xmb"] = None
     return desired
 

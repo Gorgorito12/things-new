@@ -117,6 +117,48 @@ Two questions per row find most mistakes:
 
 `--card NAME` prints the card of a unit of our packs, and `--files ANIMFILE TACTICS` that of any other.
 
+### A unit that breaks: the armoured cart
+
+`CarretaBlindada` has the same clips in Stagger, Defend and Melee, so its card has one column. Only its death changes with the
+damaged model (2026-12-28).
+
+| State | Every mode |
+|---|---|
+| death | `carreta_blindada_wreck`, new, 4.67 s as the clip before it, on a model of its own (the wreck). 0 to 0.7 s: nothing of the cart moves, the men neither; only the plates that the game throws fall (the user asked for no shake while the metal falls, 2026-12-28). 0.7 to 1.15 s: the two left wheels come off, the cart drops on its left side in one movement, with no rebound. 0.8 to 1.6 s: the walls lean out, the front half of the roof slides down, three men are thrown out with the game's own death clips, blended from their kneeling pose, and lie still with their rifles flat on the ground. Then nothing moves: the burnt wreck stays until the body fades. The three deaths are the same clip. The horse dies as before, with its own |
+| attack | Stagger and Defend: none, because the rifles fire from the standing or moving cart (`Idle`); their turn and their kick are the DLL's (`broadsideAim`). Melee: `attackR`, `attackL`, the stock ones plus the kick of the man who fires (`bone_aim_r02`, `bone_aim_l02`: 4 cm back at the shot, home in 0.25 s). Buildings: `Raze_attack`. As before |
+| reload | none, because the rest pose is held (`Attack_ranged_reload` has no clip). As before |
+| walk, jog, run | `walk`, as before |
+| cheer, bored, idle | `idle_110`, `idle_120`, `idle_130`, as before |
+
+The whole and the damaged model are two models of the same component, with the same bones: every clip plays on both. The whole
+one shows only the four rifles, each on its `bone_aim_*`, which holds the muzzle bone; the four men are in the damaged model
+alone, the legs on `bone_crew_*`, the torso and arms on `bone_aim_*` (JTMaston, 2026-12-28: a unit of which there are many
+cannot carry about 1,000 triangles that nobody sees). The change of model is the first hit point lost, before any hole opens,
+so nobody sees the men appear. No clip but the two attacks moves them.
+
+What the game does with a `Destruction` logic and a `.dmg` on a unit (seen in game and read in the exe, 2026-12-28):
+
+- The damaged model shows from the first hit point lost, and the whole one only at full hit points again, with every piece back.
+- A piece falls at a shot, then at the first shot after each loss of half the hit points divided by the impact points (a
+  sixth with 3), at most 200. The impact point is drawn at random, not the nearest. Damage from a trigger throws nothing.
+- `disableafterdestruction="1"`, which the cart has, leaves the emptied points out of the draw, so each step opens a new hole. The
+  unit's list of emptied points is not cleared by healing: a cart healed in full shows every piece again, but those it had lost
+  stay on until its death. With `"0"` (or without it, as most of WoL's files) a healed cart loses them anew, but a point may be
+  drawn again while it is empty, which gives only smoke: in one fight the roof fell at 70 of 500 hit points instead of near 330.
+- The pieces turn with a body that a `linksection` turns only when their meshes are in that section too. A mesh of the wreck must
+  not have a name of the section: it kept an old heading.
+- A mesh of the game's `.gr2` may have several materials, and each is a draw of its own: joining the cart's eight textures in one
+  sheet, with fewer pieces, took its damaged model from 59 draws to 6. The alpha of the sheet is the player's colour, so what
+  must be seen through (the wheels' spokes) keeps a second material on the same sheet.
+- One skinned mesh with 50 bones is drawn and animated (the wreck, seen in game 2026-12-28).
+- A piece is thrown with the direction and force of the shot. A death with no attacker (seen with a trigger) has none: the
+  pieces hang where they were until the game counts them as stopped, about 1.3 s, and only then do `motionstopfadedelay` and
+  `motionstopfadetime` begin. No data moves them; a centre of mass set aside or another blueprint did not either. The cart hides
+  most of it: 0.7 s in which nothing else falls, no delay for the roof piece (it hangs about 0.7 s over the falling cart, in the
+  smoke), 0.5 s for the walls, which look like standing remains. In a fight the same numbers leave a plate about 1 s on the ground.
+- Judge the pieces at an ordinary frame rate. In an empty scene at over 1,000 fps a roof piece once stopped in mid air in a fight
+  too; at 120 to 150 fps it fell to the ground each time.
+
 ## The check
 
 **In the files:** `tools/anim_states.py` reads each pack's `"animations"` in `pack.json` ([the pack contract](../wol-fixes/README.md#pack-json))

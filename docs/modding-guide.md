@@ -6553,6 +6553,12 @@ landBroadside [log]
     unit whose action does not let it move only when it has the flag, as the artillery does. Without it the unit never turns
     its side to its target;
   - an anim file with CRLF line ends: with LF ends the wagon had no model and no slot.
+- **The pack's cart since 2026-12-28** (after the videos above): a rifle out of each loophole in place of the guns; riveted plates
+  on the Guard's walls and all over the Imperial's; three pieces that shots throw off, on three impact points, and a burnt wreck.
+  Four Lleulle kneel inside the damaged model only: the whole one has just the rifles, about 580 triangles in 2 meshes, because
+  a player may have many carts. Each muzzle bone hangs from its rifle's `bone_aim_*`: a bone that turns takes its muzzle along.
+  How a unit loses pieces and what each state plays:
+  [`docs/unit-animations.md`](unit-animations.md#a-unit-that-breaks-the-armoured-cart).
 - **Timing:** a side fires its slots one after another, each 0.25 to 1.75 ROF after the last (FUN_004CEE48), so a volley of N
   muzzles lasts about N ROF. The pack gives the wagon ROF 1 and 15 damage a shot: about one shot a second a side, against the
   stock wagon's 44 every 3 s.

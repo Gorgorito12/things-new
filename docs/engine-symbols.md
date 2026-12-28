@@ -2674,3 +2674,17 @@ The map of a unit's animations for whoever makes one: `docs/unit-animations.md`.
 | The end of a battle | FUN_00502B97, called from 0x4CBA8D | confirmed (capstone; breakpoints in game, 2026-12-26) | [O] Units of the battle `[battle+34h]`, count `[battle+38h]`, 1Ch each: those still alive that took part; ones near by that never fired are not in it. It ends 1 to 5 s after the last hit |
 | Who celebrates | 0x4E2D02 (`cmp [battle+38h],0Ah`), 0x64AB57 (75.0 at 0xC09E40) | confirmed (capstone; breakpoints in game, 2026-12-26) | [O] Ten or more units left, and 0x7A96E2(battle, side) of 75 or more: the sum of `<bounty>` of the enemies that side killed. 14 left with 72 points: none; 12 left with 108: all that were idle. The shout by size: under 16, 16 to 23, 24 or more |
 | The celebration | 0x48CCC0 starts the idle action with it (flag 18h); its update 0x4893AF goes to 0x6AAD13 | confirmed (capstone; in game) | The pace is drawn from the synced random numbers, 0.75 to 1.25 (0x422648 at 0x6AAD5C), into `[unit+0B0h]`; at the clip's end (0x485C9F) it goes back to idle by 0x4A2320; with no animation, 0x6AAD92 |
+
+## Pieces of a damaged model: the `.dmg` template (2026-12-28, armoured cart)
+
+Evidence bundle `rea/evidence/age3y-b1a1dab7-impact-points-20261228.json`. [O] read in the pseudocode, [I] inferred.
+
+| VA | Role | Status | Notes |
+|---|---|---|---|
+| 0x4F04FE | read an `<impactpoint>` | [O] | `+0` `disableAfterDestruction` (= 1), `+4` / `+8` `motionStopFadeTime` / `Delay`, `+10h` point, `+14h` `impactType`, `+18h` `prereq`, `+1Ch` `mode="linked"`, `+28h` / `+2Ch` parts and their count |
+| 0x4F0187 | read a `<part>` | [O] | `+4` bone, `+8` mesh, `+24h` the shape made from `halfExtents`, `+28h` `blueprint`, `+2Ch` `effect` |
+| 0x484345, 0x4A5CCA | choose the impact point of a hit | [O] | At random among the points that still have parts, or that lack `disableAfterDestruction`; the place of the hit is not used. [O] in game, healing in full does not clear the unit's list of emptied points |
+| 0x49ABA1 | a hit on a unit with a template | [O] | Throws only while the hit points `[unit+64h]` are at or under the threshold `[[unit+B4h]+E4h]` |
+| 0x4D3393, 0x4D343C | throw one part (or all, with `linked` or at death) | [O] | New threshold = hit points now − min(200, x × 0.5 / points); [I] x is the unit's maximum hit points (the read that loads it was cut from the pseudocode) |
+| 0x4D4D66 | the death | [O] | Throws every part left, of every point, with the last shot's direction and force; [O] in game, with no attacker the pieces do not move, [I] because that impulse is 0 and the body sleeps |
+| 0x4D38A7, 0x4D3B50 | make the flying piece, give it its velocity | [O] | The two vectors go to the physics body as they are; nothing replaces a zero one. A DLL could give a small push here |
