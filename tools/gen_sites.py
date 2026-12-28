@@ -3071,6 +3071,9 @@ SITES = [
     ("CommandOrderCall", 0x7DB97C, 0x08),
     ("SelectedItem", 0x4BA9AE, 0x19),
     ("CommandRunning", 0x4C60AA, 0x0B),
+    # the command panel's row of a command: mov eax,[edi+0B4h] / mov ecx,[eax+0C8h] (EDI the building shown), then
+    # its tests of "used up here", "called before" and "being called"
+    ("CommandButtonUnit", 0x4C61F6, 0x0C),
     ("CommandUsed", 0x447F3C, 0x0B),
     ("ResearchingMark", 0x94C4A5, 0x07),
     ("ResearchProgress", 0x94C285, 0x0A),

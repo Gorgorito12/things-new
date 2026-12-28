@@ -11878,6 +11878,8 @@ researchInAllSelected [log] [shift]
   building, as stock. Shift is read from the game's own input, as the HP bars read Alt. It is checked on the PC that
   clicked, so players may differ in this option (the flag and the rest of the key are still needed by all). Hotkeys
   are not changed by it.
+- **The levy's button** stays while any selected building can still call it, also when the first one has used it; the
+  click goes to the first building that can (2026-12-28).
 - **Simulation:** yes, for infinite techs (they can run in several buildings): every player needs the key and the same
   techtree. Everything else is the game's own orders, sent from the PC that clicked.
 - **Saved games:** nothing new is stored, so a save loads with or without the key. With the key off, what was already
