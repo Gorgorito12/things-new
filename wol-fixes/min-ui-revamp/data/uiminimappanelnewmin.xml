@@ -57,6 +57,7 @@
 		<gadget name="uhcLegacy-armyBanner-unfurled6" type="gadget" transparent="" hidden="" size1024="217 4 239 77"/>
 		<gadget name="uhcLegacy-armyBanner-unfurled7" type="gadget" transparent="" hidden="" size1024="248 4 270 77"/>
 		<gadget name="uhcLegacy-armyBanner-unfurled8" type="gadget" transparent="" hidden="" size1024="279 4 301 77"/>
+		<gadget name="uhcLegacy-homecitytransportpanel-header" type="gadget" transparent="" hidden="" size1024="399 0 625 68"/>
 	</gadget>
 	<gadget name="shipsDisplay" type="textBox" size1024="628 4 652 31" textcenterhoriz="" textcentervert="" transparent="" datarefreshrate=".5" textcolor="255 255 255" z="20" textfont="TimerDisplays" textfontsize="18">{resource(ships)}
 		<gadget name="uhcShipsIcon" type="gadget" transparent="" size1024="614 10 628 29" z="18" background="ui\uhc\cost_shipment"/>

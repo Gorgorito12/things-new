@@ -7629,7 +7629,8 @@ struct Pair {
 struct Moved {
   Named gadget, place;    // place: the hidden gadget uhcLegacy-<name>
   std::int32_t home = 0;  // the handle whose own place x, y is
-  std::int32_t x = 0, y = 0;
+  std::int32_t x = 0, y = 0, width = 0;
+  bool wide = false;  // takes the place's width too, with what is inside kept in the middle
 };
 std::vector<Pair> g_legacyPairs;
 std::vector<Moved> g_legacyMoved;
@@ -7659,6 +7660,10 @@ void NameLegacy() {
   for (const std::string& name : names) {
     g_legacyMoved.push_back({{name}, {"uhcLegacy-" + name}});
   }
+  // The home city's header stands over the age, which is wider there.
+  Moved header{{"homecitytransportpanel-header"}, {"uhcLegacy-homecitytransportpanel-header"}};
+  header.wide = true;
+  g_legacyMoved.push_back(header);
 }
 
 // A gadget and its children, by pixels.
@@ -7667,6 +7672,10 @@ void MoveTo(void* gadget, std::int32_t x, std::int32_t y) {
   if (step.x != 0 || step.y != 0) {
     VirtualAt<void(__thiscall*)(void*, const void*)>(gadget, 0x3C)(gadget, &step);
   }
+}
+
+void SetWidth(std::int32_t handle, const void* gadget, std::int32_t left, std::int32_t right) {
+  SetRect(handle, left, Field<std::int32_t>(gadget, 0x34), right, Field<std::int32_t>(gadget, 0x44));
 }
 
 void ApplyLegacy() {
@@ -7688,6 +7697,7 @@ void ApplyLegacy() {
       moved.home = handle;
       moved.x = Field<std::int32_t>(gadget, 0x30);
       moved.y = Field<std::int32_t>(gadget, 0x34);
+      moved.width = Field<std::int32_t>(gadget, 0x40) - moved.x;
     }
   }
   for (Moved& moved : g_legacyMoved) {
@@ -7697,7 +7707,17 @@ void ApplyLegacy() {
       continue;  // one made after the last move is in its own place
     }
     const void* place = on ? uhc::ui::Gadget(moved.place.Resolve(), uhc::ui::kAnyGadget) : nullptr;
-    if (place != nullptr) {
+    if (moved.wide) {
+      const std::int32_t left = Field<std::int32_t>(gadget, 0x30), right = Field<std::int32_t>(gadget, 0x40);
+      const std::int32_t to = place != nullptr ? Field<std::int32_t>(place, 0x30) : moved.x;
+      const std::int32_t end = place != nullptr ? Field<std::int32_t>(place, 0x40) : moved.x + moved.width;
+      if (left != to || right != end) {
+        const std::int32_t inner = (left + right - moved.width) / 2;  // its own width again, then the move, then the new one
+        SetWidth(handle, gadget, inner, inner + moved.width);
+        MoveTo(gadget, (to + end - moved.width) / 2, moved.y);
+        SetWidth(handle, gadget, to, end);
+      }
+    } else if (place != nullptr) {
       MoveTo(gadget, Field<std::int32_t>(place, 0x30), Field<std::int32_t>(place, 0x34));
     } else {
       MoveTo(gadget, moved.x, moved.y);
@@ -8618,7 +8638,8 @@ struct Pair {
 struct Moved {
   Named gadget, place;    // place: the hidden gadget uhcLegacy-<name>
   std::int32_t home = 0;  // the handle whose own place x, y is
-  std::int32_t x = 0, y = 0;
+  std::int32_t x = 0, y = 0, width = 0;
+  bool wide = false;  // takes the place's width too, with what is inside kept in the middle
 };
 std::vector<Pair> g_legacyPairs;
 std::vector<Moved> g_legacyMoved;
@@ -8648,6 +8669,10 @@ void NameLegacy() {
   for (const std::string& name : names) {
     g_legacyMoved.push_back({{name}, {"uhcLegacy-" + name}});
   }
+  // The home city's header stands over the age, which is wider there.
+  Moved header{{"homecitytransportpanel-header"}, {"uhcLegacy-homecitytransportpanel-header"}};
+  header.wide = true;
+  g_legacyMoved.push_back(header);
 }
 
 // A gadget and its children, by pixels.
@@ -8656,6 +8681,10 @@ void MoveTo(void* gadget, std::int32_t x, std::int32_t y) {
   if (step.x != 0 || step.y != 0) {
     VirtualAt<void(__thiscall*)(void*, const void*)>(gadget, 0x3C)(gadget, &step);
   }
+}
+
+void SetWidth(std::int32_t handle, const void* gadget, std::int32_t left, std::int32_t right) {
+  SetRect(handle, left, Field<std::int32_t>(gadget, 0x34), right, Field<std::int32_t>(gadget, 0x44));
 }
 
 void ApplyLegacy() {
@@ -8677,6 +8706,7 @@ void ApplyLegacy() {
       moved.home = handle;
       moved.x = Field<std::int32_t>(gadget, 0x30);
       moved.y = Field<std::int32_t>(gadget, 0x34);
+      moved.width = Field<std::int32_t>(gadget, 0x40) - moved.x;
     }
   }
   for (Moved& moved : g_legacyMoved) {
@@ -8686,7 +8716,17 @@ void ApplyLegacy() {
       continue;  // one made after the last move is in its own place
     }
     const void* place = on ? uhc::ui::Gadget(moved.place.Resolve(), uhc::ui::kAnyGadget) : nullptr;
-    if (place != nullptr) {
+    if (moved.wide) {
+      const std::int32_t left = Field<std::int32_t>(gadget, 0x30), right = Field<std::int32_t>(gadget, 0x40);
+      const std::int32_t to = place != nullptr ? Field<std::int32_t>(place, 0x30) : moved.x;
+      const std::int32_t end = place != nullptr ? Field<std::int32_t>(place, 0x40) : moved.x + moved.width;
+      if (left != to || right != end) {
+        const std::int32_t inner = (left + right - moved.width) / 2;  // its own width again, then the move, then the new one
+        SetWidth(handle, gadget, inner, inner + moved.width);
+        MoveTo(gadget, (to + end - moved.width) / 2, moved.y);
+        SetWidth(handle, gadget, to, end);
+      }
+    } else if (place != nullptr) {
       MoveTo(gadget, Field<std::int32_t>(place, 0x30), Field<std::int32_t>(place, 0x34));
     } else {
       MoveTo(gadget, moved.x, moved.y);

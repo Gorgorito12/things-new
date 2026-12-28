@@ -827,6 +827,8 @@ class Build:
                 if len(r) != 1:
                     raise SystemExit(f"legacy: {len(r)} gadgets {name}")
                 places[name] = r[0]
+            age = self.other.s["age"]           # the home city's header covers the age, as in the other arrangement
+            places["homecitytransportpanel-header"] = (age[0], 0, age[2], 68)
             self.u.insert(self.get("uiminimappanelnewmin", "minimapPanel"), None, "".join(
                 f'<gadget name="uhcLegacy-{name}" type="gadget" transparent="" hidden="" size1024="{rect(q)}"/>' for name, q in places.items()))
         os.makedirs(folder, exist_ok=True)
