@@ -17096,6 +17096,45 @@ the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
 
+### The Cuban tents: a stable, a barracks and a house
+
+*Three new buildings of canvas for the Cuban civilization: a stable, a barracks and a small house in three looks. Colombia keeps its own tents.*
+
+**[`wol-fixes/cuban-tents`](../wol-fixes/cuban-tents/README.txt)** (JTMaston's "Cuban tent buildings"). It is only data and art: no key
+of ours is needed.
+
+| Building | Size | Copy of | Trains |
+|---|---|---|---|
+| `WoLCubanTentStable` | 3 x 5 | `WoLTentStable` | the same |
+| `WoLCubanTentBarracks` | 4 x 4 | `Barracks2` | the same |
+| `WoLCubanTentHouse` | 3 x 3 | `Housebrazil2` | nothing: 5 population |
+
+- **Give them to the civilization:** `python wol-fixes/cuban-tents/apply_fix.py "<WoL folder>" --civ-tech <its age 0 tech> --builders
+  <its settlers>`, or the same two boxes in Engine Ext Manager. Without them the buildings are in the game and in the editor, and no
+  civilization has them. [`MANUAL.md`](../wol-fixes/cuban-tents/MANUAL.md) has the steps by hand.
+- **The house** is one unit with three looks: the `Variation` logic of its anim file picks one for each house, with its own building stage,
+  damage and collapse, and no key is needed. It stands on 0.56 of the ground of a normal house (3 x 3 against 4 x 4). The Colombian tent house
+  already gives and costs half (5 population for 50 wood, 600 hitpoints, against 10, 100 and 1200), so nothing else was changed. In a
+  row the houses snap 3 m apart and overlap as the normal ones do.
+- **Where they can stand:** WoL's rule for tents (`tent.xml`) keeps them 50 m away from your own Town Center, and the copies keep it.
+  For the house to follow the rule of the normal houses, its `<PlacementFile>` is `buildingsmall.xml`.
+- **Why new units:** a civilization can have another look of the same building only through its anim file, and that file belongs to
+  Colombia. With units of their own, nothing of Colombia's is touched.
+- **Building stages:** one model of its own for each building and each look, as the game's own houses, stables and barracks have. At 0 and
+  33 % they show the game's shared stages 1 and 2 (`buildings\constructions\2x2_stage1` for the house, `3x5` for the stable, `4x4` for the
+  barracks), and at 66 % the shared stage 3 with the half-raised tent (`..._con.gr2`) attached inside. The shared 2x2 set is the smallest
+  finished one of the game, so the scaffold of a house reaches 1.8 m past its 3 x 3 ground (1.3 m past the 4 x 4 of a normal house).
+- **The band on the canvas** is in the owner's colour, as on the Colombian tents.
+- **Damage:** 4 impact points a building (3 in each look of the house), with 4 or 5 loose pieces a point. The canvas burns through where they fall.
+- **Cards:** the three cards that change `Barracks2` by name also change the Cuban barracks. The AI scripts name buildings one by one,
+  so an AI that plays Cuba needs the three new names.
+- **Tested in WoL (2026-12-28, single player, with a stand-in civilization because the Cuban one is not in the files):** placed and
+  built by a villager from the first stage to the finished tent; both players' colours; attacked by infantry and by cannons; repaired; the collapse; a
+  unit trained in each; villagers walk around them; fog of war; the two Colombian tents, which look as before. A German AI played a skirmish with
+  the pack on. The house was tried
+  the same way: the three looks and their stage, a stable, a barracks and a house left half built and destroyed by cannons, a row of six beside a row of normal houses, torches and cannons, the population in a
+  skirmish. Not tested: multiplayer, and an AI that builds them.
+
 ### Aura rings
 
 A ring on the ground tells the player which units an aura is working on, as the one Karni Mata puts around the Indian

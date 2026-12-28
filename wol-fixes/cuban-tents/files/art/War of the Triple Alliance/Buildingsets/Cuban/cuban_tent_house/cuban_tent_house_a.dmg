@@ -1,0 +1,23 @@
+<damagetemplate>
+	<model name="\War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_damaged">
+		<impactpoint name="boneimpact01" bone="boneimpact01" impacttype="wood" mode="linked" motionstopfadetime="2.0" motionstopfadedelay="8.0" splasheffect="watersplash_med">
+			<part mesh="debris_1a" bone="bone_debris_1a" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_1b" bone="bone_debris_1b" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_1c" bone="bone_debris_1c" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_1d" bone="bone_debris_1d" halfextents="0.25, 0.4, 0.7" effect="effects\splinter_streamer.xml"/>
+			<part mesh="debris_1e" bone="bone_debris_1e" halfextents="0.25, 0.4, 0.7" effect="effects\splinter_streamer.xml"/>
+		</impactpoint>
+		<impactpoint name="boneimpact02" bone="boneimpact02" impacttype="wood" mode="linked" motionstopfadetime="2.0" motionstopfadedelay="8.0" splasheffect="watersplash_med">
+			<part mesh="debris_2a" bone="bone_debris_2a" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_2b" bone="bone_debris_2b" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_2c" bone="bone_debris_2c" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_2d" bone="bone_debris_2d" halfextents="0.25, 0.4, 0.7" effect="effects\splinter_streamer.xml"/>
+		</impactpoint>
+		<impactpoint name="boneimpact03" bone="boneimpact03" impacttype="wood" mode="linked" motionstopfadetime="2.0" motionstopfadedelay="8.0" splasheffect="watersplash_med">
+			<part mesh="debris_3a" bone="bone_debris_3a" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_3b" bone="bone_debris_3b" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_3c" bone="bone_debris_3c" halfextents="0.25, 0.4, 0.7" effect="effects\streamer.xml"/>
+			<part mesh="debris_3d" bone="bone_debris_3d" halfextents="0.25, 0.4, 0.7" effect="effects\splinter_streamer.xml"/>
+		</impactpoint>
+	</model>
+</damagetemplate>
