@@ -355,6 +355,8 @@ randomCivLobby                LAN lobby: "Random" in the Home Cities dialog; the
                               when you are Ready and goes out as a normal pick
 lobbyDecks                    LAN lobby: a Decks button in your slot opens the deck builder of
                               your home city; greyed while Ready
+homeCityRename                home city screen: a Rename button changes the names of the home
+                              city and its heroes, with a random name from the civ's list
 civlessPlayerGuard            game start: a player whose civ cannot be set gets one from the
                               synced RNG instead of a crash (every player needs it)
 wonderPanelSkipAuras [log]    wonder power panel: a power listed after an aura gets a button

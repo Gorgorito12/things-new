@@ -63,7 +63,8 @@ Files it changes or adds:
   data\stringtabley.xml and
   translations\_originals\stringtabley.xml        the two tooltips in English (IDs 690901, 690902)
   art\ui\command\uhc_autoscout_start.ddt
-  art\ui\command\uhc_autoscout_stop.ddt          new: the button icons (64x64, WoL's button frame)
+  art\ui\command\uhc_autoscout_stop.ddt          new: the button icons (64x32: a compass on the game's own
+                                                  command button; the Stop one is red with a "no" sign)
 
 The other translations get no tooltip text: add 690901 and 690902 to them.
 

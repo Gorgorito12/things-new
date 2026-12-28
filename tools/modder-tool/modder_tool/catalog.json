@@ -3477,6 +3477,27 @@
    "aliases": []
   },
   {
+   "key": "homeCityRename",
+   "group": "Interface",
+   "summary": "On the single player home city screen, a \"Rename Home City\" button in the options panel opens a dialog that changes the names of the home city and its hero, or both...",
+   "description": "On the single player home city screen, a \"Rename Home City\" button in the options panel opens a dialog that changes the names of the home city and its hero, or both heroes for a civ that starts with two. \"Use Random\" takes another name from the civ's list in data\\randomnamesy.xml. A name takes letters, numbers, spaces and - ' . OK saves the home city file at once; Cancel changes nothing. The panel's buttons are centred, with no gap where a home city has no Customize. The button and the dialog are the layouts data\\uiHomeCityRename.xml and data\\uiHomeCityRenameButton.xml. Each player's own home cities only: it does not change the simulation.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#homecityrename",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "homecity-rename",
+     "refuse": true
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "editorSearch",
    "group": "Interface",
    "summary": "Search fields in the scenario editor: a textField named EditorProtoPaletteSearch inside EditorProtoPalette (uieditorpalettes.xml) filters the Objects palette, one named...",
@@ -3834,8 +3855,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 226,
-  "in_catalog": 220,
+  "handled_keys": 227,
+  "in_catalog": 221,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
