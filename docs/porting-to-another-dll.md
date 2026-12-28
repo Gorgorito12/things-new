@@ -633,6 +633,20 @@ filters of the [helpers](porting-code/helpers.md#hit-point-losses).
 - **Test:** a mounted unit with a pistol rides past enemies: they lose hit points and it does not stop. Then a horse archer: the
   bow is drawn before the arrow leaves.
 
+### broadsideAim
+
+Code: [combat](porting-code/combat.md#broadsideaim), with the world tick, the action tags and the cfg reader of the
+[helpers](porting-code/helpers.md#world-tick).
+
+- **Sites:** the `push` at `0x4CEBA1` (5 B, `68 6C 1D BA 00`), shared with `broadsideMuzzleEffect`: one hook serves both. The
+  Granny sample slot `0xB847AC`, shared with `turretArc`. The rest is called: `0x48A9EF`, `0x4A1C55`, `0x489ECC`.
+- **Only drawing:** never write the muzzle the hook gets at `[esp+0ACh]`: the launch reads it afterwards. The matrix at
+  `[esp+1Ch]` is a copy and may be moved.
+- **Linked bodies:** take `[visual+6Ch]` for the forward when it is not zero, or the guns point wrong while the unit turns. To
+  ease the unit's turn, turn that vector and the matrices at `[visual+7Ch]` with it, or the body and its team come apart.
+- **Test:** with `log`, an enemy walks past: the angle follows it and stops at the tag's degrees, and every shot leaves within
+  2 cm of the muzzle at rest.
+
 ### impactBoneFix
 
 Code: [combat](porting-code/combat.md#impactbonefix).

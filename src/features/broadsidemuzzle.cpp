@@ -9,8 +9,8 @@
 // frees the BString (0x4010CA) and goes on with the shot's sound (broadsideSoundSet). Every broadside shot of every
 // unit shows the same cannon smoke, which is far too much for a wagon's muskets.
 //
-// The hook (hooks/broadsidemuzzle_hooks.asm) replaces that push: UhcBroadsideMuzzleEffectName(unit action) finds the
-// tag of {[[ua+10h]+5Ch]+4 proto ID, [[ua+4]+4] action name index} and gives its name, or the stock one; for "none" it
+// The hook (broadsideshots.h, shared with broadsideAim) replaces that push: EffectOf(unit action) finds the tag of
+// {[[ua+10h]+5Ch]+4 proto ID, [[ua+4]+4] action name index} and gives its name, or the stock one; for "none" it
 // returns 0 and the hook skips the effect (0x4CEBA1..0x4CEBD4). The effect is only drawn: nothing in the simulation
 // reads it.
 #include <windows.h>
@@ -22,20 +22,14 @@
 #include <string>
 
 #include "../actiontags.h"
+#include "../broadsideshots.h"
 #include "../features.h"
-#include "../generated/sites.h"
 #include "../log.h"
-#include "../patch.h"
 #include "../unittypes.h"
-
-extern "C" {
-void UhcBroadsideMuzzleEffectHook();  // hooks/broadsidemuzzle_hooks.asm
-}
 
 namespace {
 
 constexpr std::uint32_t kGameGlobal = 0x00C66234;  // game; +140h database
-const wchar_t* const kStockEffect = reinterpret_cast<const wchar_t*>(0x00BA1D6C);  // L"NavelCannon"
 constexpr std::size_t kMaxName = 63;
 constexpr unsigned kMaxTagLines = 100;
 constexpr unsigned kMaxInvalidLines = 50;
@@ -147,24 +141,20 @@ void ActionTagRead(const uhc::ActionTag& tag) {
   }
 }
 
-}  // namespace
-
-extern "C" {
-
-// From the hook at 0x4CEBA1: the particle set at the muzzle of this broadside shot, or nullptr for none.
-const wchar_t* __stdcall UhcBroadsideMuzzleEffectName(const char* unitAction) {
+// From the shared hook at 0x4CEBA1: the particle set at the muzzle of this broadside shot, or nullptr for none.
+const wchar_t* EffectOf(const char* unitAction) {
   if (unitAction == nullptr || g_entries.empty()) {
-    return kStockEffect;
+    return uhc::kStockBroadsideEffect;
   }
   const char* action = Field<const char*>(unitAction, 0x04);
   const char* unit = Field<const char*>(unitAction, 0x10);
   const char* proto = unit == nullptr ? nullptr : Field<const char*>(unit, 0x5C);
   if (action == nullptr || proto == nullptr) {
-    return kStockEffect;
+    return uhc::kStockBroadsideEffect;
   }
   const auto found = g_entries.find(ActionKey{Field<std::int32_t>(proto, 0x04), Field<std::int32_t>(action, 0x04)});
   if (found == g_entries.end()) {
-    return kStockEffect;
+    return uhc::kStockBroadsideEffect;
   }
   Entry& entry = found->second;
   if (g_log && g_shotLines < kMaxShotLines && entry.shotLines < 3) {
@@ -176,7 +166,7 @@ const wchar_t* __stdcall UhcBroadsideMuzzleEffectName(const char* unitAction) {
   return entry.effect.empty() ? nullptr : entry.effect.c_str();
 }
 
-}  // extern "C"
+}  // namespace
 
 namespace uhc {
 
@@ -193,12 +183,8 @@ Outcome ApplyBroadsideMuzzleEffect(const Config& config) {
       return Outcome::kFailed;
     }
   }
-  if (!VerifyAll("broadsideMuzzleEffect", {&sites::kBroadsideMuzzleEffect, &sites::kBroadsideMuzzleEffectName}) ||
-      !OnDatabaseLoad(&ResetForDataLoad) || !AddActionTagHandler(&ActionTagRead)) {
-    return Outcome::kFailed;
-  }
-  // push 0BA1D6Ch (5 B) at 0x4CEBA1, the name of the particle set at a broadside shot's muzzle.
-  if (!WriteJmp(sites::kBroadsideMuzzleEffect.va, reinterpret_cast<const void*>(&UhcBroadsideMuzzleEffectHook), 5)) {
+  if (!OnDatabaseLoad(&ResetForDataLoad) || !AddActionTagHandler(&ActionTagRead) ||
+      !SetBroadsideEffectNamer(&EffectOf, "broadsideMuzzleEffect")) {
     return Outcome::kFailed;
   }
   Log(L"broadsideMuzzleEffect: broadside shots place their action's <BroadsideMuzzleEffect> at the muzzle (default "

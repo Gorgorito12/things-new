@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-12-28 12:00 | [`broadsideAim`](#broadsideaim) | Added. The men who fire a broadside, one per `bone_aim_*` bone of the model, turn to the enemy of their own side within `<BroadsideAim>` degrees, and their guns kick; the wagon's snap to a new target is drawn eased. | `<BroadsideAim>` on the broadside actions, and the bones on the model. |
 | Monday 2026-12-28 09:55 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Monday 2026-12-28 09:55 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
@@ -3868,6 +3869,7 @@ Attacks, armor, and what a hit does.
 | [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the broadside actions that want it (the carreta pack's). | confirmed (single player, on land) |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | **new** | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). | confirmed (single player) |
+| [`broadsideAim`](#broadsideaim) | The men who fire a broadside, one per `bone_aim_*` bone of the model, turn to the enemy of their own side within `<BroadsideAim>` degrees, and their guns kick; the wagon's snap to a new target is drawn eased. Drawing only. | **new** | `<BroadsideAim>` on the broadside actions, and the bones on the model. | confirmed (single player) |
 | [`broadsideSoundSet`](#broadsidesoundset) | A `BroadsideAttack` action plays the sound set of its `<BroadsideSoundSet>` at each shot instead of `ShipCannonShoot`. | **new** | The tag on the rocket ships' actions in `frigate.tactics` (`RangedAttackRocket`, `BroadsideAttackRocket`). | confirmed (single player) |
 | [`cantBeSlowed`](#cantbeslowed) | A unit with the type `CantBeSlowed` ignores `TargetSpeedBoost`; the attacker's type `CannotSnare` was retired on 2026-11-21 (take the snare out of the attack in its tactics). | **new** | The type on the protos that want it. | confirmed |
 | [`killBountyTechs`, `resourceBounty` and `teamKillBounty`](#killbountytechs-resourcebounty-and-teamkillbounty) | Techs change a proto's `<Bounty>`, `<Bounty resourcetype>` pays a resource, and the type `TeamKillBounty` pays the killer's whole team. | **new** | The effects and tags. Turning on `killBountyTechs` turns on WoL's 10 `subtype='Bounty'` effects. | confirmed |
@@ -6865,7 +6867,7 @@ broadsideMuzzleEffect [log]
   (`broadsideMuzzleEffect: WoLWarWagon/DefendRangedAttack (tactics): <BroadsideMuzzleEffect>two words</BroadsideMuzzleEffect> is
   not a particle set name (1 to 63 characters, no spaces) or none; ignored`). A name no particle set has shows nothing, as
   `none` does (seen in game with `NoSuchEffect`: the shots fired, no effect, no error).
-- **Log:** `broadsideMuzzleEffect: applied`, `hook reached: broadsideMuzzleEffect (0x4CEBA1)` at the first broadside shot of the
+- **Log:** `broadsideMuzzleEffect: applied`, `hook reached: broadside shot (0x4CEBA1)` at the first broadside shot of the
   game. With `log`: each tag read (at most 100) and the first 3 shots of each tagged action (at most 12):
   `broadsideMuzzleEffect: unit 0 (WoLWarWagon/StaggerRangedAttack) fires: carreta_blindada_shot` (`fires: no effect` for `none`).
 - **Simulation:** none: the effect is only drawn. Each player may have their own setting.
@@ -6876,6 +6878,73 @@ broadsideMuzzleEffect [log]
   and `none` (the shots fire with no effect); beside WoL's own `uhc.dll` with our `dinput8.dll` (`C:\AoE3-UHC-Release013`):
   applied, hook reached. Not tested: multiplayer, a ship.
 
+#### broadsideAim
+
+*The men who fire from the sides of a wagon or a ship turn to the enemy they shoot at, instead of holding their guns straight.*
+
+**Added:** Monday 2026-12-28 12:00
+
+```
+broadsideAim [log]
+```
+
+- **Stock:** nothing on a model aims. The guns of a broadside point straight out of the side, wherever the target is.
+- **The tag:** in a tactics `<action>` of type `BroadsideAttack` (after its `<name>`), or in a `<ProtoAction>` of `protoy.xml`
+  (the last one read wins), the degrees a man turns to each side, 1 to 90:
+
+  ```xml
+  <action>
+      <name stringid="38129">StaggerRangedAttack</name>
+      <type>BroadsideAttack</type>
+      ...
+      <BroadsideAim>12</BroadsideAim>
+  </action>
+  ```
+
+  Put it on every broadside action of the unit that should aim (the carreta's: `StaggerRangedAttack` and
+  `DefendRangedAttack`). Actions without the tag stay as they are.
+- **What the model needs:** one bone per man, `bone_aim_` and any ending (`bone_aim_l01`, `bone_aim_r02`; at most 8):
+  - its axes at rest are the model's: +y up, +z to the front, +x to the right;
+  - his upper body and his gun are weighted to it, or the gun alone when no man shows;
+  - the muzzle point of his gun is a bone below it, `bone_muzzler01..` on the right and `bone_muzzlel01..` on the left. That
+    name is his side. An aim bone with no muzzle below it does not move;
+  - no clip moves the bone while he fires: the key adds its turn to what the clip does;
+  - every model of the unit (damaged, upgraded) has the bones under the same names and at the same place. A gun keeps its
+    angle when the model changes, even from one with guns only to a damaged one that shows the men.
+- **What it does:** with an enemy on his side a man turns to it at 40 degrees a second and follows it. Past his degrees he waits
+  at the limit, and the shots leave all the same. The men of one side aim at one target. With no enemy for 0.8 s he comes back to
+  straight in 0.5 s. When his gun fires it goes 4 cm back and returns in 0.25 s, so leave the recoil out of the clips of
+  these actions.
+- **Which enemy:** the unit's own target, for the side it is on. The other side takes the one it last fired at
+  ([`broadsideBothSides`](#broadsidebothsides)); before its first shot, the nearest it can attack. An enemy the player cannot
+  see (the fog) is not aimed at.
+- **The flash** of [`broadsideMuzzleEffect`](#broadsidemuzzleeffect), or the stock smoke, shows at the end of the turned gun.
+- **The wagon's own turn:** at a new target the game still puts the unit abeam, at its `TurnRate` (the carreta: 7 degrees in
+  23 ms, 90 in 0.3 s), which looks like a jerk. The key draws that turn eased: the model, with its team, comes round in about
+  0.4 s and is never more than 12 degrees behind. The unit itself turns at once, as without the key: its selection ring and
+  the start of a shot's trail go by the unit, so for those tenths they can stand up to 0.6 m from the drawn gun. The flash is
+  drawn at the gun.
+- **How wide:** a man far from the unit's centre needs more than the angle at the centre. On the carreta, with an enemy
+  squarely abeam at 10 m, the rear man needs about 14 degrees, so with 12 he waits at the limit; the front one needs 6 to 9.
+  Two men back to back can touch: on the carreta, where the men show, only when the right one turns forward and the left one
+  behind him turns back, and from about 8 degrees. It can be seen once that part of the roof has come off.
+- **A bad number** is logged when the data loads and ignored: `broadsideAim: WoLWarWagon/StaggerRangedAttack (tactics):
+  <BroadsideAim>x</BroadsideAim> is not 1 to 90 degrees; ignored`.
+- **Log:** `broadsideAim: applied`. With `log`: the tags, the men found on each model with their side and place, each new target,
+  the angle at every degree, each turn of the unit on the spot, and each shot with the place it leaves from.
+- **Simulation:** none: only the drawing changes. The shot starts from the muzzle at rest, as without the key. Each player may
+  have their own setting.
+- **Saved games:** nothing to keep: the men turn again after a load.
+- **Tested in WoL (2026-12-28, single player, minimized interface),** with a trial model of the carreta that has the four aim
+  bones and `<BroadsideAim>12</BroadsideAim>`: straight with no enemy, an enemy walking past followed at 40 degrees a second
+  and held at 12, both sides at once, back to straight when the enemy goes and when the carreta walks off; pause, four times
+  the speed, a save and its load, the damaged model and an upgraded look while turned, and death. Every shot left within 2 cm
+  of the muzzle at rest (10 cm on the upgraded look, the same as without the key). With an intact model that has the guns and
+  no men, the guns turned alone, and kept their angle when the damaged model with the men took its place. The same fight of 12
+  carretas for 170 s, four times with the key and four without: 333.6 and 337.5 damage dealt a second (single fights 328 to
+  346), 230.9 and 231.1 taken. The cost does not show: 361 frames a second with it and 352 without for 12 carretas, 198 and
+  187 for a carreta and 240 infantry (two runs each).
+- **Not tested:** multiplayer, a recorded game, a ship, and the build that loads beside WoL's own `uhc.dll`.
 #### broadsideSoundSet
 
 *A ship's broadside can sound like rockets, or any other sound set, instead of the cannon every ship plays.*
