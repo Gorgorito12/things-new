@@ -34,7 +34,7 @@
 
 	</gadget>
 
-	<gadget name="objectivesDialogButton" type="stateButton" z="16" size1024="703 27 847 53" hidden="" mouseovertext="$$31805$$Click on this button to view your objectives." clampforeground="" clampbackground="" statebuttonuseinternalstates="" activateondown="" texturecoords="0.0 0.0 0.83 0.69" textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255">
+	<gadget name="objectivesDialogButton" type="stateButton" z="16" size1024="703 25 847 51" hidden="" mouseovertext="$$31805$$Click on this button to view your objectives." clampforeground="" clampbackground="" statebuttonuseinternalstates="" activateondown="" texturecoords="0.0 0.0 0.83 0.69" textfont="SmallButtonFont" textfontsize="10" textcolor="255 255 255">
 		$$20104$$Objectives
 		<stateentry background="ui\uhc\menu_normal"/>
 		<stateentry background="ui\uhc\menu_clicked"/>

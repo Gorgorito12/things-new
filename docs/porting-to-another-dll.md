@@ -626,8 +626,12 @@ filters of the [helpers](porting-code/helpers.md#hit-point-losses).
 - **The wait:** read `[[unit+58h]+0B8h]` and `+0BCh`, write them with `0x48FA69`. Without it, a unit that stops fires twice.
 - **The rider's gesture:** the attached models `[visual+24h]` (count `+28h`) that show the unit's animation get the attack's,
   `[action+58h]`, with `0x4264C3`; then `GrannySetControlRawLocalClock` (`[0xB8486C]`) on the control that is new in the
-  model instance `[[piece+1Ch]+24h]` sets its place. Keep every choice of a shot apart from it: it is only drawn.
-- **Test:** a mounted unit with a pistol rides past enemies: they lose hit points and it does not stop.
+  model instance `[[piece+1Ch]+24h]` sets its place. Start it before the shot by the horse's own `Attack` tag: animation entry
+  `0x4226D6(file, animation)`, its clips (vtable `0xB9A788`), the clip's tags (`+34h`, count `+38h`: type `+0` = 5, share
+  `+4`), its length `0x422CAD(entry, clip file)`. Keep every choice of a shot apart from the gesture: it is only drawn.
+- **The search `0x4A1C55` counts from the unit's centre,** the range from its edge: search some metres further than the range.
+- **Test:** a mounted unit with a pistol rides past enemies: they lose hit points and it does not stop. Then a horse archer: the
+  bow is drawn before the arrow leaves.
 
 ### impactBoneFix
 

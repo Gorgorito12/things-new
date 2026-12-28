@@ -518,7 +518,7 @@ class Build:
         self.place(header, n + "homecityPlayer", (135, s["pop"][3] + 6, 344, s["pop"][3] + 28))
         # the objectives of a campaign mission: joined to the population's box, under its middle; in the legacy version, where that box
         # is in the other one (JTMaston, 2026-12-28)
-        x, y = (s["pop"][0] + s["pop"][2]) // 2 - 72, 0 if s.get("legacy") else s["pop"][3] - 1
+        x, y = (s["pop"][0] + s["pop"][2]) // 2 - 72, 0 if s.get("legacy") else s["pop"][3] - 3
         self.place(main, "objectivesDialogButton", (x, y, x + 144, y + 26))
 
     # ------------------------------------------------------------ home city, minimap, banners, queue

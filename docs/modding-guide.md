@@ -41,6 +41,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
+| Sunday 2026-12-27 11:39 | [`homeCityRename`](#homecityrename) | Filmed in WoL, with a control. On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. |
 | Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
@@ -5673,6 +5674,20 @@ speed.
 *In WoL, key off (the same data, scene and order):* they ride past without a shot, and no Settler loses a hit point.
 [Full video (MP4)](media/movingAttack-wol-control.mp4).
 
+![movingAttack with horse archers in WoL](media/movingAttack-archers.gif)
+
+*In WoL, horse archers (2026-12-28, a scene with no AI, the minimised interface):* four Cavalry Archers and four Yabusame,
+selected, ride past sixteen enemy Line Infantry with `<MovingAttack sound="Arrows"/>`. They fire without stopping: the rider takes
+an arrow, draws the bow and lets go as the arrow leaves. In this test's data the infantry stands still and its shots do 1 damage, so that
+the riders live through the whole film. At normal speed.
+[Full video (MP4)](media/movingAttack-archers.mp4).
+
+![movingAttack with horse archers in WoL, key off](media/movingAttack-archers-control.gif)
+
+*In WoL, key off (the same data, scene and orders):* they ride past without a shot. In the full video they fire only where they
+stop, at the end of a ride.
+[Full video (MP4)](media/movingAttack-archers-control.mp4).
+
 ```
 movingAttack [log]
 ```
@@ -5697,16 +5712,22 @@ movingAttack [log]
 - **When it fires:** while the unit carries out a move order, alone or in a group. Standing, it fights as always. It does not
   aim at the unit you order it to attack: that is a normal attack order, and it stops for it.
 - **At whom:** the nearest enemy its player sees, in range, of the types its tactic attacks on its own (`<AutoAttackType>`).
+  A unit whose tactic has no such line never fires on the move.
 - **What it fires:** the ranged attack the game would pick for that target. The text names the ones allowed, separated by commas.
 - **`damage` and `rate`:** shares of the standing attack's, 1 without them. `rate="0.5"` fires half as often.
 - **The wait is the same one:** a shot on the move and a standing one wait for each other, so stopping gains nothing.
-- **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. It works with
-  every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its own anim file;
-  the rider does not turn toward a target at its side, and the smoke leaves ahead of it, where its weapon points.
-  `gesture="0"` leaves it out: the smoke then leaves toward the target. A unit on foot, or one whose rider is
-  part of the horse's model, has no gesture. `effect` names a particle
-  and `sound` a sound set, both of the game or of WoL; without them only the projectile shows. Copy the ones of the unit's own
-  attack animation, in its anim file.
+- **How it looks:** the horse goes on with its walk and **its rider aims and fires**, then takes the reins again. An archer draws
+  the bow first: the rider begins as long before the shot as the `Attack` tag is from the start of the horse's own attack clip.
+  It works with every unit whose rider is a separate model on the horse (`<attach ... syncanims="1">`) with the attack in its
+  own anim file. An animal hung on the unit (the dogs of a sled) goes on walking. A unit on foot, or one whose rider is part of
+  the horse's model, has no gesture. `gesture="0"` leaves it out.
+- **Smoke and sound:** `effect` names a particle and `sound` a sound set, both of the game or of WoL; without them only the
+  projectile shows. Copy the ones of the unit's own attack animation, in its anim file. The smoke leaves where the rider's weapon
+  points, and toward the target without a gesture.
+- **What it does not do:**
+  - the rider does not turn to a target at its side or behind it: the weapon points ahead, and the shot goes to the target;
+  - a shot that comes with no warning, just after a turn or when the unit has just begun to walk, shows only its last moment: the
+    archer lets go of a bow it was not seen to draw.
 - **By tech:** the subtype `MovingAttack` turns it on (1) or off (0); with `field='damage'` or `field='rate'` it changes that value.
   It works on a proto with no tag too, with the defaults and no smoke.
 - **For a while only (an active ability):** put the effect in a tech with `<EffectDuration>` ([`timedTechs`](#timedtechs)), with
@@ -5736,8 +5757,37 @@ movingAttack [log]
   - for a while only: a tech with `<EffectDuration>8</EffectDuration>` and an `Absolute` effect turned it on for 8 s and off;
   - a match of 7 minutes against an AI, with the tag on twelve units of both sides, saved and loaded: no XS error. No unit
     met an enemy in it, so none fired;
-  - the rider's gesture (2026-12-27): the Dragoon and the `CavalryArcher`, frame by frame. The arm is up in the picture of the
+  - the rider's gesture (2026-12-27): the Dragoon, frame by frame. The arm is up in the picture of the
     flash, the horse never stops, and the smoke and the sound are not doubled. A `Crossbowman` fires with its walk, as before.
+  - horse archers and the rest of WoL's mounted shooters with a projectile one can see (2026-12-28), riding across, toward and
+    away from their targets and turning, with pictures of at least one shot of each. A shot the rider can see coming leaves at
+    the `Attack` tag of its clip, to 0.01 s; the horse never stops. In these rides, full of turns, 80 of
+    210 shots came with no warning, and there the rider did only the last moment. The arrow starts at the middle of the horse and
+    rider, some 1.6 m up, as it does when they stand. All of these have a rider of its own model:
+
+    | Weapon | Units | Result |
+    |---|---|---|
+    | Bow | `CavalryArcher`, `NatHorseArcher`, `NatMercHorseArcher`, `SPCCherokeeHorseArcher`, `xpBowRider`, `MercManchu`, `ypRepentantManchu`, `ypYabusame`, `ypKeshik`, `ypMercYojimbo`, `ypRepentantYojimbo`, `ypSPCKichiro`, `WOLNiruArcher`, `WOLGungdoCavalry`, `WOLMercKabardin`, `WOLMonkKorean` (and `2`, `3`), `NatAlpagut`, `NatMercBurkhanistAlpagut`, `ypWokouWanderingHorseman`, `ypRepentantWanderingHorseman` | works |
+    | Bow on a camel | `SaloonKhali` | works; its `Attack` tag comes some 0.1 s after the hand lets go, so the arrow is that late |
+    | Crossbow | `WOTTANatOrderKnight` | works |
+    | Bolas | `Winitufe`, `WOTTANatChola`, `WOTTANatMercChola`, `WOLMorochuco`, `MercImmortal` | works |
+    | Grenade | `Granadero`, `WOLGranaderoDeTarqui` | works; one throw each 60 s, its own recharge |
+    | Bow on a sled | `WOLNatInuitQamutiik` | works, but the arrow leaves before the archer draws: its `Attack` tag is at 0.02 of the clip, so it does when standing too |
+    | Gun | `Dragoon`, `ypZamburak`, `WoLGavillero`, `IMRedDevil` | works |
+    | Bow, bolas | `ypWanderingHorseman`, `GuardianKhali`, `GuardianAlamaniya`, `MountedSettler` | never fire on the move: their tactics have no `<AutoAttackType>` |
+    | Bow, bolas | `EGYhouseCARAVAN`, `Montonera` | did not fire: the attack is off in their tactics (`active` 0) until a tech turns it on |
+
+    `WoLMatrero` throws its bolas on foot, so it has no gesture.
+
+    **A proposal for the sled:** in the anim file of `WOLNatInuitQamutiik`, move the `Attack` tag of the sled's attack from 0.02 to
+    the moment the archer lets go. The arrow then leaves with the bow drawn, standing and on the move. We have not changed it: it
+    is WoL's art, and it also delays the standing shot by that much.
+  - beside WoL's own `uhc.dll`, as `dinput8.dll` (2026-12-28): four kinds of horse archer drew and fired on the move in the same
+    way, and not with the key off;
+  - an enemy running at the archers, in range sooner than they had got ready for: the rider goes on to the drawn bow as the
+    arrow leaves;
+  - cost: 60 horse archers riding past 40 enemies took about 0.6 % of the main thread's time for the key (two runs with it and two
+    without, 70 s each). The frame rate changed less than from one run to the next.
 - **Not tested:** multiplayer and ships.
 
 #### attackTargetLock
@@ -12985,6 +13035,7 @@ What the panels and the fog of war show.
 | [`playerIcon`](#playericon) | In a LAN lobby, the player's slot shows an icon of the mod's choosing instead of the civ's portrait, and keeps it when the player changes civ. | **new** | `data\avatar_*.xml` naming the icons, and their `.ddt` files: `tools/make_avatar_table.py` lists WoL's own pictures in `data\avatar_wol.xml`. | confirmed (LAN lobby, one copy) |
 | [`randomCivLobby`](#randomcivlobby) | A LAN lobby's Home Cities dialog starts with "Random": when the player is Ready, a civ is drawn among the civs of their own home cities, and that home city is chosen for them; everyone sees the result. | **new** | Nothing; civs added later are included on their own. | confirmed (LAN lobby hosted alone with AI slots, one copy) |
 | [`lobbyDecks`](#lobbydecks) | In a LAN lobby, a Decks button in the player's own slot opens the deck builder of the chosen home city: create, change and delete decks without leaving the lobby; grey while Ready. | **new** | The pack [`wol-fixes/lobby-decks`](../wol-fixes/lobby-decks/README.txt): the buttons in `uiMPGameSetupPage.xml`. | confirmed (LAN lobby hosted alone with an AI slot, one copy) |
+| [`homeCityRename`](#homecityrename) | On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | **new** | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. | confirmed (single player, and a LAN game hosted alone, one copy) |
 | [`autoScout`](#autoscout) | A unit explores the map on its own, unexplored ground first, as DE's envoys do, keeping away from enemy buildings that shoot and backing off when hit: a tactic in its tactics file switches it on, and any order switches it off. | **new** | A tactic `AutoScout` in the unit's tactics file and two buttons: `wol-fixes/auto-scout` does it for the raven, the parrots, the balloon, the envoy and the European explorers. | confirmed (single player) |
 | [`moveStartAnimation`](#movestartanimation) | Plays a one-shot animation before the selected idle units begin marching. | **new** | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. | confirmed (single player) |
 | [`towTurn`](#towturn) | A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | **new** | Nothing. With two clips of the team it also steps sideways in the turn. | confirmed (single player) |
@@ -14754,6 +14805,82 @@ lobbyDecks
   - the home city file and the copies were put back afterwards.
 - **Not tested:** a game between two people (the other machines' side and the file transfer at launch: read with REA
   only).
+
+#### homeCityRename
+
+*A button on the Home City screen changes the names of a home city and its explorers, with a "Use Random" button for each explorer.*
+
+**Added:** Sunday 2026-12-27 10:59 · **Filmed in WoL:** Sunday 2026-12-27 11:39
+
+![homeCityRename in WoL](media/homeCityRename-wol.gif)
+
+*In WoL, with the pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt), the Indians' home city:* Use
+Random gives other names to the two heroes, Delhi becomes Agra, OK saves; opened again, the dialog has the new names, and
+Cancel closes it. [Full video (MP4)](media/homeCityRename-wol.mp4).
+
+![homeCityRename in WoL, key off](media/homeCityRename-wol-control.gif)
+
+*Key off and pack removed, the same home city:* the stock panel, with no way to change a name; the game shows the names the
+key saved. [Full video (MP4)](media/homeCityRename-wol-control.mp4).
+
+![The two monks in a match](media/homeCityRename-units.png)
+
+*In a match with that home city:* each monk shows its new name.
+
+```
+homeCityRename
+```
+
+- **In WoL today:** the names are asked once, when the home city is created. To change one, the player must make a new
+  home city or edit its file.
+- **Effect:**
+  - the options panel of the Home City screen (from Skirmish and from LAN) gets a **Rename Home City** button under
+    the others. It takes the place of Customize in a home city that has nothing to customize, and the column of buttons
+    is centred in the panel;
+  - it opens a dialog with the names in fields to edit: the city's, the hero's, and the second hero's when the civ starts
+    with two (in 1.2.0e: Indians, Japanese and Koreans). The other civs show one hero;
+  - **Use Random**, beside each hero, puts another name of the civ's list in the field, never the one it shows nor the
+    other hero's;
+  - **OK** or Enter saves the home city file at once; **Cancel** or Escape changes nothing; Tab goes to the next field.
+- **The Chinese** have one name: their second unit, the disciple, has none in the home city.
+- **Limits:** a name cannot be empty and holds up to 20 characters, as in the game's Create dialog.
+  It takes letters (accents too), numbers, spaces and `- ' .`; any other character is refused with a message. A letter the
+  game's font lacks, such as a Korean one, is accepted but drawn wrong.
+- **Why no `&` or `<`:** at Play the game writes the city's name into the player's profile (`gameplayer1homecityname`) without
+  escaping it. With an `&` in it the profile cannot be read at the next start: the game makes a new one, and every option is
+  lost (seen in a test). The game's Create dialog lets an `&` through, so a home city created with one probably does the
+  same (not tried).
+- **The random names** are those of `data\randomnamesy.xml`, the file the game uses when a home city is created:
+  `<protounit>`, then `<civ>`, with `<title>`, `<firstname>` and `<lastname>` lists. The second hero uses the civ's list too,
+  as in the Create dialog: the file has none of its own for it.
+- **For the team, civs with few names or none:**
+  - UnitedStates, Australians, Canadians and Tawantinsuyu have no list, so they get the game's default one (Arkantos, Ajax,
+    ...), as when their home city is created. A `<civ>` entry for each under the protounit `Explorer` gives them theirs;
+  - Zulu, Ethiopians and Egyptians have one name: Use Random has nothing else to give.
+- **The file keeps its name:** after Delhi is renamed, its file is still `sp_Delhi_homecity.xml`. The game then refuses to
+  create a new home city called Delhi, because that file exists. Decks, level and the profile's choice stay.
+- **WoL needs:** the pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt), two new files in `data`;
+  none of WoL's changes. The gadget `HomeCityRename-Column` in it says between which rows the buttons are centred. Without it the key adds nothing and the log says so once.
+- **Simulation:** none. Menu only: players may set it differently. Other players see the new names through the game's own
+  lobby settings and home city file, with or without the key.
+- **Log:** `homeCityRename: "Delhi" / "Hero" / "Second" -> "..." / "..." / "...", saved to sp_Delhi_homecity.xml`. Hooks:
+  `homeCityRename options message (0x9B50D1)`, `... options key (0x9B5B98)`, `... options enable (0x9B5507)`.
+- **Tested in WoL** (2026-12-27, one copy at 1920 × 1080, minimized interface; our `UHC.dll`, and our `dinput8.dll` beside a
+  `UHC.dll` without the key):
+  - British (one hero), Indians and Koreans (two), Chinese, Ethiopians (one name in the list) and Australians (the default
+    names): the right fields, Use Random, OK, Enter, Cancel, Escape, Tab;
+  - an empty name and forbidden characters refused, 20 characters at most, accents kept;
+  - the game restarted: the names are there, on the screen, in the list of home cities and in the dialog; with the key off
+    too;
+  - in a match, the British explorer and both Indian and Korean monks show their names, and the profile and the home city
+    file are still right after it;
+  - a LAN game hosted alone with an AI: the flag's tooltip in the lobby has the new city and hero names, and the two monks
+    show theirs in the match. The way to the LAN screen goes through the same Home City screen, button included;
+  - without the pack, and with an argument after the key: the stock screen, and the log says why.
+  - tried again when it was merged (2026-12-28), Spanish: Cancel leaves the file byte for byte as it was, and OK after Use
+    Random changes only `<heroname>` in it.
+- **Not tested:** a game between two people, with or without the key on the other side; the Japanese; other resolutions;
+  text pasted into a field.
 
 #### moveStartAnimation
 
@@ -17593,7 +17720,7 @@ the code. Saved games were tested only where a section says so.
   `customRevolutionBanners`, `overhealHitpointBars`, `showGatherRate`, `abilitySlots`,
   `wonderPanelSkipAuras`, `explorerUnits`, `nativePreview`, `displayedRange`, `steadyHitpointBars`, `healHitpointBars`, `politicianPlacesFix`, `xsErrorLog`, `dataLint`,
   `dodgeSoundSet`, `criticalSoundSet`, `broadsideSoundSet`, `quickArrivalCards`, `inventoryBars`, `attackTypeIcons`,
-  `minUIStats`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
+  `minUIStats`, `homeCityRename`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,
   `modelCacheLimit`, `dmgPartBoneFix` and `fastLastInLine`.
 - **Everything else changes the game state,** or a list every machine must agree on. A difference
   between players can desynchronize the game. Each section has a **Simulation** line.
