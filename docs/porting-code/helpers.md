@@ -6205,6 +6205,9 @@ bool OnTechNode(TechNodeObserver observer);
 // before the parser reads that tech. The stock parser does not know the tag and reads past it.
 bool AddTechTagHandler(const char* name, TechTagHandler handler);
 
+// Inside a TechTagHandler: the text of an attribute of the child being read (empty if it has none).
+const wchar_t* TechTagAttribute(const char* name);
+
 }  // namespace uhc
 ```
 
@@ -6241,6 +6244,7 @@ std::size_t g_observerCount = 0;
 Tag g_tags[kMaxTags] = {};
 std::size_t g_tagCount = 0;
 bool g_installed = false;
+const char* g_child = nullptr;  // the child a handler is reading
 
 template <typename T>
 T Field(const char* base, std::uint32_t offset) {
@@ -6271,11 +6275,11 @@ bool SameName(const char* name, const wchar_t* tag) {
   }
 }
 
-// The <Tech>'s name attribute: 0x598F37 hands back the attribute's string object, whose first field is its UTF-16
+// An attribute of a node: 0x598F37 hands back the attribute's string object, whose first field is its UTF-16
 // text.
-const wchar_t* TechName(const char* node) {
+const wchar_t* AttributeOf(const char* node, const char* name) {
   void* value = nullptr;
-  if (!kXmlAttribute(node, "name", &value) || value == nullptr) {
+  if (!kXmlAttribute(node, name, &value) || value == nullptr) {
     return L"";
   }
   const wchar_t* text = *static_cast<const wchar_t* const*>(value);
@@ -6324,9 +6328,11 @@ extern "C" void __stdcall UhcTechNodeDispatch(const char* node) {
     for (std::size_t t = 0; t < g_tagCount; ++t) {
       if (SameName(g_tags[t].name, childName)) {
         if (techName == nullptr) {
-          techName = TechName(node);
+          techName = AttributeOf(node, "name");
         }
+        g_child = child;
         g_tags[t].handler(node, techName, Field<const wchar_t*>(child, 0x14));
+        g_child = nullptr;
         break;
       }
     }
@@ -6358,6 +6364,8 @@ bool AddTechTagHandler(const char* name, TechTagHandler handler) {
   g_tags[g_tagCount++] = {name, handler};
   return true;
 }
+
+const wchar_t* TechTagAttribute(const char* name) { return g_child == nullptr ? L"" : AttributeOf(g_child, name); }
 
 }  // namespace uhc
 ```

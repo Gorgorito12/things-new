@@ -2649,6 +2649,16 @@ politicianEnablesTech [log] [flag <u> <v>]
       <PoliticianEnablesTech>WOTTAimmigrantIT02</PoliticianEnablesTech>
   ```
 
+  With `ifTechActive`, a line counts only for a player who has that tech active, so one politician can list more
+  techs for the civ that gets there another way. In WoL, Colombia's first Arab wave brings the colony wagon, and with
+  it also the two techs its Ecuadorian politician had made available (2026-12-28):
+
+  ```xml
+  <PoliticianEnablesTech ifTechActive ='COpoliticianAGE201ECU'>WOTTAimmigrantLB01</PoliticianEnablesTech>
+  ```
+
+  At most four lines that count are shown, in file order.
+
   The tag only drives the dialog: it enables nothing. The politician's `TechStatus obtainable` effects still
   make the techs available, as now. The game ignores a `<Tech>` child it does not know, so the lines do no harm
   without the key.
