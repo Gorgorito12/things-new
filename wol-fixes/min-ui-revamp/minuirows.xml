@@ -6,6 +6,9 @@
      <unitName>: the unit's name in the game's own gadget (big), or in `small` when it is wider than that one; with
        `types` types or more selected, whose portraits take their place, in `aside`, or `asideSmall` when it is wider.
        bigSize, smallSize: the font sizes the layout gives them.
+       gap           the portraits, however many, first go right, up to the owner's name, until the unit's name fits at their
+                     left with this much air (on a screen of 768 lines). When there is no room for all, the
+                     owner's name goes and its colour stays (with an ownerColour). Only when it does not fit even so, it goes aside.
        strip         the gadget they stand in: the name and its owner are in its middle, and go up while there is a
                      line under them: the row `under` for the name; what the unit holds, or the name aside, for the
                      owner. Without it they stay where the layout puts them.
@@ -27,11 +30,14 @@
        rangeIcon, areaIcon, rofIcon, projectilesIcon   the traits' pictures (without the last two, no such trait);
                      rofTip, projectilesTip, tipParentheses, multiplierZeros, projectiles, abilities: as in
                      <bigPanelRows>
+       healIcon      with it, what the unit heals takes the first column that its attacks leave free: the action's name,
+                     "20/s" with this picture and its range. With no column left it counts in the special one's "+N".
+                     A Heal action that is off (a missing upgrade) does not count. healTip: its help text
        ownNames      an attack with this name has it as its title: "Anti Ship" does siege damage, but not to buildings
        rods          gadgets that show only while a column is in use: the lines between the columns
      <economyColumns gadget="...%d" lines="4">: what the unit holds, what it makes and what it gathers by itself, each in
-       a column that its attacks leave free, from the first. The title goes in <gadget N>Name
-       (or, too long, in <gadget N>NameSmall); line M in <gadget N>Line<M>, with its picture in <...>Icon.
+       a column that its attacks and its healing leave free, from the first. The title goes in <gadget N>Name
+       (or, too long, in <gadget N>NameMid, one size smaller, or <gadget N>NameSmall); line M in <gadget N>Line<M>, with its picture in <...>Icon.
          inventoryTitle    "58 / 300 Food" per resource it holds, "Infinite Food" with no limit, "Gatherers 4 / 10"
          nurseryTitle      nurseryFactor's count, and what it gathers with it
          autoGatherTitle   "0.5/s Food" per resource. An action with a name of its own ("Piano") has it as the title;
@@ -52,7 +58,7 @@
          tip, tipId  the help text -->
 <minUIRows>
   <unitName big="unitselectionpanel-unitTypeName" bigSize="18" small="unitselectionpanel-uhcNameSmall" smallSize="12"
-    aside="unitselectionpanel-uhcNameAside" asideSmall="unitselectionpanel-uhcNameAsideSmall" types="5"
+    aside="unitselectionpanel-uhcNameAside" asideSmall="unitselectionpanel-uhcNameAsideSmall" types="5" gap="10"
     strip="uhcFrame-names" under="unitselectionpanel-uhcStatus"/>
   <ownerColour gadget="unitselectionpanel-uhcOwnerColour" board="unitselectionpanel-uhcOwnerBoard"/>
   <amountLine icon="ui\uhc\cost_%s"/>
@@ -60,6 +66,7 @@
     rangeIcon="ui\ingame\stat_icon_range" areaIcon="ui\ingame\stat_icon_area"
     rofIcon="ui\ingame\stat_icon_rof" projectilesIcon="ui\ingame\stat_icon_projectiles"
     rofTip="Rate of fire: %ss" projectilesTip="%s projectiles"
+    healIcon="WoL\ui\ingame\staticons\stat_icon_hp_bonus" healTip="%s hitpoints per second"
     ownNames="[string:38121]" rods="uhcFrame-column%d" bonusColour="1, 0.71, 0.31"/>
   <economyColumns gadget="unitselectionpanel-uhcGather%d" lines="4"
     inventoryTitle="Inventory" nurseryTitle="Nursery" autoGatherTitle="Autogather"

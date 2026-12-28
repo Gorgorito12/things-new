@@ -1,4 +1,4 @@
-MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-27)
+MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-28)
 =============================================================================
 
 What it does
@@ -19,6 +19,8 @@ the station. They are closed on every side.
 Each of the five buildings has its own camera, 4:3 and widescreen, with the whole building in the part of the screen
 that the cards and the Customize panel leave free. Spanish flags fly from the poles of the Cuartel and
 the palace, and smaller ones from the station's two domes.
+The station stands at 0.8 of its first size since 2026-12-28, drawn in towards its corner by the ramp, and the block of
+three tall houses beside it stands closer to it.
 
 What the player can unlock:
   - a red and yellow bunting for each building;
@@ -55,7 +57,7 @@ cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-61,400 triangles (66,500 with the largest set of street lamps), against 60,133 of Seville; about 430 frames a second
+61,200 triangles (66,400 with the largest set of street lamps), against 60,133 of Seville; about 430 frames a second
 on the test PC. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
 and more models of one size than drawers make the game copy them again every frame.
