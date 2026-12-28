@@ -1,6 +1,6 @@
 """Checks the sizes and the symmetry of the pack's layouts: python -I check_layout.py [folder of the XML files]
 
-1. Every icon is a button (24 x 32 units), a cell of the grid (30 x 33), an order (30 x 20) or the picture beside a number
+1. Every icon is a button (24 x 32 units), a portrait of the selection (21 x 28), a cell of the grid (30 x 33), an order (30 x 20) or the picture beside a number
    (15 x 20). The layout space is 1024 x 768 on any screen, so 3n x 4n units is a square on a 16:9 one, and 30 x 20 is twice
    as wide as tall. The grid's pictures fill their cells, a fifth wider than tall, as JTMaston asked (WoL's are a third).
 2. Buttons of one block stand on the same columns and rows, evenly apart, and the building's queue stands on the grid's columns.
@@ -8,7 +8,8 @@
 4. The left half of the screen mirrors the right one: the age bar's container and the panels centred on x = 512, and the two
    sides of every frame. The population is in the middle between the age bar and the menu, and every resource bar is as long
    as its resources need.
-5. From the bottom up: the orders, the grid, the rows of what a building trains and holds.
+5. In the unit panel no picture, portrait or bar touches a rope or a rod, and the attacks' rows are the special stats' rows.
+6. From the bottom up: the orders, the grid, the rows of what a building trains and holds.
 Exit code 1 with a list, one problem per line, when something breaks a rule (the studio reads it: make_review.py).
 """
 import itertools
@@ -16,7 +17,7 @@ import pathlib
 import re
 import sys
 
-BUTTON, CELL, DATA, AIR = (24, 32), (30, 33), (15, 20), (2, 4)
+BUTTON, FACE, CELL, DATA, AIR = (24, 32), (21, 28), (30, 33), (15, 20), (2, 4)
 # block: file, names, size, columns and rows apart (None: not a grid), the gadget that holds it
 BLOCKS = [
     ("grid", "uicommandpanelnewmin", r"commandpanel2-button\d\d", CELL, AIR, "commandpanel2-main"),
@@ -26,7 +27,7 @@ BLOCKS = [
     ("native post", "uinativecommandpanel2min", r"nativecommandpanel2-button\d\d", CELL, AIR, "nativecommandpanel2"),
     ("queue", "uiunittrainingpanelmin", r"unittrainpanel-unitButton\d", BUTTON, (0, 4), "unitTrainingPanel"),
     ("wonder powers", "uiwonderpowerpanelmin", r"WonderPowerPanel-Button[0-4]", BUTTON, (3, 0), "uiwonderpowerpanel"),
-    ("selection", "uiunitselectionmin", r"unitselectionpanel-unitStackButton(Big)?\d", BUTTON, None, "unitselectionpanel-stackQueue"),
+    ("selection", "uiunitselectionmin", r"unitselectionpanel-unitStackButton(Big)?\d", FACE, None, "unitselectionpanel-stackQueue"),
     ("statistics", "uiunitselectionmin", r"unitselectionpanel-uhcStat(Side)?\dIcon", DATA, None, "uhcFrame-stats"),
     ("attacks", "uiunitselectionmin", r"unitselectionpanel-uhcAttack\d\w+Icon", DATA, None, "uhcFrame-body"),
     ("population", "uiminimappanelnewmin", r"uhcPop-(building|villager|heavy_infantry)", DATA, None, "uhcPopulation"),
@@ -78,9 +79,21 @@ def main(argv):
         check(block, items, size, apart, files[stem][holder] if holder else (0, 0, 1024, 768))
         if block != "selection":        # the game places the selection's portraits side by side itself
             for (a, ra), (b, rb) in itertools.combinations(items.items(), 2):
-                over = 1 if block == "statistics" else 0    # seven rows in 135 units: the pictures' own empty edges share one
+                over = 1 if block in ("statistics", "attacks") else 0    # seven rows in 135 units: the pictures' own empty edges share one
                 if ra[0] < rb[2] and rb[0] < ra[2] and ra[1] + over < rb[3] and rb[1] + over < ra[3]:
                     bad.append(f"{block}: {a} covers {b}")
+    panel = files["uiunitselectionmin"]
+    lines = {n: r for n, r in panel.items() if re.fullmatch(r"uhcFrame-(rope\w+|column\d|\w+(Top|Left|Right)\w*)", n)
+             and "Bend" not in n}        # a round corner's rope is in the outer half of its box
+    for name, r in panel.items():
+        if re.fullmatch(r"unitselectionpanel-(uhc(Attack|Stat|Gather)\w+Icon|unitStackButton\w*|unitPortrait|unitHealthBar\w+)", name) and r[2] > r[0]:
+            for other, q in lines.items():
+                if r[0] < q[2] and q[0] < r[2] and r[1] < q[3] and q[1] < r[3]:
+                    bad.append(f"lines: {name} {r} crosses {other} {q}")
+    rows = {r[1] for n, r in panel.items() if re.fullmatch(r"unitselectionpanel-uhcStat\dIcon", n)}
+    for name, r in panel.items():
+        if re.fullmatch(r"unitselectionpanel-uhc(Attack|Gather)\w+Icon", name) and r[1] not in rows:
+            bad.append(f"lines: {name} is not on a row of the special stats")
     main_ = files["uimainnew"]
     for form, culture, age in itertools.product(("default", "advanced"), ("Eur", "Asi", "Nat"), ("pre", "post")):
         bar = main_[f"SettlerCountDialog-{form}Panel{culture}Min-{age}GW"]

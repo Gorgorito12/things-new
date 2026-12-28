@@ -6395,7 +6395,9 @@ loads again.
 **The name beside the portraits** (`<unitName gap>`). Each fill centres the portraits in `buttonArea` (`0x4C8F49`, 2 pixels
 apart). In the same fill the key measures the name in its big size and then in its small one, and moves the portraits right as
 far as the first that fits needs, up to the owner's name or what is under it. With no room for all, the owner's name is emptied and its colour says who it is.
-With no room in either size even so they stay in the middle and the name goes aside.
+With no room in either size even so they stay in the middle and the name goes aside. The chosen portrait's frame is set 2
+pixels out on its four sides: the game moves it 2 pixels to the left and up but keeps the layout's size, which grows with the
+screen, and its right side went under the next portrait.
 
 **More items (batch 2).** All are reads:
 - the attacks are listed as the stat panel lists them (0x4D7892..0x4D79A1): the unit's current tactic,

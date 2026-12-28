@@ -1910,11 +1910,16 @@ struct Cell {
   Gadget icon;  // its `text` is the picture set last
 };
 
-struct Column {
+// A column's title: the first of these gadgets in which it fits.
+struct Title {
   Gadget name;
-  Gadget nameSmall;  // optional: for a title of two words or more that is too long for the name's line
-  Gadget economyName;       // optional: an economy column's own title, as wide as the column
-  Gadget economyNameSmall;  // the same in a smaller font
+  Gadget mid;    // optional: one line, a size smaller
+  Gadget small;  // optional: the smallest font, in two lines when the title has two words
+};
+
+struct Column {
+  Title title;
+  Title economyTitle;  // optional: an economy column's own title, as wide as the column
   Cell damage;
   Cell traits[kCells];
   Cell bonuses[kCells];
@@ -1988,6 +1993,10 @@ Cell NamedCell(char* panel, const std::wstring& name) {
   return {NamedGadget(panel, name), NamedGadget(panel, name + L"Icon")};
 }
 
+Title NamedTitle(char* panel, const std::wstring& base) {
+  return {NamedGadget(panel, base + L"Name"), NamedGadget(panel, base + L"NameMid"), NamedGadget(panel, base + L"NameSmall")};
+}
+
 std::wstring Numbered(const std::wstring& pattern, int n) {
   std::wstring name = pattern;
   return name.replace(name.find(L"%d"), 2, std::to_wstring(n));
@@ -2028,20 +2037,18 @@ void ResolvePanel(char* panel) {
     for (int c = 0; c < kColumns; ++c) {
       const std::wstring base = Numbered(g_columns.pattern, c);
       Column column;
-      column.name = NamedGadget(panel, base + L"Name");
-      if (!column.name.valid) {
+      column.title = NamedTitle(panel, base);
+      if (!column.title.name.valid) {
         g_panel.columns.clear();
         break;
       }
-      column.nameSmall = NamedGadget(panel, base + L"NameSmall");
       column.damage = NamedCell(panel, base + L"Damage");
       for (int i = 0; i < kCells; ++i) {
         column.traits[i] = NamedCell(panel, base + L"Trait" + std::to_wstring(i));
         column.bonuses[i] = NamedCell(panel, base + L"Bonus" + std::to_wstring(i));
       }
       if (g_economy.on) {
-        column.economyName = NamedGadget(panel, Numbered(g_economy.pattern, c) + L"Name");
-        column.economyNameSmall = NamedGadget(panel, Numbered(g_economy.pattern, c) + L"NameSmall");
+        column.economyTitle = NamedTitle(panel, Numbered(g_economy.pattern, c));
       }
       for (int i = 0; g_economy.on && i < g_economy.lines; ++i) {
         const Cell line = NamedCell(panel, Numbered(g_economy.pattern, c) + L"Line" + std::to_wstring(i));
@@ -2492,8 +2499,8 @@ bool MirrorStatRows(const char* selection) {
     staging[0] = g_panel.big[0].handle;
     staging[1] = g_panel.big[1].handle;
   } else if (g_panel.columns.size() >= 2) {
-    staging[0] = g_panel.columns[0].name.handle;
-    staging[1] = g_panel.columns[1].name.handle;
+    staging[0] = g_panel.columns[0].title.name.handle;
+    staging[1] = g_panel.columns[1].title.name.handle;
   } else {
     return false;
   }
@@ -3244,16 +3251,33 @@ std::wstring SpecialTitle(std::wstring name) {
   return name;
 }
 
-constexpr int kSmallTitleSize = 0;  // the smaller font, 8, for NameWidth
+constexpr int kSmallTitleSize = 0;  // the smallest font, 8, for NameWidth
+constexpr int kMidTitleSize = 10;
 constexpr int kTitleSize = 14;  // the size of the columns' titles, 12, and a margin: the game breaks a line that just fits
+constexpr int kWordSize = 12;   // one word has no line to break
 bool NameFits(const Gadget& gadget, const std::wstring& name, int size);  // with the unit's name, below
 
-// A column's title, with "+N" after it (`more`): in two smaller lines when it has two words, or a word and that count,
-// and is too long for its line. A first word too long even so ends in a dot: the game would break it in two.
-void SetTitle(Gadget* name, Gadget* small, const std::wstring& title, const std::wstring& more, const std::wstring& tip) {
+// A column's title, with "+N" after it (`more`): a size smaller, or in the smallest font, in two lines when it has two words, or a word and
+// that count, when it is too long for its line. A first word too long even so ends in a dot: the game would break it in two.
+void SetTitle(Title* gadgets, const std::wstring& title, const std::wstring& more, const std::wstring& tip) {
+  Gadget* const name = &gadgets->name;
+  Gadget* const mid = &gadgets->mid;
+  Gadget* const small = &gadgets->small;
   const std::wstring whole = title + more;
-  if (small->valid && whole.find(L' ') != std::wstring::npos && !NameFits(*name, whole, kTitleSize)) {
-    const size_t space = whole.find(L' ');
+  const size_t space = (std::min)(whole.find(L' '), whole.size());
+  const bool fits = NameFits(*name, whole, space < whole.size() ? kTitleSize : kWordSize);
+  if (mid->valid) {
+    if (!fits && NameFits(*mid, whole, space < whole.size() ? kMidTitleSize + 1 : kMidTitleSize)) {
+      Hide(name);
+      if (small->valid) {
+        Hide(small);
+      }
+      SetText(mid, whole, 0, tip);
+      return;
+    }
+    Hide(mid);
+  }
+  if (small->valid && !fits) {
     std::wstring word = whole.substr(0, space);
     while (word.size() > 4 && !NameFits(*small, word, kSmallTitleSize)) {
       word.resize(word.size() - (word.back() == L'.' ? 2 : 1));
@@ -3263,19 +3287,14 @@ void SetTitle(Gadget* name, Gadget* small, const std::wstring& title, const std:
     SetText(small, word + whole.substr(space), 0, tip);
     return;
   }
-  if (small->valid && !NameFits(*name, whole, kTitleSize) && NameFits(*small, whole, kSmallTitleSize)) {
-    Hide(name);  // one long word ("Sharpshooter"), whole in the smaller font
-    SetText(small, whole, 0, tip);
-    return;
-  }
   if (small->valid) {
     Hide(small);
   }
   SetText(name, FitTitle(title, *name) + more, 0, tip);
 }
 
-void HideTitle(Gadget* name, Gadget* small) {
-  for (Gadget* gadget : {name, small}) {
+void HideTitle(Title* title) {
+  for (Gadget* gadget : {&title->name, &title->mid, &title->small}) {
     if (gadget->valid) {
       Hide(gadget);
     }
@@ -3283,7 +3302,7 @@ void HideTitle(Gadget* name, Gadget* small) {
 }
 
 void FillColumn(Column* column, int index, const StatRow& row, const std::wstring& more) {
-  HideTitle(&column->economyName, &column->economyNameSmall);
+  HideTitle(&column->economyTitle);
   for (Cell& line : column->lines) {
     HideCell(&line);
   }
@@ -3297,7 +3316,7 @@ void FillColumn(Column* column, int index, const StatRow& row, const std::wstrin
   const bool own = index == 3 || (!g_columns.ownNames.empty() && name == ExpandStrings(g_columns.ownNames));
   const std::wstring title = own ? SpecialTitle(name) : ExpandStrings(g_columns.titles[index]);
   const std::wstring& tip = row.tip;
-  SetTitle(&column->name, &column->nameSmall, title, more, tip);
+  SetTitle(&column->title, title, more, tip);
   size_t end = 0;
   const std::wstring picture = IconPicture(row.value, 0, &end);
   SetCell(&column->damage, picture, row.value.substr(0, row.value.find_first_of(L" <")), tip);
@@ -3360,8 +3379,8 @@ void HideAttack(Column* column) {
 }
 
 void HideColumn(Column* column) {
-  HideTitle(&column->name, &column->nameSmall);
-  HideTitle(&column->economyName, &column->economyNameSmall);
+  HideTitle(&column->title);
+  HideTitle(&column->economyTitle);
   HideAttack(column);
   for (Cell& line : column->lines) {
     HideCell(&line);
@@ -3385,11 +3404,11 @@ bool g_tookRate = false;
 
 void FillEconomy(Column* column, const EconomyColumn& economy) {
   HideAttack(column);
-  if (column->economyName.valid) {
-    HideTitle(&column->name, &column->nameSmall);
-    SetTitle(&column->economyName, &column->economyNameSmall, economy.title, L"", economy.tip);
+  if (column->economyTitle.name.valid) {
+    HideTitle(&column->title);
+    SetTitle(&column->economyTitle, economy.title, L"", economy.tip);
   } else {
-    SetTitle(&column->name, &column->nameSmall, economy.title, L"", economy.tip);
+    SetTitle(&column->title, economy.title, L"", economy.tip);
   }
   for (size_t i = 0; i < column->lines.size(); ++i) {
     if (i < economy.lines.size()) {
@@ -3459,12 +3478,12 @@ std::wstring HealTip(const Heal& heal) {
 
 void FillHeal(Column* column, const Heal& heal) {
   HideAttack(column);
-  HideTitle(&column->economyName, &column->economyNameSmall);
+  HideTitle(&column->economyTitle);
   for (Cell& line : column->lines) {
     HideCell(&line);
   }
   const std::wstring tip = HealTip(heal);
-  SetTitle(&column->name, &column->nameSmall, SpecialTitle(heal.name), L"", tip);
+  SetTitle(&column->title, SpecialTitle(heal.name), L"", tip);
   SetCell(&column->damage, g_columns.healIcon, CellNumber(heal.rate) + L"/s", tip);
   if (heal.range > 0.0f) {
     SetCell(&column->traits[0], g_columns.rangeIcon, CellNumber(heal.range), tip);
@@ -3882,6 +3901,26 @@ int MakeRoom(const char* panel, const std::wstring& name) {
   return size;
 }
 
+// The frame of the chosen portrait, as far out on every side as the 2 pixels that the game leaves at its left and top: it
+// has the layout's size, which grows with the screen, so its right side went under the next portrait.
+void FrameChosen(const char* panel) {
+  constexpr std::int32_t kEdge = 2;
+  const std::int32_t* placed = Field<const std::int32_t*>(panel, kStackPlaced);
+  const std::int32_t big = Field<std::int32_t>(panel, kStackBigIndex);
+  Box face;
+  Box frame;
+  const std::int32_t handle = Field<std::int32_t>(panel, kStackBigBack);
+  if (placed == nullptr || big < 0 || big >= Field<std::int32_t>(panel, kStackPlaced + 4) || big >= kMaxStackButtons ||
+      !GadgetBox(placed[big], &face) || !GadgetBox(handle, &frame) ||
+      (frame.right == face.right + kEdge && frame.bottom == face.bottom + kEdge)) {
+    return;
+  }
+  struct Step { float fx, fy; std::int32_t x, y; };
+  const Step corners[2] = {{0.0f, 0.0f, face.left - kEdge, face.top - kEdge}, {0.0f, 0.0f, face.right + kEdge, face.bottom + kEdge}};
+  void* gadget = const_cast<char*>(AnyGadget(handle));
+  VirtualAt<void(__thiscall*)(void*, const void*)>(gadget, 0x40)(gadget, corners);
+}
+
 // The name the fill wrote in the game's gadget: kept there, or that one emptied and the name written in another.
 void PlaceName(bool selected, int stacks) {
   if (!g_name.on || !g_panel.bigName.valid) {
@@ -3897,6 +3936,9 @@ void PlaceName(bool selected, int stacks) {
     last = name;
     const bool group = g_name.gap > 0 && g_stackReads && stacks > 1;
     const int room = group ? MakeRoom(g_panel.panel, name) : -1;
+    if (g_name.gap > 0 && g_stackReads && stacks > 0) {
+      FrameChosen(g_panel.panel);
+    }
     g_ownerAway = g_ownerAway && group;
     if (room > 0) {
       chosen = room != g_name.bigSize && g_panel.smallName.valid ? &g_panel.smallName : nullptr;

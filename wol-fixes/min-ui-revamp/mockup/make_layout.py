@@ -38,7 +38,7 @@ SIZES = {
               pop=(696, 0, 854, 28), banner=(24, 73, 22), queue=(4, 508), map=(10, 566, 202, 758),
               chat=(0, 708, 64, 772), flare=(0, 708, 64, 772), corner=(148, 708, 212, 772),
               stats=(244, 628, 310, 768), names=(310, 628, 780, 668),
-              portrait=(312, 670, 372, 750), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
+              portrait=(312, 671, 372, 751), hp=(312, 752, 372, 767), columns=(375, 668, 780, 768),
               grid=(822, 628, 1024, 741), commands=(822, 741, 1024, 768), wonder=(512, 592), button=(24, 32), cell=(30, 33), order=(30, 20)),
 }
 # "Legacy UI" (JTMaston, 2026-12-27), a choice of the player: the resources between the minimap and the unit panel, as in WoL's own
@@ -48,7 +48,7 @@ SHIFT = 39                # its round corner goes under the resources: beside th
 move = lambda r, x: (r[0] + x, r[1], *((r[2] + x,) + tuple(r[3:]) if len(r) > 2 else ()))
 SIZES["L"] = dict(SIZES["F"], legacy=True, bar=(214, 588, 286, 768), top=(399, 0, 625, 40), age=(399, 0, 625, 40), banner=(4, 73, 22),
                   ring=(287, 591, 327, 625), flag=(290, 595, 326, 623), boat=(329, 598, 343, 617), ships=(342, 592, 362, 619), city=(284, 588, 362, 628), above=(214, 548, 292, 588),
-                  stats=move((244, 628, 310, 768), SHIFT), names=move((310, 628, 780, 668), SHIFT), portrait=move((312, 670, 372, 750), SHIFT),
+                  stats=move((244, 628, 310, 768), SHIFT), names=move((310, 628, 780, 668), SHIFT), portrait=move((312, 671, 372, 751), SHIFT),
                   hp=move((312, 752, 372, 767), SHIFT), columns=move((375, 668, 780, 768), SHIFT), wonder=(512 + SHIFT, 592))
 PEOPLE = [("building", "{totalPop} / {popcap}", "$$32714$$", None),
           ("villager", "{uhcVillagerPop} ({numIdle(AbstractVillager)})", "Population used by villagers (idle villagers)", 'uiFindIdleType("ValidIdleVillager")'),
@@ -109,12 +109,12 @@ def cells(r, n, gap=1):
     return [(edges[k], y1, edges[k + 1] - gap, y2) for k in range(n)]
 
 
-def pair(name, r, z, **k):
-    """A cell with a picture and its value: the picture square on a 16:9 screen, centred, two units of air before the value."""
+def pair(name, r, z, air=2, **k):
+    """A cell with a picture and its value: the picture square on a 16:9 screen, centred, `air` units before the value."""
     w, h = DATA
     y = r[1] + (r[3] - r[1] - h) // 2
     return [f'<gadget name="{name}Icon" type="gadget" background="{EMPTY}" size1024="{rect((r[0], y, r[0] + w, y + h))}" z="{z}"/>',
-            text(name, (r[0] + w + 2, r[1], r[2], r[3]), z, **k)]
+            text(name, (r[0] + w + air, r[1], r[2], r[3]), z, **k)]
 
 
 def bands(name, r, z, cut=(0, 5)):
@@ -150,6 +150,7 @@ def knot(name, x, y, z):
 
 
 # a layout can only use the names and sizes that fonts2.xml defines: 18 px tall at 1920 x 1080, and 26
+FACE = (21, 28)          # a portrait of the selection
 NAME, BIG_NAME = ("SmallIngame", 12), ("TimerDisplays", 18)
 WOOD = (SMALL, (565, 613, 670, 643))        # the red wood of the resource rows
 BLACK = (SMALL, (214, 248, 640, 305))       # the black wood of the commands row
@@ -618,8 +619,9 @@ class Build:
             self.place(p, n + name, OFF)
         for c in self.children(self.get(p, n + "unitResistsValue")):
             self.u.remove(c)
-        # wider than the bar: at 1024 x 768 a building's four figures are
-        self.place(p, n + "unitHitPointsValue", (hp[0] - 5, hp[1], hp[2] + 5, hp[3]), z="112", textcenterhoriz="", textfont="NumbersFont", textfontsize="12", textwrapon=None)
+        # the size at which a building's "3000/3000" stays inside the bar at 1024 x 768 too; the box is wider, because the
+        # game breaks a line that just fits
+        self.place(p, n + "unitHitPointsValue", (hp[0] - 5, hp[1], hp[2] + 5, hp[3]), z="112", textcenterhoriz="", textfont="SmallButtonFont", textfontsize="10", textwrapon=None)
         for colour in ("Green", "Yellow", "Red"):
             e = self.place(p, n + "unitHealthBar" + colour, hp)
             for c in self.children(e):
@@ -631,7 +633,7 @@ class Build:
             self.u.insert(unit, None, x)
         # the names that the DLL writes when the big one has no room: at today's size, and, from five types on (nine
         # portraits leave 80 px at their left and 270 at their right), under the owner in either size
-        low_line = (names[0] + 202 + (9 * self.button[0] + 8) // 2 + 4, half_ - 1, names[2] - 8, low_ + 1)
+        low_line = (names[0] + 202 + (9 * FACE[0] + 8) // 2 + 4, half_ - 1, names[2] - 8, low_ + 1)
         for name, r, font, side in (("uhcNameSmall", (names[0] + 6, name_y, names[0] + 185, name_y + 22), NAME, ""), ("uhcNameAside", low_line, BIG_NAME, "r"),
                                     ("uhcNameAsideSmall", low_line, NAME, "r")):
             self.u.insert(unit, 0, text(n + name, r, 108, font=font[0], size=font[1], align=side))
@@ -646,15 +648,15 @@ class Build:
         rope = (440, 500, 454, 729)
         deco = [
             art("uhcFrame-ropeStats", (st[2] - 3, st[1] + 5, st[2] + 2, 768), 106, SMALL, rope),
-            art("uhcFrame-ropeNames", (names[0], names[3] - 2, names[2] - 4, names[3] + 2), 106, SMALL, (454, 530, 670, 536)),
+            art("uhcFrame-ropeNames", (names[0], names[3] - 1, names[2] - 4, names[3] + 3), 106, SMALL, (454, 530, 670, 536)),
         ] + self.panel("Unit", whole, 109, [
             ("uhcFrame-names", names, 104, PANEL, (8, 62, 345, 100), 512, True),
             ("uhcFrame-body", (names[0], names[3], names[2], 768), 104, PANEL, (8, 62, 345, 138), 512, True),
-            ("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729), 1024, True)], BIG) + [knot("Stats", st[2], st[1] + 4, 110), knot("Names", st[2], names[3], 110)]
+            ("uhcFrame-stats", st, 104, SMALL, (12, 463, 200, 729), 1024, True)], BIG) + [knot("Stats", st[2], st[1] + 4, 110), knot("Names", st[2], names[3] + 1, 110)]
         # its right end leaves room for a damage of four figures (WoL's explorers have 1050) on a 4:3 screen
         four = cells((col[0] - 2, names[3], col[2] - 10, 768), 4, 2)
         for k, r in enumerate(four[1:]):
-            deco.append(art(f"uhcFrame-column{k}", (r[0] - 3, names[3] + 2, r[0], 768), 106, SMALL, (204, 14, 209, 226)))
+            deco.append(art(f"uhcFrame-column{k}", (r[0] - 3, names[3] + 3, r[0], 768), 106, SMALL, (204, 14, 209, 226)))
         # special stats, from the bottom up; an eighth value (three resources, or two armor types) goes beside the second,
         # third or fourth one: the line of sight beside the population, else the train time beside the line of sight
         grid = [t for k in range(7) for t in pair(f"{n}uhcStat{k}", (st[0] + 7, 748 - 19 * k, st[2] - 4, 768 - 19 * k), 108)]
@@ -664,34 +666,40 @@ class Build:
         # the attack columns: a title and the damage in the first line, four traits, four multipliers; the DLL puts the
         # fifth and sixth multipliers in the traits that the attack does not have
         for c, r in enumerate(four):
-            y = [r[1], r[1]] + [r[1] + 20 * k for k in range(1, 6)]
+            # five rows on the lines of the special stats at the left, clear of the rope over them
+            y = [672 + 19 * k for k in range(5)]
+            row = lambda k: (y[k], y[k] + 20)
             left = r[0] + 1
-            half = (left + r[2]) // 2 + 4
-            grid.append(text(f"{n}uhcAttack{c}Name", (left, y[0], half - 1, y[2]), 108, font="StatAreaText"))
-            # a title too long for that line, in two smaller ones: the Spanish "Cuerpo a cuerpo"
-            grid.append(text(f"{n}uhcAttack{c}NameSmall", (left, y[0], half - 1, y[2]), 108, font="StatAreaText", size=8))
-            # the values at the right may reach over the rod: on a 4:3 screen "0.75x" does
-            end = r[2] + 8
-            grid += pair(f"{n}uhcAttack{c}Damage", (half, y[1], end, y[2]), 108, colour="110 200 255")
+            half = (left + r[2]) // 2 - 1
+            title = half + 2       # over the empty edge of the picture beside it
+            grid.append(text(f"{n}uhcAttack{c}Name", (left, row(0)[0], title, row(0)[1]), 108, font="StatAreaText"))
+            # a title too long for that line, a size smaller ("Ranged" on a 4:3 screen)
+            grid.append(text(f"{n}uhcAttack{c}NameMid", (left, row(0)[0], title, row(0)[1]), 108, font="SmallButtonFont", size=10))
+            # or in two smaller ones: the Spanish "Cuerpo a cuerpo"
+            grid.append(text(f"{n}uhcAttack{c}NameSmall", (left, row(0)[0], title, row(0)[1]), 108, font="StatAreaText", size=8))
+            end = r[2] + 1         # the rod: no value goes over it
+            grid += pair(f"{n}uhcAttack{c}Damage", (half, row(0)[0], end, row(0)[1]), 108, 1, colour="110 200 255")
             for i in range(4):
                 x = (left, half) if i % 2 == 0 else (half, end)
-                grid += pair(f"{n}uhcAttack{c}Trait{i}", (x[0], y[2 + i // 2], x[1], y[3 + i // 2]), 108, colour="150 235 130")
-                grid += pair(f"{n}uhcAttack{c}Bonus{i}", (x[0], y[4 + i // 2], x[1], y[5 + i // 2]), 108, colour="255 180 80")
+                grid += pair(f"{n}uhcAttack{c}Trait{i}", (x[0], row(1 + i // 2)[0], x[1], row(1 + i // 2)[1]), 108, 1, colour="150 235 130")
+                grid += pair(f"{n}uhcAttack{c}Bonus{i}", (x[0], row(3 + i // 2)[0], x[1], row(3 + i // 2)[1]), 108, 1, colour="255 180 80")
             # or the economy column of a unit with no attack there: its lines, as wide as the column
-            for small, size in (("", {}), ("Small", {"size": 8})):
-                grid.append(text(f"{n}uhcGather{c}Name{small}", (left, y[0], r[2] - 2, y[2]), 108, font="StatAreaText", **size))
+            for end_, font, size in (("", "StatAreaText", 12), ("Mid", "SmallButtonFont", 10), ("Small", "StatAreaText", 8)):
+                grid.append(text(f"{n}uhcGather{c}Name{end_}", (left, row(0)[0], r[2] - 2, row(0)[1]), 108, font=font, size=size))
             for i in range(4):
-                grid += pair(f"{n}uhcGather{c}Line{i}", (left, y[2 + i], end, y[3 + i]), 108, colour="255 255 255")
+                grid += pair(f"{n}uhcGather{c}Line{i}", (left, row(1 + i)[0], end, row(1 + i)[1]), 108, 1, colour="255 255 255")
         for x in reversed(deco + grid):
             self.u.insert(unit, 0, x)
-        # the selection's portraits: the game centres them in buttonArea
+        # the selection's portraits: the game centres them in buttonArea. With the gilt frame of the
+        # chosen one they fill the strip from rope to rope, and touch neither
+        face = FACE
         self.place(p, n + "stackQueue", names)
         self.place(p, n + "buttonArea", (names[0], names[1] + 4, names[0] + 404, names[3]))
-        x, y = names[0] + 20, names[1] + 5 + (names[3] - names[1] - 6 - self.button[1]) // 2
+        x, y = names[0] + 20, names[1] + 5 + (names[3] - names[1] - 6 - face[1]) // 2
         for i in range(9):
-            self.place(p, f"{n}unitStackButton{i}", (x, y, x + self.button[0], y + self.button[1]))
-        self.place(p, n + "unitStackButtonBig0", (x, y, x + self.button[0], y + self.button[1]))
-        self.place(p, n + "unitStackButtonBigBackground", (x - 2, y - 2, x + self.button[0] + 2, y + self.button[1] + 2))
+            self.place(p, f"{n}unitStackButton{i}", (x, y, x + face[0], y + face[1]))
+        self.place(p, n + "unitStackButtonBig0", (x, y, x + face[0], y + face[1]))
+        self.place(p, n + "unitStackButtonBigBackground", (x - 2, y - 2, x + face[0] + 2, y + face[1] + 2))
 
     # ------------------------------------------------------------ the grid and the wonder powers
     def right(self):

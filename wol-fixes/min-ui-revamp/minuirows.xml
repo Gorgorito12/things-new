@@ -37,7 +37,7 @@
        rods          gadgets that show only while a column is in use: the lines between the columns
      <economyColumns gadget="...%d" lines="4">: what the unit holds, what it makes and what it gathers by itself, each in
        a column that its attacks and its healing leave free, from the first. The title goes in <gadget N>Name
-       (or, too long, in <gadget N>NameSmall); line M in <gadget N>Line<M>, with its picture in <...>Icon.
+       (or, too long, in <gadget N>NameMid, one size smaller, or <gadget N>NameSmall); line M in <gadget N>Line<M>, with its picture in <...>Icon.
          inventoryTitle    "58 / 300 Food" per resource it holds, "Infinite Food" with no limit, "Gatherers 4 / 10"
          nurseryTitle      nurseryFactor's count, and what it gathers with it
          autoGatherTitle   "0.5/s Food" per resource. An action with a name of its own ("Piano") has it as the title;
