@@ -3128,6 +3128,18 @@ SITES = [
     ("ReturnProjectileLaunchFlight", 0x4999B9, 0x05),
     ("ProjectileSetup", 0x4999E5, 0x17),
     ("ProjectileFlight", 0x4A5725, 0x14),
+    # ageUpTitles: the calls that make the title lines of the age-up windows, call 58EA52h (replaced, 5 B; ECX = the
+    # text's address, the string ID on the stack), each up to the end of the gadget's set-text call, vtable +80h. The
+    # European builder FUN_0081A2B8 (EBX = the dialog), the Asian one FUN_0081807A and the native one FUN_0081ABFC (ESI),
+    # these two with a second line. Verify only: the culture's ID by name 0x602BAA (thiscall(database, name), ret 4) and
+    # the store of a civ's culture, mov [edx+0Ch],eax, in the civs.xml reader.
+    ("AgeUpTitleEuropean", 0x81A3B6, 0x0E),
+    ("AgeUpTitleAsian", 0x818171, 0x0E),
+    ("AgeUpTitleAsianSecond", 0x8181BE, 0x0E),
+    ("AgeUpTitleNative", 0x81ACE6, 0x0E),
+    ("AgeUpTitleNativeSecond", 0x81AD33, 0x0E),
+    ("CultureByName", 0x602BAA, 0x18),
+    ("CivCultureStore", 0x52B735, 3),
 ]
 
 def main():
