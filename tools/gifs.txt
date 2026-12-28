@@ -572,3 +572,7 @@ fireLance-wol 5.5 18.5 1.9
 fireLance-wol-control 5.5 18.5 1.9
 groupKeepsPace-far-wol 0 15.5 1.5
 groupKeepsPace-far-wol-control 0 15.5 1.5
+cubanTentsBuild-wol 0 22 2.2
+cubanTentsDamage-wol 4 17 5.4
+cubanTentsBuild-wol-control 0 22 2.2
+cubanTentsDamage-wol-control 4 17 5.4

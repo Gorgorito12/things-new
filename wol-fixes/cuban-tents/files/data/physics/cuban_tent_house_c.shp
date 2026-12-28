@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<hke xmlversion="0.1" sdkversion="20300" buildnumber="20040517">
+	<hkobject name="Box01" type="hkBoxShape">
+		<hkparam name="userData" type="hkTypeInt32">1</hkparam>
+		<hkparam name="radius" type="hkTypeReal">0.05000</hkparam>
+		<hkparam name="halfExtents" type="hkTypeVector4">1.53789 0.707431 1.01501 0</hkparam>
+	</hkobject>
+	<hkobject name="unnamed_Box01" type="hkTransformShape">
+		<hkparam name="userData" type="hkTypeInt32">0</hkparam>
+		<hkparam name="childShape" type="hkTypePointer">Box01</hkparam>
+		<hkparam name="transform" type="hkTypeTransform">(1.0 0.0 0.0)(0.0 1.0 0.0)(0.0 0.0 1.0)(0.0615157 0.707431 -0.707431)</hkparam>
+	</hkobject>
+	<hkobject name="Box02" type="hkBoxShape">
+		<hkparam name="userData" type="hkTypeInt32">1</hkparam>
+		<hkparam name="radius" type="hkTypeReal">0.05000</hkparam>
+		<hkparam name="halfExtents" type="hkTypeVector4">1.53789 0.522884 0.461368 0</hkparam>
+	</hkobject>
+	<hkobject name="unnamed_Box02" type="hkTransformShape">
+		<hkparam name="userData" type="hkTypeInt32">0</hkparam>
+		<hkparam name="childShape" type="hkTypePointer">Box02</hkparam>
+		<hkparam name="transform" type="hkTypeTransform">(1.0 0.0 0.0)(0.0 1.0 0.0)(0.0 0.0 1.0)(0.0615157 1.93775 -0.768947)</hkparam>
+	</hkobject>
+	<hkobject name="Box03" type="hkBoxShape">
+		<hkparam name="userData" type="hkTypeInt32">1</hkparam>
+		<hkparam name="radius" type="hkTypeReal">0.05000</hkparam>
+		<hkparam name="halfExtents" type="hkTypeVector4">1.01501 0.215305 0.553642 0</hkparam>
+	</hkobject>
+	<hkobject name="unnamed_Box03" type="hkTransformShape">
+		<hkparam name="userData" type="hkTypeInt32">0</hkparam>
+		<hkparam name="childShape" type="hkTypePointer">Box03</hkparam>
+		<hkparam name="transform" type="hkTypeTransform">(1.0 0.0 0.0)(0.0 1.0 0.0)(0.0 0.0 1.0)(-0.522884 1.3841 0.86122)</hkparam>
+	</hkobject>
+	<hkobject name="unnamed_shapeList" type="hkListShape">
+		<hkparam name="userData" type="hkTypeInt32">6</hkparam>
+		<hkparam name="childShapes" type="hkTypeArray">( unnamed_Box01 unnamed_Box02 unnamed_Box03 )</hkparam>
+		<hkparam name="childShapeFilterInfo " type="hkTypeArray">(0 0 0 )</hkparam>
+	</hkobject>
+</hke>

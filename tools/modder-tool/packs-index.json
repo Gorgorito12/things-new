@@ -53,6 +53,10 @@
    "path": "wol-fixes/control-groups/pack.json",
    "sha256": "6f777a10718c75dd9fa9e0b3ae3a65655f44f4c4a95b6c486a08de3941854363"
   },
+  "cuban-tents": {
+   "path": "wol-fixes/cuban-tents/pack.json",
+   "sha256": "fdd9f6f6b7455b8d074efde6b2f0e18d8f6813bc898a4464e8c9ed9752ca35f1"
+  },
   "cuetero-fire-lance": {
    "path": "wol-fixes/cuetero-fire-lance/pack.json",
    "sha256": "b7c6e7b748763ee6a11194ff514e30ed0b16b74ec91b5ce238bb734c320354c8"
