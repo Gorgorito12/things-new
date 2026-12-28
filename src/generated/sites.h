@@ -3974,6 +3974,9 @@ inline constexpr Site kSelectedItem{"SelectedItem", 0x004BA9AE, kSelectedItemByt
 inline constexpr std::uint8_t kCommandRunningBytes[] = {0x55, 0x56, 0x57, 0x33, 0xF6, 0x39, 0x71, 0x14, 0x8D, 0x79, 0x14};
 inline constexpr Site kCommandRunning{"CommandRunning", 0x004C60AA, kCommandRunningBytes, sizeof(kCommandRunningBytes)};
 
+inline constexpr std::uint8_t kCommandButtonUnitBytes[] = {0x8B, 0x87, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x88, 0xC8, 0x00, 0x00, 0x00};
+inline constexpr Site kCommandButtonUnit{"CommandButtonUnit", 0x004C61F6, kCommandButtonUnitBytes, sizeof(kCommandButtonUnitBytes)};
+
 inline constexpr std::uint8_t kCommandUsedBytes[] = {0x56, 0x8B, 0x31, 0x85, 0xF6, 0x0F, 0x84, 0x7F, 0x24, 0x02, 0x00};
 inline constexpr Site kCommandUsed{"CommandUsed", 0x00447F3C, kCommandUsedBytes, sizeof(kCommandUsedBytes)};
 
