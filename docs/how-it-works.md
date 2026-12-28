@@ -6373,7 +6373,13 @@ in `/s` (a rate) and a `(32)` icon in the label (a resource held); the first row
 last attack are special attacks. `auto` skips what the minimized block wrote itself: the owner, hit points, resists,
 the resource, the rate, the special attacks and its first attack rows (three, two with a resource row).
 
-**The economy columns** (`<economyColumns>`). After the attacks, the columns they leave free take, in order, what the unit
+**What the unit heals** (`<attackColumns healIcon>`). The key walks the current tactic's entries (`[tactic+44h]`, 12 bytes
+each, `+4` the action's index) and keeps the actions of type 5, Heal (byte `[action+8]`), whose bit 0 of the flags
+`[action+64h]` is set, so one that waits for an upgrade does not count. The rate is the largest of the action's rate list
+(`[action+0Ch]`, the number that the heal tick `0x9E0B53` multiplies by the time), the range that of `[action+18h]`. The
+filter of the ability attacks is not used: in the mod's data a power is called Heal too, and a surgeon heals without it.
+
+**The economy columns** (`<economyColumns>`). After the attacks, the columns they and the healing leave free take, in order, what the unit
 holds, a nursery's count and what it gathers by itself. The key shows only what the game's own fill has just shown of
 the unit (it reads the labels of `unitResource…` and `unitResourceRate…`), so an enemy's building tells no more than before.
 The amounts are those of the fill; the rate comes per resource from `0x49EBE4` on the unit's AutoGather action

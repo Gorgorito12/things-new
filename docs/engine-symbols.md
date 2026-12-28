@@ -315,6 +315,7 @@ TakeDamage.
 | Attack action | factory types 4, 0Ah, 0Fh, 28h: ctor 0x511AA4, vtable 0xB96278, handler 0x48CED0 | Its switch (0x48CF5A, on `type - 5`) sends Poison to 0x48F175. If the action's target `[action+14h]` is still the event's unit and alive (`vtbl+A4h`), it calls 0xB1BE43 on the unit's action manager with `(damage × −0.1, 3.0)` (0xC0C830 = −0.1f). |
 | 0xB1BE43 | `mov al,1; ret 8` | Empty: the stock poison applies nothing. |
 | Action type 20h | ctor 0x9D9D49 (`new(78h)`), vtable 0xB975D8 | Unrelated to the Poison event: action types and event types are separate enums. Its update (slot 3Ch, 0x9DA078) ejects the contained units (`[unit+70h]`/`[unit+74h]`, 0x9C68C3). |
+| Protoaction: its type | byte `[protoAction+8]` | confirmed, in game (2026-12-28) | 5 in the Heal actions of seven units (surgeon, priest, imam, field medic, vivandera, explorer, field hospital), 4 HandAttack, 0Fh the ranged ones. Bit 0 of the flags `[+64h]` is clear in the explorer's two Heal actions, which wait for an upgrade. |
 | Protoaction type names | table at `[esi+19B8h]`, around 0x52280F | `Decay`, `Gather` 3, `HandAttack` 4, `Heal` 5, … (Heal = 5 matches 0x4EE797(…, 5, …) in the heal search). |
 
 **Objects and functions that `damageOverTime` uses.**

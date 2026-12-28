@@ -77,7 +77,7 @@
   "apply_fix.py": "e14dedc799f8d7164bce0bb2ef3ef3e7a54dbc4006dae02d3af2fcec5a08b50c",
   "README.txt": "4ca4b6c5ea4e5e0a45382fcea3ecc6b6c74c1b10ac2216a9c1a261a7cc574f6c",
   "originals.json": "69eae24f0c5dc72dc66d9b64b015cc72ebd6ecadd9660b4c859f374edbe163fb",
-  "minuirows.xml": "969b34946d883f2e06f8f8f8a35721bcdefdbe7954bab05bfd932acd2a545600",
+  "minuirows.xml": "ffd5721c3d204daa3f9451014006eb139067745267c08fa6ee4c376c01eafa7d",
   "data/uiarmybanners.xml": "8593c77f1f604d9608971e1530f142721127624057c41e03822417f60e0874ed",
   "data/uicommandpanelnewmin.xml": "42a5d9fdab93715d8b50cf7f7cecf2c5d9e435a44776d692740438092c26b95d",
   "data/uihomecitytransportpanelheader.xml": "17c3ba421aaa8581ffb6e4997ee5fa95ff15baea927ed8ea07e95257d069f38e",
@@ -158,8 +158,9 @@
   "art/ui/uhc/menu_rollover.ddt": "874c19b72fdb7e89e74c2e6b935f38aea26accaf541f432c4c6e08e537690cc2",
   "art/ui/uhc/ring.ddt": "f8289dba2e3f236febd6cabf7decdda2322653e7a8ac33b6e7c830b1a654ce56",
   "art/WoL/ui/ingame/staticons/stat_icon_heavy_cavalry.ddt": "f16891abdf8fb0dcf02cc230247a83de81031146e81fb83b2ad1a72686e81a89",
+  "art/WoL/ui/ingame/staticons/stat_icon_hp_bonus.ddt": "44bfc7c0324d2a25fb1d240c9354c5e4f2dc7a50bd34defb897ab3e09fad340d",
   "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "049ed826cd06075294f26dfa9436aac37499f9aec19944430505fc3b9ab0de88",
   "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "b42ebb213448d7f5f6b38d6e9fffc22bcc1847c5c022a30d2630c2868e68f579"
  },
- "size": 11914560
+ "size": 11936893
 }

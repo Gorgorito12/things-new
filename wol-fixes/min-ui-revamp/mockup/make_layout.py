@@ -1114,7 +1114,7 @@ GROUPS = [["ui\\ingame\\stat_icon_" + k for k in ("los", "speed", "traintime", "
           ["ui\\ingame\\stat_icon_" + k for k in ("siege", "ranged", "attack", "range", "rof", "area", "projectiles")],
           ["ui\\ingame\\stat_icon_" + k for k in ("villager", "heavy_infantry", "cavalry", "infantry", "artillery", "ship", "guardian", "huntable",
                                                 "pet", "wagon", "skirmisher", "informers", "inspiration")]
-          + ["WoL\\ui\\ingame\\staticons\\stat_icon_" + k for k in ("heavy_cavalry", "ranged", "standing_unit")] + ["ui\\minimap\\native_settlement_16x16"]]
+          + ["WoL\\ui\\ingame\\staticons\\stat_icon_" + k for k in ("heavy_cavalry", "ranged", "standing_unit", "hp_bonus")] + ["ui\\minimap\\native_settlement_16x16"]]
 
 
 def even_icons(game, folder):

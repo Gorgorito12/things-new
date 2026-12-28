@@ -25,7 +25,8 @@
 // - join="line" on a text= row: each part on a line of its own (a two-line block); spill="<gadget>": when the row is
 //   too wide for its gadget and the row of that gadget shows nothing, the words that do not fit go there.
 // - <attackColumns gadget="unitselectionpanel-uhcAttack%d"/>: the attacks in four columns, siege, ranged, hand and
-//   special, each value in a cell of its own: a picture (gadget ...Icon) and a number. <statColumn gadget="..."/> and
+//   special, each value in a cell of its own: a picture (gadget ...Icon) and a number. With healIcon="...", what the
+//   unit heals takes a column that the attacks leave free. <statColumn gadget="..."/> and
 //   its <stat item="..." icon="..."/> lines: a column of such cells, filled from the bottom up without gaps.
 // A row whose gadget the selection's stack portraits cover (one per unit type, placed by the panel each fill), or
 // that a shown <avoid gadget="..."/> covers, is hidden for that fill (a bigPanelRows gadget is skipped and the rows
@@ -1246,6 +1247,8 @@ struct AttackColumns {
   std::wstring pattern;
   std::wstring titles[3] = {L"[string:35761]", L"[string:35760]", L"[string:35759]"};  // "Siege", "Ranged", "Hand"
   std::wstring rangeIcon = L"ui\\ingame\\stat_icon_range";
+  std::wstring healIcon;  // the picture of what a unit heals; without it, no column for its healing
+  std::wstring healTip = L"%s hitpoints per second";
   std::wstring areaIcon = L"ui\\ingame\\stat_icon_area";
   std::wstring rods;                            // rods="uhcFrame-column%d": the lines between the columns
   std::wstring ownNames;  // ownNames="[string:ID]": attacks with this name have it as their title, not their type's
@@ -1774,6 +1777,8 @@ bool LoadRows(const std::string& arg) {
                                           {"rangedtitle", &g_columns.titles[1]},
                                           {"handtitle", &g_columns.titles[2]},
                                           {"rangeicon", &g_columns.rangeIcon},
+                                          {"healicon", &g_columns.healIcon},
+                                          {"healtip", &g_columns.healTip},
                                           {"areaicon", &g_columns.areaIcon},
                                           {"rods", &g_columns.rods},
                                           {"ownnames", &g_columns.ownNames},
@@ -3258,6 +3263,11 @@ void SetTitle(Gadget* name, Gadget* small, const std::wstring& title, const std:
     SetText(small, word + whole.substr(space), 0, tip);
     return;
   }
+  if (small->valid && !NameFits(*name, whole, kTitleSize) && NameFits(*small, whole, kSmallTitleSize)) {
+    Hide(name);  // one long word ("Sharpshooter"), whole in the smaller font
+    SetText(small, whole, 0, tip);
+    return;
+  }
   if (small->valid) {
     Hide(small);
   }
@@ -3390,10 +3400,81 @@ void FillEconomy(Column* column, const EconomyColumn& economy) {
   }
 }
 
+constexpr std::uint8_t kHealType = 5;  // [action+8] of a Heal action (the type names' order, 0x52280F)
+
+struct Heal {
+  std::wstring name;
+  float rate = 0.0f;
+  float range = 0.0f;
+};
+
+// What the unit heals in its current tactic: its Heal actions that are on, each rate and range once, the fastest
+// first. Not ActionEnabled: a power is called Heal too, and a surgeon heals without it. The rate is the action's own, hitpoints per second for one patient at a time.
+std::vector<Heal> HealsOf(const char* unit) {
+  std::vector<Heal> out;
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* data = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  if (g_columns.healIcon.empty() || manager == nullptr || data == nullptr) {
+    return out;
+  }
+  const std::int32_t index = Field<std::int32_t>(manager, 0xA8);
+  const char* tactic = index < 0 || index >= Field<std::int32_t>(data, 0x14)
+                           ? nullptr
+                           : Field<const char* const*>(data, 0x10)[index];
+  const char* entries = tactic == nullptr ? nullptr : Field<const char*>(tactic, 0x44);
+  for (std::int32_t k = 0; entries != nullptr && k < Field<std::int32_t>(tactic, 0x48); ++k) {
+    const std::int32_t id = Field<std::int32_t>(entries, 12u * k + 4);
+    const char* action = id >= 0 && id < Field<std::int32_t>(data, 0x20)
+                             ? Field<const char* const*>(data, 0x1C)[id]
+                             : nullptr;
+    if (action == nullptr || Field<std::uint8_t>(action, 8) != kHealType || !ActionFlag(action, 0)) {
+      continue;
+    }
+    Heal heal;
+    const char* rates = Field<const char*>(action, 0x0C);
+    for (std::int32_t i = 0; rates != nullptr && i < Field<std::int32_t>(action, 0x10); ++i) {
+      heal.rate = std::max(heal.rate, Field<float>(rates, 12u * i + 4));
+    }
+    const char* ranges = Field<const char*>(action, 0x18);
+    heal.range = ranges == nullptr ? 0.0f : Field<float>(ranges, 8);
+    heal.name = ActionDisplayName(action);
+    if (heal.rate > 0.0f && std::none_of(out.begin(), out.end(), [&heal](const Heal& other) {
+          return other.rate == heal.rate && other.range == heal.range;
+        })) {
+      out.push_back(heal);
+    }
+  }
+  std::stable_sort(out.begin(), out.end(), [](const Heal& a, const Heal& b) { return a.rate > b.rate; });
+  return out;
+}
+
+// "Heal: 20 hitpoints per second".
+std::wstring HealTip(const Heal& heal) {
+  std::wstring text = g_columns.healTip;
+  if (const size_t at = text.find(L"%s"); at != std::wstring::npos) {
+    text.replace(at, 2, CellNumber(heal.rate));
+  }
+  return heal.name + L": " + text;
+}
+
+void FillHeal(Column* column, const Heal& heal) {
+  HideAttack(column);
+  HideTitle(&column->economyName, &column->economyNameSmall);
+  for (Cell& line : column->lines) {
+    HideCell(&line);
+  }
+  const std::wstring tip = HealTip(heal);
+  SetTitle(&column->name, &column->nameSmall, SpecialTitle(heal.name), L"", tip);
+  SetCell(&column->damage, g_columns.healIcon, CellNumber(heal.rate) + L"/s", tip);
+  if (heal.range > 0.0f) {
+    SetCell(&column->traits[0], g_columns.rangeIcon, CellNumber(heal.range), tip);
+  }
+}
+
 // The selection's attacks, from the rows the stat panel fill writes for it (their values, icons and help texts),
 // each in the column of its damage type; a second one of a type goes to the special column, and "+N" after that
-// column's title counts the ones left out, whose help text the title's has. The economy columns take the ones that are
-// left, from the first. `mirrored`: FillBigRows ran the fill.
+// column's title counts the ones left out, whose help text the title's has. What the unit heals takes the first columns
+// that are left, then the economy columns. `mirrored`: FillBigRows ran the fill.
 void FillColumns(const char* selection, const char* unit, bool mirrored) {
   if (g_panel.columns.empty()) {
     return;
@@ -3440,10 +3521,14 @@ void FillColumns(const char* selection, const char* unit, bool mirrored) {
   }
   g_columnUnit = unit;
   const std::vector<EconomyColumn> economy = EconomyOf(unit, gatherers);
+  const std::vector<Heal> heals = HealsOf(unit);
   size_t next = 0;
+  size_t healed = 0;
   for (int c = 0; c < kColumns; ++c) {
     if (shown[c] == nullptr) {
-      if (next < economy.size() && !g_panel.columns[c].lines.empty()) {
+      if (healed < heals.size()) {
+        FillHeal(&g_panel.columns[c], heals[healed++]);
+      } else if (next < economy.size() && !g_panel.columns[c].lines.empty()) {
         (economy[next].rate ? g_tookRate : g_tookHeld) = true;
         g_tookRate |= economy[next].both;
         FillEconomy(&g_panel.columns[c], economy[next++]);
@@ -3452,18 +3537,21 @@ void FillColumns(const char* selection, const char* unit, bool mirrored) {
       }
       continue;
     }
-    if (c == 3 && !extra.empty()) {
+    if (const size_t left = extra.size() + heals.size() - healed; c == 3 && left > 0) {
       StatRow row = *shown[c];
       for (const StatRow* other : extra) {
         row.tip += FullTip(*other, row.tip.empty());
       }
-      FillColumn(&g_panel.columns[c], c, row, L" +" + std::to_wstring(extra.size()));
+      for (; healed < heals.size(); ++healed) {  // four attacks and healing: its help text has it
+        row.tip += (row.tip.empty() ? L"" : L"\n") + HealTip(heals[healed]);
+      }
+      FillColumn(&g_panel.columns[c], c, row, L" +" + std::to_wstring(left));
       continue;
     }
     FillColumn(&g_panel.columns[c], c, *shown[c], L"");
   }
   const bool any =
-      next > 0 || std::any_of(std::begin(shown), std::end(shown), [](const StatRow* row) { return row != nullptr; });
+      next > 0 || healed > 0 || std::any_of(std::begin(shown), std::end(shown), [](const StatRow* row) { return row != nullptr; });
   for (Gadget& rod : g_panel.rods) {
     SetVisible(&rod, any);
   }
@@ -3656,8 +3744,9 @@ void FillStats(const char* unit) {
 // How wide a text of the panel's name font is, in pixels: GDI measures it in the game's own typeface, which the game
 // has registered for its process, at a size whose ascent is known, and the width goes with the ascent the font has on
 // the screen: its size at 768 lines, more on a taller one.
-// The game has no such font at size 8 and draws it with the system's, 11 pixels high at 768 lines: that is size 0 here,
-// measured one pixel higher, because the game breaks a line that just fits.
+// The game has no such font at size 8 and draws it with the system's, 11 pixels high at 768 lines and 12.4 at 1080
+// ("Sharpshoot. +1" is 85 pixels wide there): that is size 0 here, measured one pixel higher, because the game breaks a
+// line that just fits.
 int NameWidth(const std::wstring& text, int size) {
   struct Face {
     HDC dc = nullptr;
@@ -3676,7 +3765,7 @@ int NameWidth(const std::wstring& text, int size) {
     SelectObject(face.dc, CreateFontIndirectW(&font));
     TEXTMETRICW metric{};
     GetTextMetricsW(face.dc, &metric);
-    face.ascent = small ? kEm : metric.tmAscent;
+    face.ascent = metric.tmAscent;
     wchar_t got[LF_FACESIZE] = L"";
     GetTextFaceW(face.dc, LF_FACESIZE, got);
     uhc::Log(L"minUIStats: names measured in %ls (asked %ls), ascent %d", got, font.lfFaceName, face.ascent);
@@ -3685,9 +3774,13 @@ int NameWidth(const std::wstring& text, int size) {
   GetTextExtentPoint32W(face.dc, text.c_str(), static_cast<int>(text.size()), &extent);
   // Below about 900 lines the name's font stops shrinking, and the smaller one sooner (measured: "Foot Artillery" at 18 is 163
   // pixels wide with 1080 lines and 134 with 768, "Nameless (Spanish)" at 12 is 163 and 145).
-  const int least = small ? 768 : size >= 16 ? 900 : 970;
-  const float lines = static_cast<float>((std::max)(ScreenHeight(), least)) / 768.0f;
-  const float height = static_cast<float>(small ? 12 : size);
+  const float screen = static_cast<float>(ScreenHeight());
+  if (small) {
+    const float height = screen <= 1080.0f ? 12.0f + 1.5f * (std::max)(screen - 768.0f, 0.0f) / 312.0f : 13.5f * screen / 1080.0f;
+    return static_cast<int>(static_cast<float>(extent.cx) * height / kEm);
+  }
+  const float lines = (std::max)(screen, size >= 16 ? 900.0f : 970.0f) / 768.0f;
+  const float height = static_cast<float>(size);
   return face.ascent <= 0 ? 0 : static_cast<int>(static_cast<float>(extent.cx) * height * lines / face.ascent);
 }
 
