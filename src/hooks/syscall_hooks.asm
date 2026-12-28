@@ -1,6 +1,6 @@
 ; Hooks for the syscall registry (src/syscalls.cpp). The game builds each syscall module (AI, HC,
 ; KB, RM, TR, UI, UI2, XS) in one function that registers the stock syscalls one after the other;
-; these hooks sit on the first registration of each, where ESI is the module (the code after
+; these hooks sit on the first registration of each (the second of UI), where ESI is the module (the code after
 ; them passes it as `this`). Each hook registers the extra syscalls of its group, re-executes the
 ; pushes it replaced, and leaves through an explicit jmp to the verified continuation.
 .686
@@ -17,7 +17,7 @@ syscallHcReturn  dd 005B5E0Fh
 syscallKbReturn  dd 00885D1Bh
 syscallRmReturn  dd 0060B8C6h
 syscallTrReturn  dd 00988E0Ah
-syscallUiReturn  dd 00539547h
+syscallUiReturn  dd 005395E1h
 syscallUi2Return dd 00535765h
 syscallXsReturn  dd 006257E0h
 
@@ -79,11 +79,12 @@ UhcSyscallTrHook PROC
     jmp syscallTrReturn
 UhcSyscallTrHook ENDP
 
-; 0x539542: push 5D5E92h (its return-type push comes before the site)
+; 0x5395DA: push 1 / push 4011E6h, the second registration ("echo"): another DLL may hold the first
 UhcSyscallUiHook PROC
-    TRACE_ONCE "syscall group UI (0x539542)"
+    TRACE_ONCE "syscall group UI (0x5395DA)"
     REGISTER_GROUP 5
-    push 005D5E92h
+    push 1
+    push 004011E6h
     jmp syscallUiReturn
 UhcSyscallUiHook ENDP
 

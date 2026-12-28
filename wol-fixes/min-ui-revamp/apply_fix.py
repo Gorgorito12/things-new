@@ -118,13 +118,20 @@ def missing_keys(text):
                                 k.lower() not in whole if " " in k else k.lower() not in first)]
 
 
+def without_column(data):
+    """A layout without the seventh column that the pack command-column adds to WoL's own: this pack's has its own one."""
+    return re.sub(rb'    <gadget name="commandpanel2row3".*?\r?\n    </gadget>\r?\n', b"", data, count=1, flags=re.S)
+
+
 def not_ours(root):
     """The layouts that are neither WoL's own nor the pack's (null in originals.json: WoL has none)."""
     originals = json.loads((HERE / "originals.json").read_text(encoding="utf-8"))["targets"]
     bad = []
     for rel, want in originals.items():
         target = root / rel
-        have = hashlib.sha256(target.read_bytes()).hexdigest() if target.exists() else None
+        have = hashlib.sha256(without_column(target.read_bytes())).hexdigest() if target.exists() else None
+        if have != want and target.exists():
+            have = hashlib.sha256(target.read_bytes()).hexdigest()
         if have != want and have != hashlib.sha256((HERE / rel).read_bytes()).hexdigest():
             bad.append(rel)
     return bad

@@ -576,3 +576,5 @@ cubanTentsBuild-wol 0 22 2.2
 cubanTentsDamage-wol 4 17 5.4
 cubanTentsBuild-wol-control 0 22 2.2
 cubanTentsDamage-wol-control 4 17 5.4
+commandPages-wol 2 23 2 800:340:563:410+800:260:1123:863
+commandPages-wol-control 2 23 2 800:340:563:410+800:260:1123:863

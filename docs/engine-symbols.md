@@ -2078,6 +2078,23 @@ Evidence: REA (`ev_2c604690`, `ev_5df4595f`, `ev_607bde43`, `ev_e22e60e6`, `ev_9
 | Text by string ID | 0x58EA52, `thiscall(BString* out, int id)`, `ret 4`; from wide text 0x401A12; freed by 0x4010CA | in game | [O] A missing ID gives an empty text. |
 | Culture | `<culture>` of `civs.xml` → `[civ+0Ch]` at 0x52B735; ID by name 0x602BAA, `thiscall(database, const char*)`, −1 if none | in game | [O] In any case ("mediterranean" finds `Mediterranean`). |
 
+### The command panel's grid (2026-12-28, `commandPages`)
+
+Evidence: REA (`rea/evidence/command-pages-20261228.json`, main record `ev_6adc0011`), `cs` and in game. [O] observed.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| Refresh of the panel | FUN_0046188E, `thiscall(ui)`; its one caller 0x4614D9 in 0x4614A2, after `[ui+308h]` = 0 and the hide of the grid 0x46163F | confirmed (REA, in game) | [O] The whole grid at each call, about once a second and after a change of selection. |
+| Cells | `[ui+1B4h+(row*6+column)*4]` handles, 6 x 6; row `[ui+308h]`, column `[esp+1Ch]` | in game | [O] WoL's layouts have rows 0 to 2. A missing cell ends the group (0x4626A1): the buttons after it are lost. |
+| Fourth row | holders `commandpanel2row3` to `5` at `[ui+170h]`, `[ui+174h]`, `[ui+178h]`; hidden by 0x4615D3, called in 0x4614A2 before the refresh | in game | [O] Shown again after the refresh it stays until the next one: the seventh column. |
+| Groups | loop 0x461D55; `[0CF05F0h]` the `page` of each, `[0CF05F4h]` how many, `[esp+40h]` the current; entries `[0CF05FCh]` | in game | [O] Each starts a row. WoL puts the AI's own entries in page 255. |
+| Next entry | 0x46268A | in game | [O] The way out for an entry of another group (0x461E11). |
+| Row's name | gadgets `[ui+19Ch+row*4]`; written at 0x462344 while `[esp+45h]` is 1 | in game | [O] Set per group at 0x461D78, cleared after the first button. The modes write string 0x5EDB at 0x996ABE. |
+| Four columns | `[esp+0Fh]` | in game | [O] Only Town Centers of the civs with big buttons. The four big slots are `[ui+2F0h]` to `[ui+2FCh]`. |
+| Recharge pies | `[ui+310h]` a bit per cell, `[ui+318h]` its bytes, `[ui+31Ch]` the ability IDs, `[ui+320h]` how many; noted at 0x696D04, drawn by 0x48095C | in game | [O] The IDs are in the order of the cells. |
+| Unit modes | FUN_00996A04; a mode's cell read at 0x996D0B, the next mode 0x996F67 | in game | [O] Drawn on the same grid, from the row the buttons ended in. |
+| Period of the panel | `[owner+0B0h]` against 1000 ms, 0x4545FD; owner 0x40439A(`[[0C67310h]+920h]+234h`) | in game | [O] 1000 there makes it draw on the next update. |
+
 ### WoL requests #70–#73 (research for batch 2, 2026-11-20)
 
 REA 6.8 (Ghidra 12.1.4) on the stock exe, snapshot `rea/snapshots/age3y-b1a1dab7-rea68.json`, bundle
