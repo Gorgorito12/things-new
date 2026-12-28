@@ -38,7 +38,7 @@ def main():
     from core.pngio import read_png
     from aoe3game import ddt
     sys.path.insert(0, HERE)
-    from make_layout import groove
+    from make_layout import ring_sheet
     version = "F"                     # with the pieces of the legacy version, L, in the same files
     out = tempfile.mkdtemp(prefix="min-ui-revamp-")
     try:
@@ -73,9 +73,8 @@ def main():
             whole[:, x1:x2] = np.dstack([resize(bar[:, :, :3], 64, x2 - x1), resize(np.repeat(bar[:, :, 3:], 3, 2), 64, x2 - x1)[:, :, :1]])
             whole[:, :x1], whole[:, x2:] = whole[:, x1:x1 + 1], whole[:, x2 - 1:x2]
             pictures[f"ui/uhc/age_{k}.ddt"] = np.clip(whole + .5, 0, 255).astype(np.uint8)
-        # the shipments' bar without its green (that is among the others): 64 x 42 on a 1920 x 1080 screen, each pixel as large as the texture has it
-        ring = groove(64, 42)
-        pictures["ui/uhc/ring.ddt"] = ring[(np.arange(64) * 42 // 64)][:, np.arange(128) // 2]
+        # the shipments' bar, every step of it
+        pictures["ui/uhc/ring.ddt"] = ring_sheet()
         for name in ("patrol", "guard"):
             pictures[f"ui/command/command_{name}.ddt"] = png(os.path.join(HERE, "samples", f"orderwide_command_{name}.png"))
         art = os.path.join(PACK, "art")

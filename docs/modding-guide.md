@@ -31,9 +31,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-12-28 13:06 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
+| Monday 2026-12-28 13:06 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 10:20 | [`commandPages`](#commandpages) | Added. A building or unit with more kinds of buttons than rows lost some of them: groups of buttons now share a row when that makes room, and with more buttons than cells the last cell is an arrow to the next page. | The arrow, `art\ui\uhc\pages` of the release: without it buttons still share rows, with no pages. |
-| Monday 2026-12-28 09:55 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
-| Monday 2026-12-28 09:55 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
 | Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -14414,13 +14414,13 @@ minUIStats [file]      default data\uhc\minuirows.xml (engine-ext\minuirows.xml 
 
 *A minimized interface with its panels in the corners: the map shows everywhere else, and the unit panel and the buttons are there only while something is selected.*
 
-**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 09:55
+**Added:** Monday 2026-12-21 17:15 · **Filmed in WoL:** Monday 2026-12-28 13:06
 
 ![minUILayout in WoL](media/minUILayout-wol.gif)
 
 *In WoL, Spanish, with the pack `min-ui-revamp` and its three keys; three parts of the screen, one over the other: the top
 bar, the left side and the unit panel:* a click on the food selects one of its gatherers, Shift+click the three of them; then a
-Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Choiquero, a
+Pioneer, a Mill with its gatherers, a Factory, a Temple ("XP" in letters), a Surgeon (what it heals, 20/s), a Choiquero, a
 group of four types and the Town Center, which starts the next age and trains. "13 (10)" at the top: the villagers and, of
 them, the idle ones. The green bar round the flag is the next shipment; the training queue is the column at the left. The whole screen, with the minimap's filter and the menu: [full video (MP4)](media/minUILayout-wol.mp4).
 
@@ -14450,9 +14450,12 @@ minUILayout [selection <gadget>]... [log]
   changes: the normal interface and WoL's current minimized one stay as they are with the key on.
 - **The map view fills the screen.** The game ends it at the top of the command panel, so a panel narrower than the
   screen leaves a black strip beside it.
-- **The next shipment round the flag:** a gadget named `uhcShipsRing` is the bar's groove round the flag, and five more,
+- **The next shipment round the flag:** a gadget named `uhcShipsDial` is the bar round the flag, one strip with no joints. Its
+  picture (`ui\uhc\ring` in the pack) has all its steps: 1024 x 512 pixels with 130 of 75 x 48, each in a cell of 76 x 49, 13 in a row
+  from the top left, from empty to full; the key shows the one of the moment. Put it inside `shipsTimerBG`, as the pieces below.
+- **The same bar in pieces,** for a layout that has no `uhcShipsDial`: a gadget named `uhcShipsRing` is the bar's groove round the flag, and five more,
   `uhcShipsBar0` to `4`, the green strips that go round it clockwise from the top as the next shipment comes near. Their
-  pictures are `ui\uhc\ring` (42 pixels tall: a brass line of 2, the groove, a dark line of 1, 8 in all), and
+  pictures are `ui\uhc\ring` (48 pixels tall: a brass line of 2, the groove, a dark line of 1, 8 in all), and
   `ui\uhc\ring_bar` for the top and the bottom and `ui\uhc\ring_bar_side` for the two sides (strips 1 and 3), each with its bevel. Put the six inside `shipsTimerBG`, at the flag's place, and leave the game's own
   bar without a picture: the game hides them in a scenario without a home city, and deletes them with the interface.
 - **What a layout adds goes inside one of the game's gadgets**, and `minimapPanel` must be the first gadget of
@@ -14486,11 +14489,11 @@ minUILayout [selection <gadget>]... [log]
 
   | Element | What it does |
   |---|---|
-  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. An optional `<column>NameSmall`, with a smaller font, takes a title of two words or more that is too long (Spanish "Cuerpo a cuerpo"). With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. `ownNames`: an attack with one of these names keeps it as its title (WoL's "Anti Ship", which does siege damage but not to buildings). |
-  | `<economyColumns gadget="...%d" lines="4">` | What an economic unit or building holds, makes and gathers by itself, each in a column that its attacks leave free (since 2026-12-27). Column N has the gadgets `<gadget N>Name` (and `<gadget N>NameSmall`, in a smaller font, for a long title) and `<gadget N>Line<M>`, each line with a picture gadget `...Icon`. `inventoryTitle`: "58 / 300 Food" per resource, "Infinite Food" with no limit, and "Gatherers 4 / 10" in `gatherersColour`; `nurseryTitle`: [`nurseryFactor`](#nurseryfactor)'s count and what it gathers with it; `autoGatherTitle`: "0.5/s Food" per resource, under the action's own name when it has one (one that the data calls "Autogather ..." has this title). `skip`: units of these types keep their amounts in the corner; the pack has villagers and `Military`, so a priest or an Asian monk goes by its tags. |
+  | `<attackColumns gadget="...%d">` | The attacks in the columns siege, ranged, hand and special. Column N has the gadgets `<column>Name`, `<column>Damage`, `<column>Trait0..3` (range, rate of fire, area, projectiles) and `<column>Bonus0..3` (the four multipliers farthest from 1), each with a picture gadget `<gadget>Icon`. Two optional gadgets take a title that is too long: `<column>NameMid`, one line in a font a size smaller ("Ranged" at 1024x768), and then `<column>NameSmall`, the smallest one, in up to two lines (Spanish "Cuerpo a cuerpo", "Sharpshooter"). `healIcon` (since 2026-12-28): what the unit heals takes the first column that its attacks leave free, with the action's name, "20/s" beside this picture and its range; with four attacks it counts in the last column's `+N`. A Heal action that is off, because its upgrade is missing, does not show; `healTip`: its help text, `%s` the hitpoints. With more than four multipliers, the largest go up to the trait cells that are free, in `bonusColour`. `rods="...%d"`: gadgets that show only while the unit has an attack. A second attack of a type goes to the special column; `+N` in its title or its last multiplier counts what does not fit, and the help text lists it. `ownNames`: an attack with one of these names keeps it as its title (WoL's "Anti Ship", which does siege damage but not to buildings). |
+  | `<economyColumns gadget="...%d" lines="4">` | What an economic unit or building holds, makes and gathers by itself, each in a column that its attacks and its healing leave free (since 2026-12-27). Column N has the gadgets `<gadget N>Name` (and `<gadget N>NameMid` and `<gadget N>NameSmall`, in smaller fonts, for a long title) and `<gadget N>Line<M>`, each line with a picture gadget `...Icon`. `inventoryTitle`: "58 / 300 Food" per resource, "Infinite Food" with no limit, and "Gatherers 4 / 10" in `gatherersColour`; `nurseryTitle`: [`nurseryFactor`](#nurseryfactor)'s count and what it gathers with it; `autoGatherTitle`: "0.5/s Food" per resource, under the action's own name when it has one (one that the data calls "Autogather ..." has this title). `skip`: units of these types keep their amounts in the corner; the pack has villagers and `Military`, so a priest or an Asian monk goes by its tags. |
   | `<statColumn gadget="...%d" count="7" side="...%d">` | A column of cells filled from the lowest one up with the `<stat>` lines that have a value. `side`: a second cell in some of the rows. |
   | `<stat item icon without drop tip tipId>` | An item and its picture; `item="cost"` makes a cell per resource (`%s` in the icon is the resource: `food`, `wood`, `gold`, `trade`, `fame`, `shipment`; `order="shipment,fame"`: these first, from the bottom up); `item="armor"` makes one per damage type, with the type's icon; `beside="population"`: with more values than cells, it goes to the second cell of that row; `without`: only when that item is empty; `drop`: with more values than cells, the lowest number goes first. |
-  | `<unitName big small aside asideSmall types bigSize smallSize strip under>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. `strip`: a gadget whose middle the name and its owner stand in; the name goes up while the row `under` has text, the owner while there is something under it (what the unit holds, or the name aside). |
+  | `<unitName big small aside asideSmall types gap bigSize smallSize strip under>` | The unit's name in the game's gadget (`big`), or in `small` when it is wider than that one; with `types` unit types or more selected, in `aside` or `asideSmall`. With `gap`, the portraits give way instead: they go right, up to the owner's name, until the unit's name fits at their left with that much air; when there is no room for all, the owner's name goes and its colour stays (with an `ownerColour`); only a name that does not fit even so goes aside. `strip`: a gadget whose middle the name and its owner stand in; the name goes up while the row `under` has text, the owner while there is something under it (what the unit holds, or the name aside). |
   | `<ownerColour gadget board>` | A square filled with the owner's colour; the owner's name is then white. `board`: its frame, which moves with it. |
   | `<amountLine icon>` | What the unit holds and what it gathers or trickles, every resource, in one line in `unitResourceRateValue`: only what `<economyColumns>` leaves out. |
   | `fit="drop"` on a `text=` row | The last parts that do not fit the line are left out; the help text has them all. |
@@ -14498,16 +14501,17 @@ minUILayout [selection <gadget>]... [log]
   Without those elements the rows file works as before.
 - **Simulation:** none. Display only: players may set it differently.
 - **Log:** `minUILayout: with a gadget uhcMinUILayout in the layout: ...`, then `hook reached:` for the map view inset
-  (0x44FC12), the command panel show (0x4543A1) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
+  (0x44FC12), the command panel show (0x4543A1), the selection panel show (0x4D6EE7) and the notice's place (0x8C1BF0); with `log`, each time a gadget is hidden or shown.
 
 Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimized interface, the pack's layouts):
 
 | Test | Result |
 |---|---|
 | Nothing selected | pass: only the map, the minimap and the bars at the top; no black strip |
+| A fight with nothing selected, 2026-12-28 | pass: the unit panel does not show. Before, it was there for a frame each time a unit died (14 times in 24 s) |
 | An empty native socket with `nativePreview`, a trade route's site, a treasure with guardians and another animal (2026-12-27) | pass: the socket's read-only buttons in the grid; the site's and the treasure's title and text below the rope; no grid for the animal |
 | A villager, soldiers with 2 to 5 multipliers, a hero with a fourth attack, a unit with three costs, one with two armors, one that costs a shipment | pass: the fifth multiplier in a free trait cell; the line of sight beside the population when the column is full |
-| A long name, three, seven and nine unit types at once | pass: the small name; with five types or more the name goes under the owner's |
+| A long name, three, seven and nine unit types at once | pass: the name at the left; the portraits go right when it needs their room, and only if there is none it goes under the owner's (2026-12-28) |
 | Buildings: a Town Center with a queue, a Factory, a Barracks | pass: the queue over the grid |
 | A trading post site, a native settlement, a treasure | pass: the site's or the treasure's panel in the grid's place |
 | The economy columns (2026-12-27): sheep, cow, deer, tree, mine, berries, crate; Mill, Plantation, Livestock Pen, village, rice paddy; Factory, Church, sawmill, wonder | pass: "Inventory" with "54 / 300 Food" or "Infinite Food" and "Gatherers 2 / 10"; the action's name with "0.5/s XP" or "1.75/s Wood". The rate is the one the game shows, for an enemy's too |
@@ -14543,7 +14547,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 
 *A choice for the player: the new minimized interface with the resources beside the minimap, where they used to be, instead of at the top.*
 
-**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 09:55
+**Added:** Monday 2026-12-28 08:05 · **Filmed in WoL:** Monday 2026-12-28 13:06
 
 ![legacyMinUI in WoL](media/legacyMinUI-wol.gif)
 
@@ -14580,6 +14584,8 @@ legacyMinUI
   `shipsTimerFG`, `shipsTimerBG`, `shipsDisplay`, `uimain-Score`, `titleBarPanel-text2`, `uimain-AgeAdvBG`,
   `uimain-AgeAdvFG`, `idleVillagerBanner`, `objectivesDialogButton` (since 2026-12-28) and
   `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
+- **With the home city open,** its cards would cover the shipments: the flag, the shipments and their box (`uhcPopulationOld`, with
+  its place in `uhcLegacy-uhcPopulationOld`) go to the hidden gadget `uhcLegacy-cityOpen`, over the resources, and come back when it closes.
 - **Simulation:** none. Display only: players may set it differently.
 - **Tested in WoL (2026-12-28, single player):** the check box several times back and forth in a match, with nothing left behind;
   kept after a restart; a match saved and loaded; a European, an Asian and a native civilization (with its dancers) with a home city; the
@@ -17256,20 +17262,27 @@ key of ours is needed, and only the Spanish civilization changes.
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
   in 16:9 and in 4:3. The station's shows both wings.
-- **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and ones half that size on the station's
-  two domes (JTMaston, 2026-12-27).
+- **The station** stands at 0.8 of its first size since 2026-12-28 (JTMaston), drawn in towards its corner by the ramp. The block of
+  three tall houses beside it moved with it, so no empty ground is left between them.
+- **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and small ones, in the
+  station's own scale, on its two domes (JTMaston, 2026-12-27).
+- **The people keep to the streets.** Until 2026-12-28 one now and then walked in a straight line through the air, over the
+  hermitages, or went through a house. In the city's walkable mesh no two borders may touch at a point, because the game follows
+  one border at a time, and the ground inside a building must be left out, even where its wall has a gap.
 - **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
   time, in the whole city. The looks of a building also put each other out.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.
 - **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
-  turned to the gate, with planks on the river's side and closed crates before them (JTMaston). Every house, gate and rail a camera
-  can see from behind is closed there, and the ground goes on to the painted horizon.
+  turned to the gate, with closed crates before them (JTMaston). The planks he asked for on the river's side are the quay's own
+  boardwalk: since 2026-12-28 it runs whole along the rail, and each row's pavement ends in a kerb against it. Until then planks of
+  ours lay over it, a step higher and in another grain. Every house stands whole on its own pavement, and every tree clear of the
+  walls. Every house, gate and rail a camera can see from behind is closed there, and the ground goes on to the painted horizon.
 - **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
   hung in the air, because the game puts a saved prop on the bone of the same name.
 
 ![The buildings of Madrid in Customize](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-27), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
+*In WoL (2026-12-28), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
 the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
@@ -17279,9 +17292,78 @@ the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video
 - **Tested in WoL (2026-12-27, single player):** the five tabs in both formats; every look, lamp, guard and hermitage, and the
   hermitages' bunting, unlocked one by one; afternoon and morning light; a city saved with Seville's props on, with this version
   and with the one before (where they float); a shipment's march to the aviso; about 430 frames a second on the
-  home city's page. The other civilizations' entries in the data are as they were. Not tested: multiplayer.
+  home city's page. The other civilizations' entries in the data are as they were. Again on 2026-12-28 with the smaller station and
+  the quays' floor: the five tabs in both formats, both lights, the station's looks and bunting, the lamps, a shipment's march, and
+  the people filmed at the station and on both quays. Not tested: multiplayer.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
+
+### The Cuban tents: a stable, a barracks and a house
+
+*Three new buildings of canvas for the Cuban civilization: a stable, a barracks and a small house in three looks. Colombia keeps its own tents.*
+
+**[`wol-fixes/cuban-tents`](../wol-fixes/cuban-tents/README.txt)** (JTMaston's "Cuban tent buildings"). It is only data and art: no key
+of ours is needed.
+
+| Building | Size | Copy of | Trains |
+|---|---|---|---|
+| `WoLCubanTentStable` | 3 x 5 | `WoLTentStable` | the same |
+| `WoLCubanTentBarracks` | 4 x 4 | `Barracks2` | the same |
+| `WoLCubanTentHouse` | 3 x 3 | `Housebrazil2` | nothing: 5 population |
+
+- **Give them to the civilization:** `python wol-fixes/cuban-tents/apply_fix.py "<WoL folder>" --civ-tech <its age 0 tech> --builders
+  <its settlers>`, or the same two boxes in Engine Ext Manager. Without them the buildings are in the game and in the editor, and no
+  civilization has them. [`MANUAL.md`](../wol-fixes/cuban-tents/MANUAL.md) has the steps by hand.
+- **The house** is one unit with three looks: the `Variation` logic of its anim file picks one for each house, with its own building stage,
+  damage and collapse, and no key is needed. It stands on 0.56 of the ground of a normal house (3 x 3 against 4 x 4). The Colombian tent house
+  already gives and costs half (5 population for 50 wood, 600 hitpoints, against 10, 100 and 1200), so nothing else was changed. In a
+  row the houses snap 3 m apart and overlap as the normal ones do.
+- **Where they can stand:** WoL's rule for tents (`tent.xml`) keeps them 50 m away from your own Town Center, and the copies keep it.
+  For the house to follow the rule of the normal houses, its `<PlacementFile>` is `buildingsmall.xml`; for the stable and the barracks it
+  is `buildinglarge.xml`. This rule decides what an AI can do: see "The AI" below.
+- **Why new units:** a civilization can have another look of the same building only through its anim file, and that file belongs to
+  Colombia. With units of their own, nothing of Colombia's is touched.
+- **Building stages:** one model of its own for each building and each look, as the game's own houses, stables and barracks have. At 0 and
+  33 % they show the game's shared stages 1 and 2 (`buildings\constructions\2x2_stage1` for the house, `3x5` for the stable, `4x4` for the
+  barracks), and at 66 % the shared stage 3 with the half-raised tent (`..._con.gr2`) attached inside. The shared 2x2 set is the smallest
+  finished one of the game, so the scaffold of a house reaches 1.8 m past its 3 x 3 ground (1.3 m past the 4 x 4 of a normal house).
+- **The band on the canvas** is in the owner's colour, as on the Colombian tents.
+- **Damage:** 4 impact points a building (3 in each look of the house), with 4 or 5 loose pieces a point. The canvas burns through where they fall.
+- **Repair:** with the building's own hammer button. The holes close as the hitpoints come back. A villager sent to a damaged tent does not repair
+  it, as with any building of the game.
+- **Cards:** the three cards that change `Barracks2` by name also change the Cuban barracks.
+- **The AI:** `AI4\aiWoLMain.xs` names buildings one by one, so the Cuban civilization needs the three new names in `initEcon`: `gHouseUnit =
+  cUnitTypeWoLCubanTentHouse;`, `gStableUnit = cUnitTypeWoLCubanTentStable;` and `gBarracksUnit = cUnitTypeWoLCubanTentBarracks;`. With only
+  that, the AI builds the houses, in a ring 50 m from its Town Center, and never a stable or a barracks: it looks for a place in its base, and
+  the 50 m of `tent.xml` leave none. With `buildinglarge.xml` in the `<PlacementFile>` of both it builds them. The pack changes neither.
+- **Tested in WoL (2026-12-28, single player, with a stand-in civilization because the Cuban one is not in the files):** placed and
+  built by a villager from the first stage to the finished tent; both players' colours; attacked by infantry and by cannons; repaired; the collapse; a
+  unit trained in each; villagers walk around them; fog of war; the two Colombian tents, which look as before. A German AI played a skirmish with
+  the pack on, and two more with the three names above in its script: 15 houses and no stable or barracks in 25 minutes with `tent.xml`; with
+  `buildinglarge.xml` a barracks in minute 10 and a stable in minute 12, and no script error in either. The houses, stables and barracks of the other
+  civilizations and Colombia's look the same with the pack and without it, in captures from the same place. The house was tried
+  the same way: the three looks and their stage, a stable, a barracks and a house left half built and destroyed by cannons, a row of six beside a row of normal houses, torches and cannons, the population in a
+  skirmish. Not tested: multiplayer.
+
+![Settlers build the five Cuban tents](media/cubanTentsBuild-wol.gif)
+
+*WoL with the pack. Settlers of the first player build the stable (left), the barracks (right) and three houses, each with another look. Watch
+the half-raised tent inside the scaffold before each one is finished. GIF at 2.2 times the speed.*
+[Full video (MP4)](media/cubanTentsBuild-wol.mp4).
+
+![The same orders with the Colombian tents](media/cubanTentsBuild-wol-control.gif)
+
+*Control: the pack removed, the same map and places, with WoL's Colombian stable, barracks and houses. Vivanderas build them, because in WoL
+the settlers of Colombia have no button for the tents and its soldiers do.* [Full video (MP4)](media/cubanTentsBuild-wol-control.mp4).
+
+![Five Falconets destroy the Cuban tents](media/cubanTentsDamage-wol.gif)
+
+*The same five under the fire of five Falconets, one on each. The canvas burns through where the pieces come off, the houses fall first (600
+hitpoints) and the stable and the barracks after them (1250). GIF at 5.4 times the speed.* [Full video (MP4)](media/cubanTentsDamage-wol.mp4).
+
+![Five Falconets destroy the Colombian tents](media/cubanTentsDamage-wol-control.gif)
+
+*Control: the pack removed, the same cannons on the Colombian tents.* [Full video (MP4)](media/cubanTentsDamage-wol-control.mp4).
 
 ### Aura rings
 

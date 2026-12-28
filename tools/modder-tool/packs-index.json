@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "0c43e6c1e20b3a413b3e21f0f255c2b036450fe2bae1d9d9e214c87c732218e0"
+  "sha256": "588ac7dcbfbfd953d6562932ef9629e43d47fe6484fc63c585c6f591d60c5559"
  },
  "packs": {
   "_common": {
@@ -52,6 +52,10 @@
   "control-groups": {
    "path": "wol-fixes/control-groups/pack.json",
    "sha256": "6f777a10718c75dd9fa9e0b3ae3a65655f44f4c4a95b6c486a08de3941854363"
+  },
+  "cuban-tents": {
+   "path": "wol-fixes/cuban-tents/pack.json",
+   "sha256": "fdd9f6f6b7455b8d074efde6b2f0e18d8f6813bc898a4464e8c9ed9752ca35f1"
   },
   "cuetero-fire-lance": {
    "path": "wol-fixes/cuetero-fire-lance/pack.json",
@@ -119,7 +123,7 @@
   },
   "madrid-homecity": {
    "path": "wol-fixes/madrid-homecity/pack.json",
-   "sha256": "2ca77461f386f42d706c947e970b161c43310a486053c84164d7c33306b3bed9"
+   "sha256": "1e8ba0abb314f843acf412b421fc606b843690c5af086a79455cd71c731407c9"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
@@ -147,7 +151,7 @@
   },
   "min-ui-revamp": {
    "path": "wol-fixes/min-ui-revamp/pack.json",
-   "sha256": "6beca0091f02fe81ce49d4c3676f8070b107f03d18f0806080ec1bf6754d4f9a"
+   "sha256": "182f67d62db6f1ea379882f7d5dad98f7edcca4e9e36de2f53470d56446b6ed3"
   },
   "oil-panel": {
    "path": "wol-fixes/oil-panel/pack.json",
