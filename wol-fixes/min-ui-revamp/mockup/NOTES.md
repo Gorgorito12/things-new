@@ -24,6 +24,9 @@
 - Legacy UI, second message (JTMaston, 2026-12-28): "resource and pop resources should take the same panel underneath the flag group, it can be allowed to
   grow taller than the unit UI if need be, in that case put the shipment group by the resources panel above the unit UI". Of two pictures
   JTMaston chose B: the taller panel (172 units) and the flag group beside it. The unit panel's corner goes under it (39 to the right, not 42).
+- The Objectives button of a mission (JTMaston, 2026-12-28): joined to the population's box, under its middle; in Legacy UI in that box's
+  place. The DLL moves it as the other gadgets of the game (`uhcLegacy-objectivesDialogButton`). To see it in any match: the console's
+  `gadgetReal("objectivesDialogButton")`.
 
 ## Reviewing it in the studio
 

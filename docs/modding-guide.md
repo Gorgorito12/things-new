@@ -14430,6 +14430,10 @@ The pack's wood is lighter since 2026-12-27, and the minimap's buttons have WoL'
 bars, the menu, the queue, the grid, the minimap's buttons and the unit panel. The age bar, in the middle of the top row, is
 the same in both. Below, the pictures of the minimap's buttons are in WoL's own colours too (a later shot of the same place).
 
+![The Objectives button](media/minUILayout-objectives.png)
+
+*The Objectives button of a campaign mission, joined to the population's box (2026-12-28; shown here in a skirmish with the console).*
+
 ![minUILayout in WoL, control](media/minUILayout-wol-control.gif)
 
 *The same selections without the pack and the keys, and the same parts of the screen:* WoL's minimized interface, whose panels
@@ -14523,7 +14527,7 @@ Tests (2026-12-22, copy of WoL, our `UHC.dll`, single player, 1920x1080, minimiz
 | WoL's Spanish texts, all five ages | pass: "Cuerpo a cuerpo" in the small title. The help texts of the unit's column (population, speed, train time) are English in any language |
 | Applying the pack and taking it out | every file as it was, byte for byte (`check.py`, on a scratch copy) |
 | The normal interface with the pack | pass: as WoL's, with the dark menu and the pack's small icons |
-| The lighter wood (2026-12-27, copy of WoL, Ethiopians, 1920x1080), a hero on snow, on grass and at night, and a Town Center with its queue on the first two, before and after | pass. Mean light of 255: an empty cell at the grid's edge 7 to 15, the unit's column of values 17 to 27, its body 25 to 34, the menu's plank 11 to 22; the age bar 15.5 in both. Not looked at in the game: the panels of a trading post and of a treasure, and the normal interface |
+| The lighter wood (2026-12-27, copy of WoL, Ethiopians, 1920x1080), a hero on snow, on grass and at night, and a Town Center with its queue on the first two, before and after | pass. Mean light of 255: an empty cell at the grid's edge 7 to 15, the unit's column of values 17 to 27, its body 25 to 34, the menu's plank 11 to 22; the age bar 15.5 in both. Looked at on 2026-12-28 too: the site of a trading post, a native settlement and the open menu. Not looked at: the panel of a treasure, and the normal interface |
 | The minimap's buttons in WoL's own colours (2026-12-27, copy of WoL, Ethiopians, 1920x1080, on snow) | pass: the chat, the red flare, the swords and the picture of each of the three filters |
 | The pack with its keys off | the layout alone: no attacks or statistics, both kinds of oil bar at once, "{uhcVillagerPop}" as text, a black strip beside the panels. The pack needs its keys |
 | Performance, `perfprobe.py`, 30 s of the same scene with a Musketeer selected, order on, off, off, on (2026-12-23) | 455 and 434 FPS with the pack and its three keys, 459 and 478 with WoL's minimized interface: 0.11 ms more per frame, in the drawing; update 0.21 ms in all four. No frame over 50 ms |
@@ -14561,7 +14565,7 @@ legacyMinUI
 - **What changes:** the population with the villagers, without the military, and the resources stand in one column between
   the minimap and the unit panel, taller than the unit panel; beside its top, over the unit panel, the home city's flag with its shipments
   (JTMaston's choice of two, 2026-12-28). The unit panel stands a little further right, the
-  age is alone at the top, and the banners of the idle villagers and the armies go up to the edge.
+  age is alone at the top, a mission's Objectives button stands where the population's box was, and the banners of the idle villagers and the armies go up to the edge.
 - **The option:** with `menuOptions legacyMinUI` the player has a check box, "Legacy UI" under "Enable Minimized UI" in UI
   Options, off at the start. It takes effect at once, also during a match, and is kept in `uhc-options.cfg`. The pack adds the
   box to `data\options.xml`. A line `legacyMinUI` of its own makes it start on; that line without `menuOptions` leaves it on
@@ -14572,7 +14576,8 @@ legacyMinUI
   and `uhcAgeBoardOld`. A resource panel gets the size of the one that shows. A gadget of the game goes with its children to
   the corner of a hidden gadget `uhcLegacy-<its name>`: `unitselectionpanel`, `uhcPowersMiddle`, `uimain-homeCityToggle`,
   `shipsTimerFG`, `shipsTimerBG`, `shipsDisplay`, `uimain-Score`, `titleBarPanel-text2`, `uimain-AgeAdvBG`,
-  `uimain-AgeAdvFG`, `idleVillagerBanner` and `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
+  `uimain-AgeAdvFG`, `idleVillagerBanner`, `objectivesDialogButton` (since 2026-12-28) and
+  `armyBanner-unfurled0` to `8`. What the layout lacks stays where it is.
 - **Simulation:** none. Display only: players may set it differently.
 - **Tested in WoL (2026-12-28, single player):** the check box several times back and forth in a match, with nothing left behind;
   kept after a restart; a match saved and loaded; a European, an Asian and a native civilization (with its dancers) with a home city; the
@@ -15206,6 +15211,11 @@ one of the two ravens, which stays selected; the GIF shows the view and the mini
 log too):* the raven flies straight to the nearest unexplored ground, then on to the next, and the minimap fills in:
 64.6 % of the map explored at 3 minutes, 97.8 % at 6; what is left is the ground around the German Town Center, an
 enemy building that shoots (a second game: 66.0 % and 97.1 %). [Full video (MP4)](media/autoScout-wol.mp4).
+Since 2026-12-27 the two buttons are a compass (JTMaston), as in the next picture, not the ones of the full video.
+
+![The auto-scout buttons](media/autoScout-buttons.png)
+
+*In WoL, the Spanish explorer (2026-12-28):* in the last row, the compass starts scouting and the crossed red one stops it.
 
 ![autoScout in WoL, key off](media/autoScout-wol-control.gif)
 

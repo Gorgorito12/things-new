@@ -22,6 +22,8 @@ What it does
   city's flag and the shipments beside it, over the unit panel, and no military population. The clicks are the same.
 - The population is a box of its own at the top right: used / housing, villagers and how many of them are idle,
   military. Villagers and military are population, not a count of units (a click selects an idle one).
+- In a campaign mission, the Objectives button is joined to the population's box, under it; in "Legacy UI" it stands where
+  that box is in the other arrangement.
 - The minimap has no box around it. Its four buttons (chat, flare, filter, explorer) have the wood of the panels.
 - The training queue of all buildings is a column at the left (Options > Show Unit Training Queue): units in training in
   green, shipments on their way in yellow, units that a building musters on its own in blue.
