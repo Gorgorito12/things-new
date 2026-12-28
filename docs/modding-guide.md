@@ -31,13 +31,13 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Monday 2026-12-28 15:31 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
+| Monday 2026-12-28 15:31 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Filmed in WoL, with a control. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `carreta_blindada_shot`, a musket flash). |
+| Monday 2026-12-28 15:31 | [`broadsideAim`](#broadsideaim) | Filmed in WoL, with a control. The men who fire a broadside, one per `bone_aim_*` bone of the model, turn to the enemy of their own side within `<BroadsideAim>` degrees, and their guns kick; the wagon's snap to a new target is drawn eased. | `<BroadsideAim>` on the broadside actions, and the bones on the model. |
 | Monday 2026-12-28 13:06 | [`minUILayout`](#minuilayout) | Filmed in WoL, with a control. For a new layout of the minimized interface: the map fills the screen behind the panels, the unit panel and the grid hide while nothing is selected, and `{uhcVillagerPop}` / `{uhcMilitaryPop}` give the population of villagers and military. | A layout with a gadget named `uhcMinUILayout`: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt). |
 | Monday 2026-12-28 13:06 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
-| Monday 2026-12-28 12:00 | [`broadsideAim`](#broadsideaim) | Added. The men who fire a broadside, one per `bone_aim_*` bone of the model, turn to the enemy of their own side within `<BroadsideAim>` degrees, and their guns kick; the wagon's snap to a new target is drawn eased. | `<BroadsideAim>` on the broadside actions, and the bones on the model. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
-| Sunday 2026-12-27 15:34 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
-| Sunday 2026-12-27 15:34 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Filmed in WoL, with a control. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). |
 | Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -3868,7 +3868,7 @@ Attacks, armor, and what a hit does.
 | [`broadsideArc`](#broadsidearc) | A `BroadsideAttack` action with `<BroadsideArc>D</BroadsideArc>` fires each cannon only when its target is within D degrees of that cannon's beam. | **new** | The tag on the ships' broadside actions that want it (in their tactics `<action>` or a `<ProtoAction>`). | partly confirmed (on land only; see its section) |
 | [`broadsideBothSides`](#broadsidebothsides) | A `BroadsideAttack` action with `<BroadsideBothSides>1</BroadsideBothSides>` also fires its other side, at a target of its own on that side. | **new** | The tag on the broadside actions that want it (the carreta pack's). | confirmed (single player, on land) |
 | [`broadsideMuzzleLimit`](#broadsidemuzzlelimit) | Lets a ship's broadside fire from up to N muzzles per side instead of 6. | **new** | A ship model with more than 6 muzzles per side: `ypTekkousen` has 10. | confirmed (single player) |
-| [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | **new** | The tag on the broadside actions that want it (the carreta pack's: `building_rifle_shot`, a musket flash). | confirmed (single player) |
+| [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | **new** | The tag on the broadside actions that want it (the carreta pack's: `carreta_blindada_shot`, a musket flash). | confirmed (single player) |
 | [`broadsideAim`](#broadsideaim) | The men who fire a broadside, one per `bone_aim_*` bone of the model, turn to the enemy of their own side within `<BroadsideAim>` degrees, and their guns kick; the wagon's snap to a new target is drawn eased. Drawing only. | **new** | `<BroadsideAim>` on the broadside actions, and the bones on the model. | confirmed (single player) |
 | [`broadsideSoundSet`](#broadsidesoundset) | A `BroadsideAttack` action plays the sound set of its `<BroadsideSoundSet>` at each shot instead of `ShipCannonShoot`. | **new** | The tag on the rocket ships' actions in `frigate.tactics` (`RangedAttackRocket`, `BroadsideAttackRocket`). | confirmed (single player) |
 | [`cantBeSlowed`](#cantbeslowed) | A unit with the type `CantBeSlowed` ignores `TargetSpeedBoost`; the attacker's type `CannotSnare` was retired on 2026-11-21 (take the snare out of the attack in its tactics). | **new** | The type on the protos that want it. | confirmed |
@@ -6562,23 +6562,23 @@ second and fires at once.* [Full video (MP4)](media/turretArc-turn-wol-control.m
 
 *A land unit can fire broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model.*
 
-**Added:** Monday 2026-12-21 10:18 · **Filmed in WoL:** Sunday 2026-12-27 15:34
+**Added:** Monday 2026-12-21 10:18 · **Filmed in WoL:** Monday 2026-12-28 15:31
 
 ![landBroadside in WoL](media/landBroadside-wol.gif)
 
-*In WoL, with the pack [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) and the lines `landBroadside log`,
-`broadsideBothSides log`, `broadsideSoundSet log` and `broadsideMuzzleEffect log` (player 1's `WoLWarWagon`, selected; at 21 s of
-game time two `WOLLineInfantry` of player 2 appear on each side of it):* the cart turns its side to its target and fires from the
-two guns of that side, one out of each loophole, with a musket's flash and sound; the other side fires at its own target (the
-yellow lines at the bottom: `right side -> target 3 (WOLLineInfantry): 1 fired`). It dies at about 38 s of game time, 17 s
-after they came, with two of the four killed and the other two at 105 hit points of 165. Its guns fall with it.
+*In WoL, with the pack [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) and its five keys,
+`broadsideBothSides` with `log` (player 1's `WoLWarWagon`, selected; at 26, 36 and 46 s of game time one `WOLLineInfantry` of
+player 2 appears on each side of it):* the cart turns its side to its target and fires from the two rifles of that side, with a
+musket's flash and sound; the other side fires at its own target (the yellow lines at the bottom: `main target 2 on the left;
+right side -> target 1`). The rear roof and a wall come off as it is hurt, and the soldiers inside show. It dies at 47 s, 21 s
+after the first two came, with one of them killed and the next two at 75 and 15 hit points of 165.
 [Full video (MP4)](media/landBroadside-wol.mp4).
 
 ![landBroadside in WoL, without the pack](media/landBroadside-wol-control.gif)
 
-*In WoL, without the pack and its keys (the same scene, the infantry at 17 s, WoL's own `WoLWarWagon` with its two guns to the
-front):* the cart turns its front to one target and fires at it alone, whatever is beside it, and dies at about 33 s, 16 s after
-they came, with one of the four killed (the others at 121, 165 and 165 hit points). [Full video (MP4)](media/landBroadside-wol-control.mp4).
+*In WoL, without the pack and its keys (the same scene, WoL's own `WoLWarWagon` with its two guns to the front):* the cart turns
+its front to one target and fires at it alone, whatever is beside it, and dies at 48 s, with one soldier killed, one at 33 hit
+points and the others untouched. [Full video (MP4)](media/landBroadside-wol-control.mp4).
 
 ```
 landBroadside [log]
@@ -6607,7 +6607,7 @@ landBroadside [log]
     unit whose action does not let it move only when it has the flag, as the artillery does. Without it the unit never turns
     its side to its target;
   - an anim file with CRLF line ends: with LF ends the wagon had no model and no slot.
-- **The pack's cart since 2026-12-28** (after the videos above): a rifle out of each loophole in place of the guns; riveted plates
+- **The pack's cart since 2026-12-28**, the one of the videos above: a rifle out of each loophole in place of the guns; riveted plates
   on the Guard's walls and all over the Imperial's; three pieces that shots throw off, on three impact points, and a burnt wreck.
   Four Lleulle kneel inside the damaged model only: the whole one has just the rifles, about 580 triangles in 2 meshes, because
   a player may have many carts. Each muzzle bone hangs from its rifle's `bone_aim_*`: a bone that turns takes its muzzle along.
@@ -6620,17 +6620,18 @@ landBroadside [log]
   ship's too). With `log`: each land unit's set-up (at most 200): `landBroadside: unit 0 (WoLWarWagon), not a ship, gets the
   firing slots of its broadside`. [`broadsideMuzzleLimit`](#broadsidemuzzlelimit)'s `log` gives the slots found:
   `unit 0 (WoLWarWagon) has 2 right and 2 left muzzle slots`.
-- **With other keys:** [`broadsideBothSides`](#broadsidebothsides), [`broadsideSoundSet`](#broadsidesoundset) and
-  [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) work on a land unit's action as on a ship's (the pack uses all three).
+- **With other keys:** [`broadsideBothSides`](#broadsidebothsides), [`broadsideSoundSet`](#broadsidesoundset),
+  [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) and [`broadsideAim`](#broadsideaim) work on a land unit's action as on a
+  ship's (the pack uses all four).
   [`broadsideArc`](#broadsidearc) measures from each muzzle: on a unit as short as a wagon, a rear muzzle may never bear on a
   close target, and a cannon that holds keeps its whole side from firing again, so the pack does not use it.
 - **Simulation:** changes which units fire; every machine needs the same cfg and data.
 - **Saved games:** nothing to keep. A game saved before the fight and loaded in a new process: the wagon turned and fired as
   before.
-- **Tested in WoL (2026-12-21, single player, minimized interface):** the videos above, in a copy with our `UHC.dll`, and the
-  same fight in a copy with WoL's own `uhc.dll` and our `dinput8.dll` (`C:\AoE3-UHC-Release013`): there too every key of the
+- **Tested in WoL (2026-12-21, single player, minimized interface):** a fight against five soldiers in a copy with our
+  `UHC.dll`, and the same fight in a copy with WoL's own `uhc.dll` and our `dinput8.dll` (`C:\AoE3-UHC-Release013`): there too every key of the
   pack applied and its hook was reached. A skirmish with the pack and three AI players: the AI scripts compile and play. Filmed
-  again on 2026-12-27 with the guns on the sides (`C:\AoE3-UHC-WoLMadrid`, our `UHC.dll`). Not tested: multiplayer.
+  again on 2026-12-28 with the cart that breaks (`C:\AoE3-UHC-WoLCart6`, our `UHC.dll`). Not tested: multiplayer.
 
 #### broadsideArc
 
@@ -6827,18 +6828,18 @@ cannons, one after another, and the log shows the 15 slots per side. [Full video
 
 *A broadside shot can show another effect at its muzzle, such as a musket's flash, or none, instead of the big cannon smoke every ship shows.*
 
-**Added:** Monday 2026-12-21 10:18 · **Filmed in WoL:** Sunday 2026-12-27 15:34
+**Added:** Monday 2026-12-21 10:18 · **Filmed in WoL:** Monday 2026-12-28 15:31
 
 ![broadsideMuzzleEffect in WoL](media/broadsideMuzzleEffect-wol.gif)
 
 *In WoL, with the pack [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) (its attacks tagged
-`<BroadsideMuzzleEffect>carreta_blindada_shot</BroadsideMuzzleEffect>`) and `broadsideMuzzleEffect log`, closer than in
-[`landBroadside`](#landbroadside)'s video:* each shot of the cart shows a small flash and a puff of smoke at the muzzle of its gun.
-[Full video (MP4)](media/broadsideMuzzleEffect-wol.mp4).
+`<BroadsideMuzzleEffect>carreta_blindada_shot</BroadsideMuzzleEffect>`) and `broadsideMuzzleEffect log`, the scene of
+[`landBroadside`](#landbroadside)'s video from closer:* each shot of the cart shows a small flash and a puff of smoke at the
+muzzle of its rifle. [Full video (MP4)](media/broadsideMuzzleEffect-wol.mp4).
 
 ![broadsideMuzzleEffect in WoL, key off](media/broadsideMuzzleEffect-wol-control.gif)
 
-*In WoL, key off (the same scene, pack and tags):* each shot shows `NavelCannon`, a ship cannon's smoke ring, flash and two big
+*In WoL, key off (the same scene, pack and tags; the GIF stops before the cart dies):* each shot shows `NavelCannon`, a ship cannon's smoke ring, flash and two big
 puffs, which cover the ground beside the cart. [Full video (MP4)](media/broadsideMuzzleEffect-wol-control.mp4). The fights of the two videos end
 differently, as two runs of the same scene do: the effect is only drawn.
 
@@ -6888,7 +6889,21 @@ broadsideMuzzleEffect [log]
 
 *The men who fire from the sides of a wagon or a ship turn to the enemy they shoot at, instead of holding their guns straight.*
 
-**Added:** Monday 2026-12-28 12:00
+**Added:** Monday 2026-12-28 12:00 · **Filmed in WoL:** Monday 2026-12-28 15:31
+
+![broadsideAim in WoL](media/broadsideAim-wol.gif)
+
+*In WoL, with the pack [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) (its attacks tagged
+`<BroadsideAim>12</BroadsideAim>`) and `broadsideAim log` (player 1's `WoLWarWagon`, selected, with one `WOLLineInfantry` of
+player 2 on each side, given 50,000 hit points so that they last; the near one walks from ahead of the cart to behind it and
+back):* the soldiers inside turn their rifles after it, from 12 degrees to the front to 12 to the back (the yellow lines at the
+bottom: `bone_aim_r01 at 12.0 degrees`). In the full video the wall and the roof come off before that, and the cart dies at 55 s.
+[Full video (MP4)](media/broadsideAim-wol.mp4).
+
+![broadsideAim in WoL, key off](media/broadsideAim-wol-control.gif)
+
+*In WoL, key off (the same scene, pack and tags):* the rifles point straight out of the side wherever the enemy is; the shots,
+the damage and the death are the same. [Full video (MP4)](media/broadsideAim-wol-control.mp4).
 
 ```
 broadsideAim [log]
@@ -6950,7 +6965,13 @@ broadsideAim [log]
   carretas for 170 s, four times with the key and four without: 333.6 and 337.5 damage dealt a second (single fights 328 to
   346), 230.9 and 231.1 taken. The cost does not show: 361 frames a second with it and 352 without for 12 carretas, 198 and
   187 for a carreta and 240 infantry (two runs each).
-- **Not tested:** multiplayer, a recorded game, a ship, and the build that loads beside WoL's own `uhc.dll`.
+- **Tested again with the pack's final models (2026-12-28, single player, minimized interface):** the three looks shot from both
+  sides, the model changing while the rifles are turned, a heal, death and 12 carts at once: from -12 to 12 degrees, the angle
+  kept through the change, every shot within 1 cm of the muzzle at rest. A skirmish against a French AI, once with our
+  `UHC.dll` and once with WoL's own `uhc.dll` and our `dinput8.dll`: the key applied, the carts fought, and the AI trained
+  its army with no script error. 40 carts, two runs each: 2.04 ms a frame still and 3.75 firing, against 2.40 and 4.12 with
+  the pack's earlier cart and no key.
+- **Not tested:** multiplayer, a recorded game and a ship.
 #### broadsideSoundSet
 
 *A ship's broadside can sound like rockets, or any other sound set, instead of the cannon every ship plays.*

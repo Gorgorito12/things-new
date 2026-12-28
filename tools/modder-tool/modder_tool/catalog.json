@@ -2079,9 +2079,15 @@
    "perf": "",
    "needs": [
     {
+     "kind": "pack",
+     "pack": "carreta-blindada",
+     "optional": true,
+     "why": "the war wagon whose rifles turn to the enemy"
+    },
+    {
      "kind": "manual",
      "link": "docs",
-     "why": "the <BroadsideAim> tag on a BroadsideAttack action (with landBroadside when the unit is not a ship) and a model with bone_aim_* bones, a man and his muzzle point on each"
+     "why": "for other units, the <BroadsideAim> tag on a BroadsideAttack action (with landBroadside when the unit is not a ship) and a model with bone_aim_* bones, a man and his muzzle point on each"
     }
    ],
    "aliases": []

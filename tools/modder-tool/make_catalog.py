@@ -204,8 +204,9 @@ NEEDS = {
     "broadsideMuzzleEffect": [_pack("carreta-blindada", optional=True, why="a unit that uses it (a musket flash)"),
                               {"kind": "manual", "link": "docs",
                                "why": "for other units, the <BroadsideMuzzleEffect> tag on the attack"}],
-    "broadsideAim": [{"kind": "manual", "link": "docs",
-                      "why": "the <BroadsideAim> tag on a BroadsideAttack action (with landBroadside when the unit is not a "
+    "broadsideAim": [_pack("carreta-blindada", optional=True, why="the war wagon whose rifles turn to the enemy"),
+                     {"kind": "manual", "link": "docs",
+                      "why": "for other units, the <BroadsideAim> tag on a BroadsideAttack action (with landBroadside when the unit is not a "
                              "ship) and a model with bone_aim_* bones, a man and his muzzle point on each"}],
     "techGadgets": [_pack("oil-panel")],
     "incomeRates": [_pack("oil-panel", values={"rates": True})],
