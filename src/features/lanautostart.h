@@ -3,10 +3,10 @@
 
 namespace uhc {
 
-// Reads +uhcLanHost, uhcLanJoin="<address>" and uhcLanRules=N; true when there is something to do.
+// Reads +uhcLanHost, uhcLanJoin="<address>", uhcLanRules=N and uhcLanTeam=1|2; true when there is an entry to make.
 bool LanStepsFromCommandLine();
 
-// True when every routine the steps call is the known one.
+// True when every routine the entry calls is the known one. The team's are its own: without them it is dropped.
 bool LanStepsVerify();
 
 // Logs what the steps will do.

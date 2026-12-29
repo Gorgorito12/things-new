@@ -8587,6 +8587,17 @@ calling the game's own routines, from an `AfterPresent` observer of `d3d9hooks.*
    shown, Connect is pressed again, for up to 3 minutes. A 0 stops it, since another press would show the message
    again. A wait that ends unanswered shows "No game was found" in the pre-game message dialog, a single gadget whose
    text each message rewrites (0x5183C6), so the messages never stack. Leaving the screen ends it.
+6. The team, only with `uhcLanTeam=1` or `2` on the command line, for the host and for whoever joins. It waits up to
+   5 minutes for the hosted game's lobby (screen 5, AMPSetupScreen, vtable 0xB95370), also when the player went on by
+   hand, since that is the way to the same room. Its page is the gadget `[screen+44h]`; the settings are `[page+538h]`
+   and the local slot `[page+544h]`, -1 until the page has filled it in. Once that slot has been the same for 0.5 s and
+   its type (57h + 18h * slot) is 0, a player, it writes the slot's TeamID (53h + 18h * slot; 0 team 1, 1 team 2, -1
+   "?") through 0xA26321, what a pick in the Team dropdown does (0x776729; a mod's own DLL can answer that dropdown
+   itself, with the same call). The host's write goes to everyone; anybody else's asks the host, whose answer comes back into
+   the settings. It is read back and asked again every 1.5 s, 4 times at most, within 20 s. It writes only over "?":
+   a team already picked, or a player already Ready, ends it. With Free for All on nothing is written, since that game
+   has no teams. It never writes another slot, never marks Ready and never starts the match. Its sites (`LanLobby*`)
+   are verified on their own: where one differs, the entry goes on without the team.
 
 **The player goes first.** Each step knows which screen is in front. A screen the key did not ask for (after the main
 menu, or instead of 2Eh), or a `[dlg+1B4h]` that changed without its own press, means the player went on by hand: it
@@ -8594,7 +8605,12 @@ logs `the rest is left to the player` and touches nothing again. `[dlg+1B0h]` al
 pending: the dialog does not clear it when it is made. Until 2026-12-21 the key did not look. A host who pressed Host
 before it did was taken for a LAN screen that never opened, and 15 s later the retry threw that host out of the game.
 
-It gives up 120 s after the main menu unless it is retrying Connect.
+It gives up 120 s after the main menu unless it is retrying Connect or waiting for the lobby.
+
+**The seats are not part of the key.** The host's lobby opens with the profile's `gamenumplayers` (setting 04h,
+restored at 0x8B6323): measured on 2026-12-26 hosting alone, 6 opened six seats in the stock game and in a mod, and 2
+opened two after a game of eight with AI in seven slots. `gamefreeforall` (05h) is restored too, at 0x704E23. The
+slots' types and teams in that block are not: creating the game resets every slot.
 
 **As a file of its own** (target `LanHelper`, `avifil32.dll`, `src/lanhelper.cpp`): the AoE3 Mod Launcher ships these
 steps alone. The exe imports AVIFIL32.dll, so it loads the file from its own folder; the exports go on to the system's

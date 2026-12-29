@@ -122,6 +122,15 @@ says so:
 | `LanBrowserJoinRequest` | `0x8BB749` | `0x0E` B | — (verified only) | `85 C0 89 86 B0 01 00 00 76 1E 6A 00 …` | Join IP stores the wait in `[dlg+1B0h]` (0 = refused at once); lanAutoStart |
 | `LanBrowserJoinStart` | `0x8BB762` | 6 B | — (verified only) | `89 86 B4 01 00 00` | and the clock at the press in `[dlg+1B4h]`; lanAutoStart |
 | `LanBrowserCountdown` | `0x8BA87A` | `0x11` B | — (verified only) | `E8 80 85 B4 FF 8B 8E B4 01 00 00 03 …` | the countdown shows their sum minus the clock; lanAutoStart |
+| `LanLobbyScreenInit` | `0xB953B8` | 4 B | — (verified only) | `44 7A 78 00` | AMPSetupScreen's vtable `0xB95370`, slot 18 = its init `0x787A44`; lanAutoStart, `uhcLanTeam` |
+| `LanLobbyScreenPage` | `0x787AF5` | 6 B | — (verified only) | `8B 18 53 89 5F 44` | the init stores the lobby page's handle at `[screen+44h]`; lanAutoStart, `uhcLanTeam` |
+| `LanLobbyPageSettings` | `0x775E50` | 6 B | — (verified only) | `89 9E 38 05 00 00` | the page's settings at `[page+538h]`; lanAutoStart, `uhcLanTeam` |
+| `LanLobbyPageSlot` | `0x775E67` | `0x0A` B | — (verified only) | `C7 86 44 05 00 00 FF FF FF FF` | the local slot at `[page+544h]`, -1 at first; lanAutoStart, `uhcLanTeam` |
+| `LanLobbyTeamClick` | `0x776729` | `0x21` B | — (verified only) | `8B 46 18 8D 14 40 8B 44 24 40 83 C9 …` | a click on a slot's Team dropdown: the setting is `slot·18h + 53h`; the `?` case after it (`0x77674A`) is left out because another DLL may put a jump there; lanAutoStart, `uhcLanTeam` |
+| `LanLobbyTeamClickSet` | `0x776764` | `0x26` B | — (verified only) | `B9 01 00 00 00 51 8B 4E 0C 52 E8 AE …` | its team 2 and team 1 cases: the setter with 1 and with 0; lanAutoStart, `uhcLanTeam` |
+| `LanLobbySettingGetInt` | `0xA2639F` | `0x0A` B | — (verified only) | `8B 41 08 85 C0 74 08 8B 49 20` | `bool thiscall(settings, id, int*)`, ret 8; lanAutoStart, `uhcLanTeam` |
+| `LanLobbySettingGetBool` | `0xA263B3` | `0x0A` B | — (verified only) | `8B 41 08 85 C0 74 08 8B 49 20` | `bool thiscall(settings, id, bool*)`, ret 8; lanAutoStart, `uhcLanTeam` |
+| `LanLobbySettingSetInt` | `0xA26321` | `0x13` B | — (verified only) | `8B 49 08 85 C9 74 14 8B 54 24 04 6A …` | `thiscall(settings, id, value)`, ret 8: the host's goes to everyone, anybody else's asks the host; lanAutoStart, `uhcLanTeam` |
 | `BuildingWorkRateGetter` | `0x9BFE33` | `0x15` B | 5 B at `0x9BFE33` | `8B 41 68 85 C0` (`mov eax,[ecx+68h]; test eax,eax`) | the BuildingWorkRate getter, including the tail `0x9BFE3E` the hook continues at; liveBuildingWorkRate |
 | `WorkRateTrainCall` | `0x9EA410` | `0x14` B | 8 B at `0x9EA410` (`jmp` + 3 NOP), noTrainNearEnemyTC only | `8B 4E 10 E8 1B 5A FD FF` (`mov ecx,[esi+10h]; call 9BFE33h`) | the Train update's getter call (FUN_009EA28B), up to its first write of EAX; liveBuildingWorkRate verifies it, noTrainNearEnemyTC hooks it (continuation `0x9EA418`) |
 | `BwrTrainCall` | `0x9EA410` | 8 B | 5 B at `0x9EA413` (a `call` to the wrapper), buildingWorkRateAuras, only while all 8 bytes are stock | `E8 1B 5A FD FF` (`call 9BFE33h`) | the same call, checked on its own: with noTrainNearEnemyTC on, buildingWorkRateAuras leaves it to that key's hook |
@@ -1171,6 +1180,8 @@ nothing in the exe, so it needs no hook of its own, only a per-frame callback on
   the one the last step asked for ([how it works](how-it-works.md#lanautostart)).
 - **The action** comes from the command line (`+uhcLanHost`, `uhcLanJoin="<address>"`,
   `uhcLanRules=N`) when the cfg line has no argument. Read it at start with `GetCommandLineW`.
+- **The team** (`uhcLanTeam=1` or `2`, command line only) is written once in the lobby, for the local slot alone, and
+  only over "?". Its sites (`LanLobby*`) are verified apart: without them the entry still works.
 - **The join wait** reads the dialog's own pending answer (`[dlg+1B0h]`, `[dlg+1B4h]`, the game clock
   0x402DFF) so it never presses Connect while the game is still waiting for the last one.
 - **It calls only stock routines**, each verified first (sites `Lan*`, `BStringFromWide`,

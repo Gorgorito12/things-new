@@ -430,7 +430,7 @@ function(configure_lan_helper_version version)
   set(PROJECT_VERSION ${version})
   configure_file(src/version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated-lanhelper/version.h @ONLY)
 endfunction()
-configure_lan_helper_version(0.6.0)
+configure_lan_helper_version(0.7.0)
 add_library(LanHelper SHARED EXCLUDE_FROM_ALL src/lanhelper.cpp src/lanhelper_forward.cpp src/lanhelper.def
   src/features/lanautostart.cpp src/log.cpp src/patch.cpp src/version.rc)
 target_compile_definitions(LanHelper PRIVATE UHC_LAN_HELPER WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)

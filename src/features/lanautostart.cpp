@@ -6,7 +6,8 @@
 //   lanAutoStart join <address>  join the game hosted at <address> (Direct IP)
 //
 // On the command line, `+uhcLanHost` hosts and `uhcLanJoin="<address>"` joins, the syntax of the stock
-// `OverrideAddress="<address>"`; `uhcLanRules=N` picks the host's Game Rules entry. The command line wins over
+// `OverrideAddress="<address>"`; `uhcLanRules=N` picks the host's Game Rules entry, and `uhcLanTeam=1` or `2`, for
+// the host and for those who join, puts this player in that team once the lobby is open. The command line wins over
 // the cfg's arguments. For a VPN such as Radmin, the launcher passes OverrideAddress (the host's VPN address, so the game binds there) and gives the joiners that
 // address in uhcLanJoin.
 //
@@ -24,6 +25,12 @@
 // screen it did not ask for means the player went on by hand: it stops there and touches nothing again. Without that, a
 // host who pressed Host before it did was taken for a LAN screen that never opened, and 15 s later the retry threw
 // that host out of the game they had just made.
+//
+// The team (kLobby) is the one step taken inside the hosted game's lobby, and it is this player's own: the setting the
+// lobby's Team dropdown writes for the local slot (0x776729), through the same call, 0xA26321, which the host sends to
+// everyone and the others ask of the host. It waits for the player to have a slot, writes only over "?", reads the value
+// back and ends. A team already picked, or a player already Ready, is left alone, and nobody else's slot is ever
+// written. Its addresses are verified on their own: where one differs, the entry goes on without the team.
 //
 // The steps run from either of two places: this DLL's Present observer (the lanAutoStart key), or the game's window
 // procedure in the launcher's avifil32.dll (src/lanhelper.cpp), which has no cfg and hooks nothing.
@@ -51,9 +58,11 @@ constexpr std::uint32_t kUiGlobal = 0x00C66244;          // [+44h] gadget manage
 constexpr std::uint32_t kConsoleObject = 0x00C672E4;
 constexpr std::uint32_t kLoginScreenVtable = 0x00B95788;  // MPLoginScreen (slot 18: its init 0x8BD408)
 constexpr std::uint32_t kLanBrowserVtable = 0x00B8CE10;   // MPLanBrowserDialog
+constexpr std::uint32_t kLobbyScreenVtable = 0x00B95370;  // AMPSetupScreen (slot 18: its init 0x787A44)
 // Screen IDs, seen in game (the stock game and a mod). The hosted game's lobby is 5.
 constexpr std::int32_t kMainMenuScreen = 0x01;
 constexpr std::int32_t kSkirmHomeCityScreen = 0x36;
+constexpr std::int32_t kLobbyScreen = 5;
 constexpr std::int32_t kEditBoxType = 0x23;              // the type FUN_004420BA asks 0x40423C for
 constexpr std::int32_t kDropdownType = 0x0D;             // the type FUN_0046AC10 asks 0x40423C for
 // FUN_008BA62E adds exactly entries 0..7 to the Game Rules dropdown (Standard, Classic, four treaties, treaty with
@@ -76,6 +85,9 @@ using ScreenResolveFn = void*(__cdecl*)(std::int32_t handle);
 using DropdownSelectFn = void(__fastcall*)(void* dropdown, void* edx, std::int32_t index, std::int32_t flag);
 using DropdownCurrentFn = std::int32_t(__fastcall*)(void* dropdown, void* edx);
 using ClockFn = std::uint32_t(__cdecl*)();
+using SettingGetIntFn = bool(__fastcall*)(void* settings, void* edx, std::int32_t id, std::int32_t* out);
+using SettingGetBoolFn = bool(__fastcall*)(void* settings, void* edx, std::int32_t id, bool* out);
+using SettingSetIntFn = bool(__fastcall*)(void* settings, void* edx, std::int32_t id, std::int32_t value);
 
 const auto kExecuteCommand = reinterpret_cast<ExecuteCommandFn>(0x00433D0D);
 const auto kGadgetLookup = reinterpret_cast<GadgetLookupFn>(0x0040423C);
@@ -87,9 +99,21 @@ const auto kScreenResolve = reinterpret_cast<ScreenResolveFn>(0x0040439A);
 const auto kDropdownSelect = reinterpret_cast<DropdownSelectFn>(0x005C36AE);
 const auto kDropdownCurrent = reinterpret_cast<DropdownCurrentFn>(0x00AC0D1B);
 const auto kGameClock = reinterpret_cast<ClockFn>(0x00402DFF);
+const auto kSettingGetInt = reinterpret_cast<SettingGetIntFn>(0x00A2639F);
+const auto kSettingGetBool = reinterpret_cast<SettingGetBoolFn>(0x00A263B3);
+const auto kSettingSetInt = reinterpret_cast<SettingSetIntFn>(0x00A26321);
+
+// The lobby's settings (the table at 0xD840E4): Free for All, and the fields of slot n, at + 18h*n.
+constexpr std::int32_t kFreeForAll = 0x05;
+constexpr std::int32_t kSlotTeam = 0x53;   // 0 is team 1, 1 is team 2, -1 is "?"
+constexpr std::int32_t kSlotType = 0x57;   // 0 a player (or open), 1 an AI, 3 none
+constexpr std::int32_t kSlotReady = 0x61;
+constexpr std::int32_t kSlotStride = 0x18;
+constexpr std::int32_t kSlots = 8;
+constexpr std::int32_t kNoTeam = -1;
 
 enum class Action { kNone, kHost, kJoin };
-enum class Step { kWaitMenu, kAfterSetup, kWaitDialog, kSettle, kJoinRetry, kDone };
+enum class Step { kWaitMenu, kAfterSetup, kWaitDialog, kSettle, kJoinRetry, kLobby, kDone };
 
 Action g_action = Action::kNone;
 std::wstring g_address;
@@ -120,6 +144,19 @@ std::uint32_t g_lastPress = 0;
 ULONGLONG g_firstJoin = 0;
 // The host's Game Rules entry; -1 leaves the game's own choice.
 std::int32_t g_rules = -1;
+// This player's team as the setting holds it (0 or 1); kNoTeam leaves it to the player.
+std::int32_t g_team = kNoTeam;
+bool g_lobbySeen = false;
+ULONGLONG g_lobbySince = 0;      // when the lobby was first the open screen
+std::int32_t g_teamSlot = -1;    // the local slot as last seen, and since when
+ULONGLONG g_teamSlotSince = 0;
+ULONGLONG g_teamWritten = 0;     // the last write; 0 = none yet
+int g_teamWrites = 0;
+constexpr ULONGLONG kLobbyWaitMs = 300000;    // from the entry to the lobby: a player who goes by hand takes a while
+constexpr ULONGLONG kTeamWindowMs = 20000;    // from the lobby opening to the team written
+constexpr ULONGLONG kTeamSettleMs = 500;      // the same slot for this long: the page has filled it in
+constexpr ULONGLONG kTeamRetryMs = 1500;      // the host's answer over a VPN comes well within this
+constexpr int kTeamWrites = 4;
 
 template <typename T>
 T Read(const void* base, std::uint32_t offset) {
@@ -238,6 +275,28 @@ bool IsLanBrowser(void* dialog) {
   return shaped;
 }
 
+// The lobby's settings object, [page+538h]. The page is the gadget [screen+44h] of AMPSetupScreen, whose vtable is
+// checked; the page's own is not, since a mod's DLL can derive its page from the game's (one does, and keeps the
+// fields). Null while the lobby is still being made, and outside a network game ([settings+8] is its session).
+void* LobbySettings(std::int32_t* slot) {
+  void* descriptor = FindScreen(&ById, kLobbyScreen);
+  void* gadgets = GadgetManager();
+  if (descriptor == nullptr || gadgets == nullptr) {
+    return nullptr;
+  }
+  void* screen = kScreenResolve(Read<std::int32_t>(descriptor, 4));
+  if (Vtable(screen) != kLobbyScreenVtable) {
+    return nullptr;
+  }
+  void* page = kGadgetLookup(gadgets, nullptr, Read<std::int32_t>(screen, 0x44), 0);
+  if (page == nullptr) {
+    return nullptr;
+  }
+  void* settings = Read<void*>(page, 0x538);
+  *slot = Read<std::int32_t>(page, 0x544);
+  return settings != nullptr && Read<void*>(settings, 8) != nullptr ? settings : nullptr;
+}
+
 void* LanBrowser() {
   void* screen = LoginScreen();
   void* gadgets = GadgetManager();
@@ -299,10 +358,67 @@ bool JoinPending(void* dialog) {
   return timeout != 0 && kGameClock() - started < timeout;
 }
 
+// The entry is over: made, given up or taken over by the player. With a team asked for, the lobby is waited for, since
+// a player who pressed Host or Connect first goes to the same room.
+void EntryOver() {
+  g_step = g_team == kNoTeam ? Step::kDone : Step::kLobby;
+  g_stepStart = GetTickCount64();
+}
+
 // The player went on by hand: whatever is open now is theirs.
 void LeaveItToThePlayer(const wchar_t* why) {
   Log(L"lanAutoStart: %ls (screen %d); the rest is left to the player", why, CurrentScreen());
-  g_step = Step::kDone;
+  EntryOver();
+}
+
+// One look at the lobby. True when there is nothing more to do about the team.
+bool PlaceTeam(ULONGLONG now) {
+  std::int32_t slot = -1;
+  void* settings = LobbySettings(&slot);
+  std::int32_t type = -1;
+  if (settings == nullptr || slot < 0 || slot >= kSlots ||
+      !kSettingGetInt(settings, nullptr, kSlotType + kSlotStride * slot, &type) || type != 0) {
+    slot = -1;
+  }
+  if (slot != g_teamSlot) {
+    g_teamSlot = slot;
+    g_teamSlotSince = now;
+  }
+  std::int32_t team = kNoTeam;
+  bool ready = false;
+  bool freeForAll = false;
+  const bool known = slot >= 0 && now - g_teamSlotSince >= kTeamSettleMs &&
+                     kSettingGetInt(settings, nullptr, kSlotTeam + kSlotStride * slot, &team) &&
+                     kSettingGetBool(settings, nullptr, kSlotReady + kSlotStride * slot, &ready) &&
+                     kSettingGetBool(settings, nullptr, kFreeForAll, &freeForAll);
+  if (known) {
+    if (team == g_team) {
+      Log(g_teamWrites > 0 ? L"lanAutoStart: team %d set (slot %d, asked %d time(s))"
+                           : L"lanAutoStart: already in team %d (slot %d, asked %d time(s))",
+          g_team + 1, slot + 1, g_teamWrites);
+      return true;
+    }
+    if (team != kNoTeam) {
+      Log(L"lanAutoStart: the player is in team %d already; team %d not set", team + 1, g_team + 1);
+      return true;
+    }
+    if (ready) {
+      Log(L"lanAutoStart: the player is Ready; team %d not set", g_team + 1);
+      return true;
+    }
+  }
+  if (now - g_lobbySince >= kTeamWindowMs) {
+    Log(L"lanAutoStart: team %d not set in %llu s (slot %d, Free for All %d, asked %d time(s)); left to the player",
+        g_team + 1, kTeamWindowMs / 1000, slot + 1, freeForAll ? 1 : 0, g_teamWrites);
+    return true;
+  }
+  if (known && !freeForAll && g_teamWrites < kTeamWrites &&
+      (g_teamWritten == 0 || now - g_teamWritten >= kTeamRetryMs)) {
+    ++g_teamWrites;
+    g_teamWritten = now;
+    kSettingSetInt(settings, nullptr, kSlotTeam + kSlotStride * slot, g_team);
+  }
+  return false;
 }
 
 // What the Host button's click calls: the call at 0x8BC559 (site LanBrowserClickHost). Stock that is 0x8BBD88;
@@ -371,7 +487,7 @@ bool Act(void* dialog) {
 void Begin(ULONGLONG now) {
   if (++g_attempts > kMaxAttempts) {
     Log(L"lanAutoStart: the LAN screen did not open after %d attempts; stopped", kMaxAttempts);
-    g_step = Step::kDone;
+    EntryOver();
     return;
   }
   Log(L"lanAutoStart: attempt %d: doMPSetup(false)", g_attempts);
@@ -385,14 +501,15 @@ void RunStep() {
     return;
   }
   const ULONGLONG now = GetTickCount64();
-  if (g_menuFirst != 0 && now - g_menuFirst > kGiveUpMs && g_step != Step::kJoinRetry) {
+  if (g_menuFirst != 0 && now - g_menuFirst > kGiveUpMs && g_step != Step::kJoinRetry && g_step != Step::kLobby) {
     Log(L"lanAutoStart: gave up %llu s after the main menu", kGiveUpMs / 1000);
-    g_step = Step::kDone;
+    EntryOver();
     return;
   }
   const std::int32_t screen = CurrentScreen();
   const bool changing = ScreenChangePending();
-  void* dialog = LanBrowser();
+  // In the lobby the LAN screen is gone; its dialog is not looked for there.
+  void* dialog = g_step == Step::kLobby ? nullptr : LanBrowser();
   switch (g_step) {
     case Step::kWaitMenu:
       // Before the main menu the game is still loading; after it, any other screen is one the player opened.
@@ -472,19 +589,23 @@ void RunStep() {
         LeaveItToThePlayer(L"the player pressed Connect");
       } else if (now - g_stepStart >= kSettleMs) {
         // Before acting: the routines may show a dialog and present frames.
-        g_step = g_action == Action::kJoin ? Step::kJoinRetry : Step::kDone;
+        if (g_action == Action::kJoin) {
+          g_step = Step::kJoinRetry;
+        } else {
+          EntryOver();
+        }
         g_stepStart = now;
         g_firstJoin = now;
         ++g_joins;
         if (!Act(dialog)) {
-          g_step = Step::kDone;
+          EntryOver();
         }
       }
       break;
     case Step::kJoinRetry:
       if (screen != kLoginScreen || changing || !BrowserReady(dialog)) {
         Log(L"lanAutoStart: left the LAN screen after %d Connect(s)", g_joins);
-        g_step = Step::kDone;
+        EntryOver();
       } else if (Read<std::uint32_t>(dialog, 0x1B4) != g_lastPress) {
         LeaveItToThePlayer(L"the player pressed Connect");
       } else if (JoinPending(dialog)) {
@@ -493,15 +614,34 @@ void RunStep() {
         if (now - g_firstJoin >= kJoinWindowMs) {
           Log(L"lanAutoStart: still on the LAN screen after %d Connects in %llu s; stopped", g_joins,
               kJoinWindowMs / 1000);
-          g_step = Step::kDone;
+          EntryOver();
           break;
         }
         Log(L"lanAutoStart: still on the LAN screen; Connect again");
         g_stepStart = now;
         ++g_joins;
         if (!Act(dialog)) {
+          EntryOver();
+        }
+      }
+      break;
+    case Step::kLobby:
+      if (screen != kLobbyScreen) {
+        if (g_lobbySeen) {
+          Log(L"lanAutoStart: left the lobby before team %d was set", g_team + 1);
+          g_step = Step::kDone;
+        } else if (now - g_stepStart >= kLobbyWaitMs) {
+          Log(L"lanAutoStart: no lobby in %llu s; team %d not set", kLobbyWaitMs / 1000, g_team + 1);
           g_step = Step::kDone;
         }
+        break;
+      }
+      if (!g_lobbySeen) {
+        g_lobbySeen = true;
+        g_lobbySince = now;
+      }
+      if (!changing && PlaceTeam(now)) {
+        g_step = Step::kDone;
       }
       break;
     case Step::kDone:
@@ -578,6 +718,12 @@ std::int32_t ReadIndexToken(const std::wstring& line, const wchar_t* name) {
 bool ReadCommandLine() {
   const std::wstring line = GetCommandLineW();
   g_rules = ReadIndexToken(line, L"uhcLanRules");
+  g_team = kNoTeam;
+  if (const std::int32_t team = ReadIndexToken(line, L"uhcLanTeam"); team == 1 || team == 2) {
+    g_team = team - 1;
+  } else if (team >= 0) {
+    Log(L"lanAutoStart: uhcLanTeam=%d is not a team (1 or 2); ignored", team);
+  }
   std::size_t at = FindToken(line, L"uhcLanJoin");
   if (at != std::wstring::npos) {
     while (at < line.size() && (line[at] == L' ' || line[at] == L'=' || line[at] == L'\t')) {
@@ -610,6 +756,14 @@ bool ReadCommandLine() {
 bool LanStepsFromCommandLine() { return ReadCommandLine(); }
 
 bool LanStepsVerify() {
+  if (g_team != kNoTeam &&
+      !VerifyAll("lanAutoStart team",
+                 {&sites::kLanLobbyScreenInit, &sites::kLanLobbyScreenPage, &sites::kLanLobbyPageSettings,
+                  &sites::kLanLobbyPageSlot, &sites::kLanLobbyTeamClick, &sites::kLanLobbyTeamClickSet,
+                  &sites::kLanLobbySettingGetInt, &sites::kLanLobbySettingGetBool, &sites::kLanLobbySettingSetInt})) {
+    Log(L"lanAutoStart: this game's lobby is not the one it knows; team %d is left to the player", g_team + 1);
+    g_team = kNoTeam;
+  }
   return VerifyAll("lanAutoStart",
                  {&sites::kLanConsoleExecute, &sites::kLanDoMpSetupLan, &sites::kLanScreenLookup, &sites::kLanCurrentScreen,
                   &sites::kLanScreenSwitch, &sites::kLanScreenClose,
@@ -631,6 +785,9 @@ void LanStepsAnnounce() {
                                                                                     : (L"join " + g_address).c_str());
   if (g_action == Action::kHost && g_rules >= 0) {
     Log(L"lanAutoStart: Game Rules entry %d", g_rules);
+  }
+  if (g_team != kNoTeam) {
+    Log(L"lanAutoStart: then this player in team %d", g_team + 1);
   }
 }
 

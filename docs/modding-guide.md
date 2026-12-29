@@ -607,6 +607,11 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
   - `uhcLanRules=N` (or `rules=N` after `host` in the cfg) picks the host's Game Rules entry before
     Host: 0 Standard, 1 Classic, 2-6 the treaties, 7 King of the Hill. The Game Type stays as the
     game opens it (Supremacy).
+  - `uhcLanTeam=1` or `2`, for the host and for those who join, puts that player in that team once the
+    lobby is open, as if they had picked it in the Team dropdown. It is written once and only over
+    "?": a team picked by hand stays, and so does everything when the player is already Ready. It
+    never touches another player, never marks Ready and never starts the match. With Free for All on
+    there are no teams and nothing is written. Command line only.
   - `host` or `join <address>` in the cfg does the same with no command line; the command line wins.
   - As soon as the main menu shows, the game opens the LAN / Direct IP screen and hosts, or fills Direct IP and
     presses Connect: about 2 s from the menu to either. A joiner whose host opens during the game's 15-second wait
@@ -619,6 +624,8 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     `gamerecordgame` in the host profile's `MultiplayerGameSettings` block (`Users3\*.xml`), which
     the game saves from the last lobby. A launcher sets it to `true` there before a competitive
     match.
+  - **The seats** need nothing from it either: `gamenumplayers` in that block is how many the lobby
+    opens, and `gamefreeforall` its Free for All box.
   - With Radmin, the launcher also passes `OverrideAddress="<this player's Radmin address>"` so the
     game binds to the VPN, and gives the joiners the host's Radmin address.
 - **WoL needs:** nothing. A launcher that passes the arguments.
@@ -629,6 +636,9 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     or `joining <address> by Direct IP`; with rules, `Game Rules entry N` before hosting;
   - `the player left the LAN screen (screen N); the rest is left to the player` (or `the player pressed Connect`),
     when the player went on by hand;
+  - with a team, `then this player in team N` at startup and `team N set (slot S, asked T time(s))` in the
+    lobby; or why not: `the player is in team N already`, `the player is Ready`, `left the lobby before
+    team N was set`, `team N not set in 20 s`, `uhcLanTeam=N is not a team (1 or 2); ignored`;
   - a bad address: `uhcLanJoin on the command line has no valid address; ignored`; a bad rules
     value: `uhcLanRules on the command line is not an entry number (0-63); ignored`, or `Game Rules
     entry N does not exist (8 entries); left as it is`.
@@ -653,6 +663,11 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     host with Classic rules, Connect with no host, and no action without the command line, as above.
     The first try FAILED: WoL's DLL hooks the Host button and replaces the dialog's vtable; both are
     handled now ([how it works](how-it-works.md#lanautostart)).
+  - `uhcLanTeam`, on 2026-12-26 with the launcher's `avifil32.dll` 0.7.0 beside WoL's own DLL, and in the
+    stock game, hosting alone: `=1` and `=2` put the host in that team; without it, or with `=3`, "?" as
+    always; a team already picked and a Ready player were left alone; Free for All: nothing written. A
+    joiner who pressed Back and hosted by hand got the team too. **Not tested yet:** a real join between two
+    games, where the write is asked of the host.
   - Also on a copy of the stock game on 2026-11-14: host, Connect with no host, and no action
     without the command line.
   - With the stock exe and no loader (`dinput8.dll` hooked at the entry point), 2026-11-15: host

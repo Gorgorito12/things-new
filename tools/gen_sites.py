@@ -2442,6 +2442,25 @@ SITES = [
     ("LanBrowserJoinRequest", 0x8BB749, 0x0E),
     ("LanBrowserJoinStart", 0x8BB762, 6),
     ("LanBrowserCountdown", 0x8BA87A, 0x11),
+    # lanAutoStart, uhcLanTeam: the hosted game's lobby. AMPSetupScreen's vtable 0xB95370 (seen on the live screen;
+    # slot 18 = its init 0x787A44, which makes the page) and the init's store of the page's handle, mov ebx,[eax] /
+    # push ebx / mov [edi+44h],ebx. The page's fields, as its base's constructor clears them: the settings [esi+538h]
+    # (0x775E50) and the local slot [esi+544h] = -1 (0x775E67). The click on a slot's Team dropdown, in the slot's
+    # message handler 0x776702: slot = [esi+18h], lea edx,[slot*24+53h] (LanLobbyTeamClick), then, from the settings
+    # [esi+0Ch], setInt(id, 1) for team 2 (0x776764) and setInt(id, 0) for team 1 (0x77677E, LanLobbyTeamClickSet). The
+    # branch between them (0x77674A, "?") is left out: a mod's own DLL puts a jump of its own there, for teams 3 and 4
+    # (read in memory 2026-12-26; the rest of these sites are stock beside it). The int and bool getters (bool
+    # thiscall(settings, id, out*), ret 8) and the int setter 0xA26321 (thiscall(settings, id, value), ret 8: to
+    # 0xA2B475, which sends the value to everyone from the host and asks the host for it from anybody else)
+    ("LanLobbyScreenInit", 0xB953B8, 4),
+    ("LanLobbyScreenPage", 0x787AF5, 6),
+    ("LanLobbyPageSettings", 0x775E50, 6),
+    ("LanLobbyPageSlot", 0x775E67, 0x0A),
+    ("LanLobbyTeamClick", 0x776729, 0x21),
+    ("LanLobbyTeamClickSet", 0x776764, 0x26),
+    ("LanLobbySettingGetInt", 0xA2639F, 0x0A),
+    ("LanLobbySettingGetBool", 0xA263B3, 0x0A),
+    ("LanLobbySettingSetInt", 0xA26321, 0x13),
     # autoGatherFrom, verify only: the work order of the action manager FUN_004EFCB2, thiscall(mgr, targetId, 0, -1, 0),
     # ret 10h (mov eax,1 / test [0D6F75Ch],al / push esi / mov esi,ecx), the call the stock idle-herdable search
     # 0x4C31EE gives to a pen or magnet within 10 m, and the command execute's unit-order path (0x944D3F, 0x944E0D).
