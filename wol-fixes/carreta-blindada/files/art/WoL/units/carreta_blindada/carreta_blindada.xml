@@ -36,7 +36,7 @@
   <definebone>bone_dust2</definebone>
   <definebone>bone_dust3</definebone>
   <attachment>War wagon horse
-    <include>units\cavalry\war_wagon\war_wagon_horse.xml</include>
+    <include>WoL\units\carreta_blindada\carreta_blindada_horse.xml</include>
   </attachment>
   <attachment>Wreck fire
     <component>emitter

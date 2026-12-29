@@ -618,6 +618,51 @@
    "aliases": []
   },
   {
+   "key": "modeCheer",
+   "group": "Bug fixes",
+   "summary": "A unit that celebrates in a mode uses that mode's own animation, <Mode>_cheer (Bombard_cheer in the tactic Bombard), when its model has one (stock: always the animation...",
+   "description": "A unit that celebrates in a mode uses that mode's own animation, <Mode>_cheer (Bombard_cheer in the tactic Bombard), when its model has one (stock: always the animation Cheer, so a deployed cannon shows its crew on the march). A unit with no such animation is unchanged. Every player needs the same line.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "bug-fixes.md#modecheer",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "gatling-camel",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "zamburak",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, the animation <Mode>_cheer in the unit's anim file"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "ignoreRegistryPath",
    "group": "Game files and startup",
    "summary": "Read the game data from the mod folder (the exe's folder), not from the install folder in the registry.",
@@ -2182,6 +2227,177 @@
    "aliases": []
   },
   {
+   "key": "hitchToMove",
+   "group": "Combat",
+   "summary": "A cannon that cannot move in its deployed mode (a <speedmodifier> of 0 in that tactic) is hitched up by any order that sends it away, to move or to attack something out...",
+   "description": "A cannon that cannot move in its deployed mode (a <speedmodifier> of 0 in that tactic) is hitched up by any order that sends it away, to move or to attack something out of its range; it deploys again to fire. Stock: only when it has more than 50 m to go, and nearer than that it stands still with the order open. The unit needs a tactic named Limber. The pointer also shows the sword over an enemy beyond its range while it is deployed. Changes the simulation: every player needs the same line.",
+   "example": [
+    "Fahrpanzer"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#hitchtomove",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "the Armoured Cannon, which cannot move while deployed"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, a tactic named Limber and a <speedmodifier> of 0 in the deployed one"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "hitchBehind",
+   "group": "Combat",
+   "summary": "A gun is hitched up where it stands: as its change to the tactic Limber ends, the unit is turned half round and set back so many metres (0 to 10), from the gun's place...",
+   "description": "A gun is hitched up where it stands: as its change to the tactic Limber ends, the unit is turned half round and set back so many metres (0 to 10), from the gun's place to its hitch. Stock: a unit keeps its heading and its place, so the clip of the change has to swing the gun round, since it points forward deployed and backward in tow. One line per proto. The clip must be made for it: it leaves the gun still and turns its root bone half round before it ends. A third value, optional, names a clip for the way back made in the same manner: the mode button, or a target behind, then lays the gun down where it stands, and with a target ahead the tactic's own clip swings it round. Changes the simulation: every player needs the same line.",
+   "example": [
+    "IMPlasenciaCannon 1.74 Bombard_lay"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#hitchbehind",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "the Plasencia Mountain Gun, whose clip is made for it"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, a clip of the change to Limber that leaves the gun still and turns its root bone at the end"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "keepModeChange",
+   "group": "Combat",
+   "summary": "A new order that needs the change of mode a unit is already making (hitching up, deploying, lying down) lets it go on instead of starting it again: stock, every right...",
+   "description": "A new order that needs the change of mode a unit is already making (hitching up, deploying, lying down) lets it go on instead of starting it again: stock, every right click plays its animation from the first frame. Changes the simulation: every player needs the same line.",
+   "example": [
+    "Fahrpanzer GatlingCamelDeployed MEZamburak"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#keepmodechange",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "gatling-camel",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "zamburak",
+     "optional": true,
+     "why": "a unit that uses it"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "hideInactiveMode",
+   "group": "Combat",
+   "summary": "A mode whose tactic has <active>0</active> has no button in the command panel, not even while the unit is in it (stock: the mode in use always has one), and a unit with...",
+   "description": "A mode whose tactic has <active>0</active> has no button in the command panel, not even while the unit is in it (stock: the mode in use always has one), and a unit with no active tactic has no row of modes. Display only.",
+   "example": [
+    "Cohete Mussak"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#hideinactivemode",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "shoulder-rockets",
+     "optional": true,
+     "why": "two units with one mode, not active"
+    },
+    {
+     "kind": "pack",
+     "pack": "cuetero-fire-lance",
+     "optional": true,
+     "why": "two units with one mode, not active"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, <active>0</active> in the tactic"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "fadeAttached",
+   "group": "Combat",
+   "summary": "A model that a clip hangs on a bone of the unit (<attach> in its animation file) fades by itself while the unit shows that clip: <proto> <animation> <bone> <from> <to>...",
+   "description": "A model that a clip hangs on a bone of the unit (<attach> in its animation file) fades by itself while the unit shows that clip: <proto> <animation> <bone> <from> <to> <starts> <ends>, how much of it is seen from 0 to 1, and seconds of the clip. Stock: it is there or not, from one frame to the next. One line for each clip. Display only.",
+   "example": [
+    "Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85",
+    "Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": false,
+   "guide": "modding-guide.md#fadeattached",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "a cannon whose horse goes off and comes back"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "a gun whose mule goes off and comes back"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, an <attach> in the clip"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "groupKeepsPace",
    "group": "Combat",
    "summary": "A group made only of the listed units walks on at its own pace after an order instead of forming up again first: each unit takes the place near it, and after a sharp...",
@@ -2236,6 +2452,12 @@
     {
      "kind": "pack",
      "pack": "leather-cannon",
+     "optional": true,
+     "why": "a unit that uses it"
+    },
+    {
+     "kind": "pack",
+     "pack": "carreta-blindada",
      "optional": true,
      "why": "a unit that uses it"
     }
@@ -3751,9 +3973,56 @@
      "why": "the Plasencia Mountain Gun, which bends"
     },
     {
+     "kind": "pack",
+     "pack": "carreta-blindada",
+     "optional": true,
+     "why": "the armoured cart, which bends"
+    },
+    {
      "kind": "manual",
      "link": "docs",
      "why": "for other units, the <linksection> entries in the unit's anim file"
+    }
+   ],
+   "aliases": []
+  },
+  {
+   "key": "towTurn",
+   "group": "Interface",
+   "summary": "A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round.",
+   "description": "A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. First the proto, then how many degrees a second it turns (5 to 1000) and how many metres ahead of the unit its team stands (0 to 20). Then, if the team's own anim file has them, its clips for a turn to the left and to the right, with the beats of its walk; they are only drawn. The unit is in tow in its tactic Limber, or always if it has none of that name. One line per proto. Changes the simulation: every player needs the same line. For a piece that also bends at the hitch, add towBend.",
+   "example": [
+    "Fahrpanzer 70 2.33 Trot_left Trot_right"
+   ],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#towturn",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "armoured-cannon",
+     "optional": true,
+     "why": "the Armoured Cannon, whose horse turns in a curve"
+    },
+    {
+     "kind": "pack",
+     "pack": "plasencia-cannon",
+     "optional": true,
+     "why": "the Plasencia Mountain Gun, whose mule turns in a curve"
+    },
+    {
+     "kind": "pack",
+     "pack": "carreta-blindada",
+     "optional": true,
+     "why": "the armoured cart, whose horse turns in a curve"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, how far ahead of the unit its team stands, and the two clips if you want them"
     }
    ],
    "aliases": []
@@ -3893,8 +4162,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 228,
-  "in_catalog": 222,
+  "handled_keys": 235,
+  "in_catalog": 229,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
@@ -3916,6 +4185,7 @@
   ],
   "repeated": [
    "dodgeChance",
+   "fadeAttached",
    "groupKeepsPace",
    "moveStartAnimation"
   ],

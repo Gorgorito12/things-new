@@ -16,6 +16,9 @@ BACKUP = "carreta-blindada-backup"
 EXT_CFG = "engine-ext/engine-ext.cfg"
 UNIT = "WoLWarWagon"
 KEYS = ("landBroadside", "broadsideBothSides", "broadsideSoundSet", "broadsideMuzzleEffect", "broadsideAim")
+# Keys with a line for each unit: the horse walks a curve in a turn, 1.75 m ahead of the point the cart turns about (its
+# bone_attachpoint), with two clips of its own; the cart bends behind it; a group keeps its places round the turn.
+UNIT_LINES = (f"towBend {UNIT}", f"towTurn {UNIT} 90 1.75 Canter_left Canter_right", f"groupKeepsPace {UNIT}")
 PROTO = "data/protoy.xml"
 TACTICS = "data/tactics/carretablindada.tactics"
 PARTICLES = "art/effects/particlesets_wol.xml"
@@ -29,6 +32,7 @@ FLASH_SETS = ((FLASH, ""), (FLASH + "_r", "bone_muzzler02"), (FLASH + "_l", "bon
 DUST = "carreta_blindada_dust"
 FLASH_PARTICLES = ("pistol_fire_A", "pistol_spark_A", "pistol_flair_A", "pistol_smoke_A")
 ANIM = "art/WoL/units/carreta_blindada/carreta_blindada.xml"
+HORSE = "art/WoL/units/carreta_blindada/carreta_blindada_horse.xml"
 DAMAGE = "art/WoL/units/carreta_blindada/carreta_blindada.dmg"
 OLD_ANIM, NEW_ANIM = "units\\cavalry\\war_wagon\\war_wagon.xml", "WoL\\units\\carreta_blindada\\carreta_blindada.xml"
 OLD_TACTICS, NEW_TACTICS = "warwagon.tactics", "carretablindada.tactics"
@@ -144,7 +148,7 @@ def desired_files(root):
                 raise ValueError(f"{rel} already exists with different data")
             desired[rel] = data
     # Loose XML must win over any previously compiled copies.
-    for rel in (PROTO, PARTICLES, TACTICS, ANIM, DAMAGE):
+    for rel in (PROTO, PARTICLES, TACTICS, ANIM, HORSE, DAMAGE):
         desired[rel + ".xmb"] = None
     return desired
 
@@ -162,7 +166,9 @@ def plan_cfg(root, managed):
         words = line.split("//", 1)[0].replace("=", " ", 1).lower().split()
         if words:
             have.add(words[0])
+            have.update((words[0], unit) for unit in words[1:])
     missing = [key for key in KEYS if key.lower() not in have]
+    missing += [line for line in UNIT_LINES if tuple(line.lower().split()[:2]) not in have]
     if not missing:
         return rel, old
     newline = "\r\n" if "\r\n" in text or not text else "\n"
