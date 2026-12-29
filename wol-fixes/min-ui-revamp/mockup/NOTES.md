@@ -27,6 +27,10 @@
 - The Objectives button of a mission (JTMaston, 2026-12-28): joined to the population's box, under its middle; in Legacy UI in that box's
   place. The DLL moves it as the other gadgets of the game (`uhcLegacy-objectivesDialogButton`). To see it in any match: the console's
   `gadgetReal("objectivesDialogButton")`.
+- The grid's seventh column (JTMaston, 2026-12-28: "it would only show up when space would be needed"), for more than 18 buttons. The DLL's
+  `commandPages` shows it. It is built last in `right()`, so the corners' sheet keeps its order. What changes place with it has its second
+  rectangle in the files: `uhcSeventhGrid` (the panel) and `uhcSeventhLegacy` (the unit panel of Legacy UI, from the arrangement `NARROW`).
+  The attacks' pictures are 12 x 16 there: with 15 x 20, "0.25x" touched the rod at 1024x768.
 
 ## Reviewing it in the studio
 

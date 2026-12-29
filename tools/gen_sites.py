@@ -49,14 +49,14 @@ SITES = [
     # stores, up to the shared continuation xor eax,eax at 0x603C4F
     ("AiLimitV2", 0x603C34, 0x1B),
     # customSyscalls: the first stock registration of each syscall module (ESI = the module):
-    # push 1 / push <fn> (7 B), then push <name> / mov ecx,esi / call 624F52h. The UI module's
-    # return-type push comes before its site, so only push <fn> (5 B) is replaced there.
+    # push 1 / push <fn> (7 B), then push <name> / mov ecx,esi / call 624F52h. In the UI module it is
+    # the second one, "echo": another DLL beside ours may hold the first (0x539542).
     ("SyscallAi", 0x7294F4, 7),
     ("SyscallHc", 0x5B5E08, 7),
     ("SyscallKb", 0x885D14, 7),
     ("SyscallRm", 0x60B8BF, 7),
     ("SyscallTr", 0x988E03, 7),
-    ("SyscallUi", 0x539542, 5),
+    ("SyscallUi", 0x5395DA, 7),
     ("SyscallUi2", 0x53575E, 7),
     ("SyscallXs", 0x6257D9, 7),
     # asianCivs: the last compare with the cached Asian civ ID [0C6FB88h] in isAsianCiv 0x454ED7
@@ -3133,6 +3133,25 @@ SITES = [
     ("ReturnProjectileLaunchFlight", 0x4999B9, 0x05),
     ("ProjectileSetup", 0x4999E5, 0x17),
     ("ProjectileFlight", 0x4A5725, 0x14),
+    # commandPages: the one call of the command panel refresh FUN_0046188E (replaced, 5 B; ECX = the panel) and the two points
+    # of FUN_00996A04, which lays the unit's modes out on the same grid: its head sub esp,3A4h (6 B, replaced) and the read
+    # of a mode's cell mov eax,[ecx+edx*4+1B4h] (7 B, replaced). Verify only: the refresh's head and the start of 0x46163F
+    # (hides the grid), the two loops' next entry (0x46268A, 0x996F67), where the page of a group is read ([0CF05F0h],
+    # 0x461DF6) and where an ability's cell and ID are noted (0x696D04), the panel's period of 1000 ms ([owner+0B0h],
+    # 0x4545FD), the lookup of its owner (0x40439A) as the stock code does it (0x9BB269) and the clear of a BString.
+    ("PanelRefreshCall", 0x4614D9, 0x05),
+    ("PanelRefreshHead", 0x46188E, 0x0C),
+    ("PanelHideGrid", 0x46163F, 0x10),
+    ("PanelNextEntry", 0x46268A, 0x17),
+    ("PanelGroupPage", 0x461DF6, 0x17),
+    ("PanelAbilityCell", 0x696D04, 0x47),
+    ("PanelModesHead", 0x996A04, 0x06),
+    ("PanelModeCell", 0x996D0B, 0x07),
+    ("PanelModeNext", 0x996F67, 0x2C),
+    ("PanelPeriod", 0x4545FD, 0x10),
+    ("UnitPanelsByHandle", 0x40439A, 0x0C),
+    ("UnitPanelsForced", 0x9BB269, 0x2A),
+    ("BStringClear", 0x443910, 0x1D),
     # ageUpTitles: the calls that make the title lines of the age-up windows, call 58EA52h (replaced, 5 B; ECX = the
     # text's address, the string ID on the stack), each up to the end of the gadget's set-text call, vtable +80h. The
     # European builder FUN_0081A2B8 (EBX = the dialog), the Asian one FUN_0081807A and the native one FUN_0081ABFC (ESI),

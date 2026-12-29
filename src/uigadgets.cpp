@@ -1,5 +1,9 @@
 #include "uigadgets.h"
 
+#include <cwchar>
+#include <iterator>
+#include <string>
+
 #include "generated/sites.h"
 #include "patch.h"
 
@@ -99,6 +103,79 @@ int ShownState(std::int32_t handle) {
     return 1;
   }
   return (flags & 0x83) == 0 ? 0 : -1;
+}
+
+void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+  void* gadget = Gadget(handle, kAnyGadget);
+  if (gadget == nullptr || (Read<std::int32_t>(gadget, 0x30) == left && Read<std::int32_t>(gadget, 0x34) == top &&
+                            Read<std::int32_t>(gadget, 0x40) == right && Read<std::int32_t>(gadget, 0x44) == bottom)) {
+    return;
+  }
+  struct Corner {
+    float fx, fy;
+    std::int32_t x, y;
+  };
+  const Corner corners[2] = {{0.0f, 0.0f, left, top}, {0.0f, 0.0f, right, bottom}};
+  Read<void(__thiscall*)(void*, const void*)>(Read<const void*>(gadget, 0), 0x40)(gadget, corners);
+}
+
+bool SecondPlaces::Apply(bool on) {
+  if (!on && !on_) {
+    return false;
+  }
+  constexpr std::uint32_t kRect[4] = {0x30, 0x34, 0x40, 0x44};
+  const void* container = Gadget(handle_, kAnyGadget);
+  if (container == nullptr) {  // the first time, or a layout loaded again: its gadgets are in their own places
+    on_ = false;
+    places_.clear();
+    void* panel = on ? Gadget(FindAnywhere(panel_), kAnyGadget) : nullptr;
+    handle_ = panel == nullptr ? 0 : FindChild(panel, container_);
+    container = Gadget(handle_, kAnyGadget);
+    const std::int32_t count = container == nullptr ? 0 : Read<std::int32_t>(container, 0x20);  // its children: +1Ch, +20h
+    constexpr wchar_t kPrefix[] = L"uhcSeventh-";
+    constexpr std::size_t kPrefixLength = std::size(kPrefix) - 1;
+    for (std::int32_t i = 0; i < count; ++i) {
+      const std::int32_t place = Read<const std::int32_t*>(container, 0x1C)[i];
+      const void* gadget = Gadget(place, kAnyGadget);
+      const wchar_t* name = gadget == nullptr ? nullptr : Read<const wchar_t*>(gadget, 0x04);
+      if (name == nullptr || wcsncmp(name, kPrefix, kPrefixLength) != 0) {
+        continue;
+      }
+      std::string narrow;
+      for (const wchar_t* c = name + kPrefixLength; *c != 0; ++c) {
+        narrow += static_cast<char>(*c);
+      }
+      if (const std::int32_t handle = FindChild(panel, narrow.c_str())) {
+        places_.push_back({handle, place, {}});
+      }
+    }
+  }
+  if (container == nullptr || on == on_) {
+    return false;
+  }
+  on_ = on;
+  const std::int32_t corner[2] = {Read<std::int32_t>(container, kRect[0]), Read<std::int32_t>(container, kRect[1])};
+  for (Place& place : places_) {
+    const void* gadget = Gadget(place.gadget, kAnyGadget);
+    const void* there = Gadget(place.place, kAnyGadget);
+    if (gadget == nullptr || there == nullptr) {
+      continue;
+    }
+    std::int32_t now[4], to[4];
+    for (int i = 0; i < 4; ++i) {
+      now[i] = Read<std::int32_t>(gadget, kRect[i]);
+      if (on) {
+        place.home[i] = now[i] - corner[i % 2];
+      }
+      to[i] = on ? Read<std::int32_t>(there, kRect[i]) : place.home[i] + corner[i % 2];
+    }
+    if (to[3] - to[1] == now[3] - now[1]) {
+      to[1] = now[1];
+      to[3] = now[3];
+    }
+    SetRect(place.gadget, to[0], to[1], to[2], to[3]);
+  }
+  return !places_.empty();
 }
 
 const wchar_t* FieldText(const void* field) {

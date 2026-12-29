@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace uhc::ui {
 
@@ -54,5 +55,29 @@ void Show(std::int32_t handle, bool visible);
 // The state the base show and hide test, from the flags [gadget+0A4h]: 1 shown (bits 0 and 1 set, bit 7 clear),
 // 0 hidden (none of bits 0, 1, 7), -1 for anything in between or no gadget.
 int ShownState(std::int32_t handle);
+
+// Sets a gadget's rectangle in pixels (vtable +40h; what is inside it stays where it is). Check sites::kGadgetSetRect first.
+void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+
+// A second place for some gadgets of a panel, from the layout file: a hidden gadget `container` holds a gadget
+// uhcSeventh-<name> for each one that has another rectangle while the command grid has its seventh column.
+class SecondPlaces {
+ public:
+  // `panel`: the gadget that has them all inside, or is one of them.
+  SecondPlaces(const char* container, const char* panel) : container_(container), panel_(panel) {}
+  // Puts the gadgets there, or back. A gadget that something else moves up or down keeps that height. True when it moved them.
+  bool Apply(bool on);
+
+ private:
+  struct Place {
+    std::int32_t gadget, place;
+    std::int32_t home[4];  // its own rectangle, from the container's corner: the whole panel may move in the meantime
+  };
+  const char* container_;
+  const char* panel_;
+  std::int32_t handle_ = 0;
+  std::vector<Place> places_;
+  bool on_ = false;
+};
 
 }  // namespace uhc::ui

@@ -1,6 +1,6 @@
 // Extra XS syscalls. The game builds eight syscall modules (AI, HC, KB, RM, TR, UI, UI2, XS),
 // each in one function that registers its stock syscalls; a hook on the first registration of
-// each module adds the syscalls registered here, with the engine's own register functions
+// each module (the second of UI) adds the syscalls registered here, with the engine's own register functions
 // (0x624F52, the parameter setters, the comment and 0x6250B0). Plugins (.upl files, see
 // features/plugins.cpp) and features both register through AddSyscall.
 #pragma once
@@ -51,6 +51,10 @@ SyscallDef* AddSyscall(SyscallDef def);
 
 // Verifies and installs the eight group hooks, once. `feature` names the caller in the log.
 bool InstallSyscallHooks(const char* feature);
+
+// The UI group's hook alone, for a key that adds only UI syscalls: it also works beside another DLL that
+// holds the first registration of every group.
+bool InstallUiSyscallHook(const char* feature);
 
 std::size_t SyscallCount();
 

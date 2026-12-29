@@ -12,6 +12,7 @@ namespace {
 // the name and comment pointers.
 std::deque<uhc::SyscallDef> g_syscalls;
 bool g_hooked = false;
+bool g_uiHooked = false;
 bool g_logged[static_cast<int>(uhc::SyscallGroup::kCount)] = {};
 
 const char* const kGroupNames[] = {"AI", "HC", "KB", "RM", "TR", "UI", "UI2", "XS"};
@@ -136,12 +137,21 @@ SyscallDef* AddSyscall(SyscallDef def) {
 
 std::size_t SyscallCount() { return g_syscalls.size(); }
 
+bool InstallUiSyscallHook(const char* feature) {
+  if (!g_uiHooked) {
+    g_uiHooked = VerifyAll(feature, {&sites::kSyscallUi}) &&
+                 WriteJmp(sites::kSyscallUi.va, reinterpret_cast<const void*>(&UhcSyscallUiHook), sites::kSyscallUi.size);
+  }
+  return g_uiHooked;
+}
+
 bool InstallSyscallHooks(const char* feature) {
   if (g_hooked) {
     return true;
   }
   if (!VerifyAll(feature, {&sites::kSyscallAi, &sites::kSyscallHc, &sites::kSyscallKb, &sites::kSyscallRm,
-                           &sites::kSyscallTr, &sites::kSyscallUi, &sites::kSyscallUi2, &sites::kSyscallXs})) {
+                           &sites::kSyscallTr, &sites::kSyscallUi2, &sites::kSyscallXs}) ||
+      !InstallUiSyscallHook(feature)) {
     return false;
   }
   const struct {
@@ -150,8 +160,8 @@ bool InstallSyscallHooks(const char* feature) {
   } hooks[] = {
       {&sites::kSyscallAi, &UhcSyscallAiHook},   {&sites::kSyscallHc, &UhcSyscallHcHook},
       {&sites::kSyscallKb, &UhcSyscallKbHook},   {&sites::kSyscallRm, &UhcSyscallRmHook},
-      {&sites::kSyscallTr, &UhcSyscallTrHook},   {&sites::kSyscallUi, &UhcSyscallUiHook},
-      {&sites::kSyscallUi2, &UhcSyscallUi2Hook}, {&sites::kSyscallXs, &UhcSyscallXsHook},
+      {&sites::kSyscallTr, &UhcSyscallTrHook},   {&sites::kSyscallUi2, &UhcSyscallUi2Hook},
+      {&sites::kSyscallXs, &UhcSyscallXsHook},
   };
   for (const auto& h : hooks) {
     if (!WriteJmp(h.site->va, reinterpret_cast<const void*>(h.hook), h.site->size)) {

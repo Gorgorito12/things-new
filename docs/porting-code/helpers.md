@@ -156,8 +156,8 @@ inline constexpr Site kSyscallRm{"SyscallRm", 0x0060B8BF, kSyscallRmBytes, sizeo
 inline constexpr std::uint8_t kSyscallTrBytes[] = {0x6A, 0x01, 0x68, 0xE6, 0x11, 0x40, 0x00};
 inline constexpr Site kSyscallTr{"SyscallTr", 0x00988E03, kSyscallTrBytes, sizeof(kSyscallTrBytes)};
 
-inline constexpr std::uint8_t kSyscallUiBytes[] = {0x68, 0x92, 0x5E, 0x5D, 0x00};
-inline constexpr Site kSyscallUi{"SyscallUi", 0x00539542, kSyscallUiBytes, sizeof(kSyscallUiBytes)};
+inline constexpr std::uint8_t kSyscallUiBytes[] = {0x6A, 0x01, 0x68, 0xE6, 0x11, 0x40, 0x00};
+inline constexpr Site kSyscallUi{"SyscallUi", 0x005395DA, kSyscallUiBytes, sizeof(kSyscallUiBytes)};
 
 inline constexpr std::uint8_t kSyscallUi2Bytes[] = {0x6A, 0x01, 0x68, 0x6E, 0x1E, 0x6F, 0x00};
 inline constexpr Site kSyscallUi2{"SyscallUi2", 0x0053575E, kSyscallUi2Bytes, sizeof(kSyscallUi2Bytes)};
@@ -4137,6 +4137,45 @@ inline constexpr Site kProjectileSetup{"ProjectileSetup", 0x004999E5, kProjectil
 inline constexpr std::uint8_t kProjectileFlightBytes[] = {0xA1, 0x34, 0x62, 0xC6, 0x00, 0x83, 0xEC, 0x18, 0x53, 0x33, 0xDB, 0x39, 0x98, 0x3C, 0x01, 0x00, 0x00, 0x56, 0x8B, 0xF1};
 inline constexpr Site kProjectileFlight{"ProjectileFlight", 0x004A5725, kProjectileFlightBytes, sizeof(kProjectileFlightBytes)};
 
+inline constexpr std::uint8_t kPanelRefreshCallBytes[] = {0xE8, 0xB0, 0x03, 0x00, 0x00};
+inline constexpr Site kPanelRefreshCall{"PanelRefreshCall", 0x004614D9, kPanelRefreshCallBytes, sizeof(kPanelRefreshCallBytes)};
+
+inline constexpr std::uint8_t kPanelRefreshHeadBytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x81, 0xEC, 0x9C, 0x0D, 0x00, 0x00};
+inline constexpr Site kPanelRefreshHead{"PanelRefreshHead", 0x0046188E, kPanelRefreshHeadBytes, sizeof(kPanelRefreshHeadBytes)};
+
+inline constexpr std::uint8_t kPanelHideGridBytes[] = {0x83, 0xEC, 0x0C, 0x53, 0x55, 0x56, 0x89, 0x4C, 0x24, 0x14, 0x8D, 0xB1, 0xB4, 0x01, 0x00, 0x00};
+inline constexpr Site kPanelHideGrid{"PanelHideGrid", 0x0046163F, kPanelHideGridBytes, sizeof(kPanelHideGridBytes)};
+
+inline constexpr std::uint8_t kPanelNextEntryBytes[] = {0x8B, 0x44, 0x24, 0x68, 0x83, 0xC0, 0x01, 0x3B, 0x05, 0x00, 0x06, 0xCF, 0x00, 0x89, 0x44, 0x24, 0x68, 0x0F, 0x8C, 0xEA, 0xF6, 0xFF, 0xFF};
+inline constexpr Site kPanelNextEntry{"PanelNextEntry", 0x0046268A, kPanelNextEntryBytes, sizeof(kPanelNextEntryBytes)};
+
+inline constexpr std::uint8_t kPanelGroupPageBytes[] = {0x8B, 0x35, 0xF0, 0x05, 0xCF, 0x00, 0x8B, 0x7C, 0x24, 0x40, 0x8D, 0x0C, 0x49, 0x03, 0xC9, 0x0F, 0xB6, 0x54, 0x01, 0x03, 0x3B, 0x14, 0xBE};
+inline constexpr Site kPanelGroupPage{"PanelGroupPage", 0x00461DF6, kPanelGroupPageBytes, sizeof(kPanelGroupPageBytes)};
+
+inline constexpr std::uint8_t kPanelAbilityCellBytes[] = {0x8B, 0x4F, 0x10, 0x8B, 0x54, 0x24, 0x14, 0x8B, 0x82, 0x08, 0x03, 0x00, 0x00, 0x89, 0x8A, 0x0C, 0x03, 0x00, 0x00, 0x8B, 0x4C, 0x24, 0x1C, 0x8B, 0x92, 0x10, 0x03, 0x00, 0x00, 0x8D, 0x04, 0x40, 0x8D, 0x0C, 0x41, 0x8B, 0xC1, 0xC1, 0xE8, 0x03, 0x03, 0xC2, 0x83, 0xE1, 0x07, 0xB2, 0x01, 0xD2, 0xE2, 0x8B, 0x4C, 0x24, 0x14, 0x81, 0xC1, 0x1C, 0x03, 0x00, 0x00, 0x08, 0x10, 0x8D, 0x44, 0x24, 0x2C, 0x50, 0xE8, 0x29, 0xB2, 0xD6, 0xFF};
+inline constexpr Site kPanelAbilityCell{"PanelAbilityCell", 0x00696D04, kPanelAbilityCellBytes, sizeof(kPanelAbilityCellBytes)};
+
+inline constexpr std::uint8_t kPanelModesHeadBytes[] = {0x81, 0xEC, 0xA4, 0x03, 0x00, 0x00};
+inline constexpr Site kPanelModesHead{"PanelModesHead", 0x00996A04, kPanelModesHeadBytes, sizeof(kPanelModesHeadBytes)};
+
+inline constexpr std::uint8_t kPanelModeCellBytes[] = {0x8B, 0x84, 0x91, 0xB4, 0x01, 0x00, 0x00};
+inline constexpr Site kPanelModeCell{"PanelModeCell", 0x00996D0B, kPanelModeCellBytes, sizeof(kPanelModeCellBytes)};
+
+inline constexpr std::uint8_t kPanelModeNextBytes[] = {0x8B, 0x44, 0x24, 0x18, 0x83, 0xC0, 0x01, 0x83, 0xF8, 0x06, 0x89, 0x44, 0x24, 0x18, 0x7C, 0x1C, 0x8B, 0x44, 0x24, 0x1C, 0x83, 0x80, 0x08, 0x03, 0x00, 0x00, 0x01, 0x83, 0xB8, 0x08, 0x03, 0x00, 0x00, 0x06, 0x7D, 0x2A, 0xC7, 0x44, 0x24, 0x18, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kPanelModeNext{"PanelModeNext", 0x00996F67, kPanelModeNextBytes, sizeof(kPanelModeNextBytes)};
+
+inline constexpr std::uint8_t kPanelPeriodBytes[] = {0x81, 0xBE, 0xB0, 0x00, 0x00, 0x00, 0xE8, 0x03, 0x00, 0x00, 0x0F, 0x83, 0x92, 0xC7, 0x00, 0x00};
+inline constexpr Site kPanelPeriod{"PanelPeriod", 0x004545FD, kPanelPeriodBytes, sizeof(kPanelPeriodBytes)};
+
+inline constexpr std::uint8_t kUnitPanelsByHandleBytes[] = {0xA1, 0x44, 0x62, 0xC6, 0x00, 0x8B, 0x54, 0x24, 0x04, 0x8B, 0x48, 0x64};
+inline constexpr Site kUnitPanelsByHandle{"UnitPanelsByHandle", 0x0040439A, kUnitPanelsByHandleBytes, sizeof(kUnitPanelsByHandleBytes)};
+
+inline constexpr std::uint8_t kUnitPanelsForcedBytes[] = {0x8B, 0x0D, 0x10, 0x73, 0xC6, 0x00, 0x8B, 0x91, 0x20, 0x09, 0x00, 0x00, 0x8B, 0x82, 0x34, 0x02, 0x00, 0x00, 0x50, 0xE8, 0x19, 0x91, 0xA4, 0xFF, 0x8B, 0xF0, 0x83, 0xC4, 0x04, 0x85, 0xF6, 0x74, 0x12, 0x6A, 0x01, 0x8B, 0xCE, 0xE8, 0xB9, 0x92, 0xA9, 0xFF};
+inline constexpr Site kUnitPanelsForced{"UnitPanelsForced", 0x009BB269, kUnitPanelsForcedBytes, sizeof(kUnitPanelsForcedBytes)};
+
+inline constexpr std::uint8_t kBStringClearBytes[] = {0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x85, 0xC0, 0x74, 0x29, 0x90, 0x90, 0x90, 0x90, 0x66, 0xC7, 0x00, 0x00, 0x00, 0x8B, 0x06, 0xC7, 0x40, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x5E, 0xC3};
+inline constexpr Site kBStringClear{"BStringClear", 0x00443910, kBStringClearBytes, sizeof(kBStringClearBytes)};
+
 inline constexpr std::uint8_t kAgeUpTitleEuropeanBytes[] = {0xE8, 0x97, 0x46, 0xD7, 0xFF, 0x8B, 0xCE, 0x50, 0xFF, 0x97, 0x80, 0x00, 0x00, 0x00};
 inline constexpr Site kAgeUpTitleEuropean{"AgeUpTitleEuropean", 0x0081A3B6, kAgeUpTitleEuropeanBytes, sizeof(kAgeUpTitleEuropeanBytes)};
 
@@ -4838,6 +4877,7 @@ Outcome ApplyFaithResource(const Config& config);
 Outcome ApplyEnableAllTeams(const Config& config);
 Outcome ApplyTechGadgets(const Config& config);
 Outcome ApplyCultureUi(const Config& config);
+Outcome ApplyCommandPages(const Config& config);
 Outcome ApplyAgeUpTitles(const Config& config);
 Outcome ApplyIncomeRates(const Config& config);
 Outcome ApplyGatherBoth(const Config& config);
@@ -5229,6 +5269,9 @@ inline constexpr Feature kFeatures[] = {
     {"legacyMinUI", ApplyLegacyMinUi},
     // Its own hooks: the head of the texture bind 0x407D27 and of the HUD build 0x76166A.
     {"cultureUI", ApplyCultureUi},
+    // No order constraint: the only key that writes 0x4614D9, 0x996A04 and 0x996D0B; its layout of the shared button hook
+    // (panelbuttons.h) runs after that hook's filters whatever the order here.
+    {"commandPages", ApplyCommandPages},
     // No order constraint: the only key that writes the title calls 0x81A3B6, 0x818171, 0x8181BE, 0x81ACE6 and 0x81AD33.
     {"ageUpTitles", ApplyAgeUpTitles},
     // After rendererOption: it shows its button from the Present of whichever Direct3DCreate9 the game gets.
@@ -5262,7 +5305,7 @@ inline constexpr const char* kHandledKeys[] = {
     "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "homecityrename", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "groupkeepspace", "progresspiedemo",
-    "garrisonconvert", "cultureui", "ageuptitles", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
+    "garrisonconvert", "cultureui", "commandpages", "ageuptitles", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
     "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
 };
 
@@ -12268,6 +12311,7 @@ END
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace uhc::ui {
 
@@ -12316,6 +12360,30 @@ void Show(std::int32_t handle, bool visible);
 // 0 hidden (none of bits 0, 1, 7), -1 for anything in between or no gadget.
 int ShownState(std::int32_t handle);
 
+// Sets a gadget's rectangle in pixels (vtable +40h; what is inside it stays where it is). Check sites::kGadgetSetRect first.
+void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+
+// A second place for some gadgets of a panel, from the layout file: a hidden gadget `container` holds a gadget
+// uhcSeventh-<name> for each one that has another rectangle while the command grid has its seventh column.
+class SecondPlaces {
+ public:
+  // `panel`: the gadget that has them all inside, or is one of them.
+  SecondPlaces(const char* container, const char* panel) : container_(container), panel_(panel) {}
+  // Puts the gadgets there, or back. A gadget that something else moves up or down keeps that height. True when it moved them.
+  bool Apply(bool on);
+
+ private:
+  struct Place {
+    std::int32_t gadget, place;
+    std::int32_t home[4];  // its own rectangle, from the container's corner: the whole panel may move in the meantime
+  };
+  const char* container_;
+  const char* panel_;
+  std::int32_t handle_ = 0;
+  std::vector<Place> places_;
+  bool on_ = false;
+};
+
 }  // namespace uhc::ui
 ```
 
@@ -12323,6 +12391,10 @@ int ShownState(std::int32_t handle);
 
 ```cpp
 #include "uigadgets.h"
+
+#include <cwchar>
+#include <iterator>
+#include <string>
 
 #include "generated/sites.h"
 #include "patch.h"
@@ -12423,6 +12495,79 @@ int ShownState(std::int32_t handle) {
     return 1;
   }
   return (flags & 0x83) == 0 ? 0 : -1;
+}
+
+void SetRect(std::int32_t handle, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+  void* gadget = Gadget(handle, kAnyGadget);
+  if (gadget == nullptr || (Read<std::int32_t>(gadget, 0x30) == left && Read<std::int32_t>(gadget, 0x34) == top &&
+                            Read<std::int32_t>(gadget, 0x40) == right && Read<std::int32_t>(gadget, 0x44) == bottom)) {
+    return;
+  }
+  struct Corner {
+    float fx, fy;
+    std::int32_t x, y;
+  };
+  const Corner corners[2] = {{0.0f, 0.0f, left, top}, {0.0f, 0.0f, right, bottom}};
+  Read<void(__thiscall*)(void*, const void*)>(Read<const void*>(gadget, 0), 0x40)(gadget, corners);
+}
+
+bool SecondPlaces::Apply(bool on) {
+  if (!on && !on_) {
+    return false;
+  }
+  constexpr std::uint32_t kRect[4] = {0x30, 0x34, 0x40, 0x44};
+  const void* container = Gadget(handle_, kAnyGadget);
+  if (container == nullptr) {  // the first time, or a layout loaded again: its gadgets are in their own places
+    on_ = false;
+    places_.clear();
+    void* panel = on ? Gadget(FindAnywhere(panel_), kAnyGadget) : nullptr;
+    handle_ = panel == nullptr ? 0 : FindChild(panel, container_);
+    container = Gadget(handle_, kAnyGadget);
+    const std::int32_t count = container == nullptr ? 0 : Read<std::int32_t>(container, 0x20);  // its children: +1Ch, +20h
+    constexpr wchar_t kPrefix[] = L"uhcSeventh-";
+    constexpr std::size_t kPrefixLength = std::size(kPrefix) - 1;
+    for (std::int32_t i = 0; i < count; ++i) {
+      const std::int32_t place = Read<const std::int32_t*>(container, 0x1C)[i];
+      const void* gadget = Gadget(place, kAnyGadget);
+      const wchar_t* name = gadget == nullptr ? nullptr : Read<const wchar_t*>(gadget, 0x04);
+      if (name == nullptr || wcsncmp(name, kPrefix, kPrefixLength) != 0) {
+        continue;
+      }
+      std::string narrow;
+      for (const wchar_t* c = name + kPrefixLength; *c != 0; ++c) {
+        narrow += static_cast<char>(*c);
+      }
+      if (const std::int32_t handle = FindChild(panel, narrow.c_str())) {
+        places_.push_back({handle, place, {}});
+      }
+    }
+  }
+  if (container == nullptr || on == on_) {
+    return false;
+  }
+  on_ = on;
+  const std::int32_t corner[2] = {Read<std::int32_t>(container, kRect[0]), Read<std::int32_t>(container, kRect[1])};
+  for (Place& place : places_) {
+    const void* gadget = Gadget(place.gadget, kAnyGadget);
+    const void* there = Gadget(place.place, kAnyGadget);
+    if (gadget == nullptr || there == nullptr) {
+      continue;
+    }
+    std::int32_t now[4], to[4];
+    for (int i = 0; i < 4; ++i) {
+      now[i] = Read<std::int32_t>(gadget, kRect[i]);
+      if (on) {
+        place.home[i] = now[i] - corner[i % 2];
+      }
+      to[i] = on ? Read<std::int32_t>(there, kRect[i]) : place.home[i] + corner[i % 2];
+    }
+    if (to[3] - to[1] == now[3] - now[1]) {
+      to[1] = now[1];
+      to[3] = now[3];
+    }
+    SetRect(place.gadget, to[0], to[1], to[2], to[3]);
+  }
+  return !places_.empty();
 }
 
 const wchar_t* FieldText(const void* field) {

@@ -60,3 +60,4 @@
 /wol-fixes/campaign-historical/** -text
 /wol-fixes/min-ui-revamp/** -text
 /wol-fixes/age-up-ui/** -text
+/wol-fixes/command-column/** -text

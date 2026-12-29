@@ -282,6 +282,8 @@ PAGES = {
         "overlappingGroups": ["src/features/controlgroups.cpp", "src/hooks/controlgroups_hooks.asm"],
         "filledDecals": ["src/features/filleddecals.cpp", "src/hooks/filleddecals_hooks.asm"],
         "cultureUI": ["src/features/cultureui.cpp", "src/hooks/cultureui_hooks.asm"],
+        "commandPages": ["src/features/commandpages.cpp", "src/hooks/commandpages_hooks.asm", "src/panelbuttons.cpp",
+                         "src/panelbuttons.h", "src/hooks/panelbuttons_hooks.asm", "src/uigadgets.cpp", "src/uigadgets.h"],
         "ageUpTitles": ["src/features/ageuptitles.cpp", "src/hooks/ageuptitles_hooks.asm"],
     }),
 }
