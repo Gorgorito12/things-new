@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Tuesday 2026-12-29 07:30 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Filmed in WoL, with a control. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
 | Monday 2026-12-28 19:19 | [`towTurn`](#towturn) | Filmed in WoL, with a control. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Monday 2026-12-28 15:31 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-28 15:31 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Filmed in WoL, with a control. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `carreta_blindada_shot`, a musket flash). |
@@ -2651,6 +2652,16 @@ politicianEnablesTech [log] [flag <u> <v>]
       <PoliticianEnablesTech>WOTTAimmigrantIT01</PoliticianEnablesTech>
       <PoliticianEnablesTech>WOTTAimmigrantIT02</PoliticianEnablesTech>
   ```
+
+  With `ifTechActive`, a line counts only for a player who has that tech active, so one politician can list more
+  techs for the civ that gets there another way. In WoL, Colombia's first Arab wave brings the colony wagon, and with
+  it also the two techs its Ecuadorian politician had made available (2026-12-28):
+
+  ```xml
+  <PoliticianEnablesTech ifTechActive ='COpoliticianAGE201ECU'>WOTTAimmigrantLB01</PoliticianEnablesTech>
+  ```
+
+  At most four lines that count are shown, in file order.
 
   The tag only drives the dialog: it enables nothing. The politician's `TechStatus obtainable` effects still
   make the techs available, as now. The game ignores a `<Tech>` child it does not know, so the lines do no harm
@@ -9244,8 +9255,8 @@ ship, leaves and drop over the Trade, XP and Fame crates, which the Sawmill empt
 type (the Sheep, the Cow, the Mill, the crates), none on Gaia's trees, mine, bush or deer, and nothing is gathered. [Full video (MP4)](media/unitResourceAuras-torp-wol-control.mp4).
 
 - **The ring:** a `UnitResource` aura does not run the stock update, so the key hangs the [aura's ring](#aura-rings) itself: on
-  the units that gave resources in that update, and it takes it off when they stop, when the aura's owner dies, or at the limit
-  of `<ModifyTargetLimit>`. A target in two auras keeps its ring until the last one lets go.
+  the units that gave resources in that update, and it takes it off when they stop, when the aura's owner dies, about 8 s after
+  a tech turns the aura off (`ActionEnable` or `TacticEnable` 0), or at the limit of `<ModifyTargetLimit>`. A target in two auras keeps its ring until the last one lets go.
 - **WoL's data today shows no ring:** `sawmill.tactics` names `effects\ypack_auras\torpgatherpower.xml`, which is in no folder
   and no `.bar` of WoL. The log says so once: `the action 692 has a <ModelAttachment> that is not in the game`. Name
   `effects\uhc_rings\ring_wood.xml` there, as these videos do, or ship that model.
@@ -11891,6 +11902,7 @@ What happens when a tech activates or a unit changes proto.
 | [`kothTimer`](#kothtimer) | The King of the Hill time comes from a table by the number of players, or of teams. | **new** | Nothing. | confirmed (single player) |
 | [`kothBaseProtection`](#kothbaseprotection) | In King of the Hill, enemy damage does nothing to the units and buildings near a player's first Town Center. | **new** | Nothing. | confirmed (single player) |
 | [`transformChecks`](#transformchecks) | A transform button turns grey with the reason when none of the selected units can transform, and a transform respects the target's build limit. | **new** | Transform buttons (`uiTransformSelectedUnit`): `wol-fixes/special-transforms` makes them for the four kraal maturings and the fireship. | confirmed (single player) |
+| [`inventoryByHitpoints`](#inventorybyhitpoints) | A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | **new** | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. | confirmed (single player) |
 | [`garrisonConvert`](#garrisonconvert) | `<GarrisonConvertTo delay="5" eject="true" from="Settler">Pikeman</GarrisonConvertTo>` in a building: the units that enter it become that unit, at once or one every 5 seconds, kept inside or put out, with the train button's pie over the building's portrait; several tags take turns, a conversion waits at the population cap, and techs change the tags. | **new** | The tag on the buildings that want it. | confirmed (single player) |
 | [`researchLimit`](#researchlimit) | A tech effect gives a player uses of a tech, as a card's maxcount: `<Effect type='Data' subtype='ResearchLimit' amount='1' relativity='Absolute'><Target type='Tech'>X</Target></Effect>`; `<Flag>ShowResearchLimit</Flag>` shows the uses left on its button. | **new** | [`wol-fixes/immigrant-shipments`](../wol-fixes/immigrant-shipments/README.txt): the effects on the Latin American age-ups and the colony cards. | confirmed (single player, scenario route) |
 | [`researchInAllSelected`](#researchinallselected) | A click on a tech or a levy with `<Flag>ResearchInAllSelected</Flag>` starts it in every selected building that can, as a click on a unit trains one in each. | **new** | The flag on the techs that want it. | confirmed (single player) |
@@ -12030,6 +12042,8 @@ researchInAllSelected [log] [shift]
   building, as stock. Shift is read from the game's own input, as the HP bars read Alt. It is checked on the PC that
   clicked, so players may differ in this option (the flag and the rest of the key are still needed by all). Hotkeys
   are not changed by it.
+- **The levy's button** stays while any selected building can still call it, also when the first one has used it; the
+  click goes to the first building that can (2026-12-28).
 - **Simulation:** yes, for infinite techs (they can run in several buildings): every player needs the key and the same
   techtree. Everything else is the game's own orders, sent from the PC that clicked.
 - **Saved games:** nothing new is stored, so a save loads with or without the key. With the key off, what was already
@@ -12987,6 +13001,51 @@ transformChecks [log]
   the kraal rule, `2 / 3` for a group, "Not enough resources" alone, the placement reason over the cost); picture 8
   (beside WoL's DLL) was removed, as it showed the old wording and the run beside WoL's DLL was not repeated (the text
   is the pack's data, the same with either DLL).
+
+#### inventoryByHitpoints
+
+*A building dismantled into a crate leaves less the more damaged it is.*
+
+**Added:** Sunday 2026-12-27 17:15 · **Filmed in WoL:** Tuesday 2026-12-29 07:30
+
+![inventoryByHitpoints in WoL](media/inventoryByHitpoints-wol.gif)
+
+*In WoL (Ethiopians, a test map; test data: the tag and `NonCollideable` on `CrateofWoodLarge`, 500 wood, and the transform ordered
+by console):* three Houses at 1200, 600 and 300 of 1200 hit points are turned into crates, one after another. The panel shows what
+each crate holds: 500, 250 and 125 wood. [Full video (MP4)](media/inventoryByHitpoints-wol.mp4).
+
+![inventoryByHitpoints in WoL, key off](media/inventoryByHitpoints-wol-control.gif)
+
+*In WoL, key off (the same map and data):* every crate holds 500 wood, whatever the House had left.
+[Full video (MP4)](media/inventoryByHitpoints-wol-control.mp4).
+
+```
+inventoryByHitpoints [log]
+```
+
+```xml
+<Unit id="..." name="BlocaoCrateofWood">
+    <InitialResource resourcetype="Wood">200.0000</InitialResource>
+    <InventoryByHitpoints/>
+    <Flag>NonCollideable</Flag>
+```
+
+- **What it is for:** a button whose `<command>` is `uiTransformSelectedUnit("<proto>")` and whose target holds
+  resources, such as the Dismantle button of WoL's Blocao. Without the key the crate is always full, so a building about
+  to fall pays as much as a new one, and dismantling and building again is a cheap repair.
+- **Effect:** the new unit holds its `<InitialResource>` times the share of hit points the old one had: 200 wood at full
+  hit points, 50 at a quarter. A building still under construction has few hit points and leaves little. More hit points
+  than the maximum count as all.
+- **The data:** the tag goes on the target, not on the building. The target needs `<Flag>NonCollideable</Flag>`, as every
+  transform target ([`transformChecks`](#transformchecks)). A `TransformUnit` tech effect does not go through this command:
+  for that one see [`transformInventory`](bug-fixes.md#transforminventory).
+- **Simulation:** every player needs the same line and data.
+- **Log:** `inventoryByHitpoints: a unit of a proto with the tag ...`, `hook reached: inventoryByHitpoints transform command
+  (0x7D66D6)` at the first transform, and with `log`: `inventoryByHitpoints: unit 41 of proto 2210 holds 0.25 of its
+  resources`.
+- **Tested in WoL (2026-12-27, scenario, `BlocaoCrateofWood` with 200 wood):** Blocaos at 2700, 2585 and 675 of 2700 hit
+  points left crates holding 1, 0.9574 and 0.25 of it; the last showed 50 wood in its panel. Not checked: gathering
+  from a crate, a saved game, multiplayer.
 
 #### garrisonConvert
 

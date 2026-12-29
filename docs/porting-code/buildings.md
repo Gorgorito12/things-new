@@ -24,6 +24,7 @@ Contents:
 - [sharedBuildLimit](#sharedbuildlimit)
 - [ifTechObtainableOverLimit](#iftechobtainableoverlimit)
 - [doNotQueue](#donotqueue)
+- [inventoryByHitpoints](#inventorybyhitpoints)
 - [researchOnTheMove](#researchonthemove)
 - [nextResearchFree](#nextresearchfree)
 - [nextBuildFree](#nextbuildfree)
@@ -5992,7 +5993,7 @@ END
 
 Contract: [researchInAllSelected](../porting-to-another-dll.md#researchinallselected).
 
-Sites: `CommandUsed` `0x447F3C` (11 B), `SelectedItem` `0x4BA9AE` (25 B), `CommandRunning` `0x4C60AA` (11 B), `CommandResearchHead` `0x7DB932` (8 B), `CommandOrderCall` `0x7DB97C` (8 B), `ResearchByIdHead` `0x7DF3F9` (7 B), `ResearchSelectedLoop` `0x7DF674` (20 B), `ResearchProgress` `0x94C285` (10 B), `ResearchingMark` `0x94C4A5` (7 B).
+Sites: `CommandUsed` `0x447F3C` (11 B), `SelectedItem` `0x4BA9AE` (25 B), `CommandRunning` `0x4C60AA` (11 B), `CommandButtonUnit` `0x4C61F6` (12 B), `CommandResearchHead` `0x7DB932` (8 B), `CommandOrderCall` `0x7DB97C` (8 B), `ResearchByIdHead` `0x7DF3F9` (7 B), `ResearchSelectedLoop` `0x7DF674` (20 B), `ResearchProgress` `0x94C285` (10 B), `ResearchingMark` `0x94C4A5` (7 B).
 
 ### src/features/researchinallselected.cpp
 
@@ -6026,13 +6027,24 @@ Sites: `CommandUsed` `0x447F3C` (11 B), `SelectedItem` `0x4BA9AE` (25 B), `Comma
 // With the option shift, the other buildings get the order only while Shift is held, asked of the game's own input
 // object (the query the HP bars make for Alt, with 0 for Shift); a plain click starts it in the one building, as stock.
 // The test is made on the PC that clicked, before any order is sent, so it changes nothing in the match's rules.
+//
+// The panel's button. A grid button has a second command for a click with Shift, which stock leaves empty for a
+// command with an associated tech: that click did nothing. With shift, a marked button's Shift+click command is its
+// click command. And stock builds the row of a command from the one building the panel shows, so the button went away
+// once that building had used or was calling the levy, with others selected still free: the row takes the first
+// selected building where the command is free (0x4C61F6), for its tests and for the click. Interface only.
+#include <windows.h>
+
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
 #include "../features.h"
 #include "../generated/sites.h"
 #include "../log.h"
+#include "../panelbuttons.h"
 #include "../patch.h"
 #include "../techflags.h"
 
@@ -6041,6 +6053,7 @@ void UhcResearchByIdHook();
 void UhcCommandResearchHook();
 void UhcResearchingMarkHook();
 void UhcResearchProgressHook();
+void UhcCommandButtonUnitHook();
 // The stock handler 0x7DF3F9 past the hook: cdecl(tech, unit, player, click sound).
 void __cdecl UhcResearchByIdStock(std::int32_t tech, std::int32_t unit, std::int32_t player, std::int32_t sound);
 }
@@ -6053,6 +6066,7 @@ constexpr std::uint32_t kResearchById = 0x007DF3F9;
 constexpr std::uint32_t kCommandResearch = 0x007DB932;
 constexpr std::uint32_t kResearchingMark = 0x0094C4A5;
 constexpr std::uint32_t kResearchProgress = 0x0094C285;
+constexpr std::uint32_t kCommandButtonUnit = 0x004C61F6;
 constexpr std::uint32_t kSelectedLoopReturn = 0x007DF685;  // researchTechInSelected's own call
 constexpr std::int32_t kMaxTech = 1 << 20;
 constexpr int kMaxLogLines = 200;
@@ -6152,7 +6166,7 @@ bool ShiftHeld() {
   if (input == nullptr || Field<const void*>(input, 0) == nullptr) {
     return false;
   }
-  return Field<KeyQueryFn>(Field<const char*>(input, 0), 0x34)(input, 0);
+  return Field<KeyQueryFn>(Field<const char*>(input, 0), 0x34)(input, 0) || (GetKeyState(VK_SHIFT) & 0x8000) != 0;
 }
 
 // The option shift and no Shift: the building clicked only.
@@ -6211,7 +6225,7 @@ bool CommandFree(const char* unit, const char* record, std::int32_t command) {
 // The other selected buildings that can take the order. Empty when the clicked one is not in the selection.
 // `record` is the command's, null for a tech.
 std::vector<std::int32_t> OtherBuildings(const char* game, std::int32_t clicked, std::int32_t tech,
-                                         const char* record, std::int32_t command) {
+                                         const char* record, std::int32_t command, bool quiet = false) {
   std::vector<std::int32_t> others;
   const char* world = Field<const char*>(game, 0x13C);
   const char* techs = world == nullptr ? nullptr : Field<const char*>(world, 0x7C);
@@ -6246,7 +6260,7 @@ std::vector<std::int32_t> OtherBuildings(const char* game, std::int32_t clicked,
                                CommandFree(unit, record, command);
     if (can) {
       others.push_back(item->unit);
-    } else if (LogLine()) {
+    } else if (!quiet && LogLine()) {
       uhc::Log(L"researchInAllSelected: selected unit %d cannot take it; skipped", item->unit);
     }
   }
@@ -6254,6 +6268,25 @@ std::vector<std::int32_t> OtherBuildings(const char* game, std::int32_t clicked,
     others.clear();
   }
   return others;
+}
+
+// A marked button's Shift+click does what its click does; the handlers below then find Shift held.
+void ShiftClickButton(const uhc::PanelButton& button) {
+  if (button.Click()[0] == 0 || button.ShiftClick()[0] != 0) {
+    return;
+  }
+  std::int32_t tech = -1;
+  std::int32_t command = -1;
+  if (sscanf_s(button.Click(), "commandResearch(%d", &command) == 1) {
+    const char* game = Game();
+    const char* record = game == nullptr ? nullptr : CommandRecord(game, command);
+    tech = record == nullptr ? -1 : Field<std::int32_t>(record, kCommandTech);
+  } else if (sscanf_s(button.Click(), "researchByID(%d", &tech) != 1) {
+    return;
+  }
+  if (Flagged(tech)) {
+    strcpy_s(button.ShiftClick(), 256, button.Click());
+  }
 }
 
 bool ResearchedOnce(const char* game, std::int32_t player, std::int32_t tech) {
@@ -6306,6 +6339,22 @@ extern "C" void __stdcall UhcResearchInAll(std::int32_t tech, std::int32_t unit,
   }
 }
 
+// From the hook in the command panel's row of a command: the building the row is about. The one shown, or, when a
+// marked command is not free there, the first selected one where it is.
+extern "C" const char* __stdcall UhcCommandButtonUnit(std::int32_t command, const char* shown) {
+  const char* game = Game();
+  const char* record = game == nullptr || shown == nullptr ? nullptr : CommandRecord(game, command);
+  if (record == nullptr || !Flagged(Field<std::int32_t>(record, kCommandTech)) ||
+      CommandFree(shown, record, command)) {
+    return shown;
+  }
+  const std::vector<std::int32_t> others =
+      OtherBuildings(game, Field<std::int32_t>(shown, 0x10), Field<std::int32_t>(record, kCommandTech), record,
+                     command, true);
+  const char* unit = others.empty() ? nullptr : kUnitById(Field<const char*>(game, 0x13C), others.front());
+  return unit == nullptr ? shown : unit;
+}
+
 extern "C" void __stdcall UhcCommandInAll(std::int32_t command, std::int32_t unit) {
   const char* game = Game();
   const char* record = game == nullptr ? nullptr : CommandRecord(game, command);
@@ -6349,12 +6398,14 @@ Outcome ApplyResearchInAllSelected(const Config& config) {
   if (!VerifyAll("researchInAllSelected",
                  {&sites::kResearchByIdHead, &sites::kCommandResearchHead, &sites::kResearchSelectedLoop,
                   &sites::kCommandOrderCall, &sites::kSelectedItem, &sites::kCommandRunning, &sites::kCommandUsed,
-                  &sites::kResearchingMark, &sites::kResearchProgress}) ||
+                  &sites::kResearchingMark, &sites::kResearchProgress, &sites::kCommandButtonUnit}) ||
       !AddTechFlagHandler("researchInAllSelected", ReadFlag) ||
       !WriteJmp(kResearchById, reinterpret_cast<const void*>(&UhcResearchByIdHook), 5) ||
       !WriteJmp(kCommandResearch, reinterpret_cast<const void*>(&UhcCommandResearchHook), 6) ||
       !WriteJmp(kResearchingMark, reinterpret_cast<const void*>(&UhcResearchingMarkHook), 5) ||
-      !WriteJmp(kResearchProgress, reinterpret_cast<const void*>(&UhcResearchProgressHook), 8)) {
+      !WriteJmp(kResearchProgress, reinterpret_cast<const void*>(&UhcResearchProgressHook), 8) ||
+      !WriteJmp(kCommandButtonUnit, reinterpret_cast<const void*>(&UhcCommandButtonUnitHook), 6) ||
+      (g_needShift && !AddPanelButtonFilter(ShiftClickButton))) {
     return Outcome::kFailed;
   }
   return Outcome::kApplied;
@@ -6377,11 +6428,13 @@ include common.inc
 UhcResearchInAll PROTO STDCALL tech:DWORD, unit:DWORD, player:DWORD, caller:DWORD
 UhcCommandInAll  PROTO STDCALL command:DWORD, unit:DWORD
 UhcResearchInParallel PROTO STDCALL status:DWORD
+UhcCommandButtonUnit PROTO STDCALL command:DWORD, unit:DWORD
 
 .data
 researchNext dd 007DF3FEh   ; test eax,eax
 commandNext  dd 007DB938h   ; test ecx,ecx
 markNext     dd 0094C4AAh   ; jbe 94C4BAh, on the flags of the compare
+buttonUnitNext dd 004C61FCh ; mov ecx,[eax+0C8h]
 progressNext dd 0094C28Dh   ; jbe 94C2A5h, the same
 
 .code
@@ -6467,6 +6520,19 @@ stock:
     cmp dword ptr [esi+8], 0Dh
     jmp progressNext
 UhcResearchProgressHook ENDP
+
+; Replaces mov eax,[edi+0B4h] (6 bytes) at 0x4C61F6, in the command panel's row of a command: EDI the building shown,
+; [esp+60h] the command. EDI is read for the tests of the row and for the click's unit (0x4C6293), then loaded anew.
+UhcCommandButtonUnitHook PROC
+    TRACE_ONCE "researchInAllSelected command button (0x4C61F6)"
+    pushad
+    mov eax, [esp+80h]          ; [esp+60h] before the pushad
+    invoke UhcCommandButtonUnit, eax, edi
+    mov [esp], eax              ; popad's EDI
+    popad
+    mov eax, dword ptr [edi+0B4h]
+    jmp buttonUnitNext
+UhcCommandButtonUnitHook ENDP
 
 END
 ```
@@ -8546,6 +8612,122 @@ Outcome ApplyDoNotQueue(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"doNotQueue: units with the proto tag DoNotQueue train outside the queue; cards with the tech flag DoNotQueue go first");
+  return Outcome::kApplied;
+}
+
+}  // namespace uhc
+```
+
+## inventoryByHitpoints
+
+Contract: [inventoryByHitpoints](../porting-to-another-dll.md#inventorybyhitpoints).
+
+Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags).
+
+Sites: `ResListScale` `0x480B94` (126 B), `XformHpShareRead` `0x7D66C4` (18 B), `XformHpShareCall` `0x7D66D6` (5 B).
+
+### src/features/inventorybyhp.cpp
+
+```cpp
+// inventoryByHitpoints: a unit made by the transform command (uiTransformSelectedUnit) whose proto has the tag
+// <InventoryByHitpoints/> holds its InitialResource times the share of hit points of the unit it replaces.
+//
+// The command's per-unit execute FUN_007D64F7 creates the new unit (0x498ACC, which seeds the inventory from the
+// proto: inventory at [[unit+B4h]+94h], its resource list at +4), completes it when the old one was built, then
+// reads the old unit's share of hit points (0x45F295, 0x7D66C4) and gives it to the new one (0x9C738B, the call at
+// 0x7D66D6), and only then removes the old unit. The hook replaces that last call: the stock function first, then,
+// for a tagged proto, the resource list scaled by the same share with the game's own 0x480B94. A building whose
+// construction is not finished has few hit points, so it gives little. More than all the hit points counts as all.
+//
+// The proto IDs are read once, while protos load, and are the same for every player. The amount is in the unit's
+// own inventory, which a saved game keeps. It runs inside the network command, on every machine alike.
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <unordered_set>
+
+#include "../features.h"
+#include "../generated/sites.h"
+#include "../log.h"
+#include "../patch.h"
+#include "../prototags.h"
+
+namespace {
+
+constexpr int kMaxLogLines = 200;
+
+using SetHpShareFn = void(__thiscall*)(char* unit, float share);
+using ResListScaleFn = void(__thiscall*)(char* list, float factor);
+const auto kSetHpShare = reinterpret_cast<SetHpShareFn>(0x009C738B);
+const auto kResListScale = reinterpret_cast<ResListScaleFn>(0x00480B94);
+
+std::unordered_set<std::int32_t> g_protos;  // filled while protos load, read-only after
+bool g_log = false;
+int g_logLines = 0;
+
+template <typename T>
+T Field(const char* base, std::size_t offset) {
+  return *reinterpret_cast<const T*>(base + offset);
+}
+
+bool __cdecl ReadTag(void*, const char*, char* proto) {
+  const std::int32_t id = Field<std::int32_t>(proto, 0x08);
+  g_protos.insert(id);
+  if (g_log) {
+    uhc::Log(L"inventoryByHitpoints: proto %d has the tag", id);
+  }
+  return true;
+}
+
+// Replaces the call at 0x7D66D6: ECX the new unit, the old unit's share of hit points on the stack.
+void __fastcall SetHpShare(char* unit, void*, float share) {
+  static bool reached = false;
+  if (!reached) {
+    reached = true;
+    uhc::Log(L"hook reached: inventoryByHitpoints transform command (0x7D66D6)");
+  }
+  kSetHpShare(unit, share);
+  const char* proto = Field<const char*>(unit, 0x5C);
+  if (proto == nullptr || g_protos.count(Field<std::int32_t>(proto, 0x08)) == 0) {
+    return;
+  }
+  const char* block = Field<const char*>(unit, 0xB4);
+  char* inventory = block == nullptr ? nullptr : Field<char*>(block, 0x94);
+  if (inventory != nullptr && share < 1.0f) {
+    kResListScale(inventory + 4, share < 0.0f ? 0.0f : share);
+  }
+  if (g_log && g_logLines < kMaxLogLines) {
+    ++g_logLines;
+    uhc::Log(L"inventoryByHitpoints: unit %d of proto %d holds %.4g of its resources%ls",
+             Field<std::int32_t>(unit, 0x10), Field<std::int32_t>(proto, 0x08),
+             static_cast<double>(share < 1.0f ? share : 1.0f), inventory == nullptr ? L" (it has none)" : L"");
+  }
+}
+
+}  // namespace
+
+namespace uhc {
+
+Outcome ApplyInventoryByHitpoints(const Config& config) {
+  const Config::Args* args = config.First("inventoryByHitpoints");
+  if (args == nullptr) {
+    return Outcome::kNotConfigured;
+  }
+  for (const std::string& arg : *args) {
+    if (_stricmp(arg.c_str(), "log") != 0) {
+      Log(L"inventoryByHitpoints: unknown option %hs; feature not applied", arg.c_str());
+      return Outcome::kFailed;
+    }
+    g_log = true;
+  }
+  if (!VerifyAll("inventoryByHitpoints",
+                 {&sites::kXformHpShareRead, &sites::kXformHpShareCall, &sites::kResListScale}) ||
+      !AddProtoTagHandler("InventoryByHitpoints", &ReadTag) ||
+      !WriteCall(sites::kXformHpShareCall.va, reinterpret_cast<const void*>(&SetHpShare))) {
+    return Outcome::kFailed;
+  }
+  Log(L"inventoryByHitpoints: a unit of a proto with the tag InventoryByHitpoints, made by the transform command, "
+      L"holds its resources times the hit points left (multiplayer unverified)");
   return Outcome::kApplied;
 }
 

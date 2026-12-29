@@ -580,3 +580,5 @@ towTurn-cart-wol 2 12 1
 towTurn-cart-wol-control 2.7 12 1
 towTurn-carts-wol 0 7 1
 towTurn-carts-wol-control 0 7 1
+inventoryByHitpoints-wol 0 24 2 900:470:610:190+900:200:640:926
+inventoryByHitpoints-wol-control 0 24 2 900:470:610:190+900:200:640:926

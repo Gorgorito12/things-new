@@ -2527,6 +2527,11 @@ SITES = [
     # transformChecks: the refusal 0x7D6762, lea ecx,[esp+18h] / call 44C817h (the cost list's destructor), then
     # the pops and ret 4 with AL = 0
     ("XformRefuse", 0x7D6762, 0x09),
+    # inventoryByHitpoints: the end of the same execute, after the new unit (ESI) was made. Verify only: the old unit's
+    # (EBP) share of hit points, call 45F295h, stored and pushed / mov ecx,esi; then the call 9C738Bh
+    # (thiscall(unit, float share), ret 4) that gives it to the new unit, which the key replaces.
+    ("XformHpShareRead", 0x7D66C4, 0x12),
+    ("XformHpShareCall", 0x7D66D6, 0x05),
     # transformChecks: the cost list's constructor 0x44717F and destructor 0x44C817 (thiscall(list))
     ("CostListCtor", 0x44717F, 0x09),
     ("CostListDtor", 0x44C817, 0x0B),
@@ -3078,6 +3083,9 @@ SITES = [
     ("CommandOrderCall", 0x7DB97C, 0x08),
     ("SelectedItem", 0x4BA9AE, 0x19),
     ("CommandRunning", 0x4C60AA, 0x0B),
+    # the command panel's row of a command: mov eax,[edi+0B4h] / mov ecx,[eax+0C8h] (EDI the building shown), then
+    # its tests of "used up here", "called before" and "being called"
+    ("CommandButtonUnit", 0x4C61F6, 0x0C),
     ("CommandUsed", 0x447F3C, 0x0B),
     ("ResearchingMark", 0x94C4A5, 0x07),
     ("ResearchProgress", 0x94C285, 0x0A),

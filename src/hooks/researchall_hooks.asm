@@ -9,11 +9,13 @@ include common.inc
 UhcResearchInAll PROTO STDCALL tech:DWORD, unit:DWORD, player:DWORD, caller:DWORD
 UhcCommandInAll  PROTO STDCALL command:DWORD, unit:DWORD
 UhcResearchInParallel PROTO STDCALL status:DWORD
+UhcCommandButtonUnit PROTO STDCALL command:DWORD, unit:DWORD
 
 .data
 researchNext dd 007DF3FEh   ; test eax,eax
 commandNext  dd 007DB938h   ; test ecx,ecx
 markNext     dd 0094C4AAh   ; jbe 94C4BAh, on the flags of the compare
+buttonUnitNext dd 004C61FCh ; mov ecx,[eax+0C8h]
 progressNext dd 0094C28Dh   ; jbe 94C2A5h, the same
 
 .code
@@ -99,5 +101,18 @@ stock:
     cmp dword ptr [esi+8], 0Dh
     jmp progressNext
 UhcResearchProgressHook ENDP
+
+; Replaces mov eax,[edi+0B4h] (6 bytes) at 0x4C61F6, in the command panel's row of a command: EDI the building shown,
+; [esp+60h] the command. EDI is read for the tests of the row and for the click's unit (0x4C6293), then loaded anew.
+UhcCommandButtonUnitHook PROC
+    TRACE_ONCE "researchInAllSelected command button (0x4C61F6)"
+    pushad
+    mov eax, [esp+80h]          ; [esp+60h] before the pushad
+    invoke UhcCommandButtonUnit, eax, edi
+    mov [esp], eax              ; popad's EDI
+    popad
+    mov eax, dword ptr [edi+0B4h]
+    jmp buttonUnitNext
+UhcCommandButtonUnitHook ENDP
 
 END

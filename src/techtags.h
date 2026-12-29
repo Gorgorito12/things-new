@@ -18,4 +18,7 @@ bool OnTechNode(TechNodeObserver observer);
 // before the parser reads that tech. The stock parser does not know the tag and reads past it.
 bool AddTechTagHandler(const char* name, TechTagHandler handler);
 
+// Inside a TechTagHandler: the text of an attribute of the child being read (empty if it has none).
+const wchar_t* TechTagAttribute(const char* name);
+
 }  // namespace uhc

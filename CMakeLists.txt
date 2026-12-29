@@ -230,6 +230,7 @@ set(UHC_SOURCES
   src/features/transform.cpp
   src/features/transformspan.cpp
   src/features/transforminv.cpp
+  src/features/inventorybyhp.cpp
   src/features/typetests.cpp
   src/features/kbsyscalls.cpp
   src/features/commandtypes.cpp
