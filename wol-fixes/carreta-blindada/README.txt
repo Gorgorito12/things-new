@@ -24,6 +24,9 @@ What it is
   drops on its left side in one movement; three of the men are thrown out with their rifles and the fourth is left under the
   roof. The walls and half of the roof lie around a burnt wreck with fire and
   smoke until the body fades. The horse dies as before.
+- It turns as the Armoured Cannon does (2026-12-28, asked by the user): the horse walks a curve, stepping sideways into it, and
+  the cart rolls in behind, bent at the shafts; before, the whole cart swung round at once. In a group the rows stand far
+  enough apart for the horses, so the carts no longer go through one another on the march.
 - Each shot shows a small flash and a puff of smoke at the muzzle of its gun (the particle set carreta_blindada_shot,
   made of the game's own particles) and plays the musket sound (RifleShot), not a ship's cannon smoke and roar.
 - Damage: 15 a shot, about one shot a second a side (the stock cart: 44 every 3 s, in one direction). Range 16, as
@@ -38,6 +41,9 @@ What it needs
     broadsideMuzzleEffect   the shot's flash from the attack (carreta_blindada_shot)
     broadsideAim            the rifles turn to the target (the tag <BroadsideAim>12</BroadsideAim>). Older versions do not
                             have it: the rest works with those of 2026-12-21 or later
+    towTurn, towBend, groupKeepsPace   the turn in a curve, the bend at the shafts and the rows of a group. Three lines that
+                            name WoLWarWagon; 0.14.0 has them. Without them the cart turns as the stock one does
+  towTurn and groupKeepsPace change where the carts walk: every player of a game needs the same lines.
   Without landBroadside the cart does not fire its ranged attack at all: apply the pack only with the keys.
 
 Files it adds
@@ -47,7 +53,9 @@ Files it adds
   carreta_blindada.dmg (what breaks and where); three particles (fire, smoke and dust of the wreck, made from WoL's own); 9
   textures of its own: one sheet a look for the cart, the men and the rifles, its bump map, and the sheet burnt (the stock
   files are not touched); and six clips (attackL, attackR, idle_110/120/130, walk): the stock ones under new names, the two
-  attacks with the kick of the man who fires. They are copies on purpose: the stock clips come with .precomp files whose tags
+  attacks with the kick of the man who fires. Also the horse's anim file (_horse.xml, the stock one plus two animations) and its
+  two clips for the turns (_horse_left.gr2, _horse_right.gr2: the walk of the stock horse, stepping to a side). The clips
+  of the cart are copies on purpose: the stock clips come with .precomp files whose tags
   have no muzzle points, and the game reads the muzzle points from the model only for a clip without one.
 - data\tactics\carretablindada.tactics: warwagon.tactics with both ranged attacks made BroadsideAttack (accuracy 1,
   aim bonus 5, as the frigate), damage 15, ROF 1, and the tags above.
@@ -59,7 +67,7 @@ Files it changes
 - art\effects\particlesets_wol.xml: four particle sets added at the end: carreta_blindada_shot (the four pistol particles of
   the game, which start at the muzzle; the musket's start 1.15 to 1.5 m ahead of it), the same for the Melee stance's shots
   (_shot_r, _shot_l) and carreta_blindada_dust.
-- The cfg: the five key lines, in engine-ext\engine-ext.cfg when that folder exists, else in Startup\wol.cfg.
+- The cfg: the eight key lines, in engine-ext\engine-ext.cfg when that folder exists, else in Startup\wol.cfg.
   --no-cfg leaves every cfg alone (Engine Ext Manager writes the keys itself).
 
 Install
@@ -96,6 +104,15 @@ Tested (2026-12-21, single player, minimized interface)
   and 3.75 ms firing; with the cart of 2026-12-27, 2.40 and 4.12. With 6 carts: 0.67 and 1.03 ms; before, 0.80 and 1.12.
 - The final pack (2026-12-28) in a skirmish against a French AI, with our UHC.dll and with WoL's own uhc.dll and our
   dinput8.dll: the five keys applied, the carts fought and the AI trained its army with no script error.
+- The turn (2026-12-28, single player, minimized interface): one cart round corners and back the way it came, a cart shot to
+  pieces that goes on turning and bending, one killed in the middle of a turn, a fight, the Melee stance and a building attacked.
+  Twelve carts ordered together, four turns, with the three lines and without them: a cart is inside another 22 % of the time
+  (92 % without), a horse inside a cart 48 % (76 %). The rows are longer, so they take longer to form again after a turn: 6 to
+  8 s, or not before the next order (2 to 3 s without). After 4 s the group is as far on. The hindmost runs at up to 9.0 m/s
+  (8.4). Damage a second against the same infantry, two runs each: standing, 181.8 and 170.4 (175.7 and 165.9 without); on the
+  move, 115.3 and 116.1 (119.2 and 118.3). 12 carts fighting: about 0.03 ms more a frame.
+- The final pack with its eight keys beside WoL's own uhc.dll, with our dinput8.dll, in a short skirmish against an AI: all applied,
+  the carts turned and fought, no script error.
 - Not seen in game: multiplayer.
 
 ESPAÑOL
@@ -122,6 +139,9 @@ Qué es
   izquierdas y cae sobre su lado izquierdo de una vez; tres de los hombres salen despedidos con sus rifles y el cuarto queda
   bajo el techo. Las paredes y medio techo quedan alrededor de unos restos quemados,
   con fuego y humo, hasta que desaparece el cuerpo. El caballo muere como antes.
+- Gira como el Armoured Cannon (2026-12-28, pedido por el usuario): el caballo anda en curva, con pasos de lado, y la carreta
+  rueda detrás, doblada por las varas; antes giraba entera de golpe. En grupo las filas dejan sitio a los caballos, así que las
+  carretas ya no se atraviesan en la marcha.
 - Cada tiro muestra un fogonazo pequeño y un poco de humo en la boca de su arma (el juego de partículas
   carreta_blindada_shot, hecho con partículas del propio juego) y suena a mosquete (RifleShot), no el humo y el
   estruendo del cañón de un barco.
@@ -134,14 +154,18 @@ Qué necesita
   broadsideBothSides, broadsideSoundSet, broadsideMuzzleEffect y broadsideAim. Sin landBroadside la carreta no dispara a
   distancia: aplica el paquete solo con las claves. broadsideAim gira los rifles; las versiones anteriores no la tienen, y
   con las del 2026-12-21 o posteriores funciona todo lo demás.
+- Y tres líneas con WoLWarWagon: towTurn (el giro en curva), towBend (se dobla por las varas) y groupKeepsPace (las filas del
+  grupo). La 0.14.0 las tiene; sin ellas la carreta gira como la original. towTurn y groupKeepsPace cambian por dónde andan las
+  carretas: todos los jugadores necesitan las mismas líneas.
 
 Archivos
 - Añade art\WoL\units\carreta_blindada\ (el archivo de animación, los modelos enteros, dañados y de los restos, el .dmg, una
-  hoja de textura por aspecto, el fuego, el humo y el polvo, el clip de los restos y seis clips copiados de los originales con
+  hoja de textura por aspecto, el fuego, el humo y el polvo, el clip de los restos, el archivo de animación del caballo con sus
+  dos clips de giro y seis clips copiados de los originales con
   otro nombre, sin .precomp, para que el juego lea los puntos del modelo) y data\tactics\carretablindada.tactics.
 - Cambia data\protoy.xml (solo WoLWarWagon: su AnimFile y Tactics, daño 15 y ROF 1 en sus dos ataques a distancia,
   y la bandera RotateInPlace, sin la que no gira para disparar), art\effects\particlesets_wol.xml (los fogonazos y
-  el polvo, añadidos al final) y el cfg (las cinco claves; --no-cfg no lo toca).
+  el polvo, añadidos al final) y el cfg (las ocho claves; --no-cfg no lo toca).
 
 Instalar
 - python apply_fix.py "<carpeta de WoL>" aplica; --check dice si está aplicado; --restore lo deshace todo.
@@ -170,4 +194,13 @@ Probado (2026-12-21, un jugador, interfaz minimizada)
   0,80 y 1,12.
 - El paquete final (2026-12-28) en una escaramuza contra una IA francesa, con nuestro UHC.dll y con el uhc.dll de WoL y
   nuestro dinput8.dll: las cinco claves aplicadas, las carretas combatieron y la IA entrenó su ejército sin errores de script.
+- El giro (2026-12-28, un jugador, interfaz minimizada): una carreta por esquinas y media vuelta, una rota a tiros que sigue
+  girando y doblándose, otra muerta a mitad del giro, un combate, la postura cuerpo a cuerpo y un edificio atacado. Doce carretas a
+  la vez, cuatro giros, con las tres líneas y sin ellas: una carreta está dentro de otra el 22 % del tiempo (92 % sin ellas) y un
+  caballo dentro de una carreta el 48 % (76 %). Las filas son más largas y tardan más en rehacerse: 6 a 8 s, o no antes de la
+  orden siguiente (2 a 3 s sin ellas). A los 4 s el grupo ha avanzado lo mismo. La última corre a 9,0 m/s como mucho (8,4).
+  Daño por segundo contra la misma infantería, dos pasadas: parada, 181,8 y 170,4 (175,7 y 165,9 sin ellas); en
+  movimiento, 115,3 y 116,1 (119,2 y 118,3). 12 carretas en combate: unos 0,03 ms más por fotograma.
+- El paquete final con sus ocho claves junto al uhc.dll de WoL, con nuestro dinput8.dll, en una escaramuza corta contra una IA: todas
+  aplicadas, las carretas giraron y combatieron, sin errores de script.
 - No probado: multijugador.

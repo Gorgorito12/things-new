@@ -576,3 +576,7 @@ broadsideAim-wol 10.5 12 1.2 800:540:0:0+800:72:0:708
 broadsideAim-wol-control 10.5 12 1.2 800:540:0:0
 commandPages-wol 2 23 2 800:340:563:410+800:260:1123:863
 commandPages-wol-control 2 23 2 800:340:563:410+800:260:1123:863
+towTurn-cart-wol 2 12 1
+towTurn-cart-wol-control 2.7 12 1
+towTurn-carts-wol 0 7 1
+towTurn-carts-wol-control 0 7 1

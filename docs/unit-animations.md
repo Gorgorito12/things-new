@@ -127,7 +127,7 @@ damaged model (2026-12-28).
 | death | `carreta_blindada_wreck`, new, 4.67 s as the clip before it, on a model of its own (the wreck). 0 to 0.7 s: nothing of the cart moves, the men neither; only the plates that the game throws fall (the user asked for no shake while the metal falls, 2026-12-28). 0.7 to 1.15 s: the two left wheels come off, the cart drops on its left side in one movement, with no rebound. 0.8 to 1.6 s: the walls lean out, the front half of the roof slides down, three men are thrown out with the game's own death clips, blended from their kneeling pose, and lie still with their rifles flat on the ground. Then nothing moves: the burnt wreck stays until the body fades. The three deaths are the same clip. The horse dies as before, with its own |
 | attack | Stagger and Defend: none, because the rifles fire from the standing or moving cart (`Idle`); their turn and their kick are the DLL's (`broadsideAim`). Melee: `attackR`, `attackL`, the stock ones plus the kick of the man who fires (`bone_aim_r02`, `bone_aim_l02`: 4 cm back at the shot, home in 0.25 s). Buildings: `Raze_attack`. As before |
 | reload | none, because the rest pose is held (`Attack_ranged_reload` has no clip). As before |
-| walk, jog, run | `walk`, as before |
+| walk, jog, run | `walk`, as before. In a turn the horse has two clips of its own, `Canter_left` and `Canter_right` (`towTurn`, 2026-12-28): 0.6 s, the length and beats of its walk, stepping up to 28 degrees to a side. They only move the horse; the cart keeps `walk` and `towBend` bends it at the shafts |
 | cheer, bored, idle | `idle_110`, `idle_120`, `idle_130`, as before |
 
 The whole and the damaged model are two models of the same component, with the same bones: every clip plays on both. The whole

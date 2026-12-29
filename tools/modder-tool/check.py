@@ -3,6 +3,7 @@
     python -I tools/modder-tool/check.py [--quick] [--source C:\\AoE3-UHC-WoLReal] [--pack NAME ...] [--keep]
 
 It exits with 1 and names each problem when:
+- a key of kFeatures is missing from kHandledKeys (src/features.h);
 - catalog.json is out of date against examples/Startup/uhc.cfg, kHandledKeys (src/features.h) or the guide's
   tables, or a key of kHandledKeys is neither in the catalog nor on the allow list (ALLOWED: keys for measuring and a
   second name);
@@ -28,6 +29,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -59,8 +61,18 @@ COPY_XML_TREES = ["art/WoL/units/explorers/europeans", "art/WoL/units/villagers"
                   "art/WoL/units/cavalry/chasseur_a_cheval", "art/WoL/units/cavalry_ranged"]
 
 
+def feature_keys():
+    """The keys of kFeatures (src/features.h), in lowercase; a name such as "a/b" is two keys."""
+    src = (ROOT / "src" / "features.h").read_text(encoding="utf-8")
+    return [k.lower() for name in re.findall(r'\{"([^"]+)",\s*Apply', src) for k in re.split(r"[/ ]", name)]
+
+
 def check_catalog(problems):
     keys = make_catalog.handled_keys()
+    for k in feature_keys():
+        if k not in keys:
+            problems.append(f"key {k}: in kFeatures but not in kHandledKeys (src/features.h): the log calls it not "
+                            "implemented and the program does not offer it; add it there")
     cfg, _ = make_catalog.parse_cfg(set(keys))
     for k in keys:
         if k not in cfg and k not in ALLOWED and k not in make_catalog.ALIASES:
