@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Tuesday 2026-12-29 07:30 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Filmed in WoL, with a control. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
 | Monday 2026-12-28 19:19 | [`towTurn`](#towturn) | Filmed in WoL, with a control. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Monday 2026-12-28 15:31 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
 | Monday 2026-12-28 15:31 | [`broadsideMuzzleEffect`](#broadsidemuzzleeffect) | Filmed in WoL, with a control. A `BroadsideAttack` action places the particle set of its `<BroadsideMuzzleEffect>` at each shot's muzzle instead of the cannon smoke `NavelCannon`, or nothing with `none`. | The tag on the broadside actions that want it (the carreta pack's: `carreta_blindada_shot`, a musket flash). |
@@ -40,7 +41,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Monday 2026-12-28 13:06 | [`legacyMinUI`](#legacyminui) | Filmed in WoL, with a control. The new minimized interface with the resources beside the minimap and the population and home city over them; a check box of the options menu, "Legacy UI", switches it at once. | `minUILayout` and a layout with both arrangements: the pack [`wol-fixes/min-ui-revamp`](../wol-fixes/min-ui-revamp/README.txt), which also adds the check box. |
 | Monday 2026-12-28 08:18 | [`ageUpTitles`](#ageuptitles) | Added. The title of the window where a player chooses how to age up, "Select a National Age advance option", can be another one for each civ or culture, age by age, and for a revolution. | `data\uhc\ageuptitles.xml` with the titles ([an example](../examples/data/uhc/ageuptitles.xml)), and their strings in the string table. |
 | Sunday 2026-12-27 17:30 | [`groupKeepsPace`](#groupkeepspace) | Filmed in WoL, with a control. A group of only the listed units walks on at its own pace after an order instead of forming up again first. | Nothing. |
-| Sunday 2026-12-27 17:15 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Added. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
 | Sunday 2026-12-27 14:13 | [`movingAttack`](#movingattack) | Filmed in WoL, with a control. A unit with `<MovingAttack>` fires its ranged attack while it walks, without stopping; the damage and the rate on the move, the smoke and the sound are in the tag. | The tag on the protos, or a `Data` tech (a card). |
 | Sunday 2026-12-27 13:52 | [`turretArc`](#turretarc) | Filmed in WoL, with a control. An attack with `<Turret>` turns its gun on the mount toward a target inside the turret's arc, the unit's body still; beyond the arc the unit turns until the target sits at the gun's rest. | `<Turret>` on the attack in its tactics, a model with a turning gun bone and its aim file (aoe3-blender-tools' `make_gun_camel.py`: the gatling camel pack). |
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
@@ -13006,7 +13006,18 @@ transformChecks [log]
 
 *A building dismantled into a crate leaves less the more damaged it is.*
 
-**Added:** Sunday 2026-12-27 17:15
+**Added:** Sunday 2026-12-27 17:15 · **Filmed in WoL:** Tuesday 2026-12-29 07:30
+
+![inventoryByHitpoints in WoL](media/inventoryByHitpoints-wol.gif)
+
+*In WoL (Ethiopians, a test map; test data: the tag and `NonCollideable` on `CrateofWoodLarge`, 500 wood, and the transform ordered
+by console):* three Houses at 1200, 600 and 300 of 1200 hit points are turned into crates, one after another. The panel shows what
+each crate holds: 500, 250 and 125 wood. [Full video (MP4)](media/inventoryByHitpoints-wol.mp4).
+
+![inventoryByHitpoints in WoL, key off](media/inventoryByHitpoints-wol-control.gif)
+
+*In WoL, key off (the same map and data):* every crate holds 500 wood, whatever the House had left.
+[Full video (MP4)](media/inventoryByHitpoints-wol-control.mp4).
 
 ```
 inventoryByHitpoints [log]
@@ -13033,7 +13044,7 @@ inventoryByHitpoints [log]
   (0x7D66D6)` at the first transform, and with `log`: `inventoryByHitpoints: unit 41 of proto 2210 holds 0.25 of its
   resources`.
 - **Tested in WoL (2026-12-27, scenario, `BlocaoCrateofWood` with 200 wood):** Blocaos at 2700, 2585 and 675 of 2700 hit
-  points left crates holding 1, 0.9574 and 0.25 of it; the last showed 50 wood in its panel. Not filmed. Not checked: gathering
+  points left crates holding 1, 0.9574 and 0.25 of it; the last showed 50 wood in its panel. Not checked: gathering
   from a crate, a saved game, multiplayer.
 
 #### garrisonConvert
