@@ -3294,6 +3294,12 @@ inline constexpr Site kXformPlaceTest{"XformPlaceTest", 0x007D65E3, kXformPlaceT
 inline constexpr std::uint8_t kXformRefuseBytes[] = {0x8D, 0x4C, 0x24, 0x18, 0xE8, 0xAC, 0x60, 0xC7, 0xFF};
 inline constexpr Site kXformRefuse{"XformRefuse", 0x007D6762, kXformRefuseBytes, sizeof(kXformRefuseBytes)};
 
+inline constexpr std::uint8_t kXformHpShareReadBytes[] = {0x8B, 0xCD, 0xE8, 0xCA, 0x8B, 0xC8, 0xFF, 0xD9, 0x5C, 0x24, 0x30, 0x8B, 0x4C, 0x24, 0x30, 0x51, 0x8B, 0xCE};
+inline constexpr Site kXformHpShareRead{"XformHpShareRead", 0x007D66C4, kXformHpShareReadBytes, sizeof(kXformHpShareReadBytes)};
+
+inline constexpr std::uint8_t kXformHpShareCallBytes[] = {0xE8, 0xB0, 0x0C, 0x1F, 0x00};
+inline constexpr Site kXformHpShareCall{"XformHpShareCall", 0x007D66D6, kXformHpShareCallBytes, sizeof(kXformHpShareCallBytes)};
+
 inline constexpr std::uint8_t kCostListCtorBytes[] = {0x56, 0x8B, 0xF1, 0xC7, 0x06, 0x00, 0x00, 0x00, 0x00};
 inline constexpr Site kCostListCtor{"CostListCtor", 0x0044717F, kCostListCtorBytes, sizeof(kCostListCtorBytes)};
 
@@ -4047,6 +4053,9 @@ inline constexpr Site kSelectedItem{"SelectedItem", 0x004BA9AE, kSelectedItemByt
 inline constexpr std::uint8_t kCommandRunningBytes[] = {0x55, 0x56, 0x57, 0x33, 0xF6, 0x39, 0x71, 0x14, 0x8D, 0x79, 0x14};
 inline constexpr Site kCommandRunning{"CommandRunning", 0x004C60AA, kCommandRunningBytes, sizeof(kCommandRunningBytes)};
 
+inline constexpr std::uint8_t kCommandButtonUnitBytes[] = {0x8B, 0x87, 0xB4, 0x00, 0x00, 0x00, 0x8B, 0x88, 0xC8, 0x00, 0x00, 0x00};
+inline constexpr Site kCommandButtonUnit{"CommandButtonUnit", 0x004C61F6, kCommandButtonUnitBytes, sizeof(kCommandButtonUnitBytes)};
+
 inline constexpr std::uint8_t kCommandUsedBytes[] = {0x56, 0x8B, 0x31, 0x85, 0xF6, 0x0F, 0x84, 0x7F, 0x24, 0x02, 0x00};
 inline constexpr Site kCommandUsed{"CommandUsed", 0x00447F3C, kCommandUsedBytes, sizeof(kCommandUsedBytes)};
 
@@ -4742,6 +4751,7 @@ Outcome ApplyBuildingGather(const Config& config);
 Outcome ApplyHerdWalkAwayFix(const Config& config);
 Outcome ApplyResearchOnTheMove(const Config& config);
 Outcome ApplyTransformChecks(const Config& config);
+Outcome ApplyInventoryByHitpoints(const Config& config);
 Outcome ApplyCustomWalls(const Config& config);
 Outcome ApplyDirectionalAttack(const Config& config);
 Outcome ApplySnareValues(const Config& config);
@@ -5069,6 +5079,8 @@ inline constexpr Feature kFeatures[] = {
     // No order constraint: the only key that writes 0x487E1B or verifies 0x487D8B.
     {"researchOnTheMove", ApplyResearchOnTheMove},
     {"transformChecks", ApplyTransformChecks},
+    // No order constraint: the only key that writes 0x7D66D6, which no other key verifies.
+    {"inventoryByHitpoints", ApplyInventoryByHitpoints},
     {"customWalls", ApplyCustomWalls},
     // No order constraint: what it verifies of the launch call ends before 0x4999B9, which returningProjectile replaces.
     {"directionalAttack", ApplyDirectionalAttack},
@@ -5306,7 +5318,7 @@ inline constexpr const char* kHandledKeys[] = {
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "homecityrename", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "towturn", "hitchtomove", "hitchbehind", "keepmodechange", "modecheer", "hideinactivemode", "fadeattached", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "commandpages", "ageuptitles", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",
-    "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile",
+    "increasingtrainblocks", "traintimeincrease", "civnotdeleteable", "levymessages", "popcapbuildmessage", "researchinallselected", "timedtechs", "nextbuildfree", "ageupbartechs", "researchlimit", "returningprojectile", "inventorybyhitpoints",
 };
 
 }  // namespace uhc
@@ -6294,6 +6306,9 @@ bool OnTechNode(TechNodeObserver observer);
 // before the parser reads that tech. The stock parser does not know the tag and reads past it.
 bool AddTechTagHandler(const char* name, TechTagHandler handler);
 
+// Inside a TechTagHandler: the text of an attribute of the child being read (empty if it has none).
+const wchar_t* TechTagAttribute(const char* name);
+
 }  // namespace uhc
 ```
 
@@ -6330,6 +6345,7 @@ std::size_t g_observerCount = 0;
 Tag g_tags[kMaxTags] = {};
 std::size_t g_tagCount = 0;
 bool g_installed = false;
+const char* g_child = nullptr;  // the child a handler is reading
 
 template <typename T>
 T Field(const char* base, std::uint32_t offset) {
@@ -6360,11 +6376,11 @@ bool SameName(const char* name, const wchar_t* tag) {
   }
 }
 
-// The <Tech>'s name attribute: 0x598F37 hands back the attribute's string object, whose first field is its UTF-16
+// An attribute of a node: 0x598F37 hands back the attribute's string object, whose first field is its UTF-16
 // text.
-const wchar_t* TechName(const char* node) {
+const wchar_t* AttributeOf(const char* node, const char* name) {
   void* value = nullptr;
-  if (!kXmlAttribute(node, "name", &value) || value == nullptr) {
+  if (!kXmlAttribute(node, name, &value) || value == nullptr) {
     return L"";
   }
   const wchar_t* text = *static_cast<const wchar_t* const*>(value);
@@ -6413,9 +6429,11 @@ extern "C" void __stdcall UhcTechNodeDispatch(const char* node) {
     for (std::size_t t = 0; t < g_tagCount; ++t) {
       if (SameName(g_tags[t].name, childName)) {
         if (techName == nullptr) {
-          techName = TechName(node);
+          techName = AttributeOf(node, "name");
         }
+        g_child = child;
         g_tags[t].handler(node, techName, Field<const wchar_t*>(child, 0x14));
+        g_child = nullptr;
         break;
       }
     }
@@ -6447,6 +6465,8 @@ bool AddTechTagHandler(const char* name, TechTagHandler handler) {
   g_tags[g_tagCount++] = {name, handler};
   return true;
 }
+
+const wchar_t* TechTagAttribute(const char* name) { return g_child == nullptr ? L"" : AttributeOf(g_child, name); }
 
 }  // namespace uhc
 ```

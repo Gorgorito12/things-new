@@ -1,7 +1,8 @@
 // politicianEnablesTech [log] [flag <u> <v>]: a politician of the European age-up dialog shows the techs it makes
 // available as their own icons and names, each with the tech's research rollover, from
-// <PoliticianEnablesTech>TechName</PoliticianEnablesTech> children of its <Tech> (up to four). UI only: the tag enables
-// nothing; the politician's own effects still do that.
+// <PoliticianEnablesTech>TechName</PoliticianEnablesTech> children of its <Tech> (up to four shown). UI only: the tag
+// enables nothing; the politician's own effects still do that. A tag with ifTechActive='OtherTech' shows only for a
+// player with that tech active.
 //
 // Data. The tags are read through the shared <Tech> node hook (techtags.h), with the <Icon> of every tech, since the
 // tech record keeps only a texture handle ([NodeData+14h], set by 0x621143) and a gadget's texture is set by path. The
@@ -64,6 +65,7 @@ using BStringFreeFn = void(__thiscall*)(BString* self);
 using TechByNameFn = std::int32_t(__thiscall*)(const char* database, const char* name);
 using PlayerByIdFn = char*(__thiscall*)(const char* world, std::int32_t id);
 using UnitByIdFn = char*(__thiscall*)(const char* world, std::int32_t id);
+using TechActiveFn = bool(__thiscall*)(const char* statuses, std::int32_t playerId, std::int32_t techId);
 using StatusListFn = const char*(__thiscall*)(const char* statuses, std::int32_t playerId);
 using StatusAtFn = const char*(__thiscall*)(const char* list, std::int32_t index);
 using RolloverFn = void(__cdecl*)(BString* text, const char* status, const char* player, const char* unit,
@@ -79,6 +81,7 @@ const auto kBStringFree = reinterpret_cast<BStringFreeFn>(0x004010CA);
 const auto kTechByName = reinterpret_cast<TechByNameFn>(0x00600BE1);
 const auto kPlayerById = reinterpret_cast<PlayerByIdFn>(0x0044CB21);
 const auto kUnitById = reinterpret_cast<UnitByIdFn>(0x0044CC6D);
+const auto kTechActive = reinterpret_cast<TechActiveFn>(0x0094AF27);
 const auto kStatusList = reinterpret_cast<StatusListFn>(0x004C5394);
 const auto kStatusAt = reinterpret_cast<StatusAtFn>(0x004804B3);
 const auto kRollover = reinterpret_cast<RolloverFn>(0x004C737C);
@@ -98,14 +101,22 @@ float g_flagU = 0.75f;
 float g_flagV = 0.5833f;  // 231 of 396 rows
 
 // Read with the data: each politician's name and tags in file order, and every tech's <Icon>, by lowercase tech name.
+struct TagName {
+  std::wstring tech;
+  std::wstring condition;  // ifTechActive; empty for none
+};
 struct Politician {
   std::wstring name;
-  std::vector<std::wstring> tags;
+  std::vector<TagName> tags;
+};
+struct Tag {
+  std::int32_t tech;
+  std::int32_t condition;  // -1 for none
 };
 std::map<std::wstring, Politician> g_tagNames;
 std::map<std::wstring, std::wstring> g_icons;
 // Resolved on the first dialog after a load: politician tech ID -> enabled tech IDs.
-std::map<std::int32_t, std::vector<std::int32_t>> g_tags;
+std::map<std::int32_t, std::vector<Tag>> g_tags;
 std::map<std::int32_t, std::wstring> g_iconById;
 bool g_resolved = false;
 bool g_newTechtree = false;  // a data load began; no techtree of it read yet
@@ -162,7 +173,7 @@ void TagRead(const char*, const wchar_t* techName, const wchar_t* text) {
   }
   Politician& politician = g_tagNames[Lower(techName)];
   politician.name = techName == nullptr ? L"" : techName;
-  politician.tags.push_back(name);
+  politician.tags.push_back({name, Trim(uhc::TechTagAttribute("ifTechActive"))});
 }
 
 void IconRead(const char*, const wchar_t* techName, const wchar_t* text) {
@@ -190,8 +201,10 @@ void Resolve() {
                entry.second.name.c_str());
       continue;
     }
-    std::vector<std::int32_t>& list = g_tags[politician];
-    for (const std::wstring& name : entry.second.tags) {
+    std::vector<Tag>& list = g_tags[politician];
+    int always = 0;
+    for (const TagName& tag : entry.second.tags) {
+      const std::wstring& name = tag.tech;
       const std::int32_t id = kTechByName(database, Narrow(name).c_str());
       if (id < 0) {
         uhc::Log(L"politicianEnablesTech: <PoliticianEnablesTech>%ls</PoliticianEnablesTech> in tech %ls: no such "
@@ -199,13 +212,21 @@ void Resolve() {
                  name.c_str(), entry.second.name.c_str());
         continue;
       }
-      if (static_cast<int>(list.size()) == kMaxTags) {
+      std::int32_t condition = -1;
+      if (!tag.condition.empty()) {
+        condition = kTechByName(database, Narrow(tag.condition).c_str());
+        if (condition < 0) {
+          uhc::Log(L"politicianEnablesTech: ifTechActive='%ls' of %ls in tech %ls: no such tech; left out",
+                   tag.condition.c_str(), name.c_str(), entry.second.name.c_str());
+          continue;
+        }
+      } else if (always++ == kMaxTags) {
         uhc::Log(L"politicianEnablesTech: tech %ls has more than %d <PoliticianEnablesTech>; %ls and any after it are "
                  L"left out",
                  entry.second.name.c_str(), kMaxTags, name.c_str());
         break;
       }
-      list.push_back(id);
+      list.push_back({id, condition});
       const auto icon = g_icons.find(Lower(name.c_str()));
       if (icon != g_icons.end()) {
         g_iconById[id] = icon->second;
@@ -417,18 +438,28 @@ void PlaceFilled(char* dlg, const char* techStatus, int n) {
   const char* data = Field<const char*>(techStatus, 0);
   const std::int32_t techId = data == nullptr ? -1 : Field<std::int32_t>(data, 0);
   const auto found = g_tags.find(techId);
+  const std::int32_t playerId = Field<std::int32_t>(dlg, 0x13C);
+  std::vector<std::int32_t> techs;  // the tags whose condition holds, in file order
+  if (found != g_tags.end()) {
+    const char* statuses = Field<const char*>(world, 0x7C);
+    for (const Tag& tag : found->second) {
+      if (static_cast<int>(techs.size()) < kMaxTags &&
+          (tag.condition < 0 || (statuses != nullptr && kTechActive(statuses, playerId, tag.condition)))) {
+        techs.push_back(tag.tech);
+      }
+    }
+  }
   HideOurs(place);
   // The description the builder fills next: [dlg+210h+4n] (read at 0x81A596). A tagged politician's goes to this
   // key's shorter box, so the text is whatever fills it (the RolloverTextID in stock, another DLL's own text beside
   // it); any other politician's goes back to the stock box.
   std::int32_t* descriptionSlot = reinterpret_cast<std::int32_t*>(dlg + 0x210 + 4 * n);
-  if (found == g_tags.end() || found->second.empty()) {
+  if (techs.empty()) {
     *descriptionSlot = place.description;
     Show(place.portrait, true);
     Show(place.description, true);
     return;
   }
-  const std::vector<std::int32_t>& techs = found->second;
   Show(place.portrait, false);
   Show(place.description, false);
   *descriptionSlot = place.myDescription;
@@ -444,7 +475,6 @@ void PlaceFilled(char* dlg, const char* techStatus, int n) {
   }
   Show(place.myDescription, true);
 
-  const std::int32_t playerId = Field<std::int32_t>(dlg, 0x13C);
   const char* player = kPlayerById(world, playerId);
   const char* unit = kUnitById(world, Field<std::int32_t>(dlg, 0x140));
   const bool list = static_cast<int>(techs.size()) <= kListRows || place.gridIcon[0] == 0;
@@ -491,7 +521,7 @@ Outcome ApplyPoliticianEnablesTech(const Config& config) {
   }
   if (!VerifyAll("politicianEnablesTech",
                  {&sites::kPoliticianPortraitFill, &sites::kPoliticianDescriptionRead, &sites::kGadgetSetTexture,
-                  &sites::kTechStatusList, &sites::kTechStatusAt, &sites::kTechRolloverHead, &sites::kTechByName,
+                  &sites::kTechActive, &sites::kTechStatusList, &sites::kTechStatusAt, &sites::kTechRolloverHead, &sites::kTechByName,
                   &sites::kPlayerById, &sites::kUnitById, &sites::kGadgetByName, &sites::kGadgetLookupAny,
                   &sites::kGadgetRelease, &sites::kGadgetShow, &sites::kGadgetHide, &sites::kBStringFromWide,
                   &sites::kBStringFromId, &sites::kBStringSet, &sites::kBStringFree}) ||

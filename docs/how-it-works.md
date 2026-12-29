@@ -5847,7 +5847,8 @@ bone `[+A8h]`, the object through `0x405E83(table [0xC66240], model)`, then `0x9
 and `0x9C04F3(unit, object, bone, 0)`, which hangs it. `0x9C2885(unit, model)` takes it off. All three work on the unit's
 visual `[unit+60h]`, not on the simulation. Skipping the stock update skips this too, so the helper repeats it for the
 targets that paid, and keeps per owner what it hung and per target how many auras hold it. A world tick checks the owners
-once a second, because a dead owner has no more updates. A model that is not in the game is accepted by 0x9C04F3, returns
+once a second, because a dead owner has no more updates, and neither has an aura a tech turned off: one with no update for 8 s
+loses its rings. A model that is not in the game is accepted by 0x9C04F3, returns
 true and is never found by 0x9C28DE: the helper treats it as hung and logs it once, or it would hang it on every update.
 
 The private pack `wol-fixes/aura-rings` (`make_aura_rings.py`) gives the same file names the game's own ring instead: the Indian economic aura's texture recoloured per colour, and per colour and size a copy of its mesh (`effects\ypack_auras\aura_econ`, a 2.79 m alpha-tested quad 0.5 m over the bone) scaled and naming its own texture, its stored texture name rewritten at the same length; with no `<replacetexture>`, a Town Center in the scene changes nothing (tested 2026-11-22). <!-- private -->
@@ -6120,6 +6121,11 @@ hotkey command `researchTechInSelected("X")` (0x7DF54D) already goes through the
   written as 0, so it can run in several buildings and be queued again in one. Clearing the mark is stock's, at the
   research's first update. The 0 matters for a game saved without the key while the tech ran: its progress byte
   (`[status+20h]`) is in the save, and left alone it would keep the tech "not ready" for the rest of the match.
+- **0x4C61F6** (`mov eax,[edi+0B4h]`, 6 bytes), in the command panel's row of a command: EDI is the building the row is about,
+  read for its tests (used here, called before, being called) and for the click's unit (0x4C6293). For a marked command that is
+  not free in the building shown, EDI becomes the first selected building where it is. The panel only: no order is sent.
+- **`shift`**: a filter on the panel's buttons (`AddPanelButtonFilter`) copies a marked button's click command into its
+  Shift+click command, which stock leaves empty for a command with an associated tech.
 
 **Why it is safe.** Only stock orders are sent, from the PC that clicked, so every PC runs the same ones. The second pair of
 hooks is a rule of the match and depends only on the data, so every player needs the key and the same techtree. Nothing is
@@ -6919,6 +6925,19 @@ in the second list: a destroyed unit gave no blast before and gives none now.
 **[I]/unknown.** Multiplayer and recorded games: not played; the turn rides on the command's own execution. A converted
 parent keeps its annexes only by the link of the session: its death does not reach them, since the annex's owner differs
 (the rule wants the same player).
+
+### inventoryByHitpoints
+
+`src/features/inventorybyhp.cpp`. The transform command's per-unit execute FUN_007D64F7 (type 17h, sent by
+`uiTransformSelectedUnit`) makes a new unit with 0x498ACC, which seeds its inventory from the proto, and removes the old one at
+the end with 0x4726B2. In between it reads the old unit's share of hit points, 0x45F295 at 0x7D66C6, and gives it to the new
+unit with 0x9C738B, `thiscall(unit, float share)`, `ret 4`, at 0x7D66D6.
+
+A `WriteCall` there runs the stock function and then, when the new unit's proto has the tag `<InventoryByHitpoints/>`
+(`AddProtoTagHandler`, by proto ID), scales the unit's own resource list `[[unit+B4h]+94h]+4` by the same share with the game's
+0x480B94. A share of 1 or more changes nothing. The amount is part of the unit's inventory, which saved games keep.
+
+**[I]/unknown.** Multiplayer: not played; the code runs inside the command, which every machine executes.
 
 ### doNotQueue
 

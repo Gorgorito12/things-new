@@ -171,6 +171,7 @@ constexpr KnownTag kKnownTags[] = {
     {L"CanDodgeAttacks", "dodgeAnyUnit"},
     {L"DodgeChance", "dodgeAnyUnit"},
     {L"DoNotQueue", "doNotQueue"},
+    {L"InventoryByHitpoints", "inventoryByHitpoints"},
     {L"UseSharedBuildLimit", "sharedBuildLimit"},
     {L"SharedBuildLimitUnit", "sharedBuildLimit"},
     {L"SharedBuildLimitUnitType", "sharedBuildLimit"},

@@ -3417,6 +3417,21 @@
    "aliases": []
   },
   {
+   "key": "inventoryByHitpoints",
+   "group": "Techs and transforms",
+   "summary": "<InventoryByHitpoints/> in a proto with <InitialResource>: a unit that the button command uiTransformSelectedUnit(\"ThatProto\") turns into it holds its resources times...",
+   "description": "<InventoryByHitpoints/> in a proto with <InitialResource>: a unit that the button command uiTransformSelectedUnit(\"ThatProto\") turns into it holds its resources times the share of hit points the old unit had left. A building dismantled into a crate of 200 wood leaves 200 at full hit points and 50 at a quarter (an unfinished one, with its few hit points, leaves little). Changes the simulation: every player needs the same setting and data. Add \"log\" to log each one.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": true,
+   "guide": "modding-guide.md#inventorybyhitpoints",
+   "perf": "",
+   "needs": [],
+   "aliases": []
+  },
+  {
    "key": "autoScout",
    "group": "Interface",
    "summary": "A unit whose current tactic is named AutoScout (or the first argument) explores the map on its own: it goes to the nearest ground its player has not explored that it can...",
@@ -4162,8 +4177,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 235,
-  "in_catalog": 229,
+  "handled_keys": 236,
+  "in_catalog": 230,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
