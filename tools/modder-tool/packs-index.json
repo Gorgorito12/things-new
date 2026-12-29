@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "22fb68a7efd81b339a66abbe3a7c34881d72643d33c942d686a99e8315464633"
+  "sha256": "2bbcc59fbffbf5b3593de59e2e55cf1f5fb624d6089dfaa53bfa688e783aee92"
  },
  "packs": {
   "_common": {
@@ -43,7 +43,7 @@
   },
   "carreta-blindada": {
    "path": "wol-fixes/carreta-blindada/pack.json",
-   "sha256": "087ddb1102854f1bfcad6c667fb93da10853c6fc2c9301cc4f27271b85d4444d"
+   "sha256": "3104e87291d30ae24f7fb4c913e93ad16aaf5d435d5af9caf89eb6cef7724a8e"
   },
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",

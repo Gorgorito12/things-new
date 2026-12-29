@@ -330,6 +330,8 @@ broadsideSoundSet [log]       a BroadsideAttack action's <BroadsideSoundSet> sou
                               shot instead of ShipCannonShoot (rocket ships)
 broadsideMuzzleEffect [log]   a BroadsideAttack action's <BroadsideMuzzleEffect> particle set at
                               each muzzle instead of the cannon smoke (none: no effect)
+broadsideAim [log]            a BroadsideAttack action's <BroadsideAim> D: the men on the model's
+                              bone_aim_* bones turn up to D degrees to their side's enemy (drawn only)
 broadsideArc [log]            a BroadsideAttack action's <BroadsideArc> D: each cannon fires only
                               within D degrees of its beam
 broadsideBothSides [log]      a BroadsideAttack action's <BroadsideBothSides>1: the other side fires

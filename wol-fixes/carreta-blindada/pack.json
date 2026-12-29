@@ -2,7 +2,7 @@
  "contract": 1,
  "name": "carreta-blindada",
  "title": "Armoured cart (Carreta blindada)",
- "description": "The war wagon turns its side to the enemy and fires musket shots from the loopholes on both sides, each side at its own target.",
+ "description": "The war wagon turns its side to the enemy and fires musket shots from the loopholes on both sides, each side at its own target, with the rifles turned to it. It has a metal roof, loses pieces as it is shot, which shows the four men inside, and leaves a burnt wreck.",
  "animations": [
   {
    "unit": "CarretaBlindada",
@@ -33,6 +33,9 @@
   },
   {
    "line": "broadsideMuzzleEffect"
+  },
+  {
+   "line": "broadsideAim"
   }
  ],
  "edits": [
@@ -41,19 +44,36 @@
  ],
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "cdc8d82a5a743b6273f7734cdae1d40ac87b0981006e37cf983170c9b807eced",
-  "README.txt": "3ac42049fd07c3945d0bf1595b1fe937db782b156189efd6269b62494e0984a2",
-  "files/art/WoL/units/carreta_blindada/carreta_blindada.xml": "0fe570777e7d4138323219de0563d4a5410e128ce82cfe3659ab269b4f32a4df",
-  "files/art/WoL/units/carreta_blindada/carreta_blindada_age1.gr2": "c6e527ae4d16ca14fae3de2538cfaa5f23083cc70089133b95b5671e4cb57857",
-  "files/art/WoL/units/carreta_blindada/carreta_blindada_age2.gr2": "bb9c8b96ea8518c2ef6aa51006eff1c09ad10d2750596838559febe1f294135d",
-  "files/art/WoL/units/carreta_blindada/carreta_blindada_attackL.gr2": "b18b84eda754591ba774fa0db83bfe6ed9a67784e58685965a0bbc032f3ea75c",
-  "files/art/WoL/units/carreta_blindada/carreta_blindada_attackR.gr2": "e46e318c9ca215293213d55da5d0ba9a5e70eca5a21a0d1d1a3813bb98c5a399",
-  "files/art/WoL/units/carreta_blindada/carreta_blindada_death.gr2": "590a14ad3db14d10195f17278fac2a2eb934c301dfd70310a547e34e4e77499d",
+  "apply_fix.py": "5230072138fa01d67a2f497bae22873828c5e9d917be7011a25666be87647430",
+  "README.txt": "5b5cbc48cf764da3432b8d78ddfca737470fdf68dc7b2e15f56fb61dd94069d7",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada.dmg": "8b8077d308b70274693fbb549b46e7e88110c541dc30654149c1325878e04970",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada.xml": "0f87b20d99675eea0a3b3891fa6adbaf2e193e8ffa39d261b5b53ddd81bcde98",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_age1.gr2": "66dbd567da8d95107aee92f65472f0954dd4d131f24e51a2337157b355e19a8b",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_age2.gr2": "8a914c8ab34f706c547dabf4de378219810a9c0c3d7aad8d5b27118fd677004a",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_attackL.gr2": "b06b0bd7c3e6bea745224b42157d0acbbf540665b434239263a4b4d27683013a",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_attackR.gr2": "cf05ac71d3ca12920286d7d9ac8912773899db006b078068a76eec5694262fb8",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_damaged_age1.gr2": "15a56eeff317a216ca387e5080d898d83d8f403b1b65f0da8ff080acf8e373c6",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_damaged_age2.gr2": "11bd42dbb3b0e5ddc57cab35a1596a04e6a1c73434d6ef9eda929315eea99b91",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_dust.particle": "b6fd4f6c8947dc248ce659991e66732de16a5063ac08ba01c5ce9cf7272376fa",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_fire.particle": "14b0bfe2e2b2074524b18f7e2bc778e14ed8a3f5c72d2148176e0fcbd1aebf17",
   "files/art/WoL/units/carreta_blindada/carreta_blindada_idle_110.gr2": "b361b643bb394ce7d46b44657f1e7c37fbc26090c27d4600bb5774485c87ed70",
   "files/art/WoL/units/carreta_blindada/carreta_blindada_idle_120.gr2": "8a97f6b9859346e75466c43c1f410933dce5c63f171b8b625ac6d69b5911625e",
   "files/art/WoL/units/carreta_blindada/carreta_blindada_idle_130.gr2": "38227f9df9ce7c4a26bdaf63fc3d2c63082cdcf242bd33dea645e54c53f64f15",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_sheet_age1.ddt": "cb984717e3d44b1cc7d4b79f68d31bbf4c7f8ddd3376d889cf99c7bcc7870981",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_sheet_age1_b.ddt": "90f1acb49950c0672c49cbd10ee27fb6e8688e34953f274e5ca4245a12d1bc2b",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_sheet_age2.ddt": "bc70db102d9a3d7b71572a1556d856c47ffac923bb1e25611a3ad89ebf5bccb5",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_sheet_age2_b.ddt": "4188a408681c1b4e6d98224e59d1bb31b6adced5dae02d36eb089cbe91130ab9",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_sheet_age3.ddt": "6aa21e3ea616c1e7c6da5245c91046bbecfd6ff5fb69b163e25da767a18f8520",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_sheet_age3_b.ddt": "69bbe0cd3c8f9324c592c9c26c564c592be62d684b55b6d95f6e192af4a12536",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_smoke.particle": "3f1e351de03ea5d9db6a3e4c4a898a80a0c0ebc576a2d057d66cd111e3e5da95",
   "files/art/WoL/units/carreta_blindada/carreta_blindada_walk.gr2": "809b46f359ece4ec5bef8e8ecf76e28a800e9c323932f7edfe031a0a357306bc",
-  "files/data/tactics/carretablindada.tactics": "5efcc174e45384bc595a76b6b682d1e47abfbd957a2a2c0e19ba5ae3fe6454b4"
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_wreck.gr2": "f6d5f909e82088a84159eb6370ee663ce3fce39bf0d77fe577260bc760be2ccf",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_wreck_age1.gr2": "57b063254313637627b615e609b918b919d1ce0a31f8b83a81f6f934f91ca683",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_wreck_age2.gr2": "feb0be3077d97c0db83cb1ea922828371d0a782a783683a14198a1f96ef5cd64",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_wreck_sheet_age1.ddt": "a1b8dd69181696427c0b7db43cfd27368e53081104b72447cdd71eaab6c3a84e",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_wreck_sheet_age2.ddt": "df43c42d9c58696fba62e26680af70db32b3b2912e513555af438228c2f3c055",
+  "files/art/WoL/units/carreta_blindada/carreta_blindada_wreck_sheet_age3.ddt": "95fefe03f493d2b4b5a83194b3b374bd031f608944e1f265097592f3358adb05",
+  "files/data/tactics/carretablindada.tactics": "2cb2100bae3f1ad378f8000f055690584dd1041149b151aa16496966c6fb6523"
  },
- "size": 396621
+ "size": 6998281
 }

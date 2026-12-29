@@ -524,16 +524,8 @@ movingAttack-archers 4.87 3.24 0.803 840:600:130:100
 movingAttack-archers-control 5.46 2.98 0.740 840:600:130:100
 movingAttack-wol 1.5 3.1 1 900:700:100:30
 movingAttack-wol-control 1.5 3.1 1 900:700:100:30
-landBroadside-wol 5 24 2
-landBroadside-wol-control 2 24 2
-broadsideMuzzleEffect-wol 0 11 1
-broadsideMuzzleEffect-wol-control 0 13 1
 movingAttack-wol 1.5 9 1 1000:620:200:120
 movingAttack-wol-control 1.5 9 1 1000:620:200:120
-landBroadside-wol 4 24 2
-landBroadside-wol-control 4 24 2
-broadsideMuzzleEffect-wol 9 12 1
-broadsideMuzzleEffect-wol-control 9 12 1
 homeCityRename-wol 3 25 2.2 800:450:300:180
 homeCityRename-wol-control 2 12 1.5
 lobbyDecks-wol 4 36 3
@@ -576,5 +568,11 @@ cubanTentsBuild-wol 0 22 2.2
 cubanTentsDamage-wol 4 17 5.4
 cubanTentsBuild-wol-control 0 22 2.2
 cubanTentsDamage-wol-control 4 17 5.4
+landBroadside-wol 2 14 1.2
+landBroadside-wol-control 2 14 1.2
+broadsideMuzzleEffect-wol 2 14 1.2
+broadsideMuzzleEffect-wol-control 2.5 14 1.2
+broadsideAim-wol 10.5 12 1.2 800:540:0:0+800:72:0:708
+broadsideAim-wol-control 10.5 12 1.2 800:540:0:0
 commandPages-wol 2 23 2 800:340:563:410+800:260:1123:863
 commandPages-wol-control 2 23 2 800:340:563:410+800:260:1123:863

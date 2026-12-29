@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<damagetemplate>
+	<model name="WoL\units\carreta_blindada\carreta_blindada_damaged_age1">
+		<impactpoint name="boneimpact01" bone="boneimpact01" impacttype="wood" disableafterdestruction="1" motionstopfadetime="0.3" motionstopfadedelay="0.5" splasheffect="watersplash_med">
+			<part mesh="debris_1" bone="bone_debris_1" halfextents="0.13, 0.80, 0.89" effect="effects\splinter_streamer.xml" blueprint="heavypart_lowspin"/>
+		</impactpoint>
+		<impactpoint name="boneimpact02" bone="boneimpact02" impacttype="wood" disableafterdestruction="1" motionstopfadetime="0.3" motionstopfadedelay="0.5" splasheffect="watersplash_med">
+			<part mesh="debris_2" bone="bone_debris_2" halfextents="0.13, 0.80, 0.99" effect="effects\splinter_streamer.xml" blueprint="heavypart_lowspin"/>
+		</impactpoint>
+		<impactpoint name="boneimpact03" bone="boneimpact03" impacttype="wood" disableafterdestruction="1" motionstopfadetime="0.3" motionstopfadedelay="0" splasheffect="watersplash_med">
+			<part mesh="debris_3" bone="bone_debris_3" halfextents="1.16, 0.27, 1.08" effect="effects\splinter_streamer.xml" blueprint="heavypart_lowspin"/>
+		</impactpoint>
+	</model>
+</damagetemplate>

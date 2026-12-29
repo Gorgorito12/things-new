@@ -721,7 +721,7 @@ The in-game measurements read the actions from memory once a second (`docs/moddi
 | Owner change | 0x514529 in 0x514358 (from FUN_004E3334) | confirmed | Writes `[unit+5Ch]` with the new owner's copy of the same proto; does not touch the LOS. |
 | Fields | `[unit+B4h]+90h` base LOS (float); `[proto+48h]` `<LOS>` | confirmed, in game | |
 
-### Broadside attacks (for `broadsideMuzzleLimit`, `broadsideArc`, `broadsideBothSides`, `landBroadside`, `broadsideMuzzleEffect`)
+### Broadside attacks (for `broadsideMuzzleLimit`, `broadsideArc`, `broadsideBothSides`, `landBroadside`, `broadsideMuzzleEffect`, `broadsideAim`)
 
 | What | Where | Status | Notes |
 |---|---|---|---|
@@ -741,6 +741,9 @@ The in-game measurements read the actions from memory once a second (`docs/moddi
 | Turn gates of 0x4C1020 | vtable `+8Ch` (0x487E74, "can take a move") or `+94h` (0x4946A6) | confirmed (REA `ev_16f49a59…`, `ev_9973b930…`; in game 2026-12-21) | 0x4946A6 = proto flag 129, `RotateInPlace`: `[[proto+50h]+10h] & 2` with `[proto+54h]` > 81h. Its name is matched in the proto parser's strcmp chain (0x4028B4); handler 0x5FCCC7 `or byte [[proto+50h]+10h],2`. A land unit in its attack can take no move, so it turns only with the flag. |
 | The turn | 0x4C0FF8 (dir, angle); 0x482CC9; turn controller `[unit+4Ch]` (`new(28h)`, ctor 0x4A22A0); 0x48BFFF(unit, flag) | confirmed (REA `ev_64c03d6a…`, `ev_33c5d556…`) | `[[unit+54h]+4]==1` → snap 0x48BF36; under 2 degrees → `[tc+18h]` and 0x48BFFF(unit, 0); else 0x482CC9 (always 1, makes `[unit+48h]`), the controller, 0x48BFFF(unit, 1), which sets `[tc+24h]`. The update after the turn (0x4C0EBB) skips the fire step while `[[unit+4Ch]+24h]==1`. |
 | Shot effect name | 0x4CEBA1 `push 0BA1D6Ch` (`L"NavelCannon"`, its only push) / `lea ecx,[esp+10h]` / `call 401A12` (BString from wchar, `ret 4`) in FUN_004CEB37 | confirmed (`cs`; in game 2026-12-21) | Placed by 0x4828E6 (5 args, `ret 14h`) on `[[0C66240h]+0C1A0h]`; the string freed at 0x4CEBCC / 0x4CEBD0; then 0x4CEBD5 `fld [esi]`. No branch lands in 0x4CEBA2..A5. `broadsideMuzzleEffect` replaces the push, or skips to 0x4CEBD5 for `none`. Particle sets: `art\effects\particlesets.xml` (`navelcannon`, `building_rifle_shot`). The matrix is made of the muzzle bone's position and its axes in the world (0x4A98C2, 0x406C35), not of the shot's direction (in game 2026-12-27: with a bone whose y looks up, the flame of the game's weapon particles went up; with y out of the gun, out of it). |
+| Where the muzzle of a shot comes from | 0x4A98C2 → 0x4A986F(visual) → 0x45F01C (the clip's animation file) → 0x4A9751(file, clock `[visual+8]`, tag, index…) | confirmed (`cs`; in game 2026-12-28) | The tag's tracks of the file, `[file+28h]` matrices and `[file+34h]` positions, then the unit's axes (forward `+20h`, up `+2Ch`, right `+38h`, place `+14h`; 0x406C35, 0x406BDB). The drawn pose is not read: with `broadsideAim` turning the guns 12 degrees, each shot left within 2 cm of the muzzle at rest. |
+| The effect's frame at 0x4CEBA1 | FUN_004CEB37, `[esp+1Ch]` a 3x4 matrix (rows the world's x, y, z; columns the bone's x, y, z axes and the position), `[esp+0A8h]` the target, `[esp+0ACh]` the muzzle's position (the caller's, read again by the launch), ESI a direction, not the position | confirmed (`cs`; in game 2026-12-28) | Read as a position, ESI gave a point 57 m off. |
+| Direction a linked body trails in | `[visual+6Ch..74h]`, a world vector; 0 without a `<linksection>` | confirmed (`cs`, in game 2026-12-28) | The meshes of the link section are drawn turned about the unit's place toward it. It closes 3 % on the unit's heading an update. The sections' matrices are at `[visual+7Ch]`, 30h bytes each (rows the world's x, y, z; columns right, up, forward, place). |
 
 ### Abilities, the command panel and the wonder power panel (for `abilitySlots` and `wonderPanelSkipAuras`)
 
@@ -2726,3 +2729,17 @@ The map of a unit's animations for whoever makes one: `docs/unit-animations.md`.
 | The end of a battle | FUN_00502B97, called from 0x4CBA8D | confirmed (capstone; breakpoints in game, 2026-12-26) | [O] Units of the battle `[battle+34h]`, count `[battle+38h]`, 1Ch each: those still alive that took part; ones near by that never fired are not in it. It ends 1 to 5 s after the last hit |
 | Who celebrates | 0x4E2D02 (`cmp [battle+38h],0Ah`), 0x64AB57 (75.0 at 0xC09E40) | confirmed (capstone; breakpoints in game, 2026-12-26) | [O] Ten or more units left, and 0x7A96E2(battle, side) of 75 or more: the sum of `<bounty>` of the enemies that side killed. 14 left with 72 points: none; 12 left with 108: all that were idle. The shout by size: under 16, 16 to 23, 24 or more |
 | The celebration | 0x48CCC0 starts the idle action with it (flag 18h); its update 0x4893AF goes to 0x6AAD13 | confirmed (capstone; in game) | The pace is drawn from the synced random numbers, 0.75 to 1.25 (0x422648 at 0x6AAD5C), into `[unit+0B0h]`; at the clip's end (0x485C9F) it goes back to idle by 0x4A2320; with no animation, 0x6AAD92 |
+
+## Pieces of a damaged model: the `.dmg` template (2026-12-28, armoured cart)
+
+Evidence bundle `rea/evidence/age3y-b1a1dab7-impact-points-20261228.json`. [O] read in the pseudocode, [I] inferred.
+
+| VA | Role | Status | Notes |
+|---|---|---|---|
+| 0x4F04FE | read an `<impactpoint>` | [O] | `+0` `disableAfterDestruction` (= 1), `+4` / `+8` `motionStopFadeTime` / `Delay`, `+10h` point, `+14h` `impactType`, `+18h` `prereq`, `+1Ch` `mode="linked"`, `+28h` / `+2Ch` parts and their count |
+| 0x4F0187 | read a `<part>` | [O] | `+4` bone, `+8` mesh, `+24h` the shape made from `halfExtents`, `+28h` `blueprint`, `+2Ch` `effect` |
+| 0x484345, 0x4A5CCA | choose the impact point of a hit | [O] | At random among the points that still have parts, or that lack `disableAfterDestruction`; the place of the hit is not used. [O] in game, healing in full does not clear the unit's list of emptied points |
+| 0x49ABA1 | a hit on a unit with a template | [O] | Throws only while the hit points `[unit+64h]` are at or under the threshold `[[unit+B4h]+E4h]` |
+| 0x4D3393, 0x4D343C | throw one part (or all, with `linked` or at death) | [O] | New threshold = hit points now − min(200, x × 0.5 / points); [I] x is the unit's maximum hit points (the read that loads it was cut from the pseudocode) |
+| 0x4D4D66 | the death | [O] | Throws every part left, of every point, with the last shot's direction and force; [O] in game, with no attacker the pieces do not move, [I] because that impulse is 0 and the body sleeps |
+| 0x4D38A7, 0x4D3B50 | make the flying piece, give it its velocity | [O] | The two vectors go to the physics body as they are; nothing replaces a zero one. A DLL could give a small push here |

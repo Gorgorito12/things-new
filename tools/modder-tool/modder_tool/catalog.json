@@ -2066,6 +2066,33 @@
    "aliases": []
   },
   {
+   "key": "broadsideAim",
+   "group": "Combat",
+   "summary": "The men who fire a broadside turn to the enemy of their own side: a BroadsideAttack action with <BroadsideAim>12</BroadsideAim>, the degrees each man turns to each side...",
+   "description": "The men who fire a broadside turn to the enemy of their own side: a BroadsideAttack action with <BroadsideAim>12</BroadsideAim>, the degrees each man turns to each side (1 to 90), on a unit whose model has a bone per man, bone_aim_*, with his body, his gun and its muzzle point on it. A man follows his target at 40 degrees a second, comes back to square when there is none, and his gun kicks 4 cm when it fires. The unit's own turn to a new target is drawn eased, over some 0.4 s. Only what is drawn changes: the shots leave as without it. In the tactics <action> (after its <name>) or a <ProtoAction>. Add \"log\" to log the tags, the targets, the angles and the shots.",
+   "example": [],
+   "recommended": false,
+   "recommended_args": null,
+   "dinput8_only": false,
+   "simulation": null,
+   "guide": "modding-guide.md#broadsideaim",
+   "perf": "",
+   "needs": [
+    {
+     "kind": "pack",
+     "pack": "carreta-blindada",
+     "optional": true,
+     "why": "the war wagon whose rifles turn to the enemy"
+    },
+    {
+     "kind": "manual",
+     "link": "docs",
+     "why": "for other units, the <BroadsideAim> tag on a BroadsideAttack action (with landBroadside when the unit is not a ship) and a model with bone_aim_* bones, a man and his muzzle point on each"
+    }
+   ],
+   "aliases": []
+  },
+  {
    "key": "broadsideArc",
    "group": "Combat",
    "summary": "A BroadsideAttack action (a ship's cannon volley) with <BroadsideArc>15</BroadsideArc> fires each cannon only when the line from its muzzle to the target is within that...",
@@ -3866,8 +3893,8 @@
   }
  ],
  "stats": {
-  "handled_keys": 227,
-  "in_catalog": 221,
+  "handled_keys": 228,
+  "in_catalog": 222,
   "excluded": [
    "perfautoexec",
    "perfexecfile",
