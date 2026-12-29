@@ -9142,8 +9142,8 @@ ship, leaves and drop over the Trade, XP and Fame crates, which the Sawmill empt
 type (the Sheep, the Cow, the Mill, the crates), none on Gaia's trees, mine, bush or deer, and nothing is gathered. [Full video (MP4)](media/unitResourceAuras-torp-wol-control.mp4).
 
 - **The ring:** a `UnitResource` aura does not run the stock update, so the key hangs the [aura's ring](#aura-rings) itself: on
-  the units that gave resources in that update, and it takes it off when they stop, when the aura's owner dies, or at the limit
-  of `<ModifyTargetLimit>`. A target in two auras keeps its ring until the last one lets go.
+  the units that gave resources in that update, and it takes it off when they stop, when the aura's owner dies, about 8 s after
+  a tech turns the aura off (`ActionEnable` or `TacticEnable` 0), or at the limit of `<ModifyTargetLimit>`. A target in two auras keeps its ring until the last one lets go.
 - **WoL's data today shows no ring:** `sawmill.tactics` names `effects\ypack_auras\torpgatherpower.xml`, which is in no folder
   and no `.bar` of WoL. The log says so once: `the action 692 has a <ModelAttachment> that is not in the game`. Name
   `effects\uhc_rings\ring_wood.xml` there, as these videos do, or ship that model.

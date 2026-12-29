@@ -4361,7 +4361,7 @@ constexpr std::uint32_t kRingSweepMs = 1000;       // how often the auras that h
 constexpr float kMinAmount = 1.0e-6f;
 constexpr int kMaxLogLines = 200;
 constexpr std::size_t kMaxResources = 8;           // rates kept per aura; the game has 7 (food to ships)
-constexpr std::uint32_t kRateFreshMs = 8000;       // a rate older than this no longer shows: the aura stopped
+constexpr std::uint32_t kRateFreshMs = 8000;       // no update for this long: the aura stopped (its rate and rings go)
 constexpr std::int32_t kAutoGatherAction = 0x1D;   // the unit action type the stock panel asks for
 
 // The list FUN_004A1C55 fills (the engine's dynamic array: data, count, capacity).
@@ -4580,7 +4580,8 @@ void UpdateRings(const char* world, const AuraKey& owner, const char* tactics, s
   }
 }
 
-// An aura that dies has no more updates, so its rings are taken off from here.
+// An aura that dies has no more updates, so its rings are taken off from here. Nor does one a tech turned off
+// (ActionEnable or TacticEnable 0): its last update grows old. The next update of a slow aura hangs them again.
 void RingTick(char* world, std::int32_t) {
   if (g_rings.empty()) {
     return;
@@ -4593,7 +4594,9 @@ void RingTick(char* world, std::int32_t) {
   g_nextRingSweep = now + kRingSweepMs;
   for (auto it = g_rings.begin(); it != g_rings.end();) {
     const char* owner = kUnitById(world, it->first.owner);
-    if (owner != nullptr && kIsBuilt(owner) && !kIsDead(owner)) {
+    const auto aura = g_auras.find(it->first);
+    const bool updates = aura != g_auras.end() && now - aura->second.time <= kRateFreshMs;
+    if (updates && owner != nullptr && kIsBuilt(owner) && !kIsDead(owner)) {
       ++it;
       continue;
     }

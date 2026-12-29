@@ -5803,7 +5803,8 @@ bone `[+A8h]`, the object through `0x405E83(table [0xC66240], model)`, then `0x9
 and `0x9C04F3(unit, object, bone, 0)`, which hangs it. `0x9C2885(unit, model)` takes it off. All three work on the unit's
 visual `[unit+60h]`, not on the simulation. Skipping the stock update skips this too, so the helper repeats it for the
 targets that paid, and keeps per owner what it hung and per target how many auras hold it. A world tick checks the owners
-once a second, because a dead owner has no more updates. A model that is not in the game is accepted by 0x9C04F3, returns
+once a second, because a dead owner has no more updates, and neither has an aura a tech turned off: one with no update for 8 s
+loses its rings. A model that is not in the game is accepted by 0x9C04F3, returns
 true and is never found by 0x9C28DE: the helper treats it as hung and logs it once, or it would hang it on every update.
 
 The private pack `wol-fixes/aura-rings` (`make_aura_rings.py`) gives the same file names the game's own ring instead: the Indian economic aura's texture recoloured per colour, and per colour and size a copy of its mesh (`effects\ypack_auras\aura_econ`, a 2.79 m alpha-tested quad 0.5 m over the bone) scaled and naming its own texture, its stored texture name rewritten at the same length; with no `<replacetexture>`, a Town Center in the scene changes nothing (tested 2026-11-22). <!-- private -->
