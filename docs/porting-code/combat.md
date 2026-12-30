@@ -7779,7 +7779,9 @@ struct Track {
   bool inRange = false;
   float distance = 0.0f;  // handChargeRetarget: the engine distance to the target at the start of the window
 };
-std::unordered_map<const char*, Track> g_tracks;
+// By unit ID, never by the address of its action: a freed action's memory goes to the next one on one PC and not on another,
+// and then a rider ordered again within a second would keep its old record in one game alone.
+std::unordered_map<std::int32_t, Track> g_tracks;
 std::int32_t g_lastPrune = 0;
 IdList g_found = {nullptr, 0, 0};
 
@@ -7795,10 +7797,10 @@ void Prune(std::int32_t now) {
 
 // True when the unit made less than minProgress metres in the last window (the window then starts again). A new
 // target, a change between in range and out of range, or a gap of more than a second starts a new record.
-bool Stalled(const char* unitAction, const char* unit, std::int32_t target, bool inRange, std::int32_t now,
+bool Stalled(const char* unit, std::int32_t target, bool inRange, std::int32_t now,
              std::int32_t windowMs, float minProgress) {
-  Track& t = g_tracks[unitAction];
   const std::int32_t unitId = Field<std::int32_t>(unit, 0x10);
+  Track& t = g_tracks[unitId];
   const float x = Field<float>(unit, 0x14);
   const float z = Field<float>(unit, 0x1C);
   if (t.unit != unitId || t.target != target || t.inRange != inRange || now - t.last > 1000 || now < t.last) {
@@ -7819,10 +7821,10 @@ bool Stalled(const char* unitAction, const char* unit, std::int32_t target, bool
 // handChargeRetarget: true when the rider got less than minProgress metres closer to its target (whichever target it
 // has at each end: the game itself switches a blocked rider's target every second or so) over the last window. Only a
 // new unit, a change between in range and out of range, or a gap of more than a second starts a new record.
-bool NotCloser(const char* unitAction, const char* unit, bool inRange, float distance, std::int32_t now,
+bool NotCloser(const char* unit, bool inRange, float distance, std::int32_t now,
                std::int32_t windowMs, float minProgress) {
-  Track& t = g_tracks[unitAction];
   const std::int32_t unitId = Field<std::int32_t>(unit, 0x10);
+  Track& t = g_tracks[unitId];
   if (t.unit != unitId || t.inRange != inRange || now - t.last > 1000 || now < t.last) {
     t = Track{};
     t.unit = unitId;
@@ -8005,7 +8007,7 @@ std::int32_t __stdcall UhcHandStateZero(char* unitAction, std::int32_t inRange) 
     if (distance <= approach + 0.05f) {
       return 0;  // walked in: strike (stock)
     }
-    if (!Stalled(unitAction, unit, target, true, now, kReachWindowMs, kReachMinProgress)) {
+    if (!Stalled(unit, target, true, now, kReachWindowMs, kReachMinProgress)) {
       return 2;  // inside the max range, still walking in
     }
     ++g_blockedStrikes;
@@ -8015,14 +8017,14 @@ std::int32_t __stdcall UhcHandStateZero(char* unitAction, std::int32_t inRange) 
               static_cast<double>(distance), target, static_cast<double>(approach),
               static_cast<double>(Field<float>(unitAction, 0x24)), g_blockedStrikes);
     }
-    g_tracks.erase(unitAction);
+    g_tracks.erase(Field<std::int32_t>(unit, 0x10));
     return 1;
   }
   if (!g_retarget) {
     return 0;
   }
   const float currentDistance = Virtual<DistanceFn>(unit, 0xBC)(unit, targetUnit);
-  if (!NotCloser(unitAction, unit, false, currentDistance, now, kRetargetWindowMs, kRetargetMinProgress)) {
+  if (!NotCloser(unit, false, currentDistance, now, kRetargetWindowMs, kRetargetMinProgress)) {
     return 0;
   }
   bool currentHasRoom = false;
@@ -8039,7 +8041,7 @@ std::int32_t __stdcall UhcHandStateZero(char* unitAction, std::int32_t inRange) 
     return 0;  // the current target is nearer and has room: keep it
   }
   *reinterpret_cast<std::int32_t*>(unitAction + 0x14) = found;
-  g_tracks.erase(unitAction);
+  g_tracks.erase(Field<std::int32_t>(unit, 0x10));
   ++g_retargets;
   if (g_retargetLog) {
     LogLine(L"handChargeRetarget: %d ms, unit %d (%hs) blocked %.2f m from target %d (%ls): new target %d (%hs) at "
@@ -10552,6 +10554,16 @@ bool TurretOfTactic(const char* tactic, Turret* out) {
   return false;
 }
 
+// The tactic the unit is in: the simulation's, whatever its screen shows.
+const char* CurrentTacticOf(const char* unit) {
+  const char* manager = Field<const char*>(unit, 0x58);
+  const char* tactics = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
+  const std::int32_t index = manager == nullptr ? -1 : Field<std::int32_t>(manager, 0xA8);
+  return tactics == nullptr || index < 0 || index >= Field<std::int32_t>(tactics, 0x14)
+             ? nullptr
+             : Field<const char* const*>(tactics, 0x10)[index];
+}
+
 // The attack unit action `ua` is one with a turret.
 bool TurretAction(const char* ua, Turret* out) {
   if (!TurretOfTactics(Field<const char*>(ua, 0x04), out)) {
@@ -10786,7 +10798,8 @@ struct Walk {
   float dist = 0.0f;            // the way gone since its step began (model units)
   float shown = 0.0f;           // the heading the model shows while deployed (degrees)
   bool shownSet = false;
-  bool deployed = false;        // the body last sampled one of the walk's clips
+  bool deployed = false;        // it is in a tactic with the turret: from the simulation, never from the clip shown, since
+                                // `shown` is where a turn before deploying starts, and a unit off one player's screen shows none
   bool logged = false;          // for the log: this walk's start told
   bool down = false;            // it stopped while it stepped: it settles from that point of its step (DOWN)
   bool over = false;            // it began to walk during a shown turn: the walk shows, not the turn
@@ -11780,9 +11793,6 @@ void AfterSample(void* instance, int first, int count, void* pose) {
         auto w = g_walks.find(sh.unitId);
         float clock = 0.0f;
         const char* clip = PlayingClip(instance, &clock);
-        if (w != g_walks.end()) {
-          w->second.deployed = IsWalkClip(a, clip);
-        }
         if (walks(clip)) {
           if (carry != nullptr) {
             PoseCarry(pose, first, end, a, m, Role::kBody, *carry, m.walkBody, share);
@@ -12008,7 +12018,8 @@ void TickCourses(char* world, std::int32_t now) {
   }
 }
 
-// The deployed walk's state of each unit of a type with a WALK section, from its position (display only).
+// The deployed walk's state of each unit of a type with a WALK section, from its position and its tactic. Display, but for
+// `shown`, which a turn before deploying starts from: nothing here may come from what a screen draws.
 constexpr float kWalksOff = 0.25f;          // metres gone during a shown turn: the unit was ordered off
 constexpr float kMountedRate = 360.0f;      // degrees a second the shown heading follows a mounted unit's
 constexpr std::int32_t kWalkScanMs = 1000;  // new units of those types are found this often (game time)
@@ -12059,6 +12070,8 @@ void TickWalks(char* world, std::int32_t now) {
       ++it;
       continue;
     }
+    Turret turret;
+    w.deployed = TurretOfTactic(CurrentTacticOf(unit), &turret);
     w.moving = d > 1e-4f && d < 5.0f && w.deployed;  // a jump (a teleport) is not a walk
     const Turn* turn = TurnOf(it->first);
     const bool turning = turn != nullptr && Turning(*turn, now);
@@ -12515,19 +12528,6 @@ void __stdcall UhcTurretLaunch(const char* unitAction, const char* unit, float* 
 }  // extern "C"
 
 namespace uhc {
-
-namespace {
-
-const char* CurrentTacticOf(const char* unit) {
-  const char* manager = Field<const char*>(unit, 0x58);
-  const char* tactics = Field<const char*>(Field<const char*>(unit, 0x5C), 0x44);
-  const std::int32_t index = manager == nullptr ? -1 : Field<std::int32_t>(manager, 0xA8);
-  return tactics == nullptr || index < 0 || index >= Field<std::int32_t>(tactics, 0x14)
-             ? nullptr
-             : Field<const char* const*>(tactics, 0x10)[index];
-}
-
-}  // namespace
 
 TurretStance TurretStanceOf(const char* unit) {
   const int aim = g_uhcTurretOn == 0 || unit == nullptr ? -1 : AimOf(unit);

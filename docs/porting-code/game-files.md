@@ -3147,8 +3147,8 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `La
 //
 //   lanAutoStart                 the action comes from the game's command line (below); nothing without one
 //   lanAutoStart host [rules=N]  host a LAN game, with that Game Rules entry (0 = the first)
-//   lanAutoStart host restore=<file>  host a saved match of the Savegame folder (tools/mptest.py): the last entry of the
-//                                dialog's map list ([dlg+1C0h]) with the file's name at [dlg+1C4h], as its file browser leaves it
+//   lanAutoStart host restore=<file>  host a saved match of the Savegame folder (tools/mptest.py): the host routine's second
+//                                argument is the file's name (0 for a new game), which the lobby keeps at [lobby+54Ch]
 //   lanAutoStart join <address>  join the game hosted at <address> (Direct IP)
 //
 // On the command line, `+uhcLanHost` hosts and `uhcLanJoin="<address>"` joins, the syntax of the stock
@@ -3200,7 +3200,7 @@ using ExecuteCommandFn = int(__fastcall*)(void* console, void* edx, const char* 
 using GadgetLookupFn = void*(__fastcall*)(void* manager, void* edx, std::int32_t handle, std::int32_t type);
 using SwitchScreenFn = void(__fastcall*)(void* manager, void* edx, std::int32_t id, std::int32_t flag);
 using SetTextFn = void(__fastcall*)(void* gadget, void* edx, const BString* text);
-using HostFn = void(__fastcall*)(void* dialog, void* edx, std::int32_t flag);
+using HostFn = void(__fastcall*)(void* dialog, void* edx, const BString* saved);  // null: a new game
 using JoinIpFn = void(__fastcall*)(void* dialog, void* edx);
 using BStringFromWideFn = BString*(__fastcall*)(BString* self, void* edx, const wchar_t* text);
 using BStringFreeFn = void(__fastcall*)(BString* self, void* edx);
@@ -3383,19 +3383,6 @@ void* Dropdown(void* dialog, std::uint32_t offset) {
 // Picks the host's Game Rules the way the dialog's own fill picks its first entry (0x5C36AE(index, 0)). The Game
 // Type is left as the game opens it (Supremacy); its Deathmatch would force and hide the rules.
 void SelectHostOptions(void* dialog) {
-  if (!g_restore.empty()) {
-    void* maps = Dropdown(dialog, 0x168);
-    const std::int32_t entry = Read<std::int32_t>(dialog, 0x1C0);
-    if (maps == nullptr || entry < 0) {
-      Log(L"lanAutoStart: the map list has no entry for a saved match");
-    } else {
-      auto* name = reinterpret_cast<BString*>(static_cast<char*>(dialog) + 0x1C4);
-      kBStringFree(name, nullptr);
-      kBStringFromWide(name, nullptr, g_restore.c_str());
-      kDropdownSelect(maps, nullptr, entry, 0);
-      Log(L"lanAutoStart: the saved match %ls, entry %d of the map list", g_restore.c_str(), entry);
-    }
-  }
   if (g_rules >= 0) {
     void* rules = Dropdown(dialog, 0x190);
     if (rules == nullptr || g_rules >= kRulesEntries) {
@@ -3458,7 +3445,15 @@ bool Act(void* dialog) {
     }
     SelectHostOptions(dialog);
     Log(L"lanAutoStart: hosting a LAN game");
-    host(dialog, nullptr, 0);
+    if (g_restore.empty()) {
+      host(dialog, nullptr, nullptr);
+      return true;
+    }
+    Log(L"lanAutoStart: the saved match %ls", g_restore.c_str());
+    BString saved{nullptr};
+    kBStringFromWide(&saved, nullptr, g_restore.c_str());
+    host(dialog, nullptr, &saved);
+    kBStringFree(&saved, nullptr);
     return true;
   }
   void* box = kGadgetLookup(GadgetManager(), nullptr, Read<std::int32_t>(dialog, 0x17C), kEditBoxType);
