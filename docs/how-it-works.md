@@ -8740,8 +8740,11 @@ resource gets the rolled price, and the getter's own escalation and count run on
 **The roll.** Price n = `hash(seed, player, proto ID, n, resource) mod (max - min + 1) + min` (splitmix64 rounds), n
 being the player's purchases of that proto that were not refunded. A tech that changed the cost scales it by the
 player's copy's cost over the base proto's (0x45316E on the database) for that resource, or adds the difference when the
-base cost is 0, and the result is rounded. The seed is the state of the synced random streams 0..2 (`[[0xC66588+4] +
-12·s]`, the LCG of 0x407CE7) read at the game's first world update: a read, so the stock draws are unchanged.
+base cost is 0, and the result is rounded. The seed is the state of the synced random stream 2 (`[[0xC66588+4] +
+18h]`, the LCG of 0x407CE7) read at the game's first world update: a read, so the stock draws are unchanged. Until
+2026-12-30 it mixed streams 0 to 2: the match seeds the eight with `GameRandomSeed`, but each PC then draws from 0 and 1 for
+what only it shows, so a player who had already played a match and one who had just opened the game got different
+seeds, and the match went out of sync at the first purchase.
 
 **The purchase.** FUN_009EAC35 (`thiscall(action, protoId, count, …)`) has two ways to pay, chosen by the action's flag
 14h (0x485D2C): one getter call for `count` units and one payment 0x8D946A (call at 0x9EAF9A, EBP the count), or a loop

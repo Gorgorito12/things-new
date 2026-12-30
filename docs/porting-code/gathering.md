@@ -4164,7 +4164,7 @@ Outcome ApplyNurseryFactor(const Config& config) {
                              &sites::kResListSet, &sites::kResListFill, &sites::kUnitCreate, &sites::kKillSpawnPlace,
                              &sites::kUnitRemoveHead, &sites::kPlayerProtoEntry, &sites::kProtoFlag,
                              &sites::kPlayerPopulation, &sites::kPlayerPopCap}) &&
-                  InstallSyscallHooks("nurseryFactor") &&
+                  InstallUiSyscallHook("nurseryFactor") &&
                   WriteJmp(sites::kNurseryCmdExecute.va, reinterpret_cast<const void*>(&UhcNurseryCmdHook), 5);
   if (commands) {
     SyscallDef def;
