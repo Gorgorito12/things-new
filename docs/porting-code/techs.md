@@ -1422,7 +1422,7 @@ END
 
 Contract: [shipmentCounts](../porting-to-another-dll.md#shipmentcounts).
 
-Besides the core helpers, it needs: [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `ShipQueueCaller` `0x66AEA0` (5 B), `ShipActivateCall` `0x8584E7` (36 B), `ShipEntryArg` `0x85856A` (10 B), `ShipCardLookup` `0x85FFCE` (30 B), `FreeHomeCityUnitHcTest` `0x8D8C62` (13 B), `FreeHomeCityUnitCall` `0x8D8CBD` (112 B).
 
@@ -1473,6 +1473,7 @@ Sites: `ShipQueueCaller` `0x66AEA0` (5 B), `ShipActivateCall` `0x8584E7` (36 B),
 #include "../savedmarkers.h"
 #include "../syscalls.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -1532,7 +1533,7 @@ struct PlayerState {
 
 bool g_log = false;
 int g_lines = 0;
-const char* g_world = nullptr;  // the world the counts belong to
+uhc::WorldRef g_world;  // the world the counts belong to
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 PlayerState g_state[kPlayers];
@@ -3934,7 +3935,7 @@ END
 
 Contract: [researchLimit](../porting-to-another-dll.md#researchlimit).
 
-Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`canresearch.h`](helpers.md#can-research-test), [`researchpay.h`](helpers.md#research-payment), [`techdefcopy.h`](helpers.md#per-player-tech-definitions), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`canresearch.h`](helpers.md#can-research-test), [`researchpay.h`](helpers.md#research-payment), [`techdefcopy.h`](helpers.md#per-player-tech-definitions), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `TechTreeSetDirty` `0x506A41` (30 B), `ResearchLimitCheck` `0x68FDD4` (14 B), `TechEntryLookup` `0x94ADAA` (35 B), `ResearchLimitActivate` `0x94CF80` (14 B).
 
@@ -4001,6 +4002,7 @@ Sites: `TechTreeSetDirty` `0x506A41` (30 B), `ResearchLimitCheck` `0x68FDD4` (14
 #include "../techflags.h"
 #include "../techrollover.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -4053,7 +4055,7 @@ struct Pending {
   std::int32_t lastCount = 0;  // the count byte when `pending` was last brought up to date
 };
 std::map<std::pair<std::int32_t, std::int32_t>, Pending> g_pending;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 
@@ -4700,6 +4702,8 @@ END
 
 Contract: [kothBaseProtection](../porting-to-another-dll.md#kothbaseprotection).
 
+Besides the core helpers, it needs: [`worldref.h`](helpers.md#which-match-it-is).
+
 Sites: `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `PlayerIsEnemy` `0x484D2D` (32 B), `FirstTcSet` `0x67ABD4` (14 B), `KothHillProto` `0x6A7AF2` (32 B).
 
 ### src/features/kothbaseprotection.cpp
@@ -4731,6 +4735,7 @@ Sites: `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DD
 #include "../log.h"
 #include "../patch.h"
 #include "../takedamage.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -4769,10 +4774,10 @@ float g_radiusSquared = 2500.0f;
 std::uint32_t g_endMs = 0;  // 0: the whole match
 bool g_log = false;
 int g_logged = 0;
-const char* g_loggedWorld = nullptr;
+uhc::WorldRef g_loggedWorld;
 const char* g_typesTable = nullptr;
 std::int32_t g_building = -1;
-const char* g_hillWorld = nullptr;
+uhc::WorldRef g_hillWorld;
 std::uint32_t g_hillSecond = 0;
 bool g_hill = false;
 
@@ -5102,7 +5107,7 @@ END
 
 Contract: [transformSpan](../porting-to-another-dll.md#transformspan).
 
-Besides the core helpers, it needs: [`modifiers.h`](helpers.md#modifier-walk), [`transformcalls.h`](helpers.md#transform-calls), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`modifiers.h`](helpers.md#modifier-walk), [`transformcalls.h`](helpers.md#transform-calls), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `XmlText` `0x402733` (9 B), `SnareApply` `0x4DD22D` (130 B), `XmlAttribute` `0x598F37` (16 B), `TransformProtoLookup` `0x9C754C` (22 B).
 
@@ -5140,6 +5145,7 @@ Sites: `XmlText` `0x402733` (9 B), `SnareApply` `0x4DD22D` (130 B), `XmlAttribut
 #include "../modifiers.h"
 #include "../patch.h"
 #include "../transformcalls.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -5176,7 +5182,7 @@ std::unordered_map<const void*, std::int32_t> g_spans;  // effect -> ms; written
 std::vector<Pending> g_pending;                         // in the order the effects ran
 std::int32_t g_runningSpan = 0;                         // of the effect in its apply
 std::uint32_t g_nextEnd = 0;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_log = false;
@@ -5835,7 +5841,7 @@ END
 
 Contract: [garrisonConvert](../porting-to-another-dll.md#garrisonconvert).
 
-Besides the core helpers, it needs: [`garrisonobservers.h`](helpers.md#garrison-entries), [`progresspie.h`](helpers.md#progress-pie), [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`garrisonobservers.h`](helpers.md#garrison-entries), [`progresspie.h`](helpers.md#progress-pie), [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `BStringFree` `0x4010CA` (31 B), `IsA` `0x44D7FA` (105 B), `PlayerProtoEntry` `0x45311B` (8 B), `PlayerPopHead` `0x45805C` (13 B), `PlayerPopCapHead` `0x4581A1` (18 B), `ProtoFlag` `0x45EE02` (53 B), `BStringFromId` `0x58EA52` (25 B), `XmlAttribute` `0x598F37` (16 B), `ProtoByName` `0x5A2346` (32 B), `EffectValueApply` `0x7F892A` (16 B), `GarrisonLoadHead` `0x9C24B5` (16 B), `GarrisonEnterTail` `0x9C26E1` (31 B), `GarrisonUnloadHead` `0x9C68C3` (30 B), `PopCapToast` `0x9EB0D6` (51 B), `PopCapToastSound` `0x9EB137` (15 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -5899,6 +5905,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `IsA` `0x44D7FA` (105 B), `PlayerProtoEn
 #include "../techsubtypes.h"
 #include "../transformcalls.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -6001,7 +6008,7 @@ struct State {
 };
 std::map<std::int32_t, State> g_active;  // by building ID, in ID order: the same walk on every machine
 
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_rescan = false;  // a tech changed some tags: look again for buildings with units inside
@@ -6825,7 +6832,7 @@ bool GarrisonConvertProgress(const char* building, float* fraction, std::int32_t
     return false;
   }
   std::int32_t count = 0;
-  const char* head = Head(g_world, building, *tags, &count);
+  const char* head = Head(MainWorld(), building, *tags, &count);
   if (head == nullptr) {
     return false;
   }
@@ -6859,7 +6866,7 @@ bool __stdcall PieSource(const char* unit, float* fraction, std::uint32_t*) {
   if (tags == nullptr) {
     return false;
   }
-  const char* head = Head(g_world, unit, *tags, nullptr);
+  const char* head = Head(MainWorld(), unit, *tags, nullptr);
   if (head == nullptr) {
     return false;
   }

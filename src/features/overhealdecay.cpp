@@ -51,6 +51,7 @@
 #include "../savedmarkers.h"
 #include "../techsubtypes.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -144,7 +145,7 @@ constexpr int kMaxHoldLines = 200;
 // last gain above the reference.
 std::map<std::int32_t, std::uint32_t> g_units;
 std::vector<std::int32_t> g_changed;  // units whose marker the next tick writes
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::set<std::string, std::less<>> g_loggedStart;  // proto names, "log" only

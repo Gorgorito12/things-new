@@ -35,6 +35,7 @@
 #include "../namelists.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 #include "../xmllist.h"
 
@@ -98,7 +99,7 @@ std::wstring g_dataFile;
 int g_generation = 0;       // bumped by each data load: the stage techs are looked up again
 int g_techGeneration = -1;  // the generation the tech IDs belong to
 std::vector<std::int32_t> g_table;
-const char* g_hudWorld = nullptr;  // the world the last HUD build was for
+uhc::WorldRef g_hudWorld;  // the world the last HUD build was for
 std::int32_t g_elapsed = 0;
 int g_style = -1;  // what the table holds now: style index, level (-1: no table)
 int g_level = -1;

@@ -30,6 +30,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -56,7 +57,7 @@ const char* Name(const char* proto) {
   return name == nullptr ? "?" : name;
 }
 
-const char* g_logWorld = nullptr;  // the game g_logged belongs to
+uhc::WorldRef g_logWorld;  // the game g_logged belongs to
 std::uint32_t g_logStep = 0;
 
 void LogRefusal(const char* socket, std::int32_t owner, const char* building, std::int32_t player) {

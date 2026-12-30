@@ -20,6 +20,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -70,7 +71,7 @@ std::vector<std::string> g_typeNames;
 
 // Log only: the FirstTC unit last logged per player ID, and the world it was logged in. The game
 // never reads them, so they cannot make two machines disagree.
-const char* g_loggedWorld = nullptr;
+uhc::WorldRef g_loggedWorld;
 std::int32_t g_loggedFirstTc[kMaxLoggedPlayers];
 std::int32_t g_loggedLastResort[kMaxLoggedPlayers];
 

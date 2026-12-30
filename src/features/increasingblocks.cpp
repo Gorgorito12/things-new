@@ -51,6 +51,7 @@
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../trainqueue.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -377,7 +378,7 @@ const Tag* FindTag(const char* player, const char* buildingProto, std::int32_t u
 
 std::map<std::int32_t, std::map<std::int32_t, std::int32_t>> g_counts;  // building ID -> unit -> next block
 std::set<std::int32_t> g_dirty;                                         // buildings whose markers are stale
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 

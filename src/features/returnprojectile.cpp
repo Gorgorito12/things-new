@@ -56,6 +56,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -196,7 +197,7 @@ struct Flight {
   bool paced, fresh, reloading, caught;
 };
 std::vector<Flight> g_flights;
-const char* g_tickWorld = nullptr;
+uhc::WorldRef g_tickWorld;
 std::uint32_t g_tickStep = 0;
 std::uint32_t g_tickTime = 0;
 bool g_log = false;

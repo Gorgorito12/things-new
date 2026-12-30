@@ -10174,6 +10174,12 @@ Films: [with the pie](media/progressPie-wol.gif), [control, key absent](media/pr
 
 - **Same inputs, same choices** on every machine: sorted file lists, cfg order, then the stock
   unit query order. No timers, random numbers or per-machine state in simulation code.
+- **Tell one match from the next with `WorldRef`** (`src/worldref.h`), never with a bare world pointer. A multiplayer
+  match starts with a world that is updated once at time 0 and is then built again. By chance of the heap the second
+  one lands at the first one's address on one PC and elsewhere on another, so a feature that cleared its state when
+  the pointer changed did so on one PC alone, and its scans ran at different steps: `autoGatherFrom` broke about one
+  match in seven that way. `WorldRef` is declared, compared and assigned as the pointer was, and also counts the
+  data loads, one for every world on every PC.
 - **Resolve names inside the game**, on the first hook call or during the data load, so every
   machine uses its identical database.
 - **Never issue network commands** from code that runs on every machine, such as the setter

@@ -40,6 +40,7 @@
 #include "../prototags.h"
 #include "../unittypes.h"
 #include "../transformcalls.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -126,7 +127,7 @@ const auto kUnitOfType = reinterpret_cast<UnitOfTypeFn>(0x0048195C);
 constexpr std::int32_t kFirePitType = 0x52;  // AbstractFirePit, after the protos
 
 struct PitMemory {
-  const char* world = nullptr;
+  uhc::WorldRef world;
   std::uint32_t generation = 0;
   std::int32_t count = -1;
   std::int32_t last = -1;
@@ -154,7 +155,7 @@ const char* UnitById(const char* world, std::int32_t id) {
 
 std::unordered_map<std::int32_t, std::int32_t> g_weights;  // by proto ID
 std::uint8_t g_loggedKinds[kMaxPlayers] = {};
-const char* g_logWorld = nullptr;
+uhc::WorldRef g_logWorld;
 std::uint32_t g_logTime = 0;
 
 void ResetLogged() {

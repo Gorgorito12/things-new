@@ -47,6 +47,7 @@
 #include "../takedamage.h"
 #include "../unitmodels.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" bool __stdcall UhcCantBeSlowed(const char* unit);  // cantslow.cpp; false when that key is off
@@ -233,7 +234,7 @@ struct Dot {
 
 // Ordered by key, so every machine applies the ticks in the same order.
 std::map<DotKey, Dot> g_dots;
-const char* g_dotWorld = nullptr;
+uhc::WorldRef g_dotWorld;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::map<std::pair<std::int32_t, std::int32_t>, std::int32_t> g_modelUsers;  // {unit, model}: the poisons showing it

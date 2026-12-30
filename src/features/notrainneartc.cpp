@@ -58,6 +58,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -232,7 +233,7 @@ unsigned g_logLines = 0;
 // The warning's last game time per trainer ID, for the world and game time it was set in.
 // Interface state: it changes only what the local player sees.
 std::unordered_map<std::int32_t, std::uint32_t> g_warned;
-const char* g_warnWorld = nullptr;
+uhc::WorldRef g_warnWorld;
 std::uint32_t g_warnTime = 0;
 
 void ClearLogged(char*) {

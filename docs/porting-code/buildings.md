@@ -43,6 +43,8 @@ Contents:
 
 Contract: [liveBuildingWorkRate](../porting-to-another-dll.md#livebuildingworkrate).
 
+Besides the core helpers, it needs: [`worldref.h`](helpers.md#which-match-it-is).
+
 Sites: `WorkRateMaintainCall` `0x6AB23C` (20 B), `BuildingWorkRateGetter` `0x9BFE33` (21 B), `WorkRateCommandResearchCall` `0x9D58D1` (13 B), `MaintainFrac` `0x9E27E4` (69 B), `MaintainPointsProto` `0x9E28BD` (17 B), `MaintainPointsSet` `0x9E2A05` (61 B), `WorkRateResearchCall` `0x9E65F4` (13 B), `TrainFrac` `0x9EA1FA` (69 B), `WorkRateTrainCall` `0x9EA410` (20 B), `TrainPointsProto` `0x9EAC3D` (41 B), `TrainPointsSet` `0x9EB19F` (67 B).
 
 ### src/features/workrate.cpp
@@ -80,6 +82,7 @@ Sites: `WorkRateMaintainCall` `0x6AB23C` (20 B), `BuildingWorkRateGetter` `0x9BF
 #include "../log.h"
 #include "../patch.h"
 #include "../trainqueue.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -94,7 +97,7 @@ T Field(const char* base, std::uint32_t offset) {
 std::unordered_map<std::int32_t, std::uint64_t> g_logged;
 // (unit ID, trained proto ID) -> the (cached, current) points last logged for that pair.
 std::unordered_map<std::uint64_t, std::uint64_t> g_loggedPoints;
-const char* g_logWorld = nullptr;
+uhc::WorldRef g_logWorld;
 std::uint32_t g_logStep = 0;
 
 using PlayerProtoFn = const char*(__thiscall*)(const char* player, std::int32_t protoId);
@@ -935,7 +938,7 @@ Outcome ApplyCostEscalationTechs(const Config& config) {
 
 Contract: [randomCost](../porting-to-another-dll.md#randomcost).
 
-Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `RandomCostGetterCopy` `0x480B55` (11 B), `RandomCostPayBatch` `0x9EAF7A` (37 B), `RandomCostPayOne` `0x9EB036` (34 B), `RandomCostRecord` `0x9EB280` (22 B), `RandomCostRefundCancel` `0x9EB435` (14 B), `RandomCostRefundAll` `0x9EB603` (15 B), `RandomCostRefundSpawn` `0x9EBA4F` (19 B).
 
@@ -992,6 +995,7 @@ Sites: `RandomCostGetterCopy` `0x480B55` (11 B), `RandomCostPayBatch` `0x9EAF7A`
 #include "../prototags.h"
 #include "../savedmarkers.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -1072,7 +1076,7 @@ std::vector<Tagged> g_tagged;
 std::vector<std::int32_t> g_slotOf;  // by proto ID: the index in g_tagged, or -1
 
 // The game the counts belong to.
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::uint32_t g_seed = 0;
@@ -1730,7 +1734,7 @@ END
 
 Contract: [unitTypeTechs](../porting-to-another-dll.md#unittypetechs).
 
-Besides the core helpers, it needs: [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 ### src/features/unittypetechs.cpp
 
@@ -1756,6 +1760,7 @@ Besides the core helpers, it needs: [`techsubtypes.h`](helpers.md#tech-subtypes)
 #include "../log.h"
 #include "../techsubtypes.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -1779,7 +1784,7 @@ struct Count {
 };
 
 std::map<Key, Count> g_counts;  // by the player's copy
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 bool g_log = false;
 int g_logLines = 0;
 
@@ -2140,7 +2145,7 @@ END
 
 Contract: [roundRobinTrain](../porting-to-another-dll.md#roundrobintrain).
 
-Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `IdListAppend` `0x401F74` (18 B), `RoundRobinQueueResize` `0x408308` (10 B), `ActionListAt` `0x44CCA7` (12 B), `PlayerProtoEntry` `0x45311B` (8 B), `ProtoById` `0x45316E` (30 B), `RoundRobinQueueBuilderHead` `0x45ECFF` (12 B), `RoundRobinDestroyUnit` `0x4726B2` (12 B), `RoundRobinTechNodeGet` `0x4804B3` (12 B), `UnitCreate` `0x498ACC` (9 B), `RoundRobinTrainNotify` `0x49DE8B` (12 B), `RoundRobinUnitBirth` `0x4BA7BB` (12 B), `RoundRobinTrainPanelCall` `0x4BC7A3` (5 B), `RoundRobinUnitStance` `0x4F0B81` (12 B), `TechByName` `0x600BE1` (16 B), `RoundRobinQueueBarCall` `0x69D6CE` (5 B), `KbQueuedAdd` `0x86A932` (12 B), `KbQueuedRemove` `0x86A94C` (12 B), `TechActive` `0x94AF27` (51 B), `RoundRobinTechUnresearchHead` `0x94CDB3` (12 B), `RoundRobinTechActivateHead` `0x94CF27` (12 B), `RoundRobinPlaceUnit` `0x9C65D8` (12 B), `RoundRobinActionOrderId` `0x9C8690` (12 B), `GatherPointOrder` `0x9C9147` (35 B), `RoundRobinTrainCount` `0x9EA23F` (12 B), `RoundRobinSpawnHead` `0x9EA5F8` (10 B), `TrainEnqueueTail` `0x9EB2F6` (12 B), `TrainEntryCancelHead` `0x9EB363` (8 B), `TrainCancelRefundLoop` `0x9EB56B` (13 B), `RoundRobinSpawnEntryOffset` `0x9EB848` (4 B), `RoundRobinSpawnCall` `0x9EB91C` (26 B).
 
@@ -2208,6 +2213,7 @@ Sites: `IdListAppend` `0x401F74` (18 B), `RoundRobinQueueResize` `0x408308` (10 
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../trainqueue.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -2557,7 +2563,7 @@ struct ActionInfo {
 
 PlayerState g_players[kPlayers];
 std::map<char*, ActionInfo> g_actions;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_dirty = false;
@@ -4059,7 +4065,7 @@ END
 
 Contract: [increasingTrainBlocks](../porting-to-another-dll.md#increasingtrainblocks).
 
-Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `IsA` `0x44D7FA` (105 B), `PlayerProtoEntry` `0x45311B` (8 B), `PlayerPopHead` `0x45805C` (13 B), `PlayerPopCapHead` `0x4581A1` (18 B), `ProtoFlag` `0x45EE02` (53 B), `ActionFlag` `0x485D2C` (12 B), `ProtoByName` `0x5A2346` (32 B), `BlockCountPanelCall` `0x695C96` (24 B), `BlockCountAiCall` `0x752DA7` (19 B), `BlockCountHead` `0x8D175D` (8 B), `BlockCountSetter` `0x8D5A0E` (12 B), `BlockCountSetCall` `0x8D9033` (5 B), `BlockCountNativeCall` `0x9AD349` (25 B), `BlockCountTradeCall` `0x9B720F` (25 B), `BlockCountQueueCall` `0x9CE4F5` (24 B), `TrainEnqueueTail` `0x9EB2F6` (12 B), `TrainEntryCancelHead` `0x9EB363` (8 B), `TrainCancelRefundLoop` `0x9EB56B` (13 B).
 
@@ -4119,6 +4125,7 @@ Sites: `IsA` `0x44D7FA` (105 B), `PlayerProtoEntry` `0x45311B` (8 B), `PlayerPop
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../trainqueue.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -4445,7 +4452,7 @@ const Tag* FindTag(const char* player, const char* buildingProto, std::int32_t u
 
 std::map<std::int32_t, std::map<std::int32_t, std::int32_t>> g_counts;  // building ID -> unit -> next block
 std::set<std::int32_t> g_dirty;                                         // buildings whose markers are stale
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 
@@ -6544,7 +6551,7 @@ END
 
 Contract: [timedTechs](../porting-to-another-dll.md#timedtechs).
 
-Besides the core helpers, it needs: [`canresearch.h`](helpers.md#can-research-test), [`researchend.h`](helpers.md#research-end), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`techtags.h`](helpers.md#tech-tags), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`canresearch.h`](helpers.md#can-research-test), [`researchend.h`](helpers.md#research-end), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`techtags.h`](helpers.md#tech-tags), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `TimedTechAddRoom` `0x506A5F` (12 B), `TimedTechRoomKey` `0x506A6B` (22 B), `TimedTechRemoveCall` `0x94DDBF` (9 B).
 
@@ -6596,6 +6603,7 @@ Sites: `TimedTechAddRoom` `0x506A5F` (12 B), `TimedTechRoomKey` `0x506A6B` (22 B
 #include "../techtags.h"
 #include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" std::int32_t g_uhcPopScale;  // features/limits.cpp: decimalPopulation's K, 1 without it
@@ -6652,7 +6660,7 @@ struct Room {
 };
 std::map<std::pair<std::int32_t, std::int32_t>, Room> g_rooms;  // (unit ID, tech ID): the markers in the world
 
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 
@@ -7048,7 +7056,7 @@ Outcome ApplyTimedTechs(const Config& config) {
 
 Contract: [civNotDeleteable](../porting-to-another-dll.md#civnotdeleteable).
 
-Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `NotDeleteableSimCmd` `0x7CD002` (21 B), `NotDeleteableSimTest` `0x7CD017` (11 B), `NotDeleteableUiTest` `0x82D4FB` (18 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -7094,6 +7102,7 @@ Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -7272,7 +7281,7 @@ std::uint32_t g_nextSeq = 1;
 std::vector<std::string> g_effectNames;  // the unittype of each effect read, by the effect's field +10h
 std::vector<std::int32_t> g_effectTypes;
 bool g_dirty = false;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::int32_t g_carrier = -1;
@@ -8980,7 +8989,7 @@ Outcome ApplyNextResearchFree(const Config& config) {
 
 Contract: [nextBuildFree](../porting-to-another-dll.md#nextbuildfree).
 
-Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `NbfGetterRollover` `0x4C6FB3` (5 B), `NbfGetterPanel` `0x4C8898` (5 B), `NbfGetterButton` `0x695B33` (5 B), `NbfGetterTrainRollover` `0x70F36E` (5 B), `NbfGetterRollover2` `0x70FD98` (5 B), `NbfGetterAiPlan` `0x73D085` (5 B), `NbfGetterExec` `0x7D7A85` (5 B), `NbfCreated` `0x7D80D4` (10 B), `NbfGetterBuildMode` `0x7E4494` (5 B), `NbfGetterAi2` `0x841548` (5 B), `NbfGetterAi3` `0x8479A9` (5 B), `NbfGetterAi4` `0x891B80` (5 B), `NbfGetterRefund` `0x9D321F` (5 B), `UnitAliveSlot` `0xB9355C` (4 B), `NbfRefundSlot` `0xB973A0` (4 B).
 
@@ -9034,6 +9043,7 @@ Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" void UhcNbfCreatedHook();
@@ -9180,7 +9190,7 @@ std::set<std::int32_t> g_granted[kPlayers];  // the effects (field +10h) that ga
 std::map<std::int32_t, std::int32_t> g_free;  // a foundation a free build paid for -> its player
 bool g_dirty[kPlayers] = {};
 std::int32_t g_carrier[kPlayers];
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_refundingFree = false;  // the refund that runs now is a free foundation's
@@ -9642,7 +9652,7 @@ END
 
 Contract: [researchGrants](../porting-to-another-dll.md#researchgrants).
 
-Besides the core helpers, it needs: [`floatingtext.h`](helpers.md#floating-text), [`prototags.h`](helpers.md#proto-tags), [`researchpay.h`](helpers.md#research-payment), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`floatingtext.h`](helpers.md#floating-text), [`prototags.h`](helpers.md#proto-tags), [`researchpay.h`](helpers.md#research-payment), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `IsBuilt` `0x44DDB4` (31 B), `ResListGet` `0x44EFFF` (61 B), `ResListCopy` `0x480A73` (73 B), `ResListScale` `0x480B94` (126 B), `TechRolloverHead` `0x4C737C` (16 B), `TechTipCostCopy` `0x4C73F9` (9 B), `ResListFill` `0x4E2617` (11 B), `PayAffordCheck` `0x8D6BAE` (30 B), `PaySharedAffordCheck` `0x8D6C1B` (26 B), `CommandResearchProgressAdd` `0x9D58FF` (11 B), `ResearchProgressAdd` `0x9E6622` (11 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -9717,6 +9727,7 @@ Sites: `IsBuilt` `0x44DDB4` (31 B), `ResListGet` `0x44EFFF` (61 B), `ResListCopy
 #include "../techsubtypes.h"
 #include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -9788,7 +9799,7 @@ std::set<std::int32_t> g_units;  // unit IDs of tagged protos, in ID order: the 
 std::map<std::pair<std::int32_t, std::int32_t>, float> g_timed;  // (researching unit ID, tech ID) -> factor
 std::vector<std::pair<std::int32_t, std::int32_t>> g_timedChanged;  // whose marker the next tick writes
 
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::int32_t g_cursor = 0;
@@ -10782,7 +10793,7 @@ END
 
 Contract: [shipTechLimit](../porting-to-another-dll.md#shiptechlimit).
 
-Besides the core helpers, it needs: [`canresearch.h`](helpers.md#can-research-test), [`civtags.h`](helpers.md#civ-tags), [`researchpay.h`](helpers.md#research-payment), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`canresearch.h`](helpers.md#can-research-test), [`civtags.h`](helpers.md#civ-tags), [`researchpay.h`](helpers.md#research-payment), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techrollover.h`](helpers.md#tech-rollover), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `ResListGet` `0x44EFFF` (61 B), `TechEntryLookup` `0x94ADAA` (35 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -10836,6 +10847,7 @@ Sites: `ResListGet` `0x44EFFF` (61 B), `TechEntryLookup` `0x94ADAA` (35 B), `Uni
 #include "../researchpay.h"
 #include "../savedmarkers.h"
 #include "../techrollover.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -10870,7 +10882,7 @@ int g_lines = 0;
 std::int32_t g_count[kPlayers] = {};
 bool g_dirty[kPlayers] = {};
 std::int32_t g_carrier[kPlayers];  // the unit that holds the player's marker, -1 none
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 
@@ -11753,7 +11765,7 @@ END
 
 Contract: [noTrainNearEnemyTC](../porting-to-another-dll.md#notrainnearenemytc).
 
-Besides the core helpers, it needs: [`floatingtext.h`](helpers.md#floating-text), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`floatingtext.h`](helpers.md#floating-text), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 Sites: `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `IsATrue` `0x44F139` (5 B), `PlayerByIdNull` `0x4649E1` (5 B), `PlayerIsEnemy` `0x484D2D` (32 B), `NoCorpseDoppleAliveCall` `0x4868FA` (21 B), `UnitsNearPoint` `0x4A1C55` (248 B), `UnitByIdNull` `0x4E2A35` (5 B), `FirstTcRuleLoop` `0x8CE9BE` (104 B), `TypeRuleQuery` `0x8CEA69` (34 B), `FirstTcRuleFilter` `0x8CEB45` (55 B), `TrainUpdateTrainer` `0x9EA2B2` (11 B), `WorkRateTrainCall` `0x9EA410` (20 B), `TrainRateScale` `0x9EA424` (19 B), `TrainEnqueueHead` `0x9EAC35` (6 B).
 
@@ -11820,6 +11832,7 @@ Sites: `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -11994,7 +12007,7 @@ unsigned g_logLines = 0;
 // The warning's last game time per trainer ID, for the world and game time it was set in.
 // Interface state: it changes only what the local player sees.
 std::unordered_map<std::int32_t, std::uint32_t> g_warned;
-const char* g_warnWorld = nullptr;
+uhc::WorldRef g_warnWorld;
 std::uint32_t g_warnTime = 0;
 
 void ClearLogged(char*) {
@@ -12329,7 +12342,7 @@ END
 
 Contract: [lifespanAfterConstruction](../porting-to-another-dll.md#lifespanafterconstruction).
 
-Besides the core helpers, it needs: [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 Sites: `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `IsATrue` `0x44F139` (5 B), `FadeUpdateHead` `0x4829FA` (32 B), `FadeTimerCommit` `0x482A1A` (12 B), `FadeDispatch` `0x482A26` (99 B), `LifespanTickHead` `0x482BF6` (42 B), `LifespanTickReturn` `0x482C20` (5 B), `LifespanTick` `0x483EEC` (12 B), `FadeOutTimerTest` `0x4A174A` (21 B), `IsBuiltFalse` `0x69F904` (3 B).
 
@@ -12360,6 +12373,7 @@ Sites: `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `IsATrue` `0x44F13
 #include "../patch.h"
 #include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 extern "C" {
 std::int32_t g_uhcLifespanType = -1;      // marker unittype ID, set on each database load
@@ -12437,7 +12451,7 @@ bool Dying(const char* unit) {
 // again, so each hold and each start is one line.
 std::set<std::int32_t> g_held;
 std::set<std::int32_t> g_fadeHeld;
-const char* g_logWorld = nullptr;
+uhc::WorldRef g_logWorld;
 std::uint32_t g_logStep = 0;
 
 void Forget() {
@@ -12724,7 +12738,7 @@ END
 
 Contract: [gaiaSocketsOnly](../porting-to-another-dll.md#gaiasocketsonly).
 
-Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 Sites: `GaiaSocketLoopNext` `0x50757E` (17 B), `GaiaSocketMatch` `0x508BE6` (219 B), `GaiaSocketFound` `0x508CC1` (10 B), `GaiaSocketMissing` `0x509215` (21 B).
 
@@ -12763,6 +12777,7 @@ Sites: `GaiaSocketLoopNext` `0x50757E` (17 B), `GaiaSocketMatch` `0x508BE6` (219
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -12789,7 +12804,7 @@ const char* Name(const char* proto) {
   return name == nullptr ? "?" : name;
 }
 
-const char* g_logWorld = nullptr;  // the game g_logged belongs to
+uhc::WorldRef g_logWorld;  // the game g_logged belongs to
 std::uint32_t g_logStep = 0;
 
 void LogRefusal(const char* socket, std::int32_t owner, const char* building, std::int32_t player) {
@@ -12941,7 +12956,7 @@ END
 
 Contract: [hcShipmentPointFallback](../porting-to-another-dll.md#hcshipmentpointfallback).
 
-Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 Sites: `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `PlayerByIdNull` `0x4649E1` (5 B), `GatherSearchStart` `0x4C6BCF` (7 B), `GatherFallbackStore` `0x4C6CB2` (12 B), `UnitByIdNull` `0x4E2A35` (5 B), `GatherFallbackBlock` `0x6698B4` (32 B), `GatherFallbackBlockTail` `0x6698DA` (138 B), `GatherFallbackExit` `0x669E2E` (10 B), `FirstTcSet` `0x67ABD4` (14 B), `GatherPointValid` `0x85302C` (56 B).
 
@@ -12970,6 +12985,7 @@ Sites: `PlayerById` `0x44CB21` (30 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -13020,7 +13036,7 @@ std::vector<std::string> g_typeNames;
 
 // Log only: the FirstTC unit last logged per player ID, and the world it was logged in. The game
 // never reads them, so they cannot make two machines disagree.
-const char* g_loggedWorld = nullptr;
+uhc::WorldRef g_loggedWorld;
 std::int32_t g_loggedFirstTc[kMaxLoggedPlayers];
 std::int32_t g_loggedLastResort[kMaxLoggedPlayers];
 
@@ -13539,7 +13555,7 @@ END
 
 Contract: [annexFacing](../porting-to-another-dll.md#annexfacing).
 
-Besides the core helpers, it needs: [`deathobservers.h`](helpers.md#death-observers), [`ghostobservers.h`](helpers.md#placement-ghost-observers), [`prototags.h`](helpers.md#proto-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`deathobservers.h`](helpers.md#death-observers), [`ghostobservers.h`](helpers.md#placement-ghost-observers), [`prototags.h`](helpers.md#proto-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `UnitCreate` `0x498ACC` (9 B), `UnitsNearPoint` `0x4A1C55` (248 B), `KillQueueAsk` `0x4B4DC2` (8 B), `AnnexAiPlaceSite` `0x73D7D2` (8 B), `AnnexForwardSite` `0x7D7CF1` (7 B), `AnnexCreateCall` `0x7D80CF` (5 B), `AnnexAiScanSite` `0x87DB9F` (9 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -13594,6 +13610,7 @@ Sites: `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `UnitCreate` `0x4
 #include "../patch.h"
 #include "../prototags.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -13652,7 +13669,7 @@ std::unordered_map<std::int32_t, Annex> g_protos;  // by proto ID; the load fill
 std::map<std::int32_t, std::int32_t> g_links;      // annex unit ID -> parent unit ID
 Pending g_pending;
 IdList g_found = {};
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_log = false;

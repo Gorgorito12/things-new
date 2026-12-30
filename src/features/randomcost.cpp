@@ -48,6 +48,7 @@
 #include "../prototags.h"
 #include "../savedmarkers.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -128,7 +129,7 @@ std::vector<Tagged> g_tagged;
 std::vector<std::int32_t> g_slotOf;  // by proto ID: the index in g_tagged, or -1
 
 // The game the counts belong to.
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::uint32_t g_seed = 0;

@@ -761,7 +761,7 @@ END
 
 Contract: [damageOverTime](../porting-to-another-dll.md#damageovertime).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`floatingtext.h`](helpers.md#floating-text), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitmodels.h`](helpers.md#models-on-a-unit), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`floatingtext.h`](helpers.md#floating-text), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitmodels.h`](helpers.md#models-on-a-unit), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `TakeDamageEntry` `0x49B3D9` (14 B), `SnareTargetCheck` `0x4DD1DE` (35 B), `SnareCreate` `0x4DD201` (44 B), `SnareApply` `0x4DD22D` (130 B).
 
@@ -1061,6 +1061,7 @@ END
 #include "../takedamage.h"
 #include "../unitmodels.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" bool __stdcall UhcCantBeSlowed(const char* unit);  // cantslow.cpp; false when that key is off
@@ -1247,7 +1248,7 @@ struct Dot {
 
 // Ordered by key, so every machine applies the ticks in the same order.
 std::map<DotKey, Dot> g_dots;
-const char* g_dotWorld = nullptr;
+uhc::WorldRef g_dotWorld;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::map<std::pair<std::int32_t, std::int32_t>, std::int32_t> g_modelUsers;  // {unit, model}: the poisons showing it
@@ -1918,7 +1919,7 @@ bool Poison(const char* unit, std::wstring* out) {
 
 Contract: [shieldAuras](../porting-to-another-dll.md#shieldauras).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`modifiers.h`](helpers.md#modifier-walk), [`modifytypes.h`](helpers.md#modify-types), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`modifiers.h`](helpers.md#modifier-walk), [`modifytypes.h`](helpers.md#modify-types), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 Sites: `IsAbstractIndex` `0x44CAC4` (70 B), `UnitById` `0x44CC6D` (58 B), `IsBuilt` `0x44DDB4` (31 B), `ProtoFlag` `0x45EE02` (53 B), `PlayerIsAllyOrSelf` `0x4707EC` (25 B), `UnitIsDead` `0x4802C6` (16 B), `PlayerIsEnemy` `0x484D2D` (32 B), `ActionRangeByKey` `0x4946D6` (10 B), `SnareCollector` `0x49F34B` (121 B), `DamageTypeLoad` `0x52D454` (81 B), `EffectValueApply` `0x7F892A` (16 B), `ShieldAuraVtable` `0x9CFF87` (6 B), `AuraScan` `0x9CFF9A` (16 B), `ShieldAuraShare` `0x9D0381` (9 B), `AuraScanCall` `0x9D0443` (5 B), `ShieldAuraTargets` `0x9D069F` (10 B).
 
@@ -1983,6 +1984,7 @@ Sites: `IsAbstractIndex` `0x44CAC4` (70 B), `UnitById` `0x44CC6D` (58 B), `IsBui
 #include "../techsubtypes.h"
 #include "../unitinfo.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 extern "C" void UhcShieldScanHook();  // hooks/shieldauras_hooks.asm
 
@@ -2082,7 +2084,7 @@ int g_logLines = 0;
 std::vector<Shield> g_shields;  // reused by every hit; only the simulation touches it
 // (unit ID, modifier ID) -> the carrier's unit ID, for g_world. Checked at each use.
 std::unordered_map<std::uint64_t, std::int32_t> g_carriers;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 TechValues g_reflects;
 TechValues g_allies;
 std::map<ActionKey, Rules> g_rules;  // filled while the data loads, read-only after, but for the masks
@@ -2711,7 +2713,7 @@ END
 
 Contract: [damagePropagation](../porting-to-another-dll.md#damagepropagation).
 
-Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`prototags.h`](helpers.md#proto-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 Sites: `ArrayResize` `0x401113` (24 B), `UnitById` `0x44CC6D` (58 B), `IsBuilt` `0x44DDB4` (31 B), `ProtoFlag` `0x45EE02` (53 B), `PlayerIsEnemy` `0x484D2D` (32 B), `DamagePropagationLevelTest` `0x49BC00` (10 B), `DamagePropagationLevelSkip` `0x49BC4B` (7 B), `UnitsNearPoint` `0x4A1C55` (248 B), `CivIdByName` `0x58E71F` (16 B), `XmlAttribute` `0x598F37` (16 B).
 
@@ -2767,6 +2769,7 @@ Sites: `ArrayResize` `0x401113` (24 B), `UnitById` `0x44CC6D` (58 B), `IsBuilt` 
 #include "../prototags.h"
 #include "../takedamage.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 extern "C" {
 void UhcDmgPropLevelHook();       // hooks/dmgprop_hooks.asm
@@ -3075,7 +3078,7 @@ struct Chain {
 };
 
 std::unordered_map<std::int32_t, std::shared_ptr<Chain>> g_chainOf;
-char* g_world = nullptr;
+uhc::WorldRef g_world;
 IdList g_found = {nullptr, 0, 0};
 
 // Follows the chain from `start`; logs it (with `log`) when its size is not `previous`.
@@ -3329,7 +3332,7 @@ END
 
 Contract: [spreadAnyAccuracy](../porting-to-another-dll.md#spreadanyaccuracy).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `ProtoFlag` `0x45EE02` (53 B), `SpreadPrecalcGate` `0x4997AE` (8 B), `SpreadHitRoll` `0x499890` (23 B), `SpreadApplierHead` `0x49BE95` (12 B), `SpreadInstantArrival` `0x49C151` (40 B), `UnitsNearPoint` `0x4A1C55` (248 B), `SpreadInstantMode` `0x4A9455` (12 B), `SpreadInstantLaunch` `0x4A958F` (22 B), `SpreadGroundStore` `0x4C4DEC` (12 B), `SpreadMissStub` `0x4CEF7B` (17 B), `SpreadRadius` `0x4CF00B` (44 B), `SpreadDraws` `0x4CF037` (64 B).
 
@@ -3380,6 +3383,7 @@ Sites: `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `ProtoFlag` `0x45
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -3523,7 +3527,7 @@ const float* g_aim = nullptr;    // its offset point, for the log
 // read by key and trimmed from its lowest ID, so it stays in step. A shot whose arrival never comes
 // (its target died first) is trimmed once more than kMaxPendingInstant are pending.
 std::set<std::int32_t> g_instantShots;
-const char* g_tickWorld = nullptr;  // the world tick's last world, step and time
+uhc::WorldRef g_tickWorld;  // the world tick's last world, step and time
 std::uint32_t g_tickStep = 0;
 std::uint32_t g_tickTime = 0;
 std::int32_t g_resourceType = -1;  // Gaia units of this type (trees, mines, hunts) do not stop a stray shot
@@ -8854,7 +8858,7 @@ END
 
 Contract: [returningProjectile](../porting-to-another-dll.md#returningprojectile).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `XmlText` `0x402733` (9 B), `UnitById` `0x44CC6D` (58 B), `UnitRemoveHead` `0x4726B2` (6 B), `UnitCreate` `0x498ACC` (9 B), `ReturnProjectileCreate` `0x49969B` (7 B), `ReturnProjectileLaunchFlight` `0x4999B9` (5 B), `ProjectileSetup` `0x4999E5` (23 B), `ProjectileFlight` `0x4A5725` (20 B), `XmlAttribute` `0x598F37` (16 B), `ProtoByName` `0x5A2346` (32 B).
 
@@ -8919,6 +8923,7 @@ Sites: `XmlText` `0x402733` (9 B), `UnitById` `0x44CC6D` (58 B), `UnitRemoveHead
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -9059,7 +9064,7 @@ struct Flight {
   bool paced, fresh, reloading, caught;
 };
 std::vector<Flight> g_flights;
-const char* g_tickWorld = nullptr;
+uhc::WorldRef g_tickWorld;
 std::uint32_t g_tickStep = 0;
 std::uint32_t g_tickTime = 0;
 bool g_log = false;
@@ -13327,7 +13332,7 @@ float Reach(const char* unit);
 
 Contract: [hitchToMove](../porting-to-another-dll.md#hitchtomove).
 
-Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `HitchAttackAsk` `0x4F7247` (33 B), `PointerAsk` `0x5967C5` (24 B), `HitchToMoveLimit` `0x6AA3AA` (45 B).
 
@@ -13361,6 +13366,7 @@ Sites: `HitchAttackAsk` `0x4F7247` (33 B), `PointerAsk` `0x5967C5` (24 B), `Hitc
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -13451,7 +13457,7 @@ int __fastcall PointerAsk(void* manager, void*, int id, int proto, int player, c
 
 // A change of mode takes a second or more, so looking five times a second sees each one.
 void Tick(char* world, std::int32_t) {
-  static const char* previous = nullptr;
+  static uhc::WorldRef previous;
   static std::int32_t last = 0;
   const auto now = Field<std::int32_t>(world, 0x108);
   if (world != previous || now < last) {
@@ -13582,6 +13588,8 @@ END
 
 Contract: [keepModeChange](../porting-to-another-dll.md#keepmodechange).
 
+Besides the core helpers, it needs: [`worldref.h`](helpers.md#which-match-it-is).
+
 Sites: `ModeChangeTime` `0x4F6D1D` (19 B), `ModeChangeShow` `0x4F7D0E` (28 B), `ModeChangeClip` `0x4F7D3A` (14 B).
 
 ### src/features/keepmodechange.cpp
@@ -13611,6 +13619,7 @@ Sites: `ModeChangeTime` `0x4F6D1D` (19 B), `ModeChangeShow` `0x4F7D0E` (28 B), `
 #include "../log.h"
 #include "../modechange.h"
 #include "../patch.h"
+#include "../worldref.h"
 
 extern "C" {
 void UhcModeTimeHook();
@@ -13622,7 +13631,7 @@ constexpr std::uint32_t kGameGlobal = 0x00C66234;
 constexpr std::int32_t kPauseMs = 100;  // game time: an update is about 50 ms
 
 struct Change {
-  const char* world = nullptr;
+  uhc::WorldRef world;
   std::int32_t to = -1;    // the tactic it changes to
   std::int32_t gone = 0;   // ms
   std::int32_t at = 0;     // game time of that update
@@ -14034,7 +14043,7 @@ Outcome ApplyModeCheer(const Config& config) {
 
 Contract: [hitchBehind](../porting-to-another-dll.md#hitchbehind).
 
-Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `UnitById` `0x44CC6D` (58 B), `MoveStartShowAnim` `0x486E40` (13 B), `MoveStartWalkAnim` `0x4888D2` (12 B), `UnitSetPlace` `0x48CE2D` (45 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `ModeChangeEnd` `0x4F7509` (15 B), `ModeChangeShow` `0x4F7D0E` (28 B), `ModeChangeClip` `0x4F7D3A` (14 B).
 
@@ -14192,6 +14201,7 @@ bool Listed(const char* unit);
 #include "../modechange.h"
 #include "../patch.h"
 #include "../worldtick.h"
+#include "../worldref.h"
 #include "towbend.h"
 
 namespace {
@@ -14212,7 +14222,7 @@ struct Transform {
 
 std::vector<Gun> g_guns;
 struct Turned {
-  const char* world;
+  uhc::WorldRef world;
   std::int32_t at;       // game time
   float ahead[3];        // the way it will look
   bool there = false;    // and it does
@@ -14520,6 +14530,7 @@ bool Listed(const char* unit);
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -14685,7 +14696,7 @@ void TakeBack(State& t, const char* mgr) {
 
 // The number of the tactic name Limber, -1 if no tactics file has it. The names are read again in each game.
 int LimberName() {
-  static const char* previous = nullptr;
+  static uhc::WorldRef previous;
   static int seen = -1, limber = -1;
   const auto* game = *reinterpret_cast<const char* const*>(kGame);
   const auto* world = game ? Field<const char*>(game, 0x13C) : nullptr;
@@ -14736,7 +14747,7 @@ bool Bends(const char* unit) {
 }
 
 void Tick(char* world, std::int32_t) {
-  static char* previous = nullptr;
+  static uhc::WorldRef previous;
   static int scan = -1;
   const int now = Field<std::int32_t>(world, 0x108);
   const bool fresh = previous != world || now < scan;
@@ -14960,7 +14971,7 @@ END
 
 Contract: [fadeAttached](../porting-to-another-dll.md#fadeattached).
 
-Besides the core helpers, it needs: [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `AttachedDrawModel` `0x40D12F` (16 B), `AttachedDraw` `0x40E521` (21 B), `DrawColour` `0x44ED02` (40 B), `MoveStartResolveAnim` `0x49DCD4` (19 B), `BoneNameLookup` `0x58E506` (10 B).
 
@@ -14990,6 +15001,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `At
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -15042,7 +15054,7 @@ std::size_t FadeOf(const char* unit) {
 }
 
 void Tick(char* world, std::int32_t) {
-  static const char* previous = nullptr;
+  static uhc::WorldRef previous;
   static int scan = -1;
   const int now = Field<int>(world, 0x108);
   if (previous != world || now < scan) {
@@ -16512,7 +16524,7 @@ Outcome ApplyBroadsideMuzzleEffect(const Config& config) {
 
 Contract: [broadsideAim](../porting-to-another-dll.md#broadsideaim).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`floatingtext.h`](helpers.md#floating-text), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`floatingtext.h`](helpers.md#floating-text), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `AttackForTarget` `0x489ECC` (8 B), `UnitIsSeeable` `0x48A9EF` (59 B), `UnitsNearPoint` `0x4A1C55` (248 B), `BroadsideMuzzleEffect` `0x4CEBA1` (9 B), `BroadsideMuzzleEffectName` `0xBA1D6C` (24 B).
 
@@ -16849,6 +16861,7 @@ bool AddGrannySampleObserver(GrannySampleObserver observer, const char* who) {
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -17072,7 +17085,7 @@ struct Wagon {
 };
 
 std::unordered_map<std::int32_t, Wagon> g_wagons;  // unit ID -> its state (the nodes stay where they are)
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::int32_t g_last = -1;    // game time of the last update
 std::int32_t g_scan = 0;     // the next unit to look at
 
@@ -19625,7 +19638,7 @@ END
 
 Contract: [attackOrderApproach](../porting-to-another-dll.md#attackorderapproach).
 
-Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `IsAbstractIndex` `0x44CAC4` (70 B), `IsA` `0x44D7FA` (105 B), `RateLookupHead` `0x487C45` (16 B), `AttackTypeCovers` `0x488945` (24 B), `AttackForTarget` `0x489ECC` (8 B), `AttackUnitSeeable` `0x48A9EF` (8 B), `UnitLineOfSight` `0x4A1B04` (16 B), `AttackUnitsNear` `0x4A1C55` (8 B), `AttackPlanWorkRange` `0x4A8E30` (16 B), `AttackPlanDoWork` `0x4EFCB2` (16 B), `AttackPlanTargetAt` `0x4F8607` (16 B), `AutoScoutDoMove` `0x50E36A` (10 B), `AttackPlanDone` `0x9421EB` (16 B), `AttackPlanUpdate` `0x943ACD` (12 B), `AttackPlanUpdateSlot` `0xB866D8` (4 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -19714,6 +19727,7 @@ bool TurretMustTurn(const char* unit, const char* target);
 #include "../patch.h"
 #include "../turretunits.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace uhc {
@@ -19819,7 +19833,7 @@ struct Watch {
   std::int32_t stepUntil;  // the end of a straight step (kStep)
 };
 std::vector<Watch> g_watch;
-const char* g_watchWorld = nullptr;
+uhc::WorldRef g_watchWorld;
 // The targets handed out in the current game millisecond, by every ended order and every watched unit: a new pick
 // counts each as kSpreadPenalty metres farther, so units of several orders (one order per unit) spread too.
 std::vector<std::int32_t> g_chosen;
@@ -19843,7 +19857,7 @@ struct Follow {
   std::int32_t deadAt;  // when the target was first found dead (-1: alive)
 };
 std::vector<Follow> g_follow;
-const char* g_followWorld = nullptr;
+uhc::WorldRef g_followWorld;
 
 // A member still in its order's group move (state 0) that stands: the move ended before its range, or something stands in
 // its way (ResumeHalted).
@@ -19856,7 +19870,7 @@ struct Halted {
   std::int32_t tries;
 };
 std::vector<Halted> g_halted;
-const char* g_haltedWorld = nullptr;
+uhc::WorldRef g_haltedWorld;
 
 IdList g_found = {nullptr, 0, 0};  // FUN_004A1C55's output, reused
 
@@ -20679,7 +20693,7 @@ Outcome ApplyAttackOrderApproach(const Config& config) {
 
 Contract: [directionalAttack](../porting-to-another-dll.md#directionalattack).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `UnitById` `0x44CC6D` (58 B), `ProtoFlag` `0x45EE02` (53 B), `DirectionalLaunch` `0x4998A7` (10 B), `DirectionalLaunchCall` `0x49999E` (27 B), `DirectionalTakeDamage` `0x49C05A` (50 B), `UnitsNearPoint` `0x4A1C55` (248 B), `DirectionalTerrainHeight` `0x4C4E62` (56 B), `DirectionalMaxRangeCall` `0x5F8A4A` (12 B).
 
@@ -20734,6 +20748,7 @@ Sites: `UnitById` `0x44CC6D` (58 B), `ProtoFlag` `0x45EE02` (53 B), `Directional
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -20904,7 +20919,7 @@ struct Shot {
 std::map<std::int32_t, Shot> g_shots;  // by projectile unit ID
 std::int32_t g_resourceType = -1;
 IdList g_found = {nullptr, 0, 0};
-const char* g_tickWorld = nullptr;
+uhc::WorldRef g_tickWorld;
 std::uint32_t g_tickStep = 0;
 std::uint32_t g_tickTime = 0;
 
@@ -21906,7 +21921,7 @@ END
 
 Contract: [auraStacking](../porting-to-another-dll.md#aurastacking).
 
-Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`modifiers.h`](helpers.md#modifier-walk), [`unittypes.h`](helpers.md#extra-abstract-unit-types).
+Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`modifiers.h`](helpers.md#modifier-walk), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is).
 
 ### src/features/aurastacking.cpp
 
@@ -21952,6 +21967,7 @@ Besides the core helpers, it needs: [`actiontags.h`](helpers.md#action-tags), [`
 #include "../modifiers.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -21998,7 +22014,7 @@ struct Claim {
 
 std::map<ActionKey, Aura> g_auras;  // filled while the data loads, read-only after, but for the IDs
 std::unordered_map<std::uint64_t, Claim> g_claims;
-const char* g_claimWorld = nullptr;
+uhc::WorldRef g_claimWorld;
 bool g_log = false;
 int g_refusalLines = 0;
 int g_retiredLines = 0;
@@ -22232,7 +22248,7 @@ bool AuraClaim(const char* world, const char* tactics, std::int32_t proto, std::
 
 Contract: [veterancyBonus](../porting-to-another-dll.md#veterancybonus).
 
-Besides the core helpers, it needs: [`floatingtext.h`](helpers.md#floating-text), [`killobservers.h`](helpers.md#kill-observers), [`modifiers.h`](helpers.md#modifier-walk), [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitmodels.h`](helpers.md#models-on-a-unit), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`floatingtext.h`](helpers.md#floating-text), [`killobservers.h`](helpers.md#kill-observers), [`modifiers.h`](helpers.md#modifier-walk), [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unitmodels.h`](helpers.md#models-on-a-unit), [`unitpanel.h`](helpers.md#unit-panel-row-the-minimized-interface), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `CivById` `0x405C2E` (24 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7FA` (105 B), `SnareApply` `0x4DD22D` (130 B), `CivByName` `0x52D6FF` (28 B), `TechByName` `0x600BE1` (16 B), `TechActive` `0x94AF27` (51 B).
 
@@ -22321,6 +22337,7 @@ Sites: `CivById` `0x405C2E` (24 B), `UnitById` `0x44CC6D` (58 B), `IsA` `0x44D7F
 #include "../unitmodels.h"
 #include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 #include "../xmllist.h"
 
@@ -22446,7 +22463,7 @@ bool g_log = false;
 bool g_text = true;  // notext: no floating text at a new rank; the mark and the panel row stay
 bool g_anyTechRows = false;  // some row names a tech: the tech tick has work
 std::map<std::pair<std::int32_t, std::int32_t>, bool> g_techSeen;  // (player, tech ID): active at the last look
-const char* g_techWorld = nullptr;
+uhc::WorldRef g_techWorld;
 std::uint32_t g_nextTechLook = 0;
 int g_logLines = 0;
 
@@ -22457,7 +22474,7 @@ std::map<std::int32_t, std::int32_t> g_marked;  // by unit ID: the rank it shows
 std::vector<std::int32_t> g_pending;            // unit IDs whose mark may have changed
 bool g_noArt = false;
 bool g_scan = true;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_nextMark = 0;
 
@@ -23596,7 +23613,7 @@ bool Veterancy(const char* unit, std::wstring* out) {
 
 Contract: [killSpawn](../porting-to-another-dll.md#killspawn).
 
-Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`killobservers.h`](helpers.md#kill-observers), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`civtags.h`](helpers.md#civ-tags), [`killobservers.h`](helpers.md#kill-observers), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `CivById` `0x405C2E` (24 B), `SyncRandom` `0x407CE7` (64 B), `IsA` `0x44D7FA` (105 B), `PlayerProtoEntry` `0x45311B` (8 B), `CivOfPlayer` `0x4539D3` (16 B), `UnitCreate` `0x498ACC` (9 B), `KillSpawnPlace` `0x50703D` (12 B), `ProtoByName` `0x5A2346` (32 B), `EffectValueApply` `0x7F892A` (16 B).
 
@@ -23645,6 +23662,7 @@ Sites: `CivById` `0x405C2E` (24 B), `SyncRandom` `0x407CE7` (64 B), `IsA` `0x44D
 #include "../techsubtypes.h"
 #include "../unittypes.h"
 #include "../worldtick.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -23800,7 +23818,7 @@ struct Pending {
   float forward[3];
   float right[3];
   std::int32_t updates;  // world updates waited
-  const char* world;      // the world and its game time [world+108h] at the kill: a new or loaded game drops it
+  uhc::WorldRef world;    // the world and its game time [world+108h] at the kill: a new or loaded game drops it
   std::uint32_t time;
 };
 std::vector<Pending> g_pending;  // filled by the kills, emptied by the ticks after them
@@ -24126,8 +24144,9 @@ void OnKill(char* attacker, char* attackerPlayer, std::int32_t attackerProto, ch
     pending.forward[i] = Field<float>(victim, 0x20 + 4 * i);
     pending.right[i] = Field<float>(victim, 0x38 + 4 * i);
   }
-  pending.world = GameField(0x13C);
-  pending.time = pending.world == nullptr ? 0 : Field<std::uint32_t>(pending.world, 0x108);
+  const char* world = GameField(0x13C);
+  pending.world = world;
+  pending.time = world == nullptr ? 0 : Field<std::uint32_t>(world, 0x108);
   g_pending.push_back(pending);
   LogLine(L"killSpawn: unit %d (%hs) of player %d killed unit %d (%hs): chance %d %%, roll %d, pick %d of %d: %hs",
           killer, ProtoName(copy), pending.player, victimId, ProtoName(victimProto), percent, roll, pickRoll,
@@ -25205,7 +25224,7 @@ END
 
 Contract: [lowHitpointHeal](../porting-to-another-dll.md#lowhitpointheal).
 
-Besides the core helpers, it needs: [`hploss.h`](helpers.md#hit-point-losses), [`killobservers.h`](helpers.md#kill-observers), [`protoswitch.h`](helpers.md#onoff-switch-of-a-passive-ability), [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`hploss.h`](helpers.md#hit-point-losses), [`killobservers.h`](helpers.md#kill-observers), [`protoswitch.h`](helpers.md#onoff-switch-of-a-passive-ability), [`prototags.h`](helpers.md#proto-tags), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `XmlText` `0x402733` (9 B), `IsBuilt` `0x44DDB4` (31 B), `MaxHitpointsGetter` `0x480408` (38 B), `HpSetter` `0x4820A1` (34 B), `OverhealAddEntry` `0x4823A3` (10 B), `KnockoutTest` `0x4B51CB` (32 B), `XmlAttribute` `0x598F37` (16 B), `EffectValueApply` `0x7F892A` (16 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -25269,6 +25288,7 @@ Sites: `XmlText` `0x402733` (9 B), `IsBuilt` `0x44DDB4` (31 B), `MaxHitpointsGet
 #include "../transformcalls.h"
 #include "../unitinfo.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" float UhcOverhealReferenceOf(const char* unit);  // overheal_hooks.asm, cdecl
@@ -25321,7 +25341,7 @@ bool g_applied = false;
 std::vector<std::array<std::uint32_t, 3>> g_kept;  // the markers of the units inside a transform, innermost last
 std::set<std::int32_t> g_noted;  // unit IDs to look at after the step
 bool g_walk = false;             // look at every unit after the step: a tech turned the ability on
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_log = false;
@@ -25817,7 +25837,7 @@ bool LowHitpointHeal(const char* unit, std::wstring* out) {
 
 Contract: [passiveAbilities](../porting-to-another-dll.md#passiveabilities).
 
-Besides the core helpers, it needs: [`deathobservers.h`](helpers.md#death-observers), [`hploss.h`](helpers.md#hit-point-losses), [`killobservers.h`](helpers.md#kill-observers), [`modifiers.h`](helpers.md#modifier-walk), [`prototags.h`](helpers.md#proto-tags), [`rofreads.h`](helpers.md#rof-reads), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`deathobservers.h`](helpers.md#death-observers), [`hploss.h`](helpers.md#hit-point-losses), [`killobservers.h`](helpers.md#kill-observers), [`modifiers.h`](helpers.md#modifier-walk), [`prototags.h`](helpers.md#proto-tags), [`rofreads.h`](helpers.md#rof-reads), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`transformcalls.h`](helpers.md#transform-calls), [`unitinfo.h`](helpers.md#unit-info-for-the-panels), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `BStringFree` `0x4010CA` (31 B), `XmlText` `0x402733` (9 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `MaxHitpointsGetter` `0x480408` (38 B), `HpSetter` `0x4820A1` (34 B), `OverhealAddEntry` `0x4823A3` (10 B), `SetLifespanArm` `0x48DCB9` (40 B), `ArmorGetterCall` `0x49B146` (5 B), `ArmorGetterHead` `0x49B323` (12 B), `UnitsNearPoint` `0x4A1C55` (248 B), `KnockoutTest` `0x4B51CB` (32 B), `DetonationAreaHead` `0x4C9D89` (10 B), `TerrainImpact` `0x4CB11C` (21 B), `SnareApply` `0x4DD22D` (130 B), `BStringFromId` `0x58EA52` (25 B), `ImpactEffectByName` `0x58F017` (12 B), `XmlAttribute` `0x598F37` (16 B), `ProtoByName` `0x5A2346` (32 B), `EffectValueApply` `0x7F892A` (16 B), `RemoveModifier` `0x9C05B8` (16 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -25883,6 +25903,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `XmlText` `0x402733` (9 B), `IsA` `0x44D
 #include "../transformcalls.h"
 #include "../unitinfo.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" float UhcOverhealReferenceOf(const char* unit);  // overheal_hooks.asm, cdecl
@@ -26038,7 +26059,7 @@ std::set<std::int32_t> g_mourners;      // unit IDs with an on="allyDeath" abili
 // times: the end is looked for then, not at every step.
 std::map<std::int32_t, std::uint32_t> g_spread;
 std::uint32_t g_spreadNext = 0xFFFFFFFF;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::uint32_t g_nextSlice = 0;
@@ -27076,7 +27097,7 @@ bool Passives(const char* unit, std::wstring* out) {
 
 Contract: [movingAttack](../porting-to-another-dll.md#movingattack).
 
-Besides the core helpers, it needs: [`protoswitch.h`](helpers.md#onoff-switch-of-a-passive-ability), [`prototags.h`](helpers.md#proto-tags), [`rofreads.h`](helpers.md#rof-reads), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`protoswitch.h`](helpers.md#onoff-switch-of-a-passive-ability), [`prototags.h`](helpers.md#proto-tags), [`rofreads.h`](helpers.md#rof-reads), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `XmlText` `0x402733` (9 B), `MovingAttackNameToAnim` `0x421C0D` (13 B), `MovingAttackAnimation` `0x4226D6` (13 B), `MovingAttackClipLength` `0x422CAD` (15 B), `MovingAttackShownLength` `0x4234B7` (13 B), `TowTurnShowPart` `0x4264C3` (12 B), `MovingAttackPlayEffect` `0x4828E6` (15 B), `MovingAttackLaunchOffset` `0x484564` (17 B), `UnitIsSeeable` `0x48A9EF` (59 B), `RofDelay` `0x48FA69` (42 B), `ShotsLaunch` `0x499422` (29 B), `UnitsNearPoint` `0x4A1C55` (248 B), `MovingAttackPlaySound` `0x4AA24C` (14 B), `XmlAttribute` `0x598F37` (16 B), `EffectValueApply` `0x7F892A` (16 B).
 
@@ -27143,6 +27164,7 @@ Sites: `BStringFree` `0x4010CA` (31 B), `BStringFromWide` `0x401A12` (40 B), `Xm
 #include "../rofreads.h"
 #include "../techsubtypes.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -27263,7 +27285,7 @@ struct Gesture {  // a rider that shows its attack while its horse walks
   bool fired;
 };
 std::vector<Gesture> g_gestures;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_nextSlice = 0;
 bool g_log = false;
 unsigned g_lines = 0;
@@ -27910,7 +27932,7 @@ Outcome ApplyMovingAttack(const Config& config) {
 
 Contract: [detonationDeath](../porting-to-another-dll.md#detonationdeath).
 
-Besides the core helpers, it needs: [`deathobservers.h`](helpers.md#death-observers), [`hploss.h`](helpers.md#hit-point-losses), [`prototags.h`](helpers.md#proto-tags), [`researchend.h`](helpers.md#research-end), [`techtags.h`](helpers.md#tech-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`deathobservers.h`](helpers.md#death-observers), [`hploss.h`](helpers.md#hit-point-losses), [`prototags.h`](helpers.md#proto-tags), [`researchend.h`](helpers.md#research-end), [`techtags.h`](helpers.md#tech-tags), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `MaxHitpointsGetter` `0x480408` (38 B), `HpSetter` `0x4820A1` (34 B), `OverhealAddEntry` `0x4823A3` (10 B), `DetonationTakeDamageHp` `0x49B822` (5 B), `KillQueueAsk` `0x4B4DC2` (8 B), `KnockoutTest` `0x4B51CB` (32 B), `DetonationAreaHead` `0x4C9D89` (10 B), `TerrainImpact` `0x4CB11C` (21 B), `ImpactEffectByName` `0x58F017` (12 B), `DeleteCommandRegister` `0x7CCF89` (3 B), `DeleteCommandFlags` `0x7CD002` (12 B), `DeleteSetHpCall` `0x7CD0CF` (5 B), `DeleteKillCall` `0x7CD0DC` (5 B), `UnitAliveSlot` `0xB9355C` (4 B).
 
@@ -28004,6 +28026,7 @@ Sites: `MaxHitpointsGetter` `0x480408` (38 B), `HpSetter` `0x4820A1` (34 B), `Ov
 #include "../takedamage.h"
 #include "../techtags.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -28089,7 +28112,7 @@ std::set<std::int32_t> g_triggerKills;  // the same for a trigger's Kill
 std::set<std::int32_t> g_byTech;      // unit IDs whose kill a tech of their own asked
 std::set<std::int32_t> g_asked;       // unit IDs whose kill the threshold asked, until the handler runs
 std::map<std::int32_t, Decay> g_decay;  // by unit ID
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 

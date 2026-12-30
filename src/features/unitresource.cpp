@@ -55,6 +55,7 @@
 #include "../unitpanel.h"
 #include "../unitmodels.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -191,7 +192,7 @@ struct RingUser {
 std::map<AuraKey, Rings> g_rings;           // by aura
 std::map<RingUser, std::int32_t> g_ringUsers;  // the auras holding a model on a unit
 std::vector<std::int32_t> g_ringTargets;        // the targets of the update that is running
-const char* g_ringWorld = nullptr;
+uhc::WorldRef g_ringWorld;
 std::uint32_t g_ringTime = 0;
 std::uint32_t g_nextRingSweep = 0;
 bool g_ringModelWarned = false;

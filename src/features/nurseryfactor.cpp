@@ -101,6 +101,7 @@
 #include "../unitinfo.h"
 #include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" void UhcNurseryCmdHook();
@@ -291,7 +292,7 @@ struct Entry {
   std::int32_t unit;
 };
 std::vector<Entry> g_entries;  // garrison entries into a tagged building, for the next world tick
-const char* g_entriesWorld = nullptr;
+uhc::WorldRef g_entriesWorld;
 
 struct Shipment {
   std::int32_t shipped;  // the proto FreeHomeCityUnit ships
@@ -302,7 +303,7 @@ std::vector<Shipment> g_shipments;  // the effects' field +10h is an index; each
 // It is never cleared: a loaded game reads the protos again (ForgetOnDataLoad) but not the techtree, whose effects
 // keep their indices (as garrisonConvert's g_effects).
 
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::int32_t g_cursor = 0;

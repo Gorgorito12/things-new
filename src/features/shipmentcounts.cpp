@@ -42,6 +42,7 @@
 #include "../savedmarkers.h"
 #include "../syscalls.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -101,7 +102,7 @@ struct PlayerState {
 
 bool g_log = false;
 int g_lines = 0;
-const char* g_world = nullptr;  // the world the counts belong to
+uhc::WorldRef g_world;  // the world the counts belong to
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 PlayerState g_state[kPlayers];

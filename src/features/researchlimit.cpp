@@ -58,6 +58,7 @@
 #include "../techflags.h"
 #include "../techrollover.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace {
@@ -110,7 +111,7 @@ struct Pending {
   std::int32_t lastCount = 0;  // the count byte when `pending` was last brought up to date
 };
 std::map<std::pair<std::int32_t, std::int32_t>, Pending> g_pending;
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 

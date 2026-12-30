@@ -45,6 +45,7 @@
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" void UhcNbfCreatedHook();
@@ -191,7 +192,7 @@ std::set<std::int32_t> g_granted[kPlayers];  // the effects (field +10h) that ga
 std::map<std::int32_t, std::int32_t> g_free;  // a foundation a free build paid for -> its player
 bool g_dirty[kPlayers] = {};
 std::int32_t g_carrier[kPlayers];
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 bool g_refundingFree = false;  // the refund that runs now is a free foundation's

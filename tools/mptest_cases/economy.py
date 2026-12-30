@@ -208,7 +208,10 @@ def sheep_stay(run):
     """Drawn in at one place, fattened at another 45 m away: stock walks them back to the first."""
     nomad = run.units("Nomad", run.me)
     run.need(nomad, "the Nomad lives")
-    away = [apart((u[4], u[6]), (nomad[0][4], nomad[0][6])) for u in run.units("Sheep", run.me)]
+    # The map scatters them: one that stands out of the nomad's reach never joins him, and never moves.
+    joined = [u for u in run.units("Sheep", run.me) if apart((u[4], u[6]), spot(run, u[0], "start")) > 1]
+    run.need(len(joined) > 1, f"{len(joined)} sheep joined the Nomad")
+    away = [apart((u[4], u[6]), (nomad[0][4], nomad[0][6])) for u in joined]
     moved = apart((nomad[0][4], nomad[0][6]), spot(run, nomad[0][0], "start"))
     run.need(moved > 30, f"the Nomad walked {moved:.0f} m")
     text = run.need(away and max(away) < 20, "the sheep stand " + ", ".join(f"{d:.0f}" for d in away) + " m from the Nomad")

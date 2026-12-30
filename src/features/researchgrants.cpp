@@ -66,6 +66,7 @@
 #include "../techsubtypes.h"
 #include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 extern "C" {
@@ -137,7 +138,7 @@ std::set<std::int32_t> g_units;  // unit IDs of tagged protos, in ID order: the 
 std::map<std::pair<std::int32_t, std::int32_t>, float> g_timed;  // (researching unit ID, tech ID) -> factor
 std::vector<std::pair<std::int32_t, std::int32_t>> g_timedChanged;  // whose marker the next tick writes
 
-const char* g_world = nullptr;
+uhc::WorldRef g_world;
 std::uint32_t g_lastTime = 0;
 std::uint32_t g_lastStep = 0;
 std::int32_t g_cursor = 0;

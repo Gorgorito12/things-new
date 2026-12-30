@@ -35,6 +35,7 @@
 #include "../patch.h"
 
 #include "../civtags.h"
+#include "../worldref.h"
 
 namespace uhc {
 bool FirstTcProtoHookInstalled();  // features/startingtc.cpp
@@ -133,7 +134,7 @@ bool g_log = false;
 
 // Log lines that a state repeats every update are written once per game.
 std::set<std::tuple<int, std::int32_t, std::int32_t>> g_logged;  // kind, player, unit or civ
-const char* g_logWorld = nullptr;
+uhc::WorldRef g_logWorld;
 std::uint32_t g_logStep = 0;
 
 bool FirstTime(int kind, std::int32_t player, std::int32_t what) {

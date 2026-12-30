@@ -30,6 +30,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../techsubtypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -57,7 +58,7 @@ struct State {
 };
 
 std::map<std::pair<std::int32_t, std::int32_t>, State> g_states;
-const char* g_lastWorld = nullptr;
+uhc::WorldRef g_lastWorld;
 std::uint32_t g_lastStep = 0;
 bool g_inLoadPass = false;
 

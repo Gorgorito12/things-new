@@ -58,6 +58,7 @@
 #include "../patch.h"
 #include "../turretunits.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 #include "../worldtick.h"
 
 namespace uhc {
@@ -163,7 +164,7 @@ struct Watch {
   std::int32_t stepUntil;  // the end of a straight step (kStep)
 };
 std::vector<Watch> g_watch;
-const char* g_watchWorld = nullptr;
+uhc::WorldRef g_watchWorld;
 // The targets handed out in the current game millisecond, by every ended order and every watched unit: a new pick
 // counts each as kSpreadPenalty metres farther, so units of several orders (one order per unit) spread too.
 std::vector<std::int32_t> g_chosen;
@@ -187,7 +188,7 @@ struct Follow {
   std::int32_t deadAt;  // when the target was first found dead (-1: alive)
 };
 std::vector<Follow> g_follow;
-const char* g_followWorld = nullptr;
+uhc::WorldRef g_followWorld;
 
 // A member still in its order's group move (state 0) that stands: the move ended before its range, or something stands in
 // its way (ResumeHalted).
@@ -200,7 +201,7 @@ struct Halted {
   std::int32_t tries;
 };
 std::vector<Halted> g_halted;
-const char* g_haltedWorld = nullptr;
+uhc::WorldRef g_haltedWorld;
 
 IdList g_found = {nullptr, 0, 0};  // FUN_004A1C55's output, reused
 
