@@ -802,7 +802,8 @@ def banner(run):
 
 
 WINDOWS = Case(
-    "techs-windows", {"removeFameRestriction": "", "customRevolutionBanners": ""}, ["size=120", *side("me"), *side("op"), *grant("me"), *grant("op")],
+    "techs-windows", {"removeFameRestriction": "", "customRevolutionBanners": ""}, ["size=120", *side("me"), *side("op"), *grant("me"), *grant("op"),
+    "at2=Set Tech Status;PlayerID={op};TechID=tech:Industrialize;Status=2", "at3=Set Tech Status;PlayerID={op};TechID=tech:XPRevolutionWOLAlgeria;Status=1"],
     {"removeFameRestriction": lambda run: mine(run, r"hook reached: removeFameRestriction costs"),
      "customRevolutionBanners": banner},
     secs=24, bare=True, setup="uhc", extra=WOL, age=3,
