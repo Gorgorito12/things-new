@@ -17513,8 +17513,9 @@ key of ours is needed, and only the Spanish civilization changes.
   behind the palace too, where no camera sees them, and come back. They keep to the cobbles, never on a pavement, bend between
   the horse and the carriage, and stop now and then. The car of the horse tram has 226 triangles
   and a brougham's 260, a hansom's 210, all with their part of the reins; the electric tram's car has 244. With horses, drivers and
-  passengers they are 2,222, 869, 819 and 1,268.
-- **The people aboard are townspeople of the game** with fewer triangles: six on the horse tram's upper deck, and a driver and six
+  passengers they are 1,822, 869, 819 and 1,268.
+- **The people aboard are townspeople of the game** with fewer triangles: four on the horse tram's upper deck, two on each side of the bench (six until
+  2026-12-30; JTMaston asked for two fewer), and a driver and six
   passengers behind the open windows of the electric one, without the parts that the car hides.
 - **Their drivers:** the coachmen hold flat leather reins that follow the horse's head, and the horse tram's driver one pair for each
   horse. All of them carry a whip, 92 triangles, and crack it every 8 seconds while they move. The crack is inside the driving clip:

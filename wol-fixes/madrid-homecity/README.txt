@@ -62,7 +62,7 @@ A Spanish home city that already exists shows Madrid too, and keeps the name its
 Files it adds or changes:
   art\homecity\WoL\Spanish\     193 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are
-  art\homecity\WoL\western\     77 new files: the vehicles, their horses, drivers and passengers, for any western city.
+  art\homecity\WoL\western\     72 new files: the vehicles, their horses, drivers and passengers, for any western city.
                                 The clips that carry them along Madrid's streets are among Madrid's own files
   data\homecity\                4 new scripts: madrid_city.xs moves the vehicles, and the other three belong to units
   data\homecityspanish.xml      the city's scene, its script (madrid_city, no longer generic_city), its walkable mesh, the five
@@ -79,7 +79,7 @@ cathedral, props or cameras keep them.
 Drawing cost
 ------------
 62,800 triangles with the tram's rails (65,700 with the Fernandinas), against 60,133 of Seville. The
-vehicles with their horses and people come on top while they are in the city: 2,222 the horse tram, 1,268 the electric one
+vehicles with their horses and people come on top while they are in the city: 1,822 the horse tram, 1,268 the electric one
 and 1,332 its line, 869 a brougham and 819 the hansom.
 Frames a second on the test PC, the mean of three starts each, from the gate's camera (from the palace's): 448 (436) before
 the vehicles, 413 (395) with the horse tram and the broughams, 388 (368) with the electric tram, its line and the hansom. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices

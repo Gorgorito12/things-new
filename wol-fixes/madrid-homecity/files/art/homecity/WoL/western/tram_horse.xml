@@ -3,9 +3,7 @@
 <animfile>
   <definebone>bone_attach_passenger_1</definebone>
   <definebone>bone_attach_passenger_2</definebone>
-  <definebone>bone_attach_passenger_3</definebone>
   <definebone>bone_attach_passenger_4</definebone>
-  <definebone>bone_attach_passenger_5</definebone>
   <definebone>bone_attach_passenger_6</definebone>
   <definebone>bone_attach_driver</definebone>
   <definebone>bone_attach_horse_a</definebone>
@@ -18,17 +16,9 @@
     <component>western_passenger_2</component>
     <include>homecity\WoL\western\western_passenger_2.xml</include>
   </attachment>
-  <attachment>western_passenger_3
-    <component>western_passenger_3</component>
-    <include>homecity\WoL\western\western_passenger_3.xml</include>
-  </attachment>
   <attachment>western_passenger_4
     <component>western_passenger_4</component>
     <include>homecity\WoL\western\western_passenger_4.xml</include>
-  </attachment>
-  <attachment>western_passenger_5
-    <component>western_passenger_5</component>
-    <include>homecity\WoL\western\western_passenger_5.xml</include>
   </attachment>
   <attachment>western_passenger_6
     <component>western_passenger_6</component>
@@ -54,9 +44,7 @@
     <component>tram_horse</component>
     <attach a="western_passenger_1" frombone="" tobone="bone_attach_passenger_1" syncanims="1"/>
     <attach a="western_passenger_2" frombone="" tobone="bone_attach_passenger_2" syncanims="1"/>
-    <attach a="western_passenger_3" frombone="" tobone="bone_attach_passenger_3" syncanims="1"/>
     <attach a="western_passenger_4" frombone="" tobone="bone_attach_passenger_4" syncanims="1"/>
-    <attach a="western_passenger_5" frombone="" tobone="bone_attach_passenger_5" syncanims="1"/>
     <attach a="western_passenger_6" frombone="" tobone="bone_attach_passenger_6" syncanims="1"/>
     <attach a="western_coachman_standing" frombone="" tobone="bone_attach_driver" syncanims="1"/>
     <attach a="western_horse_reins" frombone="" tobone="bone_attach_horse_a" syncanims="1"/>
@@ -69,9 +57,7 @@
     <component>tram_horse</component>
     <attach a="western_passenger_1" frombone="" tobone="bone_attach_passenger_1" syncanims="1"/>
     <attach a="western_passenger_2" frombone="" tobone="bone_attach_passenger_2" syncanims="1"/>
-    <attach a="western_passenger_3" frombone="" tobone="bone_attach_passenger_3" syncanims="1"/>
     <attach a="western_passenger_4" frombone="" tobone="bone_attach_passenger_4" syncanims="1"/>
-    <attach a="western_passenger_5" frombone="" tobone="bone_attach_passenger_5" syncanims="1"/>
     <attach a="western_passenger_6" frombone="" tobone="bone_attach_passenger_6" syncanims="1"/>
     <attach a="western_coachman_standing" frombone="" tobone="bone_attach_driver" syncanims="1"/>
     <attach a="western_horse_reins" frombone="" tobone="bone_attach_horse_a" syncanims="1"/>
@@ -84,9 +70,7 @@
     <component>tram_horse</component>
     <attach a="western_passenger_1" frombone="" tobone="bone_attach_passenger_1" syncanims="1"/>
     <attach a="western_passenger_2" frombone="" tobone="bone_attach_passenger_2" syncanims="1"/>
-    <attach a="western_passenger_3" frombone="" tobone="bone_attach_passenger_3" syncanims="1"/>
     <attach a="western_passenger_4" frombone="" tobone="bone_attach_passenger_4" syncanims="1"/>
-    <attach a="western_passenger_5" frombone="" tobone="bone_attach_passenger_5" syncanims="1"/>
     <attach a="western_passenger_6" frombone="" tobone="bone_attach_passenger_6" syncanims="1"/>
     <attach a="western_coachman_standing" frombone="" tobone="bone_attach_driver" syncanims="1"/>
     <attach a="western_horse_reins" frombone="" tobone="bone_attach_horse_a" syncanims="1"/>
