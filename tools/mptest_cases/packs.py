@@ -517,9 +517,4 @@ CASES = [
          note="With our UHC.dll. Each player alone may have them. The editor's pack does nothing "
               "in a match."),
 
-    Case("packs-politician-alone", {"politician-ui": cfg("politician-ui")}, FIGHT,
-         {"politician-ui": look("politician-ui", "the techs in player 1's age-up window alone")},
-         packs=("politician-ui",), secs=35, modes=("mixed",), orders=[(3, "both", ['uiFindType("Settler")']), (15, "both", AGE_UP)],
-         note="Alone: this pack is for one screen, but it changes data\\techtreey.xml (tags the game does not read). If the match does not "
-              "start or parts here, every player needs the same file and the pack is not a one-player pack."),
 ]

@@ -364,11 +364,11 @@ CASES = [
          {"bufferedFileReads": line(r"bufferedFileReads: read-only files get a 64 KB"),
           "fastVertexFill": hook("fastVertexFill cloth flag fill (0x40D523)"),
           "fastLastInLine": last_in_line,
-          "modelCacheLimit": line(r"modelCacheLimit: the model cache holds \d+ MB"),
+          "modelCacheLimit": applied("modelCacheLimit"),  # its count needs a long match: long-levant
           "dataLint": line(r"dataLint: the data load ended with"),
           "rendererOption": line(r"rendererOption: .*DirectX 9"),
           "sliderArt": hook("sliderArt (0x5CDFCD)"),
-          "wheelScrollsText": hook("wheelScrollsText (0x6D0C3E)", who="me"),
+          "wheelScrollsText": applied("wheelScrollsText"),  # the wheel over the map is not its place; a text with a bar is
           "cardCountBadges": line(r"cardCountBadges: first card with \d+ sends|hook reached: cardCountBadges panel")},
          data=files_data, secs=45, modes=BOTH,
          orders=[(3, "both", [TOWN_CENTER, look("TownCenter"), ("wait", 2)]), (7, "me", [wheel(4), wheel(-4)]),

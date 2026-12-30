@@ -581,7 +581,7 @@ CANNON_LOOKS = Case(
      "hideInactiveMode": lambda run: drawn(run, "hook reached: hideInactiveMode")},
     orders=[(3, "me", [command(PANZER, 'unitSetTactic("Bombard")')]), (10, "me", [command(PANZER, 'unitSetTactic("Limber")')]),
             (17, "me", march(PANZER, 0)), (21, "me", march(PANZER, 1)), (27, "me", [command(of("Cohete"))])],
-    secs=32, snaps=(9, 16, 20, 25), modes=("mixed", "on"), packs=("armoured-cannon", "shoulder-rockets"),
+    secs=32, snaps=(9, 16, 20, 25), modes=("mixed", "on"), packs=("armoured-cannon", "shoulder-rockets"), packs_in_control=True,
     extra=["towTurn Fahrpanzer 70 2.33", "hitchToMove Fahrpanzer"],
     note="towBend also writes a unit's walk (towbend.cpp:143-157), so `mixed` is what tells whether it only draws.")
 

@@ -1300,22 +1300,42 @@ def prepare(pairs):
 def results(argv):
     cases, runs = load_cases(), {}
     for path in OUT.glob("*/*/result.json"):
-        r = json.loads(path.read_text(encoding="utf-8"))
-        runs[r["case"], r["mode"]] = r
-    rows = []
+        if not path.parts[-3].startswith("_"):  # set aside by hand: runs that were not judged
+            r = json.loads(path.read_text(encoding="utf-8"))
+            runs[r["case"], r["mode"]] = r
+    modes = {"on": "Both players", "swap": "Roles changed", "mixed": "One player only", "off": "Without it", "more": "Other runs"}
+    words = {"works": "works", "absent, as it must": "no effect", "not in this copy, as it must": "no effect"}
+    rows, notes = [], []
     for case in cases.values():
+        if case.name.startswith(("probe", "harness")):
+            continue
+        more = [m for m in ("again", "restore", "reload", "drop", "replay") if (case.name, m) in runs]
+        if case.note:
+            notes.append((case.name, " ".join(case.note.split())))
         for key in case.keys:
-            cells = []
-            for mode in (*case.modes, *(m for m in ("again", "restore", "reload", "drop", "replay") if (case.name, m) in runs)):
+            cells, seen = dict.fromkeys(modes, ""), ""
+            for mode in (*case.modes, *more):
                 r = runs.get((case.name, mode))
+                verdict, found = r["keys"].get(key, ("", ""))[:2] if r else ("", "")
                 sync = "not run" if not r else ("error" if r["error"] else "OUT OF SYNC" if r["out of sync"] else
-                                                f"{len(r['diffs'])} differences" if r["diffs"] else "in sync")
-                cells.append(f"{mode}: {sync}" + (f", {r['keys'][key][0]}" if r and key in r["keys"] else ""))
-            rows.append((key, case.setup, case.name, "; ".join(cells)))
-    rows.sort(key=lambda r: r[0].lower())
-    text = "| Key | DLL | Case | Verdict |\n|---|---|---|---|\n" + "".join(f"| `{a}` | {b} | {c} | {d} |\n" for a, b, c, d in rows)
-    if "--md" in argv:
-        pathlib.Path(argv[argv.index("--md") + 1]).write_text(text, encoding="utf-8")
+                                                f"{len(r['diffs'])} differences" if r["diffs"] else "in step")
+                text = sync + (f", {words.get(verdict, verdict)}" if verdict else "")
+                if mode in more:
+                    cells["more"] += ("; " if cells["more"] else "") + f"{mode}: {text}"
+                else:
+                    cells[mode] = text
+                if verdict == "works" and (not seen or mode == "on"):
+                    seen = re.sub(r"[A-Z]:\\[^|]*\\(?=AI4|RM4|engine-ext|Startup)", "", " ".join(found.split())).replace("|", "/")
+            rows.append((key, {"ext": "beside WoL's", "uhc": "ours alone"}.get(case.setup, case.setup), case.name, *cells.values(),
+                         seen if len(seen) < 180 else seen[:177] + "..."))
+    rows.sort(key=lambda r: (r[0].lower(), r[2]))
+    text = "| Key or pack | DLL | Case | " + " | ".join(modes.values()) + " | What was seen |\n" + "|---" * 9 + "|\n"
+    text += "".join("| " + " | ".join((f"`{r[0]}`", *r[1:])) + " |\n" for r in rows)
+    text += "\n## What each case plays\n\n" + "".join(f"- `{name}`: {note}\n" for name, note in sorted(notes))
+    if argv and argv[0]:  # the file keeps what it says above the mark
+        path, mark = pathlib.Path(argv[0]), "<!-- results: written by mptest.py results --md -->\n"
+        head = path.read_text(encoding="utf-8").split(mark)[0] if path.is_file() else ""
+        path.write_text(head + mark + "\n" + text, encoding="utf-8")
     else:
         sys.stdout.reconfigure(encoding="utf-8")
         print(text)
@@ -1393,7 +1413,7 @@ def main(argv):
     if argv[0] == "clean":
         return clean([int(p) for p in opts["--pairs"].split(",")])
     if argv[0] == "results":
-        return results(argv)
+        return results([opts["--md"]])
     cases = load_cases()
     picked = chosen(names, cases)
     if argv[0] == "list":
