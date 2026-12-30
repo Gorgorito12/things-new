@@ -119,7 +119,7 @@ def fan(run, copy):
     hero = next(i for i, u in sorted(units.items()) if u[0] == "Explorer" and u[1] == copy.player)
     foe = min((i for i, u in units.items() if u[0] == "OutlawPistol"),
               key=lambda i: math.dist(units[i][3:6], units[hero][3:6]))
-    return [f"uiLookAtAndSelectUnit({hero})", f"ability(99, {hero}, true)", f"uiLookAtUnit({foe})", ("wait", 1), ("click", 958, 511)]
+    return [f"uiLookAtAndSelectUnit({hero})", f"ability(99, {hero}, true)", f"uiLookAtUnit({foe})", ("wait", 0.4), ("click", 958, 511)]
 
 
 TOWN_CENTER = 'uiFindType("TownCenter")'
@@ -198,7 +198,7 @@ def guerrilla(run):
 
 
 def fanned(run):
-    dead = 6 - len(run.units("OutlawPistol", 0, 0))
+    dead = 6 - sum(u[3] > 0 for u in run.units("OutlawPistol", 0, 0))  # a body lies there with no hit points
     run.need(dead >= 4, f"{dead} of 6 guardians dead after one use")
     return f"{dead} of 6 guardians dead after one use; {run.reached('powerShots')}"
 
@@ -362,18 +362,18 @@ CASES = [
               "that for both players. The ravens of both scout from birth, and a minute gives a difference time to show."),
 
     Case("packs-special-transforms", {"special-transforms": cfg("special-transforms", "transformChecks log")},
-         ["size=160", "p{me}=AFRICANyouth*2@0.3,0.7", "p{me}=africanGunpowderKraal*1@0.35,0.65", "p{op}=Hussar*2@0.7,0.3",
+         ["size=200", "p{me}=AFRICANyouth*2@0.3,0.7", "p{me}=africanGunpowderKraal*1@0.35,0.65", "p{op}=Hussar*2@0.7,0.3",
           "at2=Grant Resources;PlayerID={me};ResName=Food;Amount=1000", "at2=Grant Resources;PlayerID={me};ResName=Gold;Amount=1000"],
          {"special-transforms": matures}, packs=("special-transforms",), snaps=(12,), secs=42, civs=("Zulu", "British"), age=2,
          orders=[(6, "me", [own("AFRICANyouth", 'uiTransformSelectedUnit("AFRICANaskariMATURING")')])],
-         note="With its optional key transformChecks, whose build limit is a rule. The map is 160 m: the kraal's rule wants the enemy's "
+         note="With its optional key transformChecks, whose build limit is a rule. The map is 200 m: the kraal's rule wants the enemy's "
               "first Town Center 65 m away."),
 
     Case("packs-me-herdables", {"me-herdables": cfg("me-herdables")},
-         ["size=120", "p{me}=Nomad*1@0.3,0.7", "p{me}=Sheep*4@0.33,0.74", "p{op}=Hussar*2@0.7,0.3",
+         ["size=120", "p{me}=Nomad*1@0.3,0.7", "p{me}=Sheep*4@0.31,0.73", "p{op}=Hussar*2@0.88,0.12", "at2=Unit Work;SrcObject=g1;DstObject=g0.0",
           "at12=Move To Point;SrcObject=g0.0;DstPoint=pt:0.6,0.4"],
          {"me-herdables": herd}, packs=("me-herdables",), secs=40, civs=("Persians", "British"),
-         note="The sheep gather from the nomad and follow him."),
+         note="The sheep, ordered to the nomad, gather from him and follow him. Without the pack the game refuses the order."),
 
     Case("packs-faith", {"faith": cfg("faith")},
          ["size=150", "p{me}=Church*1@0.3,0.7", "p{me}=Settler*4@0.37,0.63", "p{op}=Church*1@0.7,0.3", "p{op}=Settler*2@0.63,0.37",
@@ -405,7 +405,7 @@ CASES = [
     Case("packs-guerrilla", {"guerrilla": cfg("guerrilla"), "building-bones": cfg("building-bones"),
                              "art-dmg-bones-20261123": cfg("art-dmg-bones-20261123")},
          ["size=120", "p{me}=Barracks*1@0.34,0.66", "p{me}=Stable*1@0.26,0.54", "p{op}=Pikeman*8@0.43,0.6", "p{op}=Pikeman*8@0.35,0.48",
-          "p{me}=RoyalCourt*1@0.6,0.74", "p{me}=Gunsmith*1@0.72,0.52", "p{me}=Mahalla*1@0.6,0.28", "p{me}=Market*1@0.44,0.86",
+          "p{me}=RoyalCourt*1@0.6,0.74", "p{me}=Gunsmith*1@0.72,0.52", "p{me}=Mahalla*1@0.6,0.28", "p{me}=Market*1@0.44,0.86", "p{me}=Settler*2@0.88,0.88",
           "at3=Damage Unit Percent;SrcObject=g0.0;DamagePct=95", "at3=Damage Unit Percent;SrcObject=g1.0;DamagePct=95",
           "at4=Unit Work;SrcObject=g2;DstObject=g0.0", "at4=Unit Work;SrcObject=g3;DstObject=g1.0",
           *[f"at5=Damage Unit Percent;SrcObject=g{g}.0;DamagePct=70" for g in (4, 5, 6, 7)],
@@ -425,7 +425,7 @@ CASES = [
           *[f"at1=Unit Create;PlayerID={{me}};ProtoName=WoLCubanTent{n};Location=pt:{x},{z};Heading=0"
             for n, x, z in (("Stable", 0.3, 0.7), ("Barracks", 0.24, 0.6), ("House", 0.36, 0.78))],
           *[f"at2=Grant Resources;PlayerID={{me}};ResName={r};Amount=2000" for r in ("Food", "Wood", "Gold")],
-          "p{me}=FoodFactory*1@0.76,0.52", "p{me}=WoodFactory*1@0.6,0.76", "p{me}=GoldFactory*1@0.6,0.22",
+          "p{me}=FoodFactory*1@0.76,0.52", "p{me}=WoodFactory*1@0.6,0.76", "p{me}=GoldFactory*1@0.6,0.22", "p{me}=Settler*2@0.88,0.88",
           *[f"at5=Damage Unit Percent;SrcObject=g{g}.0;DamagePct=60" for g in (3, 4, 5)], "at30=Kill;SrcObject=g4", "go{op}=14@0.3,0.7"],
          {"cuban-tents": tents,
           "paraguayan-works": look("paraguayan-works", "the works damaged, with their smoke", "FoodFactory", "WoodFactory", "GoldFactory"),
