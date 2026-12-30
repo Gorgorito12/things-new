@@ -21,6 +21,10 @@ that the cards and the Customize panel leave free. Spanish flags fly from the po
 the palace, and smaller ones from the station's two domes.
 The station stands at 0.8 of its first size since 2026-12-28, drawn in towards its corner by the ramp, and the block of
 three tall houses beside it stands closer to it.
+Since 2026-12-30 the gate stands at 0.8 of its first size too, with its round island, flowers and the ground people walk on
+drawn in around it. The houses between the gate and the water have floors a quarter taller on the same plan, the block on
+the far quay has the red tiles of the Cuartel (its turrets keep their slate), and some roofs of the painted city behind
+it, on the left, are slate.
 
 What the player can unlock:
   - a red and yellow bunting for each building;
@@ -28,8 +32,8 @@ What the player can unlock:
     of WoL's Guard Alabardero (the pack has its own copies of both models);
   - Ermita de la Virgen del Puerto: the left hermitage in exposed brick with a dark slate roof;
   - Ermita de San Isidro: the right one with white walls and Spanish shingle roofs;
-  - the street lamps of the whole city: Fernandinas instead of Madrid's own. Both sets stand in the same 41 places, many in
-    line with the thick pillars of the balustrades. Madrid's own are all single; of the Fernandinas 32 are single, 6 double
+  - the street lamps of the whole city: Fernandinas instead of Madrid's own. Both sets stand in the same 37 places, many in
+    line with the thick pillars of the balustrades. Madrid's own are all single; of the Fernandinas 28 are single, 6 double
     and 3 triple, the last two only where they form no row. A city saved with the Berlin, Saint Petersburg or Amsterdam
     lamps of an earlier version shows Madrid's own;
   - the station as the Estacion del Mediodia or the Estacion de Delicias;
@@ -61,7 +65,7 @@ cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-61,900 triangles (65,000 with the Fernandinas), against 60,133 of Seville; about 430 frames a second
+61,500 triangles (64,400 with the Fernandinas), against 60,133 of Seville; about 430 frames a second
 on the test PC. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
 and more models of one size than drawers make the game copy them again every frame.

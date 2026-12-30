@@ -17487,15 +17487,21 @@ key of ours is needed, and only the Spanish civilization changes.
   in 16:9 and in 4:3. The station's shows both wings.
 - **The station** stands at 0.8 of its first size since 2026-12-28 (JTMaston), drawn in towards its corner by the ramp. The block of
   three tall houses beside it moved with it, so no empty ground is left between them.
+- **The gate** stands at 0.8 of its first size since 2026-12-30 (JTMaston), and its round island, the flowers on it, its bunting and
+  the edge of the walkable mesh around it were drawn in with it.
+- **The houses near the water** (JTMaston, 2026-12-30): those between the gate and the quay have floors a quarter taller, on the same
+  plan; the block on the far quay has the red tiles of the Cuartel, and its turrets keep their slate. Some roofs of the painted city
+  behind them, on the left, are slate in both lights.
 - **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and small ones, in the
   station's own scale, on its two domes (JTMaston, 2026-12-27).
 - **The people keep to the streets.** Until 2026-12-28 one now and then walked in a straight line through the air, over the
   hermitages, or went through a house. In the city's walkable mesh no two borders may touch at a point, because the game follows
   one border at a time, and the ground inside a building must be left out, even where its wall has a gap.
 - **Street lamps:** Madrid's own at first, and the Fernandinas to unlock. One set at a time, in the whole city. The looks of a
-  building also put each other out. Since 2026-12-30 (JTMaston) both sets stand in the same 41 places, chosen on a map of the city,
+  building also put each other out. Since 2026-12-30 (JTMaston) both sets stand in the same 37 places, chosen on a map of the city,
   many in line with the thick pillars of the balustrades. Madrid's own are all single; the Fernandinas are new low-poly models
-  whose glass shines by itself: 32 single, 6 double and 3 triple, the last two only where they form no row. The lamps of Berlin,
+  whose glass shines by itself: 28 single, 6 double and 3 triple, the last two only where they form no row. They leave the carriageway
+  free for the trams and carriages of the western cities. The lamps of Berlin,
   Saint Petersburg and Amsterdam are out of the pack; a city saved with them shows Madrid's own.
 - **Royal Guards** wear the uniform and the gala tricorne of WoL's Guard Alabardero since 2026-12-30 (JTMaston). The pack has its
   own copies of both models, so it does not depend on the WoL version.
