@@ -45,6 +45,7 @@
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../techsubtypes.h"
+#include "../unittypes.h"
 #include "../worldref.h"
 #include "../worldtick.h"
 
@@ -398,6 +399,13 @@ bool FreeFor(char* player, std::int32_t protoId) {
 
 // --- The tech effect -----------------------------------------------------------------------------------------------
 
+// Before the techs are read again. A saved match keeps the numbers of the effects granted, so they must count from 0 in
+// every load: they grew with each match of the process, and a player who had played more than another read others.
+void ForgetEffects(char*) {
+  g_effectTypes.clear();
+  g_effectNames.clear();
+}
+
 bool ParseEffect(void* db, char* effect, const char* node) {
   const void* value = nullptr;
   std::string name;
@@ -588,7 +596,8 @@ Outcome ApplyNextBuildFree(const Config& config) {
                   &sites::kPlayerById, &sites::kIsA, &sites::kIsBuilt, &sites::kUnitAliveSlot})) {
     return Outcome::kFailed;
   }
-  if (!AddTechPlayerSubtype("NextBuildIsFree", &ParseEffect, &RunEffect) || !AddWorldTick(&Tick) ||
+  if (!AddTechPlayerSubtype("NextBuildIsFree", &ParseEffect, &RunEffect) || !OnDatabaseLoad(&ForgetEffects) ||
+      !AddWorldTick(&Tick) ||
       (g_icon && !AddButtonCornerText("nextBuildFree", &CornerIcon, true, ButtonCorner::kTopRight))) {
     return Outcome::kFailed;
   }

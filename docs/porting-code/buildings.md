@@ -8989,7 +8989,7 @@ Outcome ApplyNextResearchFree(const Config& config) {
 
 Contract: [nextBuildFree](../porting-to-another-dll.md#nextbuildfree).
 
-Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
+Besides the core helpers, it needs: [`buttoncorners.h`](helpers.md#button-corner-texts), [`savedmarkers.h`](helpers.md#state-kept-for-a-saved-game), [`techsubtypes.h`](helpers.md#tech-subtypes), [`unittypes.h`](helpers.md#extra-abstract-unit-types), [`worldref.h`](helpers.md#which-match-it-is), [`worldtick.h`](helpers.md#world-tick).
 
 Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44DDB4` (31 B), `NbfGetterRollover` `0x4C6FB3` (5 B), `NbfGetterPanel` `0x4C8898` (5 B), `NbfGetterButton` `0x695B33` (5 B), `NbfGetterTrainRollover` `0x70F36E` (5 B), `NbfGetterRollover2` `0x70FD98` (5 B), `NbfGetterAiPlan` `0x73D085` (5 B), `NbfGetterExec` `0x7D7A85` (5 B), `NbfCreated` `0x7D80D4` (10 B), `NbfGetterBuildMode` `0x7E4494` (5 B), `NbfGetterAi2` `0x841548` (5 B), `NbfGetterAi3` `0x8479A9` (5 B), `NbfGetterAi4` `0x891B80` (5 B), `NbfGetterRefund` `0x9D321F` (5 B), `UnitAliveSlot` `0xB9355C` (4 B), `NbfRefundSlot` `0xB973A0` (4 B).
 
@@ -9043,6 +9043,7 @@ Sites: `PlayerById` `0x44CB21` (30 B), `IsA` `0x44D7FA` (105 B), `IsBuilt` `0x44
 #include "../patch.h"
 #include "../savedmarkers.h"
 #include "../techsubtypes.h"
+#include "../unittypes.h"
 #include "../worldref.h"
 #include "../worldtick.h"
 
@@ -9396,6 +9397,13 @@ bool FreeFor(char* player, std::int32_t protoId) {
 
 // --- The tech effect -----------------------------------------------------------------------------------------------
 
+// Before the techs are read again. A saved match keeps the numbers of the effects granted, so they must count from 0 in
+// every load: they grew with each match of the process, and a player who had played more than another read others.
+void ForgetEffects(char*) {
+  g_effectTypes.clear();
+  g_effectNames.clear();
+}
+
 bool ParseEffect(void* db, char* effect, const char* node) {
   const void* value = nullptr;
   std::string name;
@@ -9586,7 +9594,8 @@ Outcome ApplyNextBuildFree(const Config& config) {
                   &sites::kPlayerById, &sites::kIsA, &sites::kIsBuilt, &sites::kUnitAliveSlot})) {
     return Outcome::kFailed;
   }
-  if (!AddTechPlayerSubtype("NextBuildIsFree", &ParseEffect, &RunEffect) || !AddWorldTick(&Tick) ||
+  if (!AddTechPlayerSubtype("NextBuildIsFree", &ParseEffect, &RunEffect) || !OnDatabaseLoad(&ForgetEffects) ||
+      !AddWorldTick(&Tick) ||
       (g_icon && !AddButtonCornerText("nextBuildFree", &CornerIcon, true, ButtonCorner::kTopRight))) {
     return Outcome::kFailed;
   }
