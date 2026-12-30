@@ -12872,6 +12872,8 @@ orPrereqsQty [log]
   - `qty='9'` of three: never, and the log line. `qty='0'` and `qty='abc'`: ignored, logged, and available at 25 s as in
     stock. `qty` on `<Flag>Shadow</Flag>`: ignored and logged.
   - `orPrereqsQty bogus` in the cfg: `unexpected argument bogus (expected: [log]); feature not applied`, then `FAILED`.
+- **Beside WoL's own `uhc.dll`** (our `dinput8.dll`): it applies since 2026-12-30. Before, it logged `FAILED` there, because
+  WoL's DLL changes a call that this key checked without needing it.
   - Not tested: other kinds of prerequisite than `TypeCount`, the AI researching such a tech, multiplayer.
 
 #### unitTypeTechs

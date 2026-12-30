@@ -1108,7 +1108,7 @@ END
 
 Contract: [orPrereqsQty](../porting-to-another-dll.md#orprereqsqty).
 
-Sites: `OrQtyVtableThunk` `0x4C5F02` (2 B), `TechPrereqListLoop` `0x50946A` (74 B), `OrQtyEvalHead` `0x5094B4` (10 B), `TechPrereqEntryUpdate` `0x5094EB` (81 B), `OrQtyTechSetup` `0x620277` (60 B), `OrQtyFlagHandler` `0x620BF1` (62 B), `OrQtyFlagBit` `0x62237E` (10 B), `OrQtyFlagRegister` `0x6237E4` (8 B), `OrQtyEvalTrue` `0x67C412` (9 B).
+Sites: `OrQtyVtableThunk` `0x4C5F02` (2 B), `TechPrereqListLoop` `0x50946A` (74 B), `OrQtyEvalHead` `0x5094B4` (10 B), `TechPrereqEntryUpdate` `0x5094EB` (81 B), `OrQtyTechSetup` `0x620277` (60 B), `OrQtyFlagHandler` `0x620BF1` (50 B), `OrQtyFlagBit` `0x62237E` (10 B), `OrQtyFlagRegister` `0x6237E4` (8 B), `OrQtyEvalTrue` `0x67C412` (9 B).
 
 ### src/features/orprereqs.cpp
 
