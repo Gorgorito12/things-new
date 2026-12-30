@@ -14,7 +14,8 @@ art\\homecity\\WoL\\western\\ (trams and carriages, which any western city can u
 that move them).
 Files it changes: data\\homecityspanish.xml (the city's scene, walkable mesh, script, buildings and cameras, and what
 the player can unlock), data\\homecityprops.xml (the new props), data\\homecityprotounits.xml (the two vehicles that
-are unlocked) and the string tables (the city's name and the new strings, 690970 to 691004, English).
+are unlocked) and the string tables (the city's name and the new strings, 690970 to 690994 and 691001
+to 691004, English).
 """
 import json
 import pathlib
@@ -58,12 +59,7 @@ STRINGS = {
     690992: "The single green lanterns of the streets of Madrid.",
     690993: "Fernandinas",
     690994: "Tall cast iron street lamps with an ornate foot, named after King Fernando VII.",
-    690995: "Berlin Street Lamps",
-    690996: "Street lamps with two lanterns, as in Berlin.",
-    690997: "Saint Petersburg Street Lamps",
-    690998: "Street lamps with a wide lantern and scrolled arms, as in Saint Petersburg.",
-    690999: "Amsterdam Street Lamps",
-    691000: "Slender street lamps with a pointed lantern, as in Amsterdam.",
+    # 690995 to 691000 named the lamps of Berlin, Saint Petersburg and Amsterdam until 2026-12-30: do not use them again
     691001: "Electric Tram",
     691002: "An electric tram runs on the city's rails, under its iron poles and wires, instead of the one drawn by horses.",
     691003: "Hansom Cab",
@@ -92,8 +88,8 @@ OBJECTS = (
     ("Madrid_DockProp01", "Dock", "madrid_estacion_banderas", 690970, 690971, ICONS + "bunting", 5),
     ("Madrid_ErmitaPuerto", "Cathedral", "madrid_ermita_puerto", 690972, 690973, OWN + "puerto", 0),
     ("Madrid_ErmitaIsidro", "Cathedral", "madrid_ermita_isidro", 690974, 690975, OWN + "isidro", 0),
-    ("Madrid_GuardAcademy", "Academy", "madrid_guardias_cuartel", 690989, 690990, ICONS + "beefeater", 0),
-    ("Madrid_GuardPalace", "Market", "madrid_guardias_palacio", 690989, 690990, ICONS + "beefeater", 0),
+    ("Madrid_GuardAcademy", "Academy", "madrid_guardias_cuartel", 690989, 690990, OWN + "guardia", 0),
+    ("Madrid_GuardPalace", "Market", "madrid_guardias_palacio", 690989, 690990, OWN + "guardia", 0),
 )
 WESTERN = "homecity\\WoL\\western\\"
 # (prop and unit, building, model, script, name string, description string, icon). The unit itself is never seen: its script
@@ -112,9 +108,6 @@ LOOKS = (
     ("Madrid_AcademyTexture1", "Academy", 8, 690987, 690988, OWN + "monteleon"),
     ("Madrid_CathLamps0", "Cathedral", 0, 690991, 690992, OWN + "farolas_hoy"),
     ("Madrid_CathLamps1", "Cathedral", 8, 690993, 690994, OWN + "farolas_fernandina"),
-    ("Madrid_CathLamps2", "Cathedral", 9, 690995, 690996, OWN + "farolas_berlin"),
-    ("Madrid_CathLamps3", "Cathedral", 10, 690997, 690998, OWN + "farolas_petersburgo"),
-    ("Madrid_CathLamps4", "Cathedral", 11, 690999, 691000, OWN + "farolas_amsterdam"),
 )
 # the group of Seville's looks each of them joins: turning one of Madrid's on turns Seville's off
 GROUPS = {"Dock": "Spanish_DockTexture0", "Academy": "Spanish_AcademyTexture0", "Cathedral": "Spanish_CathedralTexture0"}

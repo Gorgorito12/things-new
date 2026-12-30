@@ -21,6 +21,10 @@ that the cards and the Customize panel leave free. Spanish flags fly from the po
 the palace, and smaller ones from the station's two domes.
 The station stands at 0.8 of its first size since 2026-12-28, drawn in towards its corner by the ramp, and the block of
 three tall houses beside it stands closer to it.
+Since 2026-12-30 the gate stands at 0.8 of its first size too, with its round island, flowers and the ground people walk on
+drawn in around it. The houses between the gate and the water have floors a quarter taller on the same plan, the block on
+the far quay has the red tiles of the Cuartel (its turrets keep their slate), and some roofs of the painted city behind
+it, on the left, are slate.
 
 Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, round it and
 to the street before the palace; and four broughams, red, black, green and plain wood, on the streets and on the ramp between
@@ -33,10 +37,14 @@ What the player can unlock:
     Puerta de San Vicente (Manufacturing Plant). The line is a unit of its own, madrid_tram_wires, and nothing else needs it: to take
     it out, delete the three lines of madrid_city.xs that name gWires;
   - a red and yellow bunting for each building;
-  - Royal Guards: two halberdiers at the gate of the Cuartel, and two at the palace;
+  - Royal Guards: two halberdiers at the gate of the Cuartel, and two at the palace, in the uniform and the gala tricorne
+    of WoL's Guard Alabardero (the pack has its own copies of both models);
   - Ermita de la Virgen del Puerto: the left hermitage in exposed brick with a dark slate roof;
   - Ermita de San Isidro: the right one with white walls and Spanish shingle roofs;
-  - the street lamps of the whole city: Fernandinas, Berlin, Saint Petersburg or Amsterdam, instead of Madrid's own;
+  - the street lamps of the whole city: Fernandinas instead of Madrid's own. Both sets stand in the same 37 places, many in
+    line with the thick pillars of the balustrades. Madrid's own are all single; of the Fernandinas 28 are single, 6 double
+    and 3 triple, the last two only where they form no row. None is nearer than half a metre to a tram or a
+    carriage. A city saved with the Berlin, Saint Petersburg or Amsterdam lamps of an earlier version shows Madrid's own;
   - the station as the Estacion del Mediodia or the Estacion de Delicias;
   - the Cuartel as the Cuartel de Monteleon.
 The lamps, and the looks of one building, are one at a time. Seville's colours, planters, statues and signs are out of the list:
@@ -52,7 +60,7 @@ Installing
 A Spanish home city that already exists shows Madrid too, and keeps the name its player gave it.
 
 Files it adds or changes:
-  art\homecity\WoL\Spanish\     208 new files: the models, their textures and icons, the scene files and the cameras. No model
+  art\homecity\WoL\Spanish\     193 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are
   art\homecity\WoL\western\     77 new files: the vehicles, their horses, drivers and passengers, for any western city.
                                 The clips that carry them along Madrid's streets are among Madrid's own files
@@ -60,17 +68,17 @@ Files it adds or changes:
   data\homecityspanish.xml      the city's scene, its script (madrid_city, no longer generic_city), its walkable mesh, the five
                                 buildings with their names and cameras, and the list of what can be unlocked
   data\homecityprotounits.xml   2 new units, Western_ElectricTram and Western_Hansom, which tell the script what is unlocked
-  data\homecityprops.xml        21 new props after the others, named Madrid_* and Western_*. The Spanish_* props stay for the
+  data\homecityprops.xml        18 new props after the others, named Madrid_* and Western_*. The Spanish_* props stay for the
                                 other civilizations that use them
-  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 35 new strings,
-                                690970 to 691004 (the names of Madrid's buildings in Spanish, the rest in English)
+  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 29 new strings,
+                                690970 to 690994 and 691001 to 691004 (the names of Madrid's buildings in Spanish, the rest in English)
 
 Only the Spanish civilization changes. Colombia, Central America, Mexico, Peru and the others that share Seville's
 cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-62,500 triangles with the tram's rails (67,700 with the largest set of street lamps), against 60,133 of Seville. The
+62,800 triangles with the tram's rails (65,700 with the Fernandinas), against 60,133 of Seville. The
 vehicles with their horses and people come on top while they are in the city: 2,222 the horse tram, 1,268 the electric one
 and 1,332 its line, 869 a brougham and 819 the hansom.
 Frames a second on the test PC, the mean of three starts each, from the gate's camera (from the palace's): 448 (436) before

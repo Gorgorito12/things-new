@@ -17479,7 +17479,7 @@ key of ours is needed, and only the Spanish civilization changes.
 |---|---|---|
 | Palacio Real | Colonial Office | Royal Guards |
 | Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
-| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); four sets of street lamps |
+| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps |
 | Puerta de San Vicente | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a hansom cab |
 | Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
 
@@ -17487,6 +17487,11 @@ key of ours is needed, and only the Spanish civilization changes.
   in 16:9 and in 4:3. The station's shows both wings.
 - **The station** stands at 0.8 of its first size since 2026-12-28 (JTMaston), drawn in towards its corner by the ramp. The block of
   three tall houses beside it moved with it, so no empty ground is left between them.
+- **The gate** stands at 0.8 of its first size since 2026-12-30 (JTMaston), and its round island, the flowers on it, its bunting and
+  the edge of the walkable mesh around it were drawn in with it.
+- **The houses near the water** (JTMaston, 2026-12-30): those between the gate and the quay have floors a quarter taller, on the same
+  plan; the block on the far quay has the red tiles of the Cuartel, and its turrets keep their slate. Some roofs of the painted city
+  behind them, on the left, are slate in both lights.
 - **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and small ones, in the
   station's own scale, on its two domes (JTMaston, 2026-12-27).
 - **The buntings** hang whole in front of their walls since 2026-12-29 (JTMaston). Until then the inner folds of the cloth lay up to
@@ -17494,8 +17499,14 @@ key of ours is needed, and only the Spanish civilization changes.
 - **The people keep to the streets.** Until 2026-12-28 one now and then walked in a straight line through the air, over the
   hermitages, or went through a house. In the city's walkable mesh no two borders may touch at a point, because the game follows
   one border at a time, and the ground inside a building must be left out, even where its wall has a gap.
-- **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
-  time, in the whole city. The looks of a building also put each other out.
+- **Street lamps:** Madrid's own at first, and the Fernandinas to unlock. One set at a time, in the whole city. The looks of a
+  building also put each other out. Since 2026-12-30 (JTMaston) both sets stand in the same 37 places, chosen on a map of the city,
+  many in line with the thick pillars of the balustrades. Madrid's own are all single; the Fernandinas are new low-poly models
+  whose glass shines by itself: 28 single, 6 double and 3 triple, the last two only where they form no row. They leave the carriageway
+  free for the trams and carriages: the nearest lantern is half a metre from the side of a passing tram. The lamps of Berlin,
+  Saint Petersburg and Amsterdam are out of the pack; a city saved with them shows Madrid's own.
+- **Royal Guards** wear the uniform and the gala tricorne of WoL's Guard Alabardero since 2026-12-30 (JTMaston). The pack has its
+  own copies of both models, so it does not depend on the WoL version.
 - **Trams and carriages** (JTMaston's request #162): a horse tram on two dark iron rails and four broughams, red, black, green and
   plain wood, from the start. The tram goes from the hermitages to the gate, round it, and to the street before the palace; the
   carriages also take the ramp between the station and the palace. All of them leave the city at its west end, and the carriages
@@ -17552,7 +17563,10 @@ electric tram and the hansom are unlocked.* [Full video (MP4)](media/madridHomeC
   the quays' floor: the five tabs in both formats, both lights, the station's looks and bunting, the lamps, a shipment's march, and
   the people filmed at the station and on both quays. On 2026-12-29 with the vehicles: the five tabs in both formats, the electric tram
   unlocked in Customize and still there after the game was closed and opened again, a city saved with an earlier version of the pack, and
-  the pack put in and taken out, which leaves every file as it was. Not tested: multiplayer.
+  the pack put in and taken out, which leaves every file as it was.
+  Again on 2026-12-30: with JTMaston's lamps, gate, guards and houses beside the vehicles: the main view and the five
+  tabs with the Fernandinas, the electric tram and its line, the hansom and the guards on, and the distances between lamps, poles,
+  wires, island and vehicles measured on the models. Not tested: multiplayer.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
 
