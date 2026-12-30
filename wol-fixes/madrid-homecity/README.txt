@@ -63,7 +63,8 @@ Files it adds or changes:
   art\homecity\WoL\Spanish\     195 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are,
                                 and has its own lighter copies of two (madrid_churches, madrid_colony_houses)
-  art\homecity\WoL\western\     72 new files: the vehicles, their horses, drivers and passengers, for any western city.
+  art\homecity\WoL\western\     73 new files: the vehicles, their horses, drivers and passengers, for any western city.
+                                The horses have a shine map of their own: the game's makes them look like metal in a city's light
                                 The clips that carry them along Madrid's streets are among Madrid's own files
   data\homecity\                4 new scripts: madrid_city.xs moves the vehicles, and the other three belong to units
   data\homecityspanish.xml      the city's scene, its script (madrid_city, no longer generic_city), its walkable mesh, the five
