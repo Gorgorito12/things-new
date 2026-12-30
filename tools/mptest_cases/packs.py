@@ -150,6 +150,8 @@ def in_bombard(run):
     slow = {p: pace(run, p) for p in ("Cohete", "Mussak")}
     run.need(min(slow.values()) > 2.2, "after the old Bombard order they walk at "
              + " and ".join(f"{v:.2f} m/s ({p})" for p, v in slow.items()))
+    modes = {u[8] for snap in run.snaps for u in snap[0]["units"].values() if u[0] in slow}
+    run.need(modes == {0}, f"they change between modes {sorted(modes)}: WoL's own load up to walk and deploy to fire")
     return ("one mode: the Bombard order changes nothing, " + ", ".join(f"{p} {v:.2f} m/s" for p, v in slow.items())
             + f"; the enemy lost {lost(run, run.op, 'WOLLineInfantry'):.0f} hit points")
 
@@ -303,7 +305,7 @@ CASES = [
          march("p{me}=Cohete*1@0.2,0.8", "p{me}=Mussak*1@0.27,0.86", start=9),
          {"shoulder-rockets": in_bombard}, packs=("shoulder-rockets",), snaps=(14, 19), secs=48,
          orders=[(3, "me", [own("Cohete", 'unitSetTactic("Bombard")'), own("Mussak", 'unitSetTactic("Bombard")')])],
-         note="The pack leaves one mode, so the old Bombard order of a hotkey must do nothing; WoL's own then creep at 1.2 m/s."),
+         note="The pack leaves one mode, so the old Bombard order of a hotkey must do nothing; WoL's own change to Limber to walk and back to fire."),
 
     Case("packs-leather-cannon", {"leather-cannon": cfg("leather-cannon")},
          [*march("p{me}=Pikeman*1@0.2,0.8", start=4),
