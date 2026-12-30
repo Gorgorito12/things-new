@@ -17515,8 +17515,8 @@ European ones.
   behind the palace too, where no camera sees them, and come back. They keep to the cobbles, never on a pavement, bend between
   the horse and the carriage, and stop now and then. The car of the horse tram has 226 triangles
   and a brougham's 260, a hansom's 210, all with their part of the reins; the electric tram's car has 244. With horses, drivers and
-  passengers they are 1,822, 869, 819 and 1,268.
-- **The people aboard are townspeople of the game** with fewer triangles: four on the horse tram's upper deck, two on each side of the bench (six until
+  passengers they are 1,822, 869, 819 and 1,257.
+- **The people aboard are the new townspeople** (below) with fewer triangles: four on the horse tram's upper deck, two on each side of the bench (six until
   2026-12-30; JTMaston asked for two fewer), and a driver and six
   passengers behind the open windows of the electric one, without the parts that the car hides.
 - **Their drivers:** the coachmen hold flat leather reins that follow the horse's head, and the horse tram's driver one pair for each
@@ -17557,7 +17557,7 @@ European ones.
 
   "Every European city" means every city that uses the units of `data\homecityprotounits.xml` whose `<culturegroup>` is `Europeans`.
   To unlock one of them in another city, add its name to the `<obtainableprops>` of that `homecity<civ>.xml`. The people aboard
-  the trams and carriages still wear the game's own clothes. In a home city, an anim file always shows the first model of a
+  both trams are these figures too, with a lady in green, and their drivers wear a dark blue uniform and a cap. In a home city, an anim file always shows the first model of a
   `<logic type="Variation">` and the `<none>` of a `<logic type="Civ">` (tried in London, 2026-12-30): two looks need two units.
 - **For another western city:** the vehicles, their drivers and passengers are in `art\homecity\WoL\western\`, with a sign that
   names no city. What belongs to Madrid is the rails, the clips that carry each vehicle along its streets, and the script
