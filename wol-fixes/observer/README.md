@@ -100,9 +100,10 @@ player with no unit at all.
 - **The panel** (the local player made an observer by `--emulate-observer`, WoL's old 1920x1080 observer
   layout): oil in the fourth row, the Great War icon, WoL's units, techs and cards with their icons (a WoL card
   under "Shipments Sent", a WoL tech under "Techs Completed"), the population bars by type; 0 XS errors.
-- **Not tested here: a human observer.** It needs a second game joining the host (multiplayer), so WoL's own
-  observer code (the file swap, removing the observer's units, the "resolution not supported" message) did not
-  run. WoL's team checks it in their games.
+- **A second game as the observer** (2026-12-29, two copies on one PC): the panel, its menus, the camera and the view
+  of the cards work, and the match stays in sync, with the maps' new sums in `data\resources.xml`. Without them every
+  multiplayer match goes out of sync in seconds, with the box on or off
+  ([why](../../docs/observer-mode.md#the-cause-the-list-of-map-sums)): the maps and that file go to the players together.
 
 | Map | Original, 6 players (box on, ignored) | 1v1 + 1 observer | 2v2 + 2 | 3v3 + 2 | Box off: repaired = original (3, 4, 8 players) |
 |---|---|---|---|---|---|
@@ -251,7 +252,7 @@ compiler refuses a string literal of 128 characters or more, so a line the repai
 | 5 | `ESOC_Bengal`, `NEWMagdalena`, `vividlyKashmir`, repaired | on | No XS error on any; on each, players 1 and 2 got their start (14 to 17 units) and player 3 only its bat. |
 | 6 | `ESOC_Arizona`, repaired | off | No XS error; all three players got their start (15, 15 and 14 units): with the box unticked the map is an ordinary 3-player map, as before the repair. |
 
-Not covered: a human observer (it needs a second game joining a LAN host: multiplayer), WoL's DLL's own observer
+Not covered in these runs (a second game as the observer: see above), WoL's DLL's own observer
 part (the file swap, the resolution message, removing the observer's units), saved games.
 
 ### Every map, without changing its generation (#81, question 4)
@@ -344,7 +345,8 @@ all 36 (460 unit rows, 2,065 tech rows, 1,551 tracked techs, 102 checksums, 162 
    one row off (no oil), WoL's own resource panel is drawn under it, the flags are wrong for WoL's civs, villagers are
    counted as military, the unit rows show only the explorer, and with the big UI the normal unit panel covers it.
 4. **The observer must be a second player.** The lobby host is always slot 1 and could not be moved to the last slot,
-   so an observer is someone who joins the game. That is multiplayer, which we do not test; the AI in the last slot was
+   so an observer is someone who joins the game (tried on 2026-12-29 with two copies on one PC: it works, once
+   `data\resources.xml` has the maps' new sums, which `apply` writes since that day); before, the AI in the last slot was
    the observer in these tests, and a test switch let the host see the panel (run 4).
 
 ### How it was tested

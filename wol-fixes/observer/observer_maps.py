@@ -10,6 +10,9 @@ RM4\\ that carries the panel (the ones that create the trigger StartInsertion: 3
 place, after keeping the original as <map>.xs.obs-orig (once: a second apply starts again from that
 copy); `revert` puts the originals back and removes the copies; `check` says which maps are patched.
 With --out the maps are written to that folder and RM4 is left alone.
+Each of them also writes the maps' sums in data\\resources.xml (with --out, a resources.xml in that folder): with a
+changed map and the old sum, every multiplayer game goes out of sync in seconds (_common/mapsums.py says why). The maps
+and that file go to the players together.
 
 Step 1, always:
   1. the switch: `if (false == true) {` becomes `if (rmIsObserverMode() == true) {`, so the observer
@@ -72,6 +75,9 @@ import hashlib
 import pathlib
 import re
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "_common"))
+import mapsums  # noqa: E402
 
 MARK = b"StartInsertion"
 SWITCH_OLD = b"if (false == true) {"
@@ -850,6 +856,14 @@ def print_flags(wol):
         print(f"{cid}\t{name}\t{flag}")
 
 
+def write_sums(wol, out_dir=None):
+    """data\\resources.xml with the sums of the maps as they are now (with out_dir, a copy of it there)."""
+    path = wol / "data" / "resources.xml"
+    new, changed, missing = mapsums.updated(path.read_bytes(), wol / "RM4", out_dir)
+    (out_dir / "resources.xml" if out_dir else path).write_bytes(new)
+    print(f"resources.xml: {len(changed)} sums changed" + (f"; NOT FOUND: {', '.join(missing)}" if missing else ""))
+
+
 def main(argv):
     if len(argv) < 2 or argv[0] not in ("apply", "revert", "check", "flags"):
         sys.exit(__doc__)
@@ -878,6 +892,9 @@ def main(argv):
             print(f"{path.name}: {state}")
         print(f"{len(maps)} maps carry the observer panel" +
               (f"; {stale} have tables from older data ({stamp} now)" if stale else ""))
+        wrong = mapsums.updated((wol / "data" / "resources.xml").read_bytes(), rm4)[1]
+        print(f"resources.xml: {len(wrong)} WRONG SUMS, multiplayer goes out of sync ({', '.join(wrong[:5])}...)" if wrong
+              else "resources.xml: every sum is right")
         return
     if cmd == "revert":
         n = 0
@@ -887,6 +904,7 @@ def main(argv):
                 orig.unlink()
                 n += 1
         print(f"{n} maps restored")
+        write_sums(wol)
         return
     switch_only = "--switch-only" in argv
     data = None
@@ -925,6 +943,7 @@ def main(argv):
                  f"{counts.get('progression pairs')} upgrade pairs")
               + (", local player as observer (TEST ONLY)" if "--emulate-observer" in argv else ""))
     print(f"{total} maps written" + (f" to {out_dir}" if out_dir else " in place (originals kept as *.xs.obs-orig)"))
+    write_sums(wol, out_dir)
 
 
 if __name__ == "__main__":

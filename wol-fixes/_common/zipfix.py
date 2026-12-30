@@ -30,14 +30,32 @@ fix's own bytes; a file to remove must hold WoL's bytes or be gone already. Anyt
 written ("other"), unless --force. An edit that does not fit stops it too, and --force does not change that. Then it copies each file it replaces or removes to <WoL folder>\\<backup>\\,
 writes the fix, removes the old copies, and writes <backup>\\manifest.json ("changed", "added", "removed",
 "folders", "variant"). --restore reads that manifest. Standard library only.
+
+A pack that installs a random map (RM4\\<map>.xs, .xml or .set) needs nothing in its SPEC for it: after apply and after
+--restore the maps' sums are written again in data\\resources.xml (mapsums.py, beside this file), or every multiplayer
+game would go out of sync. That file is never in the backup: its numbers follow the maps that are there. --check fails
+while they are wrong, and applying again a pack that only lacks them (applied by an older version) writes them.
 """
 import hashlib
+import importlib.util
 import json
 import pathlib
 import re
 import shutil
 import sys
 import zipfile
+
+
+def mapsums():
+    """mapsums.py, beside this file: loaded only by the packs that install random maps."""
+    spec = importlib.util.spec_from_file_location("mapsums", pathlib.Path(__file__).resolve().parent / "mapsums.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def is_map(rel):
+    return rel.lower().startswith("rm4/") and rel.lower().endswith((".xs", ".xml", ".set"))
 
 
 def sha(data):
@@ -186,8 +204,13 @@ def main(spec, doc, argv=None, here=None):
     fix = Fix(here, spec, variant)
     if "--check" in args:
         return check(root, fix, applied)
-    if applied is not None:
+    maps = any(map(is_map, fix.targets))
+    if applied is not None and not (maps and set(fix.states(root)[0].values()) == {"fixed"}
+                                    and mapsums().wrong(root, mapsums().names_of(fix.targets))):
         raise SystemExit(f"apply_fix: already applied ({backup} exists); run --restore first")
+    if applied is not None:  # applied before the sums were written with the maps: only they are missing
+        mapsums().sync(root)
+        return 0
     fixed = fix.fix_shas()
     t, r = fix.states(root, fixed)
     other = [p for p, s in t.items() if s == "other"] + [p for p, s in r.items() if s == "other"]
@@ -238,6 +261,8 @@ def main(spec, doc, argv=None, here=None):
           + f": {len(manifest['changed'])} files replaced, {len(manifest['added'])} added"
           + (f", {len(manifest['removed'])} old copies removed" if manifest["removed"] else "")
           + (f", {already} already fixed" if already else "") + f"; backup in {backup}")
+    if maps:
+        mapsums().sync(root)
     return 0
 
 
@@ -257,6 +282,8 @@ def restore(root, backup, manifest_path):
     shutil.rmtree(backup)
     print(f"restored: {len(m.get('changed', [])) + len(m.get('removed', []))} files put back, "
           f"{len(m.get('added', []))} removed")
+    if any(map(is_map, m.get("changed", []) + m.get("added", []) + m.get("removed", []))):
+        mapsums().sync(root)
     return 0
 
 
@@ -272,8 +299,9 @@ def check(root, fix, applied):
     edits = [now == new for now, new in fix.edited(root).values()]
     if edits:
         print(f"edited: {sum(edits)} of {len(edits)}")
+    sums = not any(map(is_map, fix.targets)) or mapsums().report(root, mapsums().names_of(fix.targets))
     print(f"backup: {'present (applied)' if applied is not None else 'none'}")
-    done = counts["fixed"] == len(t) and all(v == "removed" for v in r.values()) and all(edits)
+    done = counts["fixed"] == len(t) and all(v == "removed" for v in r.values()) and all(edits) and sums
     raise SystemExit(0 if done else 1)
 
 

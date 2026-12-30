@@ -7,6 +7,8 @@ WITH THE PROGRAM (ENGINE EXT MANAGER) / CON EL PROGRAMA
   same file as the King of the Hill maps (wol-fixes\maps-koth): one or the other. Remove undoes it
   byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check | --restore] (Python
   3.12 or newer; a backup goes to <WoL folder>\maps-backup\ first).
+  It also writes the map's new sum in data\resources.xml: without it every multiplayer match goes out
+  of sync in seconds (2026-12-29). Every player needs the same map and the same data\resources.xml.
 
 2026-11-21: "NEW" Levant has its own note, levant-20261121.txt (a player can start with nothing in
 6- and 8-player team games; the fixed script is in levant\RM4\NEWLevant.xs).

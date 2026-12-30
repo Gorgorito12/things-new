@@ -6,6 +6,10 @@ media and final folders are notes). It replaces RM4\NEWLevant.xs, as the Levant 
 or the other. Remove undoes it byte for byte. From the console: python apply_fix.py "<WoL folder>" [--check |
 --restore] (Python 3.12 or newer; a backup goes to <WoL folder>\maps-koth-backup\ first).
 
+**Multiplayer (2026-12-29).** It also writes the maps' new sums in `data\resources.xml`. Until 0.14.0 it did not, and every
+multiplayer match went out of sync in seconds. Every player needs the same maps and the same `data\resources.xml`. Whoever copies
+the maps by hand must bring that file too, or write it with `tools/map_sums.py update <game folder>`.
+
 Request (JTMaston): *"there is a code that makes a map able to work in koth mode. Not all maps have that
 code at the moment. We'd like to add it to all maps where possible. The position of the kings hill doesn't
 necessarily need to be the center of the map but the closest choke point to all players and wherever there

@@ -676,8 +676,8 @@ For a launcher that has already decided who hosts (a lobby with Radmin VPN, for 
     without the command line.
   - With the stock exe and no loader (`dinput8.dll` hooked at the entry point), 2026-11-15: host
     with the 20 minute treaty, Connect with no host, no action without the command line.
-  - Not tested: a join between two machines (two copies on one machine share the game's ports, so
-    they cannot).
+  - Not tested: a join between two machines. Two copies on one machine do join (2026-12-29), each with
+    its own address: `OverrideAddress="127.0.0.2"` and `"127.0.0.3"` in their command lines.
 
 #### loadingScreenCount
 
@@ -14929,7 +14929,7 @@ randomCivLobby [log]
   - **Beside WoL's own `uhc.dll` and `WoL.dll`** (`preloadDll WoL.dll`) with our `dinput8.dll`: `5 applied, 0 failed`,
     the Random row, the draw (`log`: 43 civs of 48 home cities) and a game start as the drawn civ (Argentineans).
   - `civs.xml`, the profile and the copy were restored byte for byte afterwards.
-- **Not tested:** a game between two people (two copies cannot join each other on one PC); the steps for it are in
+- **Not tested:** a game between two people; the steps for it are in
   the reply to the WoL team.
 
 #### lobbyDecks

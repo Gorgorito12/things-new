@@ -7,7 +7,7 @@
  "packs": {
   "_common": {
    "path": "wol-fixes/_common/pack.json",
-   "sha256": "01833bc3cc04d540b65c6a185d4cb38daa488e05e0f67a9325c7a97def4e0911"
+   "sha256": "08ab1df90ccb7584a9aca063755ade69c91334cda27b30ec254dc4f18da60810"
   },
   "age-up-ui": {
    "path": "wol-fixes/age-up-ui/pack.json",
@@ -131,15 +131,15 @@
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
-   "sha256": "1170fd81d03fde74f92b0f22a0451c149900e5c33f9894137849e72940b37a27"
+   "sha256": "2e62f45affbb72d814bde71901a4e98ca5b51531f5bcbd34052099c51f2ea62e"
   },
   "maps": {
    "path": "wol-fixes/maps/pack.json",
-   "sha256": "5565582588679e52f449f6143ed0e00a3c7b029a653486109eddd457b8480dbe"
+   "sha256": "4d7c471faedef265e888c8091cd11a10eaf686167997729e88ad36907e6d611d"
   },
   "maps-koth": {
    "path": "wol-fixes/maps-koth/pack.json",
-   "sha256": "87ad5ee6bbc7c124512a998e240c93a2af06eabb26c641a6fc4cb5345b648a8a"
+   "sha256": "ae8c263b7c7c19ebba736a4a7105e0371e5b1eacaf726f2b78ec5ced8452cd31"
   },
   "mapuche": {
    "path": "wol-fixes/mapuche/pack.json",

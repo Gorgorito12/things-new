@@ -641,7 +641,8 @@ and the session's state code), excerpts in `rea/evidence/age3y-b1a1dab7/lobby-av
 game, a data-replace key `{playerAvatar(n)}` next to `playerName` would let the score or observer panel use the same
 icon (S, on top). B is the cheap fallback, and the two can share the hook.
 
-**Two copies on one PC** (the failed LAN joins of 2026-11-10 and 2026-11-13, [performance.md](performance.md) and
+**Two copies on one PC** (they do join with one address each, `OverrideAddress` 127.0.0.2 and 127.0.0.3: 2026-12-29,
+[developer guide](developer-guide.md#2-a-safe-test-bed); what follows is why they do not without it: the failed LAN joins of 2026-11-10 and 2026-11-13, [performance.md](performance.md) and
 [#52](wol-requests.md#tier-5-jtmastons-second-list-2026-11-12)).
 - [O] Every UDP socket of the session layer comes from FUN_00A19A97: `WSASocketA(AF_INET, SOCK_DGRAM, UDP)`,
   `setsockopt` SO_BROADCAST (0xA19B39) and **SO_REUSEADDR** (0xA19B60), then `bind` to the address given or to

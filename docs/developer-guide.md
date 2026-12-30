@@ -160,8 +160,23 @@ the large-address-aware copy that `tools/set_laa.py` writes.
 
 **Launcher copies.** `C:\AoE3-UHC-LanChat` (the stock exe, with no loader) and `C:\AoE3-UHC-LanChatWoL` (a WoL copy
 with WoL's own `uhc.dll`) carry our `dinput8.dll` with `lanAutoStart` in `engine-ext\engine-ext.cfg`, the line a mod
-launcher adds there. They are for `lanAutoStart` with a launcher on one machine: two copies on one machine share the
-game's ports, so they cannot join each other, and the features are tested in single player only.
+launcher adds there. They are for `lanAutoStart` with a launcher on one machine.
+
+**Two copies in one match (2026-12-29).** Two copies on one PC join each other when each one has its own address. The
+game's option `OverrideAddress` gives it, and the PC's own loopback addresses do, so nothing leaves the machine:
+- both `engine-ext.cfg` with `multipleInstances background`, `perfExecFile` and `lanAutoStart host` in one,
+  `lanAutoStart join 127.0.0.2` in the other; each copy with `profile isolate`, its own `optionskirmishnickname` and
+  another `GUID` in its profile;
+- start them as `age3y.exe +noIntroCinematics OverrideAddress="127.0.0.2"` and `…="127.0.0.3"`. With no address both
+  bind the same ports on the same one and the join fails ([de-parity.md](de-parity.md), #59);
+- the first time, each profile needs a home city: press Host Game, then Create. The lobby comes from the host's
+  `MultiplayerGameSettings` (map, players, Observer mode, Record Game), and posted clicks do the rest;
+- both games write a recording and, after `uhcSyncTrack()` in WoL's console, a `SyncTrack_*.sync` when the match goes
+  out of sync: compare the two.
+
+Both copies must have the same files. **A change to an official random map needs its sum in `data\resources.xml`**, or
+every multiplayer match goes out of sync in seconds: `python -I tools/map_sums.py update <game folder>`
+([why](observer-mode.md#the-cause-the-list-of-map-sums)).
 
 **WoL Tier 2 copy.** `C:\AoE3-UHC-WoL` is a private copy for the WoL tests (Tier 2, then the Tier 1 and 3 features, 2026-10-29), with edited data; pass `--bed C:\AoE3-UHC-WoL` to `testbed.py`:
 - `protoy`: `House`, `Outpost` and `Barracks` with `Lifespan` 20 and `PlaceAsFoundation`; `AlphaFadeLifespan` on `Barracks`; `AbstractLifespanAfterConstruction` on `House` and `Barracks`; `Deer` and `Bison` `Doppled`; `AbstractStartingTC` on `Market`; `AbstractOverheal` and `MaxHitpoints` 165 on `Musketeer`; `MaxHitpoints` 132 on `Pikeman` (the unmarked control);

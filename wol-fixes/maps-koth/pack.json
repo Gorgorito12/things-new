@@ -26,7 +26,7 @@
  "hashes": {
   "apply_fix.py": "7b2e3f0823b147c49168910c7d1c627e20bf54f44946209c5bb8faafdd521a8b",
   "originals.json": "b76b9e3ac0d7e6a13d7baa8f4f41f65d862b195f431cbbd274e609b84b470fb3",
-  "README.md": "315915394a9e72290bcf58ff47fa1878322201c3ae5cbb35861698c92aa4c9dc",
+  "README.md": "54525614cd98e5c28dcdf5e4074b20fd636547f7517bff31d13bdf2f975ef5bb",
   "RM4/amazonia.xs": "c91168f75f33ae73590acd7d97b63c096e91e191c6e6315716bfc7324d63e5b7",
   "RM4/andes.xs": "092f7b9a68407a835c9f6379f3a24be0d520af9d5605f58c319a638943e572e7",
   "RM4/appalachians.xs": "39a2950b3eabe414e692596c6874f04d0ac5d656bb5c99301f834cbc34fbb407",
@@ -141,6 +141,9 @@
   "RM4/yukon.xs": "de0a5b5c9f50a59f380af84f0d58e6f53bab8881ea7dd21daee13bea68ca891f",
   "RM4/Yungas.xs": "c3e7efab9919ba20af8d14b23617c5da884877bf1696d5acc3a70372cee8e58f"
  },
- "size": 5087815,
- "readme": "README.md"
+ "size": 5088176,
+ "readme": "README.md",
+ "edits": [
+  "data/resources.xml"
+ ]
 }

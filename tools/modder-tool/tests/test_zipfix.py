@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 from contextlib import redirect_stdout
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -147,6 +148,65 @@ class ZipFixTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
 
+class MapSums(ZipFixTest):
+    """A pack that installs a random map keeps the sums of data\\resources.xml right (mapsums.py)."""
+
+    def setUp(self):
+        super().setUp()
+        (self.game / "RM4" / "map.xml").write_bytes(b"<mapinfo/>")
+        (self.game / "RM4" / "Other Map.xs").write_bytes(b"other")
+        (self.game / "RM4" / "Other Map.xml").write_bytes(b"<mapinfo other/>")
+        (self.game / "RM4" / "all.set").write_bytes(b"map")
+        self.list = self.game / "data" / "resources.xml"
+        self.list.write_bytes(self.right())
+        self.before = tree(self.game)
+
+    def right(self):
+        def crc(name):
+            return zlib.crc32((self.game / "RM4" / name).read_bytes())
+        maps = "".join(f'  <map name="{n}">{crc(n + ".xs") ^ crc(n + ".xml")}</map>\r\n' for n in ("map", "Other Map"))
+        return (f'\ufeff<rmfilecrc>\r\n  <set name="all">{crc("all.set")}</set>\r\n{maps}'
+                f'  <map name="gone">7</map>\r\n</rmfilecrc>').encode()
+
+    def test_apply_writes_them_and_restore_too(self):
+        old = self.list.read_bytes()
+        code, out = self.run_fix()
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 map sums written", out)
+        self.assertEqual(self.list.read_bytes(), self.right())
+        self.assertNotEqual(self.list.read_bytes(), old)
+        self.assertFalse((self.game / "demo-backup" / "data" / "resources.xml").exists())  # it follows the maps
+        self.assertEqual(self.run_fix("--check")[0], 0)
+        self.run_fix("--restore")
+        self.assertEqual(tree(self.game), self.before)
+
+    def test_another_pack_changes_the_same_map(self):
+        """The other pack edits the map's .xml while this one is on, and this one goes first."""
+        self.run_fix()
+        (self.game / "RM4" / "map.xml").write_bytes(b"<mapinfo details/>")
+        self.list.write_bytes(self.right())
+        self.run_fix("--restore")
+        self.assertEqual(self.list.read_bytes(), self.right())
+
+    def test_applied_by_an_older_version(self):
+        old = self.list.read_bytes()
+        self.run_fix()
+        self.list.write_bytes(old)  # what a version without the sums left
+        code, out = self.run_fix("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("map sums: not applied for 1 maps", out)
+        code, out = self.run_fix()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.list.read_bytes(), self.right())
+        self.assertEqual(self.run_fix("--check")[0], 0)
+        self.assertIn("already applied", self.run_fix()[0])
+
+    def test_names(self):
+        names = zipfix.mapsums().names_of
+        self.assertEqual(names(["RM4/NEWLevant.xs", "RM4\\a.xml", "RM4/b.set"]), {"newlevant", "a", "b"})
+        self.assertEqual(names(["RM4/triggers/wottatriggers.xs", "RM4/a.xs.obs-orig", "data/a.xml"]), set())
+
+
 class RealPacks(unittest.TestCase):
     """The eight file packs of the repository: their apply_fix.py load the shared applier, and their originals.json
     list every file they install."""
@@ -194,6 +254,8 @@ class ManagerWithFilePacks(unittest.TestCase):
         (self.packs / "_common").mkdir(parents=True)
         (self.packs / "_common" / "zipfix.py").write_bytes(
             (HERE.parents[2] / "wol-fixes" / "_common" / "zipfix.py").read_bytes())
+        (self.packs / "_common" / "mapsums.py").write_bytes(
+            (HERE.parents[2] / "wol-fixes" / "_common" / "mapsums.py").read_bytes())
         (self.packs / "_common" / "pack.json").write_text(json.dumps(
             {"contract": 1, "name": "_common", "title": "Shared", "description": "d", "version": "0",
              "files": ["zipfix.py", "pack.json"], "hidden": True, "options": [], "keys": []}))

@@ -17,14 +17,18 @@
  "options": [],
  "keys": [],
  "hashes": {
-  "apply_fix.py": "ee6cce6cfa28767e12bc9dc81284f4a18346c2e03855bceb3a952f1e575bdb66",
-  "README.txt": "8ab1fedab5758d811cc5a4f8c79cee36fa3e323fd1f3358a98a92307a5ac5c74",
+  "apply_fix.py": "fcba0d47e5cfd71cb848d351fd506ab2e44f868b00a0871235cda8da7168d90f",
+  "README.txt": "b730497ec78a1bf6ed4c48455ae93612e3b7a0be1d9ff4c5c5812eb72835d8cd",
   "descriptions.csv": "aae2a3dedd72eaf01d9d74776d833612955fa6e248e0508baa25643e0aad62c1",
   "uirmsetup.xml": "2b88b73cebb1a6e73c0eaa586459c5e5ee50f130999085e3f565ef99cee1adaa"
  },
- "size": 2214939,
+ "size": 2215817,
  "edits": [
-  "data/stringtabley.xml"
+  "data/stringtabley.xml",
+  "data/resources.xml"
  ],
- "readme": "README.txt"
+ "readme": "README.txt",
+ "depends": [
+  "_common"
+ ]
 }

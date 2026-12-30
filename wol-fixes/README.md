@@ -58,6 +58,12 @@ its files byte for byte and GitHub serves the bytes that were hashed and tested.
   restores any cfg file, and `--check` does not report the cfg. The program writes the keys of `pack.json` itself,
   in its own block of `engine-ext.cfg`. Without the flag, the script works as before for console users.
 
+- **A pack that changes an official random map** (`RM4\<map>.xs`, `.xml` or a `.set`) must leave the maps' sums right in
+  `data\resources.xml`, or every multiplayer match goes out of sync in seconds, on every map
+  ([why](../docs/observer-mode.md#the-cause-the-list-of-map-sums)). `zipfix.py` does it by itself; another script calls
+  `mapsums.sync(<WoL folder>)` of `_common/mapsums.py` after it applies and after it restores, `mapsums.report(...)` in its
+  `--check`, and never puts that file in its backup. List `data/resources.xml` in `"edits"` and `_common` in `"depends"`.
+
 ### `pack.json`
 
 ```json
