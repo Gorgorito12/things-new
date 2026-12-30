@@ -17479,7 +17479,7 @@ key of ours is needed, and only the Spanish civilization changes.
 |---|---|---|
 | Palacio Real | Colonial Office | Royal Guards |
 | Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
-| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); four sets of street lamps |
+| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps |
 | Puerta de San Vicente | Manufacturing Plant | |
 | Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
 
@@ -17492,8 +17492,13 @@ key of ours is needed, and only the Spanish civilization changes.
 - **The people keep to the streets.** Until 2026-12-28 one now and then walked in a straight line through the air, over the
   hermitages, or went through a house. In the city's walkable mesh no two borders may touch at a point, because the game follows
   one border at a time, and the ground inside a building must be left out, even where its wall has a gap.
-- **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
-  time, in the whole city. The looks of a building also put each other out.
+- **Street lamps:** Madrid's own at first, and the Fernandinas to unlock. One set at a time, in the whole city. The looks of a
+  building also put each other out. Since 2026-12-30 (JTMaston) both sets stand in the same 41 places, chosen on a map of the city,
+  many in line with the thick pillars of the balustrades. Madrid's own are all single; the Fernandinas are new low-poly models
+  whose glass shines by itself: 32 single, 6 double and 3 triple, the last two only where they form no row. The lamps of Berlin,
+  Saint Petersburg and Amsterdam are out of the pack; a city saved with them shows Madrid's own.
+- **Royal Guards** wear the uniform and the gala tricorne of WoL's Guard Alabardero since 2026-12-30 (JTMaston). The pack has its
+  own copies of both models, so it does not depend on the WoL version.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.
 - **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
   turned to the gate, with closed crates before them (JTMaston). The planks he asked for on the river's side are the quay's own
@@ -17505,8 +17510,8 @@ key of ours is needed, and only the Spanish civilization changes.
 
 ![The buildings of Madrid in Customize](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-28), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
-the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
+*In WoL (2026-12-30), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, the Cuartel de
+Monteleón and the Fernandinas.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
 
@@ -17517,7 +17522,8 @@ the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video
   and with the one before (where they float); a shipment's march to the aviso; about 430 frames a second on the
   home city's page. The other civilizations' entries in the data are as they were. Again on 2026-12-28 with the smaller station and
   the quays' floor: the five tabs in both formats, both lights, the station's looks and bunting, the lamps, a shipment's march, and
-  the people filmed at the station and on both quays. Not tested: multiplayer.
+  the people filmed at the station and on both quays. Again on 2026-12-30, in WoL's newest data: both sets of lamps from the main
+  view and the five tabs, and the guards of the Cuartel with WoL's own Guard Alabardero files out of the way. Not tested: multiplayer.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
 

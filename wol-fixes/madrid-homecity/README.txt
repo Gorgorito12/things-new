@@ -24,10 +24,14 @@ three tall houses beside it stands closer to it.
 
 What the player can unlock:
   - a red and yellow bunting for each building;
-  - Royal Guards: two halberdiers at the gate of the Cuartel, and two at the palace;
+  - Royal Guards: two halberdiers at the gate of the Cuartel, and two at the palace, in the uniform and the gala tricorne
+    of WoL's Guard Alabardero (the pack has its own copies of both models);
   - Ermita de la Virgen del Puerto: the left hermitage in exposed brick with a dark slate roof;
   - Ermita de San Isidro: the right one with white walls and Spanish shingle roofs;
-  - the street lamps of the whole city: Fernandinas, Berlin, Saint Petersburg or Amsterdam, instead of Madrid's own;
+  - the street lamps of the whole city: Fernandinas instead of Madrid's own. Both sets stand in the same 41 places, many in
+    line with the thick pillars of the balustrades. Madrid's own are all single; of the Fernandinas 32 are single, 6 double
+    and 3 triple, the last two only where they form no row. A city saved with the Berlin, Saint Petersburg or Amsterdam
+    lamps of an earlier version shows Madrid's own;
   - the station as the Estacion del Mediodia or the Estacion de Delicias;
   - the Cuartel as the Cuartel de Monteleon.
 The lamps, and the looks of one building, are one at a time. Seville's colours, planters, statues and signs are out of the list:
@@ -43,21 +47,21 @@ Installing
 A Spanish home city that already exists shows Madrid too, and keeps the name its player gave it.
 
 Files it adds or changes:
-  art\homecity\WoL\Spanish\     143 new files: the models, their textures and icons, the scene files and the cameras. No model
+  art\homecity\WoL\Spanish\     128 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are
   data\homecityspanish.xml      the city's scene, its walkable mesh, the five buildings with their names and cameras, and the
                                 list of what can be unlocked
-  data\homecityprops.xml        19 new props after the others, named Madrid_*. The Spanish_* props stay for the
+  data\homecityprops.xml        16 new props after the others, named Madrid_*. The Spanish_* props stay for the
                                 other civilizations that use them
-  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 31 new strings,
-                                690970 to 691000 (the names of Madrid's buildings in Spanish, the rest in English)
+  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 25 new strings,
+                                690970 to 690994 (the names of Madrid's buildings in Spanish, the rest in English)
 
 Only the Spanish civilization changes. Colombia, Central America, Mexico, Peru and the others that share Seville's
 cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-61,200 triangles (66,400 with the largest set of street lamps), against 60,133 of Seville; about 430 frames a second
+61,900 triangles (65,000 with the Fernandinas), against 60,133 of Seville; about 430 frames a second
 on the test PC. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
 and more models of one size than drawers make the game copy them again every frame.
