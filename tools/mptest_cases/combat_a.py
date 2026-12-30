@@ -1,0 +1,865 @@
+"""Combat keys, first half: shots, guns, snares and auras, bounties, abilities, combat fixes and hit effects.
+
+Every map is 240 m wide, so that each key has a place of its own, out of sight of the others and 46 m or more from both Town
+Centers (they shoot 32 m), and every building 65 m or more: places are written in metres from the middle. Targets are wagons with many hit points: they have
+no attack and stand still, so what they lose is what the key does. A wagon type is used once per match and player, so
+`run.hp(type, player)` is that wagon.
+"""
+import math
+import re
+import struct
+
+import mptest
+from mptest import Case, D
+
+SIZE = 240
+FULL = 20000  # hit points of every wagon and building that only takes hits
+WAGONS = ("ypShrineWagon", "FactoryWagon", "BankWagon", "CoveredWagon", "FortWagon", "OutpostWagon", "ypMarketWagon", "FarmTravois")
+
+
+# --- the map --------------------------------------------------------------------------------------
+
+class Field:
+    """Map specs with places in metres from the middle (x to the east, z to the north)."""
+
+    def __init__(self):
+        self.specs, self.groups = [f"size={SIZE}"], 0
+
+    @staticmethod
+    def at(x, z):
+        return f"{.5 + x / SIZE:.4f},{.5 + z / SIZE:.4f}"
+
+    def put(self, who, proto, count, x, z):
+        """A group placed by the map, up to 2 m off; returns its name for the trigger effects."""
+        side = "0" if who == "gaia" else "{" + who + "}"
+        self.specs.append(f"p{side}={proto}*{count}@{self.at(x, z)}")
+        self.groups += 1
+        return f"g{self.groups - 1}"
+
+    def make(self, who, proto, x, z):
+        """One unit or finished building exactly there, at second 1: no trigger effect can name it afterwards."""
+        self.specs.append(f"at1=Unit Create;PlayerID={{{who}}};ProtoName={proto};ScenName=Default;Location=pt:{self.at(x, z)};Heading=0")
+
+    def tech(self, who, name):
+        self.specs.append(f"tech{{{who}}}={name}")
+
+    def effect(self, second, name, **params):
+        self.specs.append(f"at{second}={name}" + "".join(f";{k}={v}" for k, v in params.items()))
+
+    def move(self, second, group, x, z, attack=False):
+        self.effect(second, "Move To Point", SrcObject=group, DstPoint=f"pt:{self.at(x, z)}", AttackMove=str(attack).lower())
+
+
+# --- data -----------------------------------------------------------------------------------------
+
+def pa(data, proto, actions, tags):
+    """Tags after the <Name> of these ProtoActions of one unit."""
+    def change(block):
+        for action in actions.split():
+            block, n = re.subn(rf"(<Name>{action}</Name>)", lambda m: m[1] + tags, block, count=1)
+            if not n:
+                raise ValueError(f"{proto} has no ProtoAction {action}")
+        return block
+    data.block("data/protoy.xml", rf"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]{proto}['\"]>", "</Unit>", change)
+
+
+def pa_value(data, proto, action, tag, value):
+    """One value of a ProtoAction that is there already."""
+    data.block("data/protoy.xml", rf"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]{proto}['\"]>", "</Unit>", lambda b: re.sub(
+        rf"(<Name>{action}</Name>(?:(?!</ProtoAction>).)*?<{tag}>)[^<]*", lambda m: m[1] + str(value), b, count=1, flags=re.S))
+
+
+def tough(data, *protos, hp=FULL):
+    for proto in protos:
+        data.unit(proto, MaxHitpoints=f"{hp}.0000", InitialHitpoints=f"{hp}.0000")
+
+
+RANGED = "VolleyRangedAttack StaggerRangedAttack DefendRangedAttack"
+
+
+# --- reading a run --------------------------------------------------------------------------------
+
+def player(run, who):
+    return 0 if who == "gaia" else getattr(run, who)
+
+
+def living(run, proto, who, snap=-1):
+    return [u for u in run.units(proto, player(run, who), snap) if u[3] > 0]
+
+
+def lost(run, proto, who, snap=-1, full=FULL):
+    """What the units of that proto lost, one number each. A wreck counts as all."""
+    return [full - u[3] for u in run.units(proto, player(run, who), snap)] or [0.0]
+
+
+def gap(a, b):
+    return math.hypot(a[4] - b[4], a[6] - b[6])
+
+
+def walked(run, proto, who, before, after):
+    """The metres that the unit of that proto which went farthest is from where it was."""
+    was = {u[0]: u for u in run.units(proto, player(run, who), before)}
+    return max((gap(u, was[u[0]]) for u in run.units(proto, player(run, who), after) if u[0] in was), default=0.0)
+
+
+def hook(run, text):
+    return "hook " + run.reached(re.escape(text))
+
+
+def in_both(run, pattern):
+    a, b = run.logs(pattern)
+    run.need(a and b, f"in {bool(a) + bool(b)} of 2 logs: {pattern}")
+    return a[0].strip()[:200]
+
+
+def one_side(pattern):
+    """For a key that only shows or sounds: in the log of the player who has it, and in `mixed` only there."""
+    return lambda run: run.seen(pattern)
+
+
+# --- orders ---------------------------------------------------------------------------------------
+
+def find(copy, proto, owner, k=0):
+    units = copy.state()["units"]
+    found = sorted(i for i, u in units.items() if u[0].lower() == proto.lower() and u[1] == owner and u[2] > 0)
+    return found[k] if k < len(found) else None
+
+
+def look(proto, who):
+    """The camera on a unit of either player; nothing when there is none."""
+    def order(run, copy):
+        unit = find(copy, proto, player(run, who))
+        return [f"uiLookAtUnit({unit})"] if unit is not None else []
+    return order
+
+
+def cast(record, caster, target):
+    """An ability by its button's command, then a click on its target (nature's), as a player does it. `record` is the
+    ability's place in data/abilities/abilities.xml, comments left out."""
+    def order(run, copy):
+        who, whom = find(copy, caster, copy.player), find(copy, target, 0)
+        if who is None or whom is None:
+            return []
+        return ["uiClearSelection()", f"uiLookAtAndSelectUnit({who})", f"ability({record}, {who}, true)", f"uiLookAtUnit({whom})",
+                ("wait", 0.5), ("click", 958, 511)]
+    return order
+
+
+def note_hp(name, proto, who):
+    """Keeps (clock, hit points of every unit of that proto) on the run, for what happens between two snapshots."""
+    def order(run, copy):
+        state = copy.state()
+        if state:
+            hps = [u[2] for i, u in sorted(state["units"].items()) if u[0] == proto and u[1] == player(run, who)]
+            run.__dict__.setdefault(name, []).append((state["time"] / 1000, hps))
+        return []
+    return order
+
+
+def note_units(name, proto, read):
+    """Keeps read(proc, unit) of "me"'s first unit of that proto, from the memory of both games."""
+    def order(run, copy):
+        row = []
+        for c in run.copies:
+            proc = c.tb.process()
+            units = [u for u in D.units(proc) if D.proto_name(proc, proc.u32(u + 0x5C)) == proto and D.unit_player(proc, u) == run.me]
+            units.sort(key=lambda u: proc.u32(u + 0x10))
+            row.append(read(proc, units[0]) if units else None)
+        run.__dict__.setdefault(name, []).append(row)
+        return []
+    return order
+
+
+# --- shots ----------------------------------------------------------------------------------------
+
+POISON = """<?xml version="1.0" encoding="utf-8"?>
+<tactics>
+  <action>
+    <name>Attaching</name>
+    <type>Attack</type>
+    <rate type="Unit">1.0</rate>
+  </action>
+  <tactic>Normal<action priority="100">Attaching</action></tactic>
+</tactics>
+"""
+POISON_UNIT = """<Unit id ='6055515' name ='UHCMpPoison'>\r
+<DBID>6055515</DBID>\r
+<Lifespan>8.0000</Lifespan>\r
+<Tactics>uhcmppoison.tactics</Tactics>\r
+<ProtoAction>\r
+<Name>Attaching</Name>\r
+<Damage>4.000000</Damage>\r
+<DamageType>Ranged</DamageType>\r
+<ROF>1.000000</ROF>\r
+<DamageFlags>GAIAEnemy</DamageFlags>\r
+</ProtoAction>\r
+</Unit>\r
+"""
+
+
+def shots_data(data):
+    data.write("data/tactics/uhcmppoison.tactics", POISON)
+    data.sub("data/protoy.xml", r"</Proto>\s*$", lambda m: POISON_UNIT + m[0])
+    pa(data, "xpAenna", RANGED, "<AttachProtoUnit>UHCMpPoison</AttachProtoUnit><AttachMaxStacks>3</AttachMaxStacks>")
+    pa(data, "Grenzer", RANGED, "<NumberOfShots>3</NumberOfShots><ShotInterval>0.4</ShotInterval>")
+    tough(data, *WAGONS)
+    data.unit("FactoryWagon", add="<CanDodgeAttacks>1</CanDodgeAttacks>\r\n<DodgeChance>50</DodgeChance>")
+    data.add_tech("UHCMpAccuracy", "".join(
+        f"<Effect type ='Data' action ='{a}' amount ='0.05' subtype ='Accuracy' relativity ='Assign'>"
+        f"<Target type ='ProtoUnit'>Crossbowman</Target></Effect>\r\n" for a in RANGED.split()))
+
+
+def shots_map():
+    f = Field()
+    archers = f.put("me", "xpAenna", 4, -23, -72)
+    f.put("op", "ypShrineWagon", 1, -9, -72)
+    f.effect(14, "Destroy", SrcObject=archers)
+    for wagon, x, z in (("FactoryWagon", 30, -72), ("BankWagon", 72, -72), ("CoveredWagon", 72, -24)):
+        f.put("me", "WOLJaeger", 6, x - 7, z)
+        f.put("op", wagon, 1, x + 7, z)
+    f.put("me", "Skirmisher", 4, -38, -24)
+    f.make("op", "FortWagon", -24, -24)
+    for dz in (-2.4, 0, 2.4):
+        f.make("op", "OutpostWagon", -21.4, -24 + dz)
+    f.put("me", "Grenzer", 4, 17, -24)
+    f.put("op", "ypMarketWagon", 1, 31, -24)
+    f.put("me", "Crossbowman", 4, -31, 24)
+    f.put("op", "FarmTravois", 1, -17, 24)
+    f.put("op", "Crossbowman", 4, 17, 24)
+    f.put("me", "FarmTravois", 1, 31, 24)
+    f.tech("me", "UHCMpAccuracy")
+    return f.specs
+
+
+def poison(run):
+    run.need(not living(run, "xpAenna", "me", 0), "an archer is still alive, so the wagon's loss proves nothing")
+    a, b = run.hp("ypShrineWagon", run.op, 0), run.hp("ypShrineWagon", run.op, 1)
+    text = run.need(a - b > 10, f"with every archer gone, the wagon lost {a - b:.1f} in 5 s ({FULL - b:.0f} in all)")
+    return f"{text}; {hook(run, 'action tag (0x5FA11E)')}"
+
+
+def rolls(run, name):
+    """Every dodge roll about that unit type, in both logs: the same random numbers in the same order."""
+    a, b = ([re.split(r"dodgeChance: ", line)[-1] for line in log] for log in run.logs(rf"dodgeChance: unit \d+ \({name}\)"))
+    run.need(len(a) > 15 and a == b, f"{len(a)} and {len(b)} dodge rolls logged, {sum(x == y for x, y in zip(a, b))} of them equal")
+    return f"the {len(a)} rolls are the same in both logs"
+
+
+def dodged(wagon):
+    def check(run):
+        mine, plain = lost(run, wagon, "op")[0], lost(run, "CoveredWagon", "op")[0]
+        text = run.need(plain > 100 and mine < .75 * plain, f"6 Jaeger took {mine:.0f} from the wagon that dodges half, {plain:.0f} from a plain one")
+        return f"{text}; {rolls(run, wagon)}; {hook(run, 'dodge test (0x49ACE5)')}"
+    return check
+
+
+def spread(run):
+    behind, front = lost(run, "OutpostWagon", "op"), lost(run, "FortWagon", "op")[0]
+    text = run.need(max(behind) > 0, f"behind the wagon the Skirmishers aim at (it lost {front:.0f}) the other three lost {[round(x) for x in behind]}")
+    return f"{text}; {hook(run, 'spreadAnyAccuracy')}"
+
+
+def burst(run):
+    x = lost(run, "ypMarketWagon", "op", 1)[0]
+    text = run.need(x > 1300, f"4 Grenzer with bursts of 3 took {x:.0f} in 21 s (about 840 with single shots)")
+    return f"{text}; {hook(run, 'numberOfShots reload (0x4976CB)')}"
+
+
+def accuracy(run):
+    mine, theirs = lost(run, "FarmTravois", "op")[0], lost(run, "FarmTravois", "me")[0]
+    text = run.need(theirs > 100 and mine < .4 * theirs, f"4 Crossbowmen with the 0.05 tech took {mine:.0f}, the other player's 4 took {theirs:.0f}")
+    return f"{text}; {hook(run, 'tech subtype apply (0x8F978D)')}"
+
+
+# --- guns and buildings ---------------------------------------------------------------------------
+
+def guns_data(data):
+    pa(data, "WOLMercMaximGun", "CannonAttack", "<RetargetInAction>1</RetargetInAction>")
+    pa(data, "Falconet", "CannonAttack", "<DirectionalAttack>40</DirectionalAttack><DirectionalWidth>0.5</DirectionalWidth>"
+                                         "<DirectionalDamageFactor>0.3</DirectionalDamageFactor>")
+    pa(data, "Blockhouse", "RangedAttack", '<ScaleByContainedUnits target="ROF"></ScaleByContainedUnits>')
+    pa(data, "FortFrontier", "CannonAttack", "<MultiLaunchpoint>1</MultiLaunchpoint>")
+    pa(data, "Humbaraci", RANGED, "<TargetLock>25</TargetLock>")
+    data.unit("Humbaraci", LOS="40.0000")
+    data.unit("House", add='<DamagePropagation range="25" mode="copy">0.5</DamagePropagation>')
+    tough(data, *WAGONS, "House", "Bank")
+    tough(data, "WOLMercMaximGun", hp=3000)
+
+
+def guns_map():
+    f = Field()
+    # A Falconet, its target 16 m away and three wagons 12 m behind that one, all in one line.
+    f.make("me", "Falconet", -16, -72)
+    f.make("op", "CoveredWagon", 0, -72)
+    for dz in (-2.2, 0, 2.2):
+        f.make("op", "BankWagon", 12, -72 + dz)
+    # A Blockhouse with four settlers put inside.
+    house = f.put("me", "Blockhouse", 1, 64, -72)
+    crew = f.put("me", "Settler", 4, 57, -72)
+    f.put("op", "FactoryWagon", 1, 79, -72)
+    f.effect(4, "Unit Immediate Garrison", SrcObject=crew, DstObject=f"{house}.0")
+    # A thrower and a wagon that walks away from it.
+    f.make("me", "Humbaraci", -81, -20)
+    leaver = f.put("op", "FarmTravois", 1, -72, -20)
+    f.move(8, leaver, -51, -20)
+    # Two machine guns and twelve men.
+    f.put("me", "WOLMercMaximGun", 2, 62, -22)
+    f.put("op", "WOLLandwehr", 6, 77, -26)
+    f.put("op", "WOLLandwehr", 6, 77, -18)
+    # Houses 12 m apart, the first one attacked.
+    f.put("me", "Pikeman", 4, -52, 18)
+    for x in (-44, -32, -20):
+        f.make("op", "House", x, 18)
+    # A fort with a building on each side of it, none at the same distance.
+    f.make("me", "FortFrontier", -25, 70)
+    for dx, dz in ((19, 0), (0, 19.5), (-20, 0), (0, -20.5)):
+        f.make("op", "Bank", -25 + dx, 70 + dz)
+    return f.specs
+
+
+def pierced(run):
+    behind = lost(run, "BankWagon", "op")
+    text = run.need(max(behind) > 0, f"the three wagons 12 m behind the target ({lost(run, 'CoveredWagon', 'op')[0]:.0f}) lost {[round(x) for x in behind]}")
+    return f"{text}; {hook(run, 'directionalAttack launch (0x4998A7)')}"
+
+
+def crewed(run):
+    x = lost(run, "FactoryWagon", "op", 1)[0] - lost(run, "FactoryWagon", "op", 0)[0]
+    text = run.need(x > 280, f"the Blockhouse with 4 inside took {x:.0f} in 12 s (about 120 at its own rate)")
+    return f"{text}; {hook(run, 'containedUnitsROF tag (0x5FEE0C)')}"
+
+
+def stayed(run):
+    went = walked(run, "Humbaraci", "me", 0, 1)
+    thrower, wagon = run.units("Humbaraci", run.me, 1), run.units("FarmTravois", run.op, 1)
+    run.need(thrower and wagon, "no thrower or no wagon")
+    text = run.need(went < 2, f"its target walked to {gap(thrower[0], wagon[0]):.1f} m (range 12) and the thrower moved {went:.1f} m")
+    return f"{text}; {hook(run, 'attackTargetLock')}"
+
+
+def next_target(run):
+    """How long the two guns need for the twelve once the first has fallen."""
+    rows = [(t, sum(hp > 0 for hp in hps)) for t, hps in getattr(run, "landwehr", ())]
+    first = next((t for t, n in rows if n < 12), None)
+    last = next((t for t, n in rows if n <= 1), None)
+    run.need(first is not None, f"nobody fell: {rows[-1:]}")
+    text = run.need(last is not None and last - first < 9, "from the first fallen of twelve to the eleventh: " + (
+        f"{last - first:.1f} s" if last else f"over {rows[-1][0] - first:.0f} s, {rows[-1][1]} alive"))
+    return f"{text}; {hook(run, 'retargetInAction (0x487838)')}"
+
+
+def shared(run):
+    hurt = lost(run, "House", "op")
+    run.need(len(hurt) == 3, f"{len(hurt)} of 3 houses")
+    text = run.need(min(hurt) > 0, f"the three houses, one of them attacked, lost {[round(x) for x in hurt]}")
+    return f"{text}; {hook(run, 'TakeDamage (0x49B3D9)')}"
+
+
+def all_round(run):
+    hurt = lost(run, "Bank", "op")
+    run.need(len(hurt) == 4, f"{len(hurt)} of 4 banks")
+    text = run.need(sum(x > 0 for x in hurt) >= 2, f"the four banks around the fort lost {[round(x) for x in hurt]}")
+    return f"{text}; {hook(run, 'multiLaunchpoint start override (0x4995C7)')}"
+
+
+# --- snares, auras, reach -------------------------------------------------------------------------
+
+SPEED_AURA = """<action>
+<name>UHCMpSpeed</name>
+<type>AutoRangedModify</type>
+<persistent>1</persistent>
+<maxrange>60</maxrange>
+<modifyabstracttype>AbstractWagon</modifyabstracttype>
+<modifytype>Speed</modifytype>
+<modifymultiplier>1.5</modifymultiplier>
+<modifyexclusive>1</modifyexclusive>
+<forbidunittype>FarmTravois</forbidunittype>
+</action>
+"""
+SHIELD_AURA = """<action>
+<name>UHCMpShield</name>
+<type>AutoRangedModify</type>
+<persistent>1</persistent>
+<maxrange>14</maxrange>
+<modifyprotoid>CoveredWagon</modifyprotoid>
+<modifytype>Shield</modifytype>
+<modifymultiplier>0.25</modifymultiplier>
+</action>
+"""
+
+
+def moves_data(data):
+    tough(data, *WAGONS)
+    tough(data, "Uhlan", "WOLLandwehr", "Pikeman", hp=5000)
+    tough(data, "Envoy", hp=2000)
+    data.unit("CoveredWagon", types=("CantBeSlowed",))
+    pa(data, "Pikeman", "MeleeHandAttack", "<SnareFactor>0.3</SnareFactor><SnareDuration>6</SnareDuration>")
+    for file, name, aura in (("surgeon", "UHCMpSpeed", SPEED_AURA), ("envoy", "UHCMpShield", SHIELD_AURA)):
+        data.tactics(f"{file}.tactics", r"<tactics>", lambda m, a=aura: m[0] + "\r\n" + a.replace("\n", "\r\n"))
+        data.tactics(f"{file}.tactics", r"(<tactic>\s*Normal)", lambda m, n=name: m[1] + f"<action>{n}</action>")
+
+
+def moves_map():
+    f = Field()
+
+    def lane(x, z, who, wagon, chaser=None):
+        """A wagon that walks 80 m to the east from 5 s on, with two chasers behind it."""
+        group = f.put(who, wagon, 1, x, z)
+        if chaser:
+            f.put("me", chaser, 2, x - 4, z)
+        f.move(5, group, x + 80, z)
+
+    lane(-18, -78, "op", "CoveredWagon", "Uhlan")      # cannot be slowed
+    lane(-22, -48, "op", "ypMarketWagon", "Uhlan")     # slowed as the game does it
+    lane(-35, -18, "op", "FactoryWagon", "Pikeman")    # slowed by the tags
+    men = f.put("op", "WOLLandwehr", 6, -35, 12)       # one group, one of them chased
+    f.put("me", "Uhlan", 1, -40, 12)
+    f.effect(5, "Move From Area", RefObject=f"{men}.0", UnitType="Unit", PlayerID="{op}", Radius="10.0",
+             DstPoint=f"pt:{f.at(45, 12)}", AttackMove="false")
+    lane(-52, 40, "op", "BankWagon")                   # walks alone: the measure
+    lane(-52, 47, "me", "OutpostWagon")                # both under the surgeon's aura, which leaves the second one alone
+    lane(-52, 53, "me", "FarmTravois")
+    f.put("me", "Surgeon", 1, -12, 62)
+    f.put("me", "Nowkar", 5, -92, 20)
+    f.put("op", "ypShrineWagon", 1, -84, 20)
+    f.put("op", "Outpost", 1, 98, -20)
+    f.put("me", "CoveredWagon", 1, 87, -20)
+    f.put("me", "Envoy", 1, 80, -20)
+    return f.specs
+
+
+def not_slowed(run):
+    free, slow = walked(run, "CoveredWagon", "op", "start", 0), walked(run, "ypMarketWagon", "op", "start", 0)
+    text = run.need(free > slow + 8, f"chased by two Uhlans each, the marked wagon walked {free:.1f} m and the plain one {slow:.1f} m")
+    return f"{text}; {hook(run, 'cantBeSlowed (0x4DD201)')}"
+
+
+def slower(run):
+    own, stock = walked(run, "FactoryWagon", "op", "start", 0), walked(run, "ypMarketWagon", "op", "start", 0)
+    text = run.need(own < .72 * stock, f"hit with a factor of 0.3 for 6 s a wagon walked {own:.1f} m, with the game's 0.65 for 3 s {stock:.1f} m")
+    return f"{text}; {hook(run, 'snareValues (0x4DD207)')}"
+
+
+def one_of_the_group(run):
+    group, alone = walked(run, "WOLLandwehr", "op", "start", 0), walked(run, "BankWagon", "op", "start", 0)
+    text = run.need(alone > 30 and group > .82 * alone, f"the first of a group with one man chased walked {group:.1f} m, a wagon of the same speed {alone:.1f} m")
+    return f"{text}; {hook(run, 'snareOnlyHitUnit (0x4FD3FD)')}"
+
+
+def left_alone(run):
+    out, inside = walked(run, "FarmTravois", "me", "start", 0), walked(run, "OutpostWagon", "me", "start", 0)
+    text = run.need(inside > 30 and out < .82 * inside, f"under an aura of 1.5 times the speed the forbidden wagon walked {out:.1f} m, the other {inside:.1f} m")
+    return f"{text}; {hook(run, 'aura filter (0x9D0633)')}"
+
+
+def closed_in(run):
+    wagon, riders = run.units("ypShrineWagon", run.op), living(run, "Nowkar", "me")
+    run.need(wagon and riders, "no wagon or no riders")
+    far = sorted(gap(r, wagon[0]) for r in riders)
+    middle = far[len(far) // 2]
+    text = run.need(middle < 4.9, f"the {len(far)} riders with a reach of 4 m stand at {', '.join(f'{x:.1f}' for x in far)} m from the middle of the wagon (about 6 m at full reach)")
+    return f"{text}; {hook(run, 'handReachCharge')}"
+
+
+def shielded(run):
+    wagon, envoy = lost(run, "CoveredWagon", "me")[0], lost(run, "Envoy", "me", full=2000)[0]
+    run.need(wagon + envoy > 60, f"the Outpost hardly fired: {wagon:.1f} and {envoy:.1f}")
+    text = run.need(.15 < envoy / (wagon + envoy) < .35, f"of the Outpost's {wagon + envoy:.1f} on the wagon its protector took {envoy:.1f} (a share of 0.25)")
+    return f"{text}; {hook(run, 'shieldAuras scan (0x9D0443)')}"
+
+
+# --- bounties and stockpiles ----------------------------------------------------------------------
+
+def bounties_data(data):
+    data.add_tech("UHCMpBounty", "<Effect type ='Data' amount ='30.00' subtype ='KillBounty' relativity ='Assign'>"
+                                 "<Target type ='ProtoUnit'>Coureur</Target></Effect>\r\n")
+    tough(data, "Coureur", hp=20)
+    tough(data, "FortWagon", "CoveredWagon", hp=40)
+    tough(data, "Barracks")
+    data.unit("FortWagon", Bounty="0.0000", add='<Bounty resourcetype="Wood">30</Bounty>')
+    data.unit("CoveredWagon", Bounty="5.0000", types=("TeamKillBounty",))
+    data.unit("Pikeman", types=("AbstractCanPillage",))
+    pa(data, "Pikeman", "BuildingAttack", "<PillageAmount>5</PillageAmount>")
+    data.unit("gwMustardGas", Lifespan="10.0000")
+
+
+def bounties_map():
+    f = Field()
+    f.tech("op", "UHCMpBounty")
+    f.put("me", "WOLJaeger", 4, -31, -40)
+    f.put("op", "Coureur", 4, -17, -40)
+    f.put("me", "WOLJaeger", 4, 31, -40)
+    f.put("op", "FortWagon", 2, 45, -36)
+    f.put("op", "CoveredWagon", 1, 45, -46)
+    f.put("me", "Pikeman", 4, -40, 40)
+    f.put("op", "Barracks", 1, -31, 40)
+    f.effect(1, "Grant Resources", PlayerID="{op}", ResName="gold", Amount=600)
+    mill = f.put("me", "Mill", 1, -10, 80)
+    f.put("op", "gwMustardGas", 1, -10, 85)
+    farmers = f.put("me", "Settler", 4, -10, 60)
+    f.effect(16, "Unit Work", SrcObject=farmers, DstObject=f"{mill}.0")
+    return f.specs
+
+
+def tech_bounty(run):
+    left, xp = len(living(run, "Coureur", "op")), run.res(run.me, "xp") - run.res(run.me, "xp", "start")
+    run.need(left == 0, f"{left} of 4 villagers alive")
+    text = run.need(xp > 100, f"four villagers whose player has the tech gave {xp:.0f} XP (30 each and 5 for a wagon; 45 in all without the tech)")
+    return f"{text}; {hook(run, 'tech subtype apply (0x8F978D)')}"
+
+
+def wood_bounty(run):
+    left, wood = len(living(run, "FortWagon", "op")), run.res(run.me, "wood") - run.res(run.me, "wood", "start")
+    run.need(left == 0, f"{left} of 2 wagons alive")
+    text = run.need(abs(wood - 60) < .1, f"two wagons with a bounty of 30 wood gave {wood:.1f}")
+    return f"{text}; {hook(run, 'resourceBounty (0x4D4E0C)')}"
+
+
+def team_bounty(run):
+    run.need(not living(run, "CoveredWagon", "op"), "the marked wagon is alive")
+    return f"{in_both(run, r'teamKillBounty: proto .* XP to the killer')}; {hook(run, 'teamKillBounty (0x49BDAB)')}"
+
+
+def pillage(run):
+    mine, theirs = (run.res(p, "gold") - run.res(p, "gold", 0) for p in (run.me, run.op))
+    text = run.need(mine > 30 and abs(mine + theirs) < .1, f"the attacker's gold {mine:+.1f}, the owner's {theirs:+.1f}")
+    return f"{text}; {hook(run, 'pillageGold hit (0x49B73C)')}"
+
+
+def mill_kept(run):
+    food = run.res(run.me, "food") - run.res(run.me, "food", 1)
+    text = run.need(food > 4, f"after the gas, four villagers sent to the Mill brought {food:.1f} food")
+    return f"{text}; {hook(run, 'truckAttackResourceFix (0x9EC635)')}"
+
+
+# --- two packs as they are shipped: an ability's six shots, a gun that turns on its mount ---------
+
+def packs_map():
+    f = Field()
+    f.put("me", "Explorer", 1, -5, -60)
+    f.put("gaia", "DLClegendarybeast1", 1, 5, -60)
+    camel = f.put("me", "GatlingCamel", 1, -40, 10)
+    f.move(3, camel, -20, 10)                     # it walks east, and its target is then 60 degrees to its left
+    f.make("op", "Barracks", -11, 25.6)
+    return f.specs
+
+
+def six_shots(run):
+    took = run.hp("DLClegendarybeast1", 0, 0) - run.hp("DLClegendarybeast1", 0, 1)
+    text = run.need(took > 2000, f"one use of the ability took {took:.0f} from a beast of 5000 (750 with its first shot alone)")
+    return f"{text}; {hook(run, 'powerShots (0x4B7766)')}"
+
+
+def facing(proc, unit):
+    """The unit's forward vector and place."""
+    raw = proc.read(unit + 0x14, 24)
+    return struct.unpack("<6f", raw) if raw else None
+
+
+def gun_turned(run):
+    rows = [r for r in getattr(run, "camel", ()) if None not in r]
+    run.need(rows, "no camel")
+    target = run.units("Barracks", run.op)
+    run.need(target, "no target")
+    off = []
+    for x, _, z, fx, _, fz in rows[-1]:
+        to = math.atan2(target[0][6] - z, target[0][4] - x)
+        off.append(abs(math.degrees(math.atan2(math.sin(to - math.atan2(fz, fx)), math.cos(to - math.atan2(fz, fx))))))
+    hurt = 2500 - target[0][3]
+    run.need(hurt > 0, "the camel did not fire")
+    run.need(abs(off[0] - off[1]) < .5, f"the camel faces another way in each game: {off[0]:.1f} and {off[1]:.1f} degrees off its target")
+    text = run.need(off[0] > 20, f"firing ({hurt:.0f} taken), the camel's body points {off[0]:.0f} degrees away from its target")
+    return f"{text}; {hook(run, 'turretArc')}"
+
+
+# --- the keys that WoL's own DLL has: abilities ---------------------------------------------------
+
+def abilities_data(data):
+    tough(data, "Explorer", hp=5000)
+    for action in ("VolleyRangedAttack", "HandAttack"):
+        pa_value(data, "Explorer", action, "ROF", "8.000000")
+    tough(data, "BankWagon", "CoveredWagon")
+    data.unit("BankWagon", types=("Guardian",))
+    data.unit("CoveredWagon", types=("Guardian",), MaxVelocity="3.0000")
+    data.tactics("xpsiouxwarchief.tactics", r"(<type>ConvertGuardian</type>\s*<active>)0", lambda m: m[1] + "1")
+
+
+def abilities_map():
+    f = Field()
+    f.put("me", "Explorer", 1, -4, -65)
+    f.put("gaia", "DLClegendarybeast1", 1, 4, -65)
+    f.put("me", "xpLakotaWarchief", 1, -6, 60)
+    f.put("gaia", "BankWagon", 1, 6, 60)
+    f.put("me", "ypMonkChinese", 1, -70, 0)
+    f.put("me", "Envoy", 1, -42, -9)              # it sees the wagon that the monk does not see yet
+    wagon = f.put("gaia", "CoveredWagon", 1, -42, 0)
+    f.move(14, wagon, 50, 0)
+    return f.specs
+
+
+def timer_kept(run):
+    before, soon, late = (5000 - run.hp("DLClegendarybeast1", 0, s) for s in (0, 1, -1))
+    run.need(before > 0, "the Explorer had not fired before the ability, so there was no wait to keep")
+    run.need(late > 700, f"the ability never fired: the beast lost {late:.0f} in all")
+    return run.need(soon < 700, f"an ability used in the middle of an 8 s wait: the beast had lost {soon:.0f} at 8 s and {late:.0f} at the end (750 is the ability's shot)")
+
+
+def stunned(run):
+    went = walked(run, "CoveredWagon", "gaia", 2, 3)
+    return run.need(went < 2 and walked(run, "CoveredWagon", "gaia", "start", 2) > 4,
+                    f"stunned while it walked away: it moved {went:.1f} m in 5 s (15 m when the stun is dropped), hit for {lost(run, 'CoveredWagon', 'gaia')[0]:.0f}")
+
+
+def converted(run):
+    mine, natures = len(run.units("BankWagon", run.me)), len(run.units("BankWagon", 0))
+    return run.need(mine == 1 and not natures, f"a guardian that no treasure guards: {mine} of player {run.me}, {natures} of nature")
+
+
+# --- the keys that WoL's own DLL has: armor, foundations, a fallen hero ---------------------------
+
+def rules_data(data):
+    tough(data, "HonorGuard", "CoveredWagon")
+    tough(data, "Pikeman", "Falconet", hp=2000)
+    tough(data, "Explorer", hp=100)
+    pa_value(data, "Falconet", "CannonAttack", "DamageArea", "10.000000")
+
+
+def rules_map():
+    f = Field()
+    f.put("me", "Pikeman", 1, -2, -75)
+    f.put("op", "HonorGuard", 1, 2, -75)
+    f.put("me", "Explorer", 1, -75, 30)
+    shooters = f.put("op", "WOLJaeger", 6, -28, 30)
+    f.move(8, shooters, -70, 30, attack=True)
+    f.effect(1, "Grant Resources", PlayerID="{me}", ResName="gold", Amount=2000)
+    f.effect(1, "Grant Resources", PlayerID="{op}", ResName="wood", Amount=1000)
+    f.put("me", "Falconet", 2, 28, -10)
+    f.put("me", "Halberdier", 2, 28, -22)
+    f.put("op", "CoveredWagon", 1, 46, -10)
+    builder = f.put("op", "Coureur", 1, 84, -10)
+    f.effect(10, "Destroy", SrcObject=builder)    # the foundation stays as it was placed
+    return f.specs
+
+
+def place_house(run, copy):
+    """A foundation 6 m beside the wagon, by a builder who is 38 m away."""
+    who, wagon = find(copy, "Coureur", copy.player), find(copy, "CoveredWagon", copy.player)
+    if who is None or wagon is None:
+        return []
+    return ["uiClearSelection()", f"uiLookAtAndSelectUnit({who})", 'tis("House")', f"uiLookAtUnit({wagon})", ("wait", 0.6), ("click", 1130, 511)]
+
+
+def attack_house(run, copy):
+    """Two Halberdiers on the foundation, with a right click's command."""
+    house, tb = find(copy, "House", run.op), copy.tb
+    men = [find(copy, "Halberdier", copy.player, k) for k in (0, 1)]
+    if house is None or None in men:
+        return []
+
+    def to_middle(run, copy):
+        rc = tb.RECT()
+        tb.user32.GetClientRect(tb.window(), tb.ctypes.byref(rc))
+        tb.hover(int(rc.right * 0.499), int(rc.bottom * 0.473))
+        return [("wait", 0.4)]
+    return [*tb.select_commands(men, house), ("wait", 0.6), to_middle, "uiWorkAtPointer()"]
+
+
+def armored(run):
+    rows = [hps[0] for _, hps in getattr(run, "guard", ()) if hps]
+    drops = [a - b for a, b in zip(rows, rows[1:]) if a - b > .01]
+    run.need(drops, f"the guard was not hit: {rows[-1:]}")
+    one = min(drops)
+    return run.need(abs(one - 38) < 1, f"a Pikeman's hit on a unit with two armors of 0.2 takes {one:.1f} (38 with its Hand armor, 47.5 without)")
+
+
+def foundation(run):
+    a, b = run.units("House", run.op, 0), run.units("House", run.op, -1)
+    run.need(a, "no foundation was placed")
+    wagon = lost(run, "CoveredWagon", "op")[0]
+    run.need(wagon > 0, "the wagon beside it was not shot either")
+    text = run.need(b and b[0][3] >= a[0][3] > 0, f"the foundation had {a[0][3]:.1f} hit points and has {b[0][3] if b else 0:.1f}; the wagon beside it lost {wagon:.0f}")
+    return f"{text}; {in_both(run, r'an unbuilt foundation. took no damage')}"
+
+
+def tactic(proc, unit):
+    """(the tactic its player chose, hit points, x, z)"""
+    ai = proc.u32(unit + 0x58)
+    return (proc.i32(ai + 0xA8) if ai else None), proc.f32(unit + 0x64), proc.f32(unit + 0x14), proc.f32(unit + 0x1C)
+
+
+def tactic_kept(run):
+    rows = [r for r in getattr(run, "hero", ()) if None not in r]
+    run.need(len(rows) >= 3, f"{len(rows)} of 3 readings of the Explorer")
+    before, down, up = rows[0], rows[1], rows[-1]
+    run.need(before[0][0], f"the tactic was not changed before the fall: {before[0][0]}")
+    moved = math.hypot(up[0][2] - down[0][2], up[0][3] - down[0][3])
+    run.need(moved > 30, f"the Explorer was not ransomed: {moved:.0f} m from where it fell, {up[0][1]:.0f} hit points")
+    run.need(up[0][0] == up[1][0], f"another tactic in each game: {up[0][0]} and {up[1][0]}")
+    return run.need(up[0][0] == before[0][0], f"tactic {before[0][0]} before the fall, {down[0][0]} on the ground, {up[0][0]} once ransomed ({up[0][1]:.0f} hit points)")
+
+
+# --- hit effects and sounds, for the player who has the key ---------------------------------------
+
+def sounds_data(data):
+    tough(data, "Settler", "ypMonkChinese", hp=5000)
+
+
+def sounds_map():
+    f = Field()
+    f.tech("me", "YPDodge")
+    f.put("me", "Settler", 4, 0, -4)
+    f.put("me", "ypMonkChinese", 2, 0, 4)
+    f.put("op", "WOLJaeger", 6, 13, -3)
+    f.put("op", "WOLJaeger", 2, 5, 5)
+    return f.specs
+
+
+IMPACT = """<?xml version="1.0" encoding="utf-8"?>
+
+<impacteffect metercount="5" meterlength="1.0">
+	<shipmetal>
+		<particleset>cannonball_impact_stone</particleset>
+		<soundset>MeleeImpactMetal</soundset>
+		<soundset>Explosion</soundset>
+	</shipmetal>
+	<wood fireexisttime="4500">
+		<particleset>effects\\impacts\\cannonball_impact_wood.xml</particleset>
+		<secondaryparticleset>cannonball_impact_grass_light</secondaryparticleset>
+		<soundset>CannonImpactWood</soundset>
+		<soundset>Explosion</soundset>
+	</wood>
+	<stone exiteffectspawnchance="0.0">
+		<particleset>cannonball_impact_stone</particleset>
+		<soundset>CannonImpactStone</soundset>
+		<soundset>Explosion</soundset>
+	</stone>
+	<dirt>
+		<particleset>cannonball_impact_dirt</particleset>
+		<soundset>CannonImpactDirt</soundset>
+		<soundset>Explosion</soundset>
+	</dirt>
+</impacteffect>
+"""
+
+
+def impacts_data(data):
+    tough(data, "Mahalla", "FortWagon")
+    data.unit("FortWagon", ImpactType="ShipMetal")
+    data.write("art/effects/impacts/uhcmpcannon.impacteffect.xml", IMPACT.replace("\n", "\r\n"))
+    data.tactics("falconet.tactics", r"<impacteffect>[^<]*<", r"<impacteffect>effects\impacts\uhcmpcannon<")
+    # The Mahalla's impact bones are 100 times too big; its points say stone, whose effect does not hang on the bone.
+    for model in ("1A", "1B", "1C", "2A", "2B", "2C", "4A", "4B", "4C"):
+        rel = f"art/WoL/buildings/ME/mahalla/mahalla{model}.dmg"
+        path = data.bed / rel
+        text = (path if path.is_file() else mptest.STEAM / rel).read_bytes().decode("utf-8", "surrogateescape")
+        data.write(rel, text.replace('impacttype="stone"', 'impacttype="wood"'))
+
+
+def impacts_map():
+    f = Field()
+    f.put("me", "Falconet", 1, -18, -12)
+    f.put("op", "Mahalla", 1, 2, -12)
+    f.put("me", "Falconet", 1, -18, 12)
+    f.put("op", "FortWagon", 1, 2, 12)
+    return f.specs
+
+
+CASES = [
+    Case("combat-a-shots",
+         {"damageOverTime": "damageOverTime log",
+          "dodgeAnyUnit": "dodgeAnyUnit AbstractDodge log",
+          "dodgeChance": "dodgeChance BankWagon 50 notech ranged log",
+          "spreadAnyAccuracy": "spreadAnyAccuracy Skirmisher log",
+          "numberOfShots": "numberOfShots log",
+          "accuracyTechs": "accuracyTechs log"},
+         shots_map(),
+         {"damageOverTime": poison, "dodgeAnyUnit": dodged("FactoryWagon"), "dodgeChance": dodged("BankWagon"),
+          "spreadAnyAccuracy": spread, "numberOfShots": burst, "accuracyTechs": accuracy},
+         data=shots_data, secs=32, snaps=(16, 21),
+         note="All the keys here draw from the match's random numbers or fire at their own times: the poison is an attachment "
+              "that outlives its archers (destroyed at 14 s), the dodge rolls are compared one by one between the two logs."),
+    Case("combat-a-guns",
+         {"retargetInAction": "retargetInAction log",
+          "directionalAttack": "directionalAttack log",
+          "containedUnitsROF": "containedUnitsROF log",
+          "multiLaunchpoint": "multiLaunchpoint log",
+          "damagePropagation": "damagePropagation log",
+          "attackTargetLock": "attackTargetLock log"},
+         guns_map(),
+         {"retargetInAction": next_target, "directionalAttack": pierced, "containedUnitsROF": crewed, "multiLaunchpoint": all_round,
+          "damagePropagation": shared, "attackTargetLock": stayed},
+         data=guns_data, civs=("Ethiopians", "French"), secs=34, snaps=(8, 20),
+         orders=[(3, "me", look("FortFrontier", "me")), *((t, "me", note_hp("landwehr", "WOLLandwehr", "op")) for t in range(4, 34))],
+         note="Only the fort's owner has it on the screen: multiLaunchpoint reads the launch points of the unit's visual, "
+              "which must not depend on what a player looks at. FortFrontier has its six points with the Ethiopians' model."),
+    Case("combat-a-moves",
+         {"cantBeSlowed": "cantBeSlowed log",
+          "snareValues": "snareValues strongest log",
+          "snareOnlyHitUnit": "snareOnlyHitUnit log",
+          "auraStacking": "auraStacking log",
+          "handReachCharge": "handReachCharge 2.5 1.75 log",
+          "shieldAuras": "shieldAuras log"},
+         moves_map(),
+         {"cantBeSlowed": not_slowed, "snareValues": slower, "snareOnlyHitUnit": one_of_the_group, "auraStacking": left_alone,
+          "handReachCharge": closed_in, "shieldAuras": shielded},
+         data=moves_data, secs=26, snaps=(17,),
+         note="Walks from 5 s to 17 s. handReachCharge keeps its half second windows by the address of the attack "
+              "(src/features/handcharge.cpp, g_tracks): a difference between the two games would come from there first."),
+    Case("combat-a-bounties",
+         {"killBountyTechs": "killBountyTechs log",
+          "resourceBounty": "resourceBounty log",
+          "teamKillBounty": "teamKillBounty log",
+          "pillageGold": "pillageGold log",
+          "truckAttackResourceFix": "truckAttackResourceFix log"},
+         bounties_map(),
+         {"killBountyTechs": tech_bounty, "resourceBounty": wood_bounty, "teamKillBounty": team_bounty, "pillageGold": pillage,
+          "truckAttackResourceFix": mill_kept},
+         data=bounties_data, secs=38, snaps=(6, 18),
+         note="teamKillBounty only shows that its hook runs the same in both games: with one player in each team the bounty "
+              "goes to the killer alone, as without the key. The whole test needs an ally."),
+    Case("combat-a-packs",
+         {"powerShots": "powerShots log",
+          "turretArc": r"turretArc GatlingCamel art\WoL\units\cavalry_ranged\gatling_camel\gatling_camel_A55.aim log"},
+         packs_map(),
+         {"powerShots": six_shots, "turretArc": gun_turned},
+         packs=("gatling-camel", "hammer-fanning"), packs_in_control=True, secs=24, snaps=(4, 11),
+         orders=[(5, "me", cast(99, "Explorer", "DLClegendarybeast1")),
+                 *((t, "me", note_units("camel", "GatlingCamel", facing)) for t in (18, 22))],
+         note="The packs as they are shipped, in the control too: without the keys the ability fires one shot and the camel "
+              "turns its whole body."),
+    Case("combat-a-abilities",
+         {"rofFix": "rofFix", "stunMovingTargetFix": "stunMovingTargetFix", "removeConversionRestriction": "removeConversionRestriction"},
+         abilities_map(),
+         {"rofFix": timer_kept, "stunMovingTargetFix": stunned, "removeConversionRestriction": converted},
+         data=abilities_data, setup="uhc", secs=31, snaps=(3, 8, 23, 28),
+         orders=[(4, "me", cast(99, "Explorer", "DLClegendarybeast1")), (9, "me", cast(116, "xpLakotaWarchief", "BankWagon")),
+                 (12, "me", cast(70, "ypMonkChinese", "CoveredWagon"))],
+         note="None of the three was ever seen to work in single player: a failure here may be the scene, not the key."),
+    Case("combat-a-rules",
+         {"multiarmor": "multiarmor", "noDamageOnUnbuiltFoundations": "noDamageOnUnbuiltFoundations", "fallenHeroTacticsFix": "fallenHeroTacticsFix"},
+         rules_map(),
+         {"multiarmor": armored, "noDamageOnUnbuiltFoundations": foundation, "fallenHeroTacticsFix": tactic_kept},
+         data=rules_data, setup="uhc", secs=38, snaps=(12,),
+         orders=[(2, "me", ["uiClearSelection()", "uiLookAtAndSelectUnit({id:Explorer})", 'unitSetTactic("Melee")']),
+                 (4, "op", place_house), (13, "me", attack_house),
+                 (6, "me", note_units("hero", "Explorer", tactic)), (26, "me", note_units("hero", "Explorer", tactic)),
+                 (28, "me", ["uiClearSelection()", "uiLookAtAndSelectUnit({id:TownCenter})", "ransomExplorer()"]),
+                 (34, "me", note_units("hero", "Explorer", tactic)),
+                 *((t, "me", note_hp("guard", "HonorGuard", "op")) for t in range(3, 24))],
+         note="The game resets the tactic when the hero gets up or is ransomed (0x6AAE6D, 0x7D8F07), not when it falls."),
+    Case("combat-a-sounds",
+         {"dodgeSoundSet": "dodgeSoundSet Settler PowerCriticalStrike", "criticalSoundSet": "criticalSoundSet ypMonkChinese PowerEvade"},
+         sounds_map(),
+         {"dodgeSoundSet": one_side(r"\(Settler\) plays sound set PowerCriticalStrike"),
+          "criticalSoundSet": one_side(r"\(ypMonkChinese\) plays sound set PowerEvade")},
+         data=sounds_data, extra=["dodgeAnyUnit Settler log"], modes=("on", "mixed"), secs=35,
+         orders=[(2, "both", look("Settler", "me"))],
+         note="Sound only, so one player may have the keys alone. The dodge itself (dodgeAnyUnit) is a rule and is on in both."),
+    Case("combat-a-impacts",
+         {"customImpactTypes": "customImpactTypes ShipMetal log", "impactBoneFix": "impactBoneFix log"},
+         impacts_map(),
+         {"customImpactTypes": one_side(r"customImpactTypes: first impact of type ShipMetal"),
+          "impactBoneFix": one_side(r"impactBoneFix: a dummy bone of type \d+ had an axis of length")},
+         data=impacts_data, modes=("on", "mixed"), secs=30, orders=[(2, "both", look("Mahalla", "op")), (18, "both", look("FortWagon", "op"))],
+         note="Drawing and sound only, so one player may have the keys alone; both have the same data and art."),
+]
