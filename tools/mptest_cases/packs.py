@@ -316,7 +316,7 @@ CASES = [
               "every player needs the same ones."),
 
     Case("packs-zamburak", {"zamburak": cfg("zamburak")}, march("p{me}=MEZamburak*2@0.2,0.8", start=9),
-         {"zamburak": marches("MEZamburak", 1.2, 3.2)}, packs=("zamburak",), snaps=(14, 19), secs=48,
+         {"zamburak": marches("MEZamburak", 5.5, 7.3)}, packs=("zamburak",), snaps=(14, 19), secs=48,
          orders=[(3, "me", [own("MEZamburak", 'unitSetTactic("Bombard")', first=2)])],
          note="In Bombard it walks at 2 m/s; WoL's own has no such mode and goes on at 5."),
 

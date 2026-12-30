@@ -532,6 +532,18 @@ bool ReadCommandLine() {
 
 }  // namespace
 
+// Tests only (perfExecFile): back in the main menu after a match, the same process hosts or joins once more.
+bool LanAutoStartAgain() {
+  if (g_action == Action::kNone || g_step != Step::kDone) {
+    return false;
+  }
+  g_step = Step::kWaitMenu;
+  g_firstFrame = 0;
+  g_attempts = 0;
+  g_joins = 0;
+  return true;
+}
+
 Outcome ApplyLanAutoStart(const Config& config) {
   const auto* args = config.First("lanAutoStart");
   if (args == nullptr) {

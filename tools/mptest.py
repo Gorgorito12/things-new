@@ -6,6 +6,7 @@
     python -I tools/mptest.py check [<theme|case> ...]    without the game: names, data edits and map of each case
     python -I tools/mptest.py run <theme|case> ... [--pair N] [--mode on,swap,off,mixed] [--again]
     python -I tools/mptest.py run <theme|case> ... --pairs 1,2,3     the same, shared out among the pairs
+    python -I tools/mptest.py rejudge [<theme|case> ...]  the verdicts of finished matches again, after a check was mended
     python -I tools/mptest.py results [--md <file>]       the verdict of every key, from the runs so far
 
 A pair is two copies with their own loopback address (PAIRS); the first hosts and is player 1, the second joins and is
@@ -18,6 +19,8 @@ The modes of a case:
   swap   the same with "me" as player 2: what the host did, the guest does
   off    the control: the same data, map and orders without the keys; what `expect` looks for must be absent
   mixed  only for keys that may differ between players: on in "me"'s copy alone; the match must stay in sync
+  again  like `on`, and then the whole match a second time, the host in the same program and the guest in a fresh one: what a
+         key keeps from the first match in the host's memory shows as a difference. Asked for by name; no case lists it
 
 Cases live in tools/mptest_cases/<theme>.py, as a list CASES of Case(...) (see the class). Results: rea/mp-tests/<case>/<mode>/.
 A case that ends a match on purpose says so with `ends`. Exit code 1 when a run failed.
@@ -26,7 +29,9 @@ import concurrent.futures as cf
 import dataclasses
 import importlib.util
 import json
+import os
 import pathlib
+import pickle
 import queue
 import re
 import shutil
@@ -49,6 +54,7 @@ import resources  # noqa: E402
 PAIRS = {1: ("WoLObsA", "WoLObsB"), 2: ("WoLMpC", "WoLMpD"), 3: ("WoLMpE", "WoLMpF")}
 STEAM = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps\common\Age Of Empires 3\Wars of Liberty")
 OUT = REPO / "rea" / "mp-tests"
+NEW_UI = "min-ui-revamp"        # the minimised interface every match plays with; see Case.new_ui
 CASES_DIR = TOOLS / "mptest_cases"
 # Every test map gets these unless its case says bare: without them the match ends when one side's units die.
 KEEP = ["p1=TownCenter*1@0.23,0.23", "p2=TownCenter*1@0.77,0.77"]
@@ -93,7 +99,18 @@ class Case:
                             # without it the game makes the deck of data/homecity<civ>.xml
     packs: tuple = ()       # packs of wol-fixes/ applied in both copies (in `mixed`, in "me"'s alone), except in the control
     packs_in_control: bool = False  # the control keeps the packs, to tell the key from the pack
+    empty_crates: bool = True  # the crates that every player starts with hold 1 of their resource, not 100
+    old_ui: bool = False    # WoL's own minimised interface instead of the pack min-ui-revamp, for a case that needs it
     note: str = ""
+
+    def new_ui(self):
+        """The lines of the pack NEW_UI, which every match plays with, or None: the cases of the interface choose their own."""
+        meta = json.loads((REPO / "wol-fixes" / NEW_UI / "pack.json").read_text(encoding="utf-8"))
+        lines = [k["line"] for k in meta["keys"]]
+        own = {x.split()[0].lower() for x in [*self.keys, *self.extra]}
+        if self.old_ui or self.theme == "interface" or {NEW_UI, *meta["conflicts"]} & set(self.packs) or own & {x.split()[0].lower() for x in lines}:
+            return None
+        return lines
 
 
 class Missing(Exception):
@@ -150,7 +167,7 @@ class Copy:
             else f"lanAutoStart join {self.host_ip}"
         cfg = [*BASE, f"perfExecFile {self.tb.exec_file(self.bed)}", act, *lines]
         own, off = self.bed / "engine-ext", self.bed / "engine-ext.off"
-        build = REPO / "build" / "Release"
+        build = REPO / os.environ.get("MPTEST_BUILD", "build") / "Release"  # a fix is tried from its own build folder
         if kind == "ext":
             if off.is_dir() and not own.is_dir():
                 off.rename(own)
@@ -197,6 +214,8 @@ class Copy:
                       if re.search(rf"<Name>{re.escape(civ)}</Name>", b, re.I)), None) or sys.exit(f"mptest: no civ {civ}")
         source = re.search(r"<HomeCityFilename>([^<]+)<", block, re.I)[1]
         text = HOME_CITY.format(file=source, civ=re.search(r"<Name>([^<]+)<", block, re.I)[1])
+        if not cards and "<cards/>" in (self.bed / "data" / source).read_text(encoding="utf-8", errors="replace"):
+            text = text.replace("<decks>\n", "<decks>\n<deck><name>Test</name><gameid>4</gameid><cards></cards></deck>\n")
         if cards:
             tree = (self.bed / "data" / "techtreey.xml").read_text(encoding="utf-8", errors="replace")
             ids = {n.lower(): (i, n) for n, i in re.findall(r"<Tech name\s*=\s*['\"]([^'\"]+)['\"][^>]*>(?:(?!</Tech>).)*?<DBID>(\d+)<",
@@ -227,7 +246,11 @@ class Copy:
 
     def shot(self, path):
         try:
-            self.tb.shot(str(path), 2)
+            for _ in range(5):          # a picture taken between two paints is black, and then a small file
+                self.tb.shot(str(path), 2)
+                if pathlib.Path(path).stat().st_size > 60_000:
+                    break
+                time.sleep(0.4)
         except (SystemExit, OSError) as e:
             print(f"  no picture of {self.bed.name}: {e}")
 
@@ -305,10 +328,13 @@ class Data:
         return raw.decode("utf-8", "surrogateescape"), "utf-8"
 
     def write(self, rel, text, encoding="utf-8"):
+        self.write_bytes(rel, text.encode("utf-16") if encoding == "utf-16" else text.encode("utf-8", "surrogateescape"))
+
+    def write_bytes(self, rel, raw):
         self.copy.keep(rel)
         path = self.bed / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.encode("utf-16") if encoding == "utf-16" else text.encode("utf-8", "surrogateescape"))
+        path.write_bytes(raw)
         if rel not in self.changed:
             self.changed.append(rel)
 
@@ -345,6 +371,13 @@ class Data:
             return b.replace("</Unit>", more + (add + "\r\n" if add else "") + "</Unit>")
         self.block("data/protoy.xml", rf"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]{re.escape(proto)}['\"]>", "</Unit>", change)
 
+    def empty_crates(self):
+        """The match starts with crates beside each Town Center, and villagers that empty them: 100 to 300 of a resource that
+        would count as the key's."""
+        for crate in ("CrateofFood", "CrateofWood", "CrateofCoin"):
+            self.block("data/protoy.xml", rf"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]{crate}['\"]>", "</Unit>",
+                       lambda b: re.sub(r'(<InitialResource resourcetype="\w+">)[^<]*', r"\g<1>1.0000", b))
+
     def tech(self, name, effects="", status=None):
         """A tech of techtreey.xml: effects added to it."""
         def change(b):
@@ -368,6 +401,14 @@ class Data:
 
     def tactics(self, file, pattern, new, count=1):
         self.sub(f"data/tactics/{file}", pattern, new, count)
+
+    def add_action(self, file, name, xml):
+        """One more action in a tactics file of the mod, listed in each of its tactics."""
+        text, enc = self.read(f"data/tactics/{file}")
+        at = text.rindex("\n", 0, text.index("<tactic>")) + 1
+        head, *parts = (text[:at] + f"\t<action>\r\n\t\t<name>{name}</name>\r\n\t\t{xml}\r\n\t</action>\r\n" + text[at:]).split("<tactic>")
+        parts = [p.replace("<action>", f"<action>{name}</action>\r\n\t\t<action>", 1) for p in parts]
+        self.write(f"data/tactics/{file}", "<tactic>".join([head, *parts]), enc)
 
     def civ(self, name, change):
         self.block("data/civs.xml", rf"<civ>\s*<name>{re.escape(name)}</name>", "</civ>", change)
@@ -503,13 +544,30 @@ def same(a, b):
     return max(abs(x - y) for x, y in zip(a, b)) <= 20
 
 
-def join(run):
-    """Both games from nothing to a running match."""
+def rejoin(run):
+    """The match over, the host goes back to the menu and hosts again in the same program; the guest starts afresh."""
+    a, b = run.copies
+    run.first, run.snaps = None, []
+    for k in [k for k in vars(run) if k not in BARE_RUN]:
+        delattr(run, k)  # what the case sampled in the first match
+    b.close()
+    a.exec("leaveGame()")
+    end = time.time() + 60
+    while a.clock() is not None:
+        if time.time() > end:
+            raise RuntimeError("the host did not leave the first match")
+        time.sleep(0.5)
+    time.sleep(3)
+    join(run, lambda bed: a.exec("lanAutoStartAgain()"))
+
+
+def join(run, host=None):
+    """Both games from nothing to a running match; `host` starts the first one another way."""
     a, b = run.copies
     with cf.ThreadPoolExecutor(2) as pool:
-        first = pool.submit(a.tb.launch, a.bed)
+        first = pool.submit(host or a.tb.launch, a.bed)
         end = time.time() + 60
-        while f"{a.ip}:2299" not in udp() and time.time() < end and not first.done():
+        while f"{a.ip}:2299" not in udp() and time.time() < end and (host or not first.done()):
             time.sleep(0.5)
         second = pool.submit(b.tb.launch, b.bed)
         first.result(), second.result()
@@ -655,7 +713,31 @@ def remove_packs(copy):
         pack_script(copy, pack, "--restore")
 
 
-def test_map(case, me):
+def created(specs, bed):
+    """In a match the trigger effect Unit Create makes nothing (seen on 2026-12-30: trUnitCreate runs, the unit never comes), so
+    what a case creates by it is placed by the map: at second 1 or 2 as it is, later as a wagon that then changes its type.
+    A unit the copy's data does not have (the control of a pack) is left out."""
+    known = {n.lower() for n in re.findall(r"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]([^'\"]+)",
+                                           (bed / "data" / "protoy.xml").read_text(encoding="utf-8", errors="replace"), re.I)} if bed else None
+    out, late = [], []
+    groups = sum(re.match(r"p\d=", s) is not None for s in specs)
+    for spec in specs:
+        m = re.fullmatch(r"at(\d+)=Unit Create(?: Multi)?;(.*)", spec)
+        if not m:
+            out.append(spec)
+            continue
+        got = dict(x.split("=", 1) for x in m[2].split(";"))
+        if known is not None and got["ProtoName"].lower() not in known:
+            continue
+        soon, proto = int(m[1]) <= 2, got["ProtoName"]
+        late.append(f"p{got['PlayerID']}={proto if soon else 'BankWagon'}*{got.get('Count', 1)}@{got['Location'][3:]}")
+        if not soon:
+            late.append(f"at{m[1]}=Change Unit Type;SrcObject=g{groups}.0;ProtoUnit={proto}")
+        groups += 1
+    return out + late
+
+
+def test_map(case, me, bed=None):
     """The map's specs with the player numbers in place. A case thinks in a map of 80 m unless it says a size, but WoL lets no
     building stand nearer than 65 m to an enemy's first Town Center, so such a case is played in the middle of one of 120 m,
     at the same distances in metres."""
@@ -663,7 +745,7 @@ def test_map(case, me):
     if not any(s.startswith("size=") for s in specs):
         near = lambda m: m[1] + ",".join(f"{.5 + (float(v) - .5) * 80 / 120:.4f}" for v in m.group(2, 3))  # noqa: E731
         specs = ["size=120"] + [re.sub(r"(@|pt:)([0-9.]+),([0-9.]+)", near, s) for s in specs]
-    return specs + ([] if case.bare else KEEP)
+    return created(specs, bed) + ([] if case.bare else KEEP)
 
 
 def prepare_case(case, mode, copies, me):
@@ -671,8 +753,9 @@ def prepare_case(case, mode, copies, me):
     both(copies, lambda c: (c.restore(), remove_packs(c)))  # the reverse of the order they go in: packs, then the data's edits
     op = 3 - me
     for c in copies:
-        on = mode in ("on", "swap") or (mode == "mixed" and c.player == me)
+        on = mode in ("on", "swap", "again") or (mode == "mixed" and c.player == me)
         lines = [line for k, v in case.keys.items() for line in (v or k).split("\n")] if on else []
+        lines += case.new_ui() or []
         # WoL's exe does not find its data without ignoreRegistryPath.
         drop = {k.lower() for k, v in case.keys.items() if v or not on} - {"ignoreregistrypath"}
         c.setup(case.setup, [*case.extra, *lines], case.rules, drop)
@@ -681,18 +764,22 @@ def prepare_case(case, mode, copies, me):
                         "gamerestrictpause": "false", "gamerecordgame": "true", "gamecampaignshownhcnote": "false",
                         "gameallowcheats": "false", "gamestartwithtreaty": "false"},
                        [("LastSelectedSPHC", c.home_city(case.civs[c.player == op], case.cards.get("op" if c.player == op else "me", ())))])
+    if case.new_ui():
+        both(copies, lambda c: pack_script(c, NEW_UI, "--no-cfg"))
     for pack in case.packs if mode != "off" or case.packs_in_control else ():
         for c in copies:
             if mode != "mixed" or c.player == me:  # as the keys: in "me"'s copy alone
                 pack_script(c, pack, "--no-cfg")
     first = Data(copies[0])
+    if case.empty_crates and not (case.packs and mode == "mixed"):  # there the two copies' files differ
+        first.empty_crates()
     if case.data:
         case.data(first)
     if not isinstance(case.map, str):
         for ext in ("xs", "xml"):
             copies[0].keep(f"RM4/{TEST_MAP}.{ext}")
             first.changed.append(f"RM4/{TEST_MAP}.{ext}")
-        copies[0].tb.write_map(copies[0].bed, TEST_MAP, test_map(case, me))
+        copies[0].tb.write_map(copies[0].bed, TEST_MAP, test_map(case, me, copies[0].bed))
         copies[0].keep(mapsums.LIST)
         mapsums.sync(copies[0].bed)
         first.changed.append(mapsums.LIST)
@@ -705,7 +792,7 @@ def prepare_case(case, mode, copies, me):
 def asked_units(run):
     """{(proto, player): how many} of the test map's groups. What does not fit where it is asked is left out by the game."""
     out = {}
-    for spec in test_map(run.case, run.me) if not isinstance(run.case.map, str) else ():
+    for spec in test_map(run.case, run.me, run.copies[0].bed) if not isinstance(run.case.map, str) else ():
         m = re.fullmatch(r"p(\d)=(\w+)\*(\d+)@.*", spec)
         if m:
             out[m[2], int(m[1])] = out.get((m[2], int(m[1])), 0) + int(m[3])
@@ -743,6 +830,9 @@ def run_case(case, mode, pair):
         prepare_case(case, mode, copies, run.me)
         join(run)
         play(run)
+        if mode == "again" and not run.oos and not run.diffs:
+            rejoin(run)
+            play(run)
     except (Exception, SystemExit) as e:  # noqa: BLE001
         error = f"{type(e).__name__}: {e}"
         (folder / "error.txt").write_text(traceback.format_exc(), encoding="utf-8")
@@ -766,6 +856,7 @@ def run_case(case, mode, pair):
         not v[0].startswith(("FAILED", "the check")) for v in keys.values())
     (folder / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
     (folder / "snaps.json").write_text(json.dumps([run.first, *run.snaps]), encoding="utf-8")
+    (folder / "samples.pickle").write_bytes(pickle.dumps({k: v for k, v in vars(run).items() if k not in BARE_RUN}))
     print(f"{'ok  ' if result['ok'] else 'FAIL'} {case.name} [{mode}] {result['seconds']} s"
           + (f" | {error}" if error else "") + (" | OUT OF SYNC" if run.oos else "")
           + (f" | {len(run.diffs)} differences: {run.diffs[0]}" if run.diffs else ""), flush=True)
@@ -774,6 +865,56 @@ def run_case(case, mode, pair):
     for line in [*short, *(f"log: {x}" for x in failed[:6])]:
         print(f"       {line}", flush=True)
     return result["ok"]
+
+
+BARE_RUN = ("case", "mode", "copies", "folder", "me", "op", "snaps", "diffs", "oos", "first")  # the rest a case sampled itself
+
+
+class Finished:
+    """A copy of a match that is over: its log. What a check would read in the running game is gone."""
+
+    def __init__(self, folder, letter, player):
+        self.letter, self.player, self.text = letter, player, (folder / f"log-{letter}.txt").read_text(encoding="utf-8")
+
+    def log(self):
+        return self.text
+
+
+def rejudge(case, mode):
+    """The verdicts of a finished match again, from its files, after a check was mended. A check that needs the running game
+    keeps the verdict it gave then."""
+    folder = OUT / case.name / mode
+    if not (folder / "snaps.json").exists():
+        return
+    old = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    states = json.loads((folder / "snaps.json").read_text(encoding="utf-8"))
+    if old["error"] or not states[0] or set(old["keys"]) != set(case.keys):
+        return
+    for state in (s for pair in states for s in pair):
+        for part in ("units", "res", "pop", "techs"):  # the first look has the units and the resources alone
+            state[part] = {int(k): v for k, v in state.get(part, {}).items()}
+    run = Run(case, mode, [Finished(folder, "A", 1), Finished(folder, "B", 2)], folder)
+    run.first, *run.snaps = states
+    samples = folder / "samples.pickle"
+    if samples.exists():
+        vars(run).update(pickle.loads(samples.read_bytes()))
+    keys = {k: old["keys"][k] if v[0].startswith("the check") else list(v) for k, v in judge(run).items()}
+    if not samples.exists():  # an older run: what a case sampled during the match is lost, so a check may miss it
+        for k, v in keys.items():
+            if old["keys"][k][0] == "works" and v[0] == "FAILED: no effect":
+                print(f"kept {case.name} [{mode}] {k}: its samples were not saved")
+                keys[k] = old["keys"][k]
+    changed = {k: v for k, v in keys.items() if v[0] != old["keys"][k][0]}
+    if keys == old["keys"]:
+        return
+    ok = not (old["out of sync"] or old["diffs"]) and all(not v[0].startswith(("FAILED", "the check")) for v in keys.values())
+    old.update(keys=keys, ok=ok)
+    old["judged again"] = time.strftime("%Y-%m-%d %H:%M")
+    (folder / "result.json").write_text(json.dumps(old, indent=1, ensure_ascii=False), encoding="utf-8")
+    if changed:
+        print(f"{'ok  ' if ok else 'FAIL'} {case.name} [{mode}]")
+        for key, (verdict, text) in changed.items():
+            print(f"       {key}: {verdict} | {text}")
 
 
 # --- the cases ------------------------------------------------------------------------------------
@@ -966,7 +1107,7 @@ def share_out(picked, opts, again):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("prepare", "clean", "list", "check", "run", "results"):
+    if not argv or argv[0] not in ("prepare", "clean", "list", "check", "run", "rejudge", "results"):
         sys.exit(__doc__)
     sys.stdout.reconfigure(errors="replace")
     opts = {"--pair": "1", "--pairs": "1,2,3", "--mode": "", "--md": ""}
@@ -999,6 +1140,11 @@ def main(argv):
             failed += bool(bad)
             print(f"{'BAD ' if bad else 'ok  '} {c.name}" + "".join(f"\n       {b}" for b in bad))
         sys.exit(1 if failed else 0)
+    if argv[0] == "rejudge":
+        for c in picked:
+            for mode in c.modes:
+                rejudge(c, mode)
+        return
     if "--pairs" in argv:
         return share_out(picked, opts, "--again" in argv)
     ok = True

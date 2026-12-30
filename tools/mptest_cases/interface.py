@@ -304,7 +304,7 @@ CASES = [
           "overlappingGroups": line(r"overlappingGroups: unit \d+ added to group 3, still in"),
           "nativePreview": line(r"nativePreview: socket \d+ \(SocketCaribs"),
           "matchPortraitFix": hook("matchPortraitFix")},
-         data=world_data, packs=("filled-decals",), secs=50, modes=BOTH,
+         data=world_data, empty_crates=False, packs=("filled-decals",), secs=50, modes=BOTH,
          orders=[(3, "both", ['uiFindAllOfType("AbstractInfantry")', "uiCreateNumberGroup(2)", 'uiFindAllOfType("LogicalTypeLandMilitary")',
                               "uiCreateNumberGroup(3)", look("Longbowman", "Skirmisher"), ("wait", 5)]),
                  (15, "both", ['uiFindAllOfType("Settler")', "uiCreateNumberGroup(4)", work_on("CrateofCoin"), ("wait", 2)]),

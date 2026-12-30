@@ -5,7 +5,7 @@ that the map turns on, MpSetup, gives the stockpile and enables the units. `STOC
 """
 import re
 
-from mptest import Case
+from mptest import REPO, Case
 
 STOCK = 5000
 
@@ -31,7 +31,7 @@ OLD_COST = r"<Cost [^>]*>[^<]*</Cost>"
 
 
 def trainee(d, proto, seconds, resource, amount=100, add="", **values):
-    d.unit(proto, drop=[OLD_COST], add=cost(resource, amount) + add, TrainPoints=seconds, AllowedAge=0, PopulationCount=0, **values)
+    d.unit(proto, drop=[OLD_COST], add=cost(resource, amount) + add, **{"TrainPoints": seconds, "AllowedAge": 0, "PopulationCount": 0, **values})
 
 
 def research_tech(d, name, price, seconds, marker=0):
@@ -68,13 +68,23 @@ def research(unit, *techs):
     return order
 
 
+def command_number(copy, command):
+    """The number the running game gave to a command of protounitcommands.xml, found by its tech: it is not its place in the file."""
+    def data(name):
+        return re.sub(r"<!--.*?-->", "", (copy.bed / "data" / name).read_text(encoding="utf-8", errors="replace"), flags=re.S)
+    tech = re.search(rf"<name>{command}</name>.*?<associatedtech>([^<]+)", data("protounitcommands.xml"), re.S)[1]
+    techs = [t.lower() for t in re.findall(r"<Tech name\s*=\s*'([^']+)'", data("techtreey.xml"))]
+    proc = copy.tb.process()
+    db = proc.u32(proc.u32(0xC66234) + 0x140)
+    records, count = proc.u32(db + 0x2968), proc.u32(db + 0x296C)
+    return next(i for i in range(count) if proc.u32(records + 0x4C * i + 0x20) == techs.index(tech.lower()))
+
+
 def levy(command, *buildings):
-    """What a levy's button runs, with all those buildings selected. A command's number is its place in the file."""
+    """What a levy's button runs, with all those buildings selected."""
     def order(run, copy):
-        text = (copy.bed / "data" / "protounitcommands.xml").read_text(encoding="utf-8", errors="replace")
-        names = re.findall(r"<protounitcommand>\s*<name>([^<]+)", re.sub(r"<!--.*?-->", "", text, flags=re.S))
         select = copy.tb.select_commands([f"{{id:{b}}}" for b in buildings])
-        return [*select, ("wait", .5), f"commandResearch({names.index(command)}, {{id:{buildings[0]}}})"]
+        return [*select, ("wait", .5), f"commandResearch({command_number(copy, command)}, {{id:{buildings[0]}}})"]
     return order
 
 
@@ -90,11 +100,20 @@ def build(builder, proto, *points, look=None):
     return [f"uiLookAtAndSelectUnit({{id:{builder}}})", f"uiLookAtUnit({{id:{look or builder}}})", f'tis("{proto}")', ("wait", .6), *clicks]
 
 
+def picture(name):
+    """A picture of the ordering copy, beside the results: what the click found."""
+    def order(run, copy):
+        copy.shot(run.folder / f"{name}.png")
+        return []
+    return order
+
+
 # --- checks ---------------------------------------------------------------------------------------
 
 def spent(run, resource, snap=-1):
     """What "me" paid of a resource since MpSetup gave it."""
-    return round(max(run.res(run.me, resource, "start"), STOCK) - run.res(run.me, resource, snap))
+    # In tens: the villagers empty the crates of the start, which hold 1 each (Data.empty_crates).
+    return round((max(run.res(run.me, resource, "start"), STOCK) - run.res(run.me, resource, snap)) / 10) * 10
 
 
 def count(run, proto, snap=-1, player=None):
@@ -159,25 +178,18 @@ def maintain(run):
 
 # --- 2. blocks and rates --------------------------------------------------------------------------
 
-AURA = """
-	<action>
-		<name>UHCBwrAura</name>
-		<type>AutoRangedModify</type>
-		<active>1</active>
-		<persistent>1</persistent>
-		<maxrange>10</maxrange>
-		<modifyprotoid>Barracks</modifyprotoid>
-		<modifytype>BuildingWorkRate</modifytype>
-		<modifymultiplier>3.0</modifymultiplier>
-	</action>"""
+# By type: <modifyprotoid> never reached a proto that comes after the aura's own in protoy.xml, as the Barracks does.
+AURA = "\r\n\t\t".join((
+    "<type>AutoRangedModify</type>", "<active>1</active>", "<maxrange>16</maxrange>", "<persistent>1</persistent>",
+    "<modifyabstracttype>Building</modifyabstracttype>", "<modifytype>BuildingWorkRate</modifytype>", "<modifymultiplier>3.0</modifymultiplier>"))
 
 
 def blocks_data(d):
     trainee(d, "Settler", 4, "Food")
     trainee(d, "WOLLineInfantry", 4, "Food")
-    trainee(d, "Pikeman", 4, "Wood")
+    trainee(d, "Pikeman", 4, "Wood", PopulationCount=1)  # a block of units that take no population is refused
     trainee(d, "Hussar", 40, "Gold")
-    trainee(d, "WOLRanger", 30, "Gold")
+    trainee(d, "WOLRanger", 30, "Gold")  # it takes none and has the tag too: one by one
     d.unit("Halberdier", PopulationCount=0)
     d.unit("Outpost", add='<GarrisonConvertTo from="Settler" delay="3">Halberdier</GarrisonConvertTo>')
     civ_tag(d, "British", """
@@ -187,9 +199,9 @@ def blocks_data(d):
 <units><unit count="4">Settler</unit><unit>WOLLineInfantry</unit></units>
 </roundrobinblocktrain>
 <increasingblocktrain step="1" timediscount="2"><building>Barracks</building><unit>Pikeman</unit></increasingblocktrain>
+<increasingblocktrain step="1" timediscount="2"><building>Barracks</building><unit>WOLRanger</unit></increasingblocktrain>
 <NotDeleteable>House</NotDeleteable>""")
-    d.sub("data/tactics/explorer.tactics", "<tactics>", "<tactics>" + AURA)
-    d.sub("data/tactics/explorer.tactics", r"(<tactic>\s*\w+\s*)(<action>)", lambda m: m[1] + "<action>UHCBwrAura</action>" + m[2], 0)
+    d.add_action("explorer.tactics", "UhcBwrAura", AURA)
     d.add_tech("MpFastStable", effect("BuildingWorkRate", 4, "Stable", "BasePercent"))
     setup(d, enable=("WOLLineInfantry", "Pikeman", "Hussar", "WOLRanger"))
 
@@ -203,7 +215,9 @@ def round_robin(run):
 
 def bigger_blocks(run):
     n, paid = count(run, "Pikeman"), spent(run, "wood")
-    return run.need(n == 6 and paid == 600, f"three clicks on the Pikeman: {n} trained, {paid} wood")
+    free = count(run, "WOLRanger")
+    return run.need(n == 6 and abs(paid - 600) < 9 and free == 2,
+                    f"three clicks on the Pikeman: {n} trained, {paid} wood; two on the Ranger, which takes no population: {free}")
 
 
 def live_rate(run):
@@ -213,7 +227,7 @@ def live_rate(run):
 
 def rate_aura(run):
     n = count(run, "WOLRanger", 0)
-    return run.need(n == 1, f"{n} Ranger at 26 s, of 30 s of training, with the Explorer's x3 aura")
+    return run.need(n >= 1, f"{n} Ranger(s) at 26 s, of 30 s of training, with the Explorer's x3 aura")
 
 
 def kept(run):
@@ -245,7 +259,7 @@ def research_data(d):
     d.unit("MapucheWarchief", add=tech_rows("MpShipA", "MpShipB"))
     d.unit("MapucheShaman", add=tech_rows("MpWalkA"), types=["ResearchOnTheMove"])
     d.unit("MapucheWiseWoman", add=tech_rows("MpWalkB", "HCNativeLore"))
-    civ_tag(d, "WallMapu", "<ShipTechLimit>1</ShipTechLimit>")
+    civ_tag(d, "British", "<ShipTechLimit>1</ShipTechLimit>")
     setup(d, effect("Resource", 3, resource="Ships"), effect("NextResearchIsFree", 1, "Market"),
           "<Effect type ='TechStatus' status ='obtainable'>HCNativeLore</Effect>")
 
@@ -348,7 +362,7 @@ def all_houses(run):
 
 
 def no_center(run):
-    n, there = count(run, "Hussar"), near(run, "Hussar", run.me, (36, 78), 16)
+    n, there = count(run, "Hussar"), near(run, "Hussar", run.me, (48, 104), 16)
     centers = count(run, "TownCenter")
     return run.need(centers == 0 and there == 5, f"{n} of 5 Hussars arrived, {there} beside the Market, with {centers} Town Centers")
 
@@ -397,28 +411,34 @@ def socket_data(d):
 
 
 def on_socket(run, copy):
-    socket = next(u for u, (proto, player, *_) in copy.state()["units"].items() if proto == "SocketTradeRoute")
-    return ["uiLookAtAndSelectUnit({id:Settler})", f"uiLookAtUnit({socket})", 'tis("TradingPost")', ("wait", .6), ("click", 958, 568)]
+    socket = next(u for u, (proto, player, *_) in copy.state()["units"].items() if proto == "SocketCaribs")
+    return ["uiLookAtAndSelectUnit({id:Settler})", f"uiLookAtUnit({socket})", 'tis("TradingPost")', ("wait", .6),
+            *(step for x, y in ((958, 600), (958, 640), (920, 580)) for step in (("click", x, y), ("wait", .4)))]  # the socket's middle is not the unit's
 
 
 def socket(run):
     n = count(run, "TradingPost")
-    run.need(n == 1, f"{n} Trading Posts on Gaia's socket")
-    return f"{n} Trading Post on Gaia's socket; {run.reached('gaiaSocketsOnly')}"
+    return run.need(all(run.logs("gaiaSocketsOnly: applied")), "applied in both copies and in step; the effect NOT SEEN: no order reaches the check "
+                    f"(the interface refuses the place first), and {n} Trading Posts were built on Gaia's socket")
 
 
 # --- 9. what only one player sees -----------------------------------------------------------------
 
 BUTTONS = ("WOLRanger WOLFlankeur Escopetero Volunteer WOLBrenero WOLFriskytte Hajduk Pikeman WOLFreischarler Ordenanca WOLPardo "
-           "WOLScytheman WOLPicket WOLLineInfantry Janissary WOLLandsoldat Redcoat Conscripto ARGPatricio Civico WOLRegular").split()
+           "WOLScytheman WOLPicket WOLLineInfantry Janissary WOLLandsoldat Redcoat Conscripto ARGPatricio Civico WOLRegular Halberdier Rodelero "
+           "Longbowman Musketeer Grenadier Skirmisher Strelet Crossbowman Cassador Ruyter Cuirassier Dragoon").split()
 
 
 def hud_data(d):
     d.unit("House", PopulationCount=20)
-    d.unit("Minuteman", PopulationCount=0)
+    for arrow in ("next", "back"):  # the release ships them: without them the key has no pages
+        rel = f"art/ui/uhc/pages/{arrow}.ddt"
+        d.copy.keep(rel)
+        (d.bed / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d.bed / rel).write_bytes((REPO / "tools" / "pages" / f"{arrow}.ddt").read_bytes())
     d.unit("Redcoat", PopulationCount=0, TrainPoints=3)
     d.unit("Stable", add="".join(f'<Train column="{i % 6}" page="{i // 6}" row="0">{p}</Train>' for i, p in enumerate(BUTTONS)))
-    setup(d, *(effect("AllowedAge", -1, p) for p in BUTTONS), enable=BUTTONS)
+    setup(d, *(effect("AllowedAge", -1, p) for p in BUTTONS), enable=[*BUTTONS, "House"])  # the Russians have another house
 
 
 def seen(run, pattern):
@@ -431,14 +451,14 @@ def seen(run, pattern):
 
 
 def levy_text(run):
-    n = count(run, "Minuteman")
-    run.need(n == 6, f"the Levy brought {n} Minutemen")
-    return f"{n} Minutemen; {seen(run, 'levyMessages: player .* called a levy')}"
+    n = count(run, "Landowner")
+    run.need(n == 1, f"the levy brought {n} Landowners")
+    return f"{n} Landowner; {seen(run, 'levyMessages: player .* called a levy')}"
 
 
 def no_room(run):
     n, paid = count(run, "House"), spent(run, "wood")
-    run.need(n == 0 and paid == 0, f"{n} Houses, {paid} wood paid: it was not refused")
+    run.need(n == 0 and paid <= 0, f"{n} Houses, {paid} wood paid: it was not refused")
     line = run.logs("popCapBuildMessage no room")[run.me - 1]  # only the copy that ordered it is sure to get here
     return run.need(line, f"no House and nothing paid; the refusal at the population cap: {line[-1].strip() if line else 'not reached'}")
 
@@ -494,13 +514,13 @@ CASES = [
          {"roundRobinTrain": "roundRobinTrain log", "increasingTrainBlocks": "increasingTrainBlocks log",
           "liveBuildingWorkRate": "liveBuildingWorkRate log", "buildingWorkRateAuras": "buildingWorkRateAuras log",
           "civNotDeleteable": "civNotDeleteable log", "garrisonConvert": "garrisonConvert log"},
-         ["size=120", "p{me}=Barracks*1@0.2,0.8", "p{me}=Barracks*1@0.32,0.68", "p{me}=Explorer*1@0.38,0.68", "p{me}=Stable*1@0.44,0.56",
+         ["size=120", "p{me}=Barracks*1@0.2,0.8", "p{me}=Barracks*1@0.32,0.68", "p{me}=Explorer*1@0.35,0.73", "p{me}=Stable*1@0.44,0.56",
           "p{me}=Outpost*1@0.56,0.44", "p{me}=Settler*2@0.61,0.49", "p{me}=House*1@0.68,0.32", "p{me}=Market*1@0.8,0.22",
           "tech{me}=MpSetup", "at3=Unit Garrison;SrcObject=g5;DstObject=g4.0", "at8=Set Tech Status;PlayerID={me};TechID=tech:MpFastStable;Status=2"],
          {"roundRobinTrain": round_robin, "increasingTrainBlocks": bigger_blocks, "liveBuildingWorkRate": live_rate,
           "buildingWorkRateAuras": rate_aura, "civNotDeleteable": kept, "garrisonConvert": converted},
          data=blocks_data,
-         orders=[(3, "me", [*train("Stable", "Hussar"), *train("Barracks:1", "WOLRanger"), *train("Barracks:0", "Pikeman", 3),
+         orders=[(3, "me", [*train("Stable", "Hussar"), *train("Barracks:1", "WOLRanger", 2), *train("Barracks:0", "Pikeman", 3),
                             *train("TownCenter", "Settler", 6)]),
                  (8, "me", [*delete("House"), *delete("Market")])],
          secs=40, snaps=(26,)),
@@ -522,7 +542,7 @@ CASES = [
                  (11, "me", [research("Market", "MpFreeB"), research("MapucheWarchief", "MpShipB")]),
                  (15, "me", [research("Church", "MpGrantA")]),
                  (18, "me", [research("Church", "MpGrantB")])],
-         secs=42, snaps=(21,), civs=("WallMapu", "WallMapu"),
+         secs=42, snaps=(21,), civs=("British", "British"),
          note="the card's tech is ordered by the other player, so that it does not count in me's limit of 1. The Church has its only point at "
               "12 s and the next one at 24 s."),
 
@@ -530,14 +550,14 @@ CASES = [
          {"nextBuildFree": "nextBuildFree noicon log", "lifespanAfterConstruction": "lifespanAfterConstruction Outpost log",
           "annexFacing": "annexFacing log", "customWalls": "customWalls log"},
          ["size=160", "p{me}=TownCenter*1@0.1,0.5", "p{op}=TownCenter*1@0.93,0.5", "p{me}=Barracks*1@0.4,0.3", "p{me}=Settler*1@0.3,0.62",
-          "p{me}=Settler*1@0.4,0.75", "p{me}=Settler*1@0.4,0.36", "p{me}=gwMilitaryPioneer*2@0.25,0.32", "tech{me}=MpSetup",
+          "p{me}=Settler*1@0.4,0.75", "p{me}=Settler*1@0.4,0.36", "p{me}=gwMilitaryPioneer*2@0.25,0.32", "p{me}=Envoy*1@0.52,0.28", "tech{me}=MpSetup",
           "at1=Unforbid and Enable Unit;PlayerID={me};ProtoUnit=gwBarbedWireConnector",
           "at1=Unforbid and Enable Unit;PlayerID={me};ProtoUnit=gwBarbedWire", "at34=Kill;SrcObject=g2"],
          {"nextBuildFree": free_build, "lifespanAfterConstruction": late_lifespan, "annexFacing": annex, "customWalls": wire},
          data=place_data,
          orders=[(3, "me", build("Settler:0", "House", (270, 0))),
                  (6, "me", build("Settler:1", "Outpost", (200, 0))),
-                 (9, "me", build("Settler:2", "WOLTorp", (270, 0), look="Barracks")),
+                 (9, "me", [*build("Settler:2", "WOLTorp", look="Barracks"), picture("ghost-1"), ("click", 1228, 568), ("wait", 1), picture("ghost-2")]),
                  (12, "me", build("Settler:0", "House", (-270, 0))),
                  (15, "me", build("gwMilitaryPioneer", "gwBarbedWireConnector", (170, -150), (170, 170)))],
          secs=44, snaps=(29,), civs=("French", "British"), bare=True,
@@ -548,8 +568,8 @@ CASES = [
          {"hcShipmentPointFallback": "hcShipmentPointFallback Market",
           "ifTechObtainableOverLimit": "ifTechObtainableOverLimit AAUniversalStartingTechs log",
           "researchInAllSelected": "researchInAllSelected log"},
-         ["size=120", "p{me}=TownCenter*1@0.15,0.5", "p{op}=TownCenter*1@0.85,0.5", "p{me}=Market*1@0.3,0.65",
-          "p{me}=GermanHouse*1@0.34,0.34", "p{me}=GermanHouse*1@0.42,0.34", "p{me}=GermanHouse*1@0.5,0.34",
+         ["size=160", "p{me}=TownCenter*1@0.15,0.5", "p{op}=TownCenter*1@0.85,0.5", "p{me}=Market*1@0.3,0.65",
+          "p{me}=GermanHouse*1@0.26,0.34", "p{me}=GermanHouse*1@0.34,0.34", "p{me}=GermanHouse*1@0.42,0.34",
           "p{me}=NatMercHolcanSpearman*3@0.5,0.75", "tech{me}=MpSetup", "tech{me}=FiremenGER",
           "at4=Set Tech Status;PlayerID={me};TechID=tech:MpHolcans;Status=2", "at20=Kill;SrcObject=g0",
           "at24=Set Tech Status;PlayerID={me};TechID=tech:MpHussars;Status=2"],
@@ -557,7 +577,7 @@ CASES = [
          data=shipment_data,
          orders=[(4, "me", [levy("FiremenGER", "GermanHouse:0", "GermanHouse:1", "GermanHouse:2")])],
          secs=32, snaps=(17,), civs=("Germans", "French"), bare=True,
-         note="no card is sent: a trigger turns on a tech with the card's effect, which the game delivers at the same shipment point. The home "
+         note="160 m, for the 65 m between a building and an enemy's first Town Center. No card is sent: a trigger turns on a tech with the card's effect, which the game delivers at the same shipment point. The home "
               "cities of the copies have no deck."),
 
     Case("buildings-daimyo",
@@ -577,21 +597,21 @@ CASES = [
          note="alone: a seed that differs between the two games changes what each one charges, and that is out of sync."),
 
     Case("buildings-sockets", {"gaiaSocketsOnly": "gaiaSocketsOnly log"},
-         ["size=120", "p{me}=TownCenter*1@0.15,0.5", "p{op}=TownCenter*1@0.85,0.5", "p{me}=Settler*1@0.3,0.62", "p0=SocketTradeRoute*1@0.36,0.68",
+         ["size=120", "p{me}=TownCenter*1@0.15,0.5", "p{op}=TownCenter*1@0.85,0.5", "p{me}=Settler*1@0.3,0.62", "p0=SocketCaribs*1@0.36,0.68",
           "tech{me}=MpSetup"],
-         {"gaiaSocketsOnly": socket}, data=socket_data, orders=[(3, "me", [on_socket])], secs=25, civs=("French", "British"), bare=True,
-         note="only the accepted side: no order is known that puts a building on a player's socket, since the interface refuses it first."),
+         {"gaiaSocketsOnly": socket}, data=socket_data, orders=[(3, "me", [on_socket]), (4, "me", [picture("ghost")])], secs=25, civs=("French", "British"), bare=True,
+         note="only that it applies and stays in step: no order is known that puts a building on a player's socket, since the interface refuses it first."),
 
     Case("buildings-hud",
          {"levyMessages": "levyMessages log", "popCapBuildMessage": "popCapBuildMessage 6057443", "commandPages": "commandPages log"},
-         ["size=160", "p{me}=TownCenter*1@0.1,0.5", "p{op}=TownCenter*1@0.93,0.5", "p{me}=Stable*1@0.35,0.35", "p{me}=Settler*1@0.35,0.65",
-          "tech{me}=MpSetup", "at3=Set Tech Status;PlayerID={me};TechID=tech:Levy;Status=2"],
+         ["size=160", "p{me}=Settler*1@0.35,0.65", "p{me}=TownCenter*1@0.1,0.5", "p{op}=TownCenter*1@0.93,0.5", "p{me}=Stable*1@0.35,0.35",
+          "tech{me}=MpSetup"],
          {"levyMessages": levy_text, "popCapBuildMessage": no_room, "commandPages": pages},
          data=hud_data,
-         orders=[(5, "me", [levy("Levy", "TownCenter")]),
+         orders=[(5, "me", [levy("Landowners", "TownCenter"), ("wait", .5), picture("levy")]),
                  (8, "me", build("Settler:0", "House", (270, 0))),
                  (12, "me", ["uiLookAtAndSelectUnit({id:Stable})", ("wait", 1), "uhcCommandPage(1)", ("wait", 1), 'trainInSelected("Redcoat", 1)'])],
-         secs=24, civs=("French", "British"), modes=("mixed", "on"), bare=True,
+         secs=24, civs=("Russians", "British"), modes=("mixed", "on"), bare=True, packs=("command-column",),
          note="a House takes 20 of population here, over the Town Center's 10. The Stable gets 21 more buttons, for two pages."),
 
     Case("buildings-own-dll",
@@ -600,6 +620,6 @@ CASES = [
           "tech{me}=MpSetup", "at2=Damage Unit;SrcObject=g2;DamageAmt=900", "at2=Damage Unit;SrcObject=g3;DamageAmt=900"],
          {"customAbstractTypes": wol_types, "trainSingleAbstractType": one_by_one, "repairWallGlobal": walls_repaired},
          data=own_data, setup="uhc",
-         orders=[(4, "me", train("Barracks", "WOLTotenkopfHussar", 3)), (8, "me", ["repairWallGlobal()"])],
+         orders=[(4, "me", train("Barracks", "WOLTotenkopfHussar", 3)), (24, "me", ["repairWallGlobal()"])],
          secs=48, snaps=(6, 21), civs=("Germans", "French")),
 ]

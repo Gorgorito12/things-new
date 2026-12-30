@@ -243,8 +243,9 @@ def healed(run):
 
 
 def blast(run):
-    left, settler = len(living(run, "WOLLineInfantry", "op")), len(living(run, "Settler", "me"))
-    return run.need(left < 4 and not settler, f"{4 - left} of the 4 enemies around the Settler died with it ({settler} Settlers left)")
+    left = len(living(run, "WOLLineInfantry", "op"))
+    before, after = len([u for u in run.units("Settler", run.me, "start") if u[3] > 0]), len(living(run, "Settler", "me"))
+    return run.need(left < 4 and after < before, f"{4 - left} of the 4 enemies around the Settler died with it ({before} Settlers, then {after})")
 
 
 def guerrilla(run):
@@ -262,7 +263,7 @@ HURT = Case(
     ["size=160",
      *(f"p{{me}}={proto}*2@{x - 0.045:.3f},{z}" for proto, (x, z) in zip(("Halberdier", "Halberdier", "Azap", "Azap"), HOUSES)),
      *(f"p{{op}}=House*1@{x},{z}" for x, z in HOUSES),
-     "p{me}=Grenzer*1@0.34,0.42", "p{me}=Settler*1@0.70,0.32", "p{op}=WOLLineInfantry*4@0.715,0.32", "p{op}=Stable*1@0.52,0.38",
+     "p{me}=Grenzer*1@0.15,0.68", "p{me}=Settler*1@0.70,0.32", "p{op}=WOLLineInfantry*4@0.715,0.32", "p{op}=Stable*1@0.52,0.38",
      "p{me}=Barracks*1@0.15,0.46", "p{me}=House*1@0.15,0.56",
      "at3=Damage Unit;SrcObject=g0;DamageAmt=150.0", "at3=Damage Unit;SrcObject=g2;DamageAmt=110.0",
      "at8=Damage Unit;SrcObject=g8;DamageAmt=225.0", "at14=Damage Unit;SrcObject=g11;DamageAmt=2600.0",
@@ -303,7 +304,7 @@ APPROACH = Case(
      "p{me}=Settler*1@0.755,0.205"],  # sees the wagons for whoever clicks on them
     {"attackOrderApproach": approached, "modeCheer": cheered},
     orders=[(2, "me", [command(of("Falconet"), 'unitSetTactic("Bombard")')]),
-            (8, "me", order(of("Falconet", 16), one("CoveredWagon", 1)))],
+            *((t, "me", order(of("Falconet", 16), one("CoveredWagon", 1))) for t in (8, 13))],  # a click can miss the wagon
     secs=44, snaps=(12, 20))
 
 
@@ -444,6 +445,7 @@ SHIPS = Case(
 # --- combat-b-leftovers ---------------------------------------------------------------------------
 
 def leftovers_data(data):
+    data.unit("Deer", flags=("Doppled",))  # WoL's hunts lost it on 2026-12-08
     data.unit("CrateofWoodLarge", add="<InventoryByHitpoints/>", flags=("NonCollideable",))
 
 
@@ -489,7 +491,7 @@ LEFTOVERS = Case(
     data=leftovers_data,
     orders=[(9, "me", [command(of("House", k, 1), 'uiTransformSelectedUnit("CrateofWoodLarge")') for k in range(3)]),
             (17, "both", wood_in_crates)],
-    secs=26, snaps=(12,))
+    secs=48, snaps=(12,))  # the dead watchers go on seeing for a while
 
 
 # --- cases with packs: the control has neither the pack nor its keys ------------------------------

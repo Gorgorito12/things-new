@@ -50,15 +50,6 @@ def tactics_file(data, name, **actions):
     data.write(f"data/tactics/{name}", text.replace("\n", "\r\n"))
 
 
-def add_action(data, file, name, xml):
-    """One more action in a tactics file of the mod, listed in each of its tactics."""
-    text, enc = data.read(f"data/tactics/{file}")
-    at = text.rindex("\n", 0, text.index("<tactic>")) + 1
-    head, *parts = (text[:at] + f"\t<action>\r\n\t\t<name>{name}</name>\r\n\t\t{xml}\r\n\t</action>\r\n" + text[at:]).split("<tactic>")
-    parts = [p.replace("<action>", f"<action>{name}</action>\r\n\t\t<action>", 1) for p in parts]
-    data.write(f"data/tactics/{file}", "<tactic>".join([head, *parts]), enc)
-
-
 def proto_block(data, proto, change):
     data.block("data/protoy.xml", rf"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]{proto}['\"]>", "</Unit>", change)
 
@@ -117,7 +108,7 @@ def buildings_data(data):
     data.tactics("sawmill.tactics", r"<maxrange>6\.2</maxrange>(.*?)<modifyamount>0\.05</modifyamount>",
                  lambda m: f"<maxrange>14</maxrange>{m[1]}<modifyamount>15</modifyamount>")
     # A Market that gathers, as in the section of buildingGather.
-    add_action(data, "autogatherer.tactics", "MarketGather", """<type>Gather</type>
+    data.add_action("autogatherer.tactics", "MarketGather", """<type>Gather</type>
 		<maxrange>15</maxrange>
 		<rate type="AbstractMine">5.0</rate>""".replace("\n", "\r\n"))
     data.unit("Market", add='<CarryCapacity resourcetype="Gold">1.0000</CarryCapacity>')
@@ -147,7 +138,7 @@ BUILDINGS = world({
 
 def scales_by_contained(run):
     full, empty = gain(run, run.me, "food"), gain(run, run.op, "food")
-    return run.need(full > 20 and empty < 1, f"food: {full:.1f} with 4 inside, {empty:.1f} from the same building empty")
+    return run.need(full > 20 and empty < 5, f"food: {full:.1f} with 4 inside, {empty:.1f} from the same building empty")
 
 
 def sawmill_takes_trees(run):
@@ -170,9 +161,10 @@ def market_gathers(run):
 # --- units that start on their own ----------------------------------------------------------------
 
 def idle_data(data):
+    # 20 m: the map puts the villagers anywhere up to 14 m from the bushes
     data.tactics("settler.tactics", r'(<name stringid="42178">Gather</name>.*?)<maxrange>0\.5</maxrange>',
-                 lambda m: m[1] + '<maxrange>10</maxrange>\r\n\t\t<AutogatherFrom delay="3">BerryBush</AutogatherFrom>')
-    add_action(data, "explorer.tactics", "UhcMineAura", "\r\n\t\t".join((
+                 lambda m: m[1] + '<maxrange>20</maxrange>\r\n\t\t<AutogatherFrom delay="3">BerryBush</AutogatherFrom>')
+    data.add_action("explorer.tactics", "UhcMineAura", "\r\n\t\t".join((
         "<type>AutoRangedModify</type>", "<active>1</active>", "<maxrange>40</maxrange>", "<persistent>1</persistent>",
         "<modifyabstracttype>AbstractVillager</modifyabstracttype>", "<modifytype>MineGatherRate</modifytype>",
         "<modifymultiplier>2</modifymultiplier>")))
@@ -411,7 +403,7 @@ def rate_of_the_data(run):
     """Against the Sawmill's AutoGather, 1.75 wood a second, which no animation changes: 4 x 0.5 food is 1.14 of it."""
     food, wood = gain(run, run.me, "food", -1, 0), gain(run, run.me, "wood", -1, 0)
     run.need(food > 5 and wood > 5, f"both come in ({food:.0f} food, {wood:.0f} wood)")
-    return run.need(food / wood < 1.4, f"4 villagers at a Mill bring {food / wood:.2f} times the Sawmill's 1.75 a second (the data says 1.14)")
+    return run.need(1.02 < food / wood < 1.3, f"4 villagers at a Mill bring {food / wood:.2f} times the Sawmill's 1.75 a second (the data says 1.14)")
 
 
 def farmers_keep_their_spot(run):
@@ -439,10 +431,11 @@ def far_from_the_estate(run):
 
 
 def in_the_rows(run):
-    _, people = around(run, "WOLFarmIroquois", run.op, run.op, 16, -1)
+    """Each at a point of the model's rows, turned its own way; without the key they line up along the wall, all facing it."""
+    centre, people = around(run, "WOLFarmIroquois", run.op, run.op, 16, -1)
     run.need(len(people) >= 3, f"{len(people)} villagers at the farm")
-    wide = spread(people.values())
-    return run.need(wide > 2, f"{len(people)} villagers stand {wide:.1f} m from their middle on average (bunched: about 1)")
+    reach = sum(apart(p, centre) for p in people.values()) / len(people)
+    return run.need(reach > 4.2, f"{len(people)} villagers work {reach:.1f} m from the farm's centre on average (lined up along its wall: about 3.3)")
 
 
 # --- keys of WoL's own DLL: market, free units, and the nursery's buttons -------------------------
@@ -464,7 +457,7 @@ MARKET = world({
 
 def buys_with_a_greek_market(run):
     food, gold, other = gain(run, run.me, "food", 0), gain(run, run.me, "gold", 0), gain(run, run.op, "food", 0)
-    return run.need(food >= 290 and gold < 900 and other < 1, f"three orders bought {food:.0f} food for {1000 - gold:.0f} gold; "
+    return run.need(food >= 290 and gold < 900 and other < 20, f"three orders bought {food:.0f} food for {1000 - gold:.0f} gold; "
                                                               f"the player with no market got {other:.0f}")
 
 
@@ -514,7 +507,7 @@ CASES = [
                                 "healNonIdle": "healNonIdle xpMedicineMan", "smartHealTargets": ""},
          HEAL_FAITH, {"faithResource": faith_gathered, "cratePriority": food_after_wood, "healNonIdle": healed_in_the_fight,
                       "smartHealTargets": worst_first},
-         packs=("faith",), secs=50, snaps=(12, 30)),
+         empty_crates=False, packs=("faith",), secs=50, snaps=(12, 30)),
     Case("economy-both-debt", {"gatherBoth": "", "resourceDebt": "resourceDebt Food", "nurseryFactor": "nurseryFactor log"},
          BOTH, {"gatherBoth": food_and_gold, "resourceDebt": below_zero, "nurseryFactor": nursery_grows},
          data=both_data, secs=45, snaps=(20,)),

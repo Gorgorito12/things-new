@@ -91,6 +91,10 @@ void Execute(const std::string& command) {
     return;
   }
   Log(L"perfAutoExec: frame %u: %hs", g_presents, command.c_str());
+  if (command == "lanAutoStartAgain()") {  // ours, not the game's: a second match in the same process
+    Log(L"perfAutoExec: lanAutoStart %ls", LanAutoStartAgain() ? L"starts again" : L"is not on or has not finished");
+    return;
+  }
   kExecuteCommand(console, nullptr, command.c_str(), "console");
 }
 

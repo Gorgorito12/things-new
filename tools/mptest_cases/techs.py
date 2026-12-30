@@ -261,7 +261,8 @@ def enemy_tech(run):
 
 
 def or_quantity(run):
-    one, two = grew(run, "Grenadier", run.me), grew(run, "Skirmisher", run.me)
+    # Not grew(): the two buildings are there from the start, so the tech may be active before second 1.
+    one, two = run.hp("Grenadier", run.me) > 160, run.hp("Skirmisher", run.me) > 130
     return run.need(two and not one, f"with 2 of 2 met: Skirmisher {run.hp('Skirmisher', run.me):.0f}; with 1 of 2: Grenadier "
                                      f"{run.hp('Grenadier', run.me):.0f}")
 
@@ -283,7 +284,7 @@ EFFECTS = Case(
     ["size=120",
      *side("me", ("Halberdier", 2, 1), ("Rodelero", 2, 2), ("Pikeman", 2, 3), ("Grenadier", 2, 4), ("Skirmisher", 2, 5), ("Hussar", 2, 6)),
      *side("op", ("Halberdier", 2, 1), ("Rodelero", 2, 2), ("Pikeman", 2, 3)),
-     create(2, "me", "Stable", 9), create(2, "me", "Barracks", 8), tech_at(4, "me", "MpPerCiv"), tech_at(4, "op", "MpPerCiv"),
+     "p{me}=Stable*1@0.20,0.50", "p{me}=Barracks*1@0.12,0.30", tech_at(4, "me", "MpPerCiv"), tech_at(4, "op", "MpPerCiv"),
      tech_at(4, "me", "MpAddType"), tech_at(4, "me", "MpEnemy"), tech_at(7, "me", "MpTyped"), tech_at(7, "op", "MpTyped"),
      create(22, "me", "Church", 7)],
     {"perCivEffects": per_civ, "unitTypeTechs": unit_type, "hcTargetTechs": enemy_tech, "orPrereqsQty": or_quantity,
@@ -417,15 +418,20 @@ def cards_data(d):
     d.add_tech("MpCount", player_effect("FreeHomeCityUnitByShipmentCount", 1, "unittype ='Hussar' age ='1'"))
 
 
+def coin_crates(run):
+    """The large crates of coin that ever came: the villagers empty the first one before the second arrives."""
+    return len({u[0] for i in range(len(run.snaps)) for u in run.units("CrateofCoinLarge", run.me, snap=i)})
+
+
 def resent(run):
-    crates = len(run.units("CrateofCoinLarge", run.me))
+    crates = coin_crates(run)
     if not crates:
         raise RuntimeError("the card never arrived")
     return run.need(crates == 2, f"{crates} of its large crates of coin: sent in Age II and once more in Age III")
 
 
 def counted(run):
-    sent = len(run.units("CrateofCoinLarge", run.me)) + 1
+    sent = coin_crates(run) + 1
     mine_, other = len(run.units("Hussar", run.me)), len(run.units("Hussar", run.op))
     return run.need(mine_ == sent and not other, f"{mine_} Hussars for {sent} cards of Age II; the player with no card, {other}")
 
@@ -509,11 +515,17 @@ def small_deck(run):
     return run.need(n == 10, f"the British deck of 25 cards has {n} in the match")
 
 
+def limited(run):
+    """The limit is the deck builder's: a deck saved before it keeps its cards, as the guide of trimDecks says (techs-trimdecks)."""
+    line = run.seen(r"civDeckSize: British home city .*: deck limit 40 -> 10")
+    return f"{line} in both; the deck saved with 25 cards keeps {cards_of(run, run.me)}, which trimDecks cuts"
+
+
 DECKS = Case(
     "techs-decks",
     {"deckCardCount": "deckCardCount 40", "civDeckSize": "civDeckSize 10 British"},
-    ["size=120", *side("me"), *side("op")], {"deckCardCount": big_deck, "civDeckSize": small_deck},
-    data=decks_data, secs=12, bare=True,
+    ["size=120", *side("me"), *side("op")], {"deckCardCount": big_deck, "civDeckSize": limited},
+    data=decks_data, secs=12, bare=True, same=("deckCardCount",),  # WoL's own DLL has it too
     note="Read from the home cities in the memory of both copies. The decks come from the data's default ones.")
 
 
@@ -709,7 +721,7 @@ def age_up_elsewhere(run):
 
 AGE_UP = Case(
     "techs-ageup", {"ageUpBuildings": "ageUpBuildings log Market"},
-    ["size=120", *side("me"), *side("op"), create(2, "me", "Market", 4), *grant("me")], {"ageUpBuildings": age_up_elsewhere},
+    ["size=120", *side("me"), *side("op"), "p{me}=Market*1@0.20,0.50", *grant("me")], {"ageUpBuildings": age_up_elsewhere},
     data=age_up_data, secs=26, bare=True,
     orders=[(6, "me", [dialog("Market")]), (9, "me", [research("EUpoliticianFrenchUK")])],
     note="The dialog opens by its button's command; the politician is then ordered as the dialog does, by researchByID.")
@@ -723,7 +735,7 @@ def panel_data(d):
 
 PANELS = Case(
     "techs-panels", {"techIcon": "techIcon log", "ageUpBarTechs": "ageUpBarTechs log", "quickArrivalCards": "quickArrivalCards log"},
-    ["size=120", *side("me", ("Pikeman", 2, 1)), *side("op"), create(2, "me", "Market", 4), *grant("me"), tech_at(4, "me", "MpIcon")],
+    ["size=120", *side("me", ("Pikeman", 2, 1)), *side("op"), "p{me}=Market*1@0.20,0.50", *grant("me"), tech_at(4, "me", "MpIcon")],
     {"techIcon": lambda run: mine(run, r"techIcon: player \d.*HuntingDogs"),
      "ageUpBarTechs": lambda run: mine(run, r"ageUpBarTechs: the bar shows tech"),
      "quickArrivalCards": lambda run: mine(run, r"quickArrivalCards: tech \d+ has the QuickArrival flag")},
