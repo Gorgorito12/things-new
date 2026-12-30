@@ -119,13 +119,17 @@ DRESSED = {
 # the new ones: (unit, model, script, fewest, most, speed, only for European cities)
 NEW_PEOPLE = (
     ("UpperClassKid", "western_sailor_kid", "citizen", 2, 4, "1.5", True),
+    # London's musketeers. A unit apart from redmusketeer, which the home cities of Australia and Denmark have too
+    ("ColdstreamGuard", "western_coldstream", "citizenbusy", 4, 5, "2.0", False),
 )
 # (prop and unit, building, name string, description string, icon, home city level)
 WALKERS = (
     ("UpperClassKid", "Cathedral", 691005, 691006, WESTERN + "western_icon_sailor_kid", 0),
+    ("ColdstreamGuard", "Academy", 444087, 444088, WESTERN + "western_icon_coldstream", 5),
 )
+WOL_STRINGS = {444087: "Musketeers", 444088: "Skilled soldiers wandering the city."}     # WoL's own, of redmusketeer: only read
 IN_MADRID = ("UpperClassKid",)
-IN_LONDON = ("redmusketeer", ("redmusketeer", "UpperClassKid"))      # a line of its list, and what stands there now
+IN_LONDON = ("redmusketeer", ("ColdstreamGuard", "UpperClassKid"))      # the musketeers of its list, and who stands there now
 # (prop, building, variation, name string, description string, icon): one of a building's looks at a time. 1 to 7 are the
 # numbers of Seville's looks, which a saved city may still have on: the scene files draw them as Madrid's own (0).
 LOOKS = (
@@ -219,7 +223,7 @@ def plain(text):
 
 def edit_props(text):
     nl = "\r\n" if "\r\n" in text else "\n"
-    out, words = [], STRINGS
+    out, words = [], {**STRINGS, **WOL_STRINGS}
 
     def prop(name, kind, string, described, icon, level, building, visual=None, variation=None):
         if f"<name>{name}</name>" in text:

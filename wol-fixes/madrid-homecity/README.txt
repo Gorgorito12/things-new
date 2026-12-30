@@ -42,6 +42,9 @@ European townspeople gets them. The units keep their names; only their model and
   FoodCrate, WoodCrate, GoldCrate   the men who carry the crates, the logs and the chests of a shipment: the worker, with the
                       game's own loads and clips
   UpperClassKid       new, to unlock at the Cathedral's tab from level 0, in Madrid and in London: two to four children in sailor suits
+  ColdstreamGuard     the guard for London's "Musketeers", to unlock at the Academy's tab from level 5, with the same name and text on
+                      the screen. A unit of its own, because Australia and Denmark have London's old one, redmusketeer, in their cities:
+                      there it stays as it was. A British city saved with the old musketeers on keeps them
 The passengers and the drivers of the trams and carriages still wear the game's own clothes.
 
 What the player can unlock in Madrid:

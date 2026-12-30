@@ -17553,6 +17553,7 @@ European ones.
   | Scholar in a red gown | `TechGuy`: he brings the techs of a shipment | every European city |
   | The worker with a crate, logs or a chest | `FoodCrate`, `WoodCrate` and `GoldCrate`: they carry a shipment to the ship | every European city |
   | Child in a sailor suit | `UpperClassKid`, new, 2 to 4, to unlock at the Cathedral's tab from level 0 | Madrid and London |
+  | Coldstream guard | `ColdstreamGuard`, "Musketeers" on the screen, 4 or 5, to unlock at the Academy's tab from level 5 | London, in place of `redmusketeer`, which Australia and Denmark also have and keep |
 
   "Every European city" means every city that uses the units of `data\homecityprotounits.xml` whose `<culturegroup>` is `Europeans`.
   To unlock one of them in another city, add its name to the `<obtainableprops>` of that `homecity<civ>.xml`. The people aboard
