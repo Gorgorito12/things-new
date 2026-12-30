@@ -172,7 +172,7 @@ CASES = [
          {"modelCacheLimit": cache, "dmgPartBoneFix": said("dmgPartBoneFix"), "fastVertexFill": said("hook reached: fastVertexFill"),
           "fastLastInLine": said("hook reached: fastLastInLine|fastLastInLine: applied"), "bufferedFileReads": said("bufferedFileReads"),
           "rendererOption": said("answered by DXVK")},
-         packs=("maps",), data=dxvk, modes=("on", "mixed"), secs=LONG, snaps=tuple(range(60, LONG, 60)), seats=("me", "ai", "ai", "ai", "op"),
+         packs=("maps",), packs_in_control=True, data=dxvk, modes=("on", "mixed"), secs=LONG, snaps=tuple(range(60, LONG, 60)), seats=("me", "ai", "ai", "ai", "op"),
          civs=("British", "French"),
          orders=[(4, "both", ["fog()", "blackmap()"]), *every(8, 60, LONG, "both", GROW), *every(14, 25, LONG, "both", sweep)],
          note="Every performance key at once where the 30 MB of models crashed the game: five players, the whole map shown, both cameras all over it."),

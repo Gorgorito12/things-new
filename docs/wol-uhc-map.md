@@ -496,3 +496,5 @@ WoL's DLL of 2026-09-24 (1,187,840 B, image base 0x10000000), beside our `dinput
 - **Not tried:** the DLL with nothing of ours beside it, more than two players, a long match, ESO.
 - A save or a recording made with WoL's DLL does not load with our `UHC.dll` alone: WoL writes one block more for
   `enableRandomTechEffect`. Beside WoL's DLL, `dinput8.dll` loads them.
+- **Our `UHC.dll` alone does not save a multiplayer match:** `saveGame()` in one leaves no file and no message ([O] 2026-12-30,
+  `economy-market`). Beside WoL's DLL it does, so WoL's DLL allows it ([I]; the check it lifts was not looked for).

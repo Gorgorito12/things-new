@@ -25,6 +25,8 @@ The modes of a case:
          play the rest. The state right after the load must be the one that was saved. By name too
   reload  like `restore`, but the host stays in the same program: it leaves the match and loads it, the guest starts afresh. By name too
 
+  drop   like `reload`, but the guest's program is killed in the middle of the match and the host saves it from the game's own
+         "Unresponsive Player" window. Only beside WoL's DLL, whose window it is. By name too
   replay  like `on`; then both leave and play the recording each of them made, the guest in a fresh program. It must end at the
          moment the match did, with the same units and resources. By name too
 
@@ -105,7 +107,7 @@ class Case:
     cards: dict = dataclasses.field(default_factory=dict)  # {"me": [techs of the deck], "op": [...]}, of level 10 or less;
                             # without it the game makes the deck of data/homecity<civ>.xml
     packs: tuple = ()       # packs of wol-fixes/ applied in both copies (in `mixed`, in "me"'s alone), except in the control
-    packs_in_control: bool = False  # the control keeps the packs, to tell the key from the pack
+    packs_in_control: bool = False  # the packs are part of the scene: the control and both copies of `mixed` keep them
     empty_crates: bool = True  # the crates that every player starts with hold 1 of their resource, not 100
     save_at: int = 0        # mode restore: the second of the save; 0 is half of `secs`
     seats: tuple = ("me", "op")  # who sits in each row of the lobby: "ai" for the computer, "obs" for an observer, and more names
@@ -495,16 +497,26 @@ class Run:
     def compare_two(self, a, b):
         t = a["time"] / 1000
         apart = abs(a["time"] - b["time"])
-        if apart > 60:
+        if apart > (60 if t < 900 else 120):
             self.diffs.append(f"{t:.2f} s: the clocks differ ({a['time']} and {b['time']})")
         elif apart:                 # paused one step apart: what moves differs by that step, what exists does not
             a, b = ({**s, "units": {uid: u[:2] for uid, u in s["units"].items()}} for s in (a, b))
+        # Late in a large match the game cuts its steps in pieces of about 14 ms, and a pause can catch the two copies one
+        # piece apart, with the clocks equal or not: what moves is then some centimetres away, what is gathered a little less.
+        # Seen in Levant from minute 17 with none of our keys on, no larger 8 minutes later; a match that breaks runs apart.
+        late = t > 900
+        slack = 5 if late or apart else 0
         for uid in sorted(set(a["units"]) | set(b["units"])):
             x, y = a["units"].get(uid), b["units"].get(uid)
+            if late and "Projectile" in (x or y)[0]:
+                continue
+            if late and x and y and x[:2] == y[:2] and all(abs(p - q) < m for p, q, m in zip(x[2:6], y[2:6], (30, .8, .8, .8))):
+                continue
             if x != y:
                 self.diffs.append(f"{t:.2f} s: unit {uid}: {x} / {y}")
         for pid in sorted(set(a["res"]) | set(b["res"])):
-            if a["res"].get(pid) != b["res"].get(pid):
+            if a["res"].get(pid) != b["res"].get(pid) and not (
+                    slack and all(abs(p - q) < slack for p, q in zip(a["res"].get(pid, ()), b["res"].get(pid, ())))):
                 self.diffs.append(f"{t:.2f} s: resources of player {pid}: {a['res'].get(pid)} / {b['res'].get(pid)}")
             if a["pop"].get(pid) != b["pop"].get(pid):
                 self.diffs.append(f"{t:.2f} s: population of player {pid}: {a['pop'].get(pid)} / {b['pop'].get(pid)}")
@@ -589,6 +601,8 @@ SAVE = "mptest-saved"
 def save_and_restore(run):
     """Both, paused at the same step after the last look, save the match, close and start again, and the host's lobby loads it."""
     saved, second = run.snaps[-1], min(c.clock() for c in run.copies) / 1000
+    if run.mode == "drop":
+        return drop(run, saved, second)
     for c in run.copies:
         folder = c.profile().parent.parent / "Savegame"
         for old in folder.glob(SAVE + "*"):
@@ -614,6 +628,37 @@ def save_and_restore(run):
     text = cfg.read_text(encoding="utf-8")
     cfg.write_text(text.replace("lanAutoStart host", f"lanAutoStart host restore={SAVE}.age3Ysav", 1), encoding="utf-8")
     load(run, saved, second)
+
+
+def drop(run, saved, second):
+    """The guest's program dies; the host saves the match in the window that comes up, leaves, and hosts it again."""
+    a, b = run.copies
+    folder = a.profile().parent.parent / "Savegame"
+    before = {p.name for p in folder.glob("unresponsive_recovery*")}
+    a.exec("pause(0)")
+    time.sleep(1)
+    subprocess.run(["taskkill", "/F", "/PID", str(b.proc().pid)], capture_output=True)
+    since, made = time.time(), None
+    while not made:
+        time.sleep(4)
+        if time.time() - since > 100:
+            raise RuntimeError("the host saved nothing after the guest's program died")
+        if time.time() - since > 20:
+            a.tb.scaled_click((758, 1028))      # Save
+            time.sleep(2)
+            made = next((p for p in folder.glob("unresponsive_recovery*") if p.name not in before and p.stat().st_size), None)
+    a.shot(run.folder / "drop.png")
+    print(f"  the guest died; {made.name} written {time.time() - since:.0f} s later, {made.stat().st_size} bytes", flush=True)
+    time.sleep(2)
+    a.tb.scaled_click((1152, 1028))             # Leave Game
+    end = time.time() + 60
+    while a.clock() is not None:
+        if time.time() > end:
+            raise RuntimeError("the host did not leave the match")
+        time.sleep(0.5)
+    time.sleep(4)
+    b.close()
+    load(run, saved, second, lambda bed: a.exec(f'lanAutoStartAgain("{made.name}")'))
 
 
 def replay(run):
@@ -666,7 +711,9 @@ def load(run, saved, second, host=None):
     if not fine:
         return
     for was, now, c in zip(saved, run.snaps[-1], run.copies):
-        gone, new = set(was["units"]) - set(now["units"]), set(now["units"]) - set(was["units"])
+        # without the shots in the air and what lights up an attacker for a moment
+        lasting = [{k for k, u in s["units"].items() if "Projectile" not in u[0] and "Revealer" not in u[0]} for s in (was, now)]
+        gone, new = lasting[0] - lasting[1], lasting[1] - lasting[0]
         # in a fight units come and go while the match waits to be paused, so only a prompt look tells
         if len(gone) + len(new) > 2 + len(was["units"]) // 20 and now["time"] - was["time"] < 5000:
             run.diffs.append(f"{c.letter}: after the load {len(gone)} units are missing and {len(new)} are new")
@@ -685,7 +732,7 @@ def join(run, host=None):
         while f"{a.ip}:2299" not in udp() and time.time() < end and (host or not first.done()):
             time.sleep(0.5)
         later = []
-        if "ai" in seats:           # before a guest takes the row
+        if "ai" in seats and not vars(run).get("loading"):  # a saved match has them in; else before a guest takes the row
             later.append(pool.submit(guests[0].tb.launch, guests[0].bed))
             time.sleep(6)               # its lobby is on screen a little after its port opens
             for row in (i for i, who in enumerate(seats) if who == "ai"):
@@ -933,7 +980,7 @@ def prepare_case(case, mode, copies, me):
     both(copies, lambda c: (c.restore(), remove_packs(c)))  # the reverse of the order they go in: packs, then the data's edits
     op = 3 - me
     for c in copies:
-        on = mode in ("on", "swap", "again", "restore", "reload", "replay") or (mode == "mixed" and c.player == me)
+        on = mode in ("on", "swap", "again", "restore", "reload", "drop", "replay") or (mode == "mixed" and c.player == me)
         lines = [line for k, v in case.keys.items() for line in (v or k).split("\n")] if on else []
         lines += case.new_ui() or []
         # WoL's exe does not find its data without ignoreRegistryPath.
@@ -948,10 +995,10 @@ def prepare_case(case, mode, copies, me):
         both(copies, lambda c: pack_script(c, NEW_UI, "--no-cfg"))
     for pack in case.packs if mode != "off" or case.packs_in_control else ():
         for c in copies:
-            if mode != "mixed" or c.player == me:  # as the keys: in "me"'s copy alone
+            if mode != "mixed" or c.player == me or case.packs_in_control:  # as the keys: in "me"'s copy alone
                 pack_script(c, pack, "--no-cfg")
     first = Data(copies[0])
-    if case.empty_crates and not (case.packs and mode == "mixed"):  # there the two copies' files differ
+    if case.empty_crates and not (case.packs and mode == "mixed" and not case.packs_in_control):  # there the two copies' files differ
         first.empty_crates()
     if case.data:
         case.data(first)
@@ -1016,7 +1063,7 @@ def run_case(case, mode, pair):
         both(copies, lambda c: c.close())
         prepare_case(case, mode, copies, run.me)
         join(run)
-        if mode in ("restore", "reload"):
+        if mode in ("restore", "reload", "drop"):
             half = case.save_at or case.secs // 2
             play(run, stop=half)
             if not run.oos and not run.diffs:
@@ -1097,6 +1144,12 @@ def rejudge(case, mode):
     samples = folder / "samples.pickle"
     if samples.exists():
         vars(run).update(pickle.loads(samples.read_bytes()))
+    mended = False
+    if old["diffs"] and all(re.match(r"\d+\.\d\d s: ", d) for d in old["diffs"]):  # not those of a load or a recording
+        for pair in states:
+            run.compare(pair)
+        mended = run.diffs[:40] != old["diffs"]
+        old["diffs"] = run.diffs[:40]
     keys = {k: old["keys"][k] if v[0].startswith("the check") else list(v) for k, v in judge(run).items()}
     if not samples.exists():  # an older run: what a case sampled during the match is lost, so a check may miss it
         for k, v in keys.items():
@@ -1104,13 +1157,13 @@ def rejudge(case, mode):
                 print(f"kept {case.name} [{mode}] {k}: its samples were not saved")
                 keys[k] = old["keys"][k]
     changed = {k: v for k, v in keys.items() if v[0] != old["keys"][k][0]}
-    if keys == old["keys"]:
+    if keys == old["keys"] and not mended:
         return
     ok = not (old["out of sync"] or old["diffs"]) and all(not v[0].startswith(("FAILED", "the check")) for v in keys.values())
     old.update(keys=keys, ok=ok)
     old["judged again"] = time.strftime("%Y-%m-%d %H:%M")
     (folder / "result.json").write_text(json.dumps(old, indent=1, ensure_ascii=False), encoding="utf-8")
-    if changed:
+    if changed or mended:
         print(f"{'ok  ' if ok else 'FAIL'} {case.name} [{mode}]")
         for key, (verdict, text) in changed.items():
             print(f"       {key}: {verdict} | {text}")
@@ -1239,7 +1292,7 @@ def results(argv):
     for case in cases.values():
         for key in case.keys:
             cells = []
-            for mode in (*case.modes, *(m for m in ("again", "restore", "reload", "replay") if (case.name, m) in runs)):
+            for mode in (*case.modes, *(m for m in ("again", "restore", "reload", "drop", "replay") if (case.name, m) in runs)):
                 r = runs.get((case.name, mode))
                 sync = "not run" if not r else ("error" if r["error"] else "OUT OF SYNC" if r["out of sync"] else
                                                 f"{len(r['diffs'])} differences" if r["diffs"] else "in sync")
@@ -1345,7 +1398,7 @@ def main(argv):
         sys.exit(1 if failed else 0)
     if argv[0] == "rejudge":
         for c in picked:
-            for mode in (*c.modes, "again", "restore", "reload", "replay"):
+            for mode in (*c.modes, "again", "restore", "reload", "drop", "replay"):
                 rejudge(c, mode)
         return
     if "--pairs" in argv:

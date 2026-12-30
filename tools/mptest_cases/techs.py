@@ -760,7 +760,9 @@ WOL = ["customAbstractTypes", "customProtoUnitCommands"]  # what WoL's DLL alway
 
 def exports(run):
     me, op = (run.res(n, "trade") - run.res(n, "trade", "start") for n in (run.me, run.op))
-    return run.need(me > 0 and op <= 0, f"export: {me:.1f} for the Koreans with five miners, {op:.1f} for the French")
+    text = run.need(me > 0 and op <= 0, f"export: {me:.1f} for the Koreans with five miners, {op:.1f} for the French")
+    # WoL's data gives them the export; the key, what the exe asks of an Asian civilization (wonders, consulate)
+    return f"{text}; {run.reached('asianCivs isAsianCiv')}"
 
 
 KOREANS = Case(
