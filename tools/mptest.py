@@ -596,7 +596,11 @@ def save_and_restore(run):
     cfg = next(p for p in (bed / "engine-ext" / "engine-ext.cfg", bed / "Startup" / "wol.cfg") if p.is_file())
     text = cfg.read_text(encoding="utf-8")
     cfg.write_text(text.replace("lanAutoStart host", f"lanAutoStart host restore={SAVE}.age3Ysav", 1), encoding="utf-8")
-    join(run)
+    run.loading = True
+    try:
+        join(run)
+    finally:
+        del run.loading
     if not snapshot(run):
         return
     for was, now, c in zip(saved, run.snaps[-1], run.copies):
@@ -621,9 +625,10 @@ def join(run, host=None):
         if "ai" in seats:           # before a guest takes the row
             later.append(pool.submit(guests[0].tb.launch, guests[0].bed))
             time.sleep(6)               # its lobby is on screen a little after its port opens
-            for point in ((630, 139 + ROW * seats.index("ai")), *[(627, 606)] * 7, (330, 500)):
-                a.tb.scaled_click(point)
-                time.sleep(0.15 if point[1] == 606 else 0.7)
+            for row in (i for i, who in enumerate(seats) if who == "ai"):
+                for point in ((630, 139 + ROW * row), *[(627, 606)] * 7, (330, 500)):
+                    a.tb.scaled_click(point)
+                    time.sleep(0.15 if point[1] == 606 else 0.7)
         for k, c in enumerate(guests):
             if k or not later:
                 later.append(pool.submit(c.tb.launch, c.bed))
@@ -641,6 +646,11 @@ def join(run, host=None):
     else:
         raise RuntimeError("a copy did not join")
     settled(run.copies)
+    if vars(run).get("loading"):        # each game saved its own camera: "Savefile doesn't match. Do you want to request it now?"
+        for c in guests:
+            c.tb.scaled_click((826, 536))
+        time.sleep(6)
+        settled(run.copies)
     if run.case.lobby:
         run.case.lobby(run)
         settled(run.copies)
@@ -653,7 +663,9 @@ def join(run, host=None):
     if run.case.teams:
         settled(run.copies)
     if "ai" in seats:
-        a.tb.scaled_click(READY(seats.index("ai")))
+        for row in (i for i, who in enumerate(seats) if who == "ai"):
+            a.tb.scaled_click(READY(row))
+            time.sleep(0.3)
     lights = {c: (READY(row), light(c, READY(row))) for c, row in rows.items()}
     a.shot(run.folder / "lobby.png")
     for c in (*guests, a):
@@ -1074,6 +1086,10 @@ def check_case(case, copy):
             if rel.endswith((".xml", ".tactics")):
                 well_formed(rel, data.read(rel)[0], bad)
         protos = set(re.findall(r"<Unit id\s*=\s*['\"]\d+['\"] name\s*=\s*['\"]([^'\"]+)", data.read("data/protoy.xml")[0]))
+        for pack in case.packs:         # the units that a pack adds
+            for path in (REPO / "wol-fixes" / pack).rglob("*"):
+                if path.suffix in (".xml", ".py", ".txt"):
+                    protos |= set(re.findall(r"\w+", path.read_text(encoding="utf-8", errors="ignore")))
         if not isinstance(case.map, str):
             specs = test_map(case, 1)
             bad += [f"no proto {m[1]}" for s in specs if (m := re.match(r"p\d=(\w+)\*", s)) and m[1] not in protos]

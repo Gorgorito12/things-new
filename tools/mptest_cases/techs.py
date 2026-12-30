@@ -748,8 +748,9 @@ POLITICIANS = Case(
     "techs-politicians", {"politicianEnablesTech": "politicianEnablesTech log"}, ["size=120", *side("me"), *side("op")],
     {"politicianEnablesTech": lambda run: mine(run, r"politicianEnablesTech: the age-up dialog has") + "; "
         + mine(run, r"politicianEnablesTech: \d+ politician")},
-    secs=16, bare=True, civs=("Argentineans", "French"), modes=("mixed", "on"), packs=("politician-ui",),
-    orders=[(5, "me", [dialog("TownCenter")])], note="Only on screen: one player opens the age-up window, with the pack in both copies.")
+    secs=16, bare=True, civs=("Argentineans", "French"), modes=("on", "swap"), packs=("politician-ui",),
+    orders=[(5, "me", [dialog("TownCenter")])],
+    note="Only on screen, but the pack changes techtreey.xml: with it in one copy alone the other cannot join (Version mismatch).")
 
 
 # --- keys that WoL's own DLL has: our UHC.dll in its place ----------------------------------------

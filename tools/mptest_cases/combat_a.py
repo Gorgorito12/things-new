@@ -188,6 +188,13 @@ def bombard(proto, who):
     return order
 
 
+def limber(proto):
+    def order(run, copy):
+        gun = find(copy, proto, copy.player)
+        return [f"uiLookAtAndSelectUnit({gun})", 'unitSetTactic("Limber")'] if gun is not None else []
+    return order
+
+
 def note_hp(name, proto, who):
     """Keeps (clock, hit points of every unit of that proto) on the run, for what happens between two snapshots."""
     def order(run, copy):
@@ -609,6 +616,26 @@ def packs_map():
     return f.specs
 
 
+def turret_away_map():
+    """The camel lies down with both players looking; one looks away, and then it rises, walks, turns back and is told to fire."""
+    f = Field()
+    camel = f.put("me", "GatlingCamelDeployed", 1, 0, 0)
+    post = f.put("op", "Barracks", 1, 12, 9)
+    f.move(20, camel, -14, 0)
+    for second, x, z in ((23, 0, 3), (32, -14, 3), (35, 0, -3)):    # back on its steps, and the order to fire while it turns
+        f.move(second, camel, x, z)
+        f.effect(second + 1, "Unit Work", SrcObject=camel, DstObject=f"{post}.0")
+    return f.specs
+
+
+def turned_alike(run):
+    # the gunner's step and the poses are only drawn
+    turns = [[line for line in lines if "gunner" not in line and "pose" not in line] for lines in run.logs(r"turretArc: \d+ ms, .*turn")]
+    run.need(turns[0], "it never turned to deploy")
+    return run.need(turns[0] == turns[1], f"{len(turns[0])} lines of its turns, " + ("the same" if turns[0] == turns[1] else "other ones")
+                    + " in the copy that looks and in the one that does not")
+
+
 def six_shots(run):
     took = run.hp("DLClegendarybeast1", 0, 0) - run.hp("DLClegendarybeast1", 0, 1)
     text = run.need(took > 2000, f"one use of the ability took {took:.0f} from a beast of 5000 (750 with its first shot alone)")
@@ -903,6 +930,13 @@ CASES = [
                  *((t, "me", note_units("camel", "GatlingCamel", facing)) for t in (18, 22))],
          note="The packs as they are shipped, in the control too: without the keys the ability fires one shot and the camel "
               "turns its whole body."),
+    Case("combat-a-turret-away",
+         {"turretArc": r"turretArc GatlingCamelDeployed art\WoL\units\cavalry_ranged\gatling_camel\gatling_camel_B55.aim log"},
+         turret_away_map(), {"turretArc": turned_alike}, packs=("gatling-camel",), packs_in_control=True, secs=44, snaps=(24, 26, 30, 36, 38),
+         modes=("on", "swap"),
+         orders=[(2, "both", look("GatlingCamelDeployed", "me")), (4, "me", bombard("GatlingCamelDeployed", "me")),
+                 (12, "op", ["uiLookAtUnit({id:TownCenter})"]), (15, "me", limber("GatlingCamelDeployed"))],
+         note="One player looks at the camel and the other elsewhere: what it does must not come from what a screen draws."),
     Case("combat-a-abilities",
          {"rofFix": "rofFix", "stunMovingTargetFix": "stunMovingTargetFix", "removeConversionRestriction": "removeConversionRestriction"},
          abilities_map(),

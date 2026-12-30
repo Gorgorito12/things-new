@@ -175,7 +175,7 @@
   },
   "politician-ui": {
    "path": "wol-fixes/politician-ui/pack.json",
-   "sha256": "de31211c999c9f0072976851fc544de37a187c4b41f1b6d1a00358d6e4e4359c"
+   "sha256": "3b25832929ee0d8127d777676cdd8d6d8b50394ec02cfa6998d641948ffbe829"
   },
   "redbeach-terrain": {
    "path": "wol-fixes/redbeach-terrain/pack.json",

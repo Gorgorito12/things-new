@@ -7,6 +7,7 @@ line in the log, written when its hook runs in this match: in `mixed` it must be
 `setup="uhc"` cases have no `mixed`: WoL's own wol.cfg sets those keys in both copies, before the case's lines, and the
 first line of a key wins.
 """
+import pathlib
 import re
 import shutil
 import time
@@ -270,6 +271,17 @@ def same_map(run):
     return run.need(all(d.lower() == chosen.lower() for d in drawn), f"the host worked out {chosen}; drawn: {', '.join(drawn)}")
 
 
+def dxvk_files(d):
+    """The release's DXVK beside the game; without the key nothing reads it."""
+    d.write_bytes("dxvk/d3d9.dll", pathlib.Path(r"C:\AoE3-UHC-WoLReal\dxvk\d3d9.dll").read_bytes())
+
+
+def dxvk(run):
+    text = run.seen(r"rendererOption: Direct3DCreate9.* answered by DXVK")
+    run.seen(r"rendererOption: first frame presented")
+    return text
+
+
 SMALL = ["p{me}=Longbowman*6@0.35,0.65", "p{op}=Skirmisher*6@0.65,0.35", "go{me}=4@0.65,0.35"]
 
 
@@ -366,6 +378,10 @@ CASES = [
               "fastLastInLine writes game state, a status bit of every player's techs, with the game's own tests: `verify` compares each "
               "bit with the game's result. DXVK itself is not tried (it needs its folder). Four sends on two cards is test data, in both."),
 
+    Case("interface-vulkan", {"rendererOption": "rendererOption vulkan log"}, ["size=120", *SMALL], {"rendererOption": dxvk},
+         data=dxvk_files, secs=40, modes=BOTH,
+         orders=[(5, "both", [TOWN_CENTER, look("TownCenter"), ("wait", 2)]), (12, "both", ["toggleHomeCityView()", ("wait", 5), "toggleHomeCityView()"])],
+         note="One player draws with Vulkan and the other with DirectX 9, then both with Vulkan."),
     Case("interface-selection", {"selectionLimit": "selectionLimit 75", "noAILimit": "noAILimit"},
          ["size=160", "p{me}=Hussar*70@0.45,0.45", "p{op}=Skirmisher*3@0.7,0.7"],
          {"selectionLimit": seventy, "noAILimit": line(r"noAILimit: \d+ personalities from")},

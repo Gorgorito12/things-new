@@ -5,6 +5,7 @@ long-ai has a computer player, long-2v2 four people, long-observers two people a
 import json
 import math
 import pathlib
+import random
 import re
 import runpy
 
@@ -130,9 +131,32 @@ def titles(d):
     d.write("engine-ext/ageuptitles.xml", '<AgeUpTitles>\r\n  <Title age="1" civs="British" text="Appoint a Prime Minister"/>\r\n</AgeUpTitles>\r\n')
 
 
+def dxvk(d):
+    d.write_bytes("dxvk/d3d9.dll", pathlib.Path(r"C:\AoE3-UHC-WoLReal\dxvk\d3d9.dll").read_bytes())
+
+
 def arizona(d):
     titles(d)
     runpy.run_path(str(HERE / "packs.py"))["observer_map"](d)
+
+
+def sweep(run, copy):
+    """The camera over units all over the map, so that each game loads the models of everything there."""
+    units = sorted((copy.state() or {"units": {}})["units"])
+    return [c for i in random.sample(units, min(len(units), 14)) for c in (f"uiLookAtUnit({i})", ("wait", 0.7))]
+
+
+def cache(run):
+    held = [max((int(n) for n in re.findall(r"model cache holds (\d+) MB", "\n".join(x))), default=0) for x in run.logs("model cache holds")]
+    return run.need(min(held) > 30, f"the two games kept {held} MB of models, over the game's 30, and none crashed")
+
+
+def said(pattern):
+    def check(run):
+        found = run.logs(pattern)
+        run.need(all(found), f"in the log of {sum(map(bool, found))} of 2: {pattern}")
+        return found[0][-1][:150]
+    return check
 
 
 ARMY = ['uiFindType("Barracks")', 'trainInSelected("Pikeman", 5)', 'uiFindType("TownCenter")', 'trainInSelected("Settler", 5)']
@@ -141,6 +165,17 @@ CASES = [
          snaps=tuple(range(60, LONG, 60)), seats=("me", "ai", "op"), teams=(1, 2, 1), civs=("British", "French", "French"),
          orders=[*every(5, 60, LONG, "both", GROW), *every(12, 120, LONG, "both", gather), *every(240, 120, LONG, "both", attack)],
          note="The computer grows, ages up and attacks two players who gather, train and answer."),
+    Case("long-levant",
+         {"modelCacheLimit": "modelCacheLimit 0 log", "dmgPartBoneFix": "dmgPartBoneFix log", "fastVertexFill": "fastVertexFill",
+          "fastLastInLine": "fastLastInLine log", "bufferedFileReads": "bufferedFileReads 64 readahead", "rendererOption": "rendererOption vulkan log"},
+         "NEWLevant",
+         {"modelCacheLimit": cache, "dmgPartBoneFix": said("dmgPartBoneFix"), "fastVertexFill": said("hook reached: fastVertexFill"),
+          "fastLastInLine": said("hook reached: fastLastInLine|fastLastInLine: applied"), "bufferedFileReads": said("bufferedFileReads"),
+          "rendererOption": said("answered by DXVK")},
+         packs=("maps",), data=dxvk, modes=("on", "mixed"), secs=LONG, snaps=tuple(range(60, LONG, 60)), seats=("me", "ai", "ai", "ai", "op"),
+         civs=("British", "French"),
+         orders=[(4, "both", ["fog()", "blackmap()"]), *every(8, 60, LONG, "both", GROW), *every(14, 25, LONG, "both", sweep)],
+         note="Every performance key at once where the 30 MB of models crashed the game: five players, the whole map shown, both cameras all over it."),
     Case("long-2v2", {"everything": lines()}, armies(), {"everything": together}, packs=packs(), data=titles, modes=("on",), secs=BATTLE, bare=True,
          snaps=tuple(range(30, BATTLE, 30)), seats=("me", "op", "p3", "p4"), teams=(1, 2, 1, 2), civs=("British", "French", "Germans", "Spanish"),
          orders=[*every(6, 45, BATTLE, "all", ARMY), *every(10, 30, BATTLE, "all", attack), *every(14, 60, BATTLE, "all", gather)],
