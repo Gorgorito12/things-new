@@ -2757,3 +2757,17 @@ Evidence bundle `rea/evidence/age3y-b1a1dab7-impact-points-20261228.json`. [O] r
 | 0x4D3393, 0x4D343C | throw one part (or all, with `linked` or at death) | [O] | New threshold = hit points now − min(200, x × 0.5 / points); [I] x is the unit's maximum hit points (the read that loads it was cut from the pseudocode) |
 | 0x4D4D66 | the death | [O] | Throws every part left, of every point, with the last shot's direction and force; [O] in game, with no attacker the pieces do not move, [I] because that impulse is 0 and the body sleeps |
 | 0x4D38A7, 0x4D3B50 | make the flying piece, give it its velocity | [O] | The two vectors go to the physics body as they are; nothing replaces a zero one. A DLL could give a small push here |
+
+## Matches between two PCs (2026-12-30, matches between copies on one PC)
+
+[O] seen in a match or read in the disassembly, [I] inferred.
+
+| What | Where | Status | Notes |
+|---|---|---|---|
+| The world is built twice | `[game+13Ch]`, world update 0x481A57 | [O] | A multiplayer match updates a first world once, at time 0 and step 1, then loads the data again and builds a second one, whose first update is at 100 ms and step 2. The second world's address may or may not be the first one's, by chance, on each PC. `src/worldref.h` tells them apart by the number of data loads |
+| Which random stream is synced | 0xC66588, streams of 0x422648 / 0x421964 | [O] | Of the streams a seed could be read from, only stream 2 has the same value on every PC in the middle of a match; 0 and 1 also serve what each PC draws. `randomCost` mixed all three and put matches out of sync |
+| Host a saved match | 0x8BBD88, second argument (`BString* savedName`) | [O] | The LAN screen's only call, 0x8BC555, always gives 0, so the stock screen can only host new matches. With the name of a file of `Savegame` the lobby loads it |
+| Who may join a saved match | the lobby | [O] | Each player goes back to the seat that has their name; a name that is not in the match is turned away with "The join request was denied" |
+| Pause of a saved match | `pause(1)` | [O] | A match saved in a pause loads in it, and the next pause order ends it |
+| Number of a unit command | `[db+2968h]`, 4Ch each, tech at +20h | [O] | Not its place in `protounitcommands.xml`: the names the exe knows come first |
+| `<modifyprotoid>` with a name read later | 0x6A7F9x, filter 0x9D0238 | [O] effect, [I] cause | A proto that stands later in `protoy.xml` than the aura's own unit stays -1 in `[action+9Eh]`, and the aura then takes every unit of its type. Measured: an aura for one infantry unit also tripled another's hit points |

@@ -478,3 +478,21 @@ all, so 0x699456 was not reached there); `ageIcons`; multiplayer.
 2. Verify the changed TeamLimit SP range (0x7A0709..0x7A070E). The WoL-only cave at 0x699D31 is done: checked against the stock exe on 2026-11-19 ("Upstream caves" above), and our `attackTypeIcons` hooks it as `TypeIconMinChain`.
 3. `loadingScreenCount`, `alpha2coverage`, `repairWallGlobal` and the tech effects have no direct exe constants in their handlers. Ours exist for two: `repairWallGlobal` (`src/features/repairwall.cpp`, a UI syscall) and `SetTechName` (`techRenameEffect`); `RandomTech` and `alpha2coverage` are not built; `loadingScreenCount` is (its three immediates, from the stock loading screen code). For all of them, WoL's own handler sites are still untraced: follow the feature classes' vtables.
 4. Next target: `wolPlugin.upl` / `wolai.upl` (custom syscalls; out of scope here).
+
+## Saved multiplayer matches (`MPSaveAndRestore`, read and played on 2026-12-30)
+
+WoL's DLL of 2026-09-24 (1,187,840 B, image base 0x10000000), beside our `dinput8.dll`, on version 1.2.0e. Always on; no cfg line found.
+
+- **"Savegame" in the Game Type list** of the LAN / Direct IP screen (code around 0x1005F000) and of the ESO setup page
+  (0x1005E2C0): it opens a file browser on `Savegame\`, and Host Game then hosts that file.
+- **The guest without the file** is asked "Savefile doesn't match. Do you want to request it now?" (0x1005BB60 compares the
+  lobby's checksum, setting 0Ch, with the guest's file) and gets it from the host.
+- **After a drop:** about 25 s later the host sees the "Unresponsive Player" dialog. Save writes
+  `Savegame\unresponsive_recovery_<date>__<time>.age3Ysav`, with nothing on screen to say so. The browser cuts long names, so
+  two recoveries of one day look the same.
+- **Played:** guest killed in the match, Save, host back on the LAN screen, Savegame, Host Game, guest joins again and takes the
+  file: the match went on from 79.6 s and both games were equal at 109 s and 121 s. The dropped player can host the same file too.
+- **Fails:** a player who changed their in-game name in between gets "The join request was denied".
+- **Not tried:** the DLL with nothing of ours beside it, more than two players, a long match, ESO.
+- A save or a recording made with WoL's DLL does not load with our `UHC.dll` alone: WoL writes one block more for
+  `enableRandomTechEffect`. Beside WoL's DLL, `dinput8.dll` loads them.
