@@ -485,8 +485,12 @@ def moves_map():
 
 
 def not_slowed(run):
+    """The walk alone says little: a Uhlan that gets in front stops the wagon as well as a snare does."""
     free, slow = walked(run, "CoveredWagon", "op", "start", 0), walked(run, "ypMarketWagon", "op", "start", 0)
-    text = run.need(free > slow + 8, f"chased by two Uhlans each, the marked wagon walked {free:.1f} m and the plain one {slow:.1f} m")
+    a, b = (len(x) for x in run.logs("cantBeSlowed: proto [0-9]+ ignores a snare"))
+    hurt = lost(run, "CoveredWagon", "op")[0]
+    text = run.need(hurt > 0 and a == b and a > 1,
+                    f"{a} and {b} snares of two Uhlans ignored in the two copies by the marked wagon, which lost {hurt:.0f} HP and walked {free:.1f} m; the plain one {slow:.1f} m")
     return f"{text}; {hook(run, 'cantBeSlowed (0x4DD201)')}"
 
 

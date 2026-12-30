@@ -79,7 +79,7 @@
   },
   "faith": {
    "path": "wol-fixes/faith/pack.json",
-   "sha256": "275812acfd59f4b2224ac6f49d21808f00d4264dbd210d168fadcda5f1371099"
+   "sha256": "3df0bc5923307842f244399f0e9c0be5551c1d605d88de5261ddcae27ab0e2dd"
   },
   "faith-panel": {
    "path": "wol-fixes/faith-panel/pack.json",
@@ -107,7 +107,7 @@
   },
   "homecity-models": {
    "path": "wol-fixes/homecity-models/pack.json",
-   "sha256": "49e08458616581757a5f448ff0793666beeefc5399d075d3702bf10218515637"
+   "sha256": "b149ce76f973b77873154584578178a401caa2647b490cf505e0c5d3e58b4002"
   },
   "homecity-rename": {
    "path": "wol-fixes/homecity-rename/pack.json",

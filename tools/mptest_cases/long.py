@@ -13,8 +13,8 @@ from mptest import REPO, Case
 HERE = pathlib.Path(__file__).resolve().parent
 FIXES = REPO / "wol-fixes"
 # Campaigns are for one player; the others give way to min-ui-revamp or to maps-koth, or are for the editor.
-OUT = {"campaign", "campaign-historical", "min-ui", "oil-panel", "faith-panel", "maps", "maps-koth", "editor", "fonts", "_common"}
-FIRST = ("min-ui-revamp", "age-up-ui")  # their pack.json asks to go before others
+OUT = {"campaign", "campaign-historical", "min-ui", "oil-panel", "faith-panel", "maps", "maps-koth", "editor", "fonts", "immigrant-shipments", "_common"}
+FIRST = ("homecity-models", "min-ui-revamp", "age-up-ui")  # as the modders' program orders them: pack.json asks for it
 # Their lines in the other cases choose a scene: a civilization's deck, a map, a menu, a host.
 NOT_HERE = {"lanautostart", "civdecksize", "trimdecks", "randomcost", "startingtc", "preloaddll", "rendereroption", "playericon",
             "randomcivlobby", "randommappick", "modelcachelimit", "editorsearch", "editorautosave", "xserrorlog", "multipleinstances",

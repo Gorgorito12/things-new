@@ -198,7 +198,7 @@ def shot_on_the_way(run):
     hurt = sum(lost(run, u) for u in ids(run, "Settler", "op"))
     gone = max(way(run, u) for u in ids(run, "Dragoon", "me"))
     text = run.need(hurt > 0 and gone > 30, f"the Settlers they rode past lost {hurt:.0f} hit points; the Dragoons went {gone:.0f} m")
-    return f"{text}; {len(same_lines(run, 'movingAttack', ' fires '))} shots, the same in both logs"
+    return f"{text}; {len(same_lines(run, 'movingAttack', 'of player [0-9]+ fires'))} shots, the same in both logs"
 
 
 KILLS = Case(
