@@ -215,6 +215,8 @@ class Copy:
             if n != 1:
                 sys.exit(f"mptest: {path}: no setting {name}")
         text = text[:i] + part + text[j:]
+        # "Allow WarChiefs civilizations" of the LAN screen: off, the lobby gives a native civilization's player another one.
+        text = text.replace('<Setting Name="optionhostxpackcontentlangames">false<', '<Setting Name="optionhostxpackcontentlangames">true<')
         for tag, value in tags:
             text = re.sub(rf"<{tag}>[^<]*<", lambda m: f"<{tag}>{value}<", text, count=1)
         path.write_bytes(text.encode("utf-16"))
@@ -270,6 +272,14 @@ class Copy:
     def close(self):
         self.tb._WATCHED.clear()
         self.tb.close(self.bed)
+
+    def civ(self):
+        """The name of the civilization its player really has."""
+        proc = self.tb.process()
+        player = proc.u32(proc.u32(D.world(proc) + 0x58) + 4 * self.player)
+        civs = proc.u32(proc.u32(proc.u32(0xC66234) + 0x140) + 0x24)
+        name = proc.u32(proc.u32(civs + 4 * proc.i32(proc.u32(player + 0x20))) + 4)
+        return proc.read(name, 64).split(b"\0")[0].decode("latin-1")
 
     def state(self):
         """What the two games must agree on."""
@@ -634,7 +644,7 @@ def drop(run, saved, second):
     """The guest's program dies; the host saves the match in the window that comes up, leaves, and hosts it again."""
     a, b = run.copies
     folder = a.profile().parent.parent / "Savegame"
-    before = {p.name for p in folder.glob("unresponsive_recovery*")}
+    before = {p.name for p in folder.glob("unresponsive_recovery*.age3Ysav")}
     a.exec("pause(0)")
     time.sleep(1)
     subprocess.run(["taskkill", "/F", "/PID", str(b.proc().pid)], capture_output=True)
@@ -646,7 +656,7 @@ def drop(run, saved, second):
         if time.time() - since > 20:
             a.tb.scaled_click((758, 1028))      # Save
             time.sleep(2)
-            made = next((p for p in folder.glob("unresponsive_recovery*") if p.name not in before and p.stat().st_size), None)
+            made = next((p for p in folder.glob("unresponsive_recovery*.age3Ysav") if p.name not in before and p.stat().st_size), None)
     a.shot(run.folder / "drop.png")
     print(f"  the guest died; {made.name} written {time.time() - since:.0f} s later, {made.stat().st_size} bytes", flush=True)
     time.sleep(2)
@@ -1063,6 +1073,10 @@ def run_case(case, mode, pair):
         both(copies, lambda c: c.close())
         prepare_case(case, mode, copies, run.me)
         join(run)
+        for c in () if "randomcivlobby" in map(str.lower, case.keys) else copies:
+            asked = case.civs[c.player == run.op if c.player < 3 else (c.player - 1) % len(case.civs)]
+            if "obs" not in case.seats and c.civ().lower() != asked.lower():
+                raise RuntimeError(f"player {c.player} plays {c.civ()}, not {asked}")
         if mode in ("restore", "reload", "drop"):
             half = case.save_at or case.secs // 2
             play(run, stop=half)

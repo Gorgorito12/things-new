@@ -147,14 +147,20 @@ def sweep(run, copy):
 
 
 def cache(run):
-    held = [max((int(n) for n in re.findall(r"model cache holds (\d+) MB", "\n".join(x))), default=0) for x in run.logs("model cache holds")]
-    return run.need(min(held) > 30, f"the two games kept {held} MB of models, over the game's 30, and none crashed")
+    held = with_key(run, r"model cache holds")
+    held = [max((int(n) for n in re.findall(r"model cache holds (\d+) MB", "\n".join(x))), default=0) for x in held]
+    return run.need(min(held) > 30, f"{held} MB of models kept, over the game's 30, and no crash")
+
+
+def with_key(run, pattern):
+    """The lines in the logs of the copies that have the keys: one in `mixed`, else both."""
+    return [x for c, x in zip(run.copies, run.logs(pattern)) if run.mode != "mixed" or c.player == run.me]
 
 
 def said(pattern):
     def check(run):
-        found = run.logs(pattern)
-        run.need(all(found), f"in the log of {sum(map(bool, found))} of 2: {pattern}")
+        found = with_key(run, pattern)
+        run.need(all(found), f"in the log of {sum(map(bool, found))} of {len(found)}: {pattern}")
         return found[0][-1][:150]
     return check
 

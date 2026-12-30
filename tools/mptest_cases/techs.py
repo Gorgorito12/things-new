@@ -795,12 +795,18 @@ BUTTONS = Case(
     orders=[(4, "me", ["uiLookAtAndSelectUnit({id:TownCenter})"]), (8, "me", ["uiLookAtAndSelectUnit({id:WOLTotem})"])],
     note="Only on screen; the two keys share one hook, which cannot tell which of them decided.")
 
+def banner(run):
+    """The other player's window, the one of the revolutions."""
+    text = next(c for c in run.copies if c.player == run.op).log()
+    return run.need("hook reached: customRevolutionBanners" in text, "a revolution's banner chosen in the window of the other player")
+
+
 WINDOWS = Case(
-    "techs-windows", {"removeFameRestriction": "", "customRevolutionBanners": ""}, ["size=120", *side("me"), *side("op"), *grant("me")],
+    "techs-windows", {"removeFameRestriction": "", "customRevolutionBanners": ""}, ["size=120", *side("me"), *side("op"), *grant("me"), *grant("op")],
     {"removeFameRestriction": lambda run: mine(run, r"hook reached: removeFameRestriction costs"),
-     "customRevolutionBanners": lambda run: mine(run, r"hook reached: customRevolutionBanners")},
+     "customRevolutionBanners": banner},
     secs=24, bare=True, setup="uhc", extra=WOL, age=3,
-    orders=[(5, "me", [dialog("TownCenter")]), (10, "me", [("key", "escape")]), (12, "me", [dialog("TownCenter", "true")])],
+    orders=[(5, "me", [dialog("TownCenter")]), (5, "op", [dialog("TownCenter", "true")])],
     note="removeFameRestriction renames a unit type in the data, so it is not tried in one copy alone.")
 
 
