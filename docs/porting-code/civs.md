@@ -440,7 +440,7 @@ Outcome ApplyDanceBonusCivs(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"danceBonusCivs: civs %hs get the fire pit's Training, XPTrickle, Gathering and Regeneration dances like "
-      L"the native civs%ls (multiplayer unverified)",
+      L"the native civs%ls (every player needs the same line)",
       listed.c_str(), log ? L", each player's first use of each kind logged" : L"");
   return Outcome::kApplied;
 }
@@ -830,7 +830,7 @@ Outcome ApplyStartingTc(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"startingTC: units of unittype %hs can be a player's first town center (FirstTC) like TownCenter, and "
-      L"replace one that is gone, dead or has a pending lifespan%ls (multiplayer unverified)",
+      L"replace one that is gone, dead or has a pending lifespan%ls (every player needs the same line)",
       typeName.c_str(), log ? L", every new FirstTC logged" : L"");
   return Outcome::kApplied;
 }
@@ -1368,7 +1368,7 @@ Outcome ApplyCivFirstTc(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"civFirstTC: a civ's <firstTC> proto in civs.xml replaces the TownCenter random maps place for its players "
-      L"(not in a Nomad start) and is their first town center (FirstTC)%ls (multiplayer unverified)",
+      L"(not in a Nomad start) and is their first town center (FirstTC)%ls (every player needs the same line)",
       log ? L", every substitution logged" : L"");
   return Outcome::kApplied;
 }

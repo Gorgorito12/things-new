@@ -856,7 +856,7 @@ Outcome ApplyReturningProjectile(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"returningProjectile: an action with <ReturnProjectile>Proto</ReturnProjectile> gets that proto thrown back "
-      L"to the thrower when its projectile lands, with no damage%ls (multiplayer unverified)",
+      L"to the thrower when its projectile lands, with no damage%ls (every player needs the same line)",
       g_log ? L"; flights logged" : L"");
   return Outcome::kApplied;
 }

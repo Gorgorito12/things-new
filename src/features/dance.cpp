@@ -412,7 +412,7 @@ Outcome ApplyDanceBonusCivs(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"danceBonusCivs: civs %hs get the fire pit's Training, XPTrickle, Gathering and Regeneration dances like "
-      L"the native civs%ls (multiplayer unverified)",
+      L"the native civs%ls (every player needs the same line)",
       listed.c_str(), log ? L", each player's first use of each kind logged" : L"");
   return Outcome::kApplied;
 }

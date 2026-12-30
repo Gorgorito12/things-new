@@ -1299,7 +1299,7 @@ Outcome ApplyMoveStart(const Config& config) {
     return Outcome::kFailed;
   }
   for (const auto& motion : g_motions) {
-    Log(L"moveStartAnimation: %hs in %ls uses %ls before beginning a move (multiplayer unverified)",
+    Log(L"moveStartAnimation: %hs in %ls uses %ls before beginning a move (every player needs the same line)",
         motion.proto.c_str(), motion.tactic.c_str(), motion.start.c_str());
   }
   return Outcome::kApplied;

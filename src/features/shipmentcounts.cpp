@@ -645,7 +645,7 @@ Outcome ApplyShipmentCounts(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"shipmentCounts: shipments are counted per player and the age of each card (its <age>; none: Age I), and "
-      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount%ls reads them%ls (multiplayer unverified)",
+      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount%ls reads them%ls (every player needs the same line)",
       syscalls ? L" and the XS syscalls xsGetShipmentCount and xsGetShipmentCountRange" : L"",
       log ? L"; each shipment and effect is logged" : L"");
   g_unitInfoOn = true;

@@ -244,7 +244,7 @@ Outcome ApplyLiveBuildingWorkRate(const Config& config) {
   }
   Log(L"liveBuildingWorkRate: train, research and Maintain speed follow the proto's current "
       L"BuildingWorkRate, and queued, training and Maintain units their current TrainPoints%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       log ? L", every building and unit it changes logged" : L"");
   return Outcome::kApplied;
 }

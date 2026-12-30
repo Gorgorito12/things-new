@@ -517,7 +517,7 @@ Outcome ApplyHandReachCharge(const Config& config) {
   g_uhcHandReachOn = 1;
   g_uhcHandStateZeroOn = 1;
   Log(L"handReachCharge: a hand attack with a max range above %.2f m walks in to its min range, or to %.2f m, and "
-      L"strikes from where it stands when blocked inside its max range%ls (multiplayer unverified)",
+      L"strikes from where it stands when blocked inside its max range%ls (every player needs the same line)",
       static_cast<double>(g_threshold), static_cast<double>(g_approach), g_reachLog ? L"; logged" : L"");
   return Outcome::kApplied;
 }
@@ -540,7 +540,7 @@ Outcome ApplyHandChargeRetarget(const Config& config) {
   g_retarget = true;
   g_uhcHandStateZeroOn = 1;
   Log(L"handChargeRetarget: a hand attacker out of range that has not advanced for 1 s switches to the nearest enemy "
-      L"with room around it%ls (multiplayer unverified)", g_retargetLog ? L"; logged" : L"");
+      L"with room around it%ls (every player needs the same line)", g_retargetLog ? L"; logged" : L"");
   return Outcome::kApplied;
 }
 

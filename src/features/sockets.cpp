@@ -148,10 +148,10 @@ Outcome ApplyGaiaSocketsOnly(const Config& config) {
   }
   if (g_markerOnly) {
     Log(L"gaiaSocketsOnly: sockets of unittype %hs take a socketed building only while Gaia owns them%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         typeName.c_str(), log ? L", refusals logged" : L"");
   } else {
-    Log(L"gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia%ls (multiplayer unverified)",
+    Log(L"gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia%ls (every player needs the same line)",
         log ? L", refusals logged" : L"");
   }
   return Outcome::kApplied;

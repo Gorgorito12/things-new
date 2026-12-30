@@ -542,7 +542,7 @@ Outcome ApplyPerCivEffects(const Config& config) {
   g_counts = VerifyAll("perCivEffects (unit counts)", {&sites::kPerCivPopSum, &sites::kPerCivBuildLimit}) &&
              WriteJmp(sites::kPerCivPopSum.va, reinterpret_cast<const void*>(&UhcPerCivPopHook), 7) &&
              WriteJmp(sites::kPerCivBuildLimit.va, reinterpret_cast<const void*>(&UhcPerCivLimitHook), 7);
-  Log(L"perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified); rollover lines %ls; unit counts "
+  Log(L"perCivEffects: the Effect attribute onlyciv is on (every player needs the same line); rollover lines %ls; unit counts "
       L"%ls",
       !g_lines ? L"NOT filtered (every civ's lines show)"
                : homeCity ? L"by the rollover's civ (a home city's, else the local player's)"
@@ -1048,11 +1048,11 @@ Outcome ApplyTechPrereqRecheck(const Config& config) {
   }
   if (full) {
     Log(L"techPrereqRecheck: full: the stock re-check of every tech runs every %u world update(s) for each player%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         every, log ? L"; a summary is logged every game minute" : L"");
   } else {
     Log(L"techPrereqRecheck: techs with TypeCount prerequisites are re-checked every %u world update(s); a change "
-        L"starts the stock re-check%ls (multiplayer unverified)",
+        L"starts the stock re-check%ls (every player needs the same line)",
         every, log ? L"; every re-check and a summary every game minute are logged" : L"");
   }
   return Outcome::kApplied;
@@ -2076,7 +2076,7 @@ Outcome ApplyShipmentCounts(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"shipmentCounts: shipments are counted per player and the age of each card (its <age>; none: Age I), and "
-      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount%ls reads them%ls (multiplayer unverified)",
+      L"kept in saved games; the Data subtype FreeHomeCityUnitByShipmentCount%ls reads them%ls (every player needs the same line)",
       syscalls ? L" and the XS syscalls xsGetShipmentCount and xsGetShipmentCountRange" : L"",
       log ? L"; each shipment and effect is logged" : L"");
   g_unitInfoOn = true;
@@ -2653,7 +2653,7 @@ Outcome ApplyAgeFiveShipments(const Config& config) {
   }
   Log(L"ageFiveShipments: cards of the fifth age (<age>4</age>) are in the game's deck, shown at the right of the "
       L"fourth age's row of the shipment panel and the deck panels (the Age IV cards at the left), and sendable in "
-      L"the fifth age (multiplayer unverified)");
+      L"the fifth age (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -3344,7 +3344,7 @@ Outcome ApplyResendableCards(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"resendableCards: a card with <resendeveryage>1</resendeveryage> gets its sends back (its maxcount) each time "
-      L"its player reaches a new age%ls (multiplayer unverified)",
+      L"its player reaches a new age%ls (every player needs the same line)",
       log ? L"; each card read and each reset is logged" : L"");
   return Outcome::kApplied;
 }
@@ -4491,7 +4491,7 @@ Outcome ApplyResearchLimit(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"%hs: the Data subtype ResearchLimit on a Tech target gives uses of that tech; <Flag>ShowResearchLimit</Flag> "
-      L"shows them on its button%ls%ls (multiplayer unverified)",
+      L"shows them on its button%ls%ls (every player needs the same line)",
       key, g_text ? L" and in its rollover" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }
@@ -4652,7 +4652,7 @@ Outcome ApplyKothTimer(const Config& config) {
   for (const auto& [count, value] : seconds) {
     table += L" " + std::to_wstring(count) + L"=" + std::to_wstring(value);
   }
-  Log(L"kothTimer: the King of the Hill time by the number of %ls:%ls s (multiplayer unverified)",
+  Log(L"kothTimer: the King of the Hill time by the number of %ls:%ls s (every player needs the same line)",
       teams ? L"teams" : L"players", table.c_str());
   return Outcome::kApplied;
 }
@@ -4927,11 +4927,11 @@ Outcome ApplyKothBaseProtection(const Config& config) {
   }
   if (seconds > 0) {
     Log(L"kothBaseProtection: in King of the Hill, no enemy damage within %d m of a player's first Town Center for the "
-        L"first %d s (multiplayer unverified)",
+        L"first %d s (every player needs the same line)",
         radius, seconds);
   } else {
     Log(L"kothBaseProtection: in King of the Hill, no enemy damage within %d m of a player's first Town Center "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         radius);
   }
   return Outcome::kApplied;
@@ -5055,7 +5055,7 @@ Outcome ApplyTransformUpdatesLos(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"transformUpdatesLOS: units transformed in place (TransformUnit, revolution) take their new proto's "
-      L"LOS%ls (multiplayer unverified)",
+      L"LOS%ls (every player needs the same line)",
       log ? L", every transform logged" : L"");
   return Outcome::kApplied;
 }
@@ -5783,7 +5783,7 @@ Outcome ApplyTransformInventory(const Config& config) {
     Log(L"transformInventory: no inventory= on effects; the key works from the cfg");
   }
   Log(L"transformInventory: units transformed in place (TransformUnit, revolution)%hs%hs take their new proto's "
-      L"InitialResource %ls%ls%ls (multiplayer unverified)",
+      L"InitialResource %ls%ls%ls (every player needs the same line)",
       typeGiven ? " into protos of unittype " : "", typeGiven ? typeName.c_str() : "",
       all ? L"always, and lose their inventory when it has none" : L"when the resource types differ",
       scale ? L", scaled by the fraction left" : L"", log ? L", every transform logged" : L"");

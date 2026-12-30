@@ -623,7 +623,7 @@ Outcome ApplyAnnexFacing(const Config& config) {
       !WriteCall(kCreateCall, reinterpret_cast<const void*>(&Create)) || !AddGhostObserver(&UhcAnnexGhost)) {
     return Outcome::kFailed;
   }
-  Log(L"annexFacing: the proto tags AnnexOf and AnnexRange are on (multiplayer unverified)");
+  Log(L"annexFacing: the proto tags AnnexOf and AnnexRange are on (every player needs the same line)");
   return Outcome::kApplied;
 }
 

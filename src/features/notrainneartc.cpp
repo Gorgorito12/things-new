@@ -478,7 +478,7 @@ Outcome ApplyNoTrainNearEnemyTc(const Config& config) {
                                            : "an enemy's " + g_nearNames[i];
   }
   Log(L"noTrainNearEnemyTC: units of unittype %hs do not train within %.1f m (from the trainer's centre to the "
-      L"edge of the building) of %hs%ls%ls (multiplayer unverified)",
+      L"edge of the building) of %hs%ls%ls (every player needs the same line)",
       typeName.c_str(), static_cast<double>(meters), blockers.c_str(),
       g_warn ? L", with a warning over the local player's held units" : L"",
       log ? L", every pause and resume logged" : L"");

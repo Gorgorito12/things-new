@@ -1033,7 +1033,7 @@ Outcome ApplyResearchGrants(const Config& config) {
     Log(L"researchGrants: no grant row in the unit panel");
   }
   Log(L"researchGrants: the proto tags ResearchGrant* and the Data subtypes ResearchGrantInterval, ResearchGrantMax "
-      L"and ResearchGrantPoints are on%ls%ls%ls (multiplayer unverified)",
+      L"and ResearchGrantPoints are on%ls%ls%ls (every player needs the same line)",
       g_price ? L"; the tech buttons show the price with a point" : L"",
       g_text ? L"; a floating text over the building that pays a point" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;

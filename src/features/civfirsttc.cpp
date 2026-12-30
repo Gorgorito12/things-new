@@ -416,7 +416,7 @@ Outcome ApplyCivFirstTc(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"civFirstTC: a civ's <firstTC> proto in civs.xml replaces the TownCenter random maps place for its players "
-      L"(not in a Nomad start) and is their first town center (FirstTC)%ls (multiplayer unverified)",
+      L"(not in a Nomad start) and is their first town center (FirstTC)%ls (every player needs the same line)",
       log ? L", every substitution logged" : L"");
   return Outcome::kApplied;
 }

@@ -459,7 +459,7 @@ Outcome ApplyShipTechLimit(const Config& config) {
       !AddWorldTick(&Tick) || (g_text && !AddTechRolloverLine("shipTechLimit", &RolloverLine))) {
     return Outcome::kFailed;
   }
-  Log(L"shipTechLimit: the civ tag <ShipTechLimit> is on%ls%ls (multiplayer unverified)",
+  Log(L"shipTechLimit: the civ tag <ShipTechLimit> is on%ls%ls (every player needs the same line)",
       g_text ? L"; the tech rollover shows the count" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }

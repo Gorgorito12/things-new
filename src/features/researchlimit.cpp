@@ -547,7 +547,7 @@ Outcome ApplyResearchLimit(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"%hs: the Data subtype ResearchLimit on a Tech target gives uses of that tech; <Flag>ShowResearchLimit</Flag> "
-      L"shows them on its button%ls%ls (multiplayer unverified)",
+      L"shows them on its button%ls%ls (every player needs the same line)",
       key, g_text ? L" and in its rollover" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }

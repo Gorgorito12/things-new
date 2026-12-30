@@ -1364,7 +1364,7 @@ Outcome ApplyNoCorpseDopples(const Config& config) {
               !WriteJmp(sites::kNoCorpseFogFlags.va + 0x37, reinterpret_cast<const void*>(&UhcNoCorpseFogFlagsHook), 6))) {
     return Outcome::kFailed;
   }
-  Log(L"noCorpseDopples: dead units of unittype %hs leave no dopple%ls in the fog of war%ls (multiplayer unverified)",
+  Log(L"noCorpseDopples: dead units of unittype %hs leave no dopple%ls in the fog of war%ls (every player needs the same line)",
       typeName.c_str(), fog ? L" and are not drawn" : L"", log ? L", every skipped dopple logged" : L"");
   return Outcome::kApplied;
 }
@@ -11874,7 +11874,7 @@ Outcome ApplyLobbyDecks(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"lobbyDecks: a Decks button in the player's own slot of the LAN lobby opens the deck builder of the chosen "
-      L"home city (multiplayer unverified)");
+      L"home city");
   return Outcome::kApplied;
 }
 
@@ -14028,7 +14028,7 @@ Outcome ApplyAutoScout(const Config& config) {
   if (!AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  Log(L"autoScout: units in tactic '%ls' explore the map on their own%ls (multiplayer unverified)", g_scoutName.c_str(),
+  Log(L"autoScout: units in tactic '%ls' explore the map on their own%ls (every player needs the same line)", g_scoutName.c_str(),
       g_returnName.empty() ? L"" : (std::wstring(L"; they go back to '") + g_returnName + L"'").c_str());
   Log(L"autoScout: %ls enemy buildings that shoot; %ls", g_avoid ? L"keeps away from" : L"does not avoid",
       g_back ? L"backs off when hit" : L"does not back off when hit");
@@ -15497,7 +15497,7 @@ Outcome ApplyMoveStart(const Config& config) {
     return Outcome::kFailed;
   }
   for (const auto& motion : g_motions) {
-    Log(L"moveStartAnimation: %hs in %ls uses %ls before beginning a move (multiplayer unverified)",
+    Log(L"moveStartAnimation: %hs in %ls uses %ls before beginning a move (every player needs the same line)",
         motion.proto.c_str(), motion.tactic.c_str(), motion.start.c_str());
   }
   return Outcome::kApplied;
@@ -18090,7 +18090,7 @@ Outcome ApplyTransformChecks(const Config& config) {
         L"are");
   }
   Log(L"transformChecks: uiTransformSelectedUnit buttons grey out with the reason, and a transform respects the "
-      L"target's build limit%ls (multiplayer unverified)",
+      L"target's build limit%ls (every player needs the same line)",
       log ? L", refusals logged" : L"");
   return Outcome::kApplied;
 }

@@ -1163,7 +1163,7 @@ Outcome ApplyPassiveAbilities(const Config& config) {
   }
   g_applied = true;
   Log(L"passiveAbilities: units have the abilities of their <PassiveAbility> tags (Data subtype PassiveAbility; "
-      L"multiplayer unverified)");
+      L"every player needs the same line)");
   return Outcome::kApplied;
 }
 

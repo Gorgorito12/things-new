@@ -815,7 +815,7 @@ Outcome ApplyMovingAttack(const Config& config) {
       !AddTechProtoSubtype("MovingAttack", &ParseEffect, &ChangeByTech) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  Log(L"movingAttack: units with <MovingAttack> fire while they move (Data subtype MovingAttack; multiplayer unverified)");
+  Log(L"movingAttack: units with <MovingAttack> fire while they move (Data subtype MovingAttack; every player needs the same line)");
   return Outcome::kApplied;
 }
 

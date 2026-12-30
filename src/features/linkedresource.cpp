@@ -419,7 +419,7 @@ Outcome ApplyLinkedResource(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"linkedResource: the proto tags LinkedResourceType and LinkedResourceRange and the action tag GatherLinkedResource "
-      L"are on (multiplayer unverified)");
+      L"are on (every player needs the same line)");
   return Outcome::kApplied;
 }
 

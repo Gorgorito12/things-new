@@ -137,10 +137,10 @@ Outcome ApplyHealNonIdle(const Config& config) {
   }
   const wchar_t* states = moving && fighting ? L"busy" : moving ? L"moving (not fighting)" : L"fighting (not moving)";
   if (scaled) {
-    Log(L"healNonIdle: healers of unittype %hs heal %ls targets, at %d %% of their rate (multiplayer unverified)",
+    Log(L"healNonIdle: healers of unittype %hs heal %ls targets, at %d %% of their rate (every player needs the same line)",
         typeName.c_str(), states, busyRate);
   } else {
-    Log(L"healNonIdle: healers of unittype %hs heal %ls targets (multiplayer unverified)", typeName.c_str(), states);
+    Log(L"healNonIdle: healers of unittype %hs heal %ls targets (every player needs the same line)", typeName.c_str(), states);
   }
   return Outcome::kApplied;
 }
@@ -645,7 +645,7 @@ Outcome ApplySmartHealTargets(const Config& config) {
     swprintf_s(switching, L"; a running heal switches to a candidate more than %d %% lower", switchPercent);
   }
   Log(L"smartHealTargets: automatic heal searches pick the best candidate: %hslowest HP ratio, nearest, lowest unit "
-      L"ID%ls%ls (multiplayer unverified)",
+      L"ID%ls%ls (every player needs the same line)",
       order.c_str(), switching, g_log ? L"; picks logged" : L"");
   return Outcome::kApplied;
 }
@@ -2458,7 +2458,7 @@ Outcome ApplyOverhealSources(const Config& config) {
     }
   }
   Log(L"overhealSources: only heal actions with <CanOverheal>1</CanOverheal> (Data subtypes CanOverheal and "
-      L"OverhealCap) heal marked units above their 100 %%%hs; every other heal stops there%ls (multiplayer unverified)",
+      L"OverhealCap) heal marked units above their 100 %%%hs; every other heal stops there%ls (every player needs the same line)",
       names.c_str(), g_log ? L"; the tags, techs, first cap and overheal of each proto logged" : L"");
   return Outcome::kApplied;
 }
@@ -3362,7 +3362,7 @@ Outcome ApplyOverhealDecay(const Config& config) {
   }
   Log(L"overhealDecay: marked units above their 100 %% lose their <OverhealDecay> (%% of it per second, after its "
       L"delay; Data subtypes OverhealDecay and OverhealDecayDelay), or %.2f %ls per second of game time %.1f s after "
-      L"their last gain, down to it%hs%hs%ls (multiplayer unverified)",
+      L"their last gain, down to it%hs%hs%ls (every player needs the same line)",
       static_cast<double>(g_default.rate), g_default.percent ? L"% of it" : L"HP", g_default.delayMs / 1000.0,
       names.empty() ? "" : (" (units of" + names.substr(1) + " only)").c_str(), holds.c_str(),
       g_log ? L"; logged" : L"");

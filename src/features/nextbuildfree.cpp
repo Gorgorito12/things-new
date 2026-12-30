@@ -611,7 +611,7 @@ Outcome ApplyNextBuildFree(const Config& config) {
       !WriteJmp(sites::kNbfCreated.va, reinterpret_cast<const void*>(&UhcNbfCreatedHook), 10)) {
     return Outcome::kFailed;
   }
-  Log(L"nextBuildFree: the Player Data subtype NextBuildIsFree is on%ls%ls (multiplayer unverified)",
+  Log(L"nextBuildFree: the Player Data subtype NextBuildIsFree is on%ls%ls (every player needs the same line)",
       g_icon ? L"; build buttons show the free icon" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }

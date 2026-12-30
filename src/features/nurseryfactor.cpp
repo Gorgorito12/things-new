@@ -1864,7 +1864,7 @@ Outcome ApplyNurseryFactor(const Config& config) {
   }
   Log(L"nurseryFactor: the proto tags NurseryFactor*, the Data subtypes NurseryFactor, NurseryFactorMax, "
       L"NurseryFactorInterval, NurseryFactorStep, NurseryFactorGrowthBase and FreeHomeCityUnitByNurseryFactor, the "
-      L"AutoGather rate x the factor, %ls%lsthe panel rows and {uhcNurseryFactor} are on%ls (multiplayer unverified)",
+      L"AutoGather rate x the factor, %ls%lsthe panel rows and {uhcNurseryFactor} are on%ls (every player needs the same line)",
       garrison ? L"the garrison rule, " : L"", commands ? L"the UI syscall nurseryFactorCommand, " : L"",
       g_log ? L"; logged" : L"");
   return Outcome::kApplied;

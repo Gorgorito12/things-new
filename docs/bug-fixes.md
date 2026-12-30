@@ -369,7 +369,7 @@ snareOnlyHitUnit [log]
   when the snared unit falls behind without making the group wait.
 - **Log:** at startup `snareOnlyHitUnit: a snared unit (TargetSpeedBoost) no longer slows its
   group; the group neither paces at nor waits for it while the snare lasts (multiplayer
-  unverified)` (with `log`: `…lasts, every snared member logged (multiplayer unverified)`); in a
+  unverified)` (with `log`: `…lasts, every snared member logged (every player needs the same line)`); in a
   game, `hook reached: snareOnlyHitUnit (0x4FD3FD)` (the first time any group recomputes its
   speed), and `(0x4FA17D)`, `(0x6AA514)` or `(0x6AA56A)` the first time a member falls more than
   2 m behind its place. With `log`: `snareOnlyHitUnit: unit N (Redcoat) is snared; it counts
@@ -1170,8 +1170,8 @@ liveBuildingWorkRate [log]
   Use it to check your data, not in a release.
 - **Log:** at startup `liveBuildingWorkRate: train, research and Maintain speed follow the
   proto's current BuildingWorkRate, and queued, training and Maintain units their current
-  TrainPoints (multiplayer unverified)` (with `log`: `…TrainPoints, every building and unit it
-  changes logged (multiplayer unverified)`). In a game, `hook reached: liveBuildingWorkRate
+  TrainPoints (every player needs the same line)` (with `log`: `…TrainPoints, every building and unit it
+  changes logged (every player needs the same line)`). In a game, `hook reached: liveBuildingWorkRate
   (0x9BFE33)` the first time any building trains, researches or spawns, `hook reached:
   liveBuildingWorkRate TrainPoints (0x9EA1FA)` the first time a unit trains, and `hook reached:
   liveBuildingWorkRate Maintain TrainPoints (0x9E27E4)` the first time a `Maintain` cycle runs.
@@ -1264,8 +1264,8 @@ maintainWaitForPop [<UnitType>] [log]     default AbstractMaintainWaitForPop
     restarts.
 - **`log`:** one line when a building starts holding a unit and one when it releases it.
 - **Log:** at startup `maintainWaitForPop: buildings of unittype X keep a finished Maintain unit
-  until there is population room (multiplayer unverified)` (with `log`: `…room, holds and releases
-  logged (multiplayer unverified)`); when the data loads, `unit types: X -> <ID> …`; in a game,
+  until there is population room (every player needs the same line)` (with `log`: `…room, holds and releases
+  logged (every player needs the same line)`); when the data loads, `unit types: X -> <ID> …`; in a game,
   `hook reached: maintainWaitForPop (0x6AB27D)` the first time any `Maintain` cycle ends. With
   `log`: `maintainWaitForPop: unit N (TownCenter) holds a finished Settler (pop 1, 10 of 10 used)`
   and `maintainWaitForPop: unit N (TownCenter) releases its Settler (pop 1, 9 of 10 used)`.
@@ -1359,10 +1359,10 @@ techPrereqRecheck [N] [full] [log]       N: check each player every N world upda
   not in a release.
 - **Log:**
   - at startup, `techPrereqRecheck: techs with TypeCount prerequisites are re-checked every N
-    world update(s); a change starts the stock re-check (multiplayer unverified)` (with `log`,
-    `…; every re-check and a summary every game minute are logged (multiplayer unverified)`; with
+    world update(s); a change starts the stock re-check (every player needs the same line)` (with `log`,
+    `…; every re-check and a summary every game minute are logged (every player needs the same line)`; with
     `full`, `techPrereqRecheck: full: the stock re-check of every tech runs every N world
-    update(s) for each player (multiplayer unverified)`);
+    update(s) for each player (every player needs the same line)`);
   - in a game, `hook reached: techPrereqRecheck (0x491A18)`;
   - once per data load, `techPrereqRecheck: K tech(s) of T have TypeCount prerequisites (P in
     all)` and one `techPrereqRecheck:   tech <ID> (<Name>), n TypeCount prerequisite(s)` line per
@@ -1436,8 +1436,8 @@ transformUpdatesLOS [log]
 - **`log`:** one line per unit transformed in place. A tech that transforms many units writes one
   line for each.
 - **Log:** at startup `transformUpdatesLOS: units transformed in place (TransformUnit, revolution)
-  take their new proto's LOS (multiplayer unverified)` (with `log`: `…LOS, every transform logged
-  (multiplayer unverified)`); in a game, `hook reached: transformUpdatesLOS (0x9C763F)` the first
+  take their new proto's LOS (every player needs the same line)` (with `log`: `…LOS, every transform logged
+  (every player needs the same line)`); in a game, `hook reached: transformUpdatesLOS (0x9C763F)` the first
   time a unit is transformed in place. With `log`: `transformUpdatesLOS: unit N (Calarashi ->
   Vanator) LOS 15 -> 22`, or `transformUpdatesLOS: unit N (A -> B) keeps its own LOS 6 (its
   proto's is 18)`.
@@ -1605,7 +1605,7 @@ noCorpseDopples [<UnitType>] [expire=<seconds>] [keepFog] [log]      default Abs
   no longer kept under the fog by its `VisibleUnderFog*` flags.
 - **`log`:** one line per dopple it skips, up to 1000 lines per session.
 - **Log:** at startup `noCorpseDopples: dead units of unittype X leave no dopple in the fog of war
-  (multiplayer unverified)` (with `log`: `…of war, every skipped dopple logged (multiplayer
+  (every player needs the same line)` (with `log`: `…of war, every skipped dopple logged (multiplayer
   unverified)`); when the data loads, `unit types: X -> <ID> …` (`already defined` for `Huntable`
   or a proto name); in a game, `hook reached: noCorpseDopples (0x49534D)` the first time any
   doppled unit (a building, a tree, …) leaves a player's view, and `hook reached: noCorpseDopples fog

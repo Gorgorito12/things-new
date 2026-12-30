@@ -1012,7 +1012,7 @@ Outcome ApplyAttackOrderApproach(const Config& config) {
   }
   Log(L"attackOrderApproach: units of %ls with an attack order attack on their own once the target is within their "
       L"line of sight; when the target of an order of theirs alone dies, they take the nearest enemy in their line of "
-      L"sight, or move on toward its spot; other units keep the stock order%ls (multiplayer unverified)",
+      L"sight, or move on toward its spot; other units keep the stock order%ls (every player needs the same line)",
       list.c_str(), g_log ? L"; switches, ended orders and moves logged" : L"");
   return Outcome::kApplied;
 }

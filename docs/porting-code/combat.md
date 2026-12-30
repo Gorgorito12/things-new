@@ -598,7 +598,7 @@ Outcome ApplyDodge(const Config& config) {
     }
     for (std::size_t i = 0; i < g_chanceRules.size(); ++i) {
       const ChanceRule& rule = g_chanceRules[i];
-      Log(L"dodgeChance: rule %u: units of %hs dodge %.1f %% of %hs hits%hs%hs (multiplayer unverified)",
+      Log(L"dodgeChance: rule %u: units of %hs dodge %.1f %% of %hs hits%hs%hs (every player needs the same line)",
           static_cast<unsigned>(i + 1), rule.type.c_str(), rule.permille / 10.0,
           rule.damage.empty() ? "all" : rule.damage == "Hand" ? "melee" : "ranged",
           rule.tech.empty() ? ", no tech needed" : ", with tech ", rule.tech.c_str());
@@ -616,7 +616,7 @@ Outcome ApplyDodge(const Config& config) {
       return Outcome::kFailed;
     }
     Log(L"dodgeAnyUnit: units of unittype %hs can dodge like ypMonkJapanese (tech ypDodge, 15 %%)%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         typeName.c_str(), log ? L", every dodge logged" : L"");
   }
   if (!g_dodgeSounds.empty()) {
@@ -1874,7 +1874,7 @@ Outcome ApplyDamageOverTime(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"damageOverTime: <AttachProtoUnit> in protoy.xml ProtoActions attaches damage over time, with "
-      L"<AttachMaxStacks>, <AttachSnare>, <AttachTickText> and <AttachModel>%ls (multiplayer unverified)",
+      L"<AttachMaxStacks>, <AttachSnare>, <AttachTickText> and <AttachModel>%ls (every player needs the same line)",
       g_noTickText ? L"; tick texts off on this machine" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;
@@ -4013,7 +4013,7 @@ Outcome ApplySpreadAnyAccuracy(const Config& config) {
   }
   Log(L"spreadAnyAccuracy: <MaxSpread> and <SpreadFactor> are read per action (stock 5.0 and 0.25) and every "
       L"miss uses them; units of unittype %hs scatter every precalculated and InstantBallistics shot, and a "
-      L"stray shot hits what it lands on%ls (multiplayer unverified)",
+      L"stray shot hits what it lands on%ls (every player needs the same line)",
       g_markerName.c_str(), g_log ? L"; values and shots logged" : L"");
   return Outcome::kApplied;
 }
@@ -4549,7 +4549,7 @@ Outcome ApplyDesperateFight(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"desperateFight: units with <DesperateFight> attack faster under its shares of their hit points (Data subtypes "
-      L"DesperateFight, DesperateFightFactor and DesperateFightBelow; multiplayer unverified)");
+      L"DesperateFight, DesperateFightFactor and DesperateFightBelow; every player needs the same line)");
   g_applied = true;
   return Outcome::kApplied;
 }
@@ -4899,7 +4899,7 @@ Outcome ApplyContainedUnitsROF(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"containedUnitsROF: attacks with <ScaleByContainedUnits target=\"ROF\"> fire faster with the units inside "
-      L"(multiplayer unverified)");
+      L"(every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -5712,7 +5712,7 @@ Outcome ApplyNumberOfShots(const Config& config) {
   }
   g_combat = true;  // before the data loads, which runs after every key is applied
   Log(L"numberOfShots: attacks read <NumberOfShots>, <ShotInterval> (default %.2f s) and <BurstPose> (default hold: "
-      L"the firing pose between a burst's shots)%ls%ls (multiplayer unverified)",
+      L"the firing pose between a burst's shots)%ls%ls (every player needs the same line)",
       kDefaultIntervalMs / 1000.0,
       g_projectiles ? L", and <NumberProjectiles> projectiles per shot" : L"",
       g_log ? L"; tags and the first shots logged" : L"");
@@ -6911,7 +6911,7 @@ Outcome ApplyMultiLaunchpoint(const Config& config) {
     Log(L"multiLaunchpoint: the panel rows' sites are not stock (another DLL); the attack rows show no launch points");
   }
   Log(L"multiLaunchpoint: actions with <MultiLaunchpoint>1 (or Data subtype MultiLaunchpoint) fire each launch point "
-      L"staggered at full ROF in its own cone using stock target priorities%ls (multiplayer unverified)",
+      L"staggered at full ROF in its own cone using stock target priorities%ls (every player needs the same line)",
       g_log ? L"; tags, cones and shots logged" : L"");
   return Outcome::kApplied;
 }
@@ -7526,7 +7526,7 @@ Outcome ApplyRetargetInAction(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"retargetInAction: an attack with <RetargetInAction>1 whose target is lost during its attack animation fires "
-      L"the rest of its shots at a new target in range%ls (multiplayer unverified)",
+      L"the rest of its shots at a new target in range%ls (every player needs the same line)",
       g_log ? L"; tags, shots and retargets logged" : L"");
   return Outcome::kApplied;
 }
@@ -8118,7 +8118,7 @@ Outcome ApplyHandReachCharge(const Config& config) {
   g_uhcHandReachOn = 1;
   g_uhcHandStateZeroOn = 1;
   Log(L"handReachCharge: a hand attack with a max range above %.2f m walks in to its min range, or to %.2f m, and "
-      L"strikes from where it stands when blocked inside its max range%ls (multiplayer unverified)",
+      L"strikes from where it stands when blocked inside its max range%ls (every player needs the same line)",
       static_cast<double>(g_threshold), static_cast<double>(g_approach), g_reachLog ? L"; logged" : L"");
   return Outcome::kApplied;
 }
@@ -8141,7 +8141,7 @@ Outcome ApplyHandChargeRetarget(const Config& config) {
   g_retarget = true;
   g_uhcHandStateZeroOn = 1;
   Log(L"handChargeRetarget: a hand attacker out of range that has not advanced for 1 s switches to the nearest enemy "
-      L"with room around it%ls (multiplayer unverified)", g_retargetLog ? L"; logged" : L"");
+      L"with room around it%ls (every player needs the same line)", g_retargetLog ? L"; logged" : L"");
   return Outcome::kApplied;
 }
 
@@ -8432,7 +8432,7 @@ Outcome ApplyPowerShots(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"powerShots: an attack launched by a power whose action has <PowerShots>N fires a shot at each Attack tag of "
-      L"its animation, up to N a use%ls (multiplayer unverified)",
+      L"its animation, up to N a use%ls (every player needs the same line)",
       g_log ? L"; tags and shots logged" : L"");
   return Outcome::kApplied;
 }
@@ -8766,7 +8766,7 @@ Outcome ApplyAttackTargetLock(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"attackTargetLock: an attack whose action has <TargetLock>M keeps its target up to M metres past its range "
-      L"while it waits for its next shot and prepares it%ls (multiplayer unverified)",
+      L"while it waits for its next shot and prepares it%ls (every player needs the same line)",
       g_log ? L"; tags and locks logged" : L"");
   return Outcome::kApplied;
 }
@@ -9723,7 +9723,7 @@ Outcome ApplyReturningProjectile(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"returningProjectile: an action with <ReturnProjectile>Proto</ReturnProjectile> gets that proto thrown back "
-      L"to the thrower when its projectile lands, with no damage%ls (multiplayer unverified)",
+      L"to the thrower when its projectile lands, with no damage%ls (every player needs the same line)",
       g_log ? L"; flights logged" : L"");
   return Outcome::kApplied;
 }
@@ -12650,7 +12650,7 @@ Outcome ApplyTurretArc(const Config& config) {
   }
   g_uhcTurretOn = 1;
   Log(L"turretArc: %u unit type(s): an attack with <Turret tracking=\"always\"> turns the gun, not the unit, toward a "
-      L"target inside its arc%ls (multiplayer unverified)", static_cast<unsigned>(g_aims.size()),
+      L"target inside its arc%ls (every player needs the same line)", static_cast<unsigned>(g_aims.size()),
       g_log ? L"; aims and shots logged" : L"");
   return Outcome::kApplied;
 }
@@ -15741,12 +15741,12 @@ Outcome ApplyBroadsideMuzzleLimit(const Config& config) {
   if (typeName.empty()) {
     Log(L"broadsideMuzzleLimit: every ship uses up to %d muzzles per side in a broadside (stock 6; "
         L"SingleUsePlayer attacks keep 1), and <NumberProjectiles> fires that many per side over its muzzles%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         limit, log ? L", every set-up logged" : L"");
   } else {
     Log(L"broadsideMuzzleLimit: ships of unittype %hs use up to %d muzzles per side in a broadside (stock 6; "
         L"SingleUsePlayer attacks keep 1), and <NumberProjectiles> fires that many per side over its muzzles%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         typeName.c_str(), limit, log ? L", every set-up logged" : L"");
   }
   return Outcome::kApplied;
@@ -18565,7 +18565,7 @@ Outcome ApplyLandBroadside(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"landBroadside: a BroadsideAttack action fires from the muzzle points of any unit, not only a ship's%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       g_log ? L", every land unit's set-up logged" : L"");
   return Outcome::kApplied;
 }
@@ -18907,7 +18907,7 @@ Outcome ApplySnareOnlyHitUnit(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"snareOnlyHitUnit: a snared unit (TargetSpeedBoost) no longer slows its group; the group neither paces at "
-      L"nor waits for it while the snare lasts%ls (multiplayer unverified)",
+      L"nor waits for it while the snare lasts%ls (every player needs the same line)",
       g_log ? L", every snared member logged" : L"");
   return Outcome::kApplied;
 }
@@ -19380,7 +19380,7 @@ Outcome ApplySnareValues(const Config& config) {
       (strongest && !WriteCall(sites::kSnareStatsSumCall.va, reinterpret_cast<const void*>(&StrongestSnare)))) {
     return Outcome::kFailed;
   }
-  Log(L"snareValues: <SnareFactor>, <SnareDuration> and their Data subtypes are on%ls (multiplayer unverified)",
+  Log(L"snareValues: <SnareFactor>, <SnareDuration> and their Data subtypes are on%ls (every player needs the same line)",
       strongest ? L", and the strongest snare counts" : L"");
   return Outcome::kApplied;
 }
@@ -19553,7 +19553,7 @@ Outcome ApplyStealthTargeting(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"stealthTargeting: stealthed units, large ones too, are hidden from enemies and no target for a player that "
-      L"does not see them (multiplayer unverified)");
+      L"does not see them (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -20681,7 +20681,7 @@ Outcome ApplyAttackOrderApproach(const Config& config) {
   }
   Log(L"attackOrderApproach: units of %ls with an attack order attack on their own once the target is within their "
       L"line of sight; when the target of an order of theirs alone dies, they take the nearest enemy in their line of "
-      L"sight, or move on toward its spot; other units keep the stock order%ls (multiplayer unverified)",
+      L"sight, or move on toward its spot; other units keep the stock order%ls (every player needs the same line)",
       list.c_str(), g_log ? L"; switches, ended orders and moves logged" : L"");
   return Outcome::kApplied;
 }
@@ -21316,7 +21316,7 @@ Outcome ApplyDirectionalAttack(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"directionalAttack: actions with <DirectionalAttack> or <DirectionalFiringRange> fly past their target and "
-      L"hit what they fly over%ls (multiplayer unverified)",
+      L"hit what they fly over%ls (every player needs the same line)",
       g_log ? L"; shots and hits logged" : L"");
   return Outcome::kApplied;
 }
@@ -24244,7 +24244,7 @@ Outcome ApplyKillSpawn(const Config& config) {
   }
   Log(L"killSpawn: the civ tags killSpawn, killSpawnChance, killSpawnVictims and killSpawnKillers and the Data subtype "
       L"KillSpawnChance "
-      L"are on%ls (multiplayer unverified)",
+      L"are on%ls (every player needs the same line)",
       g_log ? L", every kill and animal logged" : L"");
   return Outcome::kApplied;
 }
@@ -25802,7 +25802,7 @@ Outcome ApplyLowHitpointHeal(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"lowHitpointHeal: units with <LowHitpointHeal> heal when their hit points get low (Data subtypes "
-      L"LowHitpointHeal, LowHitpointHealBelow, LowHitpointHealTo and LowHitpointHealCooldown; multiplayer unverified)");
+      L"LowHitpointHeal, LowHitpointHealBelow, LowHitpointHealTo and LowHitpointHealCooldown; every player needs the same line)");
   g_applied = true;
   return Outcome::kApplied;
 }
@@ -27009,7 +27009,7 @@ Outcome ApplyPassiveAbilities(const Config& config) {
   }
   g_applied = true;
   Log(L"passiveAbilities: units have the abilities of their <PassiveAbility> tags (Data subtype PassiveAbility; "
-      L"multiplayer unverified)");
+      L"every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -27921,7 +27921,7 @@ Outcome ApplyMovingAttack(const Config& config) {
       !AddTechProtoSubtype("MovingAttack", &ParseEffect, &ChangeByTech) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  Log(L"movingAttack: units with <MovingAttack> fire while they move (Data subtype MovingAttack; multiplayer unverified)");
+  Log(L"movingAttack: units with <MovingAttack> fire while they move (Data subtype MovingAttack; every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -28702,7 +28702,7 @@ Outcome ApplyDetonationDeath(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"detonationDeath: the proto tags DetonationProtoAction, DetonationCommand, DetonationHitpointThreshold, "
-      L"DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout and the tech tag DetonateBuilding are on (multiplayer unverified)");
+      L"DetonationHitpointDecay, DetonationImpactEffect and DetonationOnKnockout and the tech tag DetonateBuilding are on (every player needs the same line)");
   return Outcome::kApplied;
 }
 

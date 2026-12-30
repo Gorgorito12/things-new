@@ -535,7 +535,7 @@ The worked example is `healNonIdle` (`src/features/heal.cpp`, `src/hooks/heal_ho
 5. **Write the feature** in `src/features/<area>.cpp`:
    - parse its arguments;
    - `VerifyAll(feature, {&sites::kYourSite, …})`, then `WriteJmp`;
-   - log what it did, including `(multiplayer unverified)` for simulation changes.
+   - log what it did, including `(every player needs the same line)` for simulation changes.
 
    Share values with the hook through `extern "C"` globals.
 6. **Register it** in `src/features.h`: declare `Apply…`, then add it to `kFeatures` and its

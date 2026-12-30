@@ -650,7 +650,7 @@ Outcome ApplyUnitResourceAuras(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"unitResourceAuras: AutoRangedModify actions with ModifyType UnitResource gather from units in range%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       log ? L", the first takes logged" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;

@@ -216,11 +216,11 @@ Outcome ApplyKothBaseProtection(const Config& config) {
   }
   if (seconds > 0) {
     Log(L"kothBaseProtection: in King of the Hill, no enemy damage within %d m of a player's first Town Center for the "
-        L"first %d s (multiplayer unverified)",
+        L"first %d s (every player needs the same line)",
         radius, seconds);
   } else {
     Log(L"kothBaseProtection: in King of the Hill, no enemy damage within %d m of a player's first Town Center "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         radius);
   }
   return Outcome::kApplied;

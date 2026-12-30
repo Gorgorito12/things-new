@@ -622,7 +622,7 @@ Outcome ApplyKillSpawn(const Config& config) {
   }
   Log(L"killSpawn: the civ tags killSpawn, killSpawnChance, killSpawnVictims and killSpawnKillers and the Data subtype "
       L"KillSpawnChance "
-      L"are on%ls (multiplayer unverified)",
+      L"are on%ls (every player needs the same line)",
       g_log ? L", every kill and animal logged" : L"");
   return Outcome::kApplied;
 }

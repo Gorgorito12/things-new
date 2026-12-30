@@ -226,7 +226,7 @@ Outcome ApplyLifespanAfterConstruction(const Config& config) {
     Log(L"lifespanAfterConstruction: no countdown in the unit panel");
   }
   Log(L"lifespanAfterConstruction: units of unittype %hs keep their Lifespan and its fade-out until their "
-      L"construction is finished%ls (multiplayer unverified)",
+      L"construction is finished%ls (every player needs the same line)",
       typeName.c_str(), log ? L", every hold and start logged" : L"");
   return Outcome::kApplied;
 }

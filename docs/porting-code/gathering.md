@@ -1829,7 +1829,7 @@ Outcome ApplyWorkRateByAbstractType(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"workRateByAbstractType: WorkRate effects on %hs also change the rates units have for the protos of "
-      L"those types%ls (multiplayer unverified)",
+      L"those types%ls (every player needs the same line)",
       list.c_str(), log ? L", each change logged" : L"");
   return Outcome::kApplied;
 }
@@ -2183,7 +2183,7 @@ Outcome ApplyAutoGatherScaleByContained(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"autoGatherScaleByContained: AutoGather actions with ScaleByContainedUnits multiply their rate by the units "
-      L"inside (multiplayer unverified)");
+      L"inside (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -4209,7 +4209,7 @@ Outcome ApplyNurseryFactor(const Config& config) {
   }
   Log(L"nurseryFactor: the proto tags NurseryFactor*, the Data subtypes NurseryFactor, NurseryFactorMax, "
       L"NurseryFactorInterval, NurseryFactorStep, NurseryFactorGrowthBase and FreeHomeCityUnitByNurseryFactor, the "
-      L"AutoGather rate x the factor, %ls%lsthe panel rows and {uhcNurseryFactor} are on%ls (multiplayer unverified)",
+      L"AutoGather rate x the factor, %ls%lsthe panel rows and {uhcNurseryFactor} are on%ls (every player needs the same line)",
       garrison ? L"the garrison rule, " : L"", commands ? L"the UI syscall nurseryFactorCommand, " : L"",
       g_log ? L"; logged" : L"");
   return Outcome::kApplied;
@@ -4943,7 +4943,7 @@ Outcome ApplyUnitResourceAuras(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"unitResourceAuras: AutoRangedModify actions with ModifyType UnitResource gather from units in range%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       log ? L", the first takes logged" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;
@@ -5476,7 +5476,7 @@ Outcome ApplyLinkedResource(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"linkedResource: the proto tags LinkedResourceType and LinkedResourceRange and the action tag GatherLinkedResource "
-      L"are on (multiplayer unverified)");
+      L"are on (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -5887,7 +5887,7 @@ Outcome ApplyResourceGatherAuras(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"resourceGatherAuras: modifiers can change the gather rate of one kind of target or one resource%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       log ? L", the first factors logged" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;
@@ -6099,7 +6099,7 @@ Outcome ApplyResourceDebt(const Config& config) {
       !WriteJmp(sites::kDebtGatherGate.va, reinterpret_cast<const void*>(&UhcDebtGatherGateHook), 6)) {
     return Outcome::kFailed;
   }
-  Log(L"resourceDebt: trickles and unit rates may take %hs below 0 (multiplayer unverified)", list.c_str());
+  Log(L"resourceDebt: trickles and unit rates may take %hs below 0 (every player needs the same line)", list.c_str());
   return Outcome::kApplied;
 }
 
@@ -6365,7 +6365,7 @@ Outcome ApplyTruckAttackResourceFix(const Config& config) {
   if (!WriteJmp(sites::kTruckAttackInventoryReset.va, reinterpret_cast<const void*>(&UhcTruckInventoryHook), 6)) {
     return Outcome::kFailed;
   }
-  Log(L"truckAttackResourceFix: a TruckAttack no longer empties the buildings it hits (multiplayer unverified)");
+  Log(L"truckAttackResourceFix: a TruckAttack no longer empties the buildings it hits (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -6940,7 +6940,7 @@ Outcome ApplyAutoGatherFrom(const Config& config) {
       !AddActionTagHandler(&ActionTagRead) || !OnDatabaseLoad(&NewDatabase) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  Log(L"autoGatherFrom: units with an <AutogatherFrom> action tag gather on their own once idle (multiplayer unverified)");
+  Log(L"autoGatherFrom: units with an <AutogatherFrom> action tag gather on their own once idle (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -7077,7 +7077,7 @@ Outcome ApplyBuildingGather(const Config& config) {
   }
   g_uhcBuildingGather = true;
   Log(L"buildingGather: a building with a Gather action gathers from a target within the action's range%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       g_log ? L"; each start logged" : L"");
   return Outcome::kApplied;
 }
@@ -8065,7 +8065,7 @@ Outcome ApplyGatherBoth(const Config& config) {
 
   g_applied = true;
   Log(L"gatherBoth: units of unittype %hs let gatherers collect all held resources at once%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       g_markerName.c_str(), log ? L", first ticks logged" : L"");
   return Outcome::kApplied;
 }
@@ -8427,7 +8427,7 @@ Outcome ApplyFaithResource(const Config& config) {
   }
   Log(L"faithResource: resource 4 (SkillPoints) is a plain resource: no home city skill points in its reads, "
       L"not banked into the home city; a faith Gather action plays its own <anim>%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       log ? L" (each skipped bank logged)" : L"");
   return Outcome::kApplied;
 }
@@ -8681,7 +8681,7 @@ Outcome ApplyDeadReplacementAtZeroInventory(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"deadReplacementAtZeroInventory: a unit with DoNotDieAtZeroHitpoints and DieAtZeroResources leaves its "
-      L"DeadReplacement when its body is used up, not when it falls%ls (multiplayer unverified)",
+      L"DeadReplacement when its body is used up, not when it falls%ls (every player needs the same line)",
       g_log ? L"; each case logged" : L"");
   return Outcome::kApplied;
 }

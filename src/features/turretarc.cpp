@@ -2692,7 +2692,7 @@ Outcome ApplyTurretArc(const Config& config) {
   }
   g_uhcTurretOn = 1;
   Log(L"turretArc: %u unit type(s): an attack with <Turret tracking=\"always\"> turns the gun, not the unit, toward a "
-      L"target inside its arc%ls (multiplayer unverified)", static_cast<unsigned>(g_aims.size()),
+      L"target inside its arc%ls (every player needs the same line)", static_cast<unsigned>(g_aims.size()),
       g_log ? L"; aims and shots logged" : L"");
   return Outcome::kApplied;
 }

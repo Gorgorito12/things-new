@@ -1139,7 +1139,7 @@ resendableCards [log]
   it: those cards are no longer reset, and a card that also has `<infiniteinlastage>` loses its Imperial Age refill.
 - **Multiplayer:** every player needs the same setting (it changes what a player can send).
 - **Log:** `resendableCards: a card with <resendeveryage>1</resendeveryage> gets its sends back (its maxcount) each time
-  its player reaches a new age ... (multiplayer unverified)`; with `log`, each tagged card as its home city is read
+  its player reaches a new age ... (every player needs the same line)`; with `log`, each tagged card as its home city is read
   (`card 715 (HCShipWoodCrates2) of home city ... is sent again in each new age (maxcount 1)`) and each reset (`player
   1 reached Age III: card 715 (HCShipWoodCrates2) can be sent 1 time(s) again (it had 0 left)`); `hook reached: card tags
   (0x630017)`, `... resendableCards age (0x8D502F)`, `... resendableCards rollover (0x710804)`.
@@ -1648,7 +1648,7 @@ enableTechRenameEffect [log]     the same key under WoL's name
 - **Log:** at startup `techRenameEffect: the tech effect SetTechName (tech, newName,
   newRolloverTextID, newLongRolloverTextID) renames a tech for the players it reaches (multiplayer
   unverified)` (the line starts with `enableTechRenameEffect:` under WoL's key name; with `log`,
-  `…reaches, every rename logged (multiplayer unverified)`), then
+  `…reaches, every rename logged (every player needs the same line)`), then
   `techRenameEffect/enableTechRenameEffect: applied`; at data load `hook reached: techRenameEffect
   register (0x524CB5)`, `techRenameEffect: effect type SetTechName -> 17` and, at the first effect
   read, `hook reached: techRenameEffect factory (0x62146F)`. Data errors are always logged, and
@@ -1750,7 +1750,7 @@ techAgeRequirement [log]
 - **`log`:** one line per change, `techAgeRequirement: player P: X (tech N) applied -1 Absolute: age 1 -> 0
   (database 1, 1 effect(s))` (up to 400 lines).
 - **Log:** at startup `techAgeRequirement: the Data subtype AgeRequirement (and AllowedAge) on a Tech target changes
-  that tech's age for the player it reaches (multiplayer unverified)` and `techAgeRequirement: applied`; in a game
+  that tech's age for the player it reaches (every player needs the same line)` and `techAgeRequirement: applied`; in a game
   `hook reached: tech subtype on a tech, apply (0x94BC7A)`, `hook reached: tech subtype on a tech, load pass
   (0x7F7FE0)` and, at the first `AllowedAge`, `tech subtypes: the stock subtype AllowedAge (ID 70) on a Tech target
   goes to AgeRequirement`. A tech with OrPrereqs: `techAgeRequirement: X (tech N) has OrPrereqs; its age requirement
@@ -1840,7 +1840,7 @@ cardAge [log]
   (base 1, clamp 0..3, 3 copies, 1 effect(s))` (up to 400 lines), and after a load `... replayed after load (-1
   Absolute): kept saved age 0`.
 - **Log:** at startup `cardAge: the Data subtype CardAge on a Tech target changes that home city card's sending age for
-  the player it reaches (clamped to 0..3) (multiplayer unverified)` and `cardAge: applied`; in a game `hook reached:
+  the player it reaches (clamped to 0..3) (every player needs the same line)` and `cardAge: applied`; in a game `hook reached:
   tech subtype on a tech, apply (0x94BC7A)`, `... load pass (0x7F7FE0)`, `... card panel row (0x9A5A22)`, `... card
   panel column (0x9A5A7C)`.
 - **Simulation:** the effect changes what a player can send, so give every player the same setting.
@@ -1928,7 +1928,7 @@ techIcon [log]
   load, and one line per change, `techIcon: player 1: HuntingDogs (tech 297) applied icon 5021
   (ui\post_game\time_line_age_5): 4931 -> 5021 (base 4931, 1 effect(s))` (up to 400 lines).
 - **Log:** at startup `techIcon: the Data subtype TechIcon (icon='...') on a Tech target changes that tech's icon for
-  the player it reaches (the owner and every player viewing the owner's home city see it) (multiplayer unverified)` and
+  the player it reaches (the owner and every player viewing the owner's home city see it) (every player needs the same line)` and
   `techIcon: applied`; in a game `hook reached: tech subtype on a tech, apply (0x94BC7A)`.
 - **Simulation:** display only, but give every player the same setting.
 - **Screens checked** (the coverage rules; [how-it-works](how-it-works.md#techicon) lists every site):
@@ -2500,8 +2500,8 @@ danceBonusCivs <Civ> [<Civ> ...] [log]     civ names as in civs.xml; several lin
   listed civ with no fire pit gets the line too: the check passes, then the engine finds no
   building and the bonus stays 1.0.
 - **Log:** at startup `danceBonusCivs: civs A, B get the fire pit's Training, XPTrickle, Gathering
-  and Regeneration dances like the native civs (multiplayer unverified)` (with `log`: `…civs, each
-  player's first use of each kind logged (multiplayer unverified)`); on the first use with each
+  and Regeneration dances like the native civs (every player needs the same line)` (with `log`: `…civs, each
+  player's first use of each kind logged (every player needs the same line)`); on the first use with each
   data load, one `danceBonusCivs: <Civ> -> civ <ID>` line per name, or `danceBonusCivs: <Civ> is not
   a civ in civs.xml; ignored` (and, when no name is valid, `danceBonusCivs: none of the listed civs
   exists; the four dance kinds stay native-only`). In a game: `hook reached: danceBonusCivs
@@ -2832,7 +2832,7 @@ startingTC [<UnitType>] [log]          default AbstractStartingTC
   about once per player per game, so it can stay on.
 - **Log:** at startup `startingTC: units of unittype X can be a player's first town center
   (FirstTC) like TownCenter, and replace one that is gone, dead or has a pending lifespan
-  (multiplayer unverified)` (with `log`: `…pending lifespan, every new FirstTC logged (multiplayer
+  (every player needs the same line)` (with `log`: `…pending lifespan, every new FirstTC logged (multiplayer
   unverified)`); when the data loads, `unit types: X -> <ID> …`; in a game,
   `hook reached: startingTC (0x49880A)` and `hook reached: FirstTC proto check (0x506B3B)` (the
   hook it shares with `civFirstTC`) as the map's first units are added to their players. With
@@ -2961,7 +2961,7 @@ In `civs.xml`, inside a `<civ>`, next to its `<startingunit>` entries:
 - **Log:**
   - at startup, `civFirstTC: a civ's <firstTC> proto in civs.xml replaces the TownCenter random
     maps place for its players (not in a Nomad start) and is their first town center (FirstTC)
-    (multiplayer unverified)` (with `log`: `…(FirstTC), every substitution logged (multiplayer
+    (every player needs the same line)` (with `log`: `…(FirstTC), every substitution logged (multiplayer
     unverified)`);
   - each time `civs.xml` is read, for each tag: `civFirstTC: civ N (Egyptians) starts with Market
     instead of TownCenter`, or `civFirstTC: civ N (Egyptians): empty <firstTC>; its players keep
@@ -3244,7 +3244,7 @@ healNonIdle [<UnitType>] [moving] [fighting] [busyRate=<percent>]   default Abst
 - **Monks and other fighting healers** may still choose to attack instead of heal: that is the unit's
   own behavior and is not changed. Pure healers such as `Surgeon`, `NAnurse` and `xpMedicineMan` show the
   feature best.
-- **Log:** `healNonIdle: healers of unittype X heal busy targets (multiplayer unverified)` (`moving (not fighting)` or
+- **Log:** `healNonIdle: healers of unittype X heal busy targets (every player needs the same line)` (`moving (not fighting)` or
   `fighting (not moving)` with one state; `…targets, at 50 % of their rate…` with busyRate, and in a game `hook reached:
   healNonIdle busyRate (0x9E0CC7)`); when
   the data loads, `hook reached: abstract unit types (0x51BA31)` and
@@ -3327,7 +3327,7 @@ smartHealTargets [<UnitType> ...] [switch=<percent>] [log]   up to 8 types, in p
 - **With `healNonIdle`:** both keys hook the same search at different points and work together:
   marked healers also see busy units, and the best of all candidates is healed.
 - **Log:** `smartHealTargets: automatic heal searches pick the best candidate: <types, >lowest HP
-  ratio, nearest, lowest unit ID (multiplayer unverified)`; in a game `hook reached:
+  ratio, nearest, lowest unit ID (every player needs the same line)`; in a game `hook reached:
   smartHealTargets candidate (0x9CDA36)` and `pick (0x9CDA58)`; with `log`, every pick (the first
   200): `smartHealTargets: unit 0 (Surgeon) heals unit 4 (Settler, rank 0, HP ratio 0.333, 10.0
   m) among 4 candidates; stock would heal unit 1 (Settler, HP ratio 0.900)`. With `switch`, the startup line adds `; a
@@ -3636,7 +3636,7 @@ overhealSources [<UnitType> [cap=<percent>] ...] [log]   no type by default; up 
   overheal, in their `.tactics` files or `<ProtoAction>`; until then, a cfg type keeps today's behaviour:
   `overhealSources AbstractOverhealer cap=110`.
 - **Log:** `overhealSources: only heal actions with <CanOverheal>1</CanOverheal> (Data subtypes CanOverheal and
-  OverhealCap) heal marked units above their 100 %; every other heal stops there (multiplayer unverified)`; with `log`,
+  OverhealCap) heal marked units above their 100 %; every other heal stops there (every player needs the same line)`; with `log`,
   each tag as the data loads, `overhealSources: proto Surgeon, action Heal (protoy): <CanOverheal> 1`, each tech,
   `overhealSources: proto 1682, action Heal, tech subtype CanOverheal, relativity 3, amount 0: 1 -> 0`; a tag on another
   action, `proto Settler, action Build: <CanOverheal> is for heal actions only, ignored`, a bad value, `proto
@@ -3761,7 +3761,7 @@ overhealDecay [<rate>[%] [<delay>]] [<UnitType> ...] [holdNear <UnitType> <metre
   (a transform into another marked proto, for instance) does not decay until its next gain.
 - **Log:** `overhealDecay: marked units above their 100 % lose their <OverhealDecay> (% of it per second, after its
   delay; Data subtypes OverhealDecay and OverhealDecayDelay), or 2.00 % of it per second of game time 0.0 s after their
-  last gain, down to it (multiplayer unverified)`; with `log`, each tag, `overhealDecay: proto Longbowman loses 5.00 % of
+  last gain, down to it (every player needs the same line)`; with `log`, each tag, `overhealDecay: proto Longbowman loses 5.00 % of
   its 100 % per second, 2.0 s after its last gain`, and each tech, `overhealDecay: proto Pikeman, tech subtype
   OverhealDecay, relativity 3, amount 0: 2 -> 0`; in a game `hook reached: overheal add
   HP (0x4823A3)`, `hook reached: world update (0x481A57)`, `hook reached: overhealDecay
@@ -4505,7 +4505,7 @@ One line per rule; several lines add up, and the first rule that matches a hit d
   roll is 0..999 and dodges below the percent × 10; −1 when nothing is drawn), or `… rule 2: tech
   X not active -> hit`. For checking data: a long game writes many lines.
 - **Log:** at startup `dodgeChance: rule K: units of X dodge P % of ranged hits, with tech T
-  (multiplayer unverified)`; in a game `hook reached: dodge test (0x49ACE5)`. A tech or damage
+  (every player needs the same line)`; in a game `hook reached: dodge test (0x49ACE5)`. A tech or damage
   type that does not exist is logged once per data load and disables its rule (the next rules
   still apply): `dodgeChance: rule K (X): no tech named T; rule disabled`. A bad line stops the
   key, and the other dodge keys with it: `dodgeChance: expected "dodgeChance <UnitType> <percent
@@ -4883,7 +4883,7 @@ spreadAnyAccuracy [<UnitType>] [log]     default AbstractSpreadAnyAccuracy
 - **Log:**
   - at startup, `spreadAnyAccuracy: <MaxSpread> and <SpreadFactor> are read per action (stock 5.0
     and 0.25) and every miss uses them; units of unittype X scatter every precalculated and
-    InstantBallistics shot, and a stray shot hits what it lands on (multiplayer unverified)` (with `log`:
+    InstantBallistics shot, and a stray shot hits what it lands on (every player needs the same line)` (with `log`:
     `…; values and shots logged …`);
   - while the data loads, `unit types: X -> <ID> …`, `hook reached: action tag (0x5FA11E)` and,
     for each invalid value, `spreadAnyAccuracy: Escopetero/VolleyRangedAttack (protoy):
@@ -6838,9 +6838,9 @@ cannons, one after another, and the log shows the 15 slots per side. [Full video
 - **`log`:** one line per action set-up of a matched ship, with the slots it got, at most 500
   lines per run.
 - **Log:** at startup `broadsideMuzzleLimit: ships of unittype X use up to N muzzles per side in a
-  broadside (stock 6; SingleUsePlayer attacks keep 1) (multiplayer unverified)` (without a type,
+  broadside (stock 6; SingleUsePlayer attacks keep 1) (every player needs the same line)` (without a type,
   `broadsideMuzzleLimit: every ship uses up to N …`; with `log`, `…keep 1), every set-up logged
-  (multiplayer unverified)`); when the data loads, `unit types: X -> <ID> …`; in a game,
+  (every player needs the same line)`); when the data loads, `unit types: X -> <ID> …`; in a game,
   `hook reached: broadsideMuzzleLimit (0x5033D5)` the first time any ship's broadside action is
   set up, and with `log` `hook reached: broadsideMuzzleLimit log (0x5034E2)` and
   `broadsideMuzzleLimit: unit N (ypTekkousen) has 10 right and 10 left muzzle slots (limit 11 per
@@ -9568,7 +9568,7 @@ resourceDebt [Food] [Wood] [Gold] [log]       no resource: the three
   profile says. `testbed.py scenario <map> --players 3` makes two teams, without the AI.
 - **An AI in debt:** a Germans AI with a food trickle of −10/s and 5 settlers kept playing for 150 s with no XS error, its food
   around −15, and stayed at 14 units: what it gathered went to the debt, so it could not train. Its gatherers kept working.
-- **Log:** `resourceDebt: trickles and unit rates may take Food below 0 (multiplayer unverified)`, and `hook reached: resourceDebt
+- **Log:** `resourceDebt: trickles and unit rates may take Food below 0 (every player needs the same line)`, and `hook reached: resourceDebt
   add (0x679A0E)`, `set (0x6798F4)`, `shared add (0x6799D4)`, `AutoGather rate (0x49EE07)`, `AutoGather gate (0x48D186)` and `gather
   gate (0x4ED03E)`. With `log`, the first 200 values below 0, with the caller:
   `resourceDebt: player 1, resource 2, from 0x004E0CFE: -80.0`, and `(held by the floor)` when the floor changed it. Resources: 0
@@ -9926,8 +9926,8 @@ buildingWorkRateAuras [log]
   through a shared pointer, so trainers still get it. The log says so at startup.
 - **`log`:** one line when a unit's factor changes, and one when it is back to 1.0.
 - **Log:** at startup `buildingWorkRateAuras: modifiers with ModifyType BuildingWorkRate (stat
-  0x40) scale train, research and Maintain speed (multiplayer unverified)` (with `log`: `…speed,
-  every change of a unit's factor logged (multiplayer unverified)`), and, with
+  0x40) scale train, research and Maintain speed (every player needs the same line)` (with `log`: `…speed,
+  every change of a unit's factor logged (every player needs the same line)`), and, with
   `noTrainNearEnemyTC`, `buildingWorkRateAuras: the Train call at 0x009EA410 is already hooked
   (noTrainNearEnemyTC); Train speed gets the factor only through that hook's call of
   g_uhcBwrTrainGetter`. While the data loads, `hook reached: ModifyType names (0x5FE6D7)`; in a game, `hook reached: buildingWorkRateAuras (calls of
@@ -10116,7 +10116,7 @@ noTrainNearEnemyTC <meters> [<UnitType>] [near <UnitType>|FirstTC]... [nowarn | 
 - **Log:** at startup `noTrainNearEnemyTC: units of unittype X do not train within 40.0 m (from the
   trainer's centre to the edge of the building) of an enemy's Stable, an enemy's first Town Center
   (FirstTC), with a warning over the local player's held units, every pause and resume logged
-  (multiplayer unverified)` (the warning and `log` parts only when on); when the data loads,
+  (every player needs the same line)` (the warning and `log` parts only when on); when the data loads,
   `unit types: AbstractDaimyo -> <ID> (…), already defined` and one such line per `near` type; in a
   game, `hook reached: noTrainNearEnemyTC (0x9EA410)` the first time any unit or building trains.
   With `log`:
@@ -10241,8 +10241,8 @@ down. [Full video (MP4)](media/lifespanAfterConstruction-countdown-wol.mp4).
 - **`log`:** one line the first time each unit's countdown is held, one when its fade-out is held,
   and one when its countdown runs again, with the reason and the seconds left.
 - **Log:** at startup `lifespanAfterConstruction: units of unittype X keep their Lifespan and its
-  fade-out until their construction is finished (multiplayer unverified)` (with `log`:
-  `…finished, every hold and start logged (multiplayer unverified)`); when the data loads,
+  fade-out until their construction is finished (every player needs the same line)` (with `log`:
+  `…finished, every hold and start logged (every player needs the same line)`); when the data loads,
   `unit types: X -> <ID> …`; in a game, `hook reached: lifespanAfterConstruction fade (0x482A1A)`
   (the first step of any game) and `hook reached: lifespanAfterConstruction (0x483EEC)` (the first
   time any unit with a Lifespan counts down, e.g. a cannonball). With `log`:
@@ -10307,8 +10307,8 @@ gaiaSocketsOnly [<UnitType>] [log]       no unit type: every socket follows the 
   (at most 1000 per game): an AI build plan that picked a refused socket may retry on every
   update.
 - **Log:** at startup `gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia
-  (multiplayer unverified)` or, with a unit type, `gaiaSocketsOnly: sockets of unittype X take a
-  socketed building only while Gaia owns them (multiplayer unverified)` (`, refusals logged`
+  (every player needs the same line)` or, with a unit type, `gaiaSocketsOnly: sockets of unittype X take a
+  socketed building only while Gaia owns them (every player needs the same line)` (`, refusals logged`
   before the parenthesis with `log`); with a unit type, when the data loads,
   `unit types: X -> <ID> …`; in a game, `hook reached: gaiaSocketsOnly (0x508CC1)` the first time
   a socketed building is checked exactly on a socket (any owner). With `log`:
@@ -10498,7 +10498,7 @@ point and the 3 workers arrive beside it. [Full video (MP4)](media/hcShipmentPoi
 - **Log:**
   - at startup, `hcShipmentPointFallback: N extra types after the stock list (multiplayer
     unverified)`; with `FirstTC` listed, `hcShipmentPointFallback: N extra types after the stock
-    list, including each player's first town center (FirstTC) (multiplayer unverified)`;
+    list, including each player's first town center (FirstTC) (every player needs the same line)`;
   - at startup, with `FirstTC` but neither a `startingTC` nor a `civFirstTC` line:
     `hcShipmentPointFallback: FirstTC without startingTC: a first town center can only be a
     TownCenter, which the stock list already tries first`;
@@ -11870,7 +11870,7 @@ annexFacing [log]
     in the `Normal` tactic (the test data) the Barracks builds it;
   - a Barracks that built one Torp is refused a second build order (the game keeps the building's last build target), so
     the other Torps of the test were placed by a villager.
-- **Log:** `annexFacing: the proto tags AnnexOf and AnnexRange are on (multiplayer unverified)`, `hook reached: placement
+- **Log:** `annexFacing: the proto tags AnnexOf and AnnexRange are on (every player needs the same line)`, `hook reached: placement
   ghost update (0x96E4E7)`, `hook reached: annexFacing build command (0x7D7CF1)`, `hook reached: annexFacing AI placement
   (0x73D7D2)`, `hook reached: annexFacing AI spot scan (0x87DB9F)`, `hook reached: unit deaths (0x493D8F)` (a kill) and
   `hook reached: unit destroys (0x9828E7)` (a trigger's `Destroy`), and with `log`: `annexFacing: proto 2814 at 37.2, 38.7,
@@ -12311,7 +12311,7 @@ perCivEffects [log]
   local player's (the research buttons). An `onlyciv` that names no civ shows no line. The rest of the rollover (its
   `RolloverTextID` string) is the modder's text; `civSpecificTechText` makes it follow the civ too. The other screens
   (game, minimised interface, home city, tech tree, observer) show what the effects did, as without the key.
-- **Log:** `perCivEffects: the Effect attribute onlyciv is on (multiplayer unverified)`, `hook reached: perCivEffects effect parse
+- **Log:** `perCivEffects: the Effect attribute onlyciv is on (every player needs the same line)`, `hook reached: perCivEffects effect parse
   (0x6205EF)`, `... apply (0x7F7E97)`, `... remove (0x7F8168)`, and with `log`: `perCivEffects: tech 297: an effect for
   Spanish only` at the data load, `perCivEffects: apply tech 297 (HuntingDogs), onlyciv Spanish, player 1 (civ 22)` and
   `skip`, `remove`, `keep skipped`, `rollover line shown` and `rollover line hidden` lines (first 300 in all). The

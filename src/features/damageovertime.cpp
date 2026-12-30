@@ -860,7 +860,7 @@ Outcome ApplyDamageOverTime(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"damageOverTime: <AttachProtoUnit> in protoy.xml ProtoActions attaches damage over time, with "
-      L"<AttachMaxStacks>, <AttachSnare>, <AttachTickText> and <AttachModel>%ls (multiplayer unverified)",
+      L"<AttachMaxStacks>, <AttachSnare>, <AttachTickText> and <AttachModel>%ls (every player needs the same line)",
       g_noTickText ? L"; tick texts off on this machine" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;

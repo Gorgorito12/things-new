@@ -1195,7 +1195,7 @@ Outcome ApplyAutoScout(const Config& config) {
   if (!AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  Log(L"autoScout: units in tactic '%ls' explore the map on their own%ls (multiplayer unverified)", g_scoutName.c_str(),
+  Log(L"autoScout: units in tactic '%ls' explore the map on their own%ls (every player needs the same line)", g_scoutName.c_str(),
       g_returnName.empty() ? L"" : (std::wstring(L"; they go back to '") + g_returnName + L"'").c_str());
   Log(L"autoScout: %ls enemy buildings that shoot; %ls", g_avoid ? L"keeps away from" : L"does not avoid",
       g_back ? L"backs off when hit" : L"does not back off when hit");

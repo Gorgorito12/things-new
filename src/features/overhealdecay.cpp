@@ -622,7 +622,7 @@ Outcome ApplyOverhealDecay(const Config& config) {
   }
   Log(L"overhealDecay: marked units above their 100 %% lose their <OverhealDecay> (%% of it per second, after its "
       L"delay; Data subtypes OverhealDecay and OverhealDecayDelay), or %.2f %ls per second of game time %.1f s after "
-      L"their last gain, down to it%hs%hs%ls (multiplayer unverified)",
+      L"their last gain, down to it%hs%hs%ls (every player needs the same line)",
       static_cast<double>(g_default.rate), g_default.percent ? L"% of it" : L"HP", g_default.delayMs / 1000.0,
       names.empty() ? "" : (" (units of" + names.substr(1) + " only)").c_str(), holds.c_str(),
       g_log ? L"; logged" : L"");

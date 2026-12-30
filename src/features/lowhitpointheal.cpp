@@ -569,7 +569,7 @@ Outcome ApplyLowHitpointHeal(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"lowHitpointHeal: units with <LowHitpointHeal> heal when their hit points get low (Data subtypes "
-      L"LowHitpointHeal, LowHitpointHealBelow, LowHitpointHealTo and LowHitpointHealCooldown; multiplayer unverified)");
+      L"LowHitpointHeal, LowHitpointHealBelow, LowHitpointHealTo and LowHitpointHealCooldown; every player needs the same line)");
   g_applied = true;
   return Outcome::kApplied;
 }

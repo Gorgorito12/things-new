@@ -518,7 +518,7 @@ Outcome ApplyAutoGatherFrom(const Config& config) {
       !AddActionTagHandler(&ActionTagRead) || !OnDatabaseLoad(&NewDatabase) || !AddWorldTick(&Tick)) {
     return Outcome::kFailed;
   }
-  Log(L"autoGatherFrom: units with an <AutogatherFrom> action tag gather on their own once idle (multiplayer unverified)");
+  Log(L"autoGatherFrom: units with an <AutogatherFrom> action tag gather on their own once idle (every player needs the same line)");
   return Outcome::kApplied;
 }
 

@@ -2057,7 +2057,7 @@ Outcome ApplyTechRenameEffect(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"%hs: the tech effect SetTechName (tech, newName, newRolloverTextID, newLongRolloverTextID) renames a "
-      L"tech for the players it reaches%ls (multiplayer unverified)",
+      L"tech for the players it reaches%ls (every player needs the same line)",
       key, g_log ? L", every rename logged" : L"");
   return Outcome::kApplied;
 }
@@ -2416,7 +2416,7 @@ Outcome ApplyTechAgeRequirement(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"%hs: the Data subtype AgeRequirement (and AllowedAge) on a Tech target changes that tech's age for the "
-      L"player it reaches%ls (multiplayer unverified)",
+      L"player it reaches%ls (every player needs the same line)",
       key, g_log ? L", every change logged" : L"");
   return Outcome::kApplied;
 }
@@ -2767,7 +2767,7 @@ Outcome ApplyCardAge(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"%hs: the Data subtype CardAge on a Tech target changes that home city card's sending age for the player it "
-      L"reaches (clamped to 0..%d)%ls (multiplayer unverified)",
+      L"reaches (clamped to 0..%d)%ls (every player needs the same line)",
       key, AgeFiveShipmentsActive() ? 4 : 3, g_log ? L", every change logged" : L"");
   return Outcome::kApplied;
 }
@@ -2987,7 +2987,7 @@ Outcome ApplyTechIcon(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"%hs: the Data subtype TechIcon (icon='...') on a Tech target changes that tech's icon for the player it "
-      L"reaches (the owner and every player viewing the owner's home city see it)%ls (multiplayer unverified)",
+      L"reaches (the owner and every player viewing the owner's home city see it)%ls (every player needs the same line)",
       key, g_log ? L", every change logged" : L"");
   return Outcome::kApplied;
 }

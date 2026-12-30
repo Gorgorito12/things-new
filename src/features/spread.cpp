@@ -672,7 +672,7 @@ Outcome ApplySpreadAnyAccuracy(const Config& config) {
   }
   Log(L"spreadAnyAccuracy: <MaxSpread> and <SpreadFactor> are read per action (stock 5.0 and 0.25) and every "
       L"miss uses them; units of unittype %hs scatter every precalculated and InstantBallistics shot, and a "
-      L"stray shot hits what it lands on%ls (multiplayer unverified)",
+      L"stray shot hits what it lands on%ls (every player needs the same line)",
       g_markerName.c_str(), g_log ? L"; values and shots logged" : L"");
   return Outcome::kApplied;
 }

@@ -296,7 +296,7 @@ Outcome ApplyLiveBuildingWorkRate(const Config& config) {
   }
   Log(L"liveBuildingWorkRate: train, research and Maintain speed follow the proto's current "
       L"BuildingWorkRate, and queued, training and Maintain units their current TrainPoints%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       log ? L", every building and unit it changes logged" : L"");
   return Outcome::kApplied;
 }
@@ -701,7 +701,7 @@ Outcome ApplyBuildingWorkRateAuras(const Config& config) {
         sites::kBwrTrainCall.va);
   }
   Log(L"buildingWorkRateAuras: modifiers with ModifyType BuildingWorkRate (stat 0x%02X) scale train, research, "
-      L"Maintain, heal and build speed%ls (multiplayer unverified)",
+      L"Maintain, heal and build speed%ls (every player needs the same line)",
       kStatBuildingWorkRate, log ? L", every change of a unit's factor logged" : L"");
   g_unitInfoOn = true;
   return Outcome::kApplied;
@@ -5350,7 +5350,7 @@ Outcome ApplyTrainTimeIncrease(const Config& config) {
   AddTrainPointsFilter(&PointsFilter);
   AddMaintainPointsFilter(&MaintainFilter);
   Log(L"trainTimeIncrease: units with <TrainTimeIncrease> train and spawn (Maintain) slower the more of them the player has%ls "
-      L"(multiplayer unverified)",
+      L"(every player needs the same line)",
       g_log ? L", logged" : L"");
   return Outcome::kApplied;
 }
@@ -8739,7 +8739,7 @@ Outcome ApplyInventoryByHitpoints(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"inventoryByHitpoints: a unit of a proto with the tag InventoryByHitpoints, made by the transform command, "
-      L"holds its resources times the hit points left (multiplayer unverified)");
+      L"holds its resources times the hit points left (every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -8867,7 +8867,7 @@ Outcome ApplyResearchOnTheMove(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"researchOnTheMove: a unit of the abstract type ResearchOnTheMove takes orders while it researches "
-      L"(multiplayer unverified)");
+      L"(every player needs the same line)");
   return Outcome::kApplied;
 }
 
@@ -9609,7 +9609,7 @@ Outcome ApplyNextBuildFree(const Config& config) {
       !WriteJmp(sites::kNbfCreated.va, reinterpret_cast<const void*>(&UhcNbfCreatedHook), 10)) {
     return Outcome::kFailed;
   }
-  Log(L"nextBuildFree: the Player Data subtype NextBuildIsFree is on%ls%ls (multiplayer unverified)",
+  Log(L"nextBuildFree: the Player Data subtype NextBuildIsFree is on%ls%ls (every player needs the same line)",
       g_icon ? L"; build buttons show the free icon" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }
@@ -10703,7 +10703,7 @@ Outcome ApplyResearchGrants(const Config& config) {
     Log(L"researchGrants: no grant row in the unit panel");
   }
   Log(L"researchGrants: the proto tags ResearchGrant* and the Data subtypes ResearchGrantInterval, ResearchGrantMax "
-      L"and ResearchGrantPoints are on%ls%ls%ls (multiplayer unverified)",
+      L"and ResearchGrantPoints are on%ls%ls%ls (every player needs the same line)",
       g_price ? L"; the tech buttons show the price with a point" : L"",
       g_text ? L"; a floating text over the building that pays a point" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
@@ -11270,7 +11270,7 @@ Outcome ApplyShipTechLimit(const Config& config) {
       !AddWorldTick(&Tick) || (g_text && !AddTechRolloverLine("shipTechLimit", &RolloverLine))) {
     return Outcome::kFailed;
   }
-  Log(L"shipTechLimit: the civ tag <ShipTechLimit> is on%ls%ls (multiplayer unverified)",
+  Log(L"shipTechLimit: the civ tag <ShipTechLimit> is on%ls%ls (every player needs the same line)",
       g_text ? L"; the tech rollover shows the count" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }
@@ -11404,7 +11404,7 @@ Outcome ApplyHomeCityTechsInUnits(const Config& config) {
       !WriteJmp(sites::kResearchGatherFlagTest.va, reinterpret_cast<const void*>(&UhcHcTechGatherHook), 9)) {
     return Outcome::kFailed;
   }
-  Log(L"homeCityTechsInUnits: HomeCity techs listed in a proto are researched there%ls%ls (multiplayer unverified)",
+  Log(L"homeCityTechsInUnits: HomeCity techs listed in a proto are researched there%ls%ls (every player needs the same line)",
       g_uhcHcGatherCheck != 0 ? L"; they wait for a land gather point" : L"", g_log ? L"; logged" : L"");
   return Outcome::kApplied;
 }
@@ -11716,7 +11716,7 @@ Outcome ApplyMaintainWaitForPop(const Config& config) {
     return Outcome::kFailed;
   }
   Log(L"maintainWaitForPop: buildings of unittype %hs keep a finished Maintain unit until there is "
-      L"population room%ls (multiplayer unverified)",
+      L"population room%ls (every player needs the same line)",
       typeName.c_str(), log ? L", holds and releases logged" : L"");
   return Outcome::kApplied;
 }
@@ -12261,7 +12261,7 @@ Outcome ApplyNoTrainNearEnemyTc(const Config& config) {
                                            : "an enemy's " + g_nearNames[i];
   }
   Log(L"noTrainNearEnemyTC: units of unittype %hs do not train within %.1f m (from the trainer's centre to the "
-      L"edge of the building) of %hs%ls%ls (multiplayer unverified)",
+      L"edge of the building) of %hs%ls%ls (every player needs the same line)",
       typeName.c_str(), static_cast<double>(meters), blockers.c_str(),
       g_warn ? L", with a warning over the local player's held units" : L"",
       log ? L", every pause and resume logged" : L"");
@@ -12586,7 +12586,7 @@ Outcome ApplyLifespanAfterConstruction(const Config& config) {
     Log(L"lifespanAfterConstruction: no countdown in the unit panel");
   }
   Log(L"lifespanAfterConstruction: units of unittype %hs keep their Lifespan and its fade-out until their "
-      L"construction is finished%ls (multiplayer unverified)",
+      L"construction is finished%ls (every player needs the same line)",
       typeName.c_str(), log ? L", every hold and start logged" : L"");
   return Outcome::kApplied;
 }
@@ -12904,10 +12904,10 @@ Outcome ApplyGaiaSocketsOnly(const Config& config) {
   }
   if (g_markerOnly) {
     Log(L"gaiaSocketsOnly: sockets of unittype %hs take a socketed building only while Gaia owns them%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         typeName.c_str(), log ? L", refusals logged" : L"");
   } else {
-    Log(L"gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia%ls (multiplayer unverified)",
+    Log(L"gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia%ls (every player needs the same line)",
         log ? L", refusals logged" : L"");
   }
   return Outcome::kApplied;
@@ -13373,7 +13373,7 @@ Outcome ApplyHcShipmentPointFallback(const Config& config) {
     return Outcome::kFailed;
   }
   g_installed = true;
-  Log(L"hcShipmentPointFallback: %d extra types %ls%ls%ls%ls (multiplayer unverified)", g_uhcGatherFallbackCount,
+  Log(L"hcShipmentPointFallback: %d extra types %ls%ls%ls%ls (every player needs the same line)", g_uhcGatherFallbackCount,
       replace ? L"instead of the stock list" : L"after the stock list",
       firstTc ? L", including each player's first town center (FirstTC)" : L"", lastResort ? L", and a last resort" : L"",
       g_warn ? L", with a warning" : L"");
@@ -14196,7 +14196,7 @@ Outcome ApplyAnnexFacing(const Config& config) {
       !WriteCall(kCreateCall, reinterpret_cast<const void*>(&Create)) || !AddGhostObserver(&UhcAnnexGhost)) {
     return Outcome::kFailed;
   }
-  Log(L"annexFacing: the proto tags AnnexOf and AnnexRange are on (multiplayer unverified)");
+  Log(L"annexFacing: the proto tags AnnexOf and AnnexRange are on (every player needs the same line)");
   return Outcome::kApplied;
 }
 
