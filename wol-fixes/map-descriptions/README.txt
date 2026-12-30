@@ -19,6 +19,10 @@ last, no "random" outlaws, one fact per line). The "King of the Hill" line follo
 the King of the Hill pack (wol-fixes\maps-koth): Yes on 200 maps, No on the 8 maps the pack skips
 (WOLsahara, lead 8, is now in the pack). Install that pack's .xs files together with these texts.
 
+2026-12-29: the script also writes the maps' new sums in data\resources.xml. Until 0.14.0 it did not, and
+every multiplayer match went out of sync in seconds: the game sums each map's .xs and .xml. Every player
+needs the same maps and the same data\resources.xml (by hand: tools\map_sums.py update <game folder>).
+
 2026-11-19: the loading screen puts one fact per line, like the lobby (JTMaston: "Can the loading
 screen ones also have line breaks after each key value pair like the lobby ones do?"). See "Loading
 screen: one fact per line" below.

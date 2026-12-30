@@ -287,3 +287,64 @@ JTMaston has seen run 4's screenshots.
 
 **Testing:** no key of this project has been tested in multiplayer, and this project does not test multiplayer (the
 user's decision of 2026-11-13). A real observer, in either option, is checked by WoL's team in their own games.
+
+## A real match went out of sync (2026-12-29)
+
+Players used the repaired maps and files (`WoL-Observer-Mode.zip`) in a multiplayer match with an observer, and it ended
+with a sync error. The cause was found the same day: the maps' sums (below). The user sent the observer mode that does work for them: a mod manager with one file,
+`Data/uimainnew.xml`, in five resolutions (ESOC's UI 1.7, October 2025). Read on disk only; nothing was run.
+
+- [O] That file only draws. Its panel is the `ObzAdvStats-…` and `Obz_…` gadgets, with the game's own text fields for the
+  resources. None of the 213 `RM4` maps, ours or WoL's, names an `ObzAdvStats` gadget: it needs the old ESOC maps, which are not in the
+  archive nor on this PC, so what they do for an observer was not read.
+- [I] So with it only the observer's screen changes, and the file cannot break the sync. Ours has every PC run the
+  map's observer branch.
+- [O] The lobby notices another map: 0x8B6F2A compares the CRC of the player's own map with the host's (setting 0Ch), and
+  a different official map removes the player with string 43331. [I] So a match that started had the same chosen map on
+  every PC. [?] Whether that CRC covers the included files was not read.
+- [O] The observer box is sent like every other lobby setting: 0xA26341 sends it, and 0xA2BA13 stores the host's whole
+  table on the other PCs. [?] That the map reads that same table on a guest's PC was not followed to the end.
+- [O] WoL's DLL does nothing of its own to the match for a local observer in the places read: `trClearObserverOwnedObjects`
+  is only a function for scripts and no map calls it, and the test "is the local player an observer" (0x1005B7A0)
+  guards three switches, [I] of what is drawn (the class is `ObserverDisplayPathFeature`).
+- [O] In `ESOC_Arizona`, what runs only on the observer's PC and is more than drawing (the fog switch, the change of
+  active player, deleting the own `Target`) was already in WoL's map; our edits add none.
+
+### The cause: the list of map sums
+
+Two copies of WoL on this PC, joined by LAN (how: [developer guide, section 2](developer-guide.md#2-a-safe-test-bed)): a
+player (slot 1), an AI (slot 2) and the second copy in slot 3; `ESOC_Arizona`, WoL's own `uhc.dll` c070d138.
+
+| Files in both copies (always the same in both) | Box | Result |
+|---|---|---|
+| WoL's own | off | in sync at 41 s and, in a second run, at 25 s |
+| the first ZIP | on | out of sync at 4 s |
+| the first ZIP | off | out of sync at 5 s |
+| the ZIP's maps, WoL's UI files | off | out of sync at 4 s |
+| WoL's map with only the switch line changed | off | out of sync at 5 s |
+| WoL's map with one letter of a comment changed | off | out of sync at 4 s (two runs) |
+| the ZIP's maps and UI files, `data\resources.xml` with the new sums | on | in sync at 7 min 30 s, then closed |
+| the second ZIP installed over WoL's files, `ESOC_Florida` | on | in sync at 45 s, then closed |
+| the packs `maps-koth` and `map-descriptions` as in 0.14.0, `carolina` | off | out of sync at 4 s |
+| the same two packs with the sums written, `carolina` | off | in sync at 60 s, then closed |
+| the same, Game Rules King of the Hill: the hill stands at the same place in both | off | in sync at 45 s, then closed |
+| the pack `maps` with its sum written, `NEWLevant` | off | in sync at 35 s, then closed |
+
+- [O] So the observer's code is not the cause: any change to one official map is enough.
+- [O] The exe sums every official map and set (0x83195B: for a map, crc32 of the `.xs` ^ crc32 of the `.xml`; for a set,
+  crc32 of the `.set`), adds up the list in `data\resources.xml` (root `rmfilecrc`, 0x831861) and compares the two when
+  the world starts (0x6AE711 to 0x6AE7A6, `world.cpp`, sync tag `BCRM`). If they differ, the PC whose player is the first human one
+  takes a random number (0x421964) into the synced data. The other PCs do not, so the game parts on purpose.
+- [O] In the recordings of the two copies, the four bytes at 144 are the same with WoL's files (the sum of the chosen
+  map). With changed files the guest's are the sum of the changed map, and the host's are another number each time. WoL's
+  `uhcSyncTrack()` shows what comes next: the settlers, crates and animals placed at random stand in other places.
+- [O] The game has a message for it, string 43334: "Your official map or set files have been modified. You will not be
+  able to play online games." [?] It was not seen in these runs.
+- [O] The sums in WoL's `resources.xml` are right for all 208 maps and 15 sets, and `RM4`'s included files are not in them.
+- The fix: `wol-fixes/_common/mapsums.py` writes the list again from the maps that are in the folder. `observer_maps.py` and the
+  three packs that change official maps (`maps-koth`, `map-descriptions`, `maps`) call it after applying and after restoring, so
+  they can be put on and taken off in any order. `tools/map_sums.py` checks or writes it by hand for any folder.
+  Every player needs the same maps and the same list.
+- [O] The human observer, tried for the first time: the panel shows, its menus, the camera that follows a player and the
+  view of a player's cards work.
+- [?] Not tried: over the internet, several observers, 2v2 and 3v3, a match to its end.

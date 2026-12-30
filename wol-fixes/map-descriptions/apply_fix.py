@@ -23,6 +23,8 @@ loading_es):
 4. data\\uirmsetup.xml (the loading screen's layout, a loose copy of WoL's DataP.bar version) with a
    taller description box: the map's text gets 326 of the box's 542 rows (was 216) and the player
    list moves down (it keeps its 208).
+5. data\\resources.xml gets the new sums of the maps whose .xml changed (_common\\mapsums.py): without them every
+   multiplayer game goes out of sync in seconds. It is written again after --restore, so it is never in the backup.
 
 A text holds "\\n" (backslash, n) where a line break goes, as the game's own strings do.
 Before the first change each file is copied to <WoL folder>\\map-descriptions-backup\\ (a file that
@@ -30,12 +32,16 @@ did not exist is listed in new-files.txt there); --restore puts those copies bac
 files and the backup folder.
 """
 import csv
+import importlib.util
 import pathlib
 import re
 import shutil
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("mapsums", HERE.parent / "_common" / "mapsums.py")
+mapsums = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mapsums)
 
 
 def arg(name, default=None):
@@ -199,6 +205,7 @@ def check(wol, rows, backup):
             continue
         print(f"{'applied' if same else 'not applied':11} {rel.as_posix()}")
     print(f"{'applied' if not maps[1] else 'not applied':11} RM4: {maps[0]} of {sum(maps)} maps")
+    ok &= mapsums.report(wol, {r["map"].lower() for r in rows})
     print(f"backup: {'present' if backup.exists() else 'none'}")
     return 0 if ok else 1
 
@@ -224,6 +231,7 @@ def main():
                     (wol / rel).unlink()
                     print("removed", rel)
         shutil.rmtree(backup)
+        mapsums.sync(wol)
         return
     out = pathlib.Path(arg("--out")) if arg("--out") else None
     rows = list(csv.DictReader(open(arg("--csv", HERE / "descriptions.csv"), encoding="utf-8", newline="")))
@@ -256,6 +264,7 @@ def main():
             print("FONTS\\fonts3.xml already has the entries")
         else:
             write(rel, data)
+    mapsums.sync(wol, out)
 
 
 if __name__ == "__main__":

@@ -2448,6 +2448,20 @@ MapViewOfFile 0xB84278. The exe imports no `msvcrt`: its C runtime is static and
 | Part declaration | FUN_004F0187 (+ 0x658B2F..0x658C9D) | confirmed (REA `ev_5cd8bb32…`, capstone) | Reads a "part" (bone, mesh, halfExtents, shape, blueprint, transferFlagObject, effect). After "Invalid bone name \"%s\" in part declaration for model \"%s\"" (0xC0B878) it calls the loader on the loaded model at 0x658C35: a reload while in use (6 times in the traced game). Only when `bl` is set (capstone, 2026-11-23): the bone name was not in the global bone name table 0xD6F478 (lookup 0x58E506 returned -1 at 0x4F0224) and was added to it (0x59C213 at 0x658B6A); 0x4F010C then did not find it in the model (0x4F0240, `jle` 0x658BA4, the error). So a model is reloaded once per bone name new to the session. Seen 2026-11-23: model `war of the triple alliance\dlc\other\new trees\cypressa`, bone `oak a death` (WoL's `cypress.xml` gives the cypress trees `terrain\trees\Damage\tree_oak_a.dmg`); the game crashed 12 s later in `granny2.dll+0x2C8CD` from the world draw (0x44EA8C, 0x451446). Callers on that path: 0x4F07E9, 0x4F0974, 0x4F0AA5 (the damage template's parts). 2026-11-23 (agent M, REA `ev_5cd8bb32…` again, capstone): the reload exists because a model's id-to-skeleton map (`0x4F010C` → `[model+10h]`, lookup `0x484329` → `0x40722F`) is built at load from the names then in the table; with `bl` clear the game takes no reload and keeps the part (bone id set, no bone in that model), continuing at 0x658C3A → 0x4F0246 either way. `dmgPartBoneFix` makes `je 658C3Ah` (0x658C1A) a `jmp`. The bone table is a growable array (0x59C213 resizes through 0x59C1E6), and its name compare (0x4015C5) is by length, then text. The other adder in this area, 0x658D70 (FUN_004F0540's bone lookup), returns to 0x4F0595 without a reload. |
 | Bone name table | 0xD6F478 (lookup FUN_0058E506, add FUN_0059C213) | capstone (2026-11-23) | `[table+4]` the entries (8 B each), `[table+8]` the count; 0x59C213 returns the existing index when the name is there, else appends. Callers of the add: 0x43B6B6, 0x59C10A, 0x658B6A (part declaration), 0x658D70, 0x6E6312, 0x8059E7, 0x8C4AC8; which one reads `<definebone>` is not checked (inferred: an anim file's `<definebone>` adds its name, as the error text says). |
 
+## The sums of the official maps (2026-12-29, the observer ZIP that went out of sync)
+
+Read with capstone in WoL's exe; the functions are the stock ones byte for byte where compared (0x8B5AA2, 0xA4738A).
+Tested in game with two copies ([observer-mode.md](observer-mode.md#the-cause-the-list-of-map-sums)).
+
+- 0xA4738A `(folder, name, …)`: the crc32 of a file, read 256 bytes at a time.
+- 0x8B5AA2 `calculateCRCForMap` (the name is in WoL's DLL): the chosen map's sum, `crc32(.xs) ^ crc32(.xml)`, or a set's;
+  0x8B6F2A compares it with the host's (setting 0Ch).
+- 0x83195B: the XOR of the sums of every map and set named in `data\resources.xml`, from the files. 0x831861: the XOR of
+  the numbers written there. Used at 0x6AE711 (below), 0x706293 (the sum of the whole build) and 0x8B2F72 (message 43334,
+  "Your official map or set files have been modified").
+- 0x6AE711 to 0x6AE7A6 (`world.cpp`, sync tag `BCRM`): when the two differ in a multiplayer game, the PC of the first human player
+  adds a random number (0x421964) to the synced data, and the match goes out of sync.
+
 ## Turrets, facing and the Granny pose (2026-11-24, WoL #102, the gatling camel's gun)
 
 Evidence: `rea/evidence/gcamel-turret-20261124.json`; capstone sweeps of `.text`; a read-breakpoint trace in game
