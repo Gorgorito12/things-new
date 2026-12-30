@@ -5,6 +5,7 @@ real mouse) and uiWorkAtPointer, which is the right click. What mptest's state l
 of a moment) is read from the game's memory by functions among the orders, and kept in run.seen."""
 import re
 import ctypes
+import dataclasses
 import math
 import struct
 import time
@@ -573,17 +574,21 @@ CANNON_LOOKS = Case(
     "combat-b-cannon-looks",
     {"fadeAttached": "fadeAttached Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85\n"
                      "fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55",
-     "towBend": "towBend Fahrpanzer", "hideInactiveMode": "hideInactiveMode Cohete Mussak"},
+     "hideInactiveMode": "hideInactiveMode Cohete Mussak"},
     ["size=120", "p{me}=Fahrpanzer*1@0.35,0.62", "p{me}=CinematicBlock*1@0.35,0.80", "p{me}=CinematicBlock*1@0.50,0.70",
      "p{me}=Cohete*1@0.66,0.36"],
     {"fadeAttached": lambda run: drawn(run, "hook reached: fadeAttached"),
-     "towBend": lambda run: drawn(run, "towBend: follows unit"),
      "hideInactiveMode": lambda run: drawn(run, "hook reached: hideInactiveMode")},
     orders=[(3, "me", [command(PANZER, 'unitSetTactic("Bombard")')]), (10, "me", [command(PANZER, 'unitSetTactic("Limber")')]),
             (17, "me", march(PANZER, 0)), (21, "me", march(PANZER, 1)), (27, "me", [command(of("Cohete"))])],
     secs=32, snaps=(9, 16, 20, 25), modes=("mixed", "on"), packs=("armoured-cannon", "shoulder-rockets"), packs_in_control=True,
     extra=["towTurn Fahrpanzer 70 2.33", "hitchToMove Fahrpanzer"],
-    note="towBend also writes a unit's walk (towbend.cpp:143-157), so `mixed` is what tells whether it only draws.")
+    note="Only drawn, so one player may have them alone.")
+TOW_BEND = dataclasses.replace(
+    CANNON_LOOKS, name="combat-b-towbend", keys={"towBend": "towBend Fahrpanzer"},
+    expect={"towBend": lambda run: drawn(run, "towBend: follows unit")}, modes=("on", "swap", "off"),
+    note="Not a key of one screen: a change of pace takes a shared random number, and with towBend in one copy alone 7 of 11 matches "
+         "went out of sync.")
 
 
 # --- combat-b-movestart ---------------------------------------------------------------------------
@@ -612,4 +617,4 @@ MOVE_START = Case(
     note="Alone: the key holds a player's order back on his PC and sends it later. The last two orders come while it walks.")
 
 
-CASES = [KILLS, HURT, APPROACH, GROUP, CANNON, SHIPS, LEFTOVERS, THROW_AND_CART, CART_LOOKS, CANNON_LOOKS, MOVE_START]
+CASES = [KILLS, HURT, APPROACH, GROUP, CANNON, SHIPS, LEFTOVERS, THROW_AND_CART, CART_LOOKS, CANNON_LOOKS, TOW_BEND, MOVE_START]

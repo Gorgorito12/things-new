@@ -46,6 +46,9 @@ writes the table again from the runs.
   alone.
 - **`cultureUI` lost the culture's look in multiplayer,** and with it the Great War's: its interface is built for the first of
   the two worlds, and the key waited for that one.
+- **Out of sync: `towBend` in one copy alone,** which the guide allowed. The game takes a shared random number each time a unit
+  changes its walk, and the key leaves most of those changes out. Nothing was wrong with it in both copies; the guide now says that
+  every player needs the same line.
 - **`increasingTrainBlocks`** refused every order of a unit that takes no population. Such a unit now trains one by one.
 - **`orPrereqsQty`** did nothing beside WoL's own DLL, which is how players have it. The commands of `selectFattened` and
   `nurseryFactor` had the same fault.

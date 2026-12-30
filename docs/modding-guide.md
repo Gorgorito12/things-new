@@ -15516,7 +15516,11 @@ how much of the carriage's heading the turret must not follow. A model without t
 while it is ready to fire (`speedModifier` 0 in its tactics file), or its carriage slides without turning.
 
 The wheels of the piece are taken to be 1.7 metres behind the hitch, as those of the falconet and the Armoured Cannon.
-It changes only what is drawn: the unit goes where it went, and turns as fast. [`towTurn`](#towturn) makes the turn itself a curve.
+The unit goes where it went, and turns as fast. [`towTurn`](#towturn) makes the turn itself a curve.
+
+**Every player needs the same line.** The bend is only drawn, but each change between the walk and the jog takes one of the
+match's shared random numbers, and the key leaves most of those changes out. On 2026-12-30, with the key in one copy alone, 7 of 11
+matches went out of sync; with it in both, none of 4.
 
 The unit's anim file needs the `<linksection>` entries that tell the game where the model bends and which meshes are
 behind the hitch, as the stock falconet's has. A model of one single mesh cannot bend. The pack
@@ -18300,14 +18304,15 @@ table says so.
   `explorerUnits`, `fastLastInLine`, `fastVertexFill`, `filledDecals`, `healHitpointBars`, `impactBoneFix`,
   `incomeRates`, `inventoryBars`, `legacyMinUI`, `levyMessages`, `lobbyDecks`, `matchPortraitFix`, `menuOptions`,
   `minUILayout`, `minUIStats`, `modelCacheLimit`, `multiplierDecimals`, `nativePreview`, `noBigButtonBlds`,
-  `overhealHitpointBars`, `overlappingGroups`, `playerIcon`, `politicianPlacesFix`, `popCapBuildMessage`,
+  `overlappingGroups`, `playerIcon`, `politicianPlacesFix`, `popCapBuildMessage`,
   `quickArrivalCards`, `randomCivLobby`, `randomMapPick`, `rendererOption`, `selectFattened`, `showButtonHotkeys`,
   `showGatherRate`, `sliderArt`, `steadyHitpointBars`, `techGadgets`, `techIcon`, `wheelScrollsText`,
   `wonderPanelSkipAuras`.
   The same by reading, but played only with both players having them or not at all: `attackTypeIcons`, `compatMode`,
   `customRevolutionBanners`, `editorSearch`, `homeCityRename`, `multipleInstances`, `twoScoutCivs`, `xsErrorLog`; and
   `ignoreRegistryPath`, as long as both players then read the same data.
-  `overhealHitpointBars` can differ only while no tech uses its subtype `MaxHPOnly`, which changes hitpoints.
+  With `steadyHitpointBars`, `inventoryBars`, `attackTypeIcons` and `minUIStats`, name only unit types that the data has: one
+  that it lacks is added to the game's list, which must be the same for everybody.
 - **Everything else changes the game state,** or a list every machine must agree on. A difference
   between players can desynchronize the game. Each section has a **Simulation** line.
 - **A key that adds a unit type** changes the unit type count: `healNonIdle`, `dodgeAnyUnit`, `spreadAnyAccuracy`,
