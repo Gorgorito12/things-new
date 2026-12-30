@@ -9905,7 +9905,14 @@ buildingWorkRateAuras [log]
   and, in each of the unit's tactics, the action on the tactic name's line:
   `<tactic>Volley<action>UHCBwrAura</action>…` ([tactics files](#tactics-files)). The aura reaches only
   its owner's own units (unless its
-  tactics action allows other players) and only finished ones (static reading). A power's
+  tactics action allows other players) and only finished ones (static reading).
+- **`<modifyprotoid>` only finds a unit that comes before the aura's own unit in `protoy.xml`.** One that comes later, or a
+  name that is no unit (`Unit`, `AbstractInfantry`), is never found, and the aura then reaches **every** soldier
+  in range and no building (measured between two players, 2026-12-30: an Explorer's aura that names the `Longbowman`
+  tripled the `Pikeman` too). The example works on a unit that comes after `TownCenter`; the `Explorer` comes before it. When in
+  doubt, use `<modifyabstracttype>`, which works in any order (`Building` for all of them). In WoL's data of today, 723
+  auras name a later unit. It is the game's own behaviour, with or without this key.
+- A power's
   `<unitModify apply='Multiply' amount='1.5'>BuildingWorkRate</unitModify>` works too (static
   reading, not tested).
 - **With `liveBuildingWorkRate`:** the two combine. The aura multiplies the building's rate, which
@@ -11466,6 +11473,8 @@ increasingTrainBlocks [log]
   the block is 3, so it is not refused. The count still grows from 5. `max="N"` (optional) caps the size. The game's
   own limit of queued units per building still applies: a block that does not fit in the queue is refused, and then
   nothing grows.
+- **A unit that takes no population** (`<PopulationCount>0`) is trained one by one, as with the key off: the game refuses every
+  block of such a unit, those of its own `<blocktrain>` too (seen between two players, 2026-12-30).
 - **Demobilization:** the stock effect resets it, on a Player target, for every building of that proto the player owns:
   `<Effect type="Data" subtype="BlockTrainCount" amount="1" relativity="Assign" unittype="Pikeman"
   unittype2="Barracks"><Target type="Player"/></Effect>` (`unittype` the unit, `unittype2` the building's proto; use

@@ -4657,6 +4657,11 @@ extern "C" std::int32_t __stdcall UhcIbtBlockCount(const char* player, std::int3
   if (g_tags.empty() || player == nullptr) {
     return kStock;
   }
+  // The enqueue (0x9EAC35) pays for a block only inside its test of the population, so it refuses every block of a unit
+  // that takes none ([proto+D8h] is 0): such a unit is trained one by one.
+  if (const char* trained = kPlayerProto(player, unit); trained != nullptr && Field<std::int32_t>(trained, 0xD8) <= 0) {
+    return kStock;
+  }
   const char* building = nullptr;
   switch (ret) {
     case kFromQueue:
