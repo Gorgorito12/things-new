@@ -29,6 +29,7 @@
  },
  "size": 60493101,
  "replaces_whole_files": [
+  "art/War of the Triple Alliance/Units/African Slave/africanslave.xml",
   "data/homecityabyssinian.xml",
   "data/homecityafghans.xml",
   "data/homecityargentineans.xml",

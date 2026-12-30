@@ -188,6 +188,7 @@ Outcome ApplyFastLastInLine(const Config& config);
 Outcome ApplyXsErrorLog(const Config& config);
 Outcome ApplyMultipleInstances(const Config& config);
 Outcome ApplyLanAutoStart(const Config& config);
+bool LanAutoStartAgain(const char* saved);  // tests only, through perfExecFile
 Outcome ApplyEditorSearch(const Config& config);
 Outcome ApplyEditorAutosave(const Config& config);
 Outcome ApplyPlayerIcon(const Config& config);

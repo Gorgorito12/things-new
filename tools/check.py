@@ -13,7 +13,8 @@
 The checks are those three with --check, export_public.py --check, modder-tool/check.py --quick, anim_states.py (every unit of
 our packs has its animations in every mode), and that no tracked file
 keeps the conflict markers of a merge (README.md did, on 2026-12-19, and nothing saw it) and every picture and video the
-.md files link is in the repo (two MP4s were not, the same day). They read the files
+.md files link is in the repo (two MP4s were not, the same day), and no feature keeps the world's bare address to know its
+match by (src/worldref.h: it broke multiplayer matches by chance, 2026-12-30). They read the files
 in the working folder, not what is staged. tools/githooks runs this at every commit and merge
 (git config core.hooksPath tools/githooks, once per clone) and .github/workflows/checks.yml at every pull request.
 """
@@ -60,6 +61,18 @@ def missing_media():
     return (1 if missing else 0), "\n".join(missing)
 
 
+def bare_worlds():
+    """Statics and members that remember a world: `const char* g_world = nullptr;` where a uhc::WorldRef belongs."""
+    kept = re.compile(r"^\s*(?:static )?(?:const )?(?:char|void)\* *(g_\w*[wW]orld\w*|previous|world) *= *nullptr;")
+    found = []
+    for path in sorted((ROOT / "src").rglob("*.cpp")):
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            hit = kept.match(line)
+            if hit and hit[1] != "g_uhcCultureUiWorld":  # read by the .asm hooks, interface only
+                found.append(f"{path.relative_to(ROOT).as_posix()}:{number}: {hit[1]} must be a uhc::WorldRef (src/worldref.h)")
+    return (1 if found else 0), "\n".join(found)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description="The checks before a commit.")
     ap.add_argument("--fix", action="store_true", help="write the generated files first")
@@ -81,6 +94,8 @@ def main(argv):
     results.append(conflict_markers())
     checks.append(["pictures and videos the docs link"])
     results.append(missing_media())
+    checks.append(["matches known by a bare world address"])
+    results.append(bare_worlds())
     failed = stale = 0
     for command, (code, text) in zip(checks, results):
         if code:
