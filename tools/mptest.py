@@ -23,6 +23,7 @@ The modes of a case:
          key keeps from the first match in the host's memory shows as a difference. Asked for by name; no case lists it
   restore  like `on` up to half of `secs` (or `save_at`); both save the match and close, start again, load it from the lobby and
          play the rest. The state right after the load must be the one that was saved. By name too
+  reload  like `restore`, but the host stays in the same program: it leaves the match and loads it, the guest starts afresh. By name too
 
 Cases live in tools/mptest_cases/<theme>.py, as a list CASES of Case(...) (see the class). Results: rea/mp-tests/<case>/<mode>/.
 A case that ends a match on purpose says so with `ends`. Exit code 1 when a run failed.
@@ -564,6 +565,12 @@ def rejoin(run):
     for k in [k for k in vars(run) if k not in BARE_RUN]:
         delattr(run, k)  # what the case sampled in the first match
     b.close()
+    leave(a)
+    join(run, lambda bed: a.exec("lanAutoStartAgain()"))
+
+
+def leave(a):
+    """From the match to the main menu, in the same program."""
     a.exec("leaveGame()")
     end = time.time() + 60
     while a.clock() is not None:
@@ -571,7 +578,6 @@ def rejoin(run):
             raise RuntimeError("the host did not leave the first match")
         time.sleep(0.5)
     time.sleep(3)
-    join(run, lambda bed: a.exec("lanAutoStartAgain()"))
 
 
 SAVE = "mptest-saved"
@@ -591,17 +597,33 @@ def save_and_restore(run):
                 raise RuntimeError(f"{c.bed.name} saved nothing in {folder}")
             time.sleep(0.3)
     time.sleep(1)
+    if run.mode == "reload":
+        a, b = run.copies
+        world = a.tb.D.world(a.proc())
+        b.close()
+        leave(a)
+        load(run, saved, second, lambda bed: a.exec(f'lanAutoStartAgain("{SAVE}.age3Ysav")'))
+        print(f"  the host's world was at {world:#x} and is at {a.tb.D.world(a.proc()):#x}", flush=True)
+        return
     both(run.copies, lambda c: c.close())
     bed = run.copies[0].bed
     cfg = next(p for p in (bed / "engine-ext" / "engine-ext.cfg", bed / "Startup" / "wol.cfg") if p.is_file())
     text = cfg.read_text(encoding="utf-8")
     cfg.write_text(text.replace("lanAutoStart host", f"lanAutoStart host restore={SAVE}.age3Ysav", 1), encoding="utf-8")
+    load(run, saved, second)
+
+
+def load(run, saved, second, host=None):
+    """Both into the saved match, which must be as it was."""
     run.loading = True
     try:
-        join(run)
+        join(run, host)
+        run.loaded = True
+        fine = snapshot(run)
     finally:
         del run.loading
-    if not snapshot(run):
+        vars(run).pop("loaded", None)
+    if not fine:
         return
     for was, now, c in zip(saved, run.snaps[-1], run.copies):
         gone, new = set(was["units"]) - set(now["units"]), set(now["units"]) - set(was["units"])
@@ -688,27 +710,53 @@ def alive(run):
     return all(c.clock() is not None for c in run.copies)
 
 
+def still(run, seconds=0.4):
+    """Whether every copy stands at the same moment."""
+    before = [c.clock() for c in run.copies]
+    time.sleep(seconds)
+    return None not in before and len(set(before)) == 1 and before == [c.clock() for c in run.copies]
+
+
 def snapshot(run, last=False, first=False):
     """Pauses the match (the pause is an order of the game: both stop at the same step) and compares."""
     a = run.copies[0]
-    a.exec("pause(1)")
+    loaded = vars(run).get("loaded")
+    if not (loaded and still(run, 1)):      # a match saved in a pause loads in it, and the order would end that pause
+        a.exec("pause(1)")
     end = time.time() + 12
-    while time.time() < end:
-        before = [c.clock() for c in run.copies]
-        time.sleep(0.4)
-        if before == [c.clock() for c in run.copies] and None not in before and len(set(before)) == 1:
-            break
+    while time.time() < end and not still(run):
+        pass
     states = both(run.copies, lambda c: c.state())
     if None in states:
         run.oos = True
         return False
+    known = len(run.diffs)
+    run.compare(states)
+    if len(run.diffs) > known and len({s["time"] for s in states}) == 1:
+        # Read in the middle of a step? A real difference is still there a moment later.
+        a.exec("pause(0)")
+        time.sleep(2)
+        a.exec("pause(1)")
+        end = time.time() + 12
+        while time.time() < end and not still(run):
+            pass
+        again = both(run.copies, lambda c: c.state())
+        if None in again:
+            run.oos = True
+            return False
+        del run.diffs[known:]
+        run.compare(again)
+        states = again
     if first:
         run.first = states
     else:
         run.snaps.append(states)
-    run.compare(states)
     if not last:
         a.exec("pause(0)")
+        if loaded:
+            time.sleep(2)
+            if still(run, 1):
+                a.exec("pause(0)")
     return True
 
 
@@ -842,7 +890,7 @@ def prepare_case(case, mode, copies, me):
     both(copies, lambda c: (c.restore(), remove_packs(c)))  # the reverse of the order they go in: packs, then the data's edits
     op = 3 - me
     for c in copies:
-        on = mode in ("on", "swap", "again", "restore") or (mode == "mixed" and c.player == me)
+        on = mode in ("on", "swap", "again", "restore", "reload") or (mode == "mixed" and c.player == me)
         lines = [line for k, v in case.keys.items() for line in (v or k).split("\n")] if on else []
         lines += case.new_ui() or []
         # WoL's exe does not find its data without ignoreRegistryPath.
@@ -925,7 +973,7 @@ def run_case(case, mode, pair):
         both(copies, lambda c: c.close())
         prepare_case(case, mode, copies, run.me)
         join(run)
-        if mode == "restore":
+        if mode in ("restore", "reload"):
             half = case.save_at or case.secs // 2
             play(run, stop=half)
             if not run.oos and not run.diffs:
@@ -1145,7 +1193,7 @@ def results(argv):
     for case in cases.values():
         for key in case.keys:
             cells = []
-            for mode in (*case.modes, *(m for m in ("again", "restore") if (case.name, m) in runs)):
+            for mode in (*case.modes, *(m for m in ("again", "restore", "reload") if (case.name, m) in runs)):
                 r = runs.get((case.name, mode))
                 sync = "not run" if not r else ("error" if r["error"] else "OUT OF SYNC" if r["out of sync"] else
                                                 f"{len(r['diffs'])} differences" if r["diffs"] else "in sync")
@@ -1251,7 +1299,7 @@ def main(argv):
         sys.exit(1 if failed else 0)
     if argv[0] == "rejudge":
         for c in picked:
-            for mode in (*c.modes, "again"):
+            for mode in (*c.modes, "again", "restore", "reload"):
                 rejudge(c, mode)
         return
     if "--pairs" in argv:

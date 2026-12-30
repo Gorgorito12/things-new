@@ -543,11 +543,13 @@ bool ReadCommandLine() {
 
 }  // namespace
 
-// Tests only (perfExecFile): back in the main menu after a match, the same process hosts or joins once more.
-bool LanAutoStartAgain() {
+// Tests only (perfExecFile): back in the main menu after a match, the same process hosts or joins once more; `saved` is
+// the saved match to host, or empty.
+bool LanAutoStartAgain(const char* saved) {
   if (g_action == Action::kNone || g_step != Step::kDone) {
     return false;
   }
+  g_restore.assign(saved, saved + std::strlen(saved));
   g_step = Step::kWaitMenu;
   g_firstFrame = 0;
   g_attempts = 0;
