@@ -60,7 +60,8 @@ CASES_DIR = TOOLS / "mptest_cases"
 KEEP = ["p1=TownCenter*1@0.23,0.23", "p2=TownCenter*1@0.77,0.77"]
 TEST_MAP = "carolina"  # the official map that the test map replaces while a case runs
 BASE = ["multipleInstances background", "xsErrorLog"]
-READY = {2: ((1226, 124), (1226, 212)), 3: ((1226, 124), (1226, 212), (1226, 300))}
+ROW = 88                                    # from one player's row of the lobby to the next
+READY = lambda row: (1226, 124 + ROW * row)  # noqa: E731
 
 
 @dataclasses.dataclass
@@ -100,6 +101,9 @@ class Case:
     packs: tuple = ()       # packs of wol-fixes/ applied in both copies (in `mixed`, in "me"'s alone), except in the control
     packs_in_control: bool = False  # the control keeps the packs, to tell the key from the pack
     empty_crates: bool = True  # the crates that every player starts with hold 1 of their resource, not 100
+    seats: tuple = ("me", "op")  # who sits in each row of the lobby: "ai" for the computer, "obs" for an observer, and more names
+                            # for more players. Each human is a copy; more than two take a second pair (--pair 2,3)
+    teams: tuple = ()       # the team of each seat, 1 to 3; () leaves each his own
     old_ui: bool = False    # WoL's own minimised interface instead of the pack min-ui-revamp, for a case that needs it
     note: str = ""
 
@@ -478,7 +482,10 @@ class Run:
         return what
 
     def compare(self, states):
-        a, b = states
+        for b in states[1:]:
+            self.compare_two(states[0], b)
+
+    def compare_two(self, a, b):
         t = a["time"] / 1000
         if a["time"] != b["time"]:
             self.diffs.append(f"{t:.2f} s: the clocks differ ({a['time']} and {b['time']})")
@@ -563,29 +570,54 @@ def rejoin(run):
 
 def join(run, host=None):
     """Both games from nothing to a running match; `host` starts the first one another way."""
-    a, b = run.copies
-    with cf.ThreadPoolExecutor(2) as pool:
+    a, *guests = run.copies
+    seats, rows = run.case.seats, {}
+    humans = [i for i, who in enumerate(seats) if who != "ai"]
+    with cf.ThreadPoolExecutor(len(run.copies)) as pool:
         first = pool.submit(host or a.tb.launch, a.bed)
         end = time.time() + 60
         while f"{a.ip}:2299" not in udp() and time.time() < end and (host or not first.done()):
             time.sleep(0.5)
-        second = pool.submit(b.tb.launch, b.bed)
-        first.result(), second.result()
+        later = []
+        if "ai" in seats:           # before a guest takes the row
+            later.append(pool.submit(guests[0].tb.launch, guests[0].bed))
+            time.sleep(1.5)
+            for point in ((630, 139 + ROW * seats.index("ai")), *[(627, 606)] * 7, (330, 500)):
+                a.tb.scaled_click(point)
+                time.sleep(0.15 if point[1] == 606 else 0.7)
+        for k, c in enumerate(guests):
+            if k or not later:
+                later.append(pool.submit(c.tb.launch, c.bed))
+            if k + 1 < len(guests):  # one after another, so each gets the row of its number
+                end = time.time() + 90
+                while f"{c.ip}:2300" not in udp() and time.time() < end:
+                    time.sleep(1)
+        first.result(), [x.result() for x in later]
     end = time.time() + 60
     while time.time() < end:
         ports = udp()
-        if f"{b.ip}:2300" in ports and f"{a.ip}:2300" in ports:
+        if all(f"{c.ip}:2300" in ports for c in run.copies):
             break
         time.sleep(1)
     else:
-        raise RuntimeError("the second copy did not join")
+        raise RuntimeError("a copy did not join")
     settled(run.copies)
     if run.case.lobby:
         run.case.lobby(run)
         settled(run.copies)
-    lights = {c: (point, light(c, point)) for c, point in ((b, READY[2][1]), (a, READY[2][0]))}
+    rows = dict(zip(run.copies, humans))
+    for i, team in enumerate(run.case.teams):
+        c = next((c for c, row in rows.items() if row == i), a)     # the host chooses for the computer
+        for point in ((1062, 123 + ROW * i), (960, 127 + ROW * i + 38 * team)):
+            c.tb.scaled_click(point)
+            time.sleep(0.6)
+    if run.case.teams:
+        settled(run.copies)
+    if "ai" in seats:
+        a.tb.scaled_click(READY(seats.index("ai")))
+    lights = {c: (READY(row), light(c, READY(row))) for c, row in rows.items()}
     a.shot(run.folder / "lobby.png")
-    for c in (b, a):
+    for c in (*guests, a):
         ready(c, *lights[c])
     end, look = time.time() + 90, time.time() + 12
     while time.time() < end:
@@ -593,7 +625,7 @@ def join(run, host=None):
             return
         if time.time() > look and not any(c.clock() for c in run.copies):
             look = time.time() + 12
-            for c in (b, a):  # somebody's Ready was taken back
+            for c in (*guests, a):  # somebody's Ready was taken back
                 if same(light(c, lights[c][0]), lights[c][1]):
                     ready(c, *lights[c])
         time.sleep(0.3)
@@ -607,13 +639,13 @@ def alive(run):
 
 def snapshot(run, last=False, first=False):
     """Pauses the match (the pause is an order of the game: both stop at the same step) and compares."""
-    a, b = run.copies
+    a = run.copies[0]
     a.exec("pause(1)")
     end = time.time() + 12
     while time.time() < end:
         before = [c.clock() for c in run.copies]
         time.sleep(0.4)
-        if before == [c.clock() for c in run.copies] and None not in before and before[0] == before[1]:
+        if before == [c.clock() for c in run.copies] and None not in before and len(set(before)) == 1:
             break
     states = both(run.copies, lambda c: c.state())
     if None in states:
@@ -630,9 +662,11 @@ def snapshot(run, last=False, first=False):
 
 
 def orders(run, who, commands):
-    sides = ("me", "op") if who == "both" else (who,)
-    for side in sides:
-        copy = run.copy(side)
+    if who == "all":
+        sides = run.copies
+    else:
+        sides = [who] if isinstance(who, Copy) else [run.copy(w) for w in (("me", "op") if who == "both" else (who,))]
+    for copy in sides:
         batch = []
 
         def flush():
@@ -643,7 +677,7 @@ def orders(run, who, commands):
         for c in (commands(run, copy) if callable(commands) else commands):
             if callable(c):
                 flush()
-                orders(run, side, c)
+                orders(run, copy, c)
             elif isinstance(c, tuple) and c[0] == "click":
                 flush()
                 copy.tb.scaled_click((c[1], c[2]))
@@ -759,11 +793,11 @@ def prepare_case(case, mode, copies, me):
         # WoL's exe does not find its data without ignoreRegistryPath.
         drop = {k.lower() for k, v in case.keys.items() if v or not on} - {"ignoreregistrypath"}
         c.setup(case.setup, [*case.extra, *lines], case.rules, drop)
-        c.edit_profile({"gamenumplayers": 2, "gamemapname": case.map if isinstance(case.map, str) else TEST_MAP,
+        c.edit_profile({"gamenumplayers": len(case.seats), "gamemapname": case.map if isinstance(case.map, str) else TEST_MAP,
                         "gamefilename": case.map if isinstance(case.map, str) else TEST_MAP, "gamestartingage": case.age,
-                        "gamerestrictpause": "false", "gamerecordgame": "true", "gamecampaignshownhcnote": "false",
+                        "gamerestrictpause": "false", "gamerecordgame": "true", "gamecampaignshownhcnote": str("obs" in case.seats).lower(),
                         "gameallowcheats": "false", "gamestartwithtreaty": "false"},
-                       [("LastSelectedSPHC", c.home_city(case.civs[c.player == op], case.cards.get("op" if c.player == op else "me", ())))])
+                       [("LastSelectedSPHC", c.home_city(case.civs[c.player == op if c.player < 3 else (c.player - 1) % len(case.civs)], case.cards.get("op" if c.player == op else "me", ())))])
     if case.new_ui():
         both(copies, lambda c: pack_script(c, NEW_UI, "--no-cfg"))
     for pack in case.packs if mode != "off" or case.packs_in_control else ():
@@ -784,9 +818,10 @@ def prepare_case(case, mode, copies, me):
         mapsums.sync(copies[0].bed)
         first.changed.append(mapsums.LIST)
     for rel in first.changed:
-        copies[1].keep(rel)
-        (copies[1].bed / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(copies[0].bed / rel, copies[1].bed / rel)
+        for c in copies[1:]:
+            c.keep(rel)
+            (c.bed / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(copies[0].bed / rel, c.bed / rel)
 
 
 def asked_units(run):
@@ -822,7 +857,13 @@ def run_case(case, mode, pair):
     folder = OUT / case.name / mode
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
-    copies = [Copy("A", pair, 1), Copy("B", pair, 2)]
+    pairs = [int(x) for x in str(pair).split(",")]
+    people = sum(who != "ai" for who in case.seats)
+    if people > 2 * len(pairs):
+        sys.exit(f"mptest: {case.name} needs {people} copies: --pair 2,3")
+    copies = [Copy("ABCDEF"[2 * i + k], p, k + 1) for i, p in enumerate(pairs) for k in (0, 1)][:people]
+    for c, row in zip(copies, [i for i, who in enumerate(case.seats) if who != "ai"]):
+        c.player, c.host_ip = row + 1, copies[0].ip
     run = Run(case, mode, copies, folder)
     started, error = time.time(), ""
     try:
@@ -968,7 +1009,7 @@ def light_copy(theme):
 def check_case(case, copy):
     """The problems of a case that show without the game."""
     bad, known = [], {k.lower() for k in catalog()}
-    bad += [f"unknown key {k}" for k in case.keys if k.lower() not in known and not (REPO / "wol-fixes" / k).is_dir()]
+    bad += [f"unknown key {k}" for k in case.keys if k != "everything" and k.lower() not in known and not (REPO / "wol-fixes" / k).is_dir()]
     bad += [f"no pack {p}" for p in case.packs if not (REPO / "wol-fixes" / p / "apply_fix.py").is_file()]
     bad += [f"{k}: no check in expect" for k in case.keys if k not in case.expect]
     bad += [f"expect has {k}, which is not in keys" for k in case.expect if k not in case.keys]
@@ -1154,7 +1195,7 @@ def main(argv):
             if done.exists() and "--again" not in argv and json.loads(done.read_text(encoding="utf-8"))["ok"]:
                 print(f"done {c.name} [{mode}] (--again repeats it)")
                 continue
-            ok = run_case(c, mode, int(opts["--pair"])) and ok
+            ok = run_case(c, mode, opts["--pair"]) and ok
     sys.exit(0 if ok else 1)
 
 

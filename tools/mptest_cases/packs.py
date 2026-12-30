@@ -123,7 +123,12 @@ def fan(run, copy):
 
 
 TOWN_CENTER = 'uiFindType("TownCenter")'
-AGE_UP = [TOWN_CENTER, ("wait", 1), 'uiPoliticianUIInSelected("AgeUpgrade")']
+def age_up(run, copy):
+    """What the age-up button of the player's own Town Center runs. The hotkey's uiPoliticianUIInSelected opened nothing here."""
+    return [f"uiPoliticianUI({{id:TownCenter}}, {copy.player}, false)"]
+
+
+AGE_UP = [TOWN_CENTER, ("wait", 1), age_up]
 
 
 # --- maps -----------------------------------------------------------------------------------------

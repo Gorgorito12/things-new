@@ -436,7 +436,7 @@ SHIELD_AURA = """<action>
 <type>AutoRangedModify</type>
 <persistent>1</persistent>
 <maxrange>14</maxrange>
-<modifyprotoid>CoveredWagon</modifyprotoid>
+<modifyabstracttype>AbstractWagon</modifyabstracttype>
 <modifytype>Shield</modifytype>
 <modifymultiplier>0.25</modifymultiplier>
 </action>
@@ -518,9 +518,14 @@ def closed_in(run):
 
 
 def shielded(run):
+    """By each shared hit of the log: the Outpost also fires at the protector, so the totals say little."""
+    a, b = ([tuple(map(float, re.search(r": ([0-9.]+) to it, ([0-9.]+) to carrier", line).groups())) for line in lines]
+            for lines in run.logs(r"shieldAuras: unit [0-9]+ .CoveredWagon. hit by .* to carrier"))
+    run.need(a and a == b, f"{len(a)} and {len(b)} shared hits in the two logs")
     wagon, envoy = lost(run, "CoveredWagon", "me")[0], lost(run, "Envoy", "me", full=2000)[0]
-    run.need(wagon + envoy > 60, f"the Outpost hardly fired: {wagon:.1f} and {envoy:.1f}")
-    text = run.need(.1 < envoy / (wagon + envoy) < .45, f"of the Outpost's {wagon + envoy:.1f} on the wagon its protector took {envoy:.1f} (a share of 0.25)")
+    own, paid = sum(x for x, _ in a), sum(y for _, y in a)
+    text = run.need(all(abs(y / (x + y) - .25) < .01 for x, y in a) and abs(wagon - own) < 1 and envoy > paid - 1,
+                    f"{len(a)} hits of the Outpost shared: {own:.1f} to the wagon (it lost {wagon:.1f}), {paid:.1f} to its protector, a quarter of each")
     return f"{text}; {hook(run, 'shieldAuras scan (0x9D0443)')}"
 
 

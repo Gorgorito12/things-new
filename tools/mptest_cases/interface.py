@@ -17,6 +17,11 @@ BOTH = ("mixed", "on")
 TOWN_CENTER = 'uiFindType("TownCenter")'
 
 
+def age_up(run, copy):
+    """What the age-up button of the player's own Town Center runs. The hotkey's uiPoliticianUIInSelected opened nothing here."""
+    return [f"uiPoliticianUI({{id:TownCenter}}, {copy.player}, false)"]
+
+
 # --- evidence -------------------------------------------------------------------------------------
 
 def seen(run, pattern, who="both"):
@@ -285,7 +290,7 @@ CASES = [
          orders=[(3, "both", [TOWN_CENTER, ("wait", 2)]), (7, "both", ['uiFindType("WOLBarracksGreek")', ("wait", 2)]),
                  (11, "both", ['uiFindType("Explorer")', ("wait", 2)]), (15, "both", ['uiFindType("Falconet")', ("wait", 2)]),
                  (19, "both", ['uiFindAllOfType("AbstractInfantry")', ("wait", 2)]), (26, "both", ['uiFindType("Settler")', ("wait", 2)]),
-                 (32, "both", [TOWN_CENTER, ("wait", 1), 'uiPoliticianUIInSelected("AgeUpgrade")', ("wait", 4)])],
+                 (32, "both", [TOWN_CENTER, ("wait", 1), age_up, ("wait", 4)])],
          note="Code: each only changes the text, the buttons or the keymap of the local panels, and a click or a hotkey sends the "
               "game's own command. No random numbers, no clock. Beside WoL's DLL multiplierDecimals finds the digit written already."),
 

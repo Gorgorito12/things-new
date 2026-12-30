@@ -482,16 +482,16 @@ LEFTOVERS = Case(
     "combat-b-leftovers",
     {"noCorpseDopples": "noCorpseDopples Deer log", "inventoryByHitpoints": "inventoryByHitpoints log"},
     ["size=120",
-     # both players watch the Deer; the Deer die, then the watchers, and the spot goes into the fog
+     # each player's villager hunts a Deer (a trigger does not kill nature's, and a player gets none); then the watchers, and the spot goes into the fog
      "p0=Deer*3@0.29,0.67", "p{me}=Settler*1@0.33,0.70", "p{op}=Settler*1@0.25,0.70",
      "p{me}=House*1@0.67,0.33", "p{me}=House*1@0.75,0.33", "p{me}=House*1@0.67,0.25",
      "at4=Damage Unit;SrcObject=g4;DamageAmt=600.0", "at4=Damage Unit;SrcObject=g5;DamageAmt=900.0",
-     "at7=Kill;SrcObject=g0", "at11=Kill;SrcObject=g1", "at11=Kill;SrcObject=g2"],
+     "at2=Unit Work;SrcObject=g1;DstObject=g0.0", "at2=Unit Work;SrcObject=g2;DstObject=g0.1", "at16=Kill;SrcObject=g1", "at16=Kill;SrcObject=g2"],
     {"noCorpseDopples": no_ghosts, "inventoryByHitpoints": crates},
     data=leftovers_data,
     orders=[(9, "me", [command(of("House", k, 1), 'uiTransformSelectedUnit("CrateofWoodLarge")') for k in range(3)]),
             (17, "both", wood_in_crates)],
-    secs=48, snaps=(12,))  # the dead watchers go on seeing for a while
+    secs=52, snaps=(14,))  # the dead watchers go on seeing for a while
 
 
 # --- cases with packs: the control has neither the pack nor its keys ------------------------------
