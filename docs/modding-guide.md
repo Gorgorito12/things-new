@@ -17530,6 +17530,10 @@ key of ours is needed, and only the Spanish civilization changes.
 - **What they cost** (2026-12-29, the mean of three starts each, from the gate's camera and from the palace's): 448 and 436 frames a
   second before the vehicles, 413 and 395 with the horse tram and the broughams, 388 and 368 with the electric tram, its line and the
   hansom. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.
+- **The city has only what its cameras show** (2026-12-30, JTMaston asked for Seville's count or less with the line up): 56,156
+  triangles with the rails and its own lamps, 57,488 with the electric tram's line, against Seville's 60,133. The 6,666 taken out show
+  from no tab, on no way from one tab to another, on no screen up to 21:9, nor in the water, and no shadow in sight is theirs, in either
+  light. A new camera for this city, or a tab camera moved, can show a hole: take those models again from before this change.
 - **The townspeople let them pass.** They walk where they like, and only when a tram or a carriage comes do those in its way step to
   the side with room, turn to it, wait until it has gone by and go on. The units of a home city do not avoid each other, so the
   city's script does it: it knows from the timetable where every vehicle is. Street artists and sellers are left alone, because their
