@@ -9,10 +9,12 @@ shares Seville's cameras, props or buildings keeps them.
                                                   files it added
     (a folder under steamapps is refused unless --force is given)
 
-Files it adds: art\\homecity\\WoL\\Spanish\\ (the models, their textures, the scene files and the cameras).
-Files it changes: data\\homecityspanish.xml (the city's scene, walkable mesh, buildings and cameras, and what the
-player can unlock), data\\homecityprops.xml (the new props) and the string tables (the city's name and the
-new strings, 690970 to 691000, English).
+Files it adds: art\\homecity\\WoL\\Spanish\\ (the models, their textures, the scene files and the cameras),
+art\\homecity\\WoL\\western\\ (trams and carriages, which any western city can use) and data\\homecity\\ (the scripts
+that move them).
+Files it changes: data\\homecityspanish.xml (the city's scene, walkable mesh, script, buildings and cameras, and what
+the player can unlock), data\\homecityprops.xml (the new props), data\\homecityprotounits.xml (the two vehicles that
+are unlocked) and the string tables (the city's name and the new strings, 690970 to 691004, English).
 """
 import json
 import pathlib
@@ -24,9 +26,8 @@ import unicodedata
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE / "files"
 BACKUP = "madrid-homecity-backup"
-FOLDER = "art/homecity/WoL/Spanish"
 ART = "WoL\\Spanish\\"                       # beside art\homecity
-CITY, PROPS = "data/homecityspanish.xml", "data/homecityprops.xml"
+CITY, PROPS, PEOPLE = "data/homecityspanish.xml", "data/homecityprops.xml", "data/homecityprotounits.xml"
 TABLES = ("data/stringtabley.xml", "translations/_originals/stringtabley.xml", "translations/ES-LA/stringtabley.xml")
 NAME_ID = 36890                             # the city's name: only homecityspanish.xml uses it
 OLD_NAMES = ("Seville", "Sevilla")
@@ -63,6 +64,10 @@ STRINGS = {
     690998: "Street lamps with a wide lantern and scrolled arms, as in Saint Petersburg.",
     690999: "Amsterdam Street Lamps",
     691000: "Slender street lamps with a pointed lantern, as in Amsterdam.",
+    691001: "Electric Tram",
+    691002: "An electric tram runs on the city's rails, under its iron poles and wires, instead of the one drawn by horses.",
+    691003: "Hansom Cab",
+    691004: "A light cab for two, with its driver high at the back, joins the carriages of the city.",
 }
 # building in homecityspanish.xml: (the visual it must have today or None, the new visual, the new camera, its name)
 BUILDINGS = {
@@ -89,6 +94,13 @@ OBJECTS = (
     ("Madrid_ErmitaIsidro", "Cathedral", "madrid_ermita_isidro", 690974, 690975, OWN + "isidro", 0),
     ("Madrid_GuardAcademy", "Academy", "madrid_guardias_cuartel", 690989, 690990, ICONS + "beefeater", 0),
     ("Madrid_GuardPalace", "Market", "madrid_guardias_palacio", 690989, 690990, ICONS + "beefeater", 0),
+)
+WESTERN = "homecity\\WoL\\western\\"
+# (prop and unit, building, model, script, name string, description string, icon). The unit itself is never seen: its script
+# only tells data\\homecity\\madrid_city.xs, which moves every vehicle, that the player has unlocked it.
+VEHICLES = (
+    ("Western_ElectricTram", "ManufacturingPlant", "tram_electric", "western_electric", 691001, 691002, WESTERN + "western_icon_tram"),
+    ("Western_Hansom", "ManufacturingPlant", "hansom", "western_hansom", 691003, 691004, WESTERN + "western_icon_hansom"),
 )
 # (prop, building, variation, name string, description string, icon): one of a building's looks at a time. 1 to 7 are the
 # numbers of Seville's looks, which a saved city may still have on: the scene files draw them as Madrid's own (0).
@@ -143,6 +155,7 @@ def edit_city(text):
     text = once(text, "<backgroundvisual>spanish\\spanish_background.xml<",
                 f"<backgroundvisual>{ART}madrid_background.xml<", where)
     text = once(text, "<pathdata>spanish\\pathable_area_object.gr2<", f"<pathdata>{ART}madrid_pathable.gr2<", where)
+    text = once(text, "<xsai>generic_city<", "<xsai>madrid_city<", where)
     for name, (old, new, title) in BUILDINGS.items():
         m = re.search(r"<building>\s*<name>%s</name>.*?</building>" % name, text, re.S)
         if m is None:
@@ -166,7 +179,7 @@ def edit_city(text):
         if re.search(r">(%s)" % "|".join(DROP), row):
             tail = once(tail, row, "", where)
     nl = "\r\n" if "\r\n" in text else "\n"
-    rows = "".join(f"\t\t<prop>{p[0]}</prop>{nl}" for p in OBJECTS)
+    rows = "".join(f"\t\t<prop>{p[0]}</prop>{nl}" for p in OBJECTS + VEHICLES)
     rows += "".join(f"\t\t<prop{'' if p[2] else ' active=%s1%s' % (chr(34), chr(34))}>{p[0]}</prop>{nl}" for p in LOOKS)
     return head + once(tail, "\t</obtainableprops>", rows + "\t</obtainableprops>", where)
 
@@ -199,6 +212,8 @@ def edit_props(text):
         prop(name, "Object", string, described, icon, level, building, visual=model)
     for name, building, variation, string, described, icon in LOOKS:
         prop(name, "ReplaceVisual", string, described, icon, 0, building, variation=variation)
+    for name, building, _model, _script, string, described, icon in VEHICLES:
+        prop(name, "Unit", string, described, icon, 0, building)
     i = text.find("\t<exclusiveprops>")                            # the props come first, then the exclusive groups
     if i < 0:
         sys.exit(f"apply_fix: {PROPS} has no <exclusiveprops>; nothing changed")
@@ -207,6 +222,19 @@ def edit_props(text):
         row = f"\t\t<prop>{first}</prop>{nl}"
         tail = once(tail, row, row + "".join(f"\t\t<prop>{p[0]}</prop>{nl}" for p in LOOKS if p[1] == building), PROPS)
     return head + nl.join(out) + nl + tail
+
+
+def edit_people(text):
+    nl = "\r\n" if "\r\n" in text else "\n"
+    rows = ""
+    for name, _building, model, script, *_ in VEHICLES:
+        if f"<name>{name}</name>" in text:
+            sys.exit(f"apply_fix: {PEOPLE} has a unit {name} already; nothing changed")
+        rows += nl.join(("\t<protounit>", f"\t\t<name>{name}</name>", f"\t\t<visual>{WESTERN}{model}.xml</visual>",
+                         f"\t\t<script>{script}</script>", "\t\t<mincount>1</mincount>", "\t\t<maxcount>1</maxcount>",
+                         "\t\t<locked/>", "\t</protounit>", ""))
+    i = text.rindex("</")
+    return text[:i] + rows + text[i:]
 
 
 def has_string(text, number):
@@ -231,7 +259,7 @@ def apply(root):
     backup = root / BACKUP
     if (backup / "manifest.json").exists():
         sys.exit(f"apply_fix: already applied ({backup} exists); run --restore first")
-    for rel in (CITY, PROPS):
+    for rel in (CITY, PROPS, PEOPLE):
         if not (root / rel).exists():
             sys.exit(f"apply_fix: {root} has no {rel}: is this a Wars of Liberty folder?")
         if (root / (rel + ".xmb")).exists():
@@ -241,7 +269,7 @@ def apply(root):
         if (root / rel).exists():
             sys.exit(f"apply_fix: {root / rel} exists already; nothing changed")
     new = []                                # every edit first, so a file that is not WoL's own stops here
-    for rel, edit in ((CITY, edit_city), (PROPS, edit_props)):
+    for rel, edit in ((CITY, edit_city), (PROPS, edit_props), (PEOPLE, edit_people)):
         text, encoding = read_text(root / rel)
         new.append((rel, edit(text), encoding))
     for rel in TABLES:
@@ -255,6 +283,8 @@ def apply(root):
         shutil.copy2(root / rel, backup / rel)
         manifest["changed"].append(rel)
     manifest["added"] = [rel for _src, rel in files]
+    folders = {p.as_posix() for _src, rel in files for p in pathlib.PurePosixPath(rel).parents}
+    manifest["folders"] = sorted((f for f in folders if not (root / f).exists()), key=len, reverse=True)
     (backup / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     for src, rel in files:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -274,7 +304,7 @@ def restore(root):
         (root / rel).unlink(missing_ok=True)
     for rel in manifest["changed"]:
         shutil.copy2(backup / rel, root / rel)
-    for folder in (root / FOLDER, (root / FOLDER).parent):       # only the folders it leaves empty
+    for folder in (root / f for f in manifest.get("folders", ["art/homecity/WoL/Spanish", "art/homecity/WoL"])):      # those it made, if empty
         if folder.exists() and not any(folder.iterdir()):
             folder.rmdir()
     shutil.rmtree(backup)
@@ -287,7 +317,9 @@ def check(root):
     text, _ = read_text(root / CITY)
     print(f"{CITY}: {'Madrid' if ART + 'madrid_homecity.xml' in text else 'as WoL ships it'}")
     text, _ = read_text(root / PROPS)
-    print(f"{PROPS}: {sum(f'<name>{p[0]}</name>' in text for p in OBJECTS + LOOKS)} of {len(OBJECTS + LOOKS)} props")
+    print(f"{PROPS}: {sum(f'<name>{p[0]}</name>' in text for p in OBJECTS + LOOKS + VEHICLES)} of {len(OBJECTS + LOOKS + VEHICLES)} props")
+    text, _ = read_text(root / PEOPLE)
+    print(f"{PEOPLE}: {sum(f'<name>{p[0]}</name>' in text for p in VEHICLES)} of {len(VEHICLES)} units")
     for rel in TABLES:
         if (root / rel).exists():
             text, _ = read_text(root / rel)

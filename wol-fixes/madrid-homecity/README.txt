@@ -1,4 +1,4 @@
-MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-28)
+MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-29)
 =============================================================================
 
 What it does
@@ -22,7 +22,16 @@ the palace, and smaller ones from the station's two domes.
 The station stands at 0.8 of its first size since 2026-12-28, drawn in towards its corner by the ramp, and the block of
 three tall houses beside it stands closer to it.
 
+Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, round it and
+to the street before the palace; and four broughams, red, black, green and plain wood, on the streets and on the ramp between
+the station and the palace. All of them leave the city by its west end, and the carriages also behind the palace, and come
+back. They follow a timetable of five minutes, so they never meet, and the townspeople in their way step aside until they have
+gone by; so do the units of a shipment, which then go on to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
+
 What the player can unlock:
+  - an electric tram instead of the horse tram, with the iron poles and the wires it runs under, and a hansom cab, both at the
+    Puerta de San Vicente (Manufacturing Plant). The line is a unit of its own, madrid_tram_wires, and nothing else needs it: to take
+    it out, delete the three lines of madrid_city.xs that name gWires;
   - a red and yellow bunting for each building;
   - Royal Guards: two halberdiers at the gate of the Cuartel, and two at the palace;
   - Ermita de la Virgen del Puerto: the left hermitage in exposed brick with a dark slate roof;
@@ -43,21 +52,28 @@ Installing
 A Spanish home city that already exists shows Madrid too, and keeps the name its player gave it.
 
 Files it adds or changes:
-  art\homecity\WoL\Spanish\     143 new files: the models, their textures and icons, the scene files and the cameras. No model
+  art\homecity\WoL\Spanish\     208 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are
-  data\homecityspanish.xml      the city's scene, its walkable mesh, the five buildings with their names and cameras, and the
-                                list of what can be unlocked
-  data\homecityprops.xml        19 new props after the others, named Madrid_*. The Spanish_* props stay for the
+  art\homecity\WoL\western\     77 new files: the vehicles, their horses, drivers and passengers, for any western city.
+                                The clips that carry them along Madrid's streets are among Madrid's own files
+  data\homecity\                4 new scripts: madrid_city.xs moves the vehicles, and the other three belong to units
+  data\homecityspanish.xml      the city's scene, its script (madrid_city, no longer generic_city), its walkable mesh, the five
+                                buildings with their names and cameras, and the list of what can be unlocked
+  data\homecityprotounits.xml   2 new units, Western_ElectricTram and Western_Hansom, which tell the script what is unlocked
+  data\homecityprops.xml        21 new props after the others, named Madrid_* and Western_*. The Spanish_* props stay for the
                                 other civilizations that use them
-  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 31 new strings,
-                                690970 to 691000 (the names of Madrid's buildings in Spanish, the rest in English)
+  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 35 new strings,
+                                690970 to 691004 (the names of Madrid's buildings in Spanish, the rest in English)
 
 Only the Spanish civilization changes. Colombia, Central America, Mexico, Peru and the others that share Seville's
 cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-61,200 triangles (66,400 with the largest set of street lamps), against 60,133 of Seville; about 430 frames a second
-on the test PC. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
+62,500 triangles with the tram's rails (67,700 with the largest set of street lamps), against 60,133 of Seville. The
+vehicles with their horses and people come on top while they are in the city: 2,222 the horse tram, 1,268 the electric one
+and 1,332 its line, 869 a brougham and 819 the hansom.
+Frames a second on the test PC, the mean of three starts each, from the gate's camera (from the palace's): 448 (436) before
+the vehicles, 413 (395) with the horse tram and the broughams, 388 (368) with the electric tram, its line and the hansom. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
 and more models of one size than drawers make the game copy them again every frame.
