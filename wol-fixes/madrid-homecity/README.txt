@@ -34,6 +34,8 @@ gone by; so do the units of a shipment, which then go on to the ship. The sign s
 
 Townspeople (since 2026-12-30, asked for by JTMaston). These do not belong to Madrid alone: every city that shares the game's
 European townspeople gets them. The units keep their names; only their model and texture are new.
+  PeasantMale         a worker with a flat cap. The game shows this unit's name nowhere, so there is no text to change to "Worker".
+                      The street seller (PeasantVendor) and the Aztec and Sioux peasants keep the old art
   MiddleClassMale     a grey coat, a waistcoat and a homburg
   MiddleClassFemale   a walking dress in plum and a straw hat
   TechGuy             the man who brings the techs of a shipment: a scholar's red gown and square cap; his books are the game's

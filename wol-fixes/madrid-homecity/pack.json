@@ -15,7 +15,7 @@
  "options": [],
  "keys": [],
  "readme": "README.txt",
- "size": 26813042,
+ "size": 26881940,
  "edits": [
   "data/homecityspanish.xml",
   "data/homecityprops.xml",
@@ -24,8 +24,8 @@
   "data/stringtabley.xml"
  ],
  "hashes": {
-  "apply_fix.py": "ae28661a43323062b76ec60cd8ff7d34dc9be7f0c3382140f6deb216e098a5c9",
-  "README.txt": "da7693d9e8b3254ede4fe1b7b234cb579ec343ed71ef5d39697040392f6e1175",
+  "apply_fix.py": "f65b27ccb0ae3f9623b98a8c976376541727c3aa0a13cd39caa3586ece3341df",
+  "README.txt": "6af09d11fa0c1f9e273c5718d96f313f16b9a9b47bad921af9cafa239385bba1",
   "files/art/homecity/WoL/Spanish/madrid_aviso.gr2": "935b1e684fb2a714336ccfa723151d23a128d8fe3fa670f2e7b575e73a6d1d2e",
   "files/art/homecity/WoL/Spanish/madrid_aviso_vaiven.gr2": "0e320009a57d42da8b75ab6a727a1d4150aa18d7fc325b9ea88028e50244ea5f",
   "files/art/homecity/WoL/Spanish/madrid_background.xml": "8ecc8b4f400fae143a8fff9ebe75021707f89b7ffe001d691cb9e3cfab126b19",
@@ -307,6 +307,9 @@
   "files/art/homecity/WoL/western/western_scholar.xml": "d0c916a65819e558d6b5cc2acd117fdcc7601a18bcfea79237de94acd71c61e1",
   "files/art/homecity/WoL/western/western_upper_class_female_idle.gr2": "2a3f3883d6116d7bf75b292d84bc77450fb65e4a727e37db61edfd5249f89256",
   "files/art/homecity/WoL/western/western_upper_class_male_talka.gr2": "4d5050f9b48ef498773e45c75d33bf3d19822170cbfe7c7aca8237c427a5c69b",
+  "files/art/homecity/WoL/western/western_workman.ddt": "8c833e73084822bfacf62eef52e5f76afbcb74859dd7aebb1b154d376f41fbed",
+  "files/art/homecity/WoL/western/western_workman.gr2": "8df144c714bd5cb9bef002c4ddf22266c35c6586c696a788d4dfb2056599c2e9",
+  "files/art/homecity/WoL/western/western_workman.xml": "25a2a5930122db2e5a44ff90e2ab69946994c5ba7d2a1a931a3d601b08146f67",
   "files/data/homecity/madrid_city.xs": "b9a3f3c68573da4910bcace30e77caf4d7f820795133045792df9932c9d5a299",
   "files/data/homecity/western_electric.xs": "4cb3669eaf5070c76a187c7dcc38c7b4913ede8e07d1c0fc6c41b6d1e9d2e59b",
   "files/data/homecity/western_hansom.xs": "4cb3669eaf5070c76a187c7dcc38c7b4913ede8e07d1c0fc6c41b6d1e9d2e59b",

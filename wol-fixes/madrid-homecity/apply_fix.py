@@ -106,6 +106,8 @@ VEHICLES = (
 # the ones who change clothes: unit -> (the visual it must have today, the new one). Their names stay
 UNITS = "homecity\\homecity_units\\"
 DRESSED = {
+    # the worker, in the peasant's place
+    "PeasantMale": (UNITS + "peasant_class_male\\peasant_class_male.xml", "western_workman"),
     "MiddleClassMale": (UNITS + "middle_class_male\\middle_class_male.xml", "western_gentleman"),
     "MiddleClassFemale": (UNITS + "middle_class_female\\middle_class_female.xml", "western_lady"),
     "TechGuy": (UNITS + "tech_guy\\tech_guy.xml", "western_scholar"),

@@ -17547,6 +17547,7 @@ European ones.
 
   | Figure | Unit | Where |
   |---|---|---|
+  | Worker with a flat cap | `PeasantMale`; the game shows its name nowhere | every European city |
   | Man in a grey coat and homburg | `MiddleClassMale` | every European city |
   | Lady in plum | `MiddleClassFemale` | every European city |
   | Scholar in a red gown | `TechGuy`: he brings the techs of a shipment | every European city |
