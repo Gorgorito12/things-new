@@ -17551,6 +17551,7 @@ European ones.
   | Man in a grey coat and homburg | `MiddleClassMale` | every European city |
   | Lady in plum | `MiddleClassFemale` | every European city |
   | Scholar in a red gown | `TechGuy`: he brings the techs of a shipment | every European city |
+  | The worker with a crate, logs or a chest | `FoodCrate`, `WoodCrate` and `GoldCrate`: they carry a shipment to the ship | every European city |
   | Child in a sailor suit | `UpperClassKid`, new, 2 to 4, to unlock at the Cathedral's tab from level 0 | Madrid and London |
 
   "Every European city" means every city that uses the units of `data\homecityprotounits.xml` whose `<culturegroup>` is `Europeans`.

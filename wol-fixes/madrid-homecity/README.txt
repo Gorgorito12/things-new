@@ -39,6 +39,8 @@ European townspeople gets them. The units keep their names; only their model and
   MiddleClassMale     a grey coat, a waistcoat and a homburg
   MiddleClassFemale   a walking dress in plum and a straw hat
   TechGuy             the man who brings the techs of a shipment: a scholar's red gown and square cap; his books are the game's
+  FoodCrate, WoodCrate, GoldCrate   the men who carry the crates, the logs and the chests of a shipment: the worker, with the
+                      game's own loads and clips
   UpperClassKid       new, to unlock at the Cathedral's tab from level 0, in Madrid and in London: two to four children in sailor suits
 The passengers and the drivers of the trams and carriages still wear the game's own clothes.
 

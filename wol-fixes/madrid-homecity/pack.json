@@ -15,7 +15,7 @@
  "options": [],
  "keys": [],
  "readme": "README.txt",
- "size": 26881940,
+ "size": 27130654,
  "edits": [
   "data/homecityspanish.xml",
   "data/homecityprops.xml",
@@ -24,8 +24,8 @@
   "data/stringtabley.xml"
  ],
  "hashes": {
-  "apply_fix.py": "f65b27ccb0ae3f9623b98a8c976376541727c3aa0a13cd39caa3586ece3341df",
-  "README.txt": "6af09d11fa0c1f9e273c5718d96f313f16b9a9b47bad921af9cafa239385bba1",
+  "apply_fix.py": "b0cc436b14201bd25b9719a022751be5eee0939bf880b26484f6126f6f1fe060",
+  "README.txt": "799982c77521dbd2a9af2f5fb72b0e5af78af83820410f7b6a126b70db5ea3a8",
   "files/art/homecity/WoL/Spanish/madrid_aviso.gr2": "935b1e684fb2a714336ccfa723151d23a128d8fe3fa670f2e7b575e73a6d1d2e",
   "files/art/homecity/WoL/Spanish/madrid_aviso_vaiven.gr2": "0e320009a57d42da8b75ab6a727a1d4150aa18d7fc325b9ea88028e50244ea5f",
   "files/art/homecity/WoL/Spanish/madrid_background.xml": "8ecc8b4f400fae143a8fff9ebe75021707f89b7ffe001d691cb9e3cfab126b19",
@@ -253,6 +253,12 @@
   "files/art/homecity/WoL/western/tram_horse_b.ddt": "d60cf2289225d4581f7767706c17d40ee983a359a81859d1c410fee87f055ad8",
   "files/art/homecity/WoL/western/tram_horse_idle.gr2": "8492452d3163c097493a305f679a8973f9011732b94b36997a1ca65932e8d7f2",
   "files/art/homecity/WoL/western/tram_horse_walk.gr2": "213d75b1c77cf69786ce51a4954f6b1a0bc96551ae223ccea719cc62c369d5ba",
+  "files/art/homecity/WoL/western/western_carry_food.gr2": "578202a06807ec8ef54076dac98c0081bba7155d0fc276c9b1d49bd47dc03dc2",
+  "files/art/homecity/WoL/western/western_carry_food.xml": "36124f55cd9cf6efbf8942597a7783da4a27b09dc89a9a53f274de488ee9ff33",
+  "files/art/homecity/WoL/western/western_carry_gold.gr2": "7a1f778d042fe8009496efa46d51a598dca753b8c99e078edcf8ebd3aafde85e",
+  "files/art/homecity/WoL/western/western_carry_gold.xml": "bd144e5cdbc4de8d84a2a39521c3ec4032738998c5519d9228ad0f39d2c865b8",
+  "files/art/homecity/WoL/western/western_carry_wood.gr2": "517370f3f5fec635dc5b5c0dc33f54a00b3297d3e2311a53eebbff0a25e41555",
+  "files/art/homecity/WoL/western/western_carry_wood.xml": "e95f5f2d036573a1a0a1ff202f0ee3821a569a0ebfb69504ae211193a083e971",
   "files/art/homecity/WoL/western/western_coachman.gr2": "accaedc45daa9845e227ce7309ff77e96febd805e8e0a8c925c6aad99eb468f9",
   "files/art/homecity/WoL/western/western_coachman.xml": "e22496a3a465670ba384ccd248f909169e8c2933a55d378863dfbf0116e2bb21",
   "files/art/homecity/WoL/western/western_coachman_drive.gr2": "84b494ff39f9f42752482386e96fedb094665f0e5743bb07fd5bea13b238ca70",

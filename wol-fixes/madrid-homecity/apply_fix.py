@@ -111,6 +111,10 @@ DRESSED = {
     "MiddleClassMale": (UNITS + "middle_class_male\\middle_class_male.xml", "western_gentleman"),
     "MiddleClassFemale": (UNITS + "middle_class_female\\middle_class_female.xml", "western_lady"),
     "TechGuy": (UNITS + "tech_guy\\tech_guy.xml", "western_scholar"),
+    # the worker again, in the place of the peasants who carry the crates of a shipment
+    "FoodCrate": (UNITS + "peasant_class_male\\worker_food.xml", "western_carry_food"),
+    "WoodCrate": (UNITS + "peasant_class_male\\worker_wood.xml", "western_carry_wood"),
+    "GoldCrate": (UNITS + "peasant_class_male\\worker_gold.xml", "western_carry_gold"),
 }
 # the new ones: (unit, model, script, fewest, most, speed, only for European cities)
 NEW_PEOPLE = (
