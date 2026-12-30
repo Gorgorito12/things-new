@@ -25,6 +25,9 @@ The modes of a case:
          play the rest. The state right after the load must be the one that was saved. By name too
   reload  like `restore`, but the host stays in the same program: it leaves the match and loads it, the guest starts afresh. By name too
 
+  replay  like `on`; then both leave and play the recording each of them made, the guest in a fresh program. It must end at the
+         moment the match did, with the same units and resources. By name too
+
 Cases live in tools/mptest_cases/<theme>.py, as a list CASES of Case(...) (see the class). Results: rea/mp-tests/<case>/<mode>/.
 A case that ends a match on purpose says so with `ends`. Exit code 1 when a run failed.
 """
@@ -613,6 +616,43 @@ def save_and_restore(run):
     load(run, saved, second)
 
 
+def replay(run):
+    """The match over and paused, each copy plays its own recording to the end, which must be the end of the match."""
+    ends = run.snaps[-1]
+
+    def one(copy, was):
+        folder = copy.profile().parent.parent / "Savegame"
+        leave(copy)
+        name = max(folder.glob("Record Game*.age3Yrec"), key=lambda p: p.stat().st_mtime).name
+        if copy is not run.copies[0]:
+            copy.close()
+            cfg = next(p for p in (copy.bed / "engine-ext" / "engine-ext.cfg", copy.bed / "Startup" / "wol.cfg") if p.is_file())
+            cfg.write_text(re.sub(r"(?m)^lanAutoStart.*$", "", cfg.read_text(encoding="utf-8")), encoding="utf-8")
+            copy.tb.launch(copy.bed)
+        copy.exec(f'enterRecordGameMode("{name}")')
+        end, last, since = time.time() + 90 + 1.5 * was["time"] / 1000, None, time.time()
+        while time.time() < end:
+            time.sleep(1)
+            now = copy.clock()
+            if now != last:
+                last, since = now, time.time()
+            elif now and time.time() - since > 6:
+                break
+        return copy.state()
+
+    states = both(run.copies, lambda c: one(c, ends[run.copies.index(c)]))
+    for copy, was, now in zip(run.copies, ends, states):
+        if now is None:
+            run.diffs.append(f"{copy.letter}: the recording did not play to its end (out of sync?)")
+            continue
+        print(f"  the recording of {copy.letter} stopped at {now['time']} ms; the match at {was['time']}", flush=True)
+        known = len(run.diffs)
+        # The game pays the experience of a match that is over, and the shipments it is worth, as the recording ends.
+        was, now = ({**s, "res": {k: v[:5] + v[7:] for k, v in s["res"].items()}} for s in (was, now))
+        run.compare_two(was, now)
+        run.diffs[known:] = [f"{copy.letter}, match / recording: {d}" for d in run.diffs[known:]]
+
+
 def load(run, saved, second, host=None):
     """Both into the saved match, which must be as it was."""
     run.loading = True
@@ -627,7 +667,8 @@ def load(run, saved, second, host=None):
         return
     for was, now, c in zip(saved, run.snaps[-1], run.copies):
         gone, new = set(was["units"]) - set(now["units"]), set(now["units"]) - set(was["units"])
-        if len(gone) + len(new) > 2 + len(was["units"]) // 20:
+        # in a fight units come and go while the match waits to be paused, so only a prompt look tells
+        if len(gone) + len(new) > 2 + len(was["units"]) // 20 and now["time"] - was["time"] < 5000:
             run.diffs.append(f"{c.letter}: after the load {len(gone)} units are missing and {len(new)} are new")
     run.snaps.pop()             # the case's own looks keep their places
     print(f"  saved at {second:.1f} s, loaded and compared at {run.copies[0].clock() / 1000:.1f} s", flush=True)
@@ -723,9 +764,11 @@ def snapshot(run, last=False, first=False):
     loaded = vars(run).get("loaded")
     if not (loaded and still(run, 1)):      # a match saved in a pause loads in it, and the order would end that pause
         a.exec("pause(1)")
-    end = time.time() + 12
+    end, again = time.time() + 12, time.time() + 3
     while time.time() < end and not still(run):
-        pass
+        if loaded and time.time() > again:  # it was paused after all, and the order above let it go on
+            a.exec("pause(1)")
+            again = time.time() + 3
     states = both(run.copies, lambda c: c.state())
     if None in states:
         run.oos = True
@@ -890,7 +933,7 @@ def prepare_case(case, mode, copies, me):
     both(copies, lambda c: (c.restore(), remove_packs(c)))  # the reverse of the order they go in: packs, then the data's edits
     op = 3 - me
     for c in copies:
-        on = mode in ("on", "swap", "again", "restore", "reload") or (mode == "mixed" and c.player == me)
+        on = mode in ("on", "swap", "again", "restore", "reload", "replay") or (mode == "mixed" and c.player == me)
         lines = [line for k, v in case.keys.items() for line in (v or k).split("\n")] if on else []
         lines += case.new_ui() or []
         # WoL's exe does not find its data without ignoreRegistryPath.
@@ -968,7 +1011,7 @@ def run_case(case, mode, pair):
     for c, row in zip(copies, [i for i, who in enumerate(case.seats) if who != "ai"]):
         c.player, c.host_ip = row + 1, copies[0].ip
     run = Run(case, mode, copies, folder)
-    started, error = time.time(), ""
+    started, error, seen = time.time(), "", None
     try:
         both(copies, lambda c: c.close())
         prepare_case(case, mode, copies, run.me)
@@ -983,6 +1026,9 @@ def run_case(case, mode, pair):
                 play(run, start=half)
         else:
             play(run)
+        if mode == "replay" and not run.oos and not run.diffs:
+            seen = judge(run)
+            replay(run)
         if mode == "again" and not run.oos and not run.diffs:
             rejoin(run)
             play(run)
@@ -990,9 +1036,9 @@ def run_case(case, mode, pair):
         error = f"{type(e).__name__}: {e}"
         (folder / "error.txt").write_text(traceback.format_exc(), encoding="utf-8")
     both(copies, lambda c: c.shot(folder / f"end-{c.letter}.png"))
-    keys = judge(run) if run.snaps and not error else {}  # some checks read the running games
+    keys = seen or (judge(run) if run.snaps and not error else {})  # some checks read the running games
     both(copies, lambda c: c.close())
-    if any(v[0] == "FAILED: no effect" for v in keys.values()):  # and some keys write their totals at exit
+    if not seen and any(v[0] == "FAILED: no effect" for v in keys.values()):  # and some keys write their totals at exit
         keys.update({k: v for k, v in judge(run).items() if keys[k][0] == "FAILED: no effect" and v[0] == "works"})
     for c in copies:
         (folder / f"log-{c.letter}.txt").write_text(c.log(), encoding="utf-8")
@@ -1193,7 +1239,7 @@ def results(argv):
     for case in cases.values():
         for key in case.keys:
             cells = []
-            for mode in (*case.modes, *(m for m in ("again", "restore", "reload") if (case.name, m) in runs)):
+            for mode in (*case.modes, *(m for m in ("again", "restore", "reload", "replay") if (case.name, m) in runs)):
                 r = runs.get((case.name, mode))
                 sync = "not run" if not r else ("error" if r["error"] else "OUT OF SYNC" if r["out of sync"] else
                                                 f"{len(r['diffs'])} differences" if r["diffs"] else "in sync")
@@ -1299,7 +1345,7 @@ def main(argv):
         sys.exit(1 if failed else 0)
     if argv[0] == "rejudge":
         for c in picked:
-            for mode in (*c.modes, "again", "restore", "reload"):
+            for mode in (*c.modes, "again", "restore", "reload", "replay"):
                 rejudge(c, mode)
         return
     if "--pairs" in argv:

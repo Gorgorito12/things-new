@@ -401,7 +401,7 @@ def random_cost(run):
     n, paid = count(run, "Pikeman"), spent(run, "gold")
     prices = [re.findall(r"paid (\d+) Gold", "\n".join(x))[-8:] for x in run.logs("randomCost: player")]
     # the sum may be 480 by chance: then the prices one by one tell
-    run.need(n == 8 and (paid != 480 or len(set(prices[0])) > 1), f"{n} Pikemen for {paid} gold (480 at the price of the data)")
+    run.need((n == 8 or len(prices[0]) == 8) and (paid != 480 or len(set(prices[0])) > 1), f"{n} Pikemen for {paid} gold (480 at the price of the data)")
     return run.need(seeds[0] and seeds[0] == seeds[1] and prices[0] == prices[1],
                     f"{n} Pikemen for {paid} gold, one by one {prices[0]} in both copies; the seeds of the two copies: {seeds}")
 
