@@ -1687,7 +1687,7 @@ enableTechRenameEffect [log]     the same key under WoL's name
   `techRenameEffect: player P: tech N (X), from tech M: name a -> b, rollover c -> d, long rollover
   e -> f (node …, NodeData … -> copy …)` per rename.
 - **Simulation:** no gameplay change: only string IDs differ. The effect does run inside the
-  simulation (tech activation), so give every player the same setting; multiplayer is not tested.
+  simulation (tech activation), so give every player the same setting.
 - **Status:** confirmed in single player. In WoL (2026-11-04), a test tech renamed `GreatWarButton` for
   player 1, and the button and its rollover changed. On the stock game (2026-10-29), memory showed the
   database's tech data, which other players see, unchanged, and only player 1's copy with the new IDs;
@@ -6040,7 +6040,7 @@ returningProjectile [log]
   - the key off with the pack's data: the control above; `dataLint` names the tag as read by a key that is off.
 - **Not tested:** a building as the target (the unit's building attack is another action, with a torch); an enemy
   standing between the landing point and the thrower (the engine can end a missed shot on an enemy unit it passes; in
-  the tests the way back, which starts on an enemy, was never ended that way); saved games; multiplayer.
+  the tests the way back, which starts on an enemy, was never ended that way); saved games.
 - **Played between two players** on 2026-12-30 (`combat-b-throw-and-cart`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
 
 #### groupKeepsPace
@@ -16354,7 +16354,7 @@ Tests (2026-11-26, a copy of WoL, single player, posted input only, the test sty
 | Our `dinput8.dll` beside WoL's own `UHC.dll` (`engine-ext\engine-ext.cfg`), Afghans | pass: `cultureUI: applied`, both hooks reached, style `me` |
 | The AI (a German AI, all the games above) | pass: no XS error; in the last game it went from 4 to 10 settlers in 120 s |
 | The resource icons | pass: the same colours as today in the four test styles (the test styles leave them out) |
-| Observer | not tested: an observer needs a second player in multiplayer (the host is slot 1) |
+| Observer | 2026-12-30, a match with two players and two observers, the key on but no culture textures installed: in step. What an observer sees with those textures is not tested |
 | 2026-11-27, Egyptians moved to `me` (WoLReal4, test styles, skirmish on a test map, a German AI): Egyptians, then the Great War at 40 s | pass: `style me`, then `style me, stage me_gw` (log; picture `_share\maston-20261129\C\cultureUI-egyptians-middle-east.png`) |
 | The next game, Ethiopians (`af`, no textures) | pass: today's look (`no style (style af has no texture)`); no XS error |
 
@@ -16370,7 +16370,7 @@ Tests (2026-11-26, a copy of WoL, single player, posted input only, the test sty
 | The game, normal interface | today's look, on purpose (picture 7) |
 | Menus and dialogs opened in a game | unchanged unless a texture of theirs has a variant (picture 8) |
 | Home city, deck builder, "View All Cards", tech tree | not applicable: their textures are `ui\home_city\...` and others, never the HUD's `ui\ingame` atlases; outside a game no style is active |
-| Observer | today's look, on purpose (WoL's rule); not run (multiplayer) |
+| Observer | today's look, on purpose (WoL's rule); not seen with the culture textures installed |
 
 **Sites checked:** every texture is looked up by name in one place (0x58E3EB), and every textured draw binds its
 texture by handle through one function (0x407D27, 56 callers: the UI drawable's draw 0x41E0E5 at 0x41E1D8, and the
@@ -17972,7 +17972,7 @@ stay at the ghost's angle.
   back down to −135°, −157.5°. Placed at −90°, the foundation and the finished building, 2500 HP, had −90°. With no line in
   `gamey.con`, Shift + wheel did not turn it. By console, a saved game loaded with the yaw, and argument 0 did nothing.
   With `NotRotateable` on the proto the ghost stayed at −180°. The obstruction turns too (2026-11-08): a `WOLTorp` turned 90°
-  did not fit where the unturned one did, and fitted where it overlapped. Not tested: multiplayer, recorded games.
+  did not fit where the unturned one did, and fitted where it overlapped. Not tested: recorded games, and turning it in a match between two players.
 
 ### A big huge button on any building
 

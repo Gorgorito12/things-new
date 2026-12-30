@@ -102,6 +102,7 @@ class Case:
     age: int = 0
     rules: int = 0          # lanAutoStart host rules=N (7 King of the Hill)
     ends: bool = False
+    over: bool = False  # the match may be won before `secs`
     lobby: object = None    # function(run), with both in the lobby and before anybody is ready
     bare: bool = False      # no Town Center of ours at 0.23, 0.23 (player 1) and 0.77, 0.77 (player 2)
     cards: dict = dataclasses.field(default_factory=dict)  # {"me": [techs of the deck], "op": [...]}, of level 10 or less;
@@ -514,7 +515,7 @@ class Run:
         # Late in a large match the game cuts its steps in pieces of about 14 ms, and a pause can catch the two copies one
         # piece apart, with the clocks equal or not: what moves is then some centimetres away, what is gathered a little less.
         # Seen in Levant from minute 17 with none of our keys on, no larger 8 minutes later; a match that breaks runs apart.
-        late = t > 900
+        late = t > (900 if len(self.copies) < 3 else 420)  # four copies on one PC come to it at 7 and a half minutes
         slack = 5 if late or apart else 0
         for uid in sorted(set(a["units"]) | set(b["units"])):
             x, y = a["units"].get(uid), b["units"].get(uid)
@@ -832,8 +833,8 @@ def snapshot(run, last=False, first=False):
         return False
     known = len(run.diffs)
     run.compare(states)
-    if len(run.diffs) > known and len({s["time"] for s in states}) == 1:
-        # Read in the middle of a step? A real difference is still there a moment later.
+    if len(run.diffs) > known:
+        # Read in the middle of a step, or while one copy was still catching up? A real difference is there a moment later too.
         a.exec("pause(0)")
         time.sleep(2)
         a.exec("pause(1)")
@@ -921,6 +922,8 @@ def play(run, start=0, stop=None):
                 return
             if clocks != last:
                 last, stuck = clocks, time.time()
+            elif case.over and run.snaps and time.time() - stuck > 20:
+                return  # one side has won: the clocks stand and the match is judged as it was at the last look
             elif time.time() - stuck > 60:
                 raise RuntimeError(f"the clocks stood at {clocks} for 60 s")
             if min(clocks) >= at * 1000:
@@ -1153,7 +1156,7 @@ def rejudge(case, mode):
     for state in (s for pair in states for s in pair):
         for part in ("units", "res", "pop", "techs"):  # the first look has the units and the resources alone
             state[part] = {int(k): v for k, v in state.get(part, {}).items()}
-    run = Run(case, mode, [Finished(folder, "A", 1), Finished(folder, "B", 2)], folder)
+    run = Run(case, mode, [Finished(folder, "ABCD"[k], k + 1) for k in range(len(states[0]))], folder)
     run.first, *run.snaps = states
     samples = folder / "samples.pickle"
     if samples.exists():

@@ -182,7 +182,7 @@ CASES = [
          civs=("British", "French"),
          orders=[(4, "both", ["fog()", "blackmap()"]), *every(8, 60, LONG, "both", GROW), *every(14, 25, LONG, "both", sweep)],
          note="Every performance key at once where the 30 MB of models crashed the game: five players, the whole map shown, both cameras all over it."),
-    Case("long-2v2", {"everything": lines()}, armies(), {"everything": together}, packs=packs(), data=titles, modes=("on",), secs=BATTLE, bare=True,
+    Case("long-2v2", {"everything": lines()}, armies(), {"everything": together}, packs=packs(), data=titles, modes=("on",), secs=BATTLE, bare=True, over=True,
          snaps=tuple(range(30, BATTLE, 30)), seats=("me", "op", "p3", "p4"), teams=(1, 2, 1, 2), civs=("British", "French", "Germans", "Spanish"),
          orders=[*every(6, 45, BATTLE, "all", ARMY), *every(10, 30, BATTLE, "all", attack), *every(14, 60, BATTLE, "all", gather)],
          note="Four people. Needs two pairs: --pair 2,3."),

@@ -567,7 +567,8 @@ def bounties_map():
     f.put("op", "Barracks", 1, -31, 40)
     f.effect(1, "Grant Resources", PlayerID="{op}", ResName="gold", Amount=600)
     mill = f.put("me", "Mill", 1, -10, 80)
-    f.put("op", "gwMustardGas", 1, -10, 85)
+    gas = f.put("op", "gwMustardGas", 1, -10, 90)
+    f.effect(3, "Unit Work", SrcObject=gas, DstObject=f"{mill}.0")  # some seeds put it too far away to attack by itself
     farmers = f.put("me", "Settler", 4, -10, 60)
     f.effect(16, "Unit Work", SrcObject=farmers, DstObject=f"{mill}.0")
     return f.specs

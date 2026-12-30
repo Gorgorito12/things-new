@@ -323,7 +323,9 @@ def shared_files(found, touched):
             continue
         whole = {rel.lower() for rel, was in json.loads(orig.read_text(encoding="utf-8")).get("targets", {}).items() if was}
         for other, files in touched.items():
-            for rel in sorted(files & whole) if other != name else []:
+            if other == name or other in p.requires_applied or name in found[other].requires_applied:
+                continue  # one goes on top of the other: `requires_applied` gives the order
+            for rel in sorted(files & whole):
                 for q, field in ((p, "replaces_whole_files"), (found[other], "edits")):
                     if rel not in {x.lower() for x in q.meta.get(field, [])}:
                         out.append(f"pack {q.name}: {rel} is replaced whole by {name} and changed by {other}: list it in \"{field}\"")
