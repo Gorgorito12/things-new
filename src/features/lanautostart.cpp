@@ -3,6 +3,8 @@
 //
 //   lanAutoStart                 the action comes from the game's command line (below); nothing without one
 //   lanAutoStart host [rules=N]  host a LAN game, with that Game Rules entry (0 = the first)
+//   lanAutoStart host restore=<file>  host a saved match of the Savegame folder (tools/mptest.py): the last entry of the
+//                                dialog's map list ([dlg+1C0h]) with the file's name at [dlg+1C4h], as its file browser leaves it
 //   lanAutoStart join <address>  join the game hosted at <address> (Direct IP)
 //
 // On the command line, `+uhcLanHost` hosts and `uhcLanJoin="<address>"` joins, the syntax of the stock
@@ -102,6 +104,7 @@ int g_joins = 0;
 ULONGLONG g_firstJoin = 0;
 // The host's Game Rules entry; -1 leaves the game's own choice.
 std::int32_t g_rules = -1;
+std::wstring g_restore;  // the saved match to host
 
 template <typename T>
 T Read(const void* base, std::uint32_t offset) {
@@ -236,6 +239,19 @@ void* Dropdown(void* dialog, std::uint32_t offset) {
 // Picks the host's Game Rules the way the dialog's own fill picks its first entry (0x5C36AE(index, 0)). The Game
 // Type is left as the game opens it (Supremacy); its Deathmatch would force and hide the rules.
 void SelectHostOptions(void* dialog) {
+  if (!g_restore.empty()) {
+    void* maps = Dropdown(dialog, 0x168);
+    const std::int32_t entry = Read<std::int32_t>(dialog, 0x1C0);
+    if (maps == nullptr || entry < 0) {
+      Log(L"lanAutoStart: the map list has no entry for a saved match");
+    } else {
+      auto* name = reinterpret_cast<BString*>(static_cast<char*>(dialog) + 0x1C4);
+      kBStringFree(name, nullptr);
+      kBStringFromWide(name, nullptr, g_restore.c_str());
+      kDropdownSelect(maps, nullptr, entry, 0);
+      Log(L"lanAutoStart: the saved match %ls, entry %d of the map list", g_restore.c_str(), entry);
+    }
+  }
   if (g_rules >= 0) {
     void* rules = Dropdown(dialog, 0x190);
     if (rules == nullptr || g_rules >= kRulesEntries) {
@@ -556,7 +572,9 @@ Outcome ApplyLanAutoStart(const Config& config) {
         const std::string& word = (*args)[i];
         const std::wstring value(word.begin() + (word.find('=') == std::string::npos ? word.size() : word.find('=') + 1),
                                  word.end());
-        if (_strnicmp(word.c_str(), "rules=", 6) == 0) {
+        if (_strnicmp(word.c_str(), "restore=", 8) == 0) {
+          g_restore.assign(word.begin() + 8, word.end());
+        } else if (_strnicmp(word.c_str(), "rules=", 6) == 0) {
           // uhcLanRules on the command line wins over the cfg's rules=N.
           if (g_rules < 0) {
             g_rules = ParseIndex(value);

@@ -528,8 +528,8 @@ def shielded(run):
     run.need(a and a == b, f"{len(a)} and {len(b)} shared hits in the two logs")
     wagon, envoy = lost(run, "CoveredWagon", "me")[0], lost(run, "Envoy", "me", full=2000)[0]
     own, paid = sum(x for x, _ in a), sum(y for _, y in a)
-    text = run.need(all(abs(y / (x + y) - .25) < .01 for x, y in a) and abs(wagon - own) < 1 and envoy > paid - 1,
-                    f"{len(a)} hits of the Outpost shared: {own:.1f} to the wagon (it lost {wagon:.1f}), {paid:.1f} to its protector, a quarter of each")
+    text = run.need(all(abs(y / (x + y) - .25) < .01 for x, y in a) and wagon > own - 1 and envoy > paid - 1,
+                    f"{len(a)} hits of the Outpost shared: {own:.1f} to the wagon (it lost {wagon:.1f}, also out of the 14 m), {paid:.1f} to its protector, a quarter of each")
     return f"{text}; {hook(run, 'shieldAuras scan (0x9D0443)')}"
 
 

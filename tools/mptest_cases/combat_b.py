@@ -3,6 +3,7 @@
 Orders are the ones a player gives: units selected by console, the pointer put on the target with a posted message (never the
 real mouse) and uiWorkAtPointer, which is the right click. What mptest's state lacks (a path, a crate's wood, the projectiles
 of a moment) is read from the game's memory by functions among the orders, and kept in run.seen."""
+import re
 import ctypes
 import math
 import struct
@@ -56,7 +57,7 @@ def hooked(run, pattern, text):
 
 def same_lines(run, key, pattern, ordered=True):
     """The lines a key logs for its decisions of the simulation, which must be the same ones in both copies."""
-    a, b = [[line[line.index(key):].rstrip() for line in lines] for lines in run.logs(f"{key}:.*(?:{pattern})")]
+    a, b = [[re.sub(r" \([0-9]+ so far\)", "", line[line.index(key):]).rstrip() for line in lines] for lines in run.logs(f"{key}:.*(?:{pattern})")]
     if not ordered:
         a, b = sorted(a), sorted(b)
     run.need(a and b, f"{key}: {len(a)} and {len(b)} lines of what it did")
@@ -512,7 +513,10 @@ def boomerangs(run, copy):
 
 def came_back(run):
     flights, back = seen(run)["flights"]
-    text = run.need(back > 0, f"{flights} boomerangs in the air in 7 s, {back} of them on the way back")
+    # the wagon may be dead before the look at the air: then the catches in both logs tell
+    caught = [len(lines) for lines in run.logs("caught its projectile")]
+    text = run.need(back > 0 or min(caught) > 0,
+                    f"{flights} boomerangs in the air in 7 s, {back} of them on the way back; {caught} catches in the logs")
     return f"{text}; {run.reached('returningProjectile launch creation')}"
 
 

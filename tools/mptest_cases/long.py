@@ -126,18 +126,27 @@ def armies():
     return specs
 
 
+def titles(d):
+    d.write("engine-ext/ageuptitles.xml", '<AgeUpTitles>\r\n  <Title age="1" civs="British" text="Appoint a Prime Minister"/>\r\n</AgeUpTitles>\r\n')
+
+
+def arizona(d):
+    titles(d)
+    runpy.run_path(str(HERE / "packs.py"))["observer_map"](d)
+
+
 ARMY = ['uiFindType("Barracks")', 'trainInSelected("Pikeman", 5)', 'uiFindType("TownCenter")', 'trainInSelected("Settler", 5)']
 CASES = [
-    Case("long-ai", {"everything": lines()}, "carolina", {"everything": together}, packs=packs(), modes=("on",), secs=LONG,
+    Case("long-ai", {"everything": lines()}, "carolina", {"everything": together}, packs=packs(), data=titles, modes=("on",), secs=LONG,
          snaps=tuple(range(60, LONG, 60)), seats=("me", "ai", "op"), teams=(1, 2, 1), civs=("British", "French", "French"),
          orders=[*every(5, 60, LONG, "both", GROW), *every(12, 120, LONG, "both", gather), *every(240, 120, LONG, "both", attack)],
          note="The computer grows, ages up and attacks two players who gather, train and answer."),
-    Case("long-2v2", {"everything": lines()}, armies(), {"everything": together}, packs=packs(), modes=("on",), secs=BATTLE, bare=True,
+    Case("long-2v2", {"everything": lines()}, armies(), {"everything": together}, packs=packs(), data=titles, modes=("on",), secs=BATTLE, bare=True,
          snaps=tuple(range(30, BATTLE, 30)), seats=("me", "op", "p3", "p4"), teams=(1, 2, 1, 2), civs=("British", "French", "Germans", "Spanish"),
          orders=[*every(6, 45, BATTLE, "all", ARMY), *every(10, 30, BATTLE, "all", attack), *every(14, 60, BATTLE, "all", gather)],
          note="Four people. Needs two pairs: --pair 2,3."),
     Case("long-observers", {"everything": lines()}, "ESOC_Arizona", {"everything": together}, packs=packs(), modes=("on",), secs=BATTLE,
-         data=runpy.run_path(str(HERE / "packs.py"))["observer_map"], snaps=tuple(range(30, BATTLE, 30)), seats=("me", "op", "obs", "obs2"), teams=(1, 2, 3, 3),
+         data=arizona, snaps=tuple(range(30, BATTLE, 30)), seats=("me", "op", "obs", "obs2"), teams=(1, 2, 3, 3),
          civs=("British", "French"), orders=[*every(5, 60, BATTLE, "both", GROW), *every(12, 90, BATTLE, "both", gather)],
          note="Two people play and two observe. Needs two pairs: --pair 2,3."),
 ]

@@ -541,4 +541,10 @@ CASES = [
          secs=34, snaps=(8,), setup="uhc", modes=("mixed", "on"),
          orders=[(5, "me", ["uiLookAtAndSelectUnit({id:WOLMonkKorean})"]),
                  (11, "me", ["uhcSelectFattened()", ("wait", 0.5), "uiLookAtUnit({id:Settler})", ("wait", 0.3), pointer, "uiWorkAtPointer"])]),
+    # Beside WoL's DLL their commands need InstallUiSyscallHook: the other syscall sites are WoL's.
+    Case("economy-fattened-ext", {"selectFattened": "selectFattened log"}, DISPLAY_UHC, {"selectFattened": selects_the_fat_ones},
+         secs=20, modes=("mixed", "on"), orders=[(11, "me", ["uhcSelectFattened()", ("wait", 0.5), "uiLookAtUnit({id:Settler})", ("wait", 0.3),
+                                                            pointer, "uiWorkAtPointer"])]),
+    Case("economy-nursery-ext", {"nurseryFactor": "nurseryFactor log"}, MARKET, {"nurseryFactor": sells_twice}, data=market_data, secs=40,
+         orders=[(14, "me", SELL), (18, "me", SELL), (22, "me", SELL)]),
 ]

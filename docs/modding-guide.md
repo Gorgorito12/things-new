@@ -1267,8 +1267,9 @@ selectionLimit N
 - **Log:** `selectionLimit: a selection holds up to N units (stock 50)` (`; above 75 not tested`
   for larger values); `selectionLimit: needs a number from 1 to 200` for a bad value (not
   applied).
-- **Simulation:** no: it only changes what the local player can select. Players may set it
-  differently.
+- **Simulation:** yes. The number is also the size of the groups that an order makes, and an order runs on every
+  machine: every player needs the same number. Seen on 2026-12-30 between two players: with 75 in one and 50 in the
+  other, one order to 70 Hussars put the match out of sync; with 75 in both it did not.
 - **Status:** confirmed (single player, on WoL): with 75, a box over 78 Pikemen selected 75; without the
   key, 50.
 
@@ -3520,8 +3521,10 @@ room above 100 % grows. [Full video (MP4)](media/overhealHitpointBars-maxonly-wo
     damage-state visuals, the AutoRepairUnit command check (moot for infantry and cavalry), and the
     HP shown in tech and card rollovers;
   - whether the multi-selection stack buttons draw their own HP bars was not established.
-- **Simulation:** no. Only display code is hooked (floating bars, the selection's group, three HP
-  texts, the portrait bar, the stat row); every game rule reads the real max. Players may set it differently. A new marker name
+- **Simulation:** yes, since 2026-12-22: a `Hitpoints` tech on a marked unit applies to its `InitialHitpoints`, so the hit
+  points it leaves are others (between two players on 2026-12-30, +50 % on a unit of 200: 300 with the key, 320 without it).
+  Every player needs the same line. The rest is display: the floating bars, the selection's group, three HP texts, the portrait
+  bar and the stat row; every game rule reads the real max. A new marker name
   adds a unit type, which changes the unit type count: load saved games and replays with the same
   cfg.
 - **Status:** confirmed in single player.
@@ -9178,8 +9181,9 @@ nurseryFactor [log]
   such a shipment after a load shipped nothing and took no factor).
 - **Beside WoL's DLL** (our `dinput8.dll`, since 2026-11-30): applied, `FreeHomeCityUnitByNurseryFactor` too. Until then
   the key was not applied there: the shared Player subtype checked the whole caller of the player Data apply, whose call
-  WoL's DLL points at its own wrapper (that wrapper runs the stock function first, so the subtype still arrives). As
-  before, `<NurseryFactorCommand>` buttons need the UI syscall sites, which WoL's DLL holds: there are none beside it.
+  WoL's DLL points at its own wrapper (that wrapper runs the stock function first, so the subtype still arrives). The
+  `<NurseryFactorCommand>` buttons work there since 2026-12-30 (two players, each side in turn: 4 crates from three orders
+  of 2, the third refused for lack of factor); until then the key asked for a site that WoL's DLL holds.
   Tested in `C:\AoE3-UHC-WoLReal5` (WoL's `uhc.dll` `c070d138`, a Spanish skirmish on a test map, 7 `SpanishHouse` given
   `<NurseryFactorInitial>1`): a tech with `FreeHomeCityUnitByNurseryFactor` Hussar, `consume='none'`, brought 7 Hussars
   (`7 factor(s) from 7 unit(s)`).
@@ -11767,7 +11771,9 @@ randomCost [log]
   and the tag is ignored: `randomCost: proto 295: <RandomCost resourcetype="Gold">: min 90 is above max 40, tag ignored`.
   `dataLint` knows the tag; with the key off it reports it as read by `randomCost`, which is off.
 - **Off:** the tag is ignored and the unit costs its `<Cost>`.
-- **Multiplayer:** the price is in the simulation: every player needs the same setting and data. Not tested.
+- **Multiplayer:** the price is in the simulation: every player needs the same setting and data. Fixed on 2026-12-30: with
+  an older DLL the match went out of sync at the first purchase when one player had already played a match since
+  opening the game and the other had not.
 - **Log:** `randomCost: <RandomCost> is read; ...`, `hook reached: randomCost cost getter (0x480B5B)`, `... payment
   (0x9EB053)`, `... entry cost (0x9EB291)`, `... refund, cancel (0x9EB43E)`. With `log`: each tag read
   (`randomCost: proto 3356: Gold from 40 to 90`), `randomCost: new game: seed 7DC8504D` or `randomCost: loaded: seed
@@ -15869,9 +15875,10 @@ in the first minute to 14,200 in the eighth (8 players, all their villagers, tri
 selectFattened [gadget <name>]... [log]
 ```
 
-- **Beside WoL's own `uhc.dll`: FAILED** (2026-11-27, our `dinput8.dll`): the command is a UI syscall, and `AddSyscall`
-  needs the site `SyscallAi` 0x7294F4, which WoL's DLL holds (as for `kbUnitSyscalls`). It works with our `UHC.dll` in
-  place of WoL's.
+- **Beside WoL's own `uhc.dll`: works** (2026-12-30, our `dinput8.dll`, in a multiplayer match on this PC: 5 of 5 fattened
+  goats selected and none of the 2 thin sheep, with the key in both games and in one alone). Until then the key FAILED
+  there: it asked for the site `SyscallAi` 0x7294F4, which WoL's DLL holds; its command only needs the interface's site
+  0x5395DA, which is free.
 - **The request (WoL #106):** a player asked for a button that selects only the livestock that has reached its maximum
   food: with the Middle East civs and the Spanish immigrants, livestock matters more.
 - **Effect:** the command `uhcSelectFattened` (a button's or a hotkey's `<command>`) selects every herdable (unit type
@@ -18128,8 +18135,8 @@ the code. Saved games were tested only where a section says so.
   already, and it is the safe rule for every key.
 - **Keys that may differ between players,** because they change only what the local player sees or
   which keys work, or only what the log says: `ignoreRegistryPath`, `bufferedFileReads`, `fastVertexFill`, `rendererOption`, `multipleInstances`, `compatMode`,
-  `selectionLimit`, `customHotkeyContexts`, `twoScoutCivs`, `bigButtonCivs`, `noBigButtonBlds`,
-  `customRevolutionBanners`, `overhealHitpointBars`, `showGatherRate`, `abilitySlots`,
+  `customHotkeyContexts`, `twoScoutCivs`, `bigButtonCivs`, `noBigButtonBlds`,
+  `customRevolutionBanners`, `showGatherRate`, `abilitySlots`,
   `wonderPanelSkipAuras`, `explorerUnits`, `nativePreview`, `displayedRange`, `steadyHitpointBars`, `healHitpointBars`, `politicianPlacesFix`, `xsErrorLog`, `dataLint`,
   `dodgeSoundSet`, `criticalSoundSet`, `broadsideSoundSet`, `quickArrivalCards`, `inventoryBars`, `attackTypeIcons`,
   `minUIStats`, `homeCityRename`, `editorSearch`, `techGadgets`, `cultureUI`, `incomeRates`, and from the bug fixes `multiplierDecimals`,

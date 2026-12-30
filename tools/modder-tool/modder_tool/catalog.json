@@ -952,14 +952,14 @@
    "key": "selectionLimit",
    "group": "Population, decks and limits",
    "summary": "One selection holds up to this many units (1 to 200; stock 50).",
-   "description": "One selection holds up to this many units (1 to 200; stock 50). Local only.",
+   "description": "One selection holds up to this many units (1 to 200; stock 50). It is also the size of the groups an order makes: every player needs the same number.",
    "example": [
     "75"
    ],
    "recommended": false,
    "recommended_args": null,
    "dinput8_only": false,
-   "simulation": false,
+   "simulation": true,
    "guide": "modding-guide.md#selectionlimit",
    "perf": "",
    "needs": [],
@@ -1446,14 +1446,14 @@
    "key": "overhealHitpointBars",
    "group": "Healing and hit points",
    "summary": "Units whose proto lists this unit type (a new marker, a stock type or a proto name; several may be listed) show InitialHitpoints as 100 % of their HP, not MaxHitpoints...",
-   "description": "Units whose proto lists this unit type (a new marker, a stock type or a proto name; several may be listed) show InitialHitpoints as 100 % of their HP, not MaxHitpoints: a fresh unit has a full bar and 150/150, and a unit healed above it (MaxHitpoints 165) a full bar and 165/150. For a mod whose MaxHitpoints is above InitialHitpoints (overheal). The floating bars, the selection group bar, Group Health and the HP texts change; healing, AI and triggers still use MaxHitpoints, so it does not change the simulation and players may set it differently. The name is registered as a new abstract unit type if the data does not define it. Add \"log\" to log the first unit of each proto it applies to. Add \"segment\" to show the HP above 100 % Overwatch style: an orange segment over the right end of the full floating bar and an orange HP text in the unit panel; \"segment=RRGGBB\" picks another colour (hex). With \"segment\", the bar under the portrait shows it too: orange when art\\ui\\uhc\\health_overheal.ddt (from the release zip) is in the game folder, else the game's yellow bar texture; \"bar=<texture>\" picks another. Add \"stat\" for an \"Overheal 15/15\" row in the unit information panel; \"stat=<Label>\" names it (one word, \"_\" for a space) or takes a string table ID (\"stat=90001\"). With this key, the tech Data subtype MaxHPOnly changes only MaxHitpoints: the units keep their HP, and the room above InitialHitpoints grows. The stock subtype Hitpoints raises HP and InitialHitpoints too.",
+   "description": "Units whose proto lists this unit type (a new marker, a stock type or a proto name; several may be listed) show InitialHitpoints as 100 % of their HP, not MaxHitpoints: a fresh unit has a full bar and 150/150, and a unit healed above it (MaxHitpoints 165) a full bar and 165/150. For a mod whose MaxHitpoints is above InitialHitpoints (overheal). The floating bars, the selection group bar, Group Health and the HP texts change; healing, AI and triggers still use MaxHitpoints. A Hitpoints tech applies to InitialHitpoints, so every player needs the same line. The name is registered as a new abstract unit type if the data does not define it. Add \"log\" to log the first unit of each proto it applies to. Add \"segment\" to show the HP above 100 % Overwatch style: an orange segment over the right end of the full floating bar and an orange HP text in the unit panel; \"segment=RRGGBB\" picks another colour (hex). With \"segment\", the bar under the portrait shows it too: orange when art\\ui\\uhc\\health_overheal.ddt (from the release zip) is in the game folder, else the game's yellow bar texture; \"bar=<texture>\" picks another. Add \"stat\" for an \"Overheal 15/15\" row in the unit information panel; \"stat=<Label>\" names it (one word, \"_\" for a space) or takes a string table ID (\"stat=90001\"). With this key, the tech Data subtype MaxHPOnly changes only MaxHitpoints: the units keep their HP, and the room above InitialHitpoints grows. The stock subtype Hitpoints raises HP and InitialHitpoints too.",
    "example": [
     "AbstractOverheal"
    ],
    "recommended": false,
    "recommended_args": null,
    "dinput8_only": false,
-   "simulation": false,
+   "simulation": true,
    "guide": "modding-guide.md#overhealhitpointbars",
    "perf": "",
    "needs": [

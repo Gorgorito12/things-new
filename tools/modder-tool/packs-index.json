@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "891dceb0b6a9bf66c572b5ec04365d090565cc17fe11de8040577ac2eedff996"
+  "sha256": "71f885f830a9746fe76d90dca62a8160ee0ac46d645a42d0169337f7aca29843"
  },
  "packs": {
   "_common": {
@@ -143,7 +143,7 @@
   },
   "mapuche": {
    "path": "wol-fixes/mapuche/pack.json",
-   "sha256": "49cfa194f24e5a39e0788ec18901c43ac756421663c5e927fd324c0d05a5f354"
+   "sha256": "085679b8888c0a12e27d86ae9e9fe584d6d8d7ef8776eb0505eae77f496d6038"
   },
   "me-herdables": {
    "path": "wol-fixes/me-herdables/pack.json",
@@ -187,11 +187,11 @@
   },
   "select-fattened": {
    "path": "wol-fixes/select-fattened/pack.json",
-   "sha256": "197adffaee6448e3ea1b17a3c2a1e5827c06332f9aa46a1b704ddd3b298bc97a"
+   "sha256": "5a31352075bf492be2dd7a0b3c4b76b9163706fc1cdbd0e04a48d8ab56dcfdc2"
   },
   "shoulder-rockets": {
    "path": "wol-fixes/shoulder-rockets/pack.json",
-   "sha256": "4659f89e818c1e4a2dd1e9a2121317d88380428c93b135e6bd899e0ff844073e"
+   "sha256": "5331afe88473feafa7fa84e6699500a4c0b4402c29e95e08358b14f9266984fa"
   },
   "slinger-anims": {
    "path": "wol-fixes/slinger-anims/pack.json",

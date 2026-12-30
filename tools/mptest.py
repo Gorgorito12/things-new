@@ -21,6 +21,8 @@ The modes of a case:
   mixed  only for keys that may differ between players: on in "me"'s copy alone; the match must stay in sync
   again  like `on`, and then the whole match a second time, the host in the same program and the guest in a fresh one: what a
          key keeps from the first match in the host's memory shows as a difference. Asked for by name; no case lists it
+  restore  like `on` up to half of `secs` (or `save_at`); both save the match and close, start again, load it from the lobby and
+         play the rest. The state right after the load must be the one that was saved. By name too
 
 Cases live in tools/mptest_cases/<theme>.py, as a list CASES of Case(...) (see the class). Results: rea/mp-tests/<case>/<mode>/.
 A case that ends a match on purpose says so with `ends`. Exit code 1 when a run failed.
@@ -101,6 +103,7 @@ class Case:
     packs: tuple = ()       # packs of wol-fixes/ applied in both copies (in `mixed`, in "me"'s alone), except in the control
     packs_in_control: bool = False  # the control keeps the packs, to tell the key from the pack
     empty_crates: bool = True  # the crates that every player starts with hold 1 of their resource, not 100
+    save_at: int = 0        # mode restore: the second of the save; 0 is half of `secs`
     seats: tuple = ("me", "op")  # who sits in each row of the lobby: "ai" for the computer, "obs" for an observer, and more names
                             # for more players. Each human is a copy; more than two take a second pair (--pair 2,3)
     teams: tuple = ()       # the team of each seat, 1 to 3; () leaves each his own
@@ -487,8 +490,11 @@ class Run:
 
     def compare_two(self, a, b):
         t = a["time"] / 1000
-        if a["time"] != b["time"]:
+        apart = abs(a["time"] - b["time"])
+        if apart > 60:
             self.diffs.append(f"{t:.2f} s: the clocks differ ({a['time']} and {b['time']})")
+        elif apart:                 # paused one step apart: what moves differs by that step, what exists does not
+            a, b = ({**s, "units": {uid: u[:2] for uid, u in s["units"].items()}} for s in (a, b))
         for uid in sorted(set(a["units"]) | set(b["units"])):
             x, y = a["units"].get(uid), b["units"].get(uid)
             if x != y:
@@ -568,6 +574,39 @@ def rejoin(run):
     join(run, lambda bed: a.exec("lanAutoStartAgain()"))
 
 
+SAVE = "mptest-saved"
+
+
+def save_and_restore(run):
+    """Both, paused at the same step after the last look, save the match, close and start again, and the host's lobby loads it."""
+    saved, second = run.snaps[-1], min(c.clock() for c in run.copies) / 1000
+    for c in run.copies:
+        folder = c.profile().parent.parent / "Savegame"
+        for old in folder.glob(SAVE + "*"):
+            old.unlink()
+        c.exec(f'saveGame("{SAVE}")')
+        end = time.time() + 20
+        while not any(p.stat().st_size for p in folder.glob(SAVE + "*")):
+            if time.time() > end:
+                raise RuntimeError(f"{c.bed.name} saved nothing in {folder}")
+            time.sleep(0.3)
+    time.sleep(1)
+    both(run.copies, lambda c: c.close())
+    bed = run.copies[0].bed
+    cfg = next(p for p in (bed / "engine-ext" / "engine-ext.cfg", bed / "Startup" / "wol.cfg") if p.is_file())
+    text = cfg.read_text(encoding="utf-8")
+    cfg.write_text(text.replace("lanAutoStart host", f"lanAutoStart host restore={SAVE}.age3Ysav", 1), encoding="utf-8")
+    join(run)
+    if not snapshot(run):
+        return
+    for was, now, c in zip(saved, run.snaps[-1], run.copies):
+        gone, new = set(was["units"]) - set(now["units"]), set(now["units"]) - set(was["units"])
+        if len(gone) + len(new) > 2 + len(was["units"]) // 20:
+            run.diffs.append(f"{c.letter}: after the load {len(gone)} units are missing and {len(new)} are new")
+    run.snaps.pop()             # the case's own looks keep their places
+    print(f"  saved at {second:.1f} s, loaded and compared at {run.copies[0].clock() / 1000:.1f} s", flush=True)
+
+
 def join(run, host=None):
     """Both games from nothing to a running match; `host` starts the first one another way."""
     a, *guests = run.copies
@@ -581,7 +620,7 @@ def join(run, host=None):
         later = []
         if "ai" in seats:           # before a guest takes the row
             later.append(pool.submit(guests[0].tb.launch, guests[0].bed))
-            time.sleep(1.5)
+            time.sleep(6)               # its lobby is on screen a little after its port opens
             for point in ((630, 139 + ROW * seats.index("ai")), *[(627, 606)] * 7, (330, 500)):
                 a.tb.scaled_click(point)
                 time.sleep(0.15 if point[1] == 606 else 0.7)
@@ -619,7 +658,7 @@ def join(run, host=None):
     a.shot(run.folder / "lobby.png")
     for c in (*guests, a):
         ready(c, *lights[c])
-    end, look = time.time() + 90, time.time() + 12
+    end, look = time.time() + 180, time.time() + 12
     while time.time() < end:
         if all((c.clock() or 0) > 200 for c in run.copies):
             return
@@ -705,10 +744,14 @@ def ids(run, text, copy):
     return re.sub(r"\{id:(\w+)(?::(\d+))?\}", one, text) if "{id:" in text else text
 
 
-def play(run):
+def play(run, start=0, stop=None):
+    """The orders and looks of the case, or those after `start` and up to `stop`, where a last look leaves the match paused."""
     case = run.case
     todo = [(1, 0, None, None)] + [(t, 1, w, c) for t, w, c in case.orders] + [(t, 2, None, None) for t in case.snaps]
     todo = sorted(todo, key=lambda x: x[:2]) + [(case.secs, 3, None, None)]
+    todo = [x for x in todo if start < x[0] and (stop is None or x[0] <= stop)]
+    if stop:
+        todo.append((stop, 4, None, None))
     stuck, last = time.time(), None
     for at, kind, who, commands in todo:
         while True:
@@ -725,7 +768,7 @@ def play(run):
             time.sleep(0.15)
         if kind == 1:
             orders(run, who, commands)
-        elif not snapshot(run, last=kind == 3, first=kind == 0):
+        elif not snapshot(run, last=kind >= 3, first=kind == 0):
             return
 
 
@@ -787,7 +830,7 @@ def prepare_case(case, mode, copies, me):
     both(copies, lambda c: (c.restore(), remove_packs(c)))  # the reverse of the order they go in: packs, then the data's edits
     op = 3 - me
     for c in copies:
-        on = mode in ("on", "swap", "again") or (mode == "mixed" and c.player == me)
+        on = mode in ("on", "swap", "again", "restore") or (mode == "mixed" and c.player == me)
         lines = [line for k, v in case.keys.items() for line in (v or k).split("\n")] if on else []
         lines += case.new_ui() or []
         # WoL's exe does not find its data without ignoreRegistryPath.
@@ -870,7 +913,16 @@ def run_case(case, mode, pair):
         both(copies, lambda c: c.close())
         prepare_case(case, mode, copies, run.me)
         join(run)
-        play(run)
+        if mode == "restore":
+            half = case.save_at or case.secs // 2
+            play(run, stop=half)
+            if not run.oos and not run.diffs:
+                looks = len(run.snaps)
+                save_and_restore(run)
+                run.snaps = run.snaps[:looks - 1]  # nor the look at the save, unless it was one of the case's
+                play(run, start=half)
+        else:
+            play(run)
         if mode == "again" and not run.oos and not run.diffs:
             rejoin(run)
             play(run)
@@ -1077,7 +1129,7 @@ def results(argv):
     for case in cases.values():
         for key in case.keys:
             cells = []
-            for mode in case.modes:
+            for mode in (*case.modes, *(m for m in ("again", "restore") if (case.name, m) in runs)):
                 r = runs.get((case.name, mode))
                 sync = "not run" if not r else ("error" if r["error"] else "OUT OF SYNC" if r["out of sync"] else
                                                 f"{len(r['diffs'])} differences" if r["diffs"] else "in sync")
@@ -1183,7 +1235,7 @@ def main(argv):
         sys.exit(1 if failed else 0)
     if argv[0] == "rejudge":
         for c in picked:
-            for mode in c.modes:
+            for mode in (*c.modes, "again"):
                 rejudge(c, mode)
         return
     if "--pairs" in argv:

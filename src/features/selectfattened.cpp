@@ -388,7 +388,7 @@ Outcome ApplySelectFattened(const Config& config) {
                                     &sites::kInventoryIsFull, &sites::kBStringAssign, &sites::kUiFindAnywhere})) {
     return Outcome::kFailed;
   }
-  if (!InstallSyscallHooks("selectFattened")) {
+  if (!InstallUiSyscallHook("selectFattened")) {
     return Outcome::kFailed;
   }
   SyscallDef def;

@@ -343,7 +343,8 @@ TRANSFORMS = Case(
     "techs-transforms",
     {"transformSpan": "transformSpan log", "transformUpdatesLOS": "transformUpdatesLOS log",
      "transformInventory": "transformInventory log", "transformChecks": "transformChecks log"},
-    ["size=120", *side("me", ("Pikeman", 3, 1), ("Calarashi", 3, 3), ("PetWolf", 2, 5), ("Grenadier", 6, 8)), *side("op"),
+    ["size=120", *side("me", ("Pikeman", 3, 1), ("Calarashi", 3, 3), ("Grenadier", 6, 8)), "p{me}=PetWolf*2@0.72,0.28",  # far from the villagers, who empty crates
+     *side("op"),
      *grant("me"), tech_at(4, "me", "MpSpan"), tech_at(4, "me", "MpSight"), tech_at(4, "me", "MpCrate")],
     {"transformSpan": span, "transformUpdatesLOS": new_sight, "transformInventory": new_inventory, "transformChecks": limited_transform},
     data=transforms_data, secs=34, snaps=(14,), bare=True,
@@ -683,10 +684,10 @@ def start_civs(run):
 
 CIVS = Case(
     "techs-civs", {"civFirstTC": "civFirstTC log", "scenarioCivs": "scenarioCivs log", "civlessPlayerGuard": ""},
-    ["size=120", *side("me"), *side("op", ("Pikeman", 1, 1))],
+    ["size=120", *side("me", ("Settler", 3, 1)), *side("op", ("Pikeman", 1, 1))],
     {"civFirstTC": market_first, "scenarioCivs": one_more_civ, "civlessPlayerGuard": start_civs},
     data=civ_data, secs=20, bare=True,
-    note="scenarioCivs only has to keep the match equal: its civilization is for scenarios. civlessPlayerGuard: the ordinary start only.")
+    note="A player with a Market and nobody loses at once: hence the Settlers. scenarioCivs only has to keep the match equal: its civilization is for scenarios. civlessPlayerGuard: the ordinary start only.")
 
 
 def first_tc_data(d):

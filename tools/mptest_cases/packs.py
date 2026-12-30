@@ -512,7 +512,7 @@ CASES = [
          packs=("select-fattened", "options-menu", "editor"), setup="uhc", secs=30, modes=ONE_SCREEN,
          orders=[(4, "both", ["uhcSelectFattened()", ("wait", 2)]),
                  (14, "both", ['uiFindAllOfType("LogicalTypeLandMilitary")', ("wait", 2)])],
-         note="With our UHC.dll: selectFattened is refused beside WoL's. Each player alone may have them. The editor's pack does nothing "
+         note="With our UHC.dll. Each player alone may have them. The editor's pack does nothing "
               "in a match."),
 
     Case("packs-politician-alone", {"politician-ui": cfg("politician-ui")}, FIGHT,
