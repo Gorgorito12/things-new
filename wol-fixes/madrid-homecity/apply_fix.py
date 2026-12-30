@@ -1,6 +1,7 @@
-"""The Spanish home city, from Seville to Madrid (test version of request #156). Only the Spanish civilization
-changes: the new models are files of their own and only data\\homecityspanish.xml names them, so every civ that
-shares Seville's cameras, props or buildings keeps them.
+"""The Spanish home city, from Seville to Madrid (test version of request #156). Only the Spanish
+civilization gets a new city: its models are files of their own and only data\\homecityspanish.xml names them, so every civ
+that shares Seville's cameras, props or buildings keeps them. The new townspeople are for every city with the game's European
+townspeople.
 
     python apply_fix.py <WoL folder>              apply (a backup of every file it changes goes to
                                                   <WoL folder>\\madrid-homecity-backup\\ first)
@@ -10,12 +11,12 @@ shares Seville's cameras, props or buildings keeps them.
     (a folder under steamapps is refused unless --force is given)
 
 Files it adds: art\\homecity\\WoL\\Spanish\\ (the models, their textures, the scene files and the cameras),
-art\\homecity\\WoL\\western\\ (trams and carriages, which any western city can use) and data\\homecity\\ (the scripts
+art\\homecity\\WoL\\western\\ (trams, carriages and townspeople, which any western city can use) and data\\homecity\\ (the scripts
 that move them).
 Files it changes: data\\homecityspanish.xml (the city's scene, walkable mesh, script, buildings and cameras, and what
 the player can unlock), data\\homecityprops.xml (the new props), data\\homecityprotounits.xml (the two vehicles that
-are unlocked) and the string tables (the city's name and the new strings, 690970 to 690994 and 691001
-to 691004, English).
+are unlocked and the townspeople), data\\homecitybritish.xml (what London can unlock) and the string tables (the city's name
+and the new strings, 690970 to 690994 and 691001 to 691006, English).
 """
 import json
 import pathlib
@@ -29,6 +30,7 @@ FILES = HERE / "files"
 BACKUP = "madrid-homecity-backup"
 ART = "WoL\\Spanish\\"                       # beside art\homecity
 CITY, PROPS, PEOPLE = "data/homecityspanish.xml", "data/homecityprops.xml", "data/homecityprotounits.xml"
+LONDON = "data/homecitybritish.xml"
 TABLES = ("data/stringtabley.xml", "translations/_originals/stringtabley.xml", "translations/ES-LA/stringtabley.xml")
 NAME_ID = 36890                             # the city's name: only homecityspanish.xml uses it
 OLD_NAMES = ("Seville", "Sevilla")
@@ -64,6 +66,8 @@ STRINGS = {
     691002: "An electric tram runs on the city's rails, under its iron poles and wires, instead of the one drawn by horses.",
     691003: "Hansom Cab",
     691004: "A light cab for two, with its driver high at the back, joins the carriages of the city.",
+    691005: "Upper Class Kid",
+    691006: "A child in a sailor suit joins the people of the city.",
 }
 # building in homecityspanish.xml: (the visual it must have today or None, the new visual, the new camera, its name)
 BUILDINGS = {
@@ -98,6 +102,24 @@ VEHICLES = (
     ("Western_ElectricTram", "ManufacturingPlant", "tram_electric", "western_electric", 691001, 691002, WESTERN + "western_icon_tram"),
     ("Western_Hansom", "ManufacturingPlant", "hansom", "western_hansom", 691003, 691004, WESTERN + "western_icon_hansom"),
 )
+# Townspeople of every city with the culture group Europeans.
+# the ones who change clothes: unit -> (the visual it must have today, the new one). Their names stay
+UNITS = "homecity\\homecity_units\\"
+DRESSED = {
+    "MiddleClassMale": (UNITS + "middle_class_male\\middle_class_male.xml", "western_gentleman"),
+    "MiddleClassFemale": (UNITS + "middle_class_female\\middle_class_female.xml", "western_lady"),
+    "TechGuy": (UNITS + "tech_guy\\tech_guy.xml", "western_scholar"),
+}
+# the new ones: (unit, model, script, fewest, most, speed, only for European cities)
+NEW_PEOPLE = (
+    ("UpperClassKid", "western_sailor_kid", "citizen", 2, 4, "1.5", True),
+)
+# (prop and unit, building, name string, description string, icon, home city level)
+WALKERS = (
+    ("UpperClassKid", "Cathedral", 691005, 691006, WESTERN + "western_icon_sailor_kid", 0),
+)
+IN_MADRID = ("UpperClassKid",)
+IN_LONDON = ("redmusketeer", ("redmusketeer", "UpperClassKid"))      # a line of its list, and what stands there now
 # (prop, building, variation, name string, description string, icon): one of a building's looks at a time. 1 to 7 are the
 # numbers of Seville's looks, which a saved city may still have on: the scene files draw them as Madrid's own (0).
 LOOKS = (
@@ -173,8 +195,15 @@ def edit_city(text):
             tail = once(tail, row, "", where)
     nl = "\r\n" if "\r\n" in text else "\n"
     rows = "".join(f"\t\t<prop>{p[0]}</prop>{nl}" for p in OBJECTS + VEHICLES)
+    rows += "".join(f"\t\t<prop>{name}</prop>{nl}" for name in IN_MADRID)
     rows += "".join(f"\t\t<prop{'' if p[2] else ' active=%s1%s' % (chr(34), chr(34))}>{p[0]}</prop>{nl}" for p in LOOKS)
     return head + once(tail, "\t</obtainableprops>", rows + "\t</obtainableprops>", where)
+
+
+def edit_london(text):
+    nl = "\r\n" if "\r\n" in text else "\n"
+    old, new = IN_LONDON
+    return once(text, f"\t\t<prop>{old}</prop>{nl}", "".join(f"\t\t<prop>{name}</prop>{nl}" for name in new), LONDON)
 
 
 def plain(text):
@@ -184,14 +213,14 @@ def plain(text):
 
 def edit_props(text):
     nl = "\r\n" if "\r\n" in text else "\n"
-    out = []
+    out, words = [], STRINGS
 
     def prop(name, kind, string, described, icon, level, building, visual=None, variation=None):
         if f"<name>{name}</name>" in text:
             sys.exit(f"apply_fix: {PROPS} has a prop {name} already; nothing changed")
-        rows = [f"<name>{name}</name>", f"<type>{kind}</type>", f"<displayname>{plain(STRINGS[string])}</displayname>",
+        rows = [f"<name>{name}</name>", f"<type>{kind}</type>", f"<displayname>{plain(words[string])}</displayname>",
                 f"<displaynamestringid>{string}</displaynamestringid>",
-                f"<description>{plain(STRINGS[described])}</description>",
+                f"<description>{plain(words[described])}</description>",
                 f"<descriptionstringid>{described}</descriptionstringid>", f"<levelprereq>{level}</levelprereq>"]
         if visual:
             rows.append(f"<visual>homecity\\{ART}{visual}.xml</visual>")
@@ -207,6 +236,8 @@ def edit_props(text):
         prop(name, "ReplaceVisual", string, described, icon, 0, building, variation=variation)
     for name, building, _model, _script, string, described, icon in VEHICLES:
         prop(name, "Unit", string, described, icon, 0, building)
+    for name, building, string, described, icon, level in WALKERS:
+        prop(name, "Unit", string, described, icon, level, building)
     i = text.find("\t<exclusiveprops>")                            # the props come first, then the exclusive groups
     if i < 0:
         sys.exit(f"apply_fix: {PROPS} has no <exclusiveprops>; nothing changed")
@@ -219,6 +250,15 @@ def edit_props(text):
 
 def edit_people(text):
     nl = "\r\n" if "\r\n" in text else "\n"
+    group = "<culturegroup>Europeans</culturegroup>"
+    for name, (old, new) in DRESSED.items():                       # other culture groups have units of the same name
+        blocks = [m for m in re.finditer(r"<protounit>.*?</protounit>", text, re.S)
+                  if f"<name>{name}</name>" in m.group(0) and group in m.group(0)]
+        if len(blocks) != 1:
+            sys.exit(f"apply_fix: {PEOPLE} has {len(blocks)} European units {name}, not one; nothing changed")
+        m = blocks[0]
+        block = once(m.group(0), f"<visual>{old}<", f"<visual>{WESTERN}{new}.xml<", f"{PEOPLE}, {name}")
+        text = text[:m.start()] + block + text[m.end():]
     rows = ""
     for name, _building, model, script, *_ in VEHICLES:
         if f"<name>{name}</name>" in text:
@@ -226,6 +266,14 @@ def edit_people(text):
         rows += nl.join(("\t<protounit>", f"\t\t<name>{name}</name>", f"\t\t<visual>{WESTERN}{model}.xml</visual>",
                          f"\t\t<script>{script}</script>", "\t\t<mincount>1</mincount>", "\t\t<maxcount>1</maxcount>",
                          "\t\t<locked/>", "\t</protounit>", ""))
+    for name, model, script, fewest, most, speed, european in NEW_PEOPLE:
+        if f"<name>{name}</name>" in text:
+            sys.exit(f"apply_fix: {PEOPLE} has a unit {name} already; nothing changed")
+        rows += nl.join(("\t<protounit>", f"\t\t<name>{name}</name>", *([f"\t\t{group}"] if european else []),
+                         f"\t\t<visual>{WESTERN}{model}.xml</visual>", f"\t\t<script>{script}</script>",
+                         f"\t\t<mincount>{fewest}</mincount>", f"\t\t<maxcount>{most}</maxcount>",
+                         "\t\t<locked/>", f"\t\t<maxwalkvelocity>{speed}</maxwalkvelocity>",
+                         "\t\t<turnrate>360.0</turnrate>", "\t\t<minturnangle>45.0</minturnangle>", "\t</protounit>", ""))
     i = text.rindex("</")
     return text[:i] + rows + text[i:]
 
@@ -252,7 +300,7 @@ def apply(root):
     backup = root / BACKUP
     if (backup / "manifest.json").exists():
         sys.exit(f"apply_fix: already applied ({backup} exists); run --restore first")
-    for rel in (CITY, PROPS, PEOPLE):
+    for rel in (CITY, PROPS, PEOPLE, LONDON):
         if not (root / rel).exists():
             sys.exit(f"apply_fix: {root} has no {rel}: is this a Wars of Liberty folder?")
         if (root / (rel + ".xmb")).exists():
@@ -262,7 +310,7 @@ def apply(root):
         if (root / rel).exists():
             sys.exit(f"apply_fix: {root / rel} exists already; nothing changed")
     new = []                                # every edit first, so a file that is not WoL's own stops here
-    for rel, edit in ((CITY, edit_city), (PROPS, edit_props), (PEOPLE, edit_people)):
+    for rel, edit in ((CITY, edit_city), (PROPS, edit_props), (PEOPLE, edit_people), (LONDON, edit_london)):
         text, encoding = read_text(root / rel)
         new.append((rel, edit(text), encoding))
     for rel in TABLES:
@@ -310,9 +358,13 @@ def check(root):
     text, _ = read_text(root / CITY)
     print(f"{CITY}: {'Madrid' if ART + 'madrid_homecity.xml' in text else 'as WoL ships it'}")
     text, _ = read_text(root / PROPS)
-    print(f"{PROPS}: {sum(f'<name>{p[0]}</name>' in text for p in OBJECTS + LOOKS + VEHICLES)} of {len(OBJECTS + LOOKS + VEHICLES)} props")
+    print(f"{PROPS}: {sum(f'<name>{p[0]}</name>' in text for p in OBJECTS + LOOKS + VEHICLES + WALKERS)} of "
+          f"{len(OBJECTS + LOOKS + VEHICLES + WALKERS)} props")
     text, _ = read_text(root / PEOPLE)
-    print(f"{PEOPLE}: {sum(f'<name>{p[0]}</name>' in text for p in VEHICLES)} of {len(VEHICLES)} units")
+    print(f"{PEOPLE}: {sum(f'<name>{p[0]}</name>' in text for p in VEHICLES + NEW_PEOPLE)} of {len(VEHICLES + NEW_PEOPLE)} units, "
+          f"{sum(f'>{WESTERN}{new}.xml<' in text for _old, new in DRESSED.values())} of {len(DRESSED)} in new clothes")
+    text, _ = read_text(root / LONDON)
+    print(f"{LONDON}: {sum(f'<prop>{name}</prop>' in text for name in IN_LONDON[1])} of {len(IN_LONDON[1])} new people to unlock")
     for rel in TABLES:
         if (root / rel).exists():
             text, _ = read_text(root / rel)

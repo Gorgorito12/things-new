@@ -1,4 +1,4 @@
-MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-29)
+MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-30)
 =============================================================================
 
 What it does
@@ -32,7 +32,15 @@ the station and the palace. All of them leave the city by its west end, and the 
 back. They follow a timetable of five minutes, so they never meet, and the townspeople in their way step aside until they have
 gone by; so do the units of a shipment, which then go on to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
 
-What the player can unlock:
+Townspeople (since 2026-12-30, asked for by JTMaston). These do not belong to Madrid alone: every city that shares the game's
+European townspeople gets them. The units keep their names; only their model and texture are new.
+  MiddleClassMale     a grey coat, a waistcoat and a homburg
+  MiddleClassFemale   a walking dress in plum and a straw hat
+  TechGuy             the man who brings the techs of a shipment: a scholar's red gown and square cap; his books are the game's
+  UpperClassKid       new, to unlock at the Cathedral's tab from level 0, in Madrid and in London: two to four children in sailor suits
+The passengers and the drivers of the trams and carriages still wear the game's own clothes.
+
+What the player can unlock in Madrid:
   - an electric tram instead of the horse tram, with the iron poles and the wires it runs under, and a hansom cab, both at the
     Puerta de San Vicente (Manufacturing Plant). The line is a unit of its own, madrid_tram_wires, and nothing else needs it: to take
     it out, delete the three lines of madrid_city.xs that name gWires;
@@ -46,7 +54,8 @@ What the player can unlock:
     and 3 triple, the last two only where they form no row. None is nearer than half a metre to a tram or a
     carriage. A city saved with the Berlin, Saint Petersburg or Amsterdam lamps of an earlier version shows Madrid's own;
   - the station as the Estacion del Mediodia or the Estacion de Delicias;
-  - the Cuartel as the Cuartel de Monteleon.
+  - the Cuartel as the Cuartel de Monteleon;
+  - Upper Class Kid, at the Ermitas (see above).
 The lamps, and the looks of one building, are one at a time. Seville's colours, planters, statues and signs are out of the list:
 they stood where its buildings were. A city saved with some of them on does not show them. The people, the speech
 bubble and the morning light stay.
@@ -63,19 +72,21 @@ Files it adds or changes:
   art\homecity\WoL\Spanish\     195 new files: the models, their textures and icons, the scene files and the cameras. No model
                                 or texture of WoL is changed: the city uses some of them, read from where they are,
                                 and has its own lighter copies of two (madrid_churches, madrid_colony_houses)
-  art\homecity\WoL\western\     73 new files: the vehicles, their horses, drivers and passengers, for any western city.
+  art\homecity\WoL\western\     new files: the vehicles, their horses, drivers and passengers, and the townspeople, for any western city.
                                 The horses have a shine map of their own: the game's makes them look like metal in a city's light
                                 The clips that carry them along Madrid's streets are among Madrid's own files
   data\homecity\                4 new scripts: madrid_city.xs moves the vehicles, and the other three belong to units
   data\homecityspanish.xml      the city's scene, its script (madrid_city, no longer generic_city), its walkable mesh, the five
                                 buildings with their names and cameras, and the list of what can be unlocked
-  data\homecityprotounits.xml   2 new units, Western_ElectricTram and Western_Hansom, which tell the script what is unlocked
-  data\homecityprops.xml        18 new props after the others, named Madrid_* and Western_*. The Spanish_* props stay for the
+  data\homecityprotounits.xml   2 new units, Western_ElectricTram and Western_Hansom, which tell the script what is unlocked; the
+                                visual of the townspeople in new clothes; and the townspeople above that are new units
+  data\homecitybritish.xml      what London can unlock: the new townspeople above that London has
+  data\homecityprops.xml        new props after the others: Madrid_*, Western_* and the townspeople to unlock. The Spanish_* props stay for the
                                 other civilizations that use them
-  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 29 new strings,
-                                690970 to 690994 and 691001 to 691004 (the names of Madrid's buildings in Spanish, the rest in English)
+  data\stringtabley.xml and the translations' own: string 36890, the city's name, says Madrid; 31 new strings,
+                                690970 to 690994 and 691001 to 691006 (the names of Madrid's buildings in Spanish, the rest in English)
 
-Only the Spanish civilization changes. Colombia, Central America, Mexico, Peru and the others that share Seville's
+Only the Spanish civilization gets a new city; the others only get the townspeople. Colombia, Central America, Mexico, Peru and the others that share Seville's
 cathedral, props or cameras keep them.
 
 Drawing cost

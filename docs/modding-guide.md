@@ -17470,16 +17470,18 @@ trigger.*
 ### Madrid, the Spanish home city
 
 *The Spanish home city is Madrid instead of Seville: five new buildings, each with its own camera and its name on its tab,
-flags on their roofs, a steam aviso at the pier, trams and carriages on the streets, and guards, street lamps and other looks to unlock.*
+flags on their roofs, a steam aviso at the pier, trams and carriages on the streets, and guards, street lamps and other looks to unlock. The other European cities get its
+new townspeople.*
 
 **[`wol-fixes/madrid-homecity`](../wol-fixes/madrid-homecity/README.txt)** (JTMaston's request #156). It is only data and art: no
-key of ours is needed, and only the Spanish civilization changes.
+key of ours is needed. Only the Spanish civilization gets a new city; the townspeople are for every city that shares the game's
+European ones.
 
 | Tab | What it was | To unlock, besides a red and yellow bunting |
 |---|---|---|
 | Palacio Real | Colonial Office | Royal Guards |
 | Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
-| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps |
+| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps; Upper Class Kid |
 | Puerta de San Vicente | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a hansom cab |
 | Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
 
@@ -17539,6 +17541,21 @@ key of ours is needed, and only the Spanish civilization changes.
   city's script does it: it knows from the timetable where every vehicle is. Street artists and sellers are left alone, because their
   own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane instead. In a whole round
   of the timetable, people were inside a vehicle for 1.3 seconds in all, against 10 to 16 in 50 seconds without this (2026-12-29). The units of a shipment step aside too, and then go on to the ship.
+- **Townspeople** (JTMaston's request #162, 2026-12-30): new figures of 246 to 282 triangles (the scholar's books and what a
+  carrier carries, the game's own, come on top) with one 128 x 128 texture each, on the skeletons and clips of the game's own
+  people. Their hats fit the head all round and are closed underneath. A figure that takes the place of a unit keeps the unit's name.
+
+  | Figure | Unit | Where |
+  |---|---|---|
+  | Man in a grey coat and homburg | `MiddleClassMale` | every European city |
+  | Lady in plum | `MiddleClassFemale` | every European city |
+  | Scholar in a red gown | `TechGuy`: he brings the techs of a shipment | every European city |
+  | Child in a sailor suit | `UpperClassKid`, new, 2 to 4, to unlock at the Cathedral's tab from level 0 | Madrid and London |
+
+  "Every European city" means every city that uses the units of `data\homecityprotounits.xml` whose `<culturegroup>` is `Europeans`.
+  To unlock one of them in another city, add its name to the `<obtainableprops>` of that `homecity<civ>.xml`. The people aboard
+  the trams and carriages still wear the game's own clothes. In a home city, an anim file always shows the first model of a
+  `<logic type="Variation">` and the `<none>` of a `<logic type="Civ">` (tried in London, 2026-12-30): two looks need two units.
 - **For another western city:** the vehicles, their drivers and passengers are in `art\homecity\WoL\western\`, with a sign that
   names no city. What belongs to Madrid is the rails, the clips that carry each vehicle along its streets, and the script
   `data\homecity\madrid_city.xs` that starts them; another city needs its own three.
