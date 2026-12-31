@@ -17770,7 +17770,7 @@ European ones.
 | Palacio Real | Colonial Office | Royal Guards |
 | Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
 | Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps; Upper Class Kid |
-| Puerta de San Vicente | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a hansom cab |
+| Puerta de San Vicente | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a second brougham, of lacquered wood; a hansom cab |
 | Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
@@ -17797,8 +17797,9 @@ European ones.
   Saint Petersburg and Amsterdam are out of the pack; a city saved with them shows Madrid's own.
 - **Royal Guards** wear the uniform and the gala tricorne of WoL's Guard Alabardero since 2026-12-30 (JTMaston). The pack has its
   own copies of both models, so it does not depend on the WoL version.
-- **Trams and carriages** (JTMaston's request #162): a horse tram on two dark iron rails and four broughams, red, black, green and
-  plain wood, from the start. The tram goes from the hermitages to the gate, round its south side, along the quay's
+- **Trams and carriages** (JTMaston's request #162): a horse tram on two dark iron rails and a black brougham from the start; a
+  lacquered brougham, an electric tram and a hansom to unlock. Each home city is to have its own broughams (JTMaston, 2026-12-31), so the
+  red and the green one, which drove in Madrid until then, stay in `western\` for others. The tram goes from the hermitages to the gate, round its south side, along the quay's
   balustrade and back before the palace and the north of the gate, in one wide loop (JTMaston, 2026-12-31; until then it had a second,
   small loop and crossed its own rails before the palace); the
   carriages also take the ramp between the station and the palace. All of them leave the city at its west end, and the carriages
@@ -17820,8 +17821,8 @@ European ones.
   needs: to take it out, delete the three lines of `madrid_city.xs` that name `gWires`.
 - **They follow a timetable of five minutes,** so no vehicle meets another.
 - **What they cost** (2026-12-29, the mean of three starts each, from the gate's camera and from the palace's): 448 and 436 frames a
-  second before the vehicles, 413 and 395 with the horse tram and the broughams, 388 and 368 with the electric tram, its line and the
-  hansom. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.
+  second before the vehicles, 413 and 395 with the horse tram and four broughams, 388 and 368 with the electric tram, its line and the
+  hansom beside the same four; since 2026-12-31 there are two broughams at most. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.
 - **The city has only what its cameras show** (2026-12-30, JTMaston asked for Seville's count or less with the line up): 55,932
   triangles with the rails and its own lamps, 57,216 with the electric tram's line, against Seville's 60,133. The 6,666 taken out show
   from no tab, on no way from one tab to another, on no screen up to 21:9, nor in the water, and no shadow in sight is theirs, in either
@@ -17878,14 +17879,18 @@ European ones.
   boardwalk: since 2026-12-28 it runs whole along the rail, and each row's pavement ends in a kerb against it. Until then planks of
   ours lay over it, a step higher and in another grain. Every house stands whole on its own pavement, and every tree clear of the
   walls. Every house, gate and rail a camera can see from behind is closed there, and the ground goes on to the painted horizon.
+- **Over an older version:** when a mod's own files already hold an earlier Madrid, `apply_fix.py` puts this one over it: it takes
+  out what the older one added and this one does not have, and `--restore` brings the older one back. Tried over JTMaston's update of
+  2026-12-31. Until then it refused.
 - **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
   hung in the air, because the game puts a saved prop on the bone of the same name.
 
 ![Madrid with its trams and carriages](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-31), Spanish, at three times the speed: the horse tram out along the quay and back below the palace's wall, with a
-brougham in front of it, and the electric tram on the same way under its line. The full video goes on with a brougham and the hansom
-before the Cuartel, both trams before the palace, and Customize, where the electric tram and the hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
+*In WoL (2026-12-31), Spanish, at three times the speed: the horse tram out along the quay and back below the palace's wall, with the
+lacquered brougham between, and the electric tram on the same way under its line. The full video goes on with the lacquered brougham
+and the hansom before the Cuartel, both trams before the palace, and Customize, where the electric tram, the lacquered brougham and the
+hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
 
@@ -17902,7 +17907,10 @@ before the Cuartel, both trams before the palace, and Customize, where the elect
   Again on 2026-12-30: with JTMaston's lamps, gate, guards and houses beside the vehicles: the main view and the five
   tabs with the Fernandinas, the electric tram and its line, the hansom and the guards on, and the distances between lamps, poles,
   wires, island and vehicles measured on the models. Played between two players on 2026-12-30
-  (`packs-mapuche`), in the version without the vehicles: in step on both. Not tested: this version in multiplayer.
+  (`packs-mapuche`), in the version without the vehicles: in step on both. On 2026-12-31, with the two broughams, between two players
+  who had unlocked different vehicles (`packs-madrid-homecity`): each sees their own and the match stays in step, and so it does with the
+  pack put over the older version inside JTMaston's update. In a match at some 240 frames a second the city, any city, runs at about a
+  quarter of its speed: the game moves it by one frame's time at each step of the match.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
 
