@@ -91,6 +91,13 @@ void Execute(const std::string& command) {
     return;
   }
   Log(L"perfAutoExec: frame %u: %hs", g_presents, command.c_str());
+  if (command.rfind("lanAutoStartAgain(", 0) == 0) {  // ours, not the game's: a second match in the same process
+    const std::size_t open = command.find('"'), close = command.rfind('"');  // ("name.age3Ysav"): a saved one
+    const std::string saved = open < close && close != std::string::npos ? command.substr(open + 1, close - open - 1) : "";
+    Log(L"perfAutoExec: lanAutoStart %ls",
+        LanAutoStartAgain(saved.c_str()) ? L"starts again" : L"is not on or has not finished");
+    return;
+  }
   kExecuteCommand(console, nullptr, command.c_str(), "console");
 }
 
