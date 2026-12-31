@@ -17825,6 +17825,16 @@ European ones.
   at the same speed: 41 % of the stops beside a vehicle are on the pavement, against 1 % with the rule before, in which everybody
   stepped to the same distance and waited the same time. Nobody is told to walk into a vehicle, but now and then someone brushes one:
   2.8 seconds in all for the 21 people, 0.7 with the rule before.
+
+  ![People wait on the pavement while the vehicles go by](media/madridPeople-wol.gif)
+
+  *In WoL (2026-12-31), Spanish, a crossing from close by, at twice the speed: who is about to cross stops on the pavement and goes
+  on when the vehicle has gone by, each in their own time. The full video goes on with a second crossing.* [Full video (MP4)](media/madridPeople-wol.mp4).
+
+  ![The same crossing with the rule before](media/madridPeople-wol-control.gif)
+
+  *Control: the same places and the same seconds of the timetable, with the rule before.* [Full video (MP4)](media/madridPeople-wol-control.mp4).
+
 - **Townspeople** (JTMaston's request #162, 2026-12-30): new figures of 246 to 282 triangles (the scholar's books and what a
   carrier carries, the game's own, come on top) with one 128 x 128 texture each, on the skeletons and clips of the game's own
   people. Their hats fit the head all round and are closed underneath. A figure that takes the place of a unit keeps the unit's name.
