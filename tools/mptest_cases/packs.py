@@ -56,6 +56,23 @@ def look(pack, what, *protos):
     return check
 
 
+def cities(pack, what):
+    """For a pack of home cities, in a match that ends with both players looking at their own: neither may be black. The share
+    of black in the picture above the cards is 0.05 with the city there and 0.58 or more without (2026-12-31). For months nobody
+    looked: `homecity-models` was only opened from the menu, and in a match its cities were gone."""
+    def check(run):
+        from PIL import Image
+        where, black = there(run, pack), {}
+        for c in run.copies:
+            picture = Image.open(run.folder / f"end-{c.letter}.png").convert("L")
+            w, h = picture.size
+            tones = picture.crop((0, int(h * .12), w, int(h * .62))).histogram()
+            black[c.letter] = sum(tones[:9]) / sum(tones)
+        run.need(max(black.values()) < .3, f"a home city is black in the match: {black}")
+        return f"{where}; both cities on the screen ({', '.join(f'{v:.0%}' for v in black.values())} black): {what}"
+    return check
+
+
 def screen(pack, pattern, who="both"):
     """For a pack of one player's screen whose key writes a line when it draws."""
     return lambda run: f"{there(run, pack)}; {run.seen(pattern, who)}"
@@ -395,8 +412,8 @@ CASES = [
           "madrid-homecity": cfg("madrid-homecity")},
          ["size=120", "p{me}=MapucheWiseWoman*1@0.35,0.65", "p{op}=Hussar*2@0.7,0.3",
           "at2=Grant Resources;PlayerID={me};ResName=Ships;Amount=5"],
-         {"mapuche": council, "homecity-models": look("homecity-models", "the Mapuche home city, whole and without holes"),
-          "madrid-homecity": look("madrid-homecity", "Madrid, whole and with its new places")},
+         {"mapuche": council, "homecity-models": cities("homecity-models", "the Mapuche home city, whole and without holes"),
+          "madrid-homecity": cities("madrid-homecity", "Madrid, whole and with its new places")},
          packs=("mapuche", "homecity-models", "madrid-homecity"), snaps=(5, 12), secs=45, civs=("WallMapu", "Spanish"),
          orders=[(7, "me", research("HCNativeLore", "MapucheWiseWoman")), (25, "both", ["toggleHomeCityView()"])],
          note="mapuche: both players. The two home city packs also change homecity*.xml, which holds the cards as well as the buildings: "
@@ -518,3 +535,11 @@ CASES = [
               "in a match."),
 
 ]
+
+
+# Every home city whose files `homecity-models` moved, two by two, seen from inside a match. The Tupinamba are not a public civilization.
+MOVED = ("Ethiopians", "Afghans", "Argentineans", "Bolivians", "Bulgarians", "Centralamericans", "Chileans", "Greeks", "Haitians", "Italians",
+         "Egyptians", "Maori", "WallMapu", "Paraguayans", "Romanians", "Serbians", "Swedish", "Zulu")
+CASES += [Case(f"packs-cities-{a}-{b}".lower(), {"homecity-models": cfg("homecity-models")}, FIGHT,
+               {"homecity-models": cities("homecity-models", f"the home cities of {a} and {b}")}, packs=("homecity-models",), snaps=(5,), secs=16,
+               civs=(a, b), modes=("on",), orders=[(6, "both", ["toggleHomeCityView()"])]) for a, b in zip(MOVED[::2], MOVED[1::2])]
