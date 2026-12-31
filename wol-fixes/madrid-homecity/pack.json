@@ -15,7 +15,7 @@
  "options": [],
  "keys": [],
  "readme": "README.txt",
- "size": 26245386,
+ "size": 26245615,
  "edits": [
   "data/homecityspanish.xml",
   "data/homecityprops.xml",
@@ -25,7 +25,7 @@
  ],
  "hashes": {
   "apply_fix.py": "4f39df2aaef42e1fbb1d55445ca3c6267edbb4feda92a4f700c854227c2d00c1",
-  "README.txt": "958b85093572d8b0c8916e2aa859622364cc874aebb9c7ee23bc1f8140e4634e",
+  "README.txt": "a82f799a58c8e54c3409799976eb32f3f512f731bf6edefd7ed1d345b59850ab",
   "files/art/homecity/WoL/Spanish/madrid_aviso.gr2": "935b1e684fb2a714336ccfa723151d23a128d8fe3fa670f2e7b575e73a6d1d2e",
   "files/art/homecity/WoL/Spanish/madrid_aviso_vaiven.gr2": "0e320009a57d42da8b75ab6a727a1d4150aa18d7fc325b9ea88028e50244ea5f",
   "files/art/homecity/WoL/Spanish/madrid_background.xml": "8ecc8b4f400fae143a8fff9ebe75021707f89b7ffe001d691cb9e3cfab126b19",

@@ -17877,7 +17877,9 @@ European ones.
 - **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
   turned to the gate, with closed crates before them (JTMaston). The planks he asked for on the river's side are the quay's own
   boardwalk: since 2026-12-28 it runs whole along the rail, and each row's pavement ends in a kerb against it. Until then planks of
-  ours lay over it, a step higher and in another grain. Every house stands whole on its own pavement, and every tree clear of the
+  ours lay over it, a step higher and in another grain. At the corner by the pier it is 3 m wide on both sides since 2026-12-31: the
+  post, the wall and the balustrade stand 2.7 m further out, and the pier's root, two of its bollards and the rocks beside it moved with
+  them. Until then the boardwalk narrowed to half a metre there, and the strip of dirt that follows a kerb lay across the street. Every house stands whole on its own pavement, and every tree clear of the
   walls. Every house, gate and rail a camera can see from behind is closed there, and the ground goes on to the painted horizon.
 - **Over an older version:** when a mod's own files already hold an earlier Madrid, `apply_fix.py` puts this one over it: it takes
   out what the older one added and this one does not have, and `--restore` brings the older one back. Tried over JTMaston's update of
