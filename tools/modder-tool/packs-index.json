@@ -107,7 +107,7 @@
   },
   "homecity-models": {
    "path": "wol-fixes/homecity-models/pack.json",
-   "sha256": "b149ce76f973b77873154584578178a401caa2647b490cf505e0c5d3e58b4002"
+   "sha256": "79acd183f06e0e254bc56fbd93f3105fc9fd1fc8f16196375f6e07b95a8a093a"
   },
   "homecity-rename": {
    "path": "wol-fixes/homecity-rename/pack.json",

@@ -56,6 +56,10 @@ writes the table again from the runs.
 - **`orPrereqsQty`** did nothing beside WoL's own DLL, which is how players have it. The commands of `selectFattened` and
   `nurseryFactor` had the same fault.
 - **The packs `faith` and `homecity-models`** could not be applied together from Engine Ext Manager.
+- **`homecity-models` left its moved home cities black in every match between players.** This one was missed on 2026-12-30: the match ran in step, the
+  table said "look at the pictures", and nobody did. Found and mended on 2026-12-31. The game takes every `homecity\` out of the paths
+  it writes down for a match, and the pack's new paths had a second one ([the pack's README](../wol-fixes/homecity-models/README.md)). The
+  matches now fail by themselves when a home city is black, and `tools/check.py` refuses such a path.
 - **Found by reading, with no match broken by them:** `turretArc` asked the player's own screen which way a unit was facing;
   `handReachCharge` and `handChargeRetarget` kept their notes by an address that can be used again; `nextBuildFree` numbered its
   effects across matches, which a saved match would have carried to a player with other numbers.
