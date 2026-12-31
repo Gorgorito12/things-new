@@ -1432,16 +1432,25 @@ customAbstractTypes [file]
   </AbstractTypes>
   ```
 
-  A name is letters, digits and `_`. `stringId` is read but not used yet (a display name for the
-  type). A name the game already knows keeps its ID.
-- **Log:** `customAbstractTypes: N abstract types from <file> (M with a stringId, not used yet)`;
+  A name is letters, digits and `_`. A name the game already knows keeps its ID.
+- **`stringId`:** the type's name, a string of `data\stringtabley.xml`. The game shows it in the lines
+  that techs and cards write about their effects ("Infantry: Changes Train Points by -20.00%"). An effect
+  on a type with no `stringId` has no line, as in the original game. A type the game itself names, such as
+  `AbstractInfantry`, keeps the game's name. A rollover still shows at most 12 lines.
+- **Log:** `customAbstractTypes: N abstract types from <file> (M with a stringId, used as its name)`
+  (`names FAILED` when the game's code was not the expected one: the types work, without names);
   on each data load, one `unit types: <Name> -> <ID> (bit …), added` line per name;
   `customAbstractTypes: cannot read <file>`; `<Name> is listed twice`.
 - **Simulation:** changes the data every player loads: everyone needs the same file.
 - **Status:** confirmed (2026-11-02, single player, on WoL): WoL's 47 names registered (IDs 3837–3883),
   carried by the protos that list them (668 protos for the most used one), and WoL's AI scripts, which
   use `cUnitType<Name>` constants, compiled. Before it, `aiLoaderStandard.xs` failed on
-  `cUnitTypeAbstractWoLHandCavalry`.
+  `cUnitTypeAbstractWoLHandCavalry`. The names (2026-12-31, single player, on
+  WoL): the cards Real Ordenanza, Maestranzas and Fencing School, whose first effect is on `AbstractWoLInfantry`
+  or `AbstractWoLCavalry`, start with "Infantry: Changes Train Points by -20.00%" and the like; with the DLL
+  before it they had no such line.
+  Between two players (2026-12-31, LAN, WoL's next update): the first two cards say it in the home city too, with the detailed
+  help on (`robustRollover`), and the match stayed in step.
 - **Played between two players** on 2026-12-30 (`buildings-own-dll`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
 
 #### customProtoUnitCommands
@@ -15275,7 +15284,8 @@ Two options go at the end of the line, in any order.
   from the wheel to the trail, or back, in a quarter of a second. With this option he walks there in half a second while
   the gun is already on its way, and the trail goes up or down with him. When the gun turns where it stands to aim at
   something else, he walks round with it, one planted foot at a time, instead of gliding, and the wheels roll against
-  each other. In tow (any tactic but the line's), a unit that arrives before it has turned all the way keeps its walk
+  each other. A gun with several firing tactics takes one line for each, all with `blend`. In tow (any tactic with no
+  line), a unit that arrives before it has turned all the way keeps its walk
   until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
   the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
   A unit with a line of [`towBend`](#towbend) is bent by that key instead, and one with [`towTurn`](#towturn) turns while it goes on, as
@@ -15393,6 +15403,9 @@ after the other. The gun turns at the game's own speed (about 170 degrees a seco
   transforms), which shows only because the scene runs at 600 fps; at 60 fps it is under half a percent of a frame.
   Measured before the 3 degree rule, which adds no work.
 - **Played between two players** on 2026-12-30 (`combat-b-movestart`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
+- **One line per firing tactic, between two players** (2026-12-31, LAN): two Plasencia Guns of WoL's next update, one in
+  `BombardCanister` and one in `BombardExplosive`, turned with the gunner walking round (`blend (round)` in the log for each) and
+  went where they were sent; the same match in step on both.
 
 #### towTurn
 
