@@ -43,7 +43,7 @@
   },
   "carreta-blindada": {
    "path": "wol-fixes/carreta-blindada/pack.json",
-   "sha256": "00ff90fef29298306c1a714fa0d4a198fd43a326eb2af08f3a907079550c81ad"
+   "sha256": "bfe1f6fffcdd843987d2d88e31d852a4e5d038a73ef93c8a9978b41a82acc8ee"
   },
   "changelog-box": {
    "path": "wol-fixes/changelog-box/pack.json",

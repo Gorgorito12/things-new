@@ -1409,8 +1409,10 @@ def main(argv):
         a = rest.pop(0)
         if a in opts:
             opts[a] = rest.pop(0)
-        elif not a.startswith("--"):
+        elif not a.startswith("-"):
             names.append(a)
+        elif a != "--again":  # with no name a run plays every case: --help must not start them all
+            sys.exit(f"mptest: no option {a}\n\n{__doc__}")
     if argv[0] == "prepare":
         return prepare([int(p) for p in opts["--pairs"].split(",")])
     if argv[0] == "clean":
