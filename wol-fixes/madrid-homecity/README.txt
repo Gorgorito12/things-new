@@ -25,6 +25,8 @@ Since 2026-12-30 the gate stands at 0.8 of its first size too, with its round is
 drawn in around it. The houses between the gate and the water have floors a quarter taller on the same plan, the block on
 the far quay has the red tiles of the Cuartel (its turrets keep their slate), and some roofs of the painted city behind
 it, on the left, are slate.
+Since 2026-12-31 the quay's boardwalk is 3 m wide on both sides of the corner by the pier: the post, the wall and the
+balustrade stand 2.7 m further out, and the pier's root, two bollards and the rocks beside it moved with them.
 
 Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, along the
 quay's balustrade and back before the palace, in one wide loop; and a black brougham, on the streets and on the ramp between the station and the palace. A lacquered brougham and a
