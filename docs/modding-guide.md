@@ -1449,6 +1449,8 @@ customAbstractTypes [file]
   WoL): the cards Real Ordenanza, Maestranzas and Fencing School, whose first effect is on `AbstractWoLInfantry`
   or `AbstractWoLCavalry`, start with "Infantry: Changes Train Points by -20.00%" and the like; with the DLL
   before it they had no such line.
+  Between two players (2026-12-31, LAN, WoL's next update): the first two cards say it in the home city too, with the detailed
+  help on (`robustRollover`), and the match stayed in step.
 - **Played between two players** on 2026-12-30 (`buildings-own-dll`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
 
 #### customProtoUnitCommands
@@ -15401,6 +15403,9 @@ after the other. The gun turns at the game's own speed (about 170 degrees a seco
   transforms), which shows only because the scene runs at 600 fps; at 60 fps it is under half a percent of a frame.
   Measured before the 3 degree rule, which adds no work.
 - **Played between two players** on 2026-12-30 (`combat-b-movestart`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
+- **One line per firing tactic, between two players** (2026-12-31, LAN): two Plasencia Guns of WoL's next update, one in
+  `BombardCanister` and one in `BombardExplosive`, turned with the gunner walking round (`blend (round)` in the log for each) and
+  went where they were sent; the same match in step on both.
 
 #### towTurn
 
