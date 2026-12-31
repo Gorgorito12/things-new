@@ -348,9 +348,11 @@ CASES = [
     Case("packs-carreta-blindada", {"carreta-blindada": cfg("carreta-blindada")},
          ["size=120", "p{me}=WoLWarWagon*1@0.5,0.5", "p{op}=Envoy*1@0.43,0.43", "p{op}=Envoy*1@0.57,0.57",
           "p{op}=WOLLineInfantry*6@0.28,0.72", "go{me}=16@0.36,0.64"],
-         {"carreta-blindada": both_sides}, packs=("carreta-blindada",), snaps=(10, 22), secs=40,
+         {"carreta-blindada": both_sides}, packs=("carreta-blindada",), snaps=(10, 22), secs=46,
+         orders=[(28, "me", [own("WoLWarWagon", 'unitSetTactic("Melee")')])],
          note="Its broadside is a volley per side from muzzle points of the model: an art file with other points fires differently, so "
-              "every player needs the same art too. From 16 s it goes to six infantry, to turn, walk and take damage."),
+              "every player needs the same art too. From 16 s it goes to six infantry, to turn, walk and take damage, and at 28 s it "
+              "takes the Melee stance, which fires through a clip with another flash."),
 
     Case("packs-boomerang", {"boomerang": cfg("boomerang")},
          ["size=120", "p{me}=WOLBoomerang*4@0.45,0.55", "p{op}=CoveredWagon*1@0.52,0.48", "p{op}=WOLRegular*3@0.6,0.4",

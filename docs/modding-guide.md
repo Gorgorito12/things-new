@@ -6971,6 +6971,22 @@ broadsideMuzzleEffect [log]
   flame went up. They also start at a distance from it (`initialdistance` in the `.particle` file): 1.15 to 1.5 m for the musket's,
   which are made for the hand that holds it, so `building_rifle_shot` shows that far from the muzzle; 0 to 0.3 m for the pistol's.
   The pack adds a set of its own, `carreta_blindada_shot`, with the four `effects\weapon_fire\pistol_*_A` particles and no bone.
+- **Shots that are not a broadside (2026-12-31):** this key does not touch them. The pack's cart fires through a clip in its Melee
+  stance and at a building, and there the flash is the clip's `Particles` tag, which the game blows the way the unit faces, not
+  the way the bone looks: out of a side gun it ran along the wall to the horse. The pack now has a set a side,
+  `carreta_blindada_shot_r` and `_l`, with copies of the four pistol particles turned 90 degrees to that side (`<offplane>` in the
+  `.particle` file).
+
+  ![The cart's flash at a building and in the Melee stance](media/carretaFlash-wol.gif)
+
+  *In WoL (2026-12-31), one `WoLWarWagon` with the pack fires at a building, then in the Melee stance, at half speed: the flame and
+  the smoke leave the way the rifle points.* [Full video (MP4)](media/carretaFlash-wol.mp4).
+
+  ![The same shots with the pack as it was](media/carretaFlash-wol-control.gif)
+
+  *Control, the pack before 2026-12-31: at the building the aim is the same, in the Melee stance the soldier stands elsewhere.
+  Both run along the wall towards the horse.* [Full video (MP4)](media/carretaFlash-wol-control.mp4).
+
 - **A bad name:** a name with spaces or longer than 63 characters is logged when the data loads and ignored
   (`broadsideMuzzleEffect: WoLWarWagon/DefendRangedAttack (tactics): <BroadsideMuzzleEffect>two words</BroadsideMuzzleEffect> is
   not a particle set name (1 to 63 characters, no spaces) or none; ignored`). A name no particle set has shows nothing, as
