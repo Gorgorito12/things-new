@@ -31,6 +31,8 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Thursday 2026-12-31 10:56 | [`hitchBehind`](#hitchbehind) | Filmed in WoL, with a control. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
+| Thursday 2026-12-31 10:56 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Tuesday 2026-12-29 07:30 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Filmed in WoL, with a control. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
 | Monday 2026-12-28 19:19 | [`towTurn`](#towturn) | Filmed in WoL, with a control. A team in tow turns as it goes, in a curve, instead of sliding sideways while it comes round. | Nothing. With two clips of the team it also steps sideways in the turn. |
 | Monday 2026-12-28 15:31 | [`landBroadside`](#landbroadside) | Filmed in WoL, with a control. A land unit with a `BroadsideAttack` action fires broadsides as a ship does: it turns its side to its target and fires from the muzzle points of its model. | The action in its tactics, muzzle bones on its model, clips without precomp files and the flag `RotateInPlace`: [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) does it for the war wagon. |
@@ -46,8 +48,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Sunday 2026-12-27 11:39 | [`homeCityRename`](#homecityrename) | Filmed in WoL, with a control. On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. |
-| Saturday 2026-12-26 17:15 | [`hitchBehind`](#hitchbehind) | Added. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
-| Saturday 2026-12-26 17:15 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
 | Saturday 2026-12-26 11:13 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Saturday 2026-12-26 11:13 | [`fadeAttached`](#fadeattached) | Filmed in WoL, with a control. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
@@ -6070,18 +6070,6 @@ The camels turn and walk on together at each corner.*
 stand and wait.*
 [Full video (MP4)](media/groupKeepsPace-wol-control.mp4).
 
-![groupKeepsPace with inTow in WoL](media/groupKeepsPace-tow-wol.gif)
-
-*`inTow` in WoL (2026-12-26), the Plasencia Mountain Gun pack, 9 `IMPlasenciaCannon` in tow, selected: a move order every 5 s, round
-the corners of a square. The mules turn where they are and the guns follow them round.*
-[Full video (MP4)](media/groupKeepsPace-tow-wol.mp4).
-
-![groupKeepsPace with inTow in WoL, key off](media/groupKeepsPace-tow-wol-control.gif)
-
-*Control: the same map and orders with the key off. Some guns cross the others to form up again after each order, and on the march
-the mules of the second row walk inside the guns of the first.*
-[Full video (MP4)](media/groupKeepsPace-tow-wol-control.mp4).
-
 ![Six Cohetes sent to far buildings, with groupKeepsPace in WoL](media/groupKeepsPace-far-wol.gif)
 
 *In WoL (2026-12-27), six `Cohete` of the pack `shoulder-rockets`, selected, each ordered on a House of its own 85 m away, outside the picture: all
@@ -6132,15 +6120,19 @@ each unit by itself, also beside units that are not listed.
 is 6.5 m long, so each horse walked through the piece in front of it. With both keys a row behind such pieces starts where their
 horses end (6.8 m). For a team that is one model with its piece, give its length after the units of a line. In
 `groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1` the model reaches 2.5 m ahead of the unit's spot and 2.1 m behind it, so its rows
-are 5 m apart. When the unit is in `towTurn` too, as in the Plasencia's pack, the length comes from there (5.7 m). Both only while the
-unit is in its tactic `Limber`. The rows are straight and as wide as the game's, and they stay side by side after a turn: a group of four
+are 5 m apart. When the unit is in `towTurn` too, the length comes from there (5.7 m). Both only while the
+unit is in its tactic `Limber`. No pack uses `inTow` since 2026-12-31: the Plasencia had it until then (below).
+The rows are straight and as wide as the game's, and they stay side by side after a turn: a group of four
 is one row before and after. Other units in the same group keep their rows too.
 
 The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
 [`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt),
-[`cuetero-fire-lance`](../wol-fixes/cuetero-fire-lance/README.txt), [`plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) and
-[`leather-cannon`](../wol-fixes/leather-cannon/README.txt) and [`carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) turn it on
-for their units.
+[`cuetero-fire-lance`](../wol-fixes/cuetero-fire-lance/README.txt), [`leather-cannon`](../wol-fixes/leather-cannon/README.txt) and
+[`carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) turn it on for their units.
+
+**Leave it out for a piece that has to feel like the game's own artillery.** The Plasencia Mountain Gun had this key and
+[`towTurn`](#towturn) until 2026-12-31. JTMaston asked for them to go: "they should be allowed to overlap a bit like all artillery pieces
+do", and it should turn as the falconet does. [Filmed and measured beside the falconet](#the-plasencia-mountain-gun).
 
 ![Twelve armoured carts turn, with the key](media/towTurn-carts-wol.gif)
 
@@ -6168,7 +6160,7 @@ carts go through one another.* [Full video (MP4)](media/towTurn-carts-wol-contro
     3 s of a turn, 47 % and 50 % for the `Falconet`;
   - `LeatherCannon` (2026-12-27, 12, three turns of 90°, 2.5 m/s), until every one goes with the group again: 1.7 to 4.9 s, the
     hindmost at up to 3.4 m/s;
-  - `IMPlasenciaCannon` in tow with `inTow` (12, the same turns, 4 m/s): a mule is inside another gun of its group 7 % of the time on the
+  - `IMPlasenciaCannon` in tow with `inTow`, as its pack had it until 2026-12-31 (12, the same turns, 4 m/s): a mule is inside another gun of its group 7 % of the time on the
     march and 20 % in the first 3 s of a turn, 46 % and 62 % for the `Falconet`. Without the key, at 3 m/s: 45 % and 38 %. The rows are
     farther apart, so they take as long to form as before: 4.7 s after one turn, and not before the next order after the other two;
   - `WoLWarWagon` with `towTurn` (2026-12-28, 12, four turns): a cart is inside another cart 22 % of the time, 92 % without the
@@ -6381,12 +6373,13 @@ in the middle of a stride. With the key it can go off and fade. When the clip is
 
 *A gun stays where it is while its animal backs up to it and is hitched, instead of turning half round to meet it.*
 
-**Added:** Saturday 2026-12-26 17:15 · **Filmed in WoL:** Saturday 2026-12-26 17:15
+**Added:** Saturday 2026-12-26 17:15 · **Filmed in WoL:** Thursday 2026-12-31 10:56
 
 ![hitchBehind in WoL](media/hitchBehind-wol.gif)
 
-*In WoL (2026-12-26), one `IMPlasenciaCannon` in tow, selected, is ordered to attack a House ahead: the gunner swings the gun round to it and
-fires. Then the button for Limber: the gun stays and the mule backs up to it. Then the button for Bombard: he lays the gun down where it stands and fires again.*
+*In a match between two copies of WoL (2026-12-31), one `IMPlasenciaCannon` in tow, selected, is ordered to attack a House ahead: the
+gunner swings the gun round to it and fires. Then the button for Limber: the gun stays and the mule backs up to it. Then the button for
+Bombard: he lays the gun down where it stands and fires again.*
 [Full video (MP4)](media/hitchBehind-wol.mp4).
 
 ![hitchBehind in WoL, key off](media/hitchBehind-wol-control.gif)
@@ -15244,7 +15237,7 @@ homeCityRename
 
 *Play a short animation before an idle unit begins a ground move.*
 
-**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Saturday 2026-12-26 17:15
+**Added:** Sunday 2026-12-06 15:58 · **Filmed in WoL:** Thursday 2026-12-31 10:56
 
 ```cfg
 moveStartAnimation LeatherCannon Bombard Bombard_push_start Bombard_push_stop
@@ -15288,8 +15281,8 @@ Two options go at the end of the line, in any order.
   line), a unit that arrives before it has turned all the way keeps its walk
   until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
   the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
-  A unit with a line of [`towBend`](#towbend) is bent by that key instead, and one with [`towTurn`](#towturn) turns while it goes on, as
-  the Plasencia of the pack does since 2026-12-26: `blend` then has nothing left to do in tow.
+  A unit with a line of [`towBend`](#towbend), as the Plasencia of the pack, is bent by that key instead, and one with
+  [`towTurn`](#towturn) turns while it goes on: `blend` then has nothing left to do in tow.
   It changes only what is drawn: no order waits, and the turn takes the time it took.
 
 ```cfg
@@ -15345,9 +15338,9 @@ already lifted, from one frame to the next.*
 
 ![A move order in the middle of a fight, with combat and blend](media/moveStartAnimation-combat-wol.gif)
 
-*`combat` and `blend` in WoL (2026-12-26): one `IMPlasenciaCannon` fires at barracks outside the picture and gets a move order in the
-middle of it, and then attacks again. The gunner leaves what he is at, runs to the trail's end and lifts it
-(`Bombard_push_hurry`, 0.55 s), and the gun goes.*
+*`combat` and `blend` in a match between two copies of WoL (2026-12-31): one `IMPlasenciaCannon` fires at a House outside the
+picture and gets a move order in the middle of it, and then attacks again. The gunner leaves what he is at, runs to the
+trail's end and lifts it (`Bombard_push_hurry`, 0.55 s), and the gun goes.*
 [Full video (MP4)](media/moveStartAnimation-combat-wol.mp4).
 
 ![The same orders without the two options](media/moveStartAnimation-combat-wol-control.gif)
@@ -15358,7 +15351,7 @@ wheel to the trail.*
 
 ![The gun turns to aim at another building, with blend](media/moveStartAnimation-turn-wol.gif)
 
-*`blend` on a turn in place in WoL (2026-12-22): one `IMPlasenciaCannon` between four barracks is ordered to attack one
+*`blend` on a turn in place, in the same match: one `IMPlasenciaCannon` between three Houses is ordered to attack one
 after the other. The gun turns at the game's own speed (about 170 degrees a second) and the gunner walks round with it.*
 [Full video (MP4)](media/moveStartAnimation-turn-wol.mp4).
 
@@ -15458,6 +15451,9 @@ At 70 degrees a second a turn of 90 degrees takes about 1.6 s, and one of 180 ab
 The two animations are for the team that is attached to the unit, such as the horse. They need the length and the beats of its
 walk: one takes over from it in the middle of a stride and gives it back after the turn. Leave them out and the horse trots straight in the turn
 too.
+
+A piece that should turn on the spot as the game's own artillery does needs no line here: the Plasencia Mountain Gun had one until
+2026-12-31, and WoL's team found it slow ([measured beside the falconet](#the-plasencia-mountain-gun)).
 
 To make the piece bend at the hitch, add [`towBend`](#towbend). For groups, [`groupKeepsPace`](#groupkeepspace) keeps the
 formation from going round itself after each order. The pack
@@ -17512,6 +17508,91 @@ pushing at its left flank, then lies down again.*
     - the cannon stood in the air while an unlimbered corpse faded (now a dead model of its own);
     - the tactics file needs CRLF, which `apply_fix.py` now writes whatever the checkout gave.
   - Not seen: the AI with the pack. Played between two players on 2026-12-30 (`packs-zamburak`): in step on both.
+
+### The Plasencia Mountain Gun
+
+*In tow the Plasencia turns on the spot and overlaps with its neighbours as the falconet does, and the smoke of its shot leaves the
+raised barrel.*
+
+Request (JTMaston, worked on 2026-12-31): "The gameplay is fast-paced, the player doesn't have time to admire all slow and smooth
+behaviours, overlapping and quick on-spot turning are essential", with the falconet as the reference. The pack
+[`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt), for `IMPlasenciaCannon`, uses the keys
+[`moveStartAnimation`](#movestartanimation), [`keepModeChange`](#keepmodechange), [`hitchBehind`](#hitchbehind), [`towBend`](#towbend),
+[`fadeAttached`](#fadeattached) and [`modeCheer`](bug-fixes.md#modecheer).
+
+- **Turning and groups:** the pack no longer turns on [`towTurn`](#towturn) and [`groupKeepsPace`](#groupkeepspace). Applying it takes
+  its two old lines out of the cfg. A line of the team's own that lists other units too, or has other values, stays.
+- **Smoke:** the flame and the smoke of the shot are attached on the gun's `bone_launchpoint` in `Bombard_ranged_attack`, so they leave
+  along the raised barrel. They were a `Particles` tag, which the game places on that bone but blows the way the unit faces: level, under
+  the barrel's line. The six `muzzle_*.particle` files are the game's `smallCannonMuzzle` ones with only their `initialdormancy` moved to
+  the shot, 0.58 s into the clip.
+
+![Four Plasencias and four falconets turn in tow](media/plasencia-turn-wol.gif)
+
+*In a match between two copies of WoL (2026-12-31), four `IMPlasenciaCannon` on the left and four `Falconet` on the right, all selected,
+get the same move orders at the same time: back the way they came, two corners, and back again.*
+[Full video (MP4)](media/plasencia-turn-wol.mp4).
+
+![The same orders with the pack as it was](media/plasencia-turn-wol-control.gif)
+
+*Control: the same map and orders with the pack as it was before, with `towTurn` and `groupKeepsPace`. The Plasencias go round in a curve
+and arrive later.*
+[Full video (MP4)](media/plasencia-turn-wol-control.mp4).
+
+![The smoke leaves the raised barrel](media/plasencia-smoke-wol.gif)
+
+*The same day, also in a match: an `IMPlasenciaCannon` fires at a House outside the picture, on the left.*
+[Full video (MP4)](media/plasencia-smoke-wol.mp4).
+
+![The smoke with the pack as it was](media/plasencia-smoke-wol-control.gif)
+
+*Control: the same with the pack as it was. The barrel points up and its smoke goes level.*
+[Full video (MP4)](media/plasencia-smoke-wol-control.mp4).
+
+**Measured beside the falconet** in matches between two copies (2026-12-31, the same orders to both, both copies in step). "Half turn": an
+order to go back the way they came. The first number is the middle one of the group and the second its last:
+
+| | Plasencia before | Plasencia now | `Falconet` |
+|---|---|---|---|
+| In tow, 12 units: half turn | 2.2 to 2.6 s, 2.6 to 3.0 s | 1.1 to 1.2 s, 1.6 to 2.0 s | 1.1 to 1.4 s, 1.4 to 1.9 s |
+| In tow, 12 units: all in place 39 m on, after the half turn | 11.8 to 12.9 s | 8.9 s | 7.8 to 9.9 s |
+| In tow, 12 units: the group formed up again after a right angle | 5.1 to 7.4 s | 3.9 to 7.6 s | 3.8 to 6.8 s |
+| In tow, 12 units: from the first row to the last | 6.2 to 6.3 m | 3.0 to 3.1 m | 3.0 to 3.1 m |
+| In tow, 12 units on the march: share of the time one is inside another | 10 % | 47 % | 56 % |
+| In tow, one unit: half turn | 2.6 to 2.8 s | 1.4 to 1.5 s | 1.1 to 1.6 s |
+| In `Bombard`, one unit: half turn | 2.4 to 2.5 s | 2.3 to 2.8 s | 1.1 to 1.5 s |
+
+- **What is left in `Bombard`:** the Plasencia begins to turn 1.2 to 1.5 s after the order and the falconet 0.1 to 0.2 s, since
+  `moveStartAnimation` lets the gunner take the trail first. Once it moves it turns as fast, at 172 degrees a second: in two orders of
+  one match that went out without that clip, half a turn took 1.3 and 1.4 s. The two old lines did nothing in that mode.
+- **The smoke, measured:** five guns a match fired at Houses in different directions, filmed close (zoom 14, about 117 pixels a metre), and
+  the middle of the flame and of the smoke was read against the muzzle. How high they show depends on where the gun aims, so each shot is
+  compared with the line of the old pack's shots at the same aim. The 9 shots of the old pack lie on that line (the flame within 11 pixels,
+  the smoke within 35); in the 9 of the new one the flame is 8 to 27 pixels above it (the middle one 15) and the smoke 25 to 66 (43). The
+  smoke lasts as before, about 3 s.
+- **What does not move the smoke**, tried the same way, 9 shots each: a tag file (`pm_act.gr2.precomp`) with the muzzle's place, the same
+  file with it 1.5 m higher (the shell did start higher), and a model whose barrel rests raised. For a gun of yours: aim the bone from the
+  clip's first frame, since an attached system takes its direction when the clip starts. aoe3-blender-tools' `tools/muzzle_fx.py` makes the
+  particle files and the anim file.
+- **Tested (2026-12-31, our `dinput8.dll` beside WoL's DLL):** the scenes above in matches between two copies, in step to the end, with no
+  `FAILED` and no XS error; the pack's own cases are in [the multiplayer page](multiplayer-tests.md). Alone, since the tool plays no
+  matches: every animation of the unit's card (`testbed.py states IMPlasenciaCannon`), both deaths included, each sheet looked at.
+- **The other new pieces, with their packs, in the same orders** (2026-12-31, only measured: nothing of them changed). The first number of
+  "12 units" is the middle one and the second the last:
+
+  | | In tow: one unit, half turn | In tow: 12 units, half turn | In tow: formed up after a right angle | `Bombard`: one unit, half turn | One to the next, standing |
+  |---|---|---|---|---|---|
+  | `Falconet` | 1.1 to 1.6 s | 1.1 to 1.4 s, 1.4 to 1.9 s | 3.8 to 6.8 s | 1.1 to 1.5 s | 2.7 m |
+  | `IMPlasenciaCannon` now | 1.4 to 1.5 s | 1.1 to 1.2 s, 1.6 to 2.0 s | 3.9 to 7.6 s | 2.3 to 2.8 s | 2.7 m |
+  | `Fahrpanzer` | 2.4 to 2.7 s | 2.6 s, 2.6 to 3.8 s | 5.1 to 7.2 s | does not walk | 2.8 m, rows 7.4 m deep (falconet 3.1) |
+  | `LeatherCannon` | 1.0 s | 1.2 to 2.6 s, 1.3 to 3.6 s | 3.3 to 7.5 s | 1.1 to 1.4 s | 2.7 m |
+  | `GatlingCamel` | 0.4 s | 0.4 to 0.5 s, 0.8 s | 0 to 7.4 s | 0.3 to 0.4 s | 2.7 m |
+  | `MEZamburak` | 0.3 to 0.4 s | 0.3 to 0.5 s, 0.3 to 1.0 s | 0 to 2.6 s | 0.2 to 0.4 s | 2.7 m |
+  | `Cohete` (one mode) | 0.3 to 0.4 s | 0.2 to 0.4 s, 0.4 s | 1.4 to 6.7 s | | 1.4 m |
+  | `WOLCuetero` (one mode) | 0.2 to 0.4 s | 0.3 to 0.6 s, 0.4 to 0.7 s | 0.8 to 4.3 s | | 1.3 m |
+  | `WOLFireLance` (one mode) | 0.2 to 0.4 s | 0.2 to 0.5 s, 0.6 to 0.7 s | 1.2 to 7.6 s | | 1.4 m |
+
+  In tow only the `Fahrpanzer` turns slower than the falconet: its `towTurn` line allows 70 degrees a second.
 
 ### The Cohete, the Mussak and the Armoured Cannon
 
