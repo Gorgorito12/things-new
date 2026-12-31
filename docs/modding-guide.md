@@ -17539,8 +17539,10 @@ European ones.
 - **The townspeople let them pass.** They walk where they like, and only when a tram or a carriage comes do those in its way step to
   the side with room, turn to it, wait until it has gone by and go on. The units of a home city do not avoid each other, so the
   city's script does it: it knows from the timetable where every vehicle is. Street artists and sellers are left alone, because their
-  own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane instead. In a whole round
-  of the timetable, people were inside a vehicle for 1.3 seconds in all, against 10 to 16 in 50 seconds without this (2026-12-29). The units of a shipment step aside too, and then go on to the ship.
+  own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane instead. Since
+  2026-12-30 the script knows the tram as it stands in a curve, bent where the horses or the front half turn, and not as a straight
+  line. In four rounds of the timetable (20 minutes, two with each tram) people were inside a vehicle for 6.1 seconds in all, against
+  19.5 before that: now and then someone still brushes a vehicle that passes. The units of a shipment step aside too, and then go on to the ship.
 - **Townspeople** (JTMaston's request #162, 2026-12-30): new figures of 246 to 282 triangles (the scholar's books and what a
   carrier carries, the game's own, come on top) with one 128 x 128 texture each, on the skeletons and clips of the game's own
   people. Their hats fit the head all round and are closed underneath. A figure that takes the place of a unit keeps the unit's name.

@@ -15,7 +15,7 @@
  "options": [],
  "keys": [],
  "readme": "README.txt",
- "size": 27424800,
+ "size": 27436982,
  "edits": [
   "data/homecityspanish.xml",
   "data/homecityprops.xml",
@@ -326,7 +326,7 @@
   "files/art/homecity/WoL/western/western_workman.xml": "25a2a5930122db2e5a44ff90e2ab69946994c5ba7d2a1a931a3d601b08146f67",
   "files/art/homecity/WoL/western/western_workman_talkb.gr2": "76c80641c04a00e5b3daecc7166b0643a0f52f1219083f3742d1ba07bc49dd45",
   "files/art/homecity/WoL/western/western_workman_talkc.gr2": "1e86f3a2ffb063a770962c3ef196737fda0f51a3f1b16ae1c6543c85640be56d",
-  "files/data/homecity/madrid_city.xs": "b9a3f3c68573da4910bcace30e77caf4d7f820795133045792df9932c9d5a299",
+  "files/data/homecity/madrid_city.xs": "581651051ff015de6ed6687106db4798735cb1fc77da74e5a02ffa227113c70d",
   "files/data/homecity/western_electric.xs": "4cb3669eaf5070c76a187c7dcc38c7b4913ede8e07d1c0fc6c41b6d1e9d2e59b",
   "files/data/homecity/western_hansom.xs": "4cb3669eaf5070c76a187c7dcc38c7b4913ede8e07d1c0fc6c41b6d1e9d2e59b",
   "files/data/homecity/western_vehicle.xs": "8ef494635f1dabe1f14814156585188026c6c9225dc5da0fe883b23ae206cbb8"
