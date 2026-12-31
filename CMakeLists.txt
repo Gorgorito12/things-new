@@ -170,6 +170,7 @@ set(UHC_SOURCES
   src/features/steadybars.cpp
   src/features/plugins.cpp
   src/features/perf.cpp
+  src/features/homecityspeed.cpp
   src/features/vertexfill.cpp
   src/features/lastinline.cpp
   src/features/renderer.cpp
@@ -267,6 +268,7 @@ set(UHC_SOURCES
   src/features/shieldauras.cpp
   src/features/resourcedebt.cpp
   src/hooks/abilityslot_hooks.asm
+  src/hooks/abstracttypes_hooks.asm
   src/hooks/cultureui_hooks.asm
   src/hooks/ageuptitles_hooks.asm
   src/hooks/commandpages_hooks.asm
@@ -402,6 +404,7 @@ set(UHC_SOURCES
   src/hooks/ghostobservers_hooks.asm
   src/hooks/playericon_hooks.asm
   src/hooks/matchportrait_hooks.asm
+  src/hooks/homecityspeed_hooks.asm
   src/hooks/randommappick_hooks.asm
   src/hooks/cardcountbadges_hooks.asm
   src/hooks/sliderart_hooks.asm

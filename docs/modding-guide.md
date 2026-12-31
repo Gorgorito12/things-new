@@ -1432,16 +1432,25 @@ customAbstractTypes [file]
   </AbstractTypes>
   ```
 
-  A name is letters, digits and `_`. `stringId` is read but not used yet (a display name for the
-  type). A name the game already knows keeps its ID.
-- **Log:** `customAbstractTypes: N abstract types from <file> (M with a stringId, not used yet)`;
+  A name is letters, digits and `_`. A name the game already knows keeps its ID.
+- **`stringId`:** the type's name, a string of `data\stringtabley.xml`. The game shows it in the lines
+  that techs and cards write about their effects ("Infantry: Changes Train Points by -20.00%"). An effect
+  on a type with no `stringId` has no line, as in the original game. A type the game itself names, such as
+  `AbstractInfantry`, keeps the game's name. A rollover still shows at most 12 lines.
+- **Log:** `customAbstractTypes: N abstract types from <file> (M with a stringId, used as its name)`
+  (`names FAILED` when the game's code was not the expected one: the types work, without names);
   on each data load, one `unit types: <Name> -> <ID> (bit …), added` line per name;
   `customAbstractTypes: cannot read <file>`; `<Name> is listed twice`.
 - **Simulation:** changes the data every player loads: everyone needs the same file.
 - **Status:** confirmed (2026-11-02, single player, on WoL): WoL's 47 names registered (IDs 3837–3883),
   carried by the protos that list them (668 protos for the most used one), and WoL's AI scripts, which
   use `cUnitType<Name>` constants, compiled. Before it, `aiLoaderStandard.xs` failed on
-  `cUnitTypeAbstractWoLHandCavalry`.
+  `cUnitTypeAbstractWoLHandCavalry`. The names (2026-12-31, single player, on
+  WoL): the cards Real Ordenanza, Maestranzas and Fencing School, whose first effect is on `AbstractWoLInfantry`
+  or `AbstractWoLCavalry`, start with "Infantry: Changes Train Points by -20.00%" and the like; with the DLL
+  before it they had no such line.
+  Between two players (2026-12-31, LAN, WoL's next update): the first two cards say it in the home city too, with the detailed
+  help on (`robustRollover`), and the match stayed in step.
 - **Played between two players** on 2026-12-30 (`buildings-own-dll`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
 
 #### customProtoUnitCommands
@@ -3023,8 +3032,8 @@ In `civs.xml`, inside a `<civ>`, next to its `<startingunit>` entries:
     game for each player and building.
 - **Simulation:** yes: the substitution, the first town center and the town starting units are
   all game state. Every machine needs the same line, `civs.xml`, `placementrules\colonies.xml`
-  and `protoy`. A recorded game generates its map again when it is played back, so playback needs
-  them too. The key adds no unit type.
+  and `protoy`. A recorded game holds its starting world, so its map is not generated again (seen on
+  2026-12-29 while two recordings loaded). The key adds no unit type.
 - **Status:** confirmed in single player. In WoL (2026-11-04), the Ethiopians with `EGYtowncenterCARAVAN`: the
   substitution and the first town center, on a test map. On the stock game (2026-10-29), with
   `<firstTC>Market</firstTC>`:
@@ -15268,7 +15277,8 @@ Two options go at the end of the line, in any order.
   from the wheel to the trail, or back, in a quarter of a second. With this option he walks there in half a second while
   the gun is already on its way, and the trail goes up or down with him. When the gun turns where it stands to aim at
   something else, he walks round with it, one planted foot at a time, instead of gliding, and the wheels roll against
-  each other. In tow (any tactic but the line's), a unit that arrives before it has turned all the way keeps its walk
+  each other. A gun with several firing tactics takes one line for each, all with `blend`. In tow (any tactic with no
+  line), a unit that arrives before it has turned all the way keeps its walk
   until the turn ends, where the game would let the mule and the man glide round in their idle; and the gun bends at
   the hitch up to 90 degrees, by the clock and not by the frame rate (it needs the `<linksection>`s of the anim file).
   A unit with a line of [`towBend`](#towbend), as the Plasencia of the pack, is bent by that key instead, and one with
@@ -15386,6 +15396,9 @@ after the other. The gun turns at the game's own speed (about 170 degrees a seco
   transforms), which shows only because the scene runs at 600 fps; at 60 fps it is under half a percent of a frame.
   Measured before the 3 degree rule, which adds no work.
 - **Played between two players** on 2026-12-30 (`combat-b-movestart`): the same match in step on both, with the roles changed too ([all results](multiplayer-tests.md)).
+- **One line per firing tactic, between two players** (2026-12-31, LAN): two Plasencia Guns of WoL's next update, one in
+  `BombardCanister` and one in `BombardExplosive`, turned with the gunner walking round (`blend (round)` in the log for each) and
+  went where they were sent; the same match in step on both.
 
 #### towTurn
 
@@ -17729,30 +17742,102 @@ trigger.*
 ### Madrid, the Spanish home city
 
 *The Spanish home city is Madrid instead of Seville: five new buildings, each with its own camera and its name on its tab,
-flags on their roofs, a steam aviso at the pier, and guards, street lamps and other looks to unlock.*
+flags on their roofs, a steam aviso at the pier, trams and carriages on the streets, and guards, street lamps and other looks to unlock. The other European cities get its
+new townspeople.*
 
 **[`wol-fixes/madrid-homecity`](../wol-fixes/madrid-homecity/README.txt)** (JTMaston's request #156). It is only data and art: no
-key of ours is needed, and only the Spanish civilization changes.
+key of ours is needed. Only the Spanish civilization gets a new city; the townspeople are for every city that shares the game's
+European ones.
 
 | Tab | What it was | To unlock, besides a red and yellow bunting |
 |---|---|---|
 | Palacio Real | Colonial Office | Royal Guards |
 | Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
-| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); four sets of street lamps |
-| Puerta de San Vicente | Manufacturing Plant | |
+| Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps; Upper Class Kid |
+| Puerta de San Vicente | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a hansom cab |
 | Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
   in 16:9 and in 4:3. The station's shows both wings.
 - **The station** stands at 0.8 of its first size since 2026-12-28 (JTMaston), drawn in towards its corner by the ramp. The block of
   three tall houses beside it moved with it, so no empty ground is left between them.
+- **The gate** stands at 0.8 of its first size since 2026-12-30 (JTMaston), and its round island, the flowers on it, its bunting and
+  the edge of the walkable mesh around it were drawn in with it.
+- **The houses near the water** (JTMaston, 2026-12-30): those between the gate and the quay have floors a quarter taller, on the same
+  plan; the block on the far quay has the red tiles of the Cuartel, and its turrets keep their slate. Some roofs of the painted city
+  behind them, on the left, are slate in both lights.
 - **Flags** hang from their poles, a little under the tip: large ones on the palace and the Cuartel, and small ones, in the
   station's own scale, on its two domes (JTMaston, 2026-12-27).
+- **The buntings** hang whole in front of their walls since 2026-12-29 (JTMaston). Until then the inner folds of the cloth lay up to
+  15 cm behind the wall of the palace and the Cuartel, and the wall showed through them like holes.
 - **The people keep to the streets.** Until 2026-12-28 one now and then walked in a straight line through the air, over the
   hermitages, or went through a house. In the city's walkable mesh no two borders may touch at a point, because the game follows
   one border at a time, and the ground inside a building must be left out, even where its wall has a gap.
-- **Street lamps:** Madrid's own at first; Fernandinas, and those of Berlin, Saint Petersburg and Amsterdam to unlock. One set at a
-  time, in the whole city. The looks of a building also put each other out.
+- **Street lamps:** Madrid's own at first, and the Fernandinas to unlock. One set at a time, in the whole city. The looks of a
+  building also put each other out. Since 2026-12-30 (JTMaston) both sets stand in the same 37 places, chosen on a map of the city,
+  many in line with the thick pillars of the balustrades. Madrid's own are all single; the Fernandinas are new low-poly models
+  whose glass shines by itself: 28 single, 6 double and 3 triple, the last two only where they form no row. They leave the carriageway
+  free for the trams and carriages: the nearest lantern is half a metre from the side of a passing tram. The lamps of Berlin,
+  Saint Petersburg and Amsterdam are out of the pack; a city saved with them shows Madrid's own.
+- **Royal Guards** wear the uniform and the gala tricorne of WoL's Guard Alabardero since 2026-12-30 (JTMaston). The pack has its
+  own copies of both models, so it does not depend on the WoL version.
+- **Trams and carriages** (JTMaston's request #162): a horse tram on two dark iron rails and four broughams, red, black, green and
+  plain wood, from the start. The tram goes from the hermitages to the gate, round its south side, along the quay's
+  balustrade and back before the palace and the north of the gate, in one wide loop (JTMaston, 2026-12-31; until then it had a second,
+  small loop and crossed its own rails before the palace); the
+  carriages also take the ramp between the station and the palace. All of them leave the city at its west end, and the carriages
+  behind the palace too, where no camera sees them, and come back. They keep to the cobbles, never on a pavement, bend between
+  the horse and the carriage, and stop now and then. The car of the horse tram has 226 triangles
+  and a brougham's 260, a hansom's 210, all with their part of the reins; the electric tram's car has 244. With horses, drivers and
+  passengers they are 1,822, 865, 815 and 1,257.
+- **The people aboard are the new townspeople** (below) with fewer triangles: four on the horse tram's upper deck, two on each side of the bench (six until
+  2026-12-30; JTMaston asked for two fewer), and a driver and six
+  passengers behind the open windows of the electric one, without the parts that the car hides.
+- **Their drivers:** the carriages' coachman is one of them as well since 2026-12-30: an older man with grey whiskers, in black with a top hat. The coachmen hold flat leather reins that follow the horse's head, and the horse tram's driver one pair for each
+  horse. All of them carry a whip, 92 triangles, and crack it every 8 seconds while they move. The crack is inside the driving clip:
+  in what hangs from a unit with `syncanims="1"`, the game chooses among an animation's weighted clips once, when the vehicle's own
+  clip begins, and repeats that one.
+- **The electric tram's line:** 23 iron poles, 10 of them with a scrolled arm, and the wire the tram's trolley runs along, over the
+  whole track: 1,284 triangles, painted with the game's own lamp post of Saint Petersburg (`russian_lamp_post.ddt`). It shows and
+  hides with the electric tram. No pole stands in the gate's garden: the wire round it hangs from the pavements about
+  it. JTMaston had asked for no wires, so it is a unit of its own (`madrid_tram_wires`) that nothing else
+  needs: to take it out, delete the three lines of `madrid_city.xs` that name `gWires`.
+- **They follow a timetable of five minutes,** so no vehicle meets another.
+- **What they cost** (2026-12-29, the mean of three starts each, from the gate's camera and from the palace's): 448 and 436 frames a
+  second before the vehicles, 413 and 395 with the horse tram and the broughams, 388 and 368 with the electric tram, its line and the
+  hansom. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.
+- **The city has only what its cameras show** (2026-12-30, JTMaston asked for Seville's count or less with the line up): 55,932
+  triangles with the rails and its own lamps, 57,216 with the electric tram's line, against Seville's 60,133. The 6,666 taken out show
+  from no tab, on no way from one tab to another, on no screen up to 21:9, nor in the water, and no shadow in sight is theirs, in either
+  light. A new camera for this city, or a tab camera moved, can show a hole: take those models again from before this change.
+- **The townspeople let them pass.** They walk where they like, and only when a tram or a carriage comes do those in its way step to
+  the side with room, turn to it, wait until it has gone by and go on. The units of a home city do not avoid each other, so the
+  city's script does it: it knows from the timetable where every vehicle is. Street artists and sellers are left alone, because their
+  own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane instead. Since
+  2026-12-30 the script knows the tram as it stands in a curve, bent where the horses or the front half turn, and not as a straight
+  line. In six rounds of the timetable (29 minutes, 2026-12-31) people were inside a vehicle for 9.2 seconds in all, against
+  19.5 before that: now and then someone still brushes a vehicle that passes. The units of a shipment step aside too, and then go on to the ship.
+- **Townspeople** (JTMaston's request #162, 2026-12-30): new figures of 246 to 282 triangles (the scholar's books and what a
+  carrier carries, the game's own, come on top) with one 128 x 128 texture each, on the skeletons and clips of the game's own
+  people. Their hats fit the head all round and are closed underneath. A figure that takes the place of a unit keeps the unit's name.
+
+  | Figure | Unit | Where |
+  |---|---|---|
+  | Worker with a flat cap | `PeasantMale`; the game shows its name nowhere | every European city |
+  | Man in a grey coat and homburg | `MiddleClassMale` | every European city |
+  | Lady in plum | `MiddleClassFemale` | every European city |
+  | Scholar in a red gown | `TechGuy`: he brings the techs of a shipment | every European city |
+  | The worker with a crate, logs or a chest | `FoodCrate`, `WoodCrate` and `GoldCrate`: they carry a shipment to the ship | every European city |
+  | Child in a sailor suit | `UpperClassKid`, new, 2 to 4, to unlock at the Cathedral's tab from level 0 | Madrid and London |
+  | Coldstream guard | `ColdstreamGuard`, "Musketeers" on the screen, 4 or 5, to unlock at the Academy's tab from level 5 | London, in place of `redmusketeer`, which Australia and Denmark also have and keep |
+
+  "Every European city" means every city that uses the units of `data\homecityprotounits.xml` whose `<culturegroup>` is `Europeans`.
+  To unlock one of them in another city, add its name to the `<obtainableprops>` of that `homecity<civ>.xml`. The people aboard
+  both trams are these figures too, with a lady in green, and their drivers wear a dark blue uniform and a cap. In a home city, an anim file always shows the first model of a
+  `<logic type="Variation">` and the `<none>` of a `<logic type="Civ">` (tried in London, 2026-12-30): two looks need two units.
+- **For another western city:** the vehicles, their drivers and passengers are in `art\homecity\WoL\western\`, with a sign that
+  names no city. What belongs to Madrid is the rails, the clips that carry each vehicle along its streets, and the script
+  `data\homecity\madrid_city.xs` that starts them; another city needs its own three.
 - **A shipment's units** muster at the Cuartel and march past the gate to the aviso.
 - **The quays:** tall houses stand on both, make a street with the hermitages and the station, and those of the front quay are
   turned to the gate, with closed crates before them (JTMaston). The planks he asked for on the river's side are the quay's own
@@ -17762,21 +17847,28 @@ key of ours is needed, and only the Spanish civilization changes.
 - **A Spanish city saved with Seville's props on** shows none of them: until 2026-12-27 its flags, sign and buntings
   hung in the air, because the game puts a saved prop on the bone of the same name.
 
-![The buildings of Madrid in Customize](media/madridHomeCity-wol.gif)
+![Madrid with its trams and carriages](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-28), Spanish, at three times the speed: Customize goes through its tabs and unlocks the guards, two looks and
-the Fernandinas. The full video ends with a shipment of 3 settlers.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
+*In WoL (2026-12-31), Spanish, at three times the speed: the horse tram out along the quay and back below the palace's wall, with a
+brougham in front of it, and the electric tram on the same way under its line. The full video goes on with a brougham and the hansom
+before the Cuartel, both trams before the palace, and Customize, where the electric tram and the hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
 
-*Control: the same copy and screen without the pack.* [Full video (MP4)](media/madridHomeCity-wol-control.mp4).
+*Control (2026-12-26): the city and its Customize screen without the pack.* [Full video (MP4)](media/madridHomeCity-wol-control.mp4).
 
 - **Tested in WoL (2026-12-27, single player):** the five tabs in both formats; every look, lamp, guard and hermitage, and the
   hermitages' bunting, unlocked one by one; afternoon and morning light; a city saved with Seville's props on, with this version
   and with the one before (where they float); a shipment's march to the aviso; about 430 frames a second on the
   home city's page. The other civilizations' entries in the data are as they were. Again on 2026-12-28 with the smaller station and
   the quays' floor: the five tabs in both formats, both lights, the station's looks and bunting, the lamps, a shipment's march, and
-  the people filmed at the station and on both quays. Played between two players on 2026-12-30 (`packs-mapuche`): in step on both.
+  the people filmed at the station and on both quays. On 2026-12-29 with the vehicles: the five tabs in both formats, the electric tram
+  unlocked in Customize and still there after the game was closed and opened again, a city saved with an earlier version of the pack, and
+  the pack put in and taken out, which leaves every file as it was.
+  Again on 2026-12-30: with JTMaston's lamps, gate, guards and houses beside the vehicles: the main view and the five
+  tabs with the Fernandinas, the electric tram and its line, the hansom and the guards on, and the distances between lamps, poles,
+  wires, island and vehicles measured on the models. Played between two players on 2026-12-30
+  (`packs-mapuche`), in the version without the vehicles: in step on both. Not tested: this version in multiplayer.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".
 
@@ -18399,8 +18491,8 @@ table says so.
 - **A key that adds a unit type** changes the unit type count: `healNonIdle`, `dodgeAnyUnit`, `spreadAnyAccuracy`,
   `removeFameRestriction`, and any key with a marker name the game does not know yet. Load saved games
   and replays with the same DLL and cfg they were made with.
-- **Random map replays:** `civFirstTC` also needs the same `civs.xml`, `placementrules\colonies.xml` and
-  `protoy.xml` when a recorded game plays back, because the map is generated again.
+- **Recorded games hold their starting world and the map's triggers,** already compiled: the map is not generated again
+  when they play back (seen on 2026-12-29). So a changed map only reaches the games recorded after the change.
 - **`buildingWorkRateAuras`:** its modifiers are saved with the game, but a game loaded without the
   key ignores them.
 - **`decimalPopulation`** stores every population K times larger, and saved games keep it so: load them

@@ -43,7 +43,7 @@ from modder_tool import packs as packsmod  # noqa: E402
 
 # Keys of kHandledKeys that the program does not offer, on purpose.
 ALLOWED = {"perfstats": "for measuring (docs/performance.md)", "perfexecfile": "for measuring",
-           "perffilelog": "for measuring", "perfautoexec": "for measuring", "progresspiedemo": "a test of the pie",
+           "perffilelog": "for measuring", "perfautoexec": "for measuring", "perfhomecityspeed": "for measuring", "progresspiedemo": "a test of the pie",
            "enabletechrenameeffect": "a second name of techRenameEffect"}
 OPTION_TYPES = {"flag", "number", "integer", "choice", "text", "folder"}
 KEY_MODES = {"single", "multi", "merge"}

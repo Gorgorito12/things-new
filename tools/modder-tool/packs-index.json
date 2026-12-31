@@ -2,7 +2,7 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "6fbba05a3bb77bbda28d0073eec124296218b2906f282f7306b9a65a8979a9e5"
+  "sha256": "3baab0da092a19750ed53b4dcdffe400fde254fe21102e56cb16757a6c88a099"
  },
  "packs": {
   "_common": {
@@ -107,7 +107,7 @@
   },
   "homecity-models": {
    "path": "wol-fixes/homecity-models/pack.json",
-   "sha256": "b149ce76f973b77873154584578178a401caa2647b490cf505e0c5d3e58b4002"
+   "sha256": "79acd183f06e0e254bc56fbd93f3105fc9fd1fc8f16196375f6e07b95a8a093a"
   },
   "homecity-rename": {
    "path": "wol-fixes/homecity-rename/pack.json",
@@ -127,7 +127,7 @@
   },
   "madrid-homecity": {
    "path": "wol-fixes/madrid-homecity/pack.json",
-   "sha256": "1e8ba0abb314f843acf412b421fc606b843690c5af086a79455cd71c731407c9"
+   "sha256": "bec1176f0ff66c6faa80c1905bd9be31c160932b0c85bbc9b048fd50db9a3cb7"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",
