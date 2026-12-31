@@ -17688,7 +17688,9 @@ European ones.
 - **Royal Guards** wear the uniform and the gala tricorne of WoL's Guard Alabardero since 2026-12-30 (JTMaston). The pack has its
   own copies of both models, so it does not depend on the WoL version.
 - **Trams and carriages** (JTMaston's request #162): a horse tram on two dark iron rails and four broughams, red, black, green and
-  plain wood, from the start. The tram goes from the hermitages to the gate, round it, and to the street before the palace; the
+  plain wood, from the start. The tram goes from the hermitages to the gate, round its south side, along the quay's
+  balustrade and back before the palace and the north of the gate, in one wide loop (JTMaston, 2026-12-31; until then it had a second,
+  small loop and crossed its own rails before the palace); the
   carriages also take the ramp between the station and the palace. All of them leave the city at its west end, and the carriages
   behind the palace too, where no camera sees them, and come back. They keep to the cobbles, never on a pavement, bend between
   the horse and the carriage, and stop now and then. The car of the horse tram has 226 triangles
@@ -17702,7 +17704,7 @@ European ones.
   in what hangs from a unit with `syncanims="1"`, the game chooses among an animation's weighted clips once, when the vehicle's own
   clip begins, and repeats that one.
 - **The electric tram's line:** 23 iron poles, 10 of them with a scrolled arm, and the wire the tram's trolley runs along, over the
-  whole track: 1,332 triangles, painted with the game's own lamp post of Saint Petersburg (`russian_lamp_post.ddt`). It shows and
+  whole track: 1,284 triangles, painted with the game's own lamp post of Saint Petersburg (`russian_lamp_post.ddt`). It shows and
   hides with the electric tram. No pole stands in the gate's garden: the wire round it hangs from the pavements about
   it. JTMaston had asked for no wires, so it is a unit of its own (`madrid_tram_wires`) that nothing else
   needs: to take it out, delete the three lines of `madrid_city.xs` that name `gWires`.
@@ -17710,8 +17712,8 @@ European ones.
 - **What they cost** (2026-12-29, the mean of three starts each, from the gate's camera and from the palace's): 448 and 436 frames a
   second before the vehicles, 413 and 395 with the horse tram and the broughams, 388 and 368 with the electric tram, its line and the
   hansom. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.
-- **The city has only what its cameras show** (2026-12-30, JTMaston asked for Seville's count or less with the line up): 56,156
-  triangles with the rails and its own lamps, 57,488 with the electric tram's line, against Seville's 60,133. The 6,666 taken out show
+- **The city has only what its cameras show** (2026-12-30, JTMaston asked for Seville's count or less with the line up): 55,932
+  triangles with the rails and its own lamps, 57,216 with the electric tram's line, against Seville's 60,133. The 6,666 taken out show
   from no tab, on no way from one tab to another, on no screen up to 21:9, nor in the water, and no shadow in sight is theirs, in either
   light. A new camera for this city, or a tab camera moved, can show a hole: take those models again from before this change.
 - **The townspeople let them pass.** They walk where they like, and only when a tram or a carriage comes do those in its way step to
@@ -17719,7 +17721,7 @@ European ones.
   city's script does it: it knows from the timetable where every vehicle is. Street artists and sellers are left alone, because their
   own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane instead. Since
   2026-12-30 the script knows the tram as it stands in a curve, bent where the horses or the front half turn, and not as a straight
-  line. In four rounds of the timetable (20 minutes, two with each tram) people were inside a vehicle for 6.1 seconds in all, against
+  line. In six rounds of the timetable (29 minutes, 2026-12-31) people were inside a vehicle for 9.2 seconds in all, against
   19.5 before that: now and then someone still brushes a vehicle that passes. The units of a shipment step aside too, and then go on to the ship.
 - **Townspeople** (JTMaston's request #162, 2026-12-30): new figures of 246 to 282 triangles (the scholar's books and what a
   carrier carries, the game's own, come on top) with one 128 x 128 texture each, on the skeletons and clips of the game's own
@@ -17753,9 +17755,9 @@ European ones.
 
 ![Madrid with its trams and carriages](media/madridHomeCity-wol.gif)
 
-*In WoL (2026-12-29), Spanish, at three times the speed: the gate with the horse tram, the gate with the electric tram and its line,
-and a brougham before the Cuartel. The full video goes on with the hansom, both trams before the palace, and Customize, where the
-electric tram and the hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
+*In WoL (2026-12-31), Spanish, at three times the speed: the horse tram out along the quay and back below the palace's wall, with a
+brougham in front of it, and the electric tram on the same way under its line. The full video goes on with a brougham and the hansom
+before the Cuartel, both trams before the palace, and Customize, where the electric tram and the hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
 

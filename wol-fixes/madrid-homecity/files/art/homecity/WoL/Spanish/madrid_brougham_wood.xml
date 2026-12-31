@@ -22,7 +22,7 @@
   </component>
   <anim>Idle
     <assetreference type="GrannyAnim">
-      <file>homecity\WoL\Spanish\madrid_brougham_wood_stand1</file>
+      <file>homecity\WoL\Spanish\madrid_brougham_wood_stand3</file>
     </assetreference>
     <component>brougham</component>
     <attach a="western_coachman" frombone="" tobone="bone_attach_driver" syncanims="1"/>
@@ -30,7 +30,7 @@
   </anim>
   <anim>Bored
     <assetreference type="GrannyAnim">
-      <file>homecity\WoL\Spanish\madrid_brougham_wood_stand1</file>
+      <file>homecity\WoL\Spanish\madrid_brougham_wood_stand3</file>
     </assetreference>
     <component>brougham</component>
     <attach a="western_coachman" frombone="" tobone="bone_attach_driver" syncanims="1"/>

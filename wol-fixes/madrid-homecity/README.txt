@@ -26,8 +26,8 @@ drawn in around it. The houses between the gate and the water have floors a quar
 the far quay has the red tiles of the Cuartel (its turrets keep their slate), and some roofs of the painted city behind
 it, on the left, are slate.
 
-Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, round it and
-to the street before the palace; and four broughams, red, black, green and plain wood, on the streets and on the ramp between
+Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, along the
+quay's balustrade and back before the palace, in one wide loop; and four broughams, red, black, green and plain wood, on the streets and on the ramp between
 the station and the palace. All of them leave the city by its west end, and the carriages also behind the palace, and come
 back. They follow a timetable of five minutes, so they never meet, and the townspeople in their way step aside until they have
 gone by; so do the units of a shipment, which then go on to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
@@ -99,10 +99,10 @@ cathedral, props or cameras keep them.
 
 Drawing cost
 ------------
-56,156 triangles with the tram's rails (59,053 with the Fernandinas), against 60,133 of Seville; 57,488 with the electric
+55,932 triangles with the tram's rails (58,829 with the Fernandinas), against 60,133 of Seville; 57,216 with the electric
 tram's line. What no camera of the city shows, in its reflection in the water or by its shadow either, is out of the models. The
 vehicles with their horses and people come on top while they are in the city: 1,822 the horse tram, 1,257 the electric one
-and 1,332 its line, 865 a brougham and 815 the hansom.
+and 1,284 its line, 865 a brougham and 815 the hansom.
 Frames a second on the test PC, the mean of three starts each, from the gate's camera (from the palace's): 448 (436) before
 the vehicles, 413 (395) with the horse tram and the broughams, 388 (368) with the electric tram, its line and the hansom. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,
