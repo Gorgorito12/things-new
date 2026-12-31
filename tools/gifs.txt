@@ -556,7 +556,7 @@ fadeAttached-wol 0.8 13 1.1 800:534:160:0
 fadeAttached-wol-control 0.8 13 1.1 800:534:160:0
 groupKeepsPace-tow-wol 0.5 18 1.5
 groupKeepsPace-tow-wol-control 0.5 18 1.5
-madridHomeCity-wol 1 37 3
+madridHomeCity-wol 0 36 3
 madridHomeCity-wol-control 0 7 1
 cuetero-wol 5.5 18.5 1.9
 cuetero-wol-control 5.5 18.5 1.9
