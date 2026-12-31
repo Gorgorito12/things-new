@@ -15,7 +15,7 @@
  "options": [],
  "keys": [],
  "readme": "README.txt",
- "size": 27400723,
+ "size": 27424800,
  "edits": [
   "data/homecityspanish.xml",
   "data/homecityprops.xml",
@@ -25,7 +25,7 @@
  ],
  "hashes": {
   "apply_fix.py": "e9c3b6c9dc1e15df6b80cf22b73c6ab7e64818d647e3490235bb72fbcbfb01b0",
-  "README.txt": "aad9283b6c275ccae05595d4cd276285298667dea5d85b7fec58ff2aca29db54",
+  "README.txt": "ac3bcca18a74377f6df8a3a75982436d01cfa3dffb5109dcb91088365b43a758",
   "files/art/homecity/WoL/Spanish/madrid_aviso.gr2": "935b1e684fb2a714336ccfa723151d23a128d8fe3fa670f2e7b575e73a6d1d2e",
   "files/art/homecity/WoL/Spanish/madrid_aviso_vaiven.gr2": "0e320009a57d42da8b75ab6a727a1d4150aa18d7fc325b9ea88028e50244ea5f",
   "files/art/homecity/WoL/Spanish/madrid_background.xml": "8ecc8b4f400fae143a8fff9ebe75021707f89b7ffe001d691cb9e3cfab126b19",
@@ -259,7 +259,8 @@
   "files/art/homecity/WoL/western/western_carry_gold.xml": "bd144e5cdbc4de8d84a2a39521c3ec4032738998c5519d9228ad0f39d2c865b8",
   "files/art/homecity/WoL/western/western_carry_wood.gr2": "517370f3f5fec635dc5b5c0dc33f54a00b3297d3e2311a53eebbff0a25e41555",
   "files/art/homecity/WoL/western/western_carry_wood.xml": "e95f5f2d036573a1a0a1ff202f0ee3821a569a0ebfb69504ae211193a083e971",
-  "files/art/homecity/WoL/western/western_coachman.gr2": "accaedc45daa9845e227ce7309ff77e96febd805e8e0a8c925c6aad99eb468f9",
+  "files/art/homecity/WoL/western/western_coachman.ddt": "297f45d942e41eb141b804126d5b0e89e6351376cbc2e0b2efc87964171187dc",
+  "files/art/homecity/WoL/western/western_coachman.gr2": "fcbaf7ed901d100b4ff9f232932909852f374bba9c44f46205bcc8a22bb6df74",
   "files/art/homecity/WoL/western/western_coachman.xml": "e22496a3a465670ba384ccd248f909169e8c2933a55d378863dfbf0116e2bb21",
   "files/art/homecity/WoL/western/western_coachman_drive.gr2": "84b494ff39f9f42752482386e96fedb094665f0e5743bb07fd5bea13b238ca70",
   "files/art/homecity/WoL/western/western_coachman_standing.gr2": "4c715f083c3ff84a685a115cb166236ced4ab16aa953b889463fbd6cdc8a8a2f",

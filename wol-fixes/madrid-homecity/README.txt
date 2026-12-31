@@ -46,7 +46,7 @@ European townspeople gets them. The units keep their names; only their model and
                       the screen. A unit of its own, because Australia and Denmark have London's old one, redmusketeer, in their cities:
                       there it stays as it was. A British city saved with the old musketeers on keeps them
 The passengers of both trams are these people too, with a lady in green, and their drivers wear a dark blue uniform and a cap. The
-coachman of the carriages is still the game's own man.
+coachman of the carriages is an older man with grey whiskers, all in black, with a top hat.
 
 What the player can unlock in Madrid:
   - an electric tram instead of the horse tram, with the iron poles and the wires it runs under, and a hansom cab, both at the
@@ -102,7 +102,7 @@ Drawing cost
 56,156 triangles with the tram's rails (59,053 with the Fernandinas), against 60,133 of Seville; 57,488 with the electric
 tram's line. What no camera of the city shows, in its reflection in the water or by its shadow either, is out of the models. The
 vehicles with their horses and people come on top while they are in the city: 1,822 the horse tram, 1,257 the electric one
-and 1,332 its line, 869 a brougham and 819 the hansom.
+and 1,332 its line, 865 a brougham and 815 the hansom.
 Frames a second on the test PC, the mean of three starts each, from the gate's camera (from the palace's): 448 (436) before
 the vehicles, 413 (395) with the horse tram and the broughams, 388 (368) with the electric tram, its line and the hansom. Each model has at most 10,700 vertices, and the sizes are spread, because the game keeps the vertices
 of a model in one of a few drawers of its size (8 of 512 KB, 16 of 256 KB, 40 of 128 KB): a larger model is not drawn,

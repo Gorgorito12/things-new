@@ -17515,11 +17515,11 @@ European ones.
   behind the palace too, where no camera sees them, and come back. They keep to the cobbles, never on a pavement, bend between
   the horse and the carriage, and stop now and then. The car of the horse tram has 226 triangles
   and a brougham's 260, a hansom's 210, all with their part of the reins; the electric tram's car has 244. With horses, drivers and
-  passengers they are 1,822, 869, 819 and 1,257.
+  passengers they are 1,822, 865, 815 and 1,257.
 - **The people aboard are the new townspeople** (below) with fewer triangles: four on the horse tram's upper deck, two on each side of the bench (six until
   2026-12-30; JTMaston asked for two fewer), and a driver and six
   passengers behind the open windows of the electric one, without the parts that the car hides.
-- **Their drivers:** the coachmen hold flat leather reins that follow the horse's head, and the horse tram's driver one pair for each
+- **Their drivers:** the carriages' coachman is one of them as well since 2026-12-30: an older man with grey whiskers, in black with a top hat. The coachmen hold flat leather reins that follow the horse's head, and the horse tram's driver one pair for each
   horse. All of them carry a whip, 92 triangles, and crack it every 8 seconds while they move. The crack is inside the driving clip:
   in what hangs from a unit with `syncanims="1"`, the game chooses among an animation's weighted clips once, when the vehicle's own
   clip begins, and repeats that one.
