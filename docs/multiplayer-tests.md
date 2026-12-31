@@ -64,6 +64,12 @@ writes the table again from the runs.
   `handReachCharge` and `handChargeRetarget` kept their notes by an address that can be used again; `nextBuildFree` numbered its
   effects across matches, which a saved match would have carried to a player with other numbers.
 
+## Played again on 2026-12-31
+
+- `packs-plasencia-cannon` and `combat-b-movestart`, with the pack as it is since that day: without `towTurn` and `groupKeepsPace`, and
+  with its smoke on the barrel. Both players, roles changed and without it; the other runs in the row of `moveStartAnimation` are from
+  the day before.
+
 <!-- results: written by mptest.py results --md -->
 
 | Key or pack | DLL | Case | Both players | Roles changed | One player only | Without it | Other runs | What was seen |
@@ -239,7 +245,7 @@ writes the table again from the runs.
 | `modeCheer` | beside WoL's | combat-b-approach | in step, works | in step, works |  | in step, no effect | again: in step, works | modeCheer (0x6AAD29), Bombard_cheer; 20 of 20 Scythemen dead, 16 of 16 Falconets left |
 | `modelCacheLimit` | beside WoL's | interface-files | in step, works |  | in step, works |  |  | modelCacheLimit: applied |
 | `modelCacheLimit` | beside WoL's | long-levant | in step, works |  | in step, works |  |  | [52, 101] MB of models kept, over the game's 30, and no crash |
-| `moveStartAnimation` | beside WoL's | combat-b-movestart | in step, works | in step, works |  | in step, no effect | again: in step, works; restore: in step, works | it leaves 1198 ms after the click, a Falconet 91 ms; it went 16.3 m; 2 clips and 1 orders held, in the log of the player who clicked |
+| `moveStartAnimation` | beside WoL's | combat-b-movestart | in step, works | in step, works |  | in step, no effect | again: in step, works; restore: in step, works | it leaves 1263 ms after the click, a Falconet 120 ms; it went 19.4 m; 2 clips and 1 orders held, in the log of the player who clicked |
 | `movingAttack` | beside WoL's | combat-b-kills | in step, works | in step, works |  | in step, no effect | again: in step, works; restore: in step, works; reload: in step, works | the Settlers they rode past lost 55 hit points; the Dragoons went 80 m; 5 shots, the same in both logs |
 | `multiarmor` | ours alone | combat-a-rules | in step, works | in step, works |  | in step, no effect |  | a Pikeman's hit on a unit with two armors of 0.2 takes 40.0 (40 with its Hand armor, 50 without) |
 | `multiLaunchpoint` | beside WoL's | combat-a-guns | in step, works | in step, works |  | in step, no effect | again: in step, works | the four banks around the fort lost [1500, 1650, 1650, 1500]; hook multiLaunchpoint start override (0x4995C7) |
