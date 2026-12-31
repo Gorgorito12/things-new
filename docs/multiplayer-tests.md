@@ -409,7 +409,7 @@ writes the table again from the runs.
 - `long-ai`: The computer grows, ages up and attacks two players who gather, train and answer.
 - `long-levant`: Every performance key at once where the 30 MB of models crashed the game: five players, the whole map shown, both cameras all over it.
 - `long-observers`: Two people play and two observe. Needs two pairs: --pair 2,3.
-- `packs-armoured-cannon`: 4 m/s in tow, WoL's 3. hitchToMove, towTurn and groupKeepsPace choose where units go: every player needs pack and keys.
+- `packs-armoured-cannon`: 4 m/s in tow, WoL's 3. hitchToMove and towTurn choose where units go: every player needs pack and keys.
 - `packs-auto-scout`: The one to watch: the scout chooses ground from what its owner has explored, so both machines must hold the same map of that for both players. The ravens of both scout from birth, and a minute gives a difference time to show.
 - `packs-boomerang`: The way back is a second projectile that does no damage: the match shows it only while it flies, hence four pictures.
 - `packs-carreta-blindada`: Its broadside is a volley per side from muzzle points of the model: an art file with other points fires differently, so every player needs the same art too. From 16 s it goes to six infantry, to turn, walk and take damage.

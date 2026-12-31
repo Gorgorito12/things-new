@@ -8,7 +8,8 @@ A pack's apply_fix.py loads this file (wol-fixes/_common/zipfix.py) and calls ma
                                                                   code 0 only when all is applied
     python apply_fix.py <WoL folder> --restore                    put back every file byte for byte, delete the ones
                                                                   it added, and the folders it made
-    (a folder under steamapps is refused unless --force is given; --no-cfg is accepted: these packs write no cfg)
+    (a folder under steamapps is refused unless --force is given; with --no-cfg an edit of a .cfg file is left out, on
+    apply, --check and --restore alike: Engine Ext Manager writes the keys itself)
 
 SPEC (a dict in each pack's apply_fix.py):
     name        the pack's name
@@ -56,6 +57,10 @@ def mapsums():
 
 def is_map(rel):
     return rel.lower().startswith("rm4/") and rel.lower().endswith((".xs", ".xml", ".set"))
+
+
+def is_cfg(rel):
+    return rel.lower().endswith(".cfg")
 
 
 def sha(data):
@@ -197,8 +202,11 @@ def main(spec, doc, argv=None, here=None):
         raise SystemExit(f"apply_fix: {root} has no data folder: is this a Wars of Liberty folder?")
     backup = root / spec["backup"]
     manifest_path = backup / "manifest.json"
+    no_cfg = "--no-cfg" in args
+    if no_cfg:
+        spec = dict(spec, edits={rel: edit for rel, edit in spec.get("edits", {}).items() if not is_cfg(rel)})
     if "--restore" in args:
-        return restore(root, backup, manifest_path)
+        return restore(root, backup, manifest_path, no_cfg)
     applied = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
     variant = option(args, "--variant") or (applied or {}).get("variant")
     fix = Fix(here, spec, variant)
@@ -266,10 +274,12 @@ def main(spec, doc, argv=None, here=None):
     return 0
 
 
-def restore(root, backup, manifest_path):
+def restore(root, backup, manifest_path, no_cfg=False):
     if not manifest_path.exists():
         raise SystemExit(f"apply_fix: no backup at {backup}")
     m = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if no_cfg:
+        m = {**m, "changed": [rel for rel in m.get("changed", []) if not is_cfg(rel)]}
     for rel in m.get("added", []):
         (root / rel).unlink(missing_ok=True)
     for rel in m.get("changed", []) + m.get("removed", []):

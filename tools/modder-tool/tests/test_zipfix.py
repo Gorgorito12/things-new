@@ -147,6 +147,29 @@ class ZipFixTest(unittest.TestCase):
         code, out = self.run_fix("--no-cfg")
         self.assertEqual(code, 0, out)
 
+    def test_edit_of_a_cfg(self):
+        """A pack that takes its old key lines out of a cfg: --no-cfg leaves the cfg alone, on the way in and back."""
+        cfg = self.game / "engine-ext" / "engine-ext.cfg"
+        cfg.parent.mkdir()
+        cfg.write_bytes(b"old line\r\nkept \xe9\r\n")
+        before = tree(self.game)
+        self.spec.update(edits={"engine-ext/engine-ext.cfg": lambda text: text.replace("old line\r\n", ""),
+                                "Startup/wol.cfg": str.upper}, if_present=("engine-ext/engine-ext.cfg", "Startup/wol.cfg"))
+        self.assertEqual(self.run_fix("--no-cfg")[0], 0)
+        self.assertEqual(cfg.read_bytes(), b"old line\r\nkept \xe9\r\n")
+        self.assertEqual(self.run_fix("--no-cfg", "--check")[0], 0)
+        self.assertEqual(self.run_fix("--check")[0], 1)
+        self.run_fix("--restore", "--no-cfg")
+        self.assertEqual(tree(self.game), before)
+        self.assertEqual(self.run_fix()[0], 0)
+        self.assertEqual(cfg.read_bytes(), b"kept \xe9\r\n")
+        self.assertEqual(self.run_fix("--check")[0], 0)
+        self.run_fix("--restore")
+        self.assertEqual(tree(self.game), before)
+        self.run_fix()
+        self.run_fix("--restore", "--no-cfg")  # the program takes out a pack that the console applied: its cfg stays
+        self.assertEqual(cfg.read_bytes(), b"kept \xe9\r\n")
+
 
 class MapSums(ZipFixTest):
     """A pack that installs a random map keeps the sums of data\\resources.xml right (mapsums.py)."""

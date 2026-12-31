@@ -163,7 +163,6 @@ NEEDS = {
                             "why": "for other units, the one-shot clip and its entry in the unit's anim file"}],
     "groupKeepsPace": [_pack("gatling-camel", optional=True, why="a unit that uses it"),
                        _pack("zamburak", optional=True, why="a unit that uses it"),
-                       _pack("armoured-cannon", optional=True, why="a unit that uses it"),
                        _pack("shoulder-rockets", optional=True, why="two units that use it"),
                        _pack("cuetero-fire-lance", optional=True, why="two units that use it"),
                        _pack("leather-cannon", optional=True, why="a unit that uses it"),

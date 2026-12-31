@@ -16,7 +16,7 @@
   "_common"
  ],
  "check_exit": true,
- "no_cfg_flag": false,
+ "no_cfg_flag": true,
  "options": [],
  "edits": [
   "data/protoy.xml",
@@ -30,7 +30,7 @@
    "mode": "multi"
   },
   {
-   "line": "towTurn Fahrpanzer 70 2.33 Trot_left Trot_right",
+   "line": "towTurn Fahrpanzer 250 2.33 Trot_left Trot_right",
    "mode": "multi"
   },
   {
@@ -39,10 +39,6 @@
   },
   {
    "line": "keepModeChange Fahrpanzer",
-   "mode": "multi"
-  },
-  {
-   "line": "groupKeepsPace Fahrpanzer",
    "mode": "multi"
   },
   {
@@ -67,10 +63,10 @@
  "version": "0.14.0",
  "readme": "README.txt",
  "hashes": {
-  "apply_fix.py": "31b0bf0ce3900dce4563c320bf2cc8a7d8efafdb5fcb0719b5619ca8021c411a",
+  "apply_fix.py": "7de94881bf10496943a96bf1a4897ce6a0b37e52d4b917a506bbc8133633b3be",
   "originals.json": "a01200d3207cba89457dcbdab4035e68aa53a76f8c44084035a49d554f23422e",
-  "README.txt": "4da4e4458c2cbe39a618a3b313ddc864e1db1ceb5d9d984ac927033a3fa5a496",
-  "MANUAL.md": "9b6d9dd7d24cb5c2649d89440382903fd0fc916db210129f95a3e45d83daa83c",
+  "README.txt": "2d3829dcbeaa5fbf12d2a25f9ecd5d2097dd084a65e82ba8b3ad08ef0bf47ebe",
+  "MANUAL.md": "96fd83bd0ba79770aae085ab32d73ed288cb08cc74a63ad430a1c8ab586da4a2",
   "files/art/units/artillery/Fahrpanzer/armoured_body.ddt": "bc7a79099cfb51be4bc1e781bdde48bebc040697c73987732104ae271d011800",
   "files/art/units/artillery/Fahrpanzer/armoured_body_b.ddt": "f68fc90ef1a0babdf361e72af59c11a5652c9678b9cbb3122a741c0078922e85",
   "files/art/units/artillery/Fahrpanzer/armoured_crew.xml": "f8fb0434e5fb100fd9ba19d1d22fc5a69a3cccf6d3028151e58be3502991622a",
@@ -118,6 +114,6 @@
   "files/art/units/artillery/Fahrpanzer/Fahrpanzer.xml": "7bf32d6ef3592cb0e710af55a1cdf0921a651da154b304a6faebfdea3a0c5afa",
   "files/data/tactics/fahrpanzer.tactics": "3b51f7e3908c2269d18e3b3366fea07aff49fe31cd19f2886c0b59f74781877e"
  },
- "size": 3237401,
+ "size": 3239671,
  "manual": "MANUAL.md"
 }

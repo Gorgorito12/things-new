@@ -307,7 +307,7 @@ CASES = [
     # Cannons and rockets: the pace is the pack's, then they fire.
     Case("packs-armoured-cannon", {"armoured-cannon": cfg("armoured-cannon")}, march("p{me}=Fahrpanzer*3@0.2,0.8"),
          {"armoured-cannon": marches("Fahrpanzer", least=3.5)}, packs=("armoured-cannon",), snaps=(10, 15), secs=45,
-         note="4 m/s in tow, WoL's 3. hitchToMove, towTurn and groupKeepsPace choose where units go: every player needs pack and keys."),
+         note="4 m/s in tow, WoL's 3. hitchToMove and towTurn choose where units go: every player needs pack and keys."),
 
     Case("packs-plasencia-cannon", {"plasencia-cannon": cfg("plasencia-cannon")}, march("p{me}=IMPlasenciaCannon*3@0.2,0.8"),
          {"plasencia-cannon": marches("IMPlasenciaCannon", least=3.5)}, packs=("plasencia-cannon",), snaps=(10, 15), secs=45,

@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Thursday 2026-12-31 13:55 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
 | Thursday 2026-12-31 10:56 | [`hitchBehind`](#hitchbehind) | Filmed in WoL, with a control. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Thursday 2026-12-31 10:56 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Tuesday 2026-12-29 07:30 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Filmed in WoL, with a control. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
@@ -51,7 +52,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
 | Saturday 2026-12-26 11:13 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Saturday 2026-12-26 11:13 | [`fadeAttached`](#fadeattached) | Filmed in WoL, with a control. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
-| Saturday 2026-12-26 11:13 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
 | Saturday 2026-12-26 11:00 | [`popCapBuildMessage`](#popcapbuildmessage) | Added. A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | A string with one `%s`, the building's name. |
 | Friday 2026-12-25 21:30 | [`hideInactiveMode`](#hideinactivemode) | Added. A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | `<active>0</active>` in the tactic. |
 | Friday 2026-12-25 19:54 | [`healHitpointBars`](#healhitpointbars) | Added. A unit shows its floating HP bar while a healer or a healing building heals it, as it does for a moment when it is hit. | Nothing. |
@@ -6116,9 +6116,9 @@ nothing to do and stands there until its next order. With the key, a listed unit
 each unit by itself, also beside units that are not listed.
 
 **Horse-drawn pieces get rows farther apart.** This is for a unit that is also in [`towTurn`](#towturn) with its team more than
-1 m ahead of it, such as the Armoured Cannon. The game puts the rows of a group about 3.2 m apart, but such a piece with its horse
-is 6.5 m long, so each horse walked through the piece in front of it. With both keys a row behind such pieces starts where their
-horses end (6.8 m). For a team that is one model with its piece, give its length after the units of a line. In
+1 m ahead of it, such as the war wagon of `carreta-blindada`. The game puts the rows of a group about 3.2 m apart, but such a piece
+with its horse is longer, so each horse walks through the piece in front of it. With both keys a row behind such pieces starts
+where their horses end (6.3 m for the war wagon). For a team that is one model with its piece, give its length after the units of a line. In
 `groupKeepsPace IMPlasenciaCannon inTow 2.5 2.1` the model reaches 2.5 m ahead of the unit's spot and 2.1 m behind it, so its rows
 are 5 m apart. When the unit is in `towTurn` too, the length comes from there (5.7 m). Both only while the
 unit is in its tactic `Limber`. No pack uses `inTow` since 2026-12-31: the Plasencia had it until then (below).
@@ -6126,13 +6126,15 @@ The rows are straight and as wide as the game's, and they stay side by side afte
 is one row before and after. Other units in the same group keep their rows too.
 
 The packs [`gatling-camel`](../wol-fixes/gatling-camel/README.txt), [`zamburak`](../wol-fixes/zamburak/README.txt),
-[`armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), [`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt),
-[`cuetero-fire-lance`](../wol-fixes/cuetero-fire-lance/README.txt), [`leather-cannon`](../wol-fixes/leather-cannon/README.txt) and
-[`carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) turn it on for their units.
+[`shoulder-rockets`](../wol-fixes/shoulder-rockets/README.txt), [`cuetero-fire-lance`](../wol-fixes/cuetero-fire-lance/README.txt),
+[`leather-cannon`](../wol-fixes/leather-cannon/README.txt) and [`carreta-blindada`](../wol-fixes/carreta-blindada/README.txt)
+turn it on for their units.
 
 **Leave it out for a piece that has to feel like the game's own artillery.** The Plasencia Mountain Gun had this key and
 [`towTurn`](#towturn) until 2026-12-31. JTMaston asked for them to go: "they should be allowed to overlap a bit like all artillery pieces
-do", and it should turn as the falconet does. [Filmed and measured beside the falconet](#the-plasencia-mountain-gun).
+do", and it should turn as the falconet does. [Filmed and measured beside the falconet](#the-plasencia-mountain-gun). The
+[Armoured Cannon](#the-cohete-the-mussak-and-the-armoured-cannon) lost this key the same day, and its `towTurn` line turns it as fast as
+the falconet, so that it stands and turns as that one too.
 
 ![Twelve armoured carts turn, with the key](media/towTurn-carts-wol.gif)
 
@@ -6155,7 +6157,7 @@ carts go through one another.* [Full video (MP4)](media/towTurn-carts-wol-contro
     3.9 m/s;
   - the clip of the walk changes 0.3 times a second for each of them, 0.9 times for the `AbusGun`. Before the key evened it
     out, `Cohete` changed 1.8 times a second;
-  - `Fahrpanzer` with its rows apart (12 round corners): 13.2 to 14.7 m on after 4 s, 13.4 to 13.9 m for the `Falconet` beside them;
+  - `Fahrpanzer` with its rows apart, as its pack had it until 2026-12-31 (12 round corners): 13.2 to 14.7 m on after 4 s, 13.4 to 13.9 m for the `Falconet` beside them;
     none stood still. How much of the time a horse is inside another cannon of its group: 8 % on the march and 40 % in the first
     3 s of a turn, 47 % and 50 % for the `Falconet`;
   - `LeatherCannon` (2026-12-27, 12, three turns of 90°, 2.5 m/s), until every one goes with the group again: 1.7 to 4.9 s, the
@@ -6167,7 +6169,7 @@ carts go through one another.* [Full video (MP4)](media/towTurn-carts-wol-contro
     three keys, and a horse inside a cart 48 % (76 %). Its rows are 6.3 m apart, so they take longer to form: 6 to 8 s, or not
     before the next order (2 to 3 s without). After 4 s they are 11.4 to 31.1 m on (15.7 to 28.5 m), the hindmost at up to 9.0
     m/s (8.4);
-  - four `Fahrpanzer` stay side by side after turns of 45° to more than 90°. After one of 45° the row is uneven by 6.5 m, by 1.5 m
+  - four of those `Fahrpanzer` stay side by side after turns of 45° to more than 90°. After one of 45° the row is uneven by 6.5 m, by 1.5 m
     3 s later and by 0.8 m after 5 s; the one left behind runs at up to 6 m/s;
   - with a new order every 3 s, the camels keep 93 to 95 % of their `MaxVelocity`, 87 to 89 % without the key, and stand still 2
     to 3 % of the time instead of 9 to 10 %. `Jamal` keeps 90 %.
@@ -6195,7 +6197,8 @@ carts go through one another.* [Full video (MP4)](media/towTurn-carts-wol-contro
 
 ![hitchToMove in WoL](media/hitchToMove-wol.gif)
 
-*In WoL (2026-12-26), one deployed `Fahrpanzer`, selected, gets one move order to a place near it. It hitches up by itself and goes.*
+*In a match between two copies of WoL (2026-12-31), one deployed `Fahrpanzer`, selected, gets one move order to a place near it. It hitches
+up by itself and goes.*
 [Full video (MP4)](media/hitchToMove-wol.mp4).
 
 ![hitchToMove in WoL, key off](media/hitchToMove-wol-control.gif)
@@ -6246,8 +6249,8 @@ one-mode Cohete and Mussak of [`wol-fixes/shoulder-rockets`](../wol-fixes/should
 
 ![keepModeChange in WoL](media/keepModeChange-wol.gif)
 
-*In WoL (2026-12-26), one deployed `Fahrpanzer`, selected, gets five orders to attack, 0.9 s apart, by turns on two houses outside the picture and
-out of its range. It hitches up once, in the 4 s it takes, goes to the last one and fires.*
+*In a match between two copies of WoL (2026-12-31), one deployed `Fahrpanzer`, selected, gets five orders to attack, 0.9 s apart, by turns on
+two houses outside the picture and out of its range. It hitches up once, in the 4 s it takes, goes to the last one and fires.*
 [Full video (MP4)](media/keepModeChange-wol.mp4).
 
 ![keepModeChange in WoL, key off](media/keepModeChange-wol-control.gif)
@@ -15422,29 +15425,27 @@ after the other. The gun turns at the game's own speed (about 170 degrees a seco
 
 **Added:** Friday 2026-12-25 16:06 · **Filmed in WoL:** Monday 2026-12-28 19:19
 
-![towTurn in WoL](media/towTurn-wol.gif)
+![The armoured cart turns in a curve](media/towTurn-cart-wol.gif)
 
-*In WoL (2026-12-26), one `Fahrpanzer` in tow, selected, gets four move orders, round corners and back. The horse walks a curve at each and the
-piece follows it.*
-[Full video (MP4)](media/towTurn-wol.mp4).
+*In WoL (2026-12-28), one `WoLWarWagon` with the pack `carreta-blindada`, selected, gets six move orders. The horse steps into each curve and
+the cart follows, bent at the shafts.* [Full video (MP4)](media/towTurn-cart-wol.mp4).
 
-![towTurn in WoL, key off](media/towTurn-wol-control.gif)
+![The armoured cart without the keys](media/towTurn-cart-wol-control.gif)
 
-*Control: the same map and orders with the key off. At each order the horse swings round to its new side while the cannon already
-goes the other way.*
-[Full video (MP4)](media/towTurn-wol-control.mp4).
+*Control: the same map, orders and pack without its three lines. The cart and its horse swing round at once, almost as one piece.*
+[Full video (MP4)](media/towTurn-cart-wol-control.mp4).
 
 ```cfg
-towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
+towTurn WoLWarWagon 90 1.75 Canter_left Canter_right
 ```
 
 One line per proto:
 
 | Value | Meaning |
 |---|---|
-| `Fahrpanzer` | The proto. |
-| `70` | How many degrees a second it turns at most, from 5 to 1000. |
-| `2.33` | How many metres ahead of the unit's position its team is drawn, from 0 to 20. |
+| `WoLWarWagon` | The proto. |
+| `90` | How many degrees a second it turns at most, from 5 to 1000. |
+| `1.75` | How many metres ahead of the unit's position its team is drawn, from 0 to 20. |
 | two names, optional | Animations in the team's own anim file: for a turn to the left and to the right. |
 
 The game moves a unit straight toward its new place at once, at full speed, and turns it meanwhile. With a horse well ahead of
@@ -15460,7 +15461,18 @@ the unit's position, that swings the horse several metres sideways in half a sec
 - at the end of the way it stands as the others do, facing the way they came;
 - hitched up again, it starts from where its carriage points.
 
-At 70 degrees a second a turn of 90 degrees takes about 1.6 s, and one of 180 about 3 s. The unit is in tow in its tactic
+How fast it turns decides how wide the curve is. The Armoured Cannon at 4 m/s, sent back the way it came:
+
+| Degrees a second | Half turn | It swings out by | Its horse shows the clip of the turn for |
+|---|---|---|---|
+| 70 | 2.3 to 2.8 s | 4.8 m | 2.4 to 2.5 s |
+| 170 | 1.1 to 1.5 s | 2.0 to 2.2 m | 1.2 to 1.35 s |
+| 250 | 0.7 to 1.2 s | 1.3 to 1.4 m | 0.8 to 1.0 s |
+| 320 | 0.9 to 1.0 s | 1.1 to 1.2 m | 0.7 to 0.85 s |
+| 400 | 0.8 s | 1.0 m | 0.7 to 0.8 s |
+| no line | 1.2 to 1.4 s | 0 to 0.2 m | never |
+
+From 170 on it turns as fast as the falconet does (1.0 to 1.5 s). The unit is in tow in its tactic
 `Limber`; one with no tactic of that name is always in tow. A unit that is deployed is left to the game, also when it can move (since
 2026-12-26; before, it went a quarter slower and off its line).
 
@@ -15468,12 +15480,14 @@ The two animations are for the team that is attached to the unit, such as the ho
 walk: one takes over from it in the middle of a stride and gives it back after the turn. Leave them out and the horse trots straight in the turn
 too.
 
-A piece that should turn on the spot as the game's own artillery does needs no line here: the Plasencia Mountain Gun had one until
-2026-12-31, and WoL's team found it slow ([measured beside the falconet](#the-plasencia-mountain-gun)).
+A piece that should turn on the spot as the game's own artillery does needs no line here, but then its horse never shows the clips
+of a turn: only this key plays them. The Plasencia Mountain Gun had a line until 2026-12-31, and WoL's team found it slow
+([measured beside the falconet](#the-plasencia-mountain-gun)). The Armoured Cannon's said 70 until the same day; it says 250 now, so
+that it turns as fast as the falconet and its horse still bends its body
+([filmed and measured](#the-cohete-the-mussak-and-the-armoured-cannon)).
 
 To make the piece bend at the hitch, add [`towBend`](#towbend). For groups, [`groupKeepsPace`](#groupkeepspace) keeps the
-formation from going round itself after each order. The pack
-[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) turns on the three of them, `hitchToMove` and `keepModeChange`.
+formation from going round itself after each order.
 
 **A cart with no deployed mode** works too: it is always in tow. The pack
 [`wol-fixes/carreta-blindada`](../wol-fixes/carreta-blindada/README.txt) uses the three keys for the war wagon, with clips made from
@@ -15485,18 +15499,8 @@ towTurn WoLWarWagon 90 1.75 Canter_left Canter_right
 groupKeepsPace WoLWarWagon
 ```
 
-![The armoured cart turns in a curve](media/towTurn-cart-wol.gif)
-
-*In WoL (2026-12-28), one `WoLWarWagon` with the pack, selected, gets six move orders. The horse steps into each curve and the cart follows,
-bent at the shafts.* [Full video (MP4)](media/towTurn-cart-wol.mp4).
-
-![The armoured cart without the keys](media/towTurn-cart-wol-control.gif)
-
-*Control: the same map, orders and pack without the three lines. The cart and its horse swing round at once, almost as one piece.*
-[Full video (MP4)](media/towTurn-cart-wol-control.mp4).
-
-- **Tested in WoL (2026-12-25, single player):** one Armoured Cannon round right angles and back the way it came; twelve of them
-  ordered together round three corners, beside twelve falconets, both at 4 m/s: after 4 s the cannons were 12.4 to 15.2 m on
+- **Tested in WoL (2026-12-25, single player):** one Armoured Cannon at 70 degrees a second, round right angles
+  and back the way it came; twelve of them ordered together round three corners, beside twelve falconets, both at 4 m/s: after 4 s the cannons were 12.4 to 15.2 m on
   and the falconets 13.3 to 14.4 m, the hindmost ran at up to 5.6 m/s (5.7), and all were in their places again after 3 to 4 s
   (5 to 7 s). Also a new order in the middle of a turn, and one killed in a turn. How often a horse is inside another cannon of its
   group: see [`groupKeepsPace`](#groupkeepspace).
@@ -15511,7 +15515,7 @@ bent at the shafts.* [Full video (MP4)](media/towTurn-cart-wol.mp4).
 
 *Make a towed cannon or cart bend at the hitch when the animal in front turns.*
 
-**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Saturday 2026-12-26 11:13
+**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Thursday 2026-12-31 13:55
 
 ```cfg
 towBend Fahrpanzer
@@ -15556,14 +15560,14 @@ key on, and so do [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/R
 
 ![The Armoured Cannon turns in tow and bends at the hitch](media/towBend-wol.gif)
 
-*In WoL (2026-12-26), with the pack: one `Fahrpanzer` in tow, selected, goes round a square. The horse, the shafts and the front wheels turn
-together, and the rest rolls in behind them.*
+*In a match between two copies of WoL (2026-12-31), with the pack: one `Fahrpanzer` in tow, selected, is sent back the way it came, over and
+over. The horse, the shafts and the front wheels turn together, and the rest swings in behind them, bent by up to 65 degrees.*
 [Full video (MP4)](media/towBend-wol.mp4).
 
 ![The same orders without the key](media/towBend-wol-control.gif)
 
-*Control: the same map and orders with the `towBend` line taken out of the cfg. The carriage turns almost in one piece with the
-horse.*
+*Control: the same map and orders with the `towBend` line taken out of the cfg. The carriage turns almost in one piece with the horse: here
+at 240 frames a second it bends by 25 degrees.*
 [Full video (MP4)](media/towBend-wol-control.mp4).
 
 ![The turret aims while the carriage stays still](media/towBend-aim-wol.gif)
@@ -17546,7 +17550,7 @@ behaviours, overlapping and quick on-spot turning are essential", with the falco
 ![Four Plasencias and four falconets turn in tow](media/plasencia-turn-wol.gif)
 
 *In a match between two copies of WoL (2026-12-31), four `IMPlasenciaCannon` on the left and four `Falconet` on the right, all selected,
-get the same move orders at the same time: back the way they came, two corners, and back again.*
+get move orders at the same time, the falconets' to the other side: back the way they came, two corners, and back again.*
 [Full video (MP4)](media/plasencia-turn-wol.mp4).
 
 ![The same orders with the pack as it was](media/plasencia-turn-wol-control.gif)
@@ -17600,7 +17604,7 @@ order to go back the way they came. The first number is the middle one of the gr
   |---|---|---|---|---|---|
   | `Falconet` | 1.1 to 1.6 s | 1.1 to 1.4 s, 1.4 to 1.9 s | 3.8 to 6.8 s | 1.1 to 1.5 s | 2.7 m |
   | `IMPlasenciaCannon` now | 1.4 to 1.5 s | 1.1 to 1.2 s, 1.6 to 2.0 s | 3.9 to 7.6 s | 2.3 to 2.8 s | 2.7 m |
-  | `Fahrpanzer` | 2.4 to 2.7 s | 2.6 s, 2.6 to 3.8 s | 5.1 to 7.2 s | does not walk | 2.8 m, rows 7.4 m deep (falconet 3.1) |
+  | `Fahrpanzer` until that day | 2.4 to 2.7 s | 2.6 s, 2.6 to 3.8 s | 5.1 to 7.2 s | does not walk | 2.8 m, rows 7.4 m deep (falconet 3.1) |
   | `LeatherCannon` | 1.0 s | 1.2 to 2.6 s, 1.3 to 3.6 s | 3.3 to 7.5 s | 1.1 to 1.4 s | 2.7 m |
   | `GatlingCamel` | 0.4 s | 0.4 to 0.5 s, 0.8 s | 0 to 7.4 s | 0.3 to 0.4 s | 2.7 m |
   | `MEZamburak` | 0.3 to 0.4 s | 0.3 to 0.5 s, 0.3 to 1.0 s | 0 to 2.6 s | 0.2 to 0.4 s | 2.7 m |
@@ -17608,7 +17612,8 @@ order to go back the way they came. The first number is the middle one of the gr
   | `WOLCuetero` (one mode) | 0.2 to 0.4 s | 0.3 to 0.6 s, 0.4 to 0.7 s | 0.8 to 4.3 s | | 1.3 m |
   | `WOLFireLance` (one mode) | 0.2 to 0.4 s | 0.2 to 0.5 s, 0.6 to 0.7 s | 1.2 to 7.6 s | | 1.4 m |
 
-  In tow only the `Fahrpanzer` turns slower than the falconet: its `towTurn` line allows 70 degrees a second.
+  In tow only the `Fahrpanzer` turned slower than the falconet, since its `towTurn` line allowed 70 degrees a second. The same day that
+  line went up to 250 and `groupKeepsPace` was taken out: [its numbers now](#the-cohete-the-mussak-and-the-armoured-cannon).
 
 ### The Cohete, the Mussak and the Armoured Cannon
 
@@ -17656,7 +17661,7 @@ lit torch.*
 
 **[`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt), for `Fahrpanzer`.** With the keys
 [`towBend`](#towbend), [`towTurn`](#towturn), [`hitchToMove`](#hitchtomove), [`keepModeChange`](#keepmodechange),
-[`groupKeepsPace`](#groupkeepspace) and [`fadeAttached`](#fadeattached).
+[`modeCheer`](bug-fixes.md#modecheer) and [`fadeAttached`](#fadeattached).
 
 - **The shot:** the barrel goes back into the turret by almost half of what shows of it, in 0.1 s, and comes out again on
   its own in 1.3 s, slowing down at the end. The turret does not move. The muzzle has a flash and smoke
@@ -17678,6 +17683,12 @@ lit torch.*
   every 2 seconds, out of step with the horse. Its new clips are in step with the horse's trot, and with its canter when it
   catches up with its group.
 - **It goes as fast as the `Falconet` (2026-12-25):** `MaxVelocity` 4 and `MaxRunVelocity` 6 (3 and 5 before).
+- **It turns as fast and stands as close as the `Falconet` (2026-12-31),** as JTMaston asked for the Plasencia and the user for this one:
+  its `towTurn` line says 250 degrees a second, where it said 70, and the pack dropped `groupKeepsPace Fahrpanzer`. The horse goes round in
+  an arc of 1.4 m, no longer of 4.8, bends its body and steps to the side meanwhile (`Trot_left` and `Trot_right`), and in a group the
+  cannons overlap a little. With no `towTurn` line it would turn on the spot, but with the horse stiff. In a half turn the piece still
+  bends by up to 65 degrees behind it, for about half a second, and the inner front wheel goes under the turret. Applying the pack changes the
+  70 to 250 and takes the `groupKeepsPace` line out of a cfg when they are exactly these; a line with other units or other values stays.
 - **Data:** the pack adds `fahrpanzer.tactics`, a copy of `cannon.tactics` with `speedModifier` 0 in `Bombard` and 4
   seconds to deploy, because some 30 cannons share WoL's, and names it in `protoy.xml`, where the two speeds are too.
 
@@ -17692,9 +17703,39 @@ lit torch.*
 the whole cannon turns on its wheels and the horse appears in front of it.*
 [Full video (MP4)](media/armouredCannon-wol-control.mp4).
 
+![Armoured Cannons turn beside falconets](media/armouredCannon-turn-wol.gif)
+
+*In a match between two copies of WoL (2026-12-31), four `Fahrpanzer` on the left and four `Falconet` on the right get move orders at the
+same time, the falconets' to the other side: up, sideways, down and up again.*
+[Full video (MP4)](media/armouredCannon-turn-wol.mp4).
+
+![The same orders with the pack as it was](media/armouredCannon-turn-wol-control.gif)
+
+*Control: the same map and orders with the pack as it was before, with `towTurn` at 70 and `groupKeepsPace`. The Fahrpanzers go round in a wide
+curve and arrive later.*
+[Full video (MP4)](media/armouredCannon-turn-wol-control.mp4).
+
+**Measured beside the falconet** in matches between two copies (2026-12-31, the same orders to both, both copies in step), in tow, since
+the cannon does not move in `Bombard`. "Half turn": an order to go back the way they came. The first number is the middle one of the group
+and the second its last:
+
+| | `Fahrpanzer` before | `Fahrpanzer` now | `Falconet` |
+|---|---|---|---|
+| One unit: half turn | 2.3 to 2.8 s | 0.7 to 1.2 s | 1.0 to 1.5 s |
+| 12 units: half turn | 2.6 to 2.7 s, 2.6 to 3.9 s | 0.7 to 1.0 s, 1.1 to 4.3 s | 1.1 to 1.6 s, 1.5 to 3.1 s |
+| 12 units: mean speed on the way back, the half turn included | 3.3 to 3.6 m/s | 3.8 to 4.1 m/s | 3.7 to 4.2 m/s |
+| 12 units: the group formed up again after a right angle | 5.0 to 7.0 s | 5.2 to 6.9 s | 3.8 to 7.8 s |
+| 12 units: from the first row to the last | 7.3 to 7.5 m | 3.0 to 3.2 m | 3.0 to 3.2 m |
+| 12 units: one to the next, standing | 2.8 m | 2.75 m | 2.75 m |
+| 12 units on the march: share of the time one is inside another | 33 % | 66 to 70 % | 53 to 55 % |
+
+Two cannons sent one after the other to the same point, as to a gather point: the second one has to make room, and may turn right round
+once more as it stops. The falconet does the same.
+
 - **Tested in WoL (2026-12-24, single player):** march, both modes, several shots in a row, an order in the middle of a
   reload, hitching and unhitching, deaths in both modes, and six minutes of a skirmish against three European AIs with
-  both packs, with no error. Played between two players on 2026-12-30 (`packs-shoulder-rockets`, `packs-armoured-cannon`): in step on both.
+  both packs, with no error. Played between two players on 2026-12-30 (`packs-shoulder-rockets`, `packs-armoured-cannon`): in step on both;
+  the Armoured Cannon again on 2026-12-31, as it turns now.
 - The models and clips are made by aoe3-blender-tools' `tools/shoulder_launcher_unit.py` and
   `tools/armoured_cannon_unit.py` from the mod's and the game's own files.
 
