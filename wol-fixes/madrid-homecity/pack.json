@@ -15,7 +15,7 @@
  "options": [],
  "keys": [],
  "readme": "README.txt",
- "size": 27291672,
+ "size": 27378722,
  "edits": [
   "data/homecityspanish.xml",
   "data/homecityprops.xml",
@@ -25,7 +25,7 @@
  ],
  "hashes": {
   "apply_fix.py": "e9c3b6c9dc1e15df6b80cf22b73c6ab7e64818d647e3490235bb72fbcbfb01b0",
-  "README.txt": "936fdc76065eacfff9329d8b3fe2621f8c3c7124816736898a9479eef8bf0f5b",
+  "README.txt": "86a94b81d1e07b550ba212ace46c2c964737794b420a26772b49d97b687882c7",
   "files/art/homecity/WoL/Spanish/madrid_aviso.gr2": "935b1e684fb2a714336ccfa723151d23a128d8fe3fa670f2e7b575e73a6d1d2e",
   "files/art/homecity/WoL/Spanish/madrid_aviso_vaiven.gr2": "0e320009a57d42da8b75ab6a727a1d4150aa18d7fc325b9ea88028e50244ea5f",
   "files/art/homecity/WoL/Spanish/madrid_background.xml": "8ecc8b4f400fae143a8fff9ebe75021707f89b7ffe001d691cb9e3cfab126b19",
@@ -186,7 +186,7 @@
   "files/art/homecity/WoL/Spanish/madrid_palacio_muro.ddt": "5d650fe6eff61e3f633deac64667716a4d41be6756c50a4deaa390ad081f962b",
   "files/art/homecity/WoL/Spanish/madrid_palacio_muro_b.ddt": "d9ff8817ec5f13b4904a6ca8a6d99b3ff8ff0a8a242908ebba1a9505f782b47a",
   "files/art/homecity/WoL/Spanish/madrid_palacio_wide.cam": "aaa606dae3d732df1cd0c252ee763fe534de0d3eacd4a8d534daf70234df4180",
-  "files/art/homecity/WoL/Spanish/madrid_pathable.gr2": "9c3daab2598b4db38dda2ae750750970c7522ff5eb47a48879edbc86dbbcf90d",
+  "files/art/homecity/WoL/Spanish/madrid_pathable.gr2": "cb1d16d903d6d698d81e0e0a423f9e8057a7174af9ca3d07d92287ae9849c47b",
   "files/art/homecity/WoL/Spanish/madrid_plants.gr2": "f1d47981870ca841b1f61038e90d58c6dc06a9cbd452a45a99fecc49ebec338d",
   "files/art/homecity/WoL/Spanish/madrid_props_1.gr2": "dba485e63c32c2727566e6f76cb93b322452ed94adfb59779bd49dda69e0fc6f",
   "files/art/homecity/WoL/Spanish/madrid_props_2.gr2": "0d538679d5311bdfe1c52530867d9d9eeeeea474ac95b9093f532cd8f51aede2",
@@ -326,7 +326,7 @@
   "files/art/homecity/WoL/western/western_workman.xml": "25a2a5930122db2e5a44ff90e2ab69946994c5ba7d2a1a931a3d601b08146f67",
   "files/art/homecity/WoL/western/western_workman_talkb.gr2": "76c80641c04a00e5b3daecc7166b0643a0f52f1219083f3742d1ba07bc49dd45",
   "files/art/homecity/WoL/western/western_workman_talkc.gr2": "1e86f3a2ffb063a770962c3ef196737fda0f51a3f1b16ae1c6543c85640be56d",
-  "files/data/homecity/madrid_city.xs": "dbfa7c637272cfd50f52380ec1a9ab6308a360659e79acc85b4937379175b05c",
+  "files/data/homecity/madrid_city.xs": "472613bede55c6930dc171a1bcf03a81e11653e6b70f1edf23fae3b982a13f0b",
   "files/data/homecity/western_electric.xs": "4cb3669eaf5070c76a187c7dcc38c7b4913ede8e07d1c0fc6c41b6d1e9d2e59b",
   "files/data/homecity/western_hansom.xs": "4cb3669eaf5070c76a187c7dcc38c7b4913ede8e07d1c0fc6c41b6d1e9d2e59b",
   "files/data/homecity/western_vehicle.xs": "8ef494635f1dabe1f14814156585188026c6c9225dc5da0fe883b23ae206cbb8"

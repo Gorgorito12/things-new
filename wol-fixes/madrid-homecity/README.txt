@@ -29,8 +29,9 @@ it, on the left, are slate.
 Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, along the
 quay's balustrade and back before the palace, in one wide loop; and four broughams, red, black, green and plain wood, on the streets and on the ramp between
 the station and the palace. All of them leave the city by its west end, and the carriages also behind the palace, and come
-back. They follow a timetable of five minutes, so they never meet, and the townspeople in their way step aside until they have
-gone by; so do the units of a shipment, which then go on to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
+back. They follow a timetable of five minutes, so they never meet. The townspeople let them pass, each in their own way: they wait on the
+pavement, cross while there is time, or step out of the way (since 2026-12-31); so do the units of a shipment, which then go on
+to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
 
 Townspeople (since 2026-12-30, asked for by JTMaston). These do not belong to Madrid alone: every city that shares the game's
 European townspeople gets them. The units keep their names; only their model and texture are new.

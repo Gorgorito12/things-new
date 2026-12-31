@@ -17716,13 +17716,21 @@ European ones.
   triangles with the rails and its own lamps, 57,216 with the electric tram's line, against Seville's 60,133. The 6,666 taken out show
   from no tab, on no way from one tab to another, on no screen up to 21:9, nor in the water, and no shadow in sight is theirs, in either
   light. A new camera for this city, or a tab camera moved, can show a hole: take those models again from before this change.
-- **The townspeople let them pass.** They walk where they like, and only when a tram or a carriage comes do those in its way step to
-  the side with room, turn to it, wait until it has gone by and go on. The units of a home city do not avoid each other, so the
-  city's script does it: it knows from the timetable where every vehicle is. Street artists and sellers are left alone, because their
-  own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane instead. Since
-  2026-12-30 the script knows the tram as it stands in a curve, bent where the horses or the front half turn, and not as a straight
-  line. In six rounds of the timetable (29 minutes, 2026-12-31) people were inside a vehicle for 9.2 seconds in all, against
-  19.5 before that: now and then someone still brushes a vehicle that passes. The units of a shipment step aside too, and then go on to the ship.
+- **The townspeople let them pass, each in their own way** (redone on 2026-12-31). They walk where they like. When a tram or a carriage
+  is going to be in their way within the next seconds, they do the first of these that is safe: wait on the pavement before the street
+  and then cross; go on across, faster if need be, when there is time; go to the nearest pavement and wait there; or, in the open
+  square, where no pavement is near, step out of the way. How soon they notice it, how fast they walk, how far from the edge they stop,
+  where they look and how long they wait after it has gone by differ from one to another. The units of a home city do not avoid each
+  other, so the city's script does it (`people`, `look` and `decide` in `madrid_city.xs`): it knows from the timetable where every
+  vehicle will be, bent where the horses or the front half turn, and it carries a map of the pavement in cells of a metre. **When the
+  streets, the pavements or the timetable change, that map and those tables have to be written again.** Two pavements on the north side
+  of the long street, by the barracks and before the palace, were outside the ground people can walk on (`madrid_pathable.gr2`) and
+  are in it since the same day. Street artists and sellers are
+  left alone, because their own scripts would not finish; the places where they perform and sell stand 3.3 m or more from every lane.
+  A shipment's units let the vehicles pass too, and then go on to the ship. Counted over five rounds (25 minutes of the city)
+  at the same speed: 41 % of the stops beside a vehicle are on the pavement, against 1 % with the rule before, in which everybody
+  stepped to the same distance and waited the same time. Nobody is told to walk into a vehicle, but now and then someone brushes one:
+  2.8 seconds in all for the 21 people, 0.7 with the rule before.
 - **Townspeople** (JTMaston's request #162, 2026-12-30): new figures of 246 to 282 triangles (the scholar's books and what a
   carrier carries, the game's own, come on top) with one 128 x 128 texture each, on the skeletons and clips of the game's own
   people. Their hats fit the head all round and are closed underneath. A figure that takes the place of a unit keeps the unit's name.
