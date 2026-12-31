@@ -3204,6 +3204,9 @@ SITES = [
     ("HcRenameStartingUnit", 0x7B6221, 0x1C),
     ("HcRenameNamePool", 0x90F4B0, 0x29),
     ("HcRenameNamePoolEntry", 0x90F5D1, 0x21),
+    # perfHomeCitySpeed: the game's clock update, from its one timeGetTime (through the stub 0x405F52) to the store of the
+    # frame's length at [game+1A0h]. The hook is at 0x405F65; its caller is 0x4060D1, once a frame.
+    ("GameClockUpdate", 0x405F65, 0x4C),
 ]
 
 def main():
