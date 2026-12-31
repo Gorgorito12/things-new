@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cwchar>
 #include <string>
@@ -96,6 +97,11 @@ void Execute(const std::string& command) {
     const std::string saved = open < close && close != std::string::npos ? command.substr(open + 1, close - open - 1) : "";
     Log(L"perfAutoExec: lanAutoStart %ls",
         LanAutoStartAgain(saved.c_str()) ? L"starts again" : L"is not on or has not finished");
+    return;
+  }
+  float speed = 0.0f;
+  if (sscanf_s(command.c_str(), "homeCitySpeed(%f)", &speed) == 1) {  // ours too: homecityspeed.cpp
+    Log(L"perfAutoExec: homeCitySpeed %ls", SetHomeCitySpeed(speed) ? L"set" : L"needs perfHomeCitySpeed in the cfg");
     return;
   }
   kExecuteCommand(console, nullptr, command.c_str(), "console");

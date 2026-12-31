@@ -382,6 +382,11 @@ CASES = [
          data=dxvk_files, secs=40, modes=BOTH,
          orders=[(5, "both", [TOWN_CENTER, look("TownCenter"), ("wait", 2)]), (12, "both", ["toggleHomeCityView()", ("wait", 5), "toggleHomeCityView()"])],
          note="One player draws with Vulkan and the other with DirectX 9, then both with Vulkan."),
+    Case("interface-home-city-speed", {"perfHomeCitySpeed": "perfHomeCitySpeed 8"}, ["size=120", *SMALL],
+         {"perfHomeCitySpeed": hook("perfHomeCitySpeed clock (0x405F65)", "me")}, secs=40, modes=("mixed",),
+         orders=[(8, "both", ["toggleHomeCityView()", ("wait", 8), "toggleHomeCityView()"])],
+         note="A key for tests: it speeds up a home city opened from the menu. In a match it must do nothing, not even with the home "
+              "city on the screen: with 8 in one copy alone the two clocks stay together."),
     Case("interface-selection", {"selectionLimit": "selectionLimit 75", "noAILimit": "noAILimit"},
          ["size=160", "p{me}=Hussar*70@0.45,0.45", "p{op}=Skirmisher*3@0.7,0.7"],
          {"selectionLimit": seventy, "noAILimit": line(r"noAILimit: \d+ personalities from")},

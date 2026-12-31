@@ -37,7 +37,7 @@ OUT = pathlib.Path(__file__).resolve().parent / "modder_tool" / "catalog.json"
 INDEX = pathlib.Path(__file__).resolve().parent / "packs-index.json"
 
 # Keys for measuring, documented only in docs/performance.md: never offered.
-EXCLUDED = {"perfstats", "perfautoexec", "perfexecfile", "perffilelog", "progresspiedemo"}
+EXCLUDED = {"perfstats", "perfautoexec", "perfexecfile", "perfhomecityspeed", "perffilelog", "progresspiedemo"}
 # Second names of a key: read by the DLL, offered under the main name.
 ALIASES = {"enabletechrenameeffect": "techRenameEffect"}
 # The Options tab's "Recommended" button: local performance keys that change no game rule.
