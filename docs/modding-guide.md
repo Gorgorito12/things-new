@@ -17820,6 +17820,9 @@ European ones.
   it. JTMaston had asked for no wires, so it is a unit of its own (`madrid_tram_wires`) that nothing else
   needs: to take it out, delete the three lines of `madrid_city.xs` that name `gWires`.
 - **They follow a timetable of five minutes,** so no vehicle meets another.
+- **A clip of yours that ends where the vehicle stands needs a key right before its last one.** The game plays these clips as a loop:
+  after the last key but one, each part goes toward the clip's first key. Until 2026-12-31 that key was missing, and for a quarter of a
+  second at every stop the vehicles slid out of place, and the broughams also sank into the street, the body further than the wheels.
 - **What they cost** (2026-12-29, the mean of three starts each, from the gate's camera and from the palace's): 448 and 436 frames a
   second before the vehicles, 413 and 395 with the horse tram and four broughams, 388 and 368 with the electric tram, its line and the
   hansom beside the same four; since 2026-12-31 there are two broughams at most. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.

@@ -31,7 +31,8 @@ balustrade stand 2.7 m further out, and the pier's root, two bollards and the ro
 Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, from the hermitages to the gate, along the
 quay's balustrade and back before the palace, in one wide loop; and a black brougham, on the streets and on the ramp between the station and the palace. A lacquered brougham and a
 hansom cab are to unlock (until 2026-12-31 a red, a green and the lacquered one drove there from the start). All of them leave the city by its west end, and the carriages also behind the palace, and come
-back. They follow a timetable of five minutes, so they never meet. The townspeople let them pass, each in their own way: they wait on the
+back. They follow a timetable of five minutes, so they never meet. (Until 2026-12-31 a vehicle slid out of place, or
+sank into the street, for a quarter of a second when it stopped; their clips hold the last place now.) The townspeople let them pass, each in their own way: they wait on the
 pavement, cross while there is time, or step out of the way (since 2026-12-31); so do the units of a shipment, which then go on
 to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
 
