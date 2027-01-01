@@ -668,6 +668,19 @@ where it is explained; the rules written nowhere else are spelled out here.
   This comes before the unit is shown to anyone. The two camels were filmed idle, bored, firing and dying, and the first person to
   play them saw the gunner jump into the saddle to celebrate: no one had made them win a battle while deployed (2026-12-26).
 
+**Home cities**, new or retouched, in this order (the user's rule, 2026-12-31; how each thing works is in the
+[modding guide](modding-guide.md#madrid-the-spanish-home-city)):
+- [ ] **A plan from straight above**, approved before anything is built: streets, pavements, rails, poles and the way of each vehicle.
+  Madrid's tram line changed when it was already there, and its rails, wire, timetable and people were made again.
+- [ ] **Nothing taken out that nobody asked for**, and what the game loads compared with our own model.
+- [ ] **Textures** start from pieces of the game's own, and are shown inside the city.
+- [ ] **No vehicle leaves its way or goes through people.** Where there are pavements, vehicles do not touch them and people wait on them.
+- [ ] **The whole round of every vehicle** was watched, stops included, from straight above and from each tab.
+- [ ] **Every unlock was pressed while things moved**, from Customize in the menu: a match has none.
+- [ ] **A LAN match** was played with the city open in both copies for 60 s or more, each with other things unlocked, and its last
+  pictures were looked at. 19 cities were black in multiplayer and right from the menu.
+- [ ] **Triangles** were counted against the city it replaces. What no camera sees is taken out last: a camera moved later can show a hole.
+
 **Multiplayer**, for every key that changes the simulation (details in
 [how-it-works.md, section 5](how-it-works.md#5-rules-that-keep-multiplayer-deterministic)):
 - [ ] no decision depends on the local player;
