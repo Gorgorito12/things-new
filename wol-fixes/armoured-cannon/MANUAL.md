@@ -26,16 +26,18 @@ Work on a copy of Wars of Liberty with the game closed. Back up `art/units/artil
 
    ```cfg
    towBend Fahrpanzer
-   towTurn Fahrpanzer 70 2.33 Trot_left Trot_right
+   towTurn Fahrpanzer 250 2.33 Trot_left Trot_right
    hitchToMove Fahrpanzer
    keepModeChange Fahrpanzer
-   groupKeepsPace Fahrpanzer
    modeCheer
    fadeAttached Fahrpanzer Bombard_unlimber Bone_horse 1 0 2.85 3.85
    fadeAttached Fahrpanzer Bombard_limber Bone_horse 0 1 0 0.55
    ```
 
-   The five in the middle, from `towTurn` to `modeCheer`, count in the simulation, so in multiplayer every player needs the same lines.
+   The four in the middle, from `towTurn` to `modeCheer`, count in the simulation, so in multiplayer every player needs the same
+   lines. If the file already has `towTurn Fahrpanzer 70 2.33 Trot_left Trot_right`, from the pack as it was before 2026-12-31, change
+   its 70 to 250 (with two lines for the cannon the first one counts), and delete `groupKeepsPace Fahrpanzer`: they make the cannon
+   turn slowly and keep a group's rows apart.
 
 The bend is in the `<linksection>` entries of the model's component: the bed, the doors, the turret, the barrel and the rear
 wheels are behind the hitch, and the front axle, the shafts and the front wheels turn with the horse. The key finds two bones
