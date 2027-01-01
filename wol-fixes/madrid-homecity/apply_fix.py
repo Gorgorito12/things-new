@@ -78,13 +78,15 @@ STRINGS = {
     691007: "Lacquered Brougham",
     691008: "A closed carriage of lacquered wood joins the black one in the streets of the city.",
 }
-# building in homecityspanish.xml: (the visual it must have today or None, the new visual, the new camera, its name)
+# building in homecityspanish.xml: (the visual it must have today or None, the new visual and camera, its name, its place).
+# The gate is the Harbor and the station the Manufacturing Plant (JTMaston, 2027-01-01; the other way round since 2026-12-27).
+# In the city's scene bone_plant is the gate's place and bone_dock the station's.
 BUILDINGS = {
-    "Market": ("spanish\\spanish_tradecenter.xml", "madrid_palacio", 690976),
-    "Academy": (None, "madrid_cuartel", 690977),
-    "Cathedral": ("spanish\\spanish_cathedral.xml", "madrid_ermitas", 690978),
-    "ManufacturingPlant": (None, "madrid_puerta", 690979),
-    "Dock": (None, "madrid_estacion", 690980),
+    "Market": ("spanish\\spanish_tradecenter.xml", "madrid_palacio", 690976, "bone_market"),
+    "Academy": (None, "madrid_cuartel", 690977, "bone_academy"),
+    "Cathedral": ("spanish\\spanish_cathedral.xml", "madrid_ermitas", 690978, "bone_cathedral"),
+    "ManufacturingPlant": (None, "madrid_estacion", 690980, "bone_dock"),
+    "Dock": (None, "madrid_puerta", 690979, "bone_plant"),
 }
 # Seville's own props and colours: they stand where its buildings were
 DROP = ("Spanish_AcadProp", "Church_RiderStatueProp", "Spanish_CathProp", "Spanish_NWCTProp", "Spn_FactProp",
@@ -92,13 +94,14 @@ DROP = ("Spanish_AcadProp", "Church_RiderStatueProp", "Spanish_CathProp", "Spani
         "Spanish_CathedralTexture", "Spanish_DockTexture")
 ICONS = "homecity\\home_city_props\\icons\\"
 OWN = "homecity\\WoL\\Spanish\\madrid_icono_"
-# (prop, building, model, name string, description string, icon, home city level)
+# (prop, building, model, name string, description string, icon, home city level). A prop's name is what a saved city remembers,
+# so the gate's bunting is still Madrid_FactProp01 and the station's things Madrid_Dock...
 OBJECTS = (
     ("Madrid_NWTCProp01", "Market", "madrid_palacio_banderas", 690970, 690971, ICONS + "bunting", 5),
     ("Madrid_AcadProp01", "Academy", "madrid_cuartel_banderas", 690970, 690971, ICONS + "bunting", 5),
     ("Madrid_CathProp01", "Cathedral", "madrid_ermitas_banderas", 690970, 690971, ICONS + "bunting", 5),
-    ("Madrid_FactProp01", "ManufacturingPlant", "madrid_puerta_banderas", 690970, 690971, ICONS + "bunting", 5),
-    ("Madrid_DockProp01", "Dock", "madrid_estacion_banderas", 690970, 690971, ICONS + "bunting", 5),
+    ("Madrid_FactProp01", "Dock", "madrid_puerta_banderas", 690970, 690971, ICONS + "bunting", 5),
+    ("Madrid_DockProp01", "ManufacturingPlant", "madrid_estacion_banderas", 690970, 690971, ICONS + "bunting", 5),
     ("Madrid_ErmitaPuerto", "Cathedral", "madrid_ermita_puerto", 690972, 690973, OWN + "puerto", 0),
     ("Madrid_ErmitaIsidro", "Cathedral", "madrid_ermita_isidro", 690974, 690975, OWN + "isidro", 0),
     ("Madrid_GuardAcademy", "Academy", "madrid_guardias_cuartel", 690989, 690990, OWN + "guardia", 0),
@@ -143,9 +146,9 @@ IN_LONDON = ("redmusketeer", ("ColdstreamGuard", "UpperClassKid"))      # the mu
 # (prop, building, variation, name string, description string, icon): one of a building's looks at a time. 1 to 7 are the
 # numbers of Seville's looks, which a saved city may still have on: the scene files draw them as Madrid's own (0).
 LOOKS = (
-    ("Madrid_DockTexture0", "Dock", 0, 690980, 690981, OWN + "norte"),
-    ("Madrid_DockTexture1", "Dock", 8, 690982, 690983, OWN + "mediodia"),
-    ("Madrid_DockTexture2", "Dock", 9, 690984, 690985, OWN + "delicias"),
+    ("Madrid_DockTexture0", "ManufacturingPlant", 0, 690980, 690981, OWN + "norte"),
+    ("Madrid_DockTexture1", "ManufacturingPlant", 8, 690982, 690983, OWN + "mediodia"),
+    ("Madrid_DockTexture2", "ManufacturingPlant", 9, 690984, 690985, OWN + "delicias"),
     ("Madrid_AcademyTexture0", "Academy", 0, 690977, 690986, OWN + "montana"),
     ("Madrid_AcademyTexture1", "Academy", 8, 690987, 690988, OWN + "monteleon"),
     ("Madrid_CathLamps0", "Cathedral", 0, 690991, 690992, OWN + "farolas_hoy"),
@@ -161,7 +164,7 @@ OLD_FILES = tuple("art/homecity/WoL/" + name for name in (
 OLD_STRINGS = range(690995, 691001)
 OWN_NAME = r"(?:Madrid_\w+|Western_\w+|UpperClassKid|ColdstreamGuard)"
 # the group of Seville's looks each of them joins: turning one of Madrid's on turns Seville's off
-GROUPS = {"Dock": "Spanish_DockTexture0", "Academy": "Spanish_AcademyTexture0", "Cathedral": "Spanish_CathedralTexture0"}
+GROUPS = {"ManufacturingPlant": "Spanish_ManuPlantTexture0", "Academy": "Spanish_AcademyTexture0", "Cathedral": "Spanish_CathedralTexture0"}
 
 
 def read_text(path):
@@ -224,7 +227,7 @@ def edit_city(text):
                 f"<backgroundvisual>{ART}madrid_background.xml<", where)
     text = swap(text, "<pathdata>spanish\\pathable_area_object.gr2<", f"<pathdata>{ART}madrid_pathable.gr2<", where)
     text = swap(text, "<xsai>generic_city<", "<xsai>madrid_city<", where)
-    for name, (old, new, title) in BUILDINGS.items():
+    for name, (old, new, title, bone) in BUILDINGS.items():
         m = re.search(r"<building>\s*<name>%s</name>.*?</building>" % name, text, re.S)
         if m is None:
             sys.exit(f"apply_fix: {where} has no building {name}; nothing changed")
@@ -240,6 +243,9 @@ def edit_city(text):
         block, n = re.subn(r"<displaynamestringid>\d+<", f"<displaynamestringid>{title}<", block, count=1)
         if n != 1:
             sys.exit(f"apply_fix: {where}: {name} has no <displaynamestringid>; nothing changed")
+        block, n = re.subn(r"<bone>bone_\w+<", f"<bone>{bone}<", block, count=1)
+        if n != 1:
+            sys.exit(f"apply_fix: {where}: {name} has no <bone>; nothing changed")
         text = text[:m.start()] + block + text[m.end():]
     i = text.index("<obtainableprops>")
     head, tail = text[:i], text[i:]

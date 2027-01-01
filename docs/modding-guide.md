@@ -17770,8 +17770,12 @@ European ones.
 | Palacio Real | Colonial Office | Royal Guards |
 | Cuartel de la Montaña | Torre del Oro | Royal Guards; the look of the Cuartel de Monteleón |
 | Ermitas de San Antonio | Cathedral | Ermita de la Virgen del Puerto (left), Ermita de San Isidro (right); the Fernandinas, another set of street lamps; Upper Class Kid |
-| Puerta de San Vicente | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a second brougham, of lacquered wood; a hansom cab |
-| Estación del Norte | Harbor | the looks of the Estación del Mediodía and the Estación de Delicias |
+| Estación del Norte | Manufacturing Plant | an electric tram in place of the horse tram, with its poles and wires; a second brougham, of lacquered wood; a hansom cab; the looks of the Estación del Mediodía and the Estación de Delicias |
+| Puerta de San Vicente | Harbor | nothing else |
+
+The station is the Manufacturing Plant and the gate the Harbor since 2027-01-01 (JTMaston); from 2026-12-27 until then it was the other way
+round. A city saved before keeps what it had unlocked. The vehicles pass the gate more than the station: after unlocking one, look at it
+from the gate's tab.
 
 - **Each camera shows its whole building** in the part of the screen that the Customize panel or the cards leave free,
   in 16:9 and in 4:3. The station's shows both wings.
@@ -17898,8 +17902,8 @@ European ones.
 
 *In WoL (2026-12-31), Spanish, at three times the speed: the horse tram out along the quay and back below the palace's wall, with the
 lacquered brougham between, and the electric tram on the same way under its line. The full video goes on with the lacquered brougham
-and the hansom before the Cuartel, both trams before the palace, and Customize, where the electric tram, the lacquered brougham and the
-hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
+and the hansom before the Cuartel, both trams before the palace, and Customize (2027-01-01), where the electric tram, the lacquered
+brougham and the hansom are unlocked at the station and come by the gate.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
 
 ![Seville, the same screen without the pack](media/madridHomeCity-wol-control.gif)
 
@@ -17918,7 +17922,9 @@ hansom are unlocked.* [Full video (MP4)](media/madridHomeCity-wol.mp4).
   wires, island and vehicles measured on the models. Played between two players on 2026-12-30
   (`packs-mapuche`), in the version without the vehicles: in step on both. On 2026-12-31, with the two broughams, between two players
   who had unlocked different vehicles (`packs-madrid-homecity`): each sees their own and the match stays in step, and so it does with the
-  pack put over the older version inside JTMaston's update. In a match at some 240 frames a second the city, any city, runs at about a
+  pack put over the older version inside JTMaston's update. With the station as the
+  Manufacturing Plant (2027-01-01): both tabs with their names, cameras and props, a city saved before with everything of both unlocked, the
+  three vehicles unlocked one by one, and a match between two players, in step. In a match at some 240 frames a second the city, any city, runs at about a
   quarter of its speed: the game moves it by one frame's time at each step of the match.
 - The limits of a home city's models, and how its looks work, are in aoe3-blender-tools' `docs/game-formats.md`, "The pieces of a
   home city".

@@ -1,4 +1,4 @@
-MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2026-12-31)
+MADRID, THE SPANISH HOME CITY, FOR WARS OF LIBERTY: TEST VERSION (2027-01-01)
 =============================================================================
 
 What it does
@@ -9,8 +9,11 @@ The Spanish home city goes from Seville to Madrid (request #156). No DLL key is 
   Palacio Real             Colonial Office        over the terrace, on the right
   Cuartel de la Montana    Torre del Oro          behind the station
   Ermitas de San Antonio   Cathedral              two twin hermitages by the river
-  Puerta de San Vicente    Manufacturing Plant    in the place of the fountain, facing the water
-  Estacion del Norte       Harbor                 behind the gate
+  Estacion del Norte       Manufacturing Plant    behind the gate
+  Puerta de San Vicente    Harbor                 in the place of the fountain, facing the water
+
+From 2026-12-27 to 2026-12-31 the gate was the Manufacturing Plant and the station the Harbor. What a saved city has unlocked
+stays unlocked.
 
 The Estate has no tab in the game, so it stays as WoL has it. The galleon and the harbour are gone: a steam aviso
 lies at a new pier and floats. Units of a shipment muster at the Cuartel and march past the gate to the aviso.
@@ -56,7 +59,7 @@ coachman of the carriages is an older man with grey whiskers, all in black, with
 What the player can unlock in Madrid:
   - an electric tram instead of the horse tram, with the iron poles and the wires it runs under, a second brougham, of lacquered
     wood, and a hansom cab, all three at the
-    Puerta de San Vicente (Manufacturing Plant). The line is a unit of its own, madrid_tram_wires, and nothing else needs it: to take
+    Estacion del Norte (Manufacturing Plant). The line is a unit of its own, madrid_tram_wires, and nothing else needs it: to take
     it out, delete the three lines of madrid_city.xs that name gWires;
   - a red and yellow bunting for each building;
   - Royal Guards: two halberdiers at the gate of the Cuartel, and two at the palace, in the uniform and the gala tricorne
