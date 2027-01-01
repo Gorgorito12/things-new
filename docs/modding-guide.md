@@ -31,7 +31,9 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
-| Thursday 2026-12-31 13:55 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
+| Friday 2027-01-01 10:48 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
+| Friday 2027-01-01 10:48 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
+| Friday 2027-01-01 10:48 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
 | Thursday 2026-12-31 10:56 | [`hitchBehind`](#hitchbehind) | Filmed in WoL, with a control. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Thursday 2026-12-31 10:56 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Tuesday 2026-12-29 07:30 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Filmed in WoL, with a control. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
@@ -49,8 +51,6 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 | Sunday 2026-12-27 13:52 | [`attackOrderApproach`](bug-fixes.md#attackorderapproach) | Filmed in WoL, with a control. Artillery ordered to attack a unit moves up to its own range once it can see it, instead of shuffling in formation; when the target dies it takes the nearest enemy in sight, or attack-moves on. | Nothing. |
 | Sunday 2026-12-27 12:17 | [`modeCheer`](bug-fixes.md#modecheer) | Filmed in WoL, with a control. A unit that celebrates in a mode uses that mode's own animation when it has one, so a deployed cannon no longer celebrates as if it were hitched up. | The pack of each unit that needs a new animation. |
 | Sunday 2026-12-27 11:39 | [`homeCityRename`](#homecityrename) | Filmed in WoL, with a control. On the single player Home City screen, a button opens a dialog to rename the home city and its hero, or both heroes of a civ that starts with two, with a random name from the civ's list. | The pack [`wol-fixes/homecity-rename`](../wol-fixes/homecity-rename/README.txt): the button and the dialog, two new layouts. |
-| Saturday 2026-12-26 11:13 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
-| Saturday 2026-12-26 11:13 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Saturday 2026-12-26 11:13 | [`fadeAttached`](#fadeattached) | Filmed in WoL, with a control. A model hung on a unit by one of its clips, as the horse of a cannon, fades in or out by itself. | The clip with its `<attach>`. |
 | Saturday 2026-12-26 11:00 | [`popCapBuildMessage`](#popcapbuildmessage) | Added. A building that takes population and has no room under the cap is refused with its own text, not with the build limit's "You cannot build another ...". | A string with one `%s`, the building's name. |
 | Friday 2026-12-25 21:30 | [`hideInactiveMode`](#hideinactivemode) | Added. A mode with `<active>0</active>` has no button in the command panel, not even while the unit is in it. | `<active>0</active>` in the tactic. |
@@ -6193,7 +6193,7 @@ carts go through one another.* [Full video (MP4)](media/towTurn-carts-wol-contro
 
 *A cannon that cannot move while it is deployed gets hitched up by any order that sends it away.*
 
-**Added:** Friday 2026-12-25 16:06 · **Filmed in WoL:** Saturday 2026-12-26 11:13
+**Added:** Friday 2026-12-25 16:06 · **Filmed in WoL:** Friday 2027-01-01 10:48
 
 ![hitchToMove in WoL](media/hitchToMove-wol.gif)
 
@@ -6245,12 +6245,12 @@ one-mode Cohete and Mussak of [`wol-fixes/shoulder-rockets`](../wol-fixes/should
 
 *Clicking several times no longer makes a cannon or a camel start its change of mode again each time.*
 
-**Added:** Friday 2026-12-25 18:00 · **Filmed in WoL:** Saturday 2026-12-26 11:13
+**Added:** Friday 2026-12-25 18:00 · **Filmed in WoL:** Friday 2027-01-01 10:48
 
 ![keepModeChange in WoL](media/keepModeChange-wol.gif)
 
-*In a match between two copies of WoL (2026-12-31), one deployed `Fahrpanzer`, selected, gets five orders to attack, 0.9 s apart, by turns on
-two houses outside the picture and out of its range. It hitches up once, in the 4 s it takes, goes to the last one and fires.*
+*In a match between two copies of WoL (2027-01-01), one deployed `Fahrpanzer`, selected, gets five orders to attack, 0.9 s apart, by turns on
+two houses out of its range. It hitches up once, in the 4 s it takes, goes to the last one and fires.*
 [Full video (MP4)](media/keepModeChange-wol.mp4).
 
 ![keepModeChange in WoL, key off](media/keepModeChange-wol-control.gif)
@@ -15515,7 +15515,7 @@ groupKeepsPace WoLWarWagon
 
 *Make a towed cannon or cart bend at the hitch when the animal in front turns.*
 
-**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Thursday 2026-12-31 13:55
+**Added:** Thursday 2026-12-24 13:24 · **Filmed in WoL:** Friday 2027-01-01 10:48
 
 ```cfg
 towBend Fahrpanzer
@@ -17731,12 +17731,14 @@ and the second its last:
 | 12 units on the march: share of the time one is inside another | 33 % | 66 to 70 % | 53 to 55 % |
 
 Two cannons sent one after the other to the same point, as to a gather point: the second one has to make room, and may turn right round
-once more as it stops. The falconet does the same.
+once more as it stops. The falconet does the same. So it is when one stops at its range and deploys to fire: now and then it turns right
+round in one step and comes back to its target, and now and then it stops there and stays hitched until the next order. Both are the
+game's own: the falconet does them, and so does the Armoured Cannon with no `towTurn` line.
 
 - **Tested in WoL (2026-12-24, single player):** march, both modes, several shots in a row, an order in the middle of a
   reload, hitching and unhitching, deaths in both modes, and six minutes of a skirmish against three European AIs with
   both packs, with no error. Played between two players on 2026-12-30 (`packs-shoulder-rockets`, `packs-armoured-cannon`): in step on both;
-  the Armoured Cannon again on 2026-12-31, as it turns now.
+  the Armoured Cannon again on 2027-01-01, as it turns now.
 - The models and clips are made by aoe3-blender-tools' `tools/shoulder_launcher_unit.py` and
   `tools/armoured_cannon_unit.py` from the mod's and the game's own files.
 

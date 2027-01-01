@@ -30,7 +30,8 @@
 | A battle won in tow: the gunner celebrates on his seat and his hat goes with his head | clips `armoured_man_cheer`, `armoured_hat_2_cheer` to `_4_cheer` | the sheets of `testbed.py states` |
 | A battle won in `Bombard`: nothing moves, since he is inside | `modeCheer`; `Bombard_cheer` with the clip of its rest | the sheets of `testbed.py states` |
 | Waiting in tow, the horse moves its head and legs in five ways, by chance, its hooves on the ground | clips `armoured_horse_idle_b`, `_c`, `_d`, `_f`, `_g` | the end of `hitchToMove-wol` |
-| Destroyed in tow, the horse falls, the shafts drop with it and the gunner falls. In `Bombard` the cannon leans on a broken wheel. No explosion | clips `armoured_march_death`, `_horse_deathA`, `_man_march_death`; `armoured_ready_death` | the sheets of `testbed.py states` |
+| After half a minute in tow, now and then, the gunner wipes his brow with his sleeve | `Bored` of `armoured_crew.xml`, clip `armoured_man_bored`; the cannon and the horse go on with the clips of their rest | the sheets of `testbed.py states`, when it comes: it is by chance |
+| Destroyed in tow, the horse falls, the shafts drop with it and the gunner falls. In `Bombard` a wheel comes off and lies flat, the cannon leans to that side and a door swings open. No explosion | clips `armoured_march_death`, `_horse_deathA`, `_man_march_death`; `armoured_ready_death` | the sheets of `testbed.py states` |
 | The gunner is WoL's recruit with his hat: veteran, guard and imperial, on the cannons already built too | `<logic type="Tech">` in `armoured_crew.xml`; `UpdateVisual` in seven improvements (`TECHS` in `apply_fix.py`) | by hand, with the improvements |
 | Plain steel doors, with no black window (JTMaston); the turret's band, the gunner and the harness in the owner's colour | `armoured_body.ddt`, `armoured_horse.gr2` | `armouredCannon-wol` |
 | The wheels are flat discs cut out by the texture: a fifth of the triangles | `armoured_wheel.ddt`, its alpha | `armouredCannon-wol` |
@@ -57,10 +58,16 @@ What the next towed piece can take from it:
 - The tactic for the road is called `Limber` and comes first in the file.
 
 To look at it: a turn, a group of twelve beside twelve falconets, each change of mode and the aim, in a LAN match; and
-`testbed.py states Fahrpanzer`, every sheet, since a match does not show a celebration or both deaths by itself.
+`testbed.py states Fahrpanzer`, every sheet, since a match does not show a celebration or both deaths by itself. Its camera leaves before the
+horse lies down and half cuts the celebration in tow: look at those two in its `states.mp4`, or film them in a match.
+
+Not faults of this unit, since the falconet does them too: as it stops at its range, now and then it turns right round in one step and comes
+back to its target, or it stays hitched there until the next order.
 
 ## Changes
 
 - 2027-01-01: in tow it turns at 250 degrees a second (70 before), and `groupKeepsPace` went out, so that it turns and stands as the falconet.
   The user chose it on 2026-12-31 from three, after seeing that with no `towTurn` line the horse turned stiff. Gone with it, and agreed: the wide curve of
   4.8 m and the rows 7.4 m deep. Only two lines of the cfg change: no model, clip, texture or tactic.
+  Looked at again that day, between two players: the turn, the group beside falconets, hitching and deploying, several clicks, the aim, the
+  shot, the canter and both deaths; and every state but the gunner's bored gesture, which did not come.
