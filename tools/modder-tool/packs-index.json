@@ -2,12 +2,12 @@
  "contract": 1,
  "catalog": {
   "path": "tools/modder-tool/modder_tool/catalog.json",
-  "sha256": "beb9263aae7c077d08b25670cf99b6954df39cede172fc3fabd11d1be5f9f761"
+  "sha256": "15c6157ffe371d90722d4b60349028d694399adce38bcc6a9da07679dcbce49b"
  },
  "packs": {
   "_common": {
    "path": "wol-fixes/_common/pack.json",
-   "sha256": "08ab1df90ccb7584a9aca063755ade69c91334cda27b30ec254dc4f18da60810"
+   "sha256": "912a0d7a66812dad20c9b46aa09fda79b572176061538e146a4831e027884710"
   },
   "age-up-ui": {
    "path": "wol-fixes/age-up-ui/pack.json",
@@ -15,7 +15,7 @@
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "69e5dffc5f563f5b8608f186b4f58d3c75663764d1b14b912df1ca72dd81a169"
+   "sha256": "708489b9eb564da6f2318dad3a6f8508578997e937ea9b4ea7f3e84171a29394"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",

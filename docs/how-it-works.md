@@ -7601,7 +7601,7 @@ name). So a group with a deployed member goes through the stock code at every on
    they walk toward the choice it does not flip back. With a team in the group that stands more than 1 m ahead of its
    unit (`towturn::Reach`, the third value of [`towTurn`](#towturn)) there is no quarter turn either, and the rows are moved
    apart first (`SpreadRows`): places within 0.8 m of each other along the group's way are one row, and the row behind a team
-   starts its reach + 1.5 m (the horse) + 0.4 m + 2.6 m (the piece behind its unit) back, 6.8 m for the `Fahrpanzer` where stock
+   starts its reach + 1.5 m (the horse) + 0.4 m + 2.6 m (the piece behind its unit) back, 6.8 m with a reach of 2.33 m, where stock
    has 3.2. A listed unit whose team is one model with its piece gives those lengths itself: `inTow` and the metres ahead of the unit
    and behind it; the reach of `towTurn` goes first when the unit has both. A deployed unit has no team here. Side by side nothing moves. This part also runs for a group with unlisted units in it, which otherwise keeps the
    game's own hand-out.
@@ -8095,7 +8095,7 @@ the piece's visual at `+60h`. When the unit's own animation changes, the game se
 
 The simulation part reads the unit, its group and the world's clock, nothing of what is drawn.
 
-Measured in game (2026-12-25): one `Fahrpanzer` turns 90 degrees in 1.6 s and 180 in 3 s. Twelve of them ordered together round
+Measured in game (2026-12-25), with `towTurn Fahrpanzer 70 2.33`: one turns 90 degrees in 1.6 s and 180 in 3 s. Twelve of them ordered together round
 three corners at 4 m/s: the hindmost ran at 4.1 to 5.6 m/s and all were in their places again 2.7 to 4.1 s after the order.
 
 ### autoScout

@@ -205,7 +205,7 @@ def check_packs(fixes, problems, notes):
                 problems.append(f"pack {name}: its default options are not valid: {'; '.join(bad)}")
         strings = code_strings(p.script)
         writes_cfg = any(s.lower().endswith(".cfg") or s.lower().endswith(".cfg\"") for s in strings)
-        takes_flag = "--no-cfg" in strings
+        takes_flag = "--no-cfg" in strings or (writes_cfg and "zipfix.py" in strings)  # zipfix.py takes it for them
         if writes_cfg and not takes_flag:
             problems.append(f"pack {name}: its script names a cfg file but does not take --no-cfg (the program "
                             "writes the keys itself and must be able to keep the script off the cfg)")

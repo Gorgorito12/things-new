@@ -70,6 +70,11 @@ writes the table again from the runs.
   with its smoke on the barrel. Both players, roles changed and without it; the other runs in the row of `moveStartAnimation` are from
   the day before.
 
+## Played again on 2027-01-01
+
+- `packs-armoured-cannon`, with the pack as it is since that day: `towTurn` at 250 degrees a second and no `groupKeepsPace`. Both
+  players, roles changed and without it.
+
 <!-- results: written by mptest.py results --md -->
 
 | Key or pack | DLL | Case | Both players | Roles changed | One player only | Without it | Other runs | What was seen |
@@ -82,7 +87,7 @@ writes the table again from the runs.
 | `ageUpBuildings` | beside WoL's | techs-ageup | in step, works | in step, works |  | in step, no effect |  | ageUpBuildings: the age-up dialog opens on proto 444; age 1 after the politician was researched in the Market (0 before) |
 | `ageUpTitles` | beside WoL's | interface-panels | in step, works |  | in step, works |  |  | ageUpTitles: player 1, civ 13, culture 1, age 1, title: "Appoint a Prime Minister" (line 2) |
 | `annexFacing` | beside WoL's | buildings-place | in step, works | in step, works |  | in step, no effect | again: in step, works; restore: in step, works; reload: in step, works; replay: in step, works | 1 Torp built beside the Barracks, 0 after it fell (0 Barracks left) |
-| `armoured-cannon` | beside WoL's | packs-armoured-cannon | in step, works | in step, works |  | in step, no effect |  | Fahrpanzer walks at 3.99 m/s and the enemy lost 900 hit points |
+| `armoured-cannon` | beside WoL's | packs-armoured-cannon | in step, works | in step, works |  | in step, no effect |  | Fahrpanzer walks at 4.00 m/s and the enemy lost 900 hit points |
 | `art-dmg-bones-20261123` | beside WoL's | packs-guerrilla | in step, works | in step, works |  | in step, no effect |  | in both copies; on screen only, look at the pictures: nothing to see; without it the Market's fall can crash |
 | `asianCivs` | ours alone | techs-asian | in step, works | in step, works |  | in step, no effect |  | export: 11.6 for the Koreans with five miners, 0.0 for the French; asianCivs isAsianCiv (0x454F1D) |
 | `attackOrderApproach` | beside WoL's | combat-b-approach | in step, works | in step, works |  | in step, no effect | again: in step, works | the wagons out of range lost 750 hit points; 7 decisions, the same in both logs; attackOrderApproach (order plan update 0x943ACD) |
@@ -409,7 +414,7 @@ writes the table again from the runs.
 - `long-ai`: The computer grows, ages up and attacks two players who gather, train and answer.
 - `long-levant`: Every performance key at once where the 30 MB of models crashed the game: five players, the whole map shown, both cameras all over it.
 - `long-observers`: Two people play and two observe. Needs two pairs: --pair 2,3.
-- `packs-armoured-cannon`: 4 m/s in tow, WoL's 3. hitchToMove, towTurn and groupKeepsPace choose where units go: every player needs pack and keys.
+- `packs-armoured-cannon`: 4 m/s in tow, WoL's 3. hitchToMove and towTurn choose where units go: every player needs pack and keys.
 - `packs-auto-scout`: The one to watch: the scout chooses ground from what its owner has explored, so both machines must hold the same map of that for both players. The ravens of both scout from birth, and a minute gives a difference time to show.
 - `packs-boomerang`: The way back is a second projectile that does no damage: the match shows it only while it flies, hence four pictures.
 - `packs-carreta-blindada`: Its broadside is a volley per side from muzzle points of the model: an art file with other points fires differently, so every player needs the same art too. From 16 s it goes to six infantry, to turn, walk and take damage.

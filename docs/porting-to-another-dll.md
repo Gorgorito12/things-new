@@ -1859,8 +1859,8 @@ and `InTow` of `towbend.cpp`.
   target pace is `[esi+80h]`. Lower it only when the first of its members is behind its place too.
 - **Called, verify only:** `0x480FC2` (the group's direction), `0x4FA8F8` (the way left), `0x4F9BCB` (a member's pace),
   `0x4888D2` (the tactic's walk animation), and for the clips of a turn `0x4264C3`, `0x49DCD4` and the engine's string functions.
-- **Test in game:** one `Fahrpanzer` in tow, ordered to a point at 90 degrees and then back the way it came: a curve, with no
-  step to the side, and one animation all the way.
+- **Test in game:** one `Fahrpanzer` in tow, with the line `towTurn Fahrpanzer 70 2.33`, ordered to a point at 90 degrees and then back
+  the way it came: a curve, with no step to the side, and one animation all the way.
 
 ### autoScout
 
