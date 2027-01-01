@@ -23,9 +23,9 @@ In tow, the horse, the bed and the front wheels turn together, and the turret
 follows them. Told to go another way, the team turns as fast as the falconet
 does, in a small arc, and the horse bends its body and steps to the side
 meanwhile. In a group the cannons stand and move as the game's own do: as close
-to each other as falconets, with their horses and guns overlapping a little. When the cannon is destroyed in tow the horse falls and the
-shafts drop with it; in Bombard it leans on a broken wheel. There is no
-explosion.
+to each other as falconets, with their horses and guns overlapping a little.
+When the cannon is destroyed in tow the horse falls and the shafts drop with it;
+in Bombard it leans on a broken wheel. There is no explosion.
 
 The gunner is the mod's own recruit: a veteran, a guard with the cannon's
 Guard improvement and an imperial one with its Imperial improvement, on the
@@ -58,10 +58,10 @@ without it the horse is there or not from one moment to the next. It changes
 only what is drawn, and so does towBend. With towBend the turret rolls behind the
 hitch as a real trailer does, bent by up to 65 degrees at any frame rate, and
 the horse keeps walking until the turn ends. Ready to fire, the carriage stays
-as it stopped while the turret aims; back in tow, both stay as they are until
-the unit moves. Where it stops in tow, the cannon comes to stand straight
-behind the horse. Without the key it bends less, and to aim the whole cannon
-turns with the turret.
+as it stopped while the turret aims; back in tow, it follows the horse as soon
+as the unit moves, and the barrel goes on looking where it last aimed. Where it
+stops in tow, the cannon comes to stand straight behind the horse. Without the
+key it bends less, and to aim the whole cannon turns with the turret.
 
 The pack replaces Fahrpanzer.xml, the unit's anim file, and adds its own
 tactics file, fahrpanzer.tactics, because some 30 cannons share the mod's. In

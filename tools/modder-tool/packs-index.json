@@ -15,7 +15,7 @@
   },
   "armoured-cannon": {
    "path": "wol-fixes/armoured-cannon/pack.json",
-   "sha256": "f41e70a35a2090eeb7f71b26907f28a39ed1b4e7fc56ea1eef2294d975421751"
+   "sha256": "708489b9eb564da6f2318dad3a6f8508578997e937ea9b4ea7f3e84171a29394"
   },
   "art-dmg-bones-20261123": {
    "path": "wol-fixes/art-dmg-bones-20261123/pack.json",
@@ -127,7 +127,7 @@
   },
   "madrid-homecity": {
    "path": "wol-fixes/madrid-homecity/pack.json",
-   "sha256": "b3604558625f3111dfca6d4f3978f1b5892f3285c7a8b89cb3259b319468a6ac"
+   "sha256": "92c972527f43a413885a2377c5fb88ed37f75e07703904668e0ac9b6b818efe2"
   },
   "map-descriptions": {
    "path": "wol-fixes/map-descriptions/pack.json",

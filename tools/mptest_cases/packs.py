@@ -73,6 +73,15 @@ def cities(pack, what):
     return check
 
 
+def city_picture(second):
+    """An order: a picture of the copy's home city, without the panels below."""
+    def take(run, copy):
+        copy.exec(*(f'gadgetUnreal("{g}")' for g in ("homeCityPanel-customizationPanel", "hcTabPanel", "homeCityPanelMain")))
+        copy.shot(run.folder / f"city-{second:03}-{copy.letter}.png")
+        return []
+    return take
+
+
 def screen(pack, pattern, who="both"):
     """For a pack of one player's screen whose key writes a line when it draws."""
     return lambda run: f"{there(run, pack)}; {run.seen(pattern, who)}"
@@ -420,6 +429,14 @@ CASES = [
          orders=[(7, "me", research("HCNativeLore", "MapucheWiseWoman")), (25, "both", ["toggleHomeCityView()"])],
          note="mapuche: both players. The two home city packs also change homecity*.xml, which holds the cards as well as the buildings: "
               "until a `mixed` match proves otherwise, both players need them. Both look at their home city from 25 s."),
+
+    Case("packs-madrid-homecity", {"madrid-homecity": cfg("madrid-homecity")}, ["size=120", "p{op}=Hussar*2@0.7,0.3"],
+         {"madrid-homecity": cities("madrid-homecity", "Madrid, with what each has unlocked in it")},
+         packs=("madrid-homecity",), secs=75, civs=("Spanish", "Spanish"),
+         unlocked={"me": ["Western_BroughamWood", "Western_Hansom"], "op": ["Western_ElectricTram"]},
+         orders=[(4, "both", ["toggleHomeCityView()"]), *[(s, "both", [city_picture(s)]) for s in range(10, 75, 8)]],
+         note="Each looks at their own Madrid from 4 s. In the pictures `city-…`: \"me\" has the lacquered brougham beside the black one and the "
+              "hansom, \"op\" the black one alone and the electric tram; no other carriage in either."),
 
     Case("packs-guerrilla", {"guerrilla": cfg("guerrilla"), "building-bones": cfg("building-bones"),
                              "art-dmg-bones-20261123": cfg("art-dmg-bones-20261123")},
