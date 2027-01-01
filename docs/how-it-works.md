@@ -4666,7 +4666,9 @@ save.
   closed city does not move at all.
 - In multiplayer the length of a step comes from the network object (its vtable `+98h`, in FUN_00455D91), and 0 means no world
   update in this frame. So the city moved by one frame's length per step, and the frames without a step were lost. In single
-  player every frame has its step.
+  player every frame has its step (read, not measured).
+- Measured in matches between two copies on one PC (2027-01-01), by the waits `[action+58h]` against `[game+188h]`: at 240 frames
+  a second about 70 updates and 0.31 of the real speed, at 60 about 39 updates and 0.65. With the key 1.00 at both.
 - `[city+508h]` is the time of the city's last update (0x4283A3). FUN_004428C6 puts it to 0 when the city is shown or hidden.
 
 **The change.** The call 0x66B89A goes to `UhcHomeCityFullSpeed`, with the stock function's convention. It takes the time since

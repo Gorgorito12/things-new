@@ -75,6 +75,14 @@ writes the table again from the runs.
 - `packs-armoured-cannon`, with the pack as it is since that day: `towTurn` at 250 degrees a second and no `groupKeepsPace`. Both
   players, roles changed and without it.
 
+## Added on 2027-01-01
+
+- `homeCityFullSpeed`, new that day, in the seven `homecity-` cases. Each is played at the highest frame rate (about 240 a second) and
+  all but the pause also at 60. "speed" is the city's against the real clock: 1.00 with the key, 0.31 without it at 240 frames and 0.65
+  at 60. Without the key in `homecity-shipment` another game beside it slowed the PC down to some 190 frames, and the two cities went
+  at 0.25 and 0.39. The shipment of 40 s arrives at the first step after its 40 s with the key and without it. Single player was not
+  played.
+
 <!-- results: written by mptest.py results --md -->
 
 | Key or pack | DLL | Case | Both players | Roles changed | One player only | Without it | Other runs | What was seen |
@@ -207,6 +215,13 @@ writes the table again from the runs.
 | `hitchToMove` | beside WoL's | combat-b-cannon | in step, works | in step, works |  | in step, no effect | restore: in step, works; reload: in step, works; replay: in step, works | deployed, where its speed is 0, and sent 25 m away, the camel went 23.4 m; hitchToMove (0x6AA3AA) |
 | `homecity-models` | beside WoL's | packs-council | in step, works | in step, works |  | in step, no effect |  | in both copies; on screen only, look at the pictures: the Mapuche home city, whole and without holes |
 | `homecity-rename` | beside WoL's | packs-ui-revamp | in step, works |  | in step, works |  |  | in both copies; homeCityRename: applied |
+| `homeCityFullSpeed` | beside WoL's | homecity-london | in step, works |  |  | in step, no effect |  | A: speed 0.998 (13 timers; 240 frames and 70 updates a second; 17, 17, 17 units in the city); B: speed 0.998 (8 timers; 237 frames and 71 updates a second; 17, 17, 17 units in t... |
+| `homeCityFullSpeed` | beside WoL's | homecity-london-60 | in step, works |  |  | in step, no effect |  | A: speed 0.997 (14 timers; 60 frames and 37 updates a second); B: speed 0.998 (14 timers; 60 frames and 36 updates a second) |
+| `homeCityFullSpeed` | beside WoL's | homecity-madrid | in step, works |  | in step, works | in step, no effect |  | A: speed 1.000 (42 timers; 238 frames and 72 updates a second); B: speed 1.001 (42 timers; 240 frames and 72 updates a second); A: 72.5 s after it was opened the timetable is at... |
+| `homeCityFullSpeed` | beside WoL's | homecity-madrid-60 | in step, works |  |  | in step, no effect |  | A: speed 1.001 (40 timers; 60 frames and 39 updates a second; 36, 36 units in the city); B: speed 0.999 (38 timers; 60 frames and 38 updates a second; 32, 32 units in the city);... |
+| `homeCityFullSpeed` | beside WoL's | homecity-pause | in step, works |  |  | in step, no effect |  | A: speed 1.001 (38 timers; 240 frames and 72 updates a second); B: speed 1.001 (39 timers; 240 frames and 72 updates a second); A: in 2.58 s with a pause the city was on the scr... |
+| `homeCityFullSpeed` | beside WoL's | homecity-shipment | in step, works | in step, works |  | in step, no effect |  | A: speed 1.001 (20 timers; 240 frames and 71 updates a second); B: speed 0.998 (18 timers; 240 frames and 71 updates a second); shipment of 40.0 s, arrived 40.012 and 40.012 s o... |
+| `homeCityFullSpeed` | beside WoL's | homecity-shipment-60 | in step, works |  |  | in step, no effect |  | A: speed 1.000 (16 timers; 58 frames and 38 updates a second); B: speed 1.000 (19 timers; 61 frames and 36 updates a second); shipment of 40.0 s, arrived 40.008 and 40.008 s of ... |
 | `homeCityRename` | beside WoL's | interface-outside | in step, works |  |  |  |  | homeCityRename: applied |
 | `homeCityTechsInUnits` | beside WoL's | buildings-research | in step, works | in step, works |  | in step, no effect | again: in step, works | HCNativeLore ordered at a Wise Woman: done; 2 Ships left |
 | `ifTechObtainableOverLimit` | beside WoL's | buildings-shipments | in step, works | in step, works |  | in step, no effect |  | 12 Holcans with a limit of 4: 3 on the map and a card of 9 |
@@ -399,6 +414,13 @@ writes the table again from the runs.
 - `economy-display`: 66 s: incomeRates writes its count once a minute
 - `economy-idle`: 88 s: the sheep fatten (about 45 s), walk away and would walk 45 m back
 - `economy-scout-overheal`: overhealHitpointBars here is its rule of the match: the Hitpoints techs of marked units
+- `homecity-london`: London and Paris, the game's own scripts.
+- `homecity-london-60`: homecity-london at 60 frames a second.
+- `homecity-madrid`: Each looks at their own Madrid from second 4 to the end; "op" has the electric tram. Look at the pictures: the same second in both.
+- `homecity-madrid-60`: homecity-madrid at 60 frames a second.
+- `homecity-pause`: The look at second 20 pauses the match for some seconds; from 26 to 32 the city is closed. It must go on from where it stood.
+- `homecity-shipment`: "me" sends settlers with the city open: they arrive at the same moment of the match with the key and without it, in both copies.
+- `homecity-shipment-60`: homecity-shipment at 60 frames a second.
 - `interface-files`: Code: the same bytes read in larger blocks, the flags' vertices, a cache budget, a log of the data load, pictures. Only fastLastInLine writes game state, a status bit of every player's techs, with the game's own tests: `verify` compares each bit with the game's result. DXVK itself is not tried (it needs its folder). Four sends on two cards is test data, in both.
 - `interface-layout`: Code: gadgets, textures and texts of the local interface. minUILayout and cultureUI look at the world from its update and write nothing to it. The Great War comes by trigger at 20 s, to see the panels change in the match.
 - `interface-lobby`: The icon goes out in a lobby setting of the game; look at lobby.png and icon-*.png for the same icon on both screens. The deck builder saves the home city's file before the game sends it to the other player.

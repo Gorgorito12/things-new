@@ -12,6 +12,7 @@ Each scene is played at the highest frame rate and at 60 frames a second (DXVK's
 frame may be a step, and then the control is at full speed too: `same`.
 """
 import importlib.util
+import pathlib
 import re
 import statistics
 import struct
@@ -81,7 +82,7 @@ def rates(proc, seconds=1.0):
 def kept(run, name):
     """What the orders of this file note down; mptest.py saves it with the run."""
     if not hasattr(run, "city"):
-        run.city = {"opened": {}, "looks": {}, "speed": {}, "rates": {}, "shipment": {}}
+        run.city = {"opened": {}, "toggled": {}, "looks": {}, "speed": {}, "rates": {}, "crowd": {}, "shipment": {}}
     return run.city[name]
 
 
@@ -95,8 +96,10 @@ def toggle(run, copy):
         time.sleep(.01)
     else:
         raise RuntimeError(f"{copy.letter}: the home city does not open or close")
+    now = frame_clock(copy.proc())
+    kept(run, "toggled").setdefault(copy.letter, []).append(now)
     if before < 0:
-        kept(run, "opened").setdefault(copy.letter, frame_clock(copy.proc()))
+        kept(run, "opened").setdefault(copy.letter, now)
     return []
 
 
@@ -112,7 +115,8 @@ def look(name):
 
 
 def measure(seconds):
-    """The city's speed over these seconds in both copies, and how many frames and updates a second there are."""
+    """The city's speed over these seconds in both copies, how many frames and updates a second there are, and how many units (people,
+    vehicles and animals) it holds at the end."""
     def order(run, copy):
         sums, last, end = {c.letter: {} for c in run.copies}, {c.letter: {} for c in run.copies}, time.time() + seconds
         while time.time() < end:
@@ -130,6 +134,7 @@ def measure(seconds):
             long = [a / b for a, b in sums[c.letter].values() if b > 900]
             kept(run, "speed").setdefault(c.letter, []).append((statistics.median(long) if long else None, len(long)))
             kept(run, "rates").setdefault(c.letter, []).append(rates(c.proc()))
+            kept(run, "crowd").setdefault(c.letter, []).append(c.proc().i32(city(c.proc(), c.player) + 0x138))
         return []
     return order
 
@@ -171,7 +176,9 @@ def numbers(run):
             raise RuntimeError(f"{c.letter}: no timer of the city to measure")
         speed[c.letter] = statistics.fmean(s for s, _ in found)
         fps, steps = (statistics.fmean(r[i] for r in kept(run, "rates")[c.letter]) for i in (0, 1))
-        text.append(f"{c.letter}: speed {speed[c.letter]:.3f} ({sum(n for _, n in found)} timers; {fps:.0f} frames and {steps:.0f} updates a second)")
+        crowd = run.city.get("crowd", {}).get(c.letter, ())
+        text.append(f"{c.letter}: speed {speed[c.letter]:.3f} ({sum(n for _, n in found)} timers; {fps:.0f} frames and {steps:.0f} updates a second"
+                    + (f"; {', '.join(map(str, crowd))} units in the city" if crowd else "") + ")")
     return speed, "; ".join(text)
 
 
@@ -232,27 +239,28 @@ def arrives(run):
     times = {k: n.get("arrived") for k, n in note.items()}
     if None in times.values() or len(times) < 2:
         raise RuntimeError(f"the shipment did not arrive: {note}")
-    a = next(iter(note.values()))
-    pace = (a["last"][1] - a["first"][1]) / ((a["last"][0] - a["first"][0]) / 1000)
     apart = max(times.values()) - min(times.values())
-    if apart > 60:
-        raise RuntimeError(f"the shipment arrives {apart} ms apart: {note}")
-    return (f"shipment of {a['total']:.1f} s seen from {a['first'][0] / 1000:.2f} s of the match on, arrived at "
-            + " and ".join(f"{t / 1000:.2f}" for t in times.values()) + f" s, {pace:.3f} a second of the match")
+    # Sent when its progress was 0. The control is judged here too, so a wrong time is an error of the match, not a missing effect.
+    took = {k: n["arrived"] / 1000 - (n["first"][0] / 1000 - n["first"][1]) for k, n in note.items()}
+    total = next(iter(note.values()))["total"]
+    if apart > 60 or any(abs(t - total) > .06 for t in took.values()):
+        raise RuntimeError(f"the shipment of {total:.1f} s takes {took} and arrives {apart} ms apart: {note}")
+    return (f"shipment of {total:.1f} s, arrived " + " and ".join(f"{t:.3f}" for t in took.values()) + " s of the match after it was sent, at "
+            + " and ".join(f"{t / 1000:.3f}" for t in times.values()) + " s")
 
 
 def stands_still(run):
-    """Through a pause and a closed city: what the round moved between two looks, against the match and the clock."""
+    """Through a pause and with the city closed it must not move: what the round moved between two looks, against the time in
+    which the match ran and the city was on the screen."""
     out = []
     for c in run.copies:
-        looks = kept(run, "looks")[c.letter]
-        for what, a, b, limit in (("a pause", "before the pause", "after the pause", .35), ("6 s closed", "before closing", "after closing", .6)):
+        looks, (_, closed, again) = kept(run, "looks")[c.letter], kept(run, "toggled")[c.letter]
+        for what, a, b in (("a pause", "before the pause", "after the pause"), ("6 s closed", "before closing", "after closing")):
             a, b = looks[a], looks[b]
-            moved = second_of_round(b) - second_of_round(a)
-            match, clock = (b["match"] - a["match"]) / 1000, (b["clock"] - a["clock"]) / 1000
-            extra = moved - (match if what == "a pause" else 0)
-            out.append(f"{c.letter}: through {what} the city moved {moved:.2f} s, the match {match:.2f} s and the clock {clock:.2f} s")
-            run.need(extra < limit, f"the city leaps through {what}: {out[-1]}")
+            moved, clock = second_of_round(b) - second_of_round(a), (b["clock"] - a["clock"]) / 1000
+            shown = (b["match"] - a["match"]) / 1000 if what == "a pause" else clock - (again - closed) / 1000
+            out.append(f"{c.letter}: in {clock:.2f} s with {what} the city was on the screen of a running match for {shown:.2f} s and moved {moved:.2f} s")
+            run.need(moved < shown + .15, f"the city leaps through {what}: {out[-1]}")
     return "; ".join(out)
 
 
@@ -266,14 +274,19 @@ OPEN = (4, "both", [toggle])
 PICTURES = [(s, "both", [city_picture(s)]) for s in (20, 40, 60)]
 MADRID = dict(packs=("madrid-homecity",), packs_in_control=True, civs=("Spanish", "Spanish"),
               unlocked={"op": ["Western_ElectricTram"]})
-SHIP = dict(MADRID, civs=("Spanish", "British"), unlocked={}, cards={"me": ["HCShipSettlers1"], "op": ["HCShipSettlers1"]})
+SHIP = dict(MADRID, unlocked={}, cards={"me": ["HCShipSettlers1"], "op": ["HCShipSettlers1"]})
+
+
+def dxvk(data):
+    """DXVK beside the game, for its frame limit; without `rendererOption vulkan` nothing reads it."""
+    data.write_bytes("dxvk/d3d9.dll", pathlib.Path(r"C:\AoE3-UHC-WoLReal\dxvk\d3d9.dll").read_bytes())
 
 
 def scene(name, map_, expect, orders, secs, modes, note, **more):
     """A case at the highest frame rate and, with the same orders, at 60 a second."""
     at60 = tuple(m for m in modes if m in ("on", "off"))
     return [Case(name, KEY, map_, expect, orders=orders, secs=secs, modes=modes, note=note, **more),
-            Case(f"{name}-60", KEY, map_, expect, orders=orders, secs=secs, modes=at60, extra=CAP, same=("homeCityFullSpeed",),
+            Case(f"{name}-60", KEY, map_, expect, orders=orders, secs=secs, modes=at60, extra=CAP, data=dxvk, same=("homeCityFullSpeed",),
                  note=f"{name} at 60 frames a second.", **more)]
 
 
@@ -282,9 +295,10 @@ CASES = [
            82, ("on", "mixed", "off"),
            "Each looks at their own Madrid from second 4 to the end; \"op\" has the electric tram. Look at the pictures: the same second in both.",
            **MADRID),
-    *scene("homecity-london", FIGHT, key(), [OPEN, (10, "me", [measure(8)]), (20, "both", [city_picture(20)]), (26, "me", [measure(8)]),
-                                             (40, "both", [city_picture(40)])],
-           46, ("on", "off"), "London and Paris, the game's own scripts.", civs=("British", "French")),
+    # Few people there wait for something, and without the key they come later: three long measurements.
+    *scene("homecity-london", FIGHT, key(), [OPEN, (8, "me", [measure(10)]), (20, "both", [city_picture(20)]), (22, "me", [measure(16)]),
+                                             (40, "both", [city_picture(40)]), (42, "me", [measure(16)])],
+           62, ("on", "off"), "London and Paris, the game's own scripts.", civs=("British", "French")),
     *scene("homecity-shipment", [*FIGHT, "at2=Grant Resources;PlayerID={me};ResName=Ships;Amount=5"], key(arrives),
            [OPEN, (8, "me", [measure(6)]), (18, "me", [send_and_follow("HCShipSettlers1")]), (19, "both", [city_picture(19)])],
            90, ("on", "swap", "off"),

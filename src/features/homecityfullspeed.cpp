@@ -1,10 +1,10 @@
 // homeCityFullSpeed: in a match, the home city on the screen moves at its real speed at any frame rate.
 //
-// The home city's update 0x428204 (its script, its people and vehicles, their waits and clips, the sounds) moves the city
+// The home city's update 0x428204 (its people and vehicles, their waits and clips, the lights and sounds) moves the city
 // by the length of the last FRAME: [game+1A0h], seconds, and [game+19Ch], milliseconds. From the menu it runs once a
 // frame, and that is right. In a match its only call is in the player's update, 0x66B89A in FUN_004BF814, so it runs
 // once a simulation step, and in multiplayer there are fewer steps than frames: the network says when one is due, and
-// the time of the frames in between is lost. At 243 frames a second a city went at 0.28 of its speed.
+// the time of the frames in between is lost. At 240 frames a second a city went at 0.31 of its speed, at 60 at 0.65.
 //
 // That call goes through UhcHomeCityFullSpeed: for its duration the two lengths hold the time since this city's own
 // previous update, taken from the clock the city's scripts already read, [game+188h] (the frame's timeGetTime). Right

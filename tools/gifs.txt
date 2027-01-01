@@ -530,6 +530,8 @@ movingAttack-wol 1.5 3.1 1 900:700:100:30
 movingAttack-wol-control 1.5 3.1 1 900:700:100:30
 movingAttack-wol 1.5 9 1 1000:620:200:120
 movingAttack-wol-control 1.5 9 1 1000:620:200:120
+homeCityFullSpeed-wol 8 12 1 800:58:0:0+800:440:170:220
+homeCityFullSpeed-wol-control 8 12 1 800:58:0:0+800:440:170:220
 homeCityRename-wol 3 25 2.2 800:450:300:180
 homeCityRename-wol-control 2 12 1.5
 lobbyDecks-wol 4 36 3

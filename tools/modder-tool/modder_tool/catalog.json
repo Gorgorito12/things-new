@@ -384,8 +384,8 @@
   {
    "key": "homeCityFullSpeed",
    "group": "Bug fixes",
-   "summary": "In a multiplayer match, the home city on the screen moves at its real speed: its people, its vehicles and its script.",
-   "description": "In a multiplayer match, the home city on the screen moves at its real speed: its people, its vehicles and its script. Without the key each step of the match moves it by the length of one frame, so it goes slower the more frames a second there are (at 243, 0.28 of its speed). Display only: a shipment arrives when it did.",
+   "summary": "In a multiplayer match, the home city on the screen moves at its real speed: its people, its vehicles and their animations.",
+   "description": "In a multiplayer match, the home city on the screen moves at its real speed: its people, its vehicles and their animations. Without the key each step of the match moves it by the length of one frame, so it goes slower the more frames a second there are (0.65 of its speed at 60, 0.31 at 240). Display only: a shipment arrives when it did.",
    "example": [],
    "recommended": false,
    "recommended_args": null,
