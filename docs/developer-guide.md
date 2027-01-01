@@ -41,6 +41,8 @@ first. They run by themselves in two places:
 - **At every pull request and on `main`**, in `.github/workflows/checks.yml`, with a Release build and its exports. The
   dates are left out there, since they need the whole history.
 
+One of them compares this work with `main`: a pack that changed needs its [card](../wol-fixes/README.md#the-card) changed too.
+
 **Layout:**
 
 | Path | What |
@@ -570,6 +572,10 @@ Test data goes in the test copy only. For example, add a marker unit type with
 
 Every new or changed feature meets this list before it is reported as done. Each item links to
 where it is explained; the rules written nowhere else are spelled out here.
+
+**Before and after**, for anything made or retouched ([the rule](../AGENTS.md#before-a-change-and-after-it)):
+- [ ] **Before the first change:** everything it does today is written down and filmed, and the user knows what the change can reach.
+- [ ] **At the end:** that list was gone through point by point, and the [card](../wol-fixes/README.md#the-card) is written.
 
 **Analysis**
 - [ ] **Every reader and writer** of the value the feature changes (HP, speed, a flag…) is listed,
