@@ -3211,6 +3211,19 @@ SITES = [
     # perfHomeCitySpeed: the game's clock update, from its one timeGetTime (through the stub 0x405F52) to the store of the
     # frame's length at [game+1A0h]. The hook is at 0x405F65; its caller is 0x4060D1, once a frame.
     ("GameClockUpdate", 0x405F65, 0x4C),
+    # homeCityFullSpeed: the home city's update in a match, a cold piece of the player's home city update FUN_004BF814
+    # (mov ecx,esi / call 428204h / jmp 4BF86Bh). Redirected: the call at 0x66B89A, to a function that gives the city
+    # the time since its own previous update
+    ("HomeCityUpdateCall", 0x66B898, 0x0C),
+    # homeCityFullSpeed, verify only: the head of the update 0x428204 (bool thiscall(city)) and its walk down the chain
+    # [city+0A4h] (0x66B0AE); the store of the time of this update in [city+508h] (0x4283A3) and its reset when a city
+    # is shown or hidden (0x4428E3, in FUN_004428C6); and the clock update's reads and stores of the time [game+188h] and
+    # the frame's length [game+19Ch], [game+1A0h], past the bytes perfHomeCitySpeed writes
+    ("HomeCityUpdateHead", 0x428204, 0x13),
+    ("HomeCityUpdateChain", 0x66B0AE, 0x15),
+    ("HomeCityUpdateTime", 0x4283A3, 0x06),
+    ("HomeCityShownReset", 0x4428E3, 0x0A),
+    ("GameClockStore", 0x405F74, 0x3D),
 ]
 
 def main():

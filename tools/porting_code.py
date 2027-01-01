@@ -260,6 +260,7 @@ PAGES = {
         "sliderArt": ["src/features/sliderart.cpp", "src/hooks/sliderart_hooks.asm"],
         "wheelScrollsText": ["src/features/wheeltext.cpp", "src/hooks/wheeltext_hooks.asm"],
         "matchPortraitFix": ["src/features/matchportrait.cpp", "src/hooks/matchportrait_hooks.asm"],
+        "homeCityFullSpeed": ["src/features/homecityfullspeed.cpp"],
         "randomMapPick": ["src/features/randommappick.cpp", "src/hooks/randommappick_hooks.asm"],
         "loadingScreenCount": ["src/features/loadingscreens.cpp"],
         "randomCivLobby": ["src/features/randomciv.cpp", "src/hooks/randomciv_hooks.asm"],

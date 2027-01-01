@@ -171,6 +171,7 @@ set(UHC_SOURCES
   src/features/plugins.cpp
   src/features/perf.cpp
   src/features/homecityspeed.cpp
+  src/features/homecityfullspeed.cpp
   src/features/vertexfill.cpp
   src/features/lastinline.cpp
   src/features/renderer.cpp

@@ -4649,6 +4649,47 @@ table). The two fields are read by the chat line, the save and the load; nothing
 on two players' fields while the chat, tribute, summary and objectives dialogs and the menu were opened caught only the
 save.
 
+### homeCityFullSpeed
+
+**Stock.** Read with REA and capstone (2027-01-01).
+- FUN_00428204, `bool thiscall(city)`, moves a home city: its script (0x4286F1), buildings (0x428B16), people and vehicles
+  (0x428D4F → 0x428C3B), lights and sounds (0x42917A), rain and ambient sounds. It works on the last city of the chain
+  `[city+0A4h]`. What it reads of the clock:
+  - `[game+1A0h]`, the last frame's length in seconds: the clips (× the unit's own speed `[unit+6Ch]`), the steps of a
+    walker (0x4300D6) and the waits of the unit actions (0x42A7BE, 0x42E0F5, 0x868DE9, 0x868FD8), which add it to
+    `[action+58h]` in whole milliseconds until it passes `[action+54h]`;
+  - `[game+19Ch]`, the same in milliseconds: the lights and sounds (0x42918B);
+  - `[game+188h]`, the time of the frame, for the script's rules and the clips chosen by chance. It is right in any case.
+- From the menu it runs once a frame. In a match its only call is 0x66B89A, in the player's home city update FUN_004BF814,
+  which the player update 0x490960 makes (0x490A2E) for every player at every world update, and only for the city of
+  `[game+14Ch]`: the player whose city is on the screen, −1 with none (written by FUN_0082ED7F, 0x82EFD7 and 0x82EE59). A
+  closed city does not move at all.
+- In multiplayer the length of a step comes from the network object (its vtable `+98h`, in FUN_00455D91), and 0 means no world
+  update in this frame. So the city moved by one frame's length per step, and the frames without a step were lost. In single
+  player every frame has its step.
+- `[city+508h]` is the time of the city's last update (0x4283A3). FUN_004428C6 puts it to 0 when the city is shown or hidden.
+
+**The change.** The call 0x66B89A goes to `UhcHomeCityFullSpeed`, with the stock function's convention. It takes the time since
+this city's previous update from `[game+188h]`, writes it in `[game+19Ch]` and `[game+1A0h]`, calls 0x428204 and puts both back.
+The frame's own length stays, as in the stock game, at the first update after the city is shown (`[city+508h]` = 0), for another
+city than the last time, and after more than 250 ms without one. The seconds get a millionth more: the waits cut them to whole
+milliseconds, and the float of 33 ms would come back as 32.
+
+| Site | Stolen | Hook does | Continues at |
+|---|---|---|---|
+| 0x66B89A | `call 428204h` | `call UhcHomeCityFullSpeed` | 0x66B89F, `jmp 4BF86Bh` |
+
+**Why it is safe.**
+- The call already ran on the PC that looks at the city alone, and with that PC's own frame length. So whatever it reaches
+  already differed between the players of every match, and a shared thing below it would have put them out of sync long ago.
+- It was read too: the 2,055 functions below the update, its unit actions and the 53 functions its scripts can call hold no
+  call of the builders and senders of commands, and every random draw names stream 0, 1 or 4. Only stream 2 is shared. Such a
+  search does not follow calls through a pointer; those of the unit actions and of the groups of people were added by hand.
+- A shipment's progress is counted in FUN_004BF86F, earlier in the player's update, for every player and from the world's own
+  clock (`[world+104h]` × `[world+30Ch]`).
+- The frame's lengths are written and put back inside one call on the main thread.
+- A length of 0 (two updates in one frame) is one the stock game has too, with frames shorter than the clock's millisecond.
+
 ### randomCivLobby
 
 **Stock: how a LAN player gets a civ.** Read with REA and capstone (2026-12-01; bundles `random-civ-a0-20261201.json`

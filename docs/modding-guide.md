@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2027-01-01 10:25 | [`homeCityFullSpeed`](bug-fixes.md#homecityfullspeed) | Added. In a multiplayer match, the home city on the screen moves at its real speed. | Nothing. |
 | Thursday 2026-12-31 10:56 | [`hitchBehind`](#hitchbehind) | Filmed in WoL, with a control. A gun is hitched up where it stands: the team comes to its trail, and the unit then looks to the rear. | Clips of the change of mode made for it. The pack [`wol-fixes/plasencia-cannon`](../wol-fixes/plasencia-cannon/README.txt) has one. |
 | Thursday 2026-12-31 10:56 | [`moveStartAnimation`](#movestartanimation) | Filmed in WoL, with a control. Plays a one-shot animation before the selected idle units begin marching. | The named clip in the unit's anim file. The Cuban Leather Cannon pack supplies the example below. |
 | Tuesday 2026-12-29 07:30 | [`inventoryByHitpoints`](#inventorybyhitpoints) | Filmed in WoL, with a control. A unit or building that a transform button turns into a crate leaves resources by the hit points it had left. | `<InventoryByHitpoints/>` on the crate's proto, which has `<InitialResource>`. |
@@ -18540,7 +18541,7 @@ table says so.
   `wonderPanelSkipAuras`.
   The same by reading, but played only with both players having them or not at all: `attackTypeIcons`, `compatMode`,
   `customRevolutionBanners`, `editorSearch`, `homeCityRename`, `multipleInstances`, `twoScoutCivs`, `xsErrorLog`; and
-  `ignoreRegistryPath`, as long as both players then read the same data.
+  `ignoreRegistryPath`, as long as both players then read the same data. `homeCityFullSpeed` too, by reading alone.
   With `steadyHitpointBars`, `inventoryBars`, `attackTypeIcons` and `minUIStats`, name only unit types that the data has: one
   that it lacks is added to the game's list, which must be the same for everybody.
 - **Everything else changes the game state,** or a list every machine must agree on. A difference
