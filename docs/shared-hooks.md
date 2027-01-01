@@ -63,6 +63,7 @@ hook and an `Add…` function: a new key registers there.
 
 ## Interface
 
+- the home city's update in a match, the call 0x66B89A of 0x428204, redirected by `homeCityFullSpeed` (`homecityfullspeed.cpp`): a key that needs something before or after it adds to `UhcHomeCityFullSpeed`. It runs once a step, on the PC that looks at the city alone: display only.
 - `InstallCardPanelPlacement` (`agefiveshipments.cpp`, `hooks/agefive_hooks.asm`): the card panels' row and column hooks 0x9A5A22 / 0x9A5A7C (the in-game home city panel), 0x9A0489 / 0x9A04B0 and 0x9A77BE / 0x9A77E5 (the deck screens); `ageFiveShipments`, and `cardAge`, which places each card by its own age.
 - `AddUnitPanelRow` (`unitpanel.*`, 0x699456), and `AddUnitPanelTail` (same files, the selection panel fill's tail 0x4C8281, both interfaces; `minUIStats`).
 - `AddStatPanelRow` (`statpanelrows.*`, `hooks/statpanelrows_hooks.asm`): the normal interface's stat panel row after the HP row, 0x4D76DB; `overhealHitpointBars` (`stat`), then `nurseryFactor`.

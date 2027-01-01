@@ -4258,6 +4258,24 @@ inline constexpr Site kHcRenameNamePoolEntry{"HcRenameNamePoolEntry", 0x0090F5D1
 inline constexpr std::uint8_t kGameClockUpdateBytes[] = {0x80, 0xBE, 0x84, 0x01, 0x00, 0x00, 0x01, 0x8B, 0xF8, 0x0F, 0x84, 0x85, 0x97, 0x1B, 0x00, 0x8B, 0xC7, 0x2B, 0x86, 0x88, 0x01, 0x00, 0x00, 0x85, 0xC0, 0x89, 0x44, 0x24, 0x10, 0xDB, 0x44, 0x24, 0x10, 0x89, 0x86, 0x9C, 0x01, 0x00, 0x00, 0x0F, 0x8C, 0x0B, 0xBC, 0x25, 0x00, 0xD8, 0x0D, 0xC8, 0xA5, 0xB9, 0x00, 0x8B, 0xC7, 0x2B, 0x86, 0x8C, 0x01, 0x00, 0x00, 0x89, 0xBE, 0x88, 0x01, 0x00, 0x00, 0x3D, 0xE8, 0x03, 0x00, 0x00, 0xD9, 0x9E, 0xA0, 0x01, 0x00, 0x00};
 inline constexpr Site kGameClockUpdate{"GameClockUpdate", 0x00405F65, kGameClockUpdateBytes, sizeof(kGameClockUpdateBytes)};
 
+inline constexpr std::uint8_t kHomeCityUpdateCallBytes[] = {0x8B, 0xCE, 0xE8, 0x65, 0xC9, 0xDB, 0xFF, 0xE9, 0xC7, 0x3F, 0xE5, 0xFF};
+inline constexpr Site kHomeCityUpdateCall{"HomeCityUpdateCall", 0x0066B898, kHomeCityUpdateCallBytes, sizeof(kHomeCityUpdateCallBytes)};
+
+inline constexpr std::uint8_t kHomeCityUpdateHeadBytes[] = {0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF1, 0x83, 0xBE, 0xA4, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x85, 0x96, 0x2E, 0x24, 0x00};
+inline constexpr Site kHomeCityUpdateHead{"HomeCityUpdateHead", 0x00428204, kHomeCityUpdateHeadBytes, sizeof(kHomeCityUpdateHeadBytes)};
+
+inline constexpr std::uint8_t kHomeCityUpdateChainBytes[] = {0x8B, 0xB6, 0xA4, 0x00, 0x00, 0x00, 0x83, 0xBE, 0xA4, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x56, 0xD1, 0xDB, 0xFF, 0xEB, 0xEB};
+inline constexpr Site kHomeCityUpdateChain{"HomeCityUpdateChain", 0x0066B0AE, kHomeCityUpdateChainBytes, sizeof(kHomeCityUpdateChainBytes)};
+
+inline constexpr std::uint8_t kHomeCityUpdateTimeBytes[] = {0x89, 0x86, 0x08, 0x05, 0x00, 0x00};
+inline constexpr Site kHomeCityUpdateTime{"HomeCityUpdateTime", 0x004283A3, kHomeCityUpdateTimeBytes, sizeof(kHomeCityUpdateTimeBytes)};
+
+inline constexpr std::uint8_t kHomeCityShownResetBytes[] = {0xC7, 0x86, 0x08, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+inline constexpr Site kHomeCityShownReset{"HomeCityShownReset", 0x004428E3, kHomeCityShownResetBytes, sizeof(kHomeCityShownResetBytes)};
+
+inline constexpr std::uint8_t kGameClockStoreBytes[] = {0x8B, 0xC7, 0x2B, 0x86, 0x88, 0x01, 0x00, 0x00, 0x85, 0xC0, 0x89, 0x44, 0x24, 0x10, 0xDB, 0x44, 0x24, 0x10, 0x89, 0x86, 0x9C, 0x01, 0x00, 0x00, 0x0F, 0x8C, 0x0B, 0xBC, 0x25, 0x00, 0xD8, 0x0D, 0xC8, 0xA5, 0xB9, 0x00, 0x8B, 0xC7, 0x2B, 0x86, 0x8C, 0x01, 0x00, 0x00, 0x89, 0xBE, 0x88, 0x01, 0x00, 0x00, 0x3D, 0xE8, 0x03, 0x00, 0x00, 0xD9, 0x9E, 0xA0, 0x01, 0x00, 0x00};
+inline constexpr Site kGameClockStore{"GameClockStore", 0x00405F74, kGameClockStoreBytes, sizeof(kGameClockStoreBytes)};
+
 }  // namespace uhc::sites
 ```
 
@@ -4835,6 +4853,7 @@ Outcome ApplyXsErrorLog(const Config& config);
 Outcome ApplyMultipleInstances(const Config& config);
 Outcome ApplyLanAutoStart(const Config& config);
 bool LanAutoStartAgain(const char* saved);  // tests only, through perfExecFile
+Outcome ApplyHomeCityFullSpeed(const Config& config);
 Outcome ApplyHomeCitySpeed(const Config& config);
 bool SetHomeCitySpeed(float factor);  // tests only, through perfExecFile; false when perfHomeCitySpeed is off
 Outcome ApplyEditorSearch(const Config& config);
@@ -5258,6 +5277,9 @@ inline constexpr Feature kFeatures[] = {
     {"perfStats/perfAutoExec", ApplyPerfStats},
     // No order constraint: the game's clock update, 0x405F65.
     {"perfHomeCitySpeed", ApplyHomeCitySpeed},
+    // No order constraint: the only key that writes 0x66B89A; the piece of the clock update it verifies, from 0x405F74 on, lies
+    // past the bytes perfHomeCitySpeed writes at 0x405F65, and that key does nothing while there is a match.
+    {"homeCityFullSpeed", ApplyHomeCityFullSpeed},
     {"bufferedFileReads/perfFileLog", ApplyFileIo},
     {"fastVertexFill", ApplyFastVertexFill},
     {"fastLastInLine", ApplyFastLastInLine},
@@ -5326,7 +5348,7 @@ inline constexpr const char* kHandledKeys[] = {
     "gaiasocketsonly", "customhotkeycontexts", "snareonlyhitunit", "techrenameeffect", "techagerequirement", "cardage", "techicon",
     "displayedrange", "linkedresource", "aurastacking", "enabletechrenameeffect", "nocorpsedopples", "dancebonuscivs", "startingtc", "civfirsttc", "firsttc", "scenariocivs",
     "transforminventory", "notrainnearenemytc", "overhealhitpointbars", "overhealsources", "overhealdecay", "steadyhitpointbars", "healhitpointbars", "inventorybars", "showgatherrate", "multiplierdecimals", "attacktypeicons", "minuistats", "minuilayout", "legacyminui",
-    "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "perfhomecityspeed", "bufferedfilereads", "fastvertexfill", "fastlastinline",
+    "buildingworkrateauras", "xserrorlog", "datalint", "menuoptions", "rendereroption", "perfstats", "perfautoexec", "perfexecfile", "perfhomecityspeed", "homecityfullspeed", "bufferedfilereads", "fastvertexfill", "fastlastinline",
     "perffilelog", "multipleinstances", "lanautostart", "playericon", "matchportraitfix", "randommappick", "cardcountbadges", "sliderart", "wheelscrollstext", "randomcivlobby", "lobbydecks", "homecityrename", "civlessplayerguard", "editorsearch", "preloaddll", "customsyscalls", "customcheats", "asiancivs", "twoscoutcivs", "marketunits", "explorerunits", "nativecivs", "bigbuttoncivs", "nobigbuttonblds", "ageupbuildings", "politicianplacesfix", "politicianenablestech", "enablefarmanim", "enablerectfarmanim", "farmingradius", "wondercivunittype", "trainsingleabstracttype", "selectionlimit", "loadingscreencount", "enableallteams", "kbunitsyscalls", "customprotounitcommands", "multiarmor", "betterfreedynamicunit", "iftechobtainableoverlimit", "nowalkfarm", "repairwallglobal", "compatmode", "gatherfix", "roffix", "stunmovingtargetfix", "nodamageonunbuiltfoundations", "truckattackresourcefix", "fallenherotacticsfix", "impactbonefix", "customimpacttypes", "deadreplacementatzeroinventory", "modelcachelimit", "dmgpartbonefix", "faithresource",
     "techgadgets", "incomerates", "gatherboth", "editorautosave", "selectfattened", "overlappinggroups", "filleddecals", "nurseryfactor", "movestartanimation", "towbend", "towturn", "hitchtomove", "hitchbehind", "keepmodechange", "modecheer", "hideinactivemode", "fadeattached", "groupkeepspace", "progresspiedemo",
     "garrisonconvert", "cultureui", "commandpages", "ageuptitles", "showbuttonhotkeys", "civspecifictechtext", "roundrobintrain",

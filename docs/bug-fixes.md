@@ -1575,6 +1575,7 @@ transformInventory [all] [scale] [<UnitType>] [log]
 | [`multiplierDecimals`](#multiplierdecimals) | The attack rows' bonus multipliers show two decimals, as the data has them: `1.25x` instead of a rounded `1.3x`, in both panels and their tooltips. | **new** (WoL's DLL writes the same digit) | Nothing. | confirmed (single player, UI) |
 | [`politicianPlacesFix`](#politicianplacesfix) | The age-up dialog shows only as many politicians as its layout has places, instead of crashing on a fifth politician with WoL's four-place dialog. | **new** | Nothing; a fifth place in `uipoliticianEuropeandlg.xml` shows five. | confirmed (single player, UI) |
 | [`matchPortraitFix`](#matchportraitfix) | In the chat of a match, a player's line shows the portrait of their civ instead of the Chinese monk. | **new** | Nothing: the portrait is the civ's `<smallportraittexture>`. | confirmed (single player, UI) |
+| [`homeCityFullSpeed`](#homecityfullspeed) | In a multiplayer match, the home city on the screen moves at its real speed. Without the key it goes slower the more frames a second the PC draws. | **new** | Nothing. | confirmed (multiplayer on a LAN, UI) |
 
 #### noCorpseDopples
 
@@ -1935,6 +1936,58 @@ matchPortraitFix
   without it, and a line typed after loading a saved game in a new start of the game. In a LAN game hosted alone, with
   `playerIcon` and an avatar of its own: the chat shows that avatar. Also as `dinput8.dll` beside WoL's own DLL.
 - **Played between two players** on 2026-12-30 (`interface-world`): the same match in step on both, and with the key in one copy alone ([all results](multiplayer-tests.md)).
+
+#### homeCityFullSpeed
+
+*In a multiplayer match, the people and vehicles of your home city move as fast as they should, on any PC.*
+
+**Added:** Friday 2027-01-01 10:25 · **Filmed in WoL:** Friday 2027-01-01 11:50
+
+![homeCityFullSpeed in WoL](media/homeCityFullSpeed-wol.gif)
+
+*In WoL, with `homeCityFullSpeed`,* in a match between two copies of the game at about 235 frames a second: the horse tram of
+Madrid comes out of its street and crosses the square. The yellow lines are the test's: how long the city has been open, and how
+far its own timetable has come. They go together. [Full video (MP4)](media/homeCityFullSpeed-wol.mp4).
+
+![homeCityFullSpeed in WoL, key off](media/homeCityFullSpeed-wol-control.gif)
+
+*In WoL, key off: the other player of the same match, at the same seconds.* The tram is still in its street, and the city has
+moved for a third of the time. [Full video (MP4)](media/homeCityFullSpeed-wol-control.mp4).
+
+```
+homeCityFullSpeed
+```
+
+- **In WoL today:** in a multiplayer match a home city goes slower the more frames a second the PC draws: its people, its
+  vehicles and their clips. At 240 frames a second it goes at about 0.31 of its speed, and at 60 still at only 0.65: 72 s after
+  it was opened, Madrid's timetable had come to second 22 at 240 frames and to second 46 at 60. The same in London and Paris,
+  with the game's own scripts. From the menu it goes at its own speed.
+- **Why:** the game moves the city by the length of the last frame, but in a match it does so once for each step of the
+  simulation. In multiplayer there are fewer steps than frames, and the time of the frames in between is lost. In single
+  player every frame is a step, so the city should already go at its speed there: that was read in the exe and has not been
+  measured.
+- **Effect:** each step moves the city by the time since its own previous step. At few frames a second, where every frame is a
+  step, nothing changes.
+- **What the key leaves alone:** the rules of a city's script, such as how often a person looks for somewhere to go. They read the
+  real clock with the key and without it. A script that times itself by the waits of its units, as Madrid's timetable does,
+  goes at the city's speed.
+- **Pause, and closing the city:** the city stands still, as without the key, and goes on from where it stood: after a quarter of
+  a second without a step, the first one counts as one frame, so nothing leaps.
+- **Game speed:** the city does not follow it, with or without the key: it always counts real time.
+- **Shipments:** they arrive when they did. Their time is the match's, in another part of the code. One of 40 s, sent with the
+  city open, took between 40.004 and 40.013 s with the key and without it, at 240 and at 60 frames a second: the first step of
+  the match after its 40 s (at 240 a step is about 0.014 s). Both players saw it arrive at the same moment.
+- **Another player's city** (an observer looking at it) goes at its speed too: the key acts on the city that is on the screen.
+- **WoL needs:** nothing.
+- **Log:** `hook reached: homeCityFullSpeed (0x66B89A)` when a city is opened in a match, and once, after 30 s of it on the
+  screen, `homeCityFullSpeed: 30.0 s with a home city on the screen: … updates; without the key it would have moved by … s`.
+- **Simulation:** no. Only the PC of the player who looks at a city moves it, and only that city, so a PC where it is closed never
+  ran this code at all. What runs there sends no command and takes nothing from the random numbers the players share.
+- **Status:** confirmed on 2027-01-01 in LAN matches between two copies on one PC. With the key the city went at 1.00 of its
+  speed (between 0.997 and 1.001) in Madrid, London and Paris, at 240 and at 60 frames a second, and Madrid's vehicles were within
+  0.12 s of their timetable. Through a pause and 6 s with the city closed it stood still and did not leap. Not measured: single
+  player, an observer's look at another city, and a real network.
+- **Played between two players** on 2027-01-01 (`homecity-madrid`, `homecity-london`, `homecity-shipment`, `homecity-pause`): the same match in step on both, with the roles changed too, and with the key in one copy alone ([all results](multiplayer-tests.md)).
 
 ## Performance
 

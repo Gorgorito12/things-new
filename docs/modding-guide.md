@@ -31,6 +31,7 @@ A new test video counts as a change: a feature filmed again in WoL moves back to
 
 | Date and time | Key | What changed | Status |
 |---|---|---|---|
+| Friday 2027-01-01 11:50 | [`homeCityFullSpeed`](bug-fixes.md#homecityfullspeed) | Filmed in WoL, with a control. In a multiplayer match, the home city on the screen moves at its real speed. | Nothing. |
 | Friday 2027-01-01 10:48 | [`hitchToMove`](#hitchtomove) | Filmed in WoL, with a control. A cannon that cannot move while deployed is hitched up by any order that sends it away, and deploys again to fire. | A tactic named `Limber`, and a `<speedmodifier>` of 0 in the deployed one. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has both for the Armoured Cannon. |
 | Friday 2027-01-01 10:48 | [`keepModeChange`](#keepmodechange) | Filmed in WoL, with a control. A new order that asks for the change of mode already under way lets it go on, instead of starting it again. | Nothing. |
 | Friday 2027-01-01 10:48 | [`towBend`](#towbend) | Filmed in WoL, with a control. A towed piece rolls behind the hitch when the unit turns, as a real trailer does, bent by up to 65 degrees, and its team walks until the turn ends. | `<linksection>` entries in the unit's anim file. The pack [`wol-fixes/armoured-cannon`](../wol-fixes/armoured-cannon/README.txt) has them for the Armoured Cannon. |
@@ -18575,8 +18576,8 @@ table says so.
   `ageUpBarTechs`, `ageUpTitles`, `bigButtonCivs`, `broadsideAim`, `broadsideMuzzleEffect`, `broadsideSoundSet`,
   `bufferedFileReads`, `cardCountBadges`, `civSpecificTechText`, `commandPages`, `criticalSoundSet`, `cultureUI`,
   `customHotkeyContexts`, `customImpactTypes`, `dataLint`, `displayedRange`, `dmgPartBoneFix`, `dodgeSoundSet`,
-  `explorerUnits`, `fastLastInLine`, `fastVertexFill`, `filledDecals`, `healHitpointBars`, `impactBoneFix`,
-  `incomeRates`, `inventoryBars`, `legacyMinUI`, `levyMessages`, `lobbyDecks`, `matchPortraitFix`, `menuOptions`,
+  `explorerUnits`, `fastLastInLine`, `fastVertexFill`, `filledDecals`, `healHitpointBars`, `homeCityFullSpeed`,
+  `impactBoneFix`, `incomeRates`, `inventoryBars`, `legacyMinUI`, `levyMessages`, `lobbyDecks`, `matchPortraitFix`, `menuOptions`,
   `minUILayout`, `minUIStats`, `modelCacheLimit`, `multiplierDecimals`, `nativePreview`, `noBigButtonBlds`,
   `overlappingGroups`, `playerIcon`, `politicianPlacesFix`, `popCapBuildMessage`,
   `quickArrivalCards`, `randomCivLobby`, `randomMapPick`, `rendererOption`, `selectFattened`, `showButtonHotkeys`,

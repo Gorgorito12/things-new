@@ -351,6 +351,8 @@ playerIcon <avatarId>         LAN lobby: your slot shows that avatar of data\\av
                               kept over civ changes
 matchPortraitFix              match chat: a player with no avatar shows the civ's portrait, not
                               the same monk for everyone
+homeCityFullSpeed             multiplayer match: the home city on the screen moves at its real
+                              speed, not slower the more frames a second there are
 randomMapPick [N]             a random map set does not repeat its last N maps (5), also after a
                               restart; in a lobby, the host's
 randomCivLobby                LAN lobby: "Random" in the Home Cities dialog; the civ is drawn
