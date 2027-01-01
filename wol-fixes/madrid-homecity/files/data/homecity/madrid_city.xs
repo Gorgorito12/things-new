@@ -20,6 +20,8 @@ bool gModern = false;
 bool gCab = false;                            // the hansom and the lacquered brougham: unlocked by the player
 bool gLacquered = false;
 int gWires = -1;                              // the electric tram's poles and wires: seen only with it
+int gHere = -1;                               // the middle of the city, where a vehicle's clips begin, and a place far behind the houses
+int gAway = -1;
 int gLook = 0;                                // the vehicle to look at now
 float begins_0(int i = 0)
 {
@@ -3273,6 +3275,11 @@ vector tail(int v = 0, int k = 0)
    return(xsVectorSet(0.0, -1.0, 0.0));
 }
 
+void stand(int u = 0, bool on = false)        // a vehicle in the city, or away from it while it is locked. It keeps its clip: to hide it and
+{                                             // show it would begin the clip again, and the vehicle would jump when the next one came
+   if (on) hcUnitTeleportToWPID(getUnit(u), gHere);
+   else hcUnitTeleportToWPID(getUnit(u), gAway);
+}
 void play(int v = 0, int k = 0)              // every unit of a vehicle starts a clip, and its keeper starts to wait
 {
    int u = 0;
@@ -6270,21 +6277,21 @@ rule unlocks active minInterval 1 maxInterval 1
    if (on != gModern)
    {
       gModern = on;
-      hcUnitSetVisible(getUnit(6), on);
-      hcUnitSetVisible(getUnit(5), on == false);
+      stand(6, on);
+      stand(5, on == false);
       hcUnitSetVisible(gWires, on);
    }
    on = hcGetNumberUnitsWithAI("western_hansom") > 0;
    if (on != gCab)
    {
       gCab = on;
-      hcUnitSetVisible(getUnit(4), on);
+      stand(4, on);
    }
    on = hcGetNumberUnitsWithAI("western_brougham") > 0;
    if (on != gLacquered)
    {
       gLacquered = on;
-      hcUnitSetVisible(getUnit(3), on);
+      stand(3, on);
    }
 }
 void gameOver(int gameOverState = -1)        // as in the game's own script of a city
@@ -6294,11 +6301,18 @@ void main(void)
 {
    hcSetXSHandler("gameOver", cXSHCGameOverHandler);
    hcPopulateHomeCity();
+   gHere = hcGetNearestWPID(xsVectorSet(0.0, 0.0, 0.0));
+   gAway = gHere;
+   int tries = 0;
+   for (tries = 0; < 99)                      // the other guard place (64: cWaypointMaskGuardArea, a name only a unit's script has)
+   {
+      if (gAway == gHere) gAway = hcGetRandomWPID(64);
+   }
    setUnit(1, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_brougham_black.xml", "western_vehicle", xsVectorSet(0.0, 0.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), true));
-   setUnit(3, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_brougham_wood.xml", "western_vehicle", xsVectorSet(0.0, 0.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), false));
-   setUnit(4, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_hansom.xml", "western_vehicle", xsVectorSet(0.0, 0.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), false));
+   setUnit(3, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_brougham_wood.xml", "western_vehicle", xsVectorSet(0.0, -1000.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), true));
+   setUnit(4, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_hansom.xml", "western_vehicle", xsVectorSet(0.0, -1000.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), true));
    setUnit(5, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_tram_horse.xml", "western_vehicle", xsVectorSet(0.0, 0.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), true));
-   setUnit(6, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_tram_electric.xml", "western_vehicle", xsVectorSet(0.0, 0.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), false));
+   setUnit(6, hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_tram_electric.xml", "western_vehicle", xsVectorSet(0.0, -1000.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), true));
    gWires = hcUnitCreateUsingPos(-1, "homecity\\WoL\\Spanish\\madrid_tram_wires.xml", "western_vehicle", xsVectorSet(0.0, 0.0, 0.0), xsVectorSet(0.0, 0.0, 1.0), false);
    int v = 0;
    for (v = 0; < 6)

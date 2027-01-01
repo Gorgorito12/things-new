@@ -32,7 +32,8 @@ Trams and carriages (since 2026-12-29): a horse tram on two dark iron rails, fro
 quay's balustrade and back before the palace, in one wide loop; and a black brougham, on the streets and on the ramp between the station and the palace. A lacquered brougham and a
 hansom cab are to unlock (until 2026-12-31 a red, a green and the lacquered one drove there from the start). All of them leave the city by its west end, and the carriages also behind the palace, and come
 back. They follow a timetable of five minutes, so they never meet. (Until 2026-12-31 a vehicle slid out of place, or
-sank into the street, for a quarter of a second when it stopped; their clips hold the last place now.) The townspeople let them pass, each in their own way: they wait on the
+sank into the street, for a quarter of a second when it stopped; their clips hold the last place now. And what the
+player unlocks appears where the timetable has it: the electric tram used to begin its way again and then jump.) The townspeople let them pass, each in their own way: they wait on the
 pavement, cross while there is time, or step out of the way (since 2026-12-31); so do the units of a shipment, which then go on
 to the ship. The sign says "WoL Trams Co.", so that another city can use the same tram.
 
@@ -94,7 +95,8 @@ Files it adds or changes:
                                 are here for other cities: Madrid does not use them
   data\homecity\                5 new scripts: madrid_city.xs moves the vehicles, and the other four belong to units
   data\homecityspanish.xml      the city's scene, its script (madrid_city, no longer generic_city), its walkable mesh, the five
-                                buildings with their names and cameras, and the list of what can be unlocked
+                                buildings with their names and cameras, the list of what can be unlocked, and two places for the script:
+                                the middle of the city and one far behind the houses, where the locked vehicles go round unseen
   data\homecityprotounits.xml   3 new units, Western_ElectricTram, Western_BroughamWood and Western_Hansom, which tell the script what is unlocked; the
                                 visual of the townspeople in new clothes; and the townspeople above that are new units
   data\homecitybritish.xml      what London can unlock: the new townspeople above that London has

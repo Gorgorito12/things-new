@@ -17823,6 +17823,10 @@ European ones.
 - **A clip of yours that ends where the vehicle stands needs a key right before its last one.** The game plays these clips as a loop:
   after the last key but one, each part goes toward the clip's first key. Until 2026-12-31 that key was missing, and for a quarter of a
   second at every stop the vehicles slid out of place, and the broughams also sank into the street, the body further than the wheels.
+- **Never hide a vehicle that a clip carries.** `hcUnitSetVisible` empties the unit's queue, so it goes back to its first clip and jumps
+  when the next one begins. Until 2026-12-31 the electric tram did so when a player unlocked it on the way: it drove off from the gate
+  again and then leapt to the palace. The locked vehicles now run their clips far behind the houses, and `hcUnitTeleportToWPID` brings
+  them in. It needs two `<waypoint>`s of the city, `bone_main` and `bone_shadowclip`, with `<guardarea>`, where no walker of Madrid goes.
 - **What they cost** (2026-12-29, the mean of three starts each, from the gate's camera and from the palace's): 448 and 436 frames a
   second before the vehicles, 413 and 395 with the horse tram and four broughams, 388 and 368 with the electric tram, its line and the
   hansom beside the same four; since 2026-12-31 there are two broughams at most. That is 0.2 to 0.4 ms a frame; one start differs from the next by up to 10 %.

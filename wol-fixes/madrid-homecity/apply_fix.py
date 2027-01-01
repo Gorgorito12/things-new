@@ -33,6 +33,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE / "files"
 BACKUP = "madrid-homecity-backup"
 ART = "WoL\\Spanish\\"                       # beside art\homecity
+# Two places for the script: the middle of the city, where the clips of the vehicles begin, and one far behind the houses for
+# those that are locked. They are guard places because no walker of Madrid goes to one.
+PLACES = ("bone_main", "bone_shadowclip")
 CITY, PROPS, PEOPLE = "data/homecityspanish.xml", "data/homecityprops.xml", "data/homecityprotounits.xml"
 LONDON = "data/homecitybritish.xml"
 TABLES = ("data/stringtabley.xml", "translations/_originals/stringtabley.xml", "translations/ES-LA/stringtabley.xml")
@@ -204,6 +207,8 @@ def without_older(text, rel):
     """The text without the props, units and strings that an older version of this pack added to it."""
     if rel in (CITY, PROPS):                                        # the rows of a list: what can be unlocked, what goes together
         text = re.sub(rf"[ \t]*<prop(?: [^>]*)?>{OWN_NAME}</prop>\r?\n", "", text)
+    if rel == CITY:
+        text = re.sub(rf"[ \t]*<waypoint>\s*<bone>(?:{'|'.join(PLACES)})</bone>.*?</waypoint>\r?\n", "", text, flags=re.S)
     if rel in (PROPS, PEOPLE):
         for tag in ("prop", "protounit"):
             text = re.sub(rf"[ \t]*<{tag}>\s*<name>{OWN_NAME}</name>.*?</{tag}>\r?\n", "", text, flags=re.S)
@@ -242,6 +247,9 @@ def edit_city(text):
         if re.search(r">(%s)" % "|".join(DROP), row):
             tail = once(tail, row, "", where)
     nl = "\r\n" if "\r\n" in text else "\n"
+    rows = nl.join(r for bone in PLACES for r in ("\t\t<waypoint>", f"\t\t\t<bone>{bone}</bone>",
+                                                  "\t\t\t<guardarea>1</guardarea>", "\t\t</waypoint>")) + nl
+    head = once(head, "\t</waypoints>", rows + "\t</waypoints>", where)
     rows = "".join(f"\t\t<prop>{p[0]}</prop>{nl}" for p in OBJECTS + VEHICLES)
     rows += "".join(f"\t\t<prop>{name}</prop>{nl}" for name in IN_MADRID)
     rows += "".join(f"\t\t<prop{'' if p[2] else ' active=%s1%s' % (chr(34), chr(34))}>{p[0]}</prop>{nl}" for p in LOOKS)
