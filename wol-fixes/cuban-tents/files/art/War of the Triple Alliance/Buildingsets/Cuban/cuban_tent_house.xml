@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<animfile>
+	<definebone>bone_debris_1a</definebone>
+	<definebone>bone_debris_1b</definebone>
+	<definebone>bone_debris_1c</definebone>
+	<definebone>bone_debris_1d</definebone>
+	<definebone>bone_debris_1e</definebone>
+	<definebone>bone_debris_2a</definebone>
+	<definebone>bone_debris_2b</definebone>
+	<definebone>bone_debris_2c</definebone>
+	<definebone>bone_debris_2d</definebone>
+	<definebone>bone_debris_3a</definebone>
+	<definebone>bone_debris_3b</definebone>
+	<definebone>bone_debris_3c</definebone>
+	<definebone>bone_debris_3d</definebone>
+	<submodel>
+		stage1
+		<component>
+			scaffold
+			<assetreference type="GrannyModel">
+				<file>buildings\constructions\2x2_stage1</file>
+			</assetreference>
+			<decal>
+				<effecttype>bump</effecttype>
+				<texture>buildings\constructions\2x2_construction_decal</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<bumptexture>shadows_selections\flat_normal_black_spec</bumptexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<anim>
+			Idle
+			<component>scaffold</component>
+		</anim>
+	</submodel>
+	<submodel>
+		stage2
+		<component>
+			scaffold
+			<assetreference type="GrannyModel">
+				<file>buildings\constructions\2x2_stage2</file>
+			</assetreference>
+			<decal>
+				<effecttype>bump</effecttype>
+				<texture>buildings\constructions\2x2_construction_decal</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<bumptexture>shadows_selections\flat_normal_black_spec</bumptexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<anim>
+			Idle
+			<component>scaffold</component>
+		</anim>
+	</submodel>
+	<submodel>
+		a_con
+		<attachment>
+			raising
+			<component>
+				tent
+				<assetreference type="GrannyModel">
+					<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_con</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>tent</component>
+			</anim>
+		</attachment>
+		<component>
+			scaffold
+			<assetreference type="GrannyModel">
+				<file>buildings\constructions\2x2_stage3</file>
+			</assetreference>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+			<attach a="raising" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+		</component>
+		<anim>
+			Idle
+			<component>scaffold</component>
+		</anim>
+	</submodel>
+	<submodel>
+		b_con
+		<attachment>
+			raising
+			<component>
+				tent
+				<assetreference type="GrannyModel">
+					<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_con</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>tent</component>
+			</anim>
+		</attachment>
+		<component>
+			scaffold
+			<assetreference type="GrannyModel">
+				<file>buildings\constructions\2x2_stage3</file>
+			</assetreference>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+			<attach a="raising" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+		</component>
+		<anim>
+			Idle
+			<component>scaffold</component>
+		</anim>
+	</submodel>
+	<submodel>
+		c_con
+		<attachment>
+			raising
+			<component>
+				tent
+				<assetreference type="GrannyModel">
+					<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_con</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>tent</component>
+			</anim>
+		</attachment>
+		<component>
+			scaffold
+			<assetreference type="GrannyModel">
+				<file>buildings\constructions\2x2_stage3</file>
+			</assetreference>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+			<attach a="raising" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+		</component>
+		<anim>
+			Idle
+			<component>scaffold</component>
+		</anim>
+	</submodel>
+	<submodel>
+		tent_a
+		<attachment>
+			base smoke
+			<component>
+				smoke base
+				<assetreference type="ParticleSystem">
+					<file>effects\smoke\collapsesmoke01.particle</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>smoke base</component>
+			</anim>
+		</attachment>
+		<attachment>
+			collapse_smoke
+			<component>
+				collapse_smoke
+				<assetreference type="ParticleSystem">
+					<file>effects\smoke\collapse_smoke_a.particle</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>collapse_smoke</component>
+			</anim>
+		</attachment>
+		<component>
+			tent
+			<logic type="Destruction">
+				<p1>
+					<assetreference type="GrannyModel" shape="cuban_tent_house_a">
+						<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_damaged</file>
+					</assetreference>
+				</p1>
+				<p99>
+					<assetreference type="GrannyModel" shape="cuban_tent_house_a">
+						<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a</file>
+					</assetreference>
+				</p99>
+			</logic>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<component>
+			death
+			<assetreference type="GrannyModel">
+				<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_deathmodel</file>
+			</assetreference>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<anim>
+			Idle
+			<component>tent</component>
+			<simskeleton>
+				<model>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_damaged</model>
+				<damagetemplate>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a.dmg</damagetemplate>
+			</simskeleton>
+		</anim>
+		<anim>
+			Heal
+			<assetreference type="GrannyAnim">
+				<file>animation_library\shared\human_pickup_a</file>
+			</assetreference>
+			<component>tent</component>
+			<simskeleton>
+				<model>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_damaged</model>
+				<damagetemplate>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a.dmg</damagetemplate>
+			</simskeleton>
+		</anim>
+		<anim>
+			Death
+			<assetreference type="GrannyAnim">
+				<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_a_deathanim</file>
+			</assetreference>
+			<component>death</component>
+			<attach a="base smoke" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+			<attach a="collapse_smoke" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+		</anim>
+	</submodel>
+	<submodel>
+		tent_b
+		<attachment>
+			base smoke
+			<component>
+				smoke base
+				<assetreference type="ParticleSystem">
+					<file>effects\smoke\collapsesmoke01.particle</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>smoke base</component>
+			</anim>
+		</attachment>
+		<attachment>
+			collapse_smoke
+			<component>
+				collapse_smoke
+				<assetreference type="ParticleSystem">
+					<file>effects\smoke\collapse_smoke_a.particle</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>collapse_smoke</component>
+			</anim>
+		</attachment>
+		<component>
+			tent
+			<logic type="Destruction">
+				<p1>
+					<assetreference type="GrannyModel" shape="cuban_tent_house_b">
+						<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_damaged</file>
+					</assetreference>
+				</p1>
+				<p99>
+					<assetreference type="GrannyModel" shape="cuban_tent_house_b">
+						<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b</file>
+					</assetreference>
+				</p99>
+			</logic>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<component>
+			death
+			<assetreference type="GrannyModel">
+				<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_deathmodel</file>
+			</assetreference>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<anim>
+			Idle
+			<component>tent</component>
+			<simskeleton>
+				<model>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_damaged</model>
+				<damagetemplate>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b.dmg</damagetemplate>
+			</simskeleton>
+		</anim>
+		<anim>
+			Heal
+			<assetreference type="GrannyAnim">
+				<file>animation_library\shared\human_pickup_a</file>
+			</assetreference>
+			<component>tent</component>
+			<simskeleton>
+				<model>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_damaged</model>
+				<damagetemplate>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b.dmg</damagetemplate>
+			</simskeleton>
+		</anim>
+		<anim>
+			Death
+			<assetreference type="GrannyAnim">
+				<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_b_deathanim</file>
+			</assetreference>
+			<component>death</component>
+			<attach a="base smoke" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+			<attach a="collapse_smoke" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+		</anim>
+	</submodel>
+	<submodel>
+		tent_c
+		<attachment>
+			base smoke
+			<component>
+				smoke base
+				<assetreference type="ParticleSystem">
+					<file>effects\smoke\collapsesmoke01.particle</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>smoke base</component>
+			</anim>
+		</attachment>
+		<attachment>
+			collapse_smoke
+			<component>
+				collapse_smoke
+				<assetreference type="ParticleSystem">
+					<file>effects\smoke\collapse_smoke_a.particle</file>
+				</assetreference>
+			</component>
+			<anim>
+				Idle
+				<component>collapse_smoke</component>
+			</anim>
+		</attachment>
+		<component>
+			tent
+			<logic type="Destruction">
+				<p1>
+					<assetreference type="GrannyModel" shape="cuban_tent_house_c">
+						<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_damaged</file>
+					</assetreference>
+				</p1>
+				<p99>
+					<assetreference type="GrannyModel" shape="cuban_tent_house_c">
+						<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c</file>
+					</assetreference>
+				</p99>
+			</logic>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<component>
+			death
+			<assetreference type="GrannyModel">
+				<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_deathmodel</file>
+			</assetreference>
+			<decal>
+				<effecttype>default</effecttype>
+				<texture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_ground</texture>
+				<selectedtexture>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_selection</selectedtexture>
+				<width>6.27</width>
+				<height>6.27</height>
+			</decal>
+		</component>
+		<anim>
+			Idle
+			<component>tent</component>
+			<simskeleton>
+				<model>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_damaged</model>
+				<damagetemplate>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c.dmg</damagetemplate>
+			</simskeleton>
+		</anim>
+		<anim>
+			Heal
+			<assetreference type="GrannyAnim">
+				<file>animation_library\shared\human_pickup_a</file>
+			</assetreference>
+			<component>tent</component>
+			<simskeleton>
+				<model>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_damaged</model>
+				<damagetemplate>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c.dmg</damagetemplate>
+			</simskeleton>
+		</anim>
+		<anim>
+			Death
+			<assetreference type="GrannyAnim">
+				<file>War of the Triple Alliance\Buildingsets\Cuban\cuban_tent_house\cuban_tent_house_c_deathanim</file>
+			</assetreference>
+			<component>death</component>
+			<attach a="base smoke" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+			<attach a="collapse_smoke" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+		</anim>
+	</submodel>
+	<component>
+		house
+		<logic type="BuildingCompletion">
+			<p0>
+				<submodelref ref="stage1"/>
+			</p0>
+			<p33>
+				<submodelref ref="stage2"/>
+			</p33>
+			<p66>
+				<logic type="Variation">
+					<data>
+						<submodelref ref="a_con"/>
+					</data>
+					<data>
+						<submodelref ref="b_con"/>
+					</data>
+					<data>
+						<submodelref ref="c_con"/>
+					</data>
+				</logic>
+			</p66>
+			<p100>
+				<logic type="Variation">
+					<data>
+						<submodelref ref="tent_a"/>
+					</data>
+					<data>
+						<submodelref ref="tent_b"/>
+					</data>
+					<data>
+						<submodelref ref="tent_c"/>
+					</data>
+				</logic>
+			</p100>
+		</logic>
+	</component>
+</animfile>

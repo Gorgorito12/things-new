@@ -1,0 +1,56 @@
+{
+ "contract": 1,
+ "name": "homecity-models",
+ "title": "Home city models",
+ "description": "The home city models moved to art\\WoL\\homecity, and the old copies taken out.",
+ "version": "0.14.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "originals.json",
+  "README.md",
+  "moved-files.txt",
+  "WoL-homecity-models-fix.zip"
+ ],
+ "backup": "homecity-models-backup",
+ "check_exit": true,
+ "depends": [
+  "_common"
+ ],
+ "no_cfg_flag": false,
+ "options": [],
+ "keys": [],
+ "hashes": {
+  "apply_fix.py": "be463bffbff267094e6044a88a621f5a57140a6219316a8740edae5704149192",
+  "originals.json": "31bbae05d614a9c2f2d0c19ac22e81e071512c01078a1f45a681d65c975467ea",
+  "README.md": "557cfa9c3554d64ea9071e3d280c69380fb2f7f70369e542d12e40eef4a0d9f4",
+  "moved-files.txt": "4bd4a295d7320abc0ac9b2ed9c8b38acbcfeb37cc2ff2c75d3c5307ec6f8f2d6",
+  "WoL-homecity-models-fix.zip": "0c69efa301640f23d8c62c5347d124dc5c2aa6a91ff74709746e9b1da44116ec"
+ },
+ "size": 60494822,
+ "replaces_whole_files": [
+  "art/War of the Triple Alliance/Units/African Slave/africanslave.xml",
+  "data/homecityabyssinian.xml",
+  "data/homecityafghans.xml",
+  "data/homecityargentineans.xml",
+  "data/homecitybolivians.xml",
+  "data/homecitybulgarians.xml",
+  "data/homecitycentralamericans.xml",
+  "data/homecitychileans.xml",
+  "data/homecitygreeks.xml",
+  "data/homecityhaitians.xml",
+  "data/homecityitalians.xml",
+  "data/homecitymamelukes.xml",
+  "data/homecitymaori.xml",
+  "data/homecitymapuche.xml",
+  "data/homecityparaguayan.xml",
+  "data/homecityromanians.xml",
+  "data/homecitysaudis.xml",
+  "data/homecityserbians.xml",
+  "data/homecityswedish.xml",
+  "data/homecitytupi.xml",
+  "data/homecityzulu.xml"
+ ],
+ "readme": "README.md",
+ "manual": "MANUAL.md"
+}

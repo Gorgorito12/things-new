@@ -1,0 +1,31 @@
+{
+ "contract": 1,
+ "name": "me-herdables",
+ "title": "Nomad livestock",
+ "description": "The Middle East nomads work as moving livestock pens: herdables fatten beside them and follow them.",
+ "version": "0.14.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "me-herdables-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "herdWalkAwayFix"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "94d2661314cf9b25d7d9a24b09bd71a5f7984607695155cfe36198241dde7f7a",
+  "README.txt": "df52d355078eaa793e36c5e18ac459298b1a5605a59623e7a895de91edf5ac67"
+ },
+ "size": 22096,
+ "edits": [
+  "data/protoy.xml",
+  "data/tactics/herd.tactics",
+  "data/tactics/herdcoin.tactics"
+ ],
+ "readme": "README.txt"
+}

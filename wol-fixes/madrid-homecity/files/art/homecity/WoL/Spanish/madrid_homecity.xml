@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<animfile>
+  <definebone>bone_firework01</definebone>
+  <definebone>bone_firework02</definebone>
+  <definebone>bone_firework03</definebone>
+  <definebone>bone_firework04</definebone>
+  <definebone>bone_firework05</definebone>
+  <definebone>bone_firework06</definebone>
+  <definebone>bone_vendor01</definebone>
+  <definebone>bone_vendor02</definebone>
+  <definebone>bone_vendor03</definebone>
+  <definebone>bone_vendor04</definebone>
+  <definebone>bone_vendor05</definebone>
+  <definebone>bone_vendor06</definebone>
+  <definebone>bone_vendor07</definebone>
+  <definebone>bone_vendor08</definebone>
+  <definebone>bone_academy</definebone>
+  <definebone>bone_plant</definebone>
+  <definebone>bone_cathedral</definebone>
+  <definebone>bone_dock</definebone>
+  <definebone>bone_market</definebone>
+  <definebone>bone_main</definebone>
+  <definebone>bone_pathnode_01</definebone>
+  <definebone>bone_pathnode_02</definebone>
+  <definebone>bone_pathnode_03</definebone>
+  <definebone>bone_pathnode_04</definebone>
+  <definebone>bone_pathnode_05</definebone>
+  <definebone>bone_pathnode_06</definebone>
+  <definebone>bone_pathnode_07</definebone>
+  <definebone>bone_pathnode_08</definebone>
+  <definebone>bone_pathnode_09</definebone>
+  <definebone>bone_pathnode_10</definebone>
+  <definebone>bone_pathnode_11</definebone>
+  <definebone>bone_pathnode_12</definebone>
+  <definebone>bone_pathnode_13</definebone>
+  <definebone>bone_pathnode_14</definebone>
+  <definebone>bone_pathnode_15</definebone>
+  <definebone>bone_pathnode_16</definebone>
+  <definebone>bone_pathnode_17</definebone>
+  <definebone>bone_pathnode_18</definebone>
+  <definebone>bone_pathnode_19</definebone>
+  <definebone>bone_pathnode_20</definebone>
+  <definebone>bone_pathnode_21</definebone>
+  <definebone>bone_pathnode_22</definebone>
+  <definebone>bone_pathnode_23</definebone>
+  <definebone>bone_pathnode_24</definebone>
+  <definebone>bone_pathnode_25</definebone>
+  <definebone>bone_pathnode_26</definebone>
+  <definebone>bone_pathnode_27</definebone>
+  <definebone>bone_shadowclip</definebone>
+  <definebone>bone_academy_doorway</definebone>
+  <definebone>bone_plant_doorway</definebone>
+  <definebone>bone_cathedral_doorway</definebone>
+  <definebone>bone_estate_doorway</definebone>
+  <definebone>bone_dock_doorway</definebone>
+  <definebone>bone_generic_07</definebone>
+  <definebone>bone_generic_01</definebone>
+  <definebone>bone_generic_02</definebone>
+  <definebone>bone_generic_03</definebone>
+  <definebone>bone_generic_04</definebone>
+  <definebone>bone_generic_05</definebone>
+  <definebone>bone_generic_06</definebone>
+  <definebone>bone_cathedral_side_doorway</definebone>
+  <definebone>bone_plant_side_doorway</definebone>
+  <definebone>bone_small_church_doorway</definebone>
+  <definebone>bone_pathnode_28</definebone>
+  <definebone>bone_pathnode_29</definebone>
+  <definebone>bone_FX01</definebone>
+  <definebone>bone_FX02</definebone>
+  <definebone>bone_FX03</definebone>
+  <definebone>bone_FX04</definebone>
+  <definebone>bone_FX05</definebone>
+  <definebone>bone_FX06</definebone>
+  <definebone>bone_fishing01</definebone>
+  <definebone>bone_shipment_start</definebone>
+  <definebone>bone_shipment_end</definebone>
+  <definebone>bone_pathnode_30</definebone>
+  <definebone>bone_pathnode_31</definebone>
+  <definebone>bone_statue</definebone>
+  <definebone>bone_kingstatue</definebone>
+  <definebone>bone_dregs01</definebone>
+  <definebone>bone_dregs02</definebone>
+  <definebone>bone_dregs03</definebone>
+  <definebone>bone_dregs04</definebone>
+  <definebone>bone_dregs05</definebone>
+  <definebone>bone_dregs06</definebone>
+  <definebone>bone_fishing02</definebone>
+  <definebone>bone_fishing03</definebone>
+  <definebone>bone_falconet</definebone>
+  <definebone>bone_fountain_FX01</definebone>
+  <definebone>bone_fountain_FX02</definebone>
+  <definebone>bone_fountain_FX03</definebone>
+  <definebone>bone_fountain_FX04</definebone>
+  <definebone>bone_fountain_FX05</definebone>
+  <definebone>bone_fountain_FX06</definebone>
+  <definebone>bone_attach</definebone>
+  <definebone>bone_boat</definebone>
+  <attachment>spanish_churches
+    <component>spanish_churches
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_churches</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>spanish_churches</component>
+    </anim>
+  </attachment>
+  <attachment>spanish_colony_house_01
+    <component>spanish_colony_house_01
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_colony_houses</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>spanish_colony_house_01</component>
+    </anim>
+  </attachment>
+  <attachment>rail_back
+    <component>rail_back
+      <assetreference type="GrannyModel">
+        <file>homecity\spanish\rail_back</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>rail_back</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_plants
+    <component>madrid_plants
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_plants</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_plants</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_1
+    <component>madrid_houses_1
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_1</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_1</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_2
+    <component>madrid_houses_2
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_2</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_2</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_3
+    <component>madrid_houses_3
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_3</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_3</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_4
+    <component>madrid_houses_4
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_4</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_4</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_5
+    <component>madrid_houses_5
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_5</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_5</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_6
+    <component>madrid_houses_6
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_6</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_6</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_7
+    <component>madrid_houses_7
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_7</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_7</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_8
+    <component>madrid_houses_8
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_8</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_8</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_9
+    <component>madrid_houses_9
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_9</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_9</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_10
+    <component>madrid_houses_10
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_10</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_10</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_11
+    <component>madrid_houses_11
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_11</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_11</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_houses_12
+    <component>madrid_houses_12
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_houses_12</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_houses_12</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_props_1
+    <component>madrid_props_1
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_props_1</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_props_1</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_props_2
+    <component>madrid_props_2
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_props_2</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_props_2</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_props_3
+    <component>madrid_props_3
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_props_3</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_props_3</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_props_4
+    <component>madrid_props_4
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_props_4</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <component>madrid_props_4</component>
+    </anim>
+  </attachment>
+  <attachment>madrid_aviso
+    <component>madrid_aviso
+      <assetreference type="GrannyModel">
+        <file>homecity\WoL\Spanish\madrid_aviso</file>
+      </assetreference>
+    </component>
+    <anim>Idle
+      <assetreference type="GrannyAnim">
+        <file>homecity\WoL\Spanish\madrid_aviso_vaiven</file>
+      </assetreference>
+      <component>madrid_aviso</component>
+    </anim>
+  </attachment>
+  <attachment>chimney_02
+    <component>chimney_02
+      <assetreference type="ParticleSystem">
+        <file>effects\smoke\white_smoke_a.particle</file>
+      </assetreference>
+    </component>
+    <anim>None
+      <component>chimney_02</component>
+    </anim>
+  </attachment>
+  <attachment>chimney_03
+    <component>chimney_03
+      <assetreference type="ParticleSystem">
+        <file>effects\smoke\white_smoke_a.particle</file>
+      </assetreference>
+    </component>
+    <anim>None
+      <component>chimney_03</component>
+    </anim>
+  </attachment>
+  <attachment>chimney_04
+    <component>chimney_04
+      <assetreference type="ParticleSystem">
+        <file>effects\smoke\white_smoke_a.particle</file>
+      </assetreference>
+    </component>
+    <anim>None
+      <component>chimney_04</component>
+    </anim>
+  </attachment>
+  <attachment>chimney_05
+    <component>chimney_05
+      <assetreference type="ParticleSystem">
+        <file>effects\smoke\white_smoke_a.particle</file>
+      </assetreference>
+    </component>
+    <anim>None
+      <component>chimney_05</component>
+    </anim>
+  </attachment>
+  <attachment>blackbirds
+    <component>blackbirds
+      <assetreference type="ParticleSystem">
+        <file>effects\animal particles\SpanishBlackbird.particle</file>
+      </assetreference>
+    </component>
+    <anim>None
+      <component>blackbirds</component>
+    </anim>
+  </attachment>
+  <component>ground
+    <assetreference type="GrannyModel">
+      <file>homecity\WoL\Spanish\madrid_ground</file>
+    </assetreference>
+    <attach a="spanish_churches" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="spanish_colony_house_01" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="rail_back" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_plants" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_1" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_2" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_3" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_4" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_5" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_6" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_7" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_8" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_9" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_10" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_11" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_houses_12" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_props_1" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_props_2" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_props_3" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_props_4" frombone="ATTACHPOINT" tobone="ATTACHPOINT" syncanims="0"/>
+    <attach a="madrid_aviso" frombone="ATTACHPOINT" tobone="bone_boat" syncanims="0"/>
+    <attach a="chimney_02" frombone="ATTACHPOINT" tobone="bone_FX02" syncanims="0"/>
+    <attach a="chimney_03" frombone="ATTACHPOINT" tobone="bone_FX03" syncanims="0"/>
+    <attach a="chimney_04" frombone="ATTACHPOINT" tobone="bone_FX04" syncanims="0"/>
+    <attach a="chimney_05" frombone="ATTACHPOINT" tobone="bone_FX05" syncanims="0"/>
+    <attach a="blackbirds" frombone="ATTACHPOINT" tobone="bone_FX06" syncanims="0"/>
+  </component>
+  <anim>Idle
+    <component>ground</component>
+  </anim>
+</animfile>

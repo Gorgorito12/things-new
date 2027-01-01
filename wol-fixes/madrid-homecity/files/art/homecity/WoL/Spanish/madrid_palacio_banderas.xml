@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<animfile>
+  <component>banderas
+    <assetreference type="GrannyModel">
+      <file>homecity\WoL\Spanish\madrid_palacio_banderas</file>
+    </assetreference>
+  </component>
+  <anim>Idle
+    <component>banderas</component>
+  </anim>
+</animfile>

@@ -1,0 +1,22 @@
+{
+ "targets": {
+  "art/WoL/buildings/works/food_works1_dmg_Model.gr2": "880ac8329dac2f215c454d638c989b6d14db33c09f3762009764722255b27442",
+  "art/WoL/buildings/works/food_works2_dmg_Model.gr2": "4e26bb2f43742ce1b7b55338b6449170b24f3015092553bf940d02f2d915738f",
+  "art/WoL/buildings/works/food_works3_death_Model.gr2": "069793532a29a5b16185a6f3b1d9e415c882250b2a112689b4526a28c2e8375e",
+  "art/WoL/buildings/works/food_works3_dmg_Model.gr2": "75cdc6d4e0314a96f5a3ca625b47b47730333605f9a60326e983a4ce2e97d552",
+  "art/WoL/buildings/works/foodworks.xml": "18e6e98bc8ba6dfaca23b3ff3bf14f5a54d5a95b08cf1a9b25dabd2927a6740f",
+  "art/WoL/buildings/works/gold_works1_dmg_Model.gr2": "fd68b38a8658514886051a056d2f27966de3d9a61205804923026e4d87b963fc",
+  "art/WoL/buildings/works/gold_works2_dmg_Model.gr2": "27ef6e985b28583176baac906e24a7de64de7a20844513b9206a86e716749107",
+  "art/WoL/buildings/works/gold_works3_death_Model.gr2": "7eb8570a0daa25b56bddf595741fec35f84467dc009804773220491c1af790b6",
+  "art/WoL/buildings/works/gold_works3_dmg_Model.gr2": "1bb467399883464e06f2b313a2454a45291657dd336c4afd2aef2f7de3dded93",
+  "art/WoL/buildings/works/goldworks.xml": "f5a952fda9609026deb7ad44cdb59bceac255428cc730a674a09423c51716e9b",
+  "art/WoL/buildings/works/wood_works1_dmg_Model.gr2": "d893f2486666aba12231975b85af2197853dab666b2884a30674002c068ef008",
+  "art/WoL/buildings/works/wood_works2_dmg_Model.gr2": "834e171f1c844f009dcfa7ec073738350b86fca2c3f40db1a413d71f094fa4d8",
+  "art/WoL/buildings/works/wood_works3_death_Model.gr2": "0216c17bd4281bf45a25718eb5128bd88b9c8e90254a30e148c4f02fc2fc449a",
+  "art/WoL/buildings/works/wood_works3_dmg_Model.gr2": "fa0f0aa2711be7c8ebe96f083a9e0214796d1d7bc6ac5374935b571277bf50ef",
+  "art/WoL/buildings/works/woodworks.xml": "1abbbb6e1d75841dab789dd7f923a562b571f57d0f8c4e72ebd2933c85630ba2",
+  "art/WoL/buildings/works/works_smoke.particle": null,
+  "art/WoL/buildings/works/works_smoke.particle.xmb": null
+ },
+ "removes": {}
+}

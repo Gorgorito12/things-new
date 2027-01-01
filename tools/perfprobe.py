@@ -748,6 +748,7 @@ def main():
                "process_cpu", "main_cpu",
                "worker_cpu", "top_other", "gpu3d", "ws_mb", "private_mb", "va_mb", "jobs_main_ps",
                "jobs_worker_ps"]
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=columns)
         writer.writeheader()

@@ -1,0 +1,166 @@
+{
+ "contract": 1,
+ "name": "min-ui-revamp",
+ "title": "New minimised interface",
+ "description": "The minimised interface laid out again: resources in a bar at the top, the attacks in four columns, and panels only while something is selected. A Legacy UI check box puts the resources beside the minimap.",
+ "version": "0.14.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt",
+  "originals.json",
+  "minuirows.xml",
+  "data/",
+  "art/"
+ ],
+ "backup": "min-ui-revamp-backup",
+ "notes": "Another design of the minimised interface: use this one or Minimised unit panel, not both. Apply it before Select fattened livestock.",
+ "conflicts": [
+  "min-ui",
+  "oil-panel",
+  "faith-panel"
+ ],
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "minUIStats"
+  },
+  {
+   "line": "multiplierDecimals"
+  },
+  {
+   "line": "minUILayout"
+  },
+  {
+   "line": "menuOptions legacyMinUI",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelEurMin-postGW SettlerCountDialog-defaultPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelAsiMin-postGW SettlerCountDialog-defaultPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-defaultPanelNatMin-postGW SettlerCountDialog-defaultPanelNatMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelEurMin-postGW SettlerCountDialog-advancedPanelEurMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelAsiMin-postGW SettlerCountDialog-advancedPanelAsiMin-preGW",
+   "mode": "multi"
+  },
+  {
+   "line": "techGadgets GreatWarizeALL SettlerCountDialog-advancedPanelNatMin-postGW SettlerCountDialog-advancedPanelNatMin-preGW",
+   "mode": "multi"
+  }
+ ],
+ "replaces_whole_files": [
+  "data/uicommandpanelnewmin.xml",
+  "data/uimainnew.xml",
+  "data/uiminimappanelnewmin.xml",
+  "data/uiunitselectionmin.xml",
+  "data/uiwonderpowerpanelmin.xml"
+ ],
+ "edits": [
+  "data/options.xml"
+ ],
+ "readme": "README.txt",
+ "manual": "MANUAL.md",
+ "hashes": {
+  "apply_fix.py": "eab45f930f918e9dff5b7347ffe23b104fd093a100a64f5e6dde7895dd582dd2",
+  "README.txt": "6728365bf86e03a0f7de1a0c055d94cf3ca5b7a60912db58f38b9350cb438144",
+  "originals.json": "69eae24f0c5dc72dc66d9b64b015cc72ebd6ecadd9660b4c859f374edbe163fb",
+  "minuirows.xml": "710de2fd306f427dc2996196a899af2086c4a97a274f40f98cda864b18c95477",
+  "data/uiarmybanners.xml": "8593c77f1f604d9608971e1530f142721127624057c41e03822417f60e0874ed",
+  "data/uicommandpanelnewmin.xml": "ae957d5b2d7c5603756bb2d00a54039547f50c4bdfd238803b4e0b5a1de59b61",
+  "data/uihomecitytransportpanelheader.xml": "17c3ba421aaa8581ffb6e4997ee5fa95ff15baea927ed8ea07e95257d069f38e",
+  "data/uimainnew.xml": "5edd3b24a8ef76d1ea08c196c8a5c2750f9b088a6dd6a5aaea603b5154a26b1f",
+  "data/uiminimappanelnewmin.xml": "d9b09e9636a8a82fcc370e83c2c5be58aa6ed4000b6a153f683c398899f658af",
+  "data/uinativecommandpanel2min.xml": "393ead54b9d94827cf98f9caa1ebb380b1bc7103d0a9d7ad5712f88196436822",
+  "data/uitraderoutepanel2min.xml": "4367d4abdc0133d83c15ebb58769c580d67f64070a37fc92543755351f1d66ff",
+  "data/uitrainsandcontainsmin.xml": "c58edb227474de8d95948e10333a67ae973d4d68048b1355812ec9c9e80e1afd",
+  "data/uiunitselectionmin.xml": "a1ce7fd0194cdce6235ba78a2ee1010171d3e8b232b090ba71f6c4294ce1d738",
+  "data/uiunitstatpanel3min.xml": "a41856fd898ec94ff02d63bb6708efb296c0e379663b2be7b74f3872d21e1dd6",
+  "data/uiunittrainingpanelmin.xml": "d37f3b4828a5300ce03ad1174753d186fa67f2f5155b1f360a9fbd18073732ae",
+  "data/uiwonderpowerpanelmin.xml": "30b2808e15bec6ba3cf455d563e9d9afb4eb602cb3690ba2520f6838ffb44817",
+  "art/ui/command/command_guard.ddt": "5c456daa14d6df522fdcec0cf72333dc5c7dc706bd8e4e8d7463c4ebe7f070e1",
+  "art/ui/command/command_patrol.ddt": "f37f49e210ba240095bc1be36c299d67dcdc6db5f766b16516b7b29ac8fe2b39",
+  "art/ui/ingame/stat_icon_area.ddt": "6df1c1fcd140baf29be0c9098e001af2f982c4d0f38e930207b63a8a8b158456",
+  "art/ui/ingame/stat_icon_artillery.ddt": "384e18a4e4b9055cc2fca4fab2ac96cf7333702e7d8cdd01d5e070779bc9aa94",
+  "art/ui/ingame/stat_icon_attack.ddt": "e7c923c396de3cc8c13eb4856602d3165c1d9c4d10c07e28f85a2f0a073de08c",
+  "art/ui/ingame/stat_icon_building.ddt": "8fef2bea361ff0d38eb92e9022efb2932dd64f9ccc4d5a7738c37d277586439b",
+  "art/ui/ingame/stat_icon_cavalry.ddt": "6cb565a33366d81cb2ddfb53fe26405ce25adc48d669baeb733e1dd9b8286b75",
+  "art/ui/ingame/stat_icon_guardian.ddt": "7627668fa042121f0498073d3519423325b872ba66d866f4d370569a86fa8d5a",
+  "art/ui/ingame/stat_icon_heavy_infantry.ddt": "979ef0516dc961836135ef1edeea82fe3bf7e96442a4acbbd28de7052042affe",
+  "art/ui/ingame/stat_icon_huntable.ddt": "6d1363c1e547cc5deedb0ba58f1615d1944f73f87faead6b3d18e2bf9cabcfe5",
+  "art/ui/ingame/stat_icon_infantry.ddt": "b42ebb213448d7f5f6b38d6e9fffc22bcc1847c5c022a30d2630c2868e68f579",
+  "art/ui/ingame/stat_icon_informers.ddt": "12f42e43990927f2f4479d45439e1f493021633d5fc44b6f69408aa37aada7f5",
+  "art/ui/ingame/stat_icon_inspiration.ddt": "94af8fbddc070470d73eb4ba3df8d20b0b62690d2942ffb04abcdf76e082a35b",
+  "art/ui/ingame/stat_icon_los.ddt": "797cfcac190f4c592f8c97feb703b771927d02c34233d74baee0f49412f76021",
+  "art/ui/ingame/stat_icon_pet.ddt": "206d3e4d1ec45388273bfe2be18b0e05d015b8e8490c253a0bc96c9156fbbcf4",
+  "art/ui/ingame/stat_icon_projectiles.ddt": "942577e5b5fb6c04a169697f8b0d2fa14e228ebe62f08361d8769f5d1d92f129",
+  "art/ui/ingame/stat_icon_range.ddt": "127c9be197b470a1d80878ebfd5fa9d93b57de807898abe68f8ab94594400d76",
+  "art/ui/ingame/stat_icon_ranged.ddt": "a84d000af861f6b1ce9b0e91bca99a90a2f4c8363275a140b9bed4e820d6aa1d",
+  "art/ui/ingame/stat_icon_rof.ddt": "bc8acb029d3a923767795a49d4a7c0f805183f677b38c7e01896370d9c47ab22",
+  "art/ui/ingame/stat_icon_ship.ddt": "a1577de8d2def6b59ea75b8cc804e14749f79e63307aa876f6c08de90c06fcd5",
+  "art/ui/ingame/stat_icon_siege.ddt": "1b8161d4c8ae4eeeb5297b732ca221074aa4b405f6e2d8c32d8d8863cd47cd9f",
+  "art/ui/ingame/stat_icon_skirmisher.ddt": "ff9d01789b80c0a04063b13b0ce9e8cf073561f93c860115ad6c426fa910a6b7",
+  "art/ui/ingame/stat_icon_speed.ddt": "cb92c3a962fc4998cd113ded6f7b747cbdf43cdb7db0bb4eaee9368bee1a0e59",
+  "art/ui/ingame/stat_icon_traintime.ddt": "cd80914573f90192ecd19c4126e332ed3c80c92e326c1c4eb1dea0f42df82034",
+  "art/ui/ingame/stat_icon_villager.ddt": "08ec3a66df20b1e08b7189c87df4c3d14127561be1e48d456ea92a3bd4397754",
+  "art/ui/ingame/stat_icon_wagon.ddt": "5a1853314f6fa71f21666eebb9c0c52c94171107f2bf125fdcacceb51b7ec34a",
+  "art/ui/ingame/uhc_corners.ddt": "e4b31742174c9791d0cdbcb83e568408f3e9219950d3129deae3f8317987cc21",
+  "art/ui/ingame/uhc_map_all_active.ddt": "aa91f08b8984b9d8c5d8210bc54be904e3e5731f0db1c2f6aee523f45dd1295b",
+  "art/ui/ingame/uhc_map_all_depressed.ddt": "378bc81eb232f295dde3e22401dc293b2be4024eb32dacc2eec425854449bddf",
+  "art/ui/ingame/uhc_map_all_normal.ddt": "e595d99c986985d1309fc9ba095d11567693ef573b76f01542dd5efbdd522bcc",
+  "art/ui/ingame/uhc_map_chat_active.ddt": "05b4f4d0b2c0136427de94586c69faa691b237c0e22aacdd817c31a0c618223c",
+  "art/ui/ingame/uhc_map_chat_depressed.ddt": "ae870e8d81d9b9e200bf796fe7958d8faac182b4aa94ffb4d708dcd0791ea4b9",
+  "art/ui/ingame/uhc_map_chat_normal.ddt": "be53dc7fdc40743fdc71916d1861e1d88b42f88b6fb3194693668549bc7a9baf",
+  "art/ui/ingame/uhc_map_econ_active.ddt": "9b1e3fc984152588ede2324c45509f828201d5c229c645d1cefdbd5309079008",
+  "art/ui/ingame/uhc_map_econ_depressed.ddt": "78eea314621176ececf494b07453e9b794a3d08725b6b8d1672215237f93f10e",
+  "art/ui/ingame/uhc_map_econ_normal.ddt": "7be6d2bde4f705ebbf5cc2fe01364f41d6cebbb12386d223b34aede8652162eb",
+  "art/ui/ingame/uhc_map_flare_active.ddt": "083601319d6d17354ecdfc14ea350b2ebc70d27c57b120a9481f92b1671113b5",
+  "art/ui/ingame/uhc_map_flare_depressed.ddt": "a41d3f61fba9b604d69abf17f80073726bb355e55ac8d092ac89b7f5007f735f",
+  "art/ui/ingame/uhc_map_flare_normal.ddt": "98ae0c20f5c4ddfe1d1a35d1baba6120646cefa583babc21eab3a91c11838cb4",
+  "art/ui/ingame/uhc_map_military_active.ddt": "05490db8aff3f538d88fc78c6f3a2d4d73f8c5db5add496d2778841f2e283be4",
+  "art/ui/ingame/uhc_map_military_depressed.ddt": "de23c389cda2fa7ae60eb5bc7a1f89ffe5f277e2ce17bd9e0187b0956679f3da",
+  "art/ui/ingame/uhc_map_military_normal.ddt": "107e3ec2c8e6ad5356d7e3cc8c2de3825db7d4a604caad784efb5921281a9010",
+  "art/ui/ingame/uhc_map_tribute_active.ddt": "ef081b4a5227139aac9c8c90cf91cf7831cdd0434adce78daf91a67f29a5c5bb",
+  "art/ui/ingame/uhc_map_tribute_depressed.ddt": "a1218c65d9f0a10c88d39daf080d26606e17f81738fd116f3c27fe7ca486f76e",
+  "art/ui/ingame/uhc_map_tribute_normal.ddt": "d941934c322151ea31746f9eedd574f1702692d259d81b49324ff7281725127e",
+  "art/ui/ingame/uhc_panels.ddt": "7de46c486445213c0d671b3fb2a41f6413939c023ba411726840b38e2b5f3f45",
+  "art/ui/uhc/age_1.ddt": "da9a5c35be95a01f5083ae75f0a87ad1c41ee8ef07e7fa9228dc847a574d20f4",
+  "art/ui/uhc/age_2.ddt": "b74dbc6891d9835f7a85ead6c29611bc4b49fcaae2300b3067a83d35d9114fa2",
+  "art/ui/uhc/age_3.ddt": "2202a31ae2b4fa0df7719c83d8a1396c114907332fc28b37d2e6e1684fdef989",
+  "art/ui/uhc/age_4.ddt": "b1b703e85fd90f826bc5ab87ed783513776000989b833b382fbdc1136e1d507b",
+  "art/ui/uhc/age_5.ddt": "cf6a48f62cab54cf383961d0d31a372c9ea194e345698be6d6c216a84c143bab",
+  "art/ui/uhc/cost_fame.ddt": "781f16a2b731e8fa24052de96ba5cecb65ddc6faca0f935ffec53111e89d1a2a",
+  "art/ui/uhc/cost_food.ddt": "c018f347b1ff7f137c17873bcc491294fcb9cfa90526accadafe464f07c30bdb",
+  "art/ui/uhc/cost_gold.ddt": "5211bf00a2a1a47cafea4db0873da464afe7a91ab7422ac1917a69242ecf2239",
+  "art/ui/uhc/cost_population.ddt": "fd406a6f510580c4b54d9386711f36434022921b6132e5365d261cdeab4f37d2",
+  "art/ui/uhc/cost_shipment.ddt": "3bb8f2a14c9b61acf5c1746f41de8b54cf912fe8fac886fab38ac8e2642edfc6",
+  "art/ui/uhc/cost_skill.ddt": "fd406a6f510580c4b54d9386711f36434022921b6132e5365d261cdeab4f37d2",
+  "art/ui/uhc/cost_trade.ddt": "817a9f71581f1f8870b69b2502bb088cc10b471ec28370e071b9d26bd4214ca7",
+  "art/ui/uhc/cost_wood.ddt": "3ca3fad650b172516d9ffa116ac279b780969a1e7c6070e738cdd6129e3ae463",
+  "art/ui/uhc/dance.ddt": "878c6c86369e5334b82c96d902ec82e3c9f773177efb6e5a2016b5ae0644347c",
+  "art/ui/uhc/empty.ddt": "8d7350a45d15b3305e1de013ad502c4fd156a2e60645b2b8c2ebdd61edf59927",
+  "art/ui/uhc/garrison.ddt": "d395a5580f70dc8642e341082fe1952bf34d6cb9e670e8c6dabc30b6929bb43d",
+  "art/ui/uhc/menu_clicked.ddt": "05cd7098838235d766b7cec278f58f90d6c67046bb49a112768d7dd68d83a10d",
+  "art/ui/uhc/menu_disabled.ddt": "fec4dd26199a57846947e14bb113ca806753455ebcc937024e2522b5369624bb",
+  "art/ui/uhc/menu_normal.ddt": "219548011223b3b13d81bd0ffe6b176d5e1b727ccd652b2777c6c944c8fbced0",
+  "art/ui/uhc/menu_rollover.ddt": "874c19b72fdb7e89e74c2e6b935f38aea26accaf541f432c4c6e08e537690cc2",
+  "art/ui/uhc/ring.ddt": "f8289dba2e3f236febd6cabf7decdda2322653e7a8ac33b6e7c830b1a654ce56",
+  "art/WoL/ui/ingame/staticons/stat_icon_heavy_cavalry.ddt": "f16891abdf8fb0dcf02cc230247a83de81031146e81fb83b2ad1a72686e81a89",
+  "art/WoL/ui/ingame/staticons/stat_icon_hp_bonus.ddt": "44bfc7c0324d2a25fb1d240c9354c5e4f2dc7a50bd34defb897ab3e09fad340d",
+  "art/WoL/ui/ingame/staticons/stat_icon_ranged.ddt": "049ed826cd06075294f26dfa9436aac37499f9aec19944430505fc3b9ab0de88",
+  "art/WoL/ui/ingame/staticons/stat_icon_standing_unit.ddt": "b42ebb213448d7f5f6b38d6e9fffc22bcc1847c5c022a30d2630c2868e68f579"
+ },
+ "size": 11962138
+}

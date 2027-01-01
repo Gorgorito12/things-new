@@ -1,0 +1,29 @@
+{
+ "contract": 1,
+ "name": "lobby-decks",
+ "title": "Decks in the LAN lobby",
+ "description": "A Decks button in the player's own slot of the LAN lobby opens the deck builder of the chosen home city; grey while Ready.",
+ "version": "0.14.0",
+ "files": [
+  "apply_fix.py",
+  "pack.json",
+  "README.txt"
+ ],
+ "backup": "lobby-decks-backup",
+ "no_cfg_flag": true,
+ "options": [],
+ "keys": [
+  {
+   "line": "lobbyDecks"
+  }
+ ],
+ "hashes": {
+  "apply_fix.py": "881bbf16b57808613e9e63407aac53e04d0f130c625d63d78fa52b6d6729a493",
+  "README.txt": "1ca7255ce4587fe345d6c3f0a8259d2f9ab4db3e9808c400fdbe5256d06a2bfe"
+ },
+ "size": 14842,
+ "edits": [
+  "data/uiMPGameSetupPage.xml"
+ ],
+ "readme": "README.txt"
+}

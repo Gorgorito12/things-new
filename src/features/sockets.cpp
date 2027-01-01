@@ -7,7 +7,7 @@
 // command on every machine, by uiBuildAtPointer's pre-check and by the AI's checkPlacement),
 // accepts any socket of the right type at exactly the building's position and never reads its
 // owner. Stock data never shows it, because every stock socket has ForceToGaia; a mod socket that
-// a player owns (WoL's saltpeter mines) is red in the preview, but an order that carries its exact
+// a player owns (e.g. a mine socket) is red in the preview, but an order that carries its exact
 // position (AI, triggers) builds on it anyway.
 //
 // The hook (hooks/socket_hooks.asm) sits where PLACE records "socket found" (0x508CC1). When the
@@ -30,6 +30,7 @@
 #include "../log.h"
 #include "../patch.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 namespace {
 
@@ -56,7 +57,7 @@ const char* Name(const char* proto) {
   return name == nullptr ? "?" : name;
 }
 
-const char* g_logWorld = nullptr;  // the game g_logged belongs to
+uhc::WorldRef g_logWorld;  // the game g_logged belongs to
 std::uint32_t g_logStep = 0;
 
 void LogRefusal(const char* socket, std::int32_t owner, const char* building, std::int32_t player) {
@@ -147,10 +148,10 @@ Outcome ApplyGaiaSocketsOnly(const Config& config) {
   }
   if (g_markerOnly) {
     Log(L"gaiaSocketsOnly: sockets of unittype %hs take a socketed building only while Gaia owns them%ls "
-        L"(multiplayer unverified)",
+        L"(every player needs the same line)",
         typeName.c_str(), log ? L", refusals logged" : L"");
   } else {
-    Log(L"gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia%ls (multiplayer unverified)",
+    Log(L"gaiaSocketsOnly: socketed buildings take only sockets owned by Gaia%ls (every player needs the same line)",
         log ? L", refusals logged" : L"");
   }
   return Outcome::kApplied;

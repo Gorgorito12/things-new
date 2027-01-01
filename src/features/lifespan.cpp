@@ -11,6 +11,7 @@
 // percent reaches 100 %, then run as in stock. A destroyed or deleted foundation is never held,
 // so its corpse fades and leaves as in stock. The hooks are in hooks/lifespan_hooks.asm.
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <set>
 #include <string>
@@ -19,7 +20,9 @@
 #include "../generated/sites.h"
 #include "../log.h"
 #include "../patch.h"
+#include "../unitpanel.h"
 #include "../unittypes.h"
+#include "../worldref.h"
 
 extern "C" {
 std::int32_t g_uhcLifespanType = -1;      // marker unittype ID, set on each database load
@@ -42,6 +45,22 @@ const auto kProtoIsType = reinterpret_cast<ProtoIsTypeFn>(0x0044D7FA);
 template <typename T>
 T Field(const char* base, std::uint32_t offset) {
   return *reinterpret_cast<const T*>(base + offset);
+}
+
+// The unit panel's row: the seconds left of a marked unit's lifespan, and a held foundation's whole lifespan.
+bool __stdcall UhcLifespanRow(const char* panel, const char* unit) {
+  const char* proto = Field<const char*>(unit, 0x5C);
+  const char* record = Field<const char*>(unit, 0xB4);
+  if (proto == nullptr || record == nullptr || g_uhcLifespanType < 0 || !kProtoIsType(proto, g_uhcLifespanType)) {
+    return false;
+  }
+  const float left = Field<float>(record, 0x1C);
+  if (!(left > 0.0f)) {
+    return false;
+  }
+  wchar_t value[32];
+  swprintf_s(value, kIsBuilt(unit) ? L"%.0fs" : L"%.0fs once built", static_cast<double>(left));
+  return uhc::SetUnitPanelRow(panel, L"Lifespan", value);
 }
 
 const char* MainWorld() {
@@ -81,7 +100,7 @@ bool Dying(const char* unit) {
 // again, so each hold and each start is one line.
 std::set<std::int32_t> g_held;
 std::set<std::int32_t> g_fadeHeld;
-const char* g_logWorld = nullptr;
+uhc::WorldRef g_logWorld;
 std::uint32_t g_logStep = 0;
 
 void Forget() {
@@ -203,8 +222,11 @@ Outcome ApplyLifespanAfterConstruction(const Config& config) {
     WriteBytes(sites::kLifespanTick.va, sites::kLifespanTick.bytes, 10);
     return Outcome::kFailed;
   }
+  if (!AddUnitPanelRow(&UhcLifespanRow)) {
+    Log(L"lifespanAfterConstruction: no countdown in the unit panel");
+  }
   Log(L"lifespanAfterConstruction: units of unittype %hs keep their Lifespan and its fade-out until their "
-      L"construction is finished%ls (multiplayer unverified)",
+      L"construction is finished%ls (every player needs the same line)",
       typeName.c_str(), log ? L", every hold and start logged" : L"");
   return Outcome::kApplied;
 }

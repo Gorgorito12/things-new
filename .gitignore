@@ -1,4 +1,4 @@
-# Upstream AoE3UnHardcoded clone: unlicensed, reference only, never commit
+# Local reference clones: never commit
 reference/
 
 # REA snapshots and exported evidence bundles
@@ -14,3 +14,7 @@ __pycache__/
 
 # Release zips built by tools/package_release.py
 dist/
+
+# Engine Ext Manager: its venv and the PyInstaller work folder (tools/modder-tool/build_exe.py)
+tools/modder-tool/.venv/
+tools/modder-tool/build/
